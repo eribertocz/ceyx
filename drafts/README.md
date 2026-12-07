@@ -12,5 +12,6 @@ specification: it enters the repository later, complete and approved, through a 
 | `05-principles.md` | Approved (PRI-2 revised 2026-12-07) |
 | `06-platform.md` | Approved |
 | `07-glossary.md` | Approved |
+| `08-architecture.md` | Approved |
 | `decisions.md` | Decisions log |
 | `requests-to-accipiter.md` | Requests to Accipiter and their answers |

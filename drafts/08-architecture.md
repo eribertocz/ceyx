@@ -1,0 +1,125 @@
+# 8. Architecture (level 2, approved 2026-12-07)
+
+## 8.1 The three pieces
+| Piece | What it does | What it never does |
+|---|---|---|
+| **Browser application** | Draws everything: home, dashboards, charts, pivot tables, maps, editor. Shows receipts. Builds CSV and Excel exports from what it already shows | Holds an access token or a session ticket; talks to anything but the Ceyx server; keeps results after the window closes |
+| **Ceyx server** | Signs people in; holds their tokens and session tickets; plans queries from dashboard definitions; relays queries, results and receipts between the browser and Accipiter; verifies receipts; stores definitions, permissions, public links, map resources and the activity log; serves the browser application | Stores results; computes numbers; talks to Menura, Mergus or any data store |
+| **Storage** | Keeps what the server stores: object storage or a local folder | Holds business data |
+
+## 8.2 Decision: the server stands between the browser and Accipiter
+Ceyx uses the "backend for frontend" pattern of RFC 10017 (OAuth 2.0 for Browser-Based
+Applications): the Ceyx server is the OAuth client; access tokens never reach the browser.
+
+Reasons:
+1. Security: a malicious script in the page finds no token to steal.
+2. Public links: the token of the public identity can never be given to an anonymous browser,
+   because with it anyone could query Accipiter directly. The server stands in between and allows
+   only the queries of the pinned dashboard.
+3. One path for everything: the same planning and the same checks for people and for the public.
+4. The browser talks to one origin only, so Accipiter needs no `allowed_origins` entry for Ceyx.
+
+Consequences:
+- Between the browser and the Ceyx server there is a session cookie (`HttpOnly`, `Secure`,
+  `SameSite=Strict`), with protection against cross-site requests. Accipiter's "no cookies" rule
+  is about Accipiter; this cookie never reaches Accipiter.
+- Accipiter session tickets stay in the server too. The browser knows only an identifier of its
+  open dashboard.
+- Results pass through the server as a stream: never stored, never logged, and the server's
+  memory does not grow with the size of a result.
+- Every request to Accipiter leaves from the Ceyx server, so Accipiter sees one network origin.
+  The server renews tokens before they expire and never sends one it knows has expired, so that
+  Accipiter's brake on invalid tokens (IDN-11.7) is never triggered by Ceyx itself.
+- Each person's requests carry that person's own token: Accipiter's limits, lanes and audit log
+  keep working per person.
+
+## 8.3 Decision: the server plans, the browser draws
+- The browser never sends a Menura query. It sends a chart request in Ceyx's own form: dashboard,
+  version, chart, filter values, and the exploration step if any. While editing, it sends the
+  draft chart in the Ceyx chart format.
+- The planner turns it into Menura queries (values, totals, levels). Planning is a pure
+  function: the same definition, filters and catalog give byte-identical queries, so it can be
+  tested case by case.
+- Identical queries of one dashboard are sent once. The queries of a dashboard go to Accipiter in
+  one batch, within the dashboard's session.
+- When the person leaves the dashboard or changes a filter, the server cancels in Accipiter the
+  requests nobody is waiting for.
+- For the public, the server accepts only charts and filter values of the pinned version.
+
+## 8.4 Receipts
+- The server delivers a result to the browser only with its receipt, after verifying the
+  receipt's signature against Accipiter's published keys. For Arrow results it fetches the
+  receipt when the stream ends.
+- The browser shows the receipt and lets the person download it; anyone can verify it outside
+  Ceyx against Accipiter's public keys.
+- Whether Ceyx also recomputes the result fingerprint is decided in the chapter "Receipt".
+
+## 8.5 Server modules
+| Module | One responsibility |
+|---|---|
+| Sign-in | OpenID Connect with authorization code and PKCE; Ceyx sessions; token renewal |
+| Roles | Groups to roles; folder permissions |
+| Library | Folders, dashboard definitions, drafts, published versions, history, trash bin, search |
+| Delivery | Removes from a definition what is not in the person's catalog before it leaves (2.4) |
+| Public links | Links, passwords, expiry, the public identity, limits of use |
+| Planner | Dashboard definition and chart request into Menura queries |
+| Accipiter client | The only module that talks to Accipiter: capabilities, sessions, batch, query, values, catalog, receipts, jobs, cancellation |
+| Receipt check | Verifies receipt signatures |
+| Map resources | Base map and region boundaries |
+| Activity log | What happened in Ceyx |
+| Storage | The only module that reads and writes storage |
+| Clock and randomness | The only source of time and random values for the server's own records |
+| Web door | HTTP for the browser; serves the browser application; security headers; health checks |
+
+## 8.6 Browser modules
+| Module | One responsibility |
+|---|---|
+| Shell | Navigation, home, search, language, light and dark mode; a reserved side panel for a later assistant |
+| Server client | The only module that talks to the Ceyx server |
+| Dashboard | Opens a dashboard, asks for its visible charts, keeps it coherent |
+| Filters | Filter bar, dependent filters, cross-filter, filter state in the address |
+| Chart format | The Ceyx chart format and its validation |
+| Design layer | Colors, typography, number format, labels, animation, accessibility |
+| Engines | Own engine on D3; ECharts adapter; both behind one interface |
+| Pivot table | The pivot table and drill |
+| Maps | MapLibre, base map, regions |
+| Context calculations | Difference, percentage difference and rank (PRI-2), exact decimal arithmetic |
+| Receipt | Shows and downloads receipts |
+| Export | CSV and Excel from what is shown; Parquet through the server |
+| Editor | Catalog search, layout, chart building, draft and publish |
+| Administration | Folders, permissions, public links, activity log |
+
+## 8.7 Dependencies point one way
+- Browser: Shell → Dashboard, Editor, Administration → Filters, Pivot table, Maps, Receipt,
+  Export, Context calculations → Chart format, Design layer → Engines. Only the Server client
+  talks to the server. No module reaches back up. A test checks it.
+- Server: Web door → Sign-in, Roles, Library, Delivery, Public links, Planner, Receipt check →
+  Accipiter client, Storage, Clock and randomness. Only the Accipiter client knows Accipiter;
+  only Storage knows the storage. A test checks it.
+
+## 8.8 Rules for the whole
+- The browser loads nothing from another origin; a strict content security policy forbids inline
+  scripts and third-party origins (6.3, PRI-16).
+- The browser may keep the application's own files for a fast start; it never keeps results.
+- The server's clock is used only for Ceyx's own records (activity log, expiry of links and
+  sessions). The "today" of data always comes from the Accipiter session (PRI-12).
+- Logs, traces and metrics follow OpenTelemetry and never contain tokens, tickets, passwords or
+  result values (PRI-15).
+
+## 8.9 Several servers
+- A Ceyx server keeps in memory nothing another copy needs: everything shared lives in storage.
+  Several copies can run behind a load balancer, and any copy serves any request.
+- Writes that could clash (two authors saving) use conditional writes in storage, so the second
+  receives the edit conflict notice.
+- Limits of public use are counted per copy.
+
+## 8.10 Decided later
+- Languages and libraries: chapter "Technology".
+- Exact form of the chart request, of the dashboard definition and of every stored document:
+  chapter "Contracts".
+- How search and listings stay fast over object storage without a database: chapter "Storage".
+
+## Open verification
+- RFC 10017: read its full text before the chapter "Sign-in" is written (today only its summary
+  page was checked).
+- Storage without a database: to be proven with a measurement in the chapter "Storage".
