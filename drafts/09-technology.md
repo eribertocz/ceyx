@@ -33,11 +33,11 @@ If none meets the rule, the function is written inside Ceyx. Cryptography is nev
 | Serialization, configuration | `serde`, `serde_json`, `toml` | Ecosystem maintainers | Accipiter TEC-3 |
 | Observability | `tracing`, `opentelemetry` | Tokio project; CNCF | Accipiter TEC-3 |
 | Identifiers | `uuid` version 7 | uuid-rs | Accipiter TEC-3 |
-| Storage (object storage or local folder, conditional writes) | `object_store` | Apache Arrow project (Apache Software Foundation) | 0.14.1 (2026-07); conditional write with `PutMode` |
+| Storage (object storage or local folder, conditional writes) | `object_store` | Apache Arrow project (Apache Software Foundation) | 0.14.2 (2026-09-15); conditional write with `PutMode` |
 | Reading results for export | `arrow` | Apache Arrow project | Accipiter TEC-3 |
-| Excel export | `rust_xlsxwriter`, constant memory mode | Its author, maintainer of the XlsxWriter family for many years | 0.93 [To verify date] |
+| Excel export | `rust_xlsxwriter`, constant memory mode | Its author, maintainer of the XlsxWriter family for many years | 0.105.0 (2026-11-29), MIT or Apache-2.0 |
 | Sign-in (OpenID Connect, authorization code with PKCE) | Written inside Ceyx over `hyper`; signatures checked with `aws-lc-rs` | Ceyx | As Accipiter does for tokens |
-| Hash of public link passwords | PBKDF2-HMAC-SHA256 of `aws-lc-rs`, 600 000 iterations | AWS | Keeps one cryptographic library; [To verify] current OWASP guidance |
+| Hash of public link passwords | PBKDF2-HMAC-SHA256 of `aws-lc-rs`, at least 600 000 iterations, random salt | AWS | OWASP Password Storage Cheat Sheet (checked 2026-12-07). OWASP prefers Argon2id, but `aws-lc-rs` does not offer it; PBKDF2 keeps one cryptographic library, FIPS-validated |
 
 Reason for Rust: the same language, platforms, rules and already approved libraries as Menura and
 Accipiter; one executable with the browser application embedded; no runtime to install.
@@ -46,21 +46,21 @@ Accipiter; one executable with the browser application embedded; no runtime to i
 | For | Choice | Maintained by | Verified |
 |---|---|---|---|
 | Language | TypeScript, strict mode | Microsoft | — |
-| Framework | Svelte 5, runes mode forced by the compiler (`runes: true`), without SvelteKit | Svelte core team, funded by Vercel | 5.57 (2026-10) |
-| Build | Vite 8 | Vite team (VoidZero) | Stable since 2026-03 |
-| Base components (menus, dialogs, date pickers, combo boxes, tooltips) | Ark UI, inside the door `ui/` | Chakra Systems Inc.; behavior in Zag.js, shared by four frameworks | `@ark-ui/svelte` 5.24.2 (2026-09) |
-| Fallback for base components | Zag.js directly, inside the same door | Chakra Systems Inc. | — |
-| Table logic; long lists | TanStack Table v9 and TanStack Virtual (framework-agnostic cores) | TanStack | v9 announced 2026-08 |
-| Own chart engine | D3 modules (scales, shapes, layouts, formats) | D3 project (Observable) | 7.9; module releases in 2026 |
-| Specialized charts | Apache ECharts 6, tree-shaken | Apache Software Foundation | 6.1 (2026-05) |
-| Maps | MapLibre GL JS; PMTiles | MapLibre organization; Protomaps | Checked 2026-12-07 |
-| Results | `apache-arrow` (official JavaScript implementation) | Apache Arrow | 21.2 (2026-08) |
-| Drag and drop (fields to the pivot table and charts, lists) | Pragmatic drag and drop, core package | Atlassian | Apache-2.0; [To verify] latest release date |
-| Dashboard grid (move and resize) | Gridstack, if a test of keyboard use and touch passes; otherwise written inside Ceyx on Pragmatic drag and drop | Gridstack: its maintainers | [To verify] release in the last 12 months |
+| Framework | Svelte 5, runes mode forced by the compiler (`runes: true`), without SvelteKit | Svelte core team, funded by Vercel | 5.60.2 (2026-12-04), MIT |
+| Build | Vite 8 | Vite team (VoidZero) | 8.4.1 (2026-12-02), MIT |
+| Base components (menus, dialogs, date pickers, combo boxes, tooltips) | Ark UI, inside the door `ui/` | Chakra Systems Inc.; behavior in Zag.js, shared by four frameworks | `@ark-ui/svelte` 5.25.2 (2026-11-23), MIT |
+| Fallback for base components | Zag.js directly, inside the same door | Chakra Systems Inc. | `@zag-js/svelte` 1.49.0 (2026-11-22), MIT |
+| Table logic; long lists | TanStack Table v9 and TanStack Virtual (framework-agnostic cores) | TanStack | `@tanstack/table-core` 9.3.1 (2026-10-12); `@tanstack/virtual-core` 3.19.17 (2026-12-03); MIT |
+| Own chart engine | D3 modules (scales, shapes, layouts, formats) | D3 project (Observable) | Modules, e.g. `d3-scale` 4.0.3 (2026-11-03); ISC |
+| Specialized charts | Apache ECharts 6, tree-shaken | Apache Software Foundation | 6.1.0 (2026-05-19), Apache-2.0 |
+| Maps | MapLibre GL JS; PMTiles | MapLibre organization; Protomaps | `maplibre-gl` 6.21.0 (2026-12-04); `pmtiles` 4.5.0 (2026-08-10); BSD-3-Clause |
+| Results | `apache-arrow` (official JavaScript implementation) | Apache Arrow | 21.2.0 (2026-07-21), Apache-2.0 |
+| Drag and drop (fields to the pivot table and charts, lists) | Pragmatic drag and drop, core package | Atlassian | 4.0.0 (2026-09-24), Apache-2.0 |
+| Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing). A test of keyboard and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
 | Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
 | Interface texts in Spanish and English | Written inside Ceyx: one catalog per language, checked for missing keys | Ceyx | No dependency |
 | Exact decimal arithmetic (difference, percentage difference, rank: PRI-2) | Written inside Ceyx on the native `BigInt` | Ceyx | No dependency |
-| Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | axe-core is MPL-2.0, test only |
+| Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
 
 Reasons for Svelte 5:
 1. The lightest and fastest of the mainstream frameworks: it compiles to small, direct code.
@@ -94,5 +94,5 @@ CSV, Excel and Parquet are built by the Ceyx server and streamed to the browser,
 (8.1, 8.5, 8.6; decision D-3). Whether values "calculated in Ceyx" (PRI-2) are exported, and how,
 is decided in the chapter "Export".
 
-## Open verification
-Every row marked [To verify], checked against its official source before this chapter is approved.
+## Verification
+Versions, dates and licenses read from the npm registry and crates.io on 2026-12-07.
