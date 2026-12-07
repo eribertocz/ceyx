@@ -1,10 +1,10 @@
-# 8. Architecture (level 2, approved 2026-12-07)
+# 8. Architecture (level 2, approved 2026-12-07; exports moved to the server 2026-12-07, D-3)
 
 ## 8.1 The three pieces
 | Piece | What it does | What it never does |
 |---|---|---|
-| **Browser application** | Draws everything: home, dashboards, charts, pivot tables, maps, editor. Shows receipts. Builds CSV and Excel exports from what it already shows | Holds an access token or a session ticket; talks to anything but the Ceyx server; keeps results after the window closes |
-| **Ceyx server** | Signs people in; holds their tokens and session tickets; plans queries from dashboard definitions; relays queries, results and receipts between the browser and Accipiter; verifies receipts; stores definitions, permissions, public links, map resources and the activity log; serves the browser application | Stores results; computes numbers; talks to Menura, Mergus or any data store |
+| **Browser application** | Draws everything: home, dashboards, charts, pivot tables, maps, editor. Shows receipts. Asks the server for exports | Holds an access token or a session ticket; talks to anything but the Ceyx server; keeps results after the window closes |
+| **Ceyx server** | Signs people in; holds their tokens and session tickets; plans queries from dashboard definitions; relays queries, results and receipts between the browser and Accipiter; verifies receipts; builds and streams exports (CSV, Excel, Parquet) without storing them; stores definitions, permissions, public links, map resources and the activity log; serves the browser application | Stores results; computes numbers; talks to Menura, Mergus or any data store |
 | **Storage** | Keeps what the server stores: object storage or a local folder | Holds business data |
 
 ## 8.2 Decision: the server stands between the browser and Accipiter
@@ -65,6 +65,7 @@ Consequences:
 | Planner | Dashboard definition and chart request into Menura queries |
 | Accipiter client | The only module that talks to Accipiter: capabilities, sessions, batch, query, values, catalog, receipts, jobs, cancellation |
 | Receipt check | Verifies receipt signatures |
+| Export | Runs the plan of what is shown again in the same Accipiter session and streams it as CSV, Excel or Parquet, with its receipt; never stores it |
 | Map resources | Base map and region boundaries |
 | Activity log | What happened in Ceyx |
 | Storage | The only module that reads and writes storage |
@@ -85,7 +86,7 @@ Consequences:
 | Maps | MapLibre, base map, regions |
 | Context calculations | Difference, percentage difference and rank (PRI-2), exact decimal arithmetic |
 | Receipt | Shows and downloads receipts |
-| Export | CSV and Excel from what is shown; Parquet through the server |
+| Export | Asks the server for the export of what is shown and downloads it |
 | Editor | Catalog search, layout, chart building, draft and publish |
 | Administration | Folders, permissions, public links, activity log |
 

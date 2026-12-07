@@ -27,3 +27,11 @@
 - Ark UI is the first choice for base components, not a fixed dependency; Zag.js directly is the
   fallback.
 - Dependency rule: no risk of abandonment first; a company, foundation or team is preferred.
+
+## D-3 Exports are built by the server (2026-12-07, maintainer)
+- The Ceyx server builds CSV, Excel and Parquet exports and streams them to the browser; it never
+  stores them.
+- It runs the plan of what is shown again in the same Accipiter session, so the rows are exactly
+  the ones shown.
+- Reasons: exact values with no conversion in the browser; no limit of the browser's memory; one
+  path for the three formats; no browser Excel library meets rule 9.1.

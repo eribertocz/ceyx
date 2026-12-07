@@ -89,12 +89,10 @@ Narrative descriptions of charts for screen readers come after 1.0.
 - No global state library: Svelte's own state is enough.
 - Nothing loaded from another origin at run time.
 
-## 9.7 Change to the architecture (needs approval)
-Exports move to the server: CSV, Excel and Parquet are all built by the Ceyx server and streamed
-to the browser, never stored. The server runs the same plan in the same Accipiter session, so
-the rows are exactly the ones shown. Reasons: exact values with no conversion in the browser, no
-size limit of the browser's memory, one export path for the three formats, and no browser Excel
-library meets 9.1. Changes the rows "Browser application" of 8.1 and "Export" of 8.6.
+## 9.7 Exports are built by the server
+CSV, Excel and Parquet are built by the Ceyx server and streamed to the browser, never stored
+(8.1, 8.5, 8.6; decision D-3). Whether values "calculated in Ceyx" (PRI-2) are exported, and how,
+is decided in the chapter "Export".
 
 ## Open verification
 Every row marked [To verify], checked against its official source before this chapter is approved.
