@@ -17,3 +17,13 @@
 - Visual quality is defined by the quality bar of the chapter "Interface": a reference mockup per
   chart type approved by the maintainer, checkable quality rules, and automatic screenshot
   comparison in CI.
+
+## D-2 Browser framework and libraries (2026-12-07, maintainer)
+- Svelte 5 draws the screen, in runes mode forced by the compiler, without SvelteKit.
+- The logic of Ceyx is plain TypeScript and never depends on the framework.
+- Every library sits behind its own door (one Ceyx module); a CI check rejects imports outside
+  it; replacing a library changes only its door.
+- Libraries are chosen framework-agnostic.
+- Ark UI is the first choice for base components, not a fixed dependency; Zag.js directly is the
+  fallback.
+- Dependency rule: no risk of abandonment first; a company, foundation or team is preferred.
