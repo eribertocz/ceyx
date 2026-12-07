@@ -13,6 +13,6 @@ specification: it enters the repository later, complete and approved, through a 
 | `06-platform.md` | Approved |
 | `07-glossary.md` | Approved |
 | `08-architecture.md` | Approved |
-| `09-technology.md` | Draft, under review |
+| `09-technology.md` | Approved |
 | `decisions.md` | Decisions log |
 | `requests-to-accipiter.md` | Requests to Accipiter and their answers |

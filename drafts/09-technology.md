@@ -1,4 +1,4 @@
-# 9. Technology (draft)
+# 9. Technology (approved 2026-12-07)
 
 ## 9.1 Rule for every dependency
 A direct dependency is adopted only if it meets all of:
@@ -54,6 +54,7 @@ Accipiter; one executable with the browser application embedded; no runtime to i
 | Own chart engine | D3 modules (scales, shapes, layouts, formats) | D3 project (Observable) | Modules, e.g. `d3-scale` 4.0.3 (2026-11-03); ISC |
 | Specialized charts | Apache ECharts 6, tree-shaken | Apache Software Foundation | 6.1.0 (2026-05-19), Apache-2.0 |
 | Maps | MapLibre GL JS; PMTiles | MapLibre organization; Protomaps | `maplibre-gl` 6.21.0 (2026-12-04); `pmtiles` 4.5.0 (2026-08-10); BSD-3-Clause |
+| Maps with very many points or lines | deck.gl, drawn over MapLibre (`@deck.gl/mapbox` interleaved mode), inside the door `maps/` | vis.gl (OpenJS Foundation) | 9.4.2 (2026-11-24), MIT |
 | Results | `apache-arrow` (official JavaScript implementation) | Apache Arrow | 21.2.0 (2026-07-21), Apache-2.0 |
 | Drag and drop (fields to the pivot table and charts, lists) | Pragmatic drag and drop, core package | Atlassian | 4.0.0 (2026-09-24), Apache-2.0 |
 | Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing). A test of keyboard and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |

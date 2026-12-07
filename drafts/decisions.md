@@ -13,7 +13,8 @@
   - A type moves from ECharts to the own engine only when the own version passes measured
     quality, speed and accessibility checks. Dashboards never change when it moves.
 - No 3D charts. Highcharts only after 1.0 and only if Highsoft confirms the license in writing.
-- deck.gl over MapLibre is a candidate for maps with very many points (chapter "Maps").
+- deck.gl over MapLibre draws maps with very many points or lines (chapter "Maps"; confirmed in
+  the chapter "Technology", 2026-12-07).
 - Visual quality is defined by the quality bar of the chapter "Interface": a reference mockup per
   chart type approved by the maintainer, checkable quality rules, and automatic screenshot
   comparison in CI.
