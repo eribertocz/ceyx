@@ -1,0 +1,35 @@
+# 1. Vision (approved 2026-12-06)
+
+## What Ceyx is
+Ceyx is the BI application of Ornis: dashboards, charts, filters and a dashboard editor, all in
+the browser. It shows what Accipiter answers. It has no data or business logic of its own; it only
+stores the definitions of the dashboards and the map resources (base map and region boundaries).
+
+## Who it serves
+| Who | What they do |
+|---|---|
+| Reader | Views, filters, explores and exports the dashboards shared with them, on a computer or a phone |
+| Author | Also creates and edits dashboards, on a computer only |
+| Ceyx administrator | Organizes folders and permissions, publishes dashboards |
+| Public | Anyone, without an account, views public dashboards (with the link's password if the administrator sets one) |
+
+## What it promises
+1. Every number is exactly the one Accipiter delivered, with its receipt one click away. Never an
+   approximate or truncated number.
+2. Every person sees only what their permissions allow. No Ceyx role grants access to more data.
+3. A dashboard does not change its figures while someone is looking at it. If there is new data,
+   it says so, and the person decides when to update.
+4. What you cannot see is not hinted at: no names, no counts, no reasons.
+5. Nobody installs anything: only a browser.
+6. Public dashboards for anyone, showing only the data the public identity may see.
+7. Every dashboard is a document with history: it can be restored, exported and imported.
+
+## What it is not
+| It is not | Who does it |
+|---|---|
+| A semantic layer: it does not define metrics, joins or permissions | Menura |
+| A query service or a data store | Accipiter, DuckLake, ClickHouse |
+| A data loader or transformer | Mergus |
+| Artificial intelligence | Nucifraga (later, as a side panel) |
+| An identity provider: it stores no accounts and no passwords of people (the optional password of a public link belongs to no person) | The company's identity provider |
+| A free-form SQL editor or a spreadsheet | — |

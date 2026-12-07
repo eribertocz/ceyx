@@ -1,0 +1,19 @@
+# Decisions log (draft)
+
+## D-1 Chart drawing (2026-12-07, maintainer)
+- Ceyx stores every chart in its own chart format, independent of any library (inspired by the
+  grammar of Vega-Lite, without its client-side computations: PRI-2).
+- One Ceyx design layer for every chart: colors, typography, number format, labels, animation,
+  light and dark mode, interaction (cross-filter, drill), table view, WCAG 2.2 AA.
+- Drawing engines behind one interface:
+  - Own engine on D3 (D3 for scales, shapes, layouts and formatting; drawing in SVG for few points
+    and Canvas for many) for the most used types: KPI card, bar, line, area, pie and donut,
+    scatter, table, waterfall.
+  - Apache ECharts for the specialized types of its 2D family.
+  - A type moves from ECharts to the own engine only when the own version passes measured
+    quality, speed and accessibility checks. Dashboards never change when it moves.
+- No 3D charts. Highcharts only after 1.0 and only if Highsoft confirms the license in writing.
+- deck.gl over MapLibre is a candidate for maps with very many points (chapter "Maps").
+- Visual quality is defined by the quality bar of the chapter "Interface": a reference mockup per
+  chart type approved by the maintainer, checkable quality rules, and automatic screenshot
+  comparison in CI.

@@ -1,0 +1,82 @@
+# 4. Scope of 1.0 (approved 2026-12-06)
+
+## 4.1 What 1.0 delivers
+| Area | Content | Source |
+|---|---|---|
+| Access | Sign-in with the identity provider; roles from groups; deny by default | 2.1 |
+| Finding | Home with favorites, recent, folders; dashboard search | SC-1 |
+| Organization | Folders and subfolders, personal folder, group permissions View/Edit/Manage, trash bin | 2.3, 2.5 |
+| Viewing | Dashboards with tabs, one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
+| Filters | Dates (relative and fixed), lists with search, ranges, dependent filters, cross-filter, per-chart filter scope, filters kept in the address | SC-3 |
+| Coherence | "New data available", renewal without surprises, screen mode, "See as of <date>" | SC-4 |
+| Exploration | Table view, date level, breakdown, drill, sort, change chart type, save as chart (authors) | SC-5 |
+| Charts | Fixed catalog, defined in its own chapter | Chapter "Charts" |
+| Maps | Points and bubbles (latitude and longitude fields); regions colored by value. Self-hosted base map (one PMTiles file served by Ceyx, drawn with MapLibre GL JS): no third-party service, no data leaving. Region boundaries installed by the administrator and matched to a field's values | Chapter "Maps" |
+| Receipt | Per chart and per dashboard, verified before showing, downloadable | SC-6 |
+| Editor | Catalog search, suggested chart, grid, tabs, text blocks without HTML, autosave, undo, check before saving, draft and publish, history and restore, edit conflict notice | SC-7, 2.5 |
+| Dashboard as a file | Export and import of a dashboard definition | Vision 7 |
+| Personal views | Saved filters, shareable among those who can already see the dashboard | 2.2 |
+| Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |
+| Public | Public links with optional expiry, password and export; preview as public; list of links; "Public" mark | 2.6, SC-11 |
+| Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
+| Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
+| Languages | Interface in Spanish and English; numbers and dates in the format of the chosen language | Vision |
+| Accessibility | WCAG 2.2 level AA; every chart readable as a table; keyboard use; colors that work for color blindness | Chapter "Requirements" |
+| Installation | Web application; one server executable for Linux, macOS and Windows, and an official container image | Chapter "Deployment" |
+
+## 4.2 Later (after 1.0)
+| Function | Why not now |
+|---|---|
+| Alerts and scheduled subscriptions by email | Accipiter 1.0 sends no notifications; needs a mail service |
+| Embedding dashboards in other applications | A separate security design |
+| Sharing with individual people; per-dashboard permissions | Decision 2.3: simplicity first |
+| Comments and annotations | Not needed to read a number |
+| Export of a whole dashboard to PDF or image | Needs a server-side renderer |
+| Several public identities | One is enough to start |
+| Editing on a phone or tablet | Authors work on a computer |
+| Nucifraga assistant as a side panel | Nucifraga does not exist yet |
+| Custom chart types (plugins) | The fixed catalog comes first |
+| Working without a connection | Figures must come from Accipiter with their receipt |
+
+## 4.3 Never (by design)
+| Function | Why |
+|---|---|
+| Metrics, calculated fields or joins defined in Ceyx | Every metric lives in Menura; otherwise the same question would give different numbers |
+| Free-form SQL | Accipiter does not offer it |
+| Uploading files (Excel, CSV) as data | Data enters only through Mergus |
+| Writing data back | Ceyx only reads |
+| Keeping copies of data (extracts) | The cache belongs to Accipiter |
+| Seeing data with someone else's permissions, "view as" another person | Vision, promise 2 |
+| Accounts or passwords of people | Vision; the identity provider does it |
+| Showing a number without its valid receipt | Vision, promise 1 |
+
+## 4.4 What each function needs from Accipiter
+| Ceyx function | Accipiter function | From Accipiter |
+|---|---|---|
+| Sign-in; public identity | Identity; machine identities | 0.2.0 |
+| A query with its receipt; dependent filters; CSV and Excel export | `/v1/query` with receipt | 0.3.0 |
+| Coherent dashboard, renewal, "New data", "See as of <date>" | Sessions, news, past sessions | 0.4.0 |
+| Verify a receipt; receipt of the dashboard | Verify; session summary | 0.6.0 |
+| Catalog, search, combinable fields, filter values, freshness, capabilities | Discover | 0.8.0 |
+| Check a chart; batch of a dashboard; Parquet export | Check and estimate; batch; export | 0.11.0 |
+| Folders, permissions, views, history, public links, maps | None: Ceyx's own | — |
+
+- Every function above exists from Accipiter 0.11.0. Ceyx checks the Accipiter version at start
+  (capabilities).
+- Open request to Accipiter: whether public traffic needs its own lane (today, machine identities
+  go to the `agents` lane). To be written in the chapter on public links.
+
+## 4.5 How Ceyx and Accipiter work together
+- Ceyx is a consumer; Accipiter owns its contracts.
+- Ceyx MAY ask for a need, described as a use case ("a reader must see X"), with the version of
+  Ceyx that needs it and, as a suggestion only, a possible form.
+- Ceyx MUST NOT ask Accipiter to break its principles: access without a token, cookies, partial or
+  approximate results, results without a receipt, seeing data with someone else's permissions, or
+  revealing what a person may not see. Those needs are solved in Ceyx or not at all.
+- Accipiter decides: accepts (form and version), accepts with another form, or rejects with a
+  reason. Ceyx adapts to its answer and never works around a rejection.
+- Requests go through the maintainer to the Accipiter specification author, written in English.
+- Ceyx builds and tests only against what Accipiter has published (specification, OpenAPI
+  description, schemas and examples); it never writes examples of Accipiter's contracts itself.
+- Ceyx 0.x follows Accipiter 0.x; Ceyx 1.0 is released only over Accipiter 1.0, whose contracts are
+  frozen. Every Ceyx version declares the exact Accipiter versions it supports.

@@ -1,0 +1,25 @@
+# Requests to Accipiter (draft log)
+
+Batch 1 (R-1 to R-9), answered 2026-12-07. Recorded in eribertocz/accipiter#182; spec change in
+PR eribertocz/accipiter#183 (open, decision 0088).
+
+| ID | Need | Answer | Effect on Ceyx |
+|---|---|---|---|
+| R-1 | Metric `class` vs Menura `kind` | Defect accepted: catalog carries `kind` (`base`, `derived`, `context`) | Ceyx reads `kind` |
+| R-2 | Additivity in the catalog | Forwarded to Menura; passed through once `describe` delivers it | Totals are always a separate query; additivity only explains them |
+| R-3 | Subtotals in one request (Menura F3) | Menura backlog, no version | Pivot: one query per total level, in one batch |
+| R-4 | Row listings (Menura F4) | Menura backlog, no version | "Go to detail" stops at the finest grouped level |
+| R-5 | Filter by metric value (Menura F2) | Menura backlog, no version | Not offered |
+| R-6 | Windows, ranking, top N (Menura F1) | Arrives with the Menura version Accipiter adopts | Not offered until then |
+| R-7 | Context modifiers in the query (Menura F34) | Menura backlog, no version | Context metrics only as model metrics |
+| R-8 | Values narrowed by other filters | Accepted: optional `filter` on `POST /v1/values`, Accipiter 0.8.0 | Dependent filters use it |
+| R-9 | Lane for public traffic | No change: a separate issuer with `user_type = external` uses the `external` lane (0.9.0) | Installation needs a separate issuer for the public identity, with `allow_external_machines = true` (IDN-8.3) |
+
+Batch 2 (follow-up F-1 to F-3), answered 2026-12-07 on eribertocz/accipiter#182; spec change
+in PR eribertocz/accipiter#185 (decision 0090).
+
+| ID | Point | Answer | Effect on Ceyx |
+|---|---|---|---|
+| F-1 | Version of Menura F1 | Menura 1.4.0; reaches clients in the first Accipiter minor version after it (RDM-5.3) | Windows, ranking and top N wait for that Accipiter version |
+| F-2 | Version of `id` and `business` | Menura 1.4.0; Accipiter corrected DIS-2.7, DIS-10.1, RCP-2.6, roadmap | Units, certification and safe renames wait for Menura 1.4.0 |
+| F-3 | Public machine client | Own issuer with `user_type = external`, `allow_external_machines = true`, `client_id` in `machine_clients`; lane `external` | Installation requirement (section 6.5) |

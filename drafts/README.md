@@ -1,0 +1,16 @@
+# Specification drafts (not normative)
+
+Working drafts of the Ceyx specification, kept here so that they are not lost. They are not the
+specification: it enters the repository later, complete and approved, through a pull request.
+
+| File | Status |
+|---|---|
+| `01-vision.md` | Approved |
+| `02-people-roles-permissions.md` | Approved |
+| `03-scenarios.md` | Approved |
+| `04-scope.md` | Approved |
+| `05-principles.md` | Approved (PRI-2 revised 2026-12-07) |
+| `06-platform.md` | Approved |
+| `07-glossary.md` | Approved |
+| `decisions.md` | Decisions log |
+| `requests-to-accipiter.md` | Requests to Accipiter and their answers |
