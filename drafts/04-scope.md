@@ -21,7 +21,7 @@
 | Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
 | Company brand | The administrator sets the logo, the main color and the company typeface; Ceyx checks contrast and color blindness and refuses a color that fails, saying why. Chart palettes stay Ceyx's own | Decision 2026-12-08 |
-| Languages | Interface in Spanish and English; numbers and dates in the format of the chosen language | Vision |
+| Languages | Interface in Spanish and English; numbers and dates in the format of the chosen language; the texts an author writes in a dashboard are in one language; names of metrics and fields as the Menura model gives them | Vision |
 | Accessibility | WCAG 2.2 level AA; every chart readable as a table; keyboard use; colors that work for color blindness | Chapter "Requirements" |
 | Installation | Web application; one server executable for Linux, macOS and Windows, and an official container image | Chapter "Deployment" |
 
@@ -29,6 +29,7 @@
 | Function | Why not now |
 |---|---|
 | Full themes: own chart palettes, a theme per dashboard | Risk to legibility and accessibility; the basic brand covers 1.0 |
+| Dashboard texts in several languages (the author adds translations; each reader sees their language, or the original when one is missing) | Most companies work in one language; adds work to the editor, tests and dashboard files |
 | Alerts and scheduled subscriptions by email | Accipiter 1.0 sends no notifications; needs a mail service |
 | Embedding dashboards in other applications | A separate security design |
 | Sharing with individual people; per-dashboard permissions | Decision 2.3: simplicity first |
