@@ -195,3 +195,13 @@ five states, names and values, one detail window, adaptation to the panel's size
 closer, reference values, motion with one purpose and no invented numbers, accessibility, and a
 test for each measurable rule. A second scale only in the combined chart, with safeguards.
 Specified in 10.6.
+
+## D-16 Pivot table and drill, the interface (2026-12-08, maintainer)
+Pivot table: totals as their own queries, never cut, loaded in blocks from one session, freeze
+of any column, parent row in view, order by any column, format by value, variance bars, pinned
+rows, swap of rows and columns, selection and copy as in a spreadsheet without sums on screen,
+receipt per cell, Excel that keeps the structure; table and pivot table are one component.
+Drill: in place, beside or to a detail tab; path with change to a sibling; "break down by";
+linked panels; several marks at once; compare with a sibling; breakdown tree. Waiting for the
+model: running total, moving average, groups made by hand, statement rows, irregular
+hierarchies (request P-2). Specified in 10.7.

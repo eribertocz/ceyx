@@ -712,7 +712,7 @@ value on every point by default; a ninth color; labels at an angle.
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/MBMRgwEuAje7TkSNYW4M9p
 
-## 10.7 Pivot table and drill (under review)
+## 10.7 Pivot table and drill (approved 2026-12-08, D-16)
 
 This section fixes what the person sees and does. The queries behind it, the limits and the
 cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (cross-filter).
