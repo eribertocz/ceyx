@@ -128,3 +128,38 @@
 - When Nucifraga exists: the panel's context and actions, proposed changes shown one by one, the
   assistant's part visible in the history. Nucifraga asks Accipiter directly for data, with the
   person's identity; its charts use Ceyx's chart format and can be pinned to a dashboard.
+
+## D-10 Cross-filter (2026-12-08, maintainer)
+- Sources: every mark of every chart (bars, points, legend entries, map regions and points, rows
+  of a ranking) and the cells and headers of tables and pivot tables.
+- Selection: one click; several with Ctrl; a range dragged on a date axis; a lasso on scatter
+  charts and maps; "all except". While Ctrl is held the screen marks the selection at once and
+  Ceyx queries once on release; superseded requests are cancelled. A very large selection is
+  refused with its limit, and a range is offered.
+- Combination: values of one field add (or); different fields intersect (and); the same field
+  chosen in two charts is one chip. A pivot cell selects its row and its column members as one
+  action, undone together. "No value" is a selectable member with a clear name.
+- Three modes, chosen by the reader: Filter (other charts show only the selection), Highlight
+  (other charts show the total, dimmed, and the selection as two compared marks), Compare (two
+  selections side by side). Every figure in every mode is its own Accipiter query with its
+  receipt; Ceyx never splits or estimates.
+- Highlight never draws the selection as a portion of the total unless the model says the metric
+  is additive; that drawing waits for Accipiter to expose additivity.
+- A legend click selects, like a mark. Hiding a series is a separate eye control, visual only.
+- The source chart keeps all its members and emphasizes the selected ones. The author MAY mark a
+  chart as not reacting. Between charts of different models the selection applies where the same
+  field exists, matched by Menura's stable identifier (by name before Menura 1.4.0).
+- The editor shows a visual map of interactions; defaults are automatic and the author overrides.
+- Chips: one per selection; pointing at a chip lights the charts it affects, and a chart it does
+  not affect says so. A selection that a filter makes impossible is marked "no longer applies"
+  and offered for removal; a chart left empty by a selection says so and offers to remove it.
+- Pinning a selection turns it into a dashboard filter (all tabs, saved views).
+- The screen reacts in under 100 ms; only affected charts query again, in one batch; combinations
+  already seen stay in the memory of the window for the life of the session.
+- Undo with Ctrl+Z and the browser's back button, selection by selection. Selections travel to
+  the address, saved views, exports and print, and appear in the receipt of each number.
+- Never by color alone: an outline on the selection, a pattern on the rest. Keyboard: arrows and
+  Space, announced. Phone: long press starts multiple selection; an action bar offers Filter,
+  Highlight, Compare, Exclude, Drill down.
+- Public links: the server accepts selections only on fields of the pinned dashboard.
+- Waiting: selection by a range of values (Menura's filter on results, F2).
