@@ -163,3 +163,12 @@
   Highlight, Compare, Exclude, Drill down.
 - Public links: the server accepts selections only on fields of the pinned dashboard.
 - Waiting: selection by a range of values (Menura's filter on results, F2).
+
+## D-11 Layout of a dashboard (2026-12-08, maintainer)
+A fine grid of 24 columns and 16 px rows for every panel, never a free pixel canvas; three height
+modes; panels that adapt to their own size; automatic rearrangement for tablet and phone.
+Specified in 10.2.
+
+## D-12 KPI card (2026-12-08, maintainer)
+Only the value is required; every other part is optional. Specified in 10.3. PRI-2 widened: the
+percentage of one shown value over another (for example, of a target).
