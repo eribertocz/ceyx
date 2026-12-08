@@ -141,3 +141,111 @@ Rules:
 15. The editor shows how many queries the card costs.
 
 Waiting: forecast and anomalies in the trend, when the model gives them.
+
+## 10.4 Screens and navigation (under review)
+
+### Screens
+
+Every screen has its own address. A person only reaches the screens their role allows.
+
+| Screen | Who | What it is for |
+|---|---|---|
+| Sign-in | everyone | One button that goes to the company's identity provider. Ceyx never asks for a password. |
+| Home | signed-in | Recent, favorites, shared with me. |
+| Folders | signed-in | Every dashboard the person may see, as a list or as cards with a thumbnail. |
+| Dashboard | signed-in | View, filter, explore, export. Inner views: a tab, one panel full screen, the receipt, presentation. |
+| Editor | author | The same dashboard with building tools, on a draft. Publishing is a separate step. |
+| History | author | Published versions; view one, return to one. |
+| Trash | author | Deleted items, recoverable for a time. |
+| Administration | administrator | People and groups, company brand, public links, service status. |
+| Preferences | signed-in | Theme, density, language, number format, preferred navigation layout. |
+| Public view | no session | A dashboard opened by a public link: no app frame, no editing. |
+| Notice screens | everyone | Not found, no permission, offline, session expired. Each says what happened and what to do. |
+
+"Not found" and "no permission" look the same to a person without access, so that the existence
+of a dashboard is never revealed.
+
+### App frame
+
+- Computer and tablet: a narrow bar on the left (Home, Folders, Favorites, Administration) that
+  expands on request, and a top bar with search, the command palette and the person's menu.
+- Inside a dashboard the left bar collapses by itself, so the dashboard's own navigation is the
+  only side bar on screen. One control or one shortcut brings it back.
+- Phone: a bottom bar within reach of the thumb (Home, Search, Filters, More).
+- Presentation and public view have no app frame.
+
+### Navigation inside a dashboard
+
+The author chooses one of four layouts. A reader can choose another for themselves; the choice is
+kept per person and changes nothing for anyone else.
+
+1. Tabs on top.
+2. Side list, with sections and full names.
+3. Collapsible side bar: icons that open to show names.
+4. One long page: all tabs as sections of one page, with an outline that marks the current
+   section and jumps to any of them.
+
+Rules common to the four:
+
+- Tabs can be grouped in sections and carry an icon.
+- Pointing at a tab shows a preview of its content. The preview is drawn from the last result
+  the person already received; it never runs a query by itself.
+- Filters that apply to the whole dashboard are kept when the tab changes.
+- A tab the person may not see is absent, not disabled.
+- Too many tabs for the width: the rest go to a "more" menu; nothing is cut.
+- On a phone the four layouts become one tab selector on top plus sideways swipe; the long page
+  stays a long page.
+- In the long page, a section loads its data when it comes close to the screen.
+
+### Command palette
+
+- Opens with Ctrl+K (Cmd+K) or the search button; works on every screen.
+- Finds dashboards, tabs, panels, metrics, filters and actions; recent items first.
+- Lists only what the person may see and do (PRI on permissions applies; the server filters).
+- Every action available with the pointer is available here. It is built from the same
+  capabilities list the assistant uses (D-9), so the two never differ.
+- Fully usable by keyboard and by a screen reader.
+
+### The address holds the state
+
+- The address holds: dashboard, tab, filters, selections, drill level, the "as of" date and the
+  panel shown full screen. Opening it gives the same view, always under the opener's permissions.
+- Back and forward undo and redo each step (filter, selection, drill). Typing in a field does
+  not add steps.
+- A state too long for an address is stored by the server and the address carries a short
+  identifier. A stored state holds no data and no permissions.
+- Reloading never loses the place. An address with a filter the dashboard no longer has opens
+  the dashboard and says which part could not be applied.
+- Addresses use the dashboard's permanent identifier plus a readable name; renaming a dashboard
+  or a tab never breaks an old address.
+
+### Transitions
+
+- Moving between screens uses the browser's view transitions where available: the element the
+  person acted on grows into the next screen. Without that support the change is immediate.
+- Durations follow 10.1; with "reduce motion" there is no movement.
+- A transition never delays data: the next screen draws its frame at once and fills as results
+  arrive.
+
+### Keyboard
+
+Everything is reachable without a pointer. "?" shows the full list. Shortcuts with a single
+letter are off while typing in a field and can be turned off in Preferences.
+
+| Action | Shortcut |
+|---|---|
+| Command palette | Ctrl+K |
+| Next / previous tab | Ctrl+] / Ctrl+[ |
+| Go to tab 1 to 9 | Alt+1 to Alt+9 |
+| Open filters | F |
+| Panel full screen | Enter |
+| Back | Esc |
+| Undo / redo | Ctrl+Z / Ctrl+Y |
+| Show or hide the side bar | Ctrl+B |
+
+The final list is checked against browser and screen-reader shortcuts before it is fixed
+(not yet verified).
+
+### Reference mockup
+
+Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
