@@ -33,6 +33,7 @@
 |---|---|
 | Full themes: own chart palettes, a theme per dashboard | Risk to legibility and accessibility; the basic brand covers 1.0 |
 | Dashboard texts in several languages (the author adds translations; each reader sees their language, or the original when one is missing) | Most companies work in one language; adds work to the editor, tests and dashboard files |
+| Comments between people on a dashboard or a chart (replies, mentions, resolved; each comment keeps the filters and the data time it was written on) | A whole function of its own (storage, permissions, notices, moderation); worth most together with email; author notes cover 1.0 |
 | Alerts and scheduled subscriptions by email | Accipiter 1.0 sends no notifications; needs a mail service |
 | Embedding dashboards in other applications | A separate security design |
 | Sharing with individual people; per-dashboard permissions | Decision 2.3: simplicity first |
