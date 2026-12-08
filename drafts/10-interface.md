@@ -325,3 +325,163 @@ The final list is checked against browser and screen-reader shortcuts before it 
 ### Reference mockup
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
+
+## 10.5 The dashboard inside: filters, chips, panel states, receipt (under review)
+
+### Parts of the dashboard screen
+
+From top to bottom, always in this order:
+
+1. Header: path, title, personal views, "data as of" with its time zone, and the actions the
+   person may use (share, export, receipt, edit).
+2. Filter bar.
+3. Chip row: everything that is changing what the person sees.
+4. Content: the panels on the grid of 10.2.
+
+The header and the filter bar stay in view. When the person scrolls down, the filter bar shrinks
+to one line. In presentation and in print the bar becomes a line of text with the applied values.
+
+### Filters
+
+**Scope.** Every filter has one scope, set by the author:
+
+| Scope | Applies to | Where it is shown |
+|---|---|---|
+| Dashboard (default) | every tab | the filter bar, on every tab |
+| Group | the tabs of one group | the filter bar, while inside the group |
+| Tab | one tab | the filter bar, on that tab, drawn distinct |
+| Panel | one panel | the header of that panel |
+
+**Kinds of control.**
+
+- List of values: one or several; search; "all"; "all except".
+- Dates: a fixed range or a relative one ("last 30 days", "this month", "previous year").
+  Relative ranges are resolved against the reference time of the session, never the clock of
+  the browser.
+- Range of numbers, on a field of the model.
+- Yes or no.
+- Cascade: the values of one filter are limited by another (country, then city).
+- Top N and parameters, where the model gives them (Menura 1.4.0 and 1.6.0).
+- Waiting: a filter on the result of a metric (Menura F2).
+
+**Values of a list.**
+
+- They come from a query, under the permissions of the person; a person never sees a value
+  they could not see in the data.
+- A long list is searched on the server and loaded in parts; it is never loaded whole.
+- The values offered respect the other filters applied (so no choice leads to an empty
+  dashboard), with one action to "show all values".
+
+**What the author can set.**
+
+- A default value. A relative date is a valid default.
+- Required: the panels that depend on it wait, with "choose X", and ask nothing until then.
+- Locked: the reader sees the value but cannot change it.
+- Which panels ignore the filter. A panel that ignores a filter says so in its header.
+- One selection or several; whether "all except" is offered.
+
+**Rules.**
+
+1. No invisible filters. Every filter that changes a number can be seen: in the bar, in the
+   chips, in the panel or in the receipt. A filter fixed by the author is listed as fixed.
+2. A filter applies to a panel only when the panel's data has that field, as the model defines
+   it. Where it does not apply, the panel says "X does not apply here"; it never shows a
+   misleading result.
+3. A filter of a narrower scope adds to the broader ones. When the two leave nothing, the panel
+   says which two filters exclude each other.
+4. A change applies at once. A list with several choices applies when it closes. The author can
+   switch a heavy dashboard to an "Apply" button.
+5. One change, one request: all the panels a change affects travel together (batch of the
+   query service, at most 50 per request; more are split).
+6. "Reset" returns to the author's default view, not to "no filters". Each filter also resets
+   alone.
+7. Every change of a filter is one step of undo and of the browser's back (10.4).
+8. The permissions of the person are applied by the query service on top of everything. Ceyx
+   states that they apply and never lists them.
+
+### Chips
+
+One vocabulary for everything that narrows the data. Three kinds, told apart by color, by a
+word and by an icon, never by color alone:
+
+| Kind | Comes from |
+|---|---|
+| Filter | the filter bar |
+| Selection | a mark or a cell the person chose (cross-filter, D-10) |
+| Drill | the level the person went down to (D-5) |
+
+- A chip reads as a short phrase: field, relation, values ("Region: North, South +3"; "Channel:
+  all except Stores").
+- Clicking a chip edits it; its × removes it. A locked chip has no ×.
+- Order: from the broadest scope to the narrowest, then in the order they were added.
+- Too many for one line: the line scrolls on a phone and folds into "+N" on a computer; nothing
+  is hidden without a count.
+- The header of every panel shows how many filters, selections and drill levels apply to it;
+  opening it lists them all.
+
+### Parts of a panel
+
+- Header: title, optional description, the count of what applies, notes of the author, menu.
+- Menu: full screen, show as table, export, "What changed", receipt, copy link. Every chart can
+  be shown as a table.
+- The menu shows on pointer over or focus; on touch a "more" button is always visible. All of
+  it is reachable by keyboard.
+- The header never pushes the content: its height is fixed per density (10.1).
+
+### States of a panel
+
+| State | What the person sees |
+|---|---|
+| First load | A skeleton with the shape of the panel's type. Only the first time. |
+| Updating | The previous data, slightly dimmed, and a thin progress line. Never blank. |
+| Ready | The data. New values enter with a transition (10.4). |
+| No results | "No data with these filters", the filters, and one way out. Never drawn as zero. |
+| Waiting for a filter | "Choose X to see this panel". No query is made. |
+| Partial | The data, with "showing N of M" when a limit cut the rows. |
+| Not current | The data, with its "as of" date marked, when it is older than the dashboard's. |
+| Error | What happened, what to do, a code for support, "Retry". |
+
+Rules:
+
+- An answer faster than 200 ms shows no mark at all. After 10 s the panel shows the time passed
+  and offers to cancel.
+- A cancelled or abandoned request is dropped by Ceyx; whether the query service also stops the
+  work is to be verified in the chapter "Contracts" (not yet verified).
+- The error of one panel never affects another panel.
+- Errors use fixed kinds, each with its own text: no permission, the model changed (a field no
+  longer exists), time limit, result too large, service not available, no connection. The text
+  never contains a query, a value of the data or a technical trace (ERR codes of Ceyx).
+- The size of a panel never changes between states, so nothing on the page moves.
+- A spinner is used only inside a button for a short action; never in a panel.
+- Every state is announced to a screen reader once, without interrupting.
+
+### Freshness
+
+- The header shows "data as of" (the reference time of the session) and the time zone.
+- "Refresh" opens a new session and asks again for the panels in view.
+- Ceyx refreshes by itself only in screen mode.
+
+### The receipt
+
+- Every result shown has a signed receipt, verified by the Ceyx server before the result
+  reaches the browser (8). A result whose receipt cannot be verified is not shown: the panel
+  gives an error.
+- The receipt of a panel opens from its menu; the receipt of the dashboard gathers those of all
+  its panels in the state on screen.
+- First in plain words: what was asked (metrics and fields by their business names), the
+  filters, selections and drill applied, who asked and when, "data as of" and time zone, model
+  and its version, what was calculated in Ceyx (PRI-2), number of rows, state of the signature.
+- Technical detail one step further: identifier, signature, key. Copy and download.
+- The receipt travels with exports and with print (D-10).
+- The exact fields are fixed in the chapter "Receipt", from the contract of the query service.
+
+### Phone
+
+- A "Filters" button with a count opens a sheet from the bottom with all filters; the chip row
+  is one line that scrolls.
+- The menu of a panel opens as a sheet from the bottom.
+- Touch targets of 44 px (10.1).
+
+### Reference mockup
+
+Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/SBcgYZ7s8Lyeg3PoKNbdvG
