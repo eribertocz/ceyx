@@ -20,6 +20,7 @@
 | Public | Public links with optional expiry, password and export; preview as public; list of links; "Public" mark | 2.6, SC-11 |
 | Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
+| Company brand | The administrator sets the logo, the main color and the company typeface; Ceyx checks contrast and color blindness and refuses a color that fails, saying why. Chart palettes stay Ceyx's own | Decision 2026-12-08 |
 | Languages | Interface in Spanish and English; numbers and dates in the format of the chosen language | Vision |
 | Accessibility | WCAG 2.2 level AA; every chart readable as a table; keyboard use; colors that work for color blindness | Chapter "Requirements" |
 | Installation | Web application; one server executable for Linux, macOS and Windows, and an official container image | Chapter "Deployment" |
@@ -27,6 +28,7 @@
 ## 4.2 Later (after 1.0)
 | Function | Why not now |
 |---|---|
+| Full themes: own chart palettes, a theme per dashboard | Risk to legibility and accessibility; the basic brand covers 1.0 |
 | Alerts and scheduled subscriptions by email | Accipiter 1.0 sends no notifications; needs a mail service |
 | Embedding dashboards in other applications | A separate security design |
 | Sharing with individual people; per-dashboard permissions | Decision 2.3: simplicity first |
