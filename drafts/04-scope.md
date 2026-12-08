@@ -55,7 +55,7 @@
 | Metrics, calculated fields or joins defined in Ceyx | Every metric lives in Menura; otherwise the same question would give different numbers |
 | Free-form SQL | Accipiter does not offer it |
 | Uploading files (Excel, CSV) as data | Data enters only through Mergus |
-| Writing data back | Ceyx only reads |
+| Writing data directly | Ceyx only reads. If the platform one day has a governed action service, Ceyx shows the proposal and hands the order to it; Ceyx itself never writes business data |
 | Keeping copies of data (extracts) | The cache belongs to Accipiter |
 | Seeing data with someone else's permissions, "view as" another person | Vision, promise 2 |
 | Accounts or passwords of people | Vision; the identity provider does it |
