@@ -522,3 +522,134 @@ Rules:
 ### Reference mockup
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/SBcgYZ7s8Lyeg3PoKNbdvG
+
+## 10.6 Quality of charts and of motion (under review)
+
+These rules hold for every chart, whatever its type. The catalog of types and the rules of each
+type are in the chapter "Charts".
+
+### Parts
+
+- The title and the description live in the header of the panel (10.5), never inside the plot.
+- The plot has: marks, axes, grid, legend or direct labels, value labels, reference values,
+  notes of the author. Each part is optional and has an automatic default.
+- A person who gives only the intent of a chart gets these defaults (D-9); the same intent
+  always gives the same chart.
+
+### Axes and grid
+
+1. The axis of a bar or of an area starts at zero, always. A line may use a range that does not
+   start at zero.
+2. Four to six ticks, on round numbers. The unit is said once (in the subtitle or the axis
+   title), not on every tick. Large numbers are shortened by the rules of the language.
+3. A time axis writes each level once: the month on every tick, the year only where it changes.
+4. Labels are never drawn at an angle. Long names: two lines, then fewer labels, then cut with
+   the full name on pointer or touch. For long names the default is horizontal bars.
+5. Grid: light horizontal lines only; no frame around the plot.
+6. One scale per chart by default. A second scale is allowed only in the combined chart (bars
+   and a line): each axis is titled, each series says which axis it uses, and the check of the
+   editor (D-9) proposes two aligned panels as the clearer choice.
+7. A logarithmic scale is a choice of the author and is labeled as such.
+
+### Color
+
+1. Color follows the member, never its position: the same member has the same color in every
+   panel of the dashboard and under any filter or order.
+2. Eight categorical colors (10.1), in fixed order. A ninth series is never given a new color:
+   the smallest go to "Other", or the chart is split in small panels.
+3. A quantity uses one hue from light to dark; a quantity with a middle point uses two hues and
+   a neutral middle.
+4. The colors of states (good, warning, bad) are reserved and always come with a word or an icon.
+5. Text is never in the color of a series: names and values use the text colors.
+6. The author may fix the color of a member for the whole dashboard (for example, a brand).
+7. Fills are flat. No gradients, shadows or 3D on marks.
+
+### Marks
+
+- Bars: rounded 4 px at the data end, square at the base; 2 px between neighbors; a maximum
+  thickness of 48 px, so few bars do not become blocks; a minimum of 4 px.
+- Lines: 2 px. Markers only on few points, on pointer, and for a point with no neighbors.
+- Areas: a 2 px line on top and a light fill.
+- Stacked parts and overlapping marks are separated by 2 px of the surface color.
+- A missing value is a gap, never a zero. A period not yet complete is dashed (as in 10.3).
+- One single point is drawn as a point with its value, not as a line.
+
+### Names and values
+
+- One series: no legend. Up to four series: the name beside the mark (the end of the line),
+  no legend when the names do not collide. More: a legend on top, in the order of the marks.
+- Value labels are selective: by default the last, the maximum and the minimum. "All" is a
+  choice of the author and labels that collide are dropped, never overlapped.
+- The format of a number comes from the model where it gives one, else from the author; the same
+  metric has the same format in every panel. Figures use tabular digits.
+
+### Detail window (pointer, touch, keyboard)
+
+1. One design for every chart: a heading (the category or the date), then one row per series
+   with its mark, its name and its exact value.
+2. On lines and areas a vertical guide shows all the series at that point.
+3. It appears at once, beside the mark, never over it, and never leaves the screen.
+4. The area that reacts is larger than the mark: the nearest mark answers.
+5. Touch: one touch shows it and it stays; a touch outside closes it.
+6. Keyboard: the arrows move between marks and the window follows; Enter opens the actions.
+7. Fixed, it offers the actions of the mark: filter, exclude, drill, receipt (D-5, D-10).
+8. It shows only values that came from the query service or the calculations of PRI-2.
+
+### The chart adapts to its size
+
+- A chart adapts to the size of its own panel (10.2). Parts leave in this order: value labels,
+  legend, axis titles, tick labels, axes. The smallest form keeps only the shape.
+- Too many categories for the space: the main ones and "Other (N)", or the chart scrolls.
+  Marks are never squeezed below their minimum.
+- Very many points: the line is reduced to what the pixels can show, keeping every maximum and
+  minimum. The reduction is of drawing only; values and exports are complete.
+- Up to a set number of marks the chart is drawn as vector; above it, on a canvas. The look is
+  the same in both. Print uses vector or a high-resolution image.
+
+### Reference values
+
+- A target, an average or a limit drawn on a chart is the result of a query or a constant the
+  author typed, and is labeled as one or the other. Ceyx does not compute them (PRI-2).
+
+### Motion
+
+Motion has one purpose: that the eye follows what changed. Times and curves are those of 10.1.
+
+| Change | Motion |
+|---|---|
+| First load | Marks grow from the base, all together. |
+| Data changes (filter, selection) | Each mark moves from its old value to the new; axes adjust at the same time. |
+| Order changes | Marks slide to their new place. |
+| A member enters or leaves | It fades in or out; the others make room. |
+| Drill | The mark the person chose opens into its parts (chapter "Pivot and drill"). |
+| Type of chart changes (editor) | Cross-fade. |
+
+Rules:
+
+1. A mark is the same member before and after: motion never swaps identities.
+2. Numbers never show invented intermediate values: labels, ticks and the detail window change
+   to the new value at once (as in 10.3).
+3. A new change during a motion starts from where the marks are; motions do not queue.
+4. The chart answers to pointer, touch and keyboard during a motion.
+5. 60 frames per second (4.1). Above a set number of marks the motion becomes a cross-fade;
+   Ceyx never animates at the cost of dropped frames.
+6. No decorative motion: nothing bounces, spins, loops or draws itself slowly.
+7. With "reduce motion" there is no movement: the change is immediate, with a fade of opacity.
+8. Motion never delays reading: a person can read the new values from the first frame.
+
+### For everyone
+
+- Identity never depends on color alone: a name or a legend is always present; textures are
+  available for print in black and white and for high-contrast modes.
+- The palettes of light and dark are separate and each is validated (10.1).
+- Every chart has a sentence that summarizes it for a screen reader, and "show as table" (10.5).
+- Marks are reachable by keyboard, with a visible focus ring (10.1).
+
+### Never drawn
+
+Bars that do not start at zero; 3D, shadows or gradients on marks; a rainbow for a quantity; a
+value on every point by default; a ninth color; labels at an angle.
+
+### Reference mockup
+
+Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/MBMRgwEuAje7TkSNYW4M9p
