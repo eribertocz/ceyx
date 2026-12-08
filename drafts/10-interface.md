@@ -523,7 +523,7 @@ Rules:
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/SBcgYZ7s8Lyeg3PoKNbdvG
 
-## 10.6 Quality of charts and of motion (under review)
+## 10.6 Quality of charts and of motion (approved 2026-12-08, D-15)
 
 These rules hold for every chart, whatever its type. The catalog of types and the rules of each
 type are in the chapter "Charts".
@@ -550,6 +550,24 @@ type are in the chapter "Charts".
    and a line): each axis is titled, each series says which axis it uses, and the check of the
    editor (D-9) proposes two aligned panels as the clearer choice.
 7. A logarithmic scale is a choice of the author and is labeled as such.
+8. Time is continuous: a period without data keeps its place on the axis. Dates use the time
+   zone of the session.
+9. With negative values the zero line is drawn stronger and bars grow from it in both
+   directions.
+10. Small panels of one chart share one scale by default. The author may link the scale of
+    several panels of a tab, so that they compare honestly, or free each one; a panel with its
+    own scale beside linked ones says so.
+11. When data changes the axis adjusts with it. In the Highlight and Compare modes of D-10 the
+    axis stays fixed, so the person compares against the same ruler.
+12. An extreme value is never cut in silence. The author may cut the axis; the cut mark and the
+    true value are then shown on the bar.
+
+### Order
+
+- Categories are ordered by value, largest first, unless the field has an order of its own
+  (time, or an order the model declares). "Other" and "no value" always go last.
+- The person can change the order from the chart; it is a step of undo and travels in the
+  address.
 
 ### Color
 
@@ -574,6 +592,21 @@ type are in the chapter "Charts".
 - A missing value is a gap, never a zero. A period not yet complete is dashed (as in 10.3).
 - One single point is drawn as a point with its value, not as a line.
 
+### States of a mark
+
+The same five states in every chart, so a person learns them once:
+
+| State | Look |
+|---|---|
+| Rest | The color of its series. |
+| Pointer over | The mark is emphasized; the others step back slightly. |
+| Selected | Full color with an outline; the rest dimmed (D-10). |
+| Dimmed | Lighter, still readable and still reachable. |
+| Keyboard focus | The focus ring of 10.1. |
+
+Pointing at a name in the legend emphasizes its series. A color never changes to show a state:
+color is identity; states use emphasis, outline and dimming.
+
 ### Names and values
 
 - One series: no legend. Up to four series: the name beside the mark (the end of the line),
@@ -582,6 +615,13 @@ type are in the chapter "Charts".
   choice of the author and labels that collide are dropped, never overlapped.
 - The format of a number comes from the model where it gives one, else from the author; the same
   metric has the same format in every panel. Figures use tabular digits.
+- Within one chart all value labels use the same number of decimals. The detail window always
+  gives the exact value.
+- Numbers and dates are written by the rules of the person's language and region.
+- No text in a chart is smaller than 12 px.
+- A note of the author is tied to a point of the data (a date, a member), not to a place on the
+  screen: it follows its point through filters and sizes. When its point is filtered out the
+  note leaves with it, and the panel says how many notes are not in view.
 
 ### Detail window (pointer, touch, keyboard)
 
@@ -605,6 +645,13 @@ type are in the chapter "Charts".
   minimum. The reduction is of drawing only; values and exports are complete.
 - Up to a set number of marks the chart is drawn as vector; above it, on a canvas. The look is
   the same in both. Print uses vector or a high-resolution image.
+
+### Looking closer
+
+- Dragging along a time axis selects a range and offers two actions: look closer (only this
+  chart) or filter (D-10). On touch, two fingers do the same.
+- Looking closer changes no data and no other panel. The chart says it is not showing the whole
+  range, and one action returns to it.
 
 ### Reference values
 
@@ -636,6 +683,17 @@ Rules:
 6. No decorative motion: nothing bounces, spins, loops or draws itself slowly.
 7. With "reduce motion" there is no movement: the change is immediate, with a fade of opacity.
 8. Motion never delays reading: a person can read the new values from the first frame.
+9. All marks of a change move together; there is no cascade from one mark to the next.
+10. Color does not animate: a mark never passes through the color of another member.
+
+### Each rule is a test
+
+- Every rule of this section that can be measured has a test: the drawing of each type of chart
+  in each state is compared with an approved image, in light and dark, in the four sizes; motion
+  is measured in frames per second on the reference dashboards of 4.1.
+- The same data, size and theme give the same drawing, pixel for pixel, so the comparison is
+  exact.
+- An accessibility check (9.4) runs on every type of chart.
 
 ### For everyone
 

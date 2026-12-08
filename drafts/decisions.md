@@ -188,3 +188,10 @@ permanent mark "does not apply" or "ignores"); values without data are dimmed, n
 of three kinds (filter, selection, drill); eight panel states with skeletons, never a spinner in
 a panel; the receipt in plain words, reachable from any number, and the comparison of two
 receipts. Specified in 10.5.
+
+## D-15 Quality of charts and of motion (2026-12-08, maintainer)
+One quality bar for every chart: axes, order, color that follows the member, marks and their
+five states, names and values, one detail window, adaptation to the panel's size, looking
+closer, reference values, motion with one purpose and no invented numbers, accessibility, and a
+test for each measurable rule. A second scale only in the combined chart, with safeguards.
+Specified in 10.6.
