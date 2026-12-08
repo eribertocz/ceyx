@@ -88,6 +88,20 @@
   by the maintainer, checkable rules, measured speed, accessibility checks and screenshot
   comparison in CI.
 - Quality has priority over dates: a milestone that needs more work is split into more milestones.
+- Dashboard navigation is one of the parts where Ceyx shines: custom, advanced and modern, never a
+  basic tab bar. Its direction, to be designed with mockups in the chapter "Interface":
+  - several layouts the reader can switch between, remembered per person;
+  - a command palette (search and jump to any dashboard, tab or chart from the keyboard);
+  - smooth transitions between tabs and levels (the browser's View Transitions), still under
+    reduced motion;
+  - a side bar that collapses to icons and expands, with groups of tabs and pinned items;
+  - tab previews on hover, and graceful handling of many tabs (overflow, search);
+  - on one long page: an outline that follows the scroll and jumps to a section;
+  - on a phone: a bottom navigation and sheets made for the thumb;
+  - keyboard shortcuts for everything, shown in a help panel.
+- Code quality is of the highest level: the engineering standards (chapter "Engineering"),
+  tests written first, conformance cases per rule, automatic checks in CI, and review of every
+  pull request against the specification.
 
 ## D-8 The maintainer reviews every milestone and every issue before work starts (2026-12-08)
 - Before a milestone starts, the specification author presents to the maintainer, in plain
