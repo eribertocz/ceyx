@@ -357,7 +357,9 @@ to one line. In presentation and in print the bar becomes a line of text with th
 - List of values: one or several; search; "all"; "all except".
 - Dates: a fixed range or a relative one ("last 30 days", "this month", "previous year").
   Relative ranges are resolved against the reference time of the session, never the clock of
-  the browser.
+  the browser. Weeks, fiscal periods and the first day of the week follow the calendar of the
+  model. The control shows the resolved dates beside the relative phrase, and marks a period
+  that is not complete yet.
 - Range of numbers, on a field of the model.
 - Yes or no.
 - Cascade: the values of one filter are limited by another (country, then city).
@@ -369,8 +371,15 @@ to one line. In presentation and in print the bar becomes a line of text with th
 - They come from a query, under the permissions of the person; a person never sees a value
   they could not see in the data.
 - A long list is searched on the server and loaded in parts; it is never loaded whole.
-- The values offered respect the other filters applied (so no choice leads to an empty
-  dashboard), with one action to "show all values".
+- Values that have data under the other filters come first. Values that have none are not
+  hidden: they are listed after, dimmed, and can still be chosen. So the person sees what
+  exists and what the current filters leave out.
+- "No value" is its own entry in the list, distinct from an empty text.
+- Several values can be pasted at once (for example a column copied from a spreadsheet). Ceyx
+  says how many were matched and lists the ones not found.
+- A list of values is kept in the memory of the browser tab for the visit; it is not stored.
+- A chosen value that no longer exists (a default of the author, an old address) stays in its
+  chip marked "not found", and the panels say so; it is never dropped in silence.
 
 **What the author can set.**
 
@@ -398,6 +407,24 @@ to one line. In presentation and in print the bar becomes a line of text with th
 7. Every change of a filter is one step of undo and of the browser's back (10.4).
 8. The permissions of the person are applied by the query service on top of everything. Ceyx
    states that they apply and never lists them.
+
+### The reach of a filter, in view
+
+A person must never wonder which panels a filter touches.
+
+- While a filter is open or has the focus, the panels it reaches are outlined and the ones it
+  does not reach are dimmed. Closing the filter returns everything to normal.
+- A panel that a filter in use does not reach carries a permanent, quiet mark in its header:
+  "Region does not apply" (the data has no such field) or "ignores Region" (the author decided).
+  The two reasons are always told apart.
+- The mark is a word and an icon, with the dimming as a complement; it never depends on color
+  alone, and the panel stays fully readable.
+- The reverse view: the count in a panel's header opens the list of what applies to it and
+  what does not, with the reason.
+- In the editor the same view is the interaction map (D-10), extended to filters: one place to
+  see and change which filter reaches which panel.
+- Moving to another dashboard by a link or a drill carries the filters whose field exists
+  there; the ones that cannot be carried are listed once, not dropped in silence.
 
 ### Chips
 
@@ -453,6 +480,10 @@ Rules:
   never contains a query, a value of the data or a technical trace (ERR codes of Ceyx).
 - The size of a panel never changes between states, so nothing on the page moves.
 - A spinner is used only inside a button for a short action; never in a panel.
+- Order of loading: the panels in view first, in reading order; the ones below load when they
+  come close to the screen.
+- When a request for several panels fails in part, the panels that got their answer show it;
+  only the others show an error.
 - Every state is announced to a screen reader once, without interrupting.
 
 ### Freshness
@@ -473,6 +504,12 @@ Rules:
   and its version, what was calculated in Ceyx (PRI-2), number of rows, state of the signature.
 - Technical detail one step further: identifier, signature, key. Copy and download.
 - The receipt travels with exports and with print (D-10).
+- Any number on screen leads to its receipt: the menu of the panel, or the menu of the value.
+- "Why are these two numbers different?": two receipts can be compared (the one on screen with
+  one from a file, from a colleague's link or from "What changed"). Ceyx lists the differences
+  in plain words: filters, "data as of", version of the model, person, calculation. It compares
+  receipts only; it never shows data of the other person.
+- A receipt from a file can be opened in Ceyx to check its signature (4.1, verify a receipt).
 - The exact fields are fixed in the chapter "Receipt", from the contract of the query service.
 
 ### Phone
