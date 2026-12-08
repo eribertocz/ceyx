@@ -172,3 +172,11 @@ Specified in 10.2.
 ## D-12 KPI card (2026-12-08, maintainer)
 Only the value is required; every other part is optional. Specified in 10.3. PRI-2 widened: the
 percentage of one shown value over another (for example, of a target).
+
+## D-13 Screens and navigation (2026-12-08, maintainer)
+Eleven screens; app frame that steps aside inside a dashboard; the structure of a dashboard is one
+tree of groups and tabs (at most three levels) shown by four layouts (tabs on top, side bar,
+pages, one long page) that the author sets and each reader may change for themselves; command
+palette; the address holds the state. Ceyx is a single-page application: changing tab does not
+reload or redraw the frame, and changing a filter updates the data of a panel without rebuilding
+it. Specified in 10.4.

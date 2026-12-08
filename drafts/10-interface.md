@@ -142,7 +142,7 @@ Rules:
 
 Waiting: forecast and anomalies in the trend, when the model gives them.
 
-## 10.4 Screens and navigation (under review)
+## 10.4 Screens and navigation (approved 2026-12-08, D-13)
 
 ### Screens
 
@@ -238,6 +238,23 @@ Moving between tabs:
   were".
 - Screen mode (SC wall display) uses the Pages layout and can advance by itself at an interval
   the author sets.
+
+### One application, nothing is redrawn without need
+
+- Ceyx is a single-page application: after the first load the browser never reloads the page.
+  Moving between screens, tabs, layouts and filters happens inside the same page.
+- Changing tab replaces only the content area. The app frame, the navigation, the filter bar
+  and the path stay in place; they are not drawn again.
+- Changing a filter, a selection or a drill level never rebuilds a panel. The panel keeps its
+  frame, title, axes and legend; only its data changes, and the marks move from the old values
+  to the new ones (motion of 10.1). An axis or a legend changes only when the new data requires
+  it, and then with a transition.
+- While new data is on its way the panel keeps showing the previous data with a quiet "updating"
+  mark; it never goes blank and never flashes a placeholder. The placeholder is only for the
+  first load of a panel.
+- Only the panels a change affects ask for data; the others are not touched.
+- If an answer arrives for a state the person already left, it is discarded; the screen never
+  shows data of an older filter.
 
 ### Never losing the place
 
