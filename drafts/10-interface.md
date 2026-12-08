@@ -177,45 +177,90 @@ of a dashboard is never revealed.
 ### Navigation inside a dashboard
 
 **One structure, four layouts.** The author builds the structure of the dashboard once, as a
-tree: areas, sections inside an area, and tabs. At most three levels. A layout is only a way to
-show that tree; changing the layout never changes or loses anything.
+tree of groups and tabs. A group has a name, an optional icon, and holds tabs or other groups.
+Grouping is optional: a dashboard can be a flat list of tabs, or mix loose tabs and groups. The
+tree has at most three levels. A layout is only a way to show the tree; changing the layout
+never changes or loses anything.
 
 The author chooses one of four layouts. A reader can choose another for themselves; the choice is
-kept per person and per dashboard and changes nothing for anyone else.
+kept per person and per dashboard and changes nothing for anyone else. In a public view the
+choice lasts for the visit.
 
 | Layout | How it shows the tree | Best for |
 |---|---|---|
-| Tabs on top | First level in a row; the children of the chosen one in a second row; a third level in a menu. | Few areas with few sections. |
-| Side bar | The whole tree, with areas that open and close. Collapses to icons; pointing at an icon opens its children. | Large dashboards. |
+| Tabs on top | First level in a row; the children of the chosen group in a second row; a third level in a menu. | Few groups with few tabs. |
+| Side bar | The whole tree, with groups that open and close. Collapses to icons; pointing at an icon opens its children. | Large dashboards. |
 | Pages | One tab at a time, in tree order: previous and next (each named), points to jump, a counter. | Going through in order; presenting. |
-| One long page | Every tab as a section of one page; areas are headings. An outline marks the current section and jumps to any. | Reports read top to bottom and printed. |
+| One long page | Every tab as a section of one page; groups are headings. An outline marks the current section and jumps to any. | Reports read top to bottom and printed. |
 
-Rules common to the four:
+The tree:
 
-- A path (area › section › tab) is always visible; each part goes up to that level.
-- An area or section may have its own tab (a summary). Without one, choosing it opens its first
+- The order of the tree is the order everywhere: in the four layouts, in the command palette,
+  in print and in export.
+- A group may have its own tab (a summary). Without one, choosing the group opens its first
   visible tab.
-- A filter has a level: the whole dashboard, one area or section, or one tab. It is kept while
-  the person moves inside its level.
-- A tab the person may not see is absent, not disabled. An area with no visible tab is absent.
-- Tabs and areas can carry an icon. In the collapsed side bar an item without an icon shows its
-  initials.
+- A tab can be kept out of the navigation ("detail tab"). It is reached only by a drill or a
+  link from a panel; it shows where the person came from and a way back.
+- A group with no tab the person may see is absent. An empty group is shown only in the editor.
+- In the editor the author builds the tree by dragging, with a keyboard and a click alternative
+  for every move (9.4). The editor suggests the side bar when the tree is large.
+- Moving or renaming a tab or a group never breaks an address: addresses use permanent
+  identifiers.
+
+Rules common to the four layouts:
+
+- A path (group › group › tab) is always visible; each part goes up to that level.
+- Every item of the navigation is a real link: it can be opened in a new browser tab and copied.
+- A filter has a level: the whole dashboard, one group, or one tab. It is kept while the person
+  moves inside its level. A tab with a filter or a selection of its own shows a mark in the
+  navigation.
+- A tab the person may not see is absent, not disabled.
+- In the collapsed side bar an item without an icon shows its initials.
 - Pointing at a tab shows a preview of its content. The preview is drawn from the last result
   the person already received; it never runs a query by itself.
 - Too many items for the space: the rest go to a "more" menu; nothing is cut.
-- The side bar has its own search when the tree is large, remembers per person which areas are
+- The side bar has its own search when the tree is large, remembers per person which groups are
   open and its width, and can be resized.
 - On a phone the path on top opens the whole tree, and a sideways swipe goes to the neighboring
   tab. The long page stays a long page.
 - In the long page, a section loads its data when it comes close to the screen.
-- Moving or renaming a tab or an area never breaks an address: the address uses permanent
-  identifiers.
+
+Moving between tabs:
+
+- The frame of the new tab is drawn at once (speed target of 4.1); the old tab never stays
+  frozen on screen.
+- Coming back to a tab in the same visit restores its scroll position and its state. Results
+  already received and still fresh are shown again without a new query; they live only in the
+  memory of the browser tab (results are never stored, 8).
+- Personal views (4.1) open from a menu beside the path: a view restores tab, filters and
+  selections. The author's default view is always first.
+- Opening a dashboard from Home shows the author's default view and offers "return to where you
+  were".
+- Screen mode (SC wall display) uses the Pages layout and can advance by itself at an interval
+  the author sets.
+
+### Never losing the place
+
+- The editor saves the draft by itself; leaving it never loses work. "Edit" opens the editor on
+  the same tab, and closing it returns to the same place.
+- When the session expires, the person signs in again and returns to the same address and state.
+- Every panel has its own address (the panel full screen), with a "copy link" action.
+
+### Accessibility of navigation
+
+- A "skip to content" link is the first stop of the keyboard on every screen.
+- After a navigation the focus moves to the heading of the new screen or tab, and the change is
+  announced to a screen reader.
+- The title of the browser page is "tab · dashboard · Ceyx", so history and open tabs are
+  readable.
+- The tree is exposed as a tree (levels, open or closed, position) in every layout.
 
 ### Command palette
 
 - Opens with Ctrl+K (Cmd+K) or the search button; works on every screen.
 - Finds dashboards, tabs, panels, metrics, filters and actions; recent items first.
 - Lists only what the person may see and do (PRI on permissions applies; the server filters).
+- Each action shows its keyboard shortcut beside it.
 - Every action available with the pointer is available here. It is built from the same
   capabilities list the assistant uses (D-9), so the two never differ.
 - Fully usable by keyboard and by a screen reader.
@@ -224,8 +269,8 @@ Rules common to the four:
 
 - The address holds: dashboard, tab, filters, selections, drill level, the "as of" date and the
   panel shown full screen. Opening it gives the same view, always under the opener's permissions.
-- Back and forward undo and redo each step (filter, selection, drill). Typing in a field does
-  not add steps.
+- Back and forward undo and redo each step (tab, filter, selection, drill). Typing in a field
+  and scrolling the long page do not add steps.
 - A state too long for an address is stored by the server and the address carries a short
   identifier. A stored state holds no data and no permissions.
 - Reloading never loses the place. An address with a filter the dashboard no longer has opens
