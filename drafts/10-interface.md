@@ -326,7 +326,7 @@ The final list is checked against browser and screen-reader shortcuts before it 
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
 
-## 10.5 The dashboard inside: filters, chips, panel states, receipt (under review)
+## 10.5 The dashboard inside: filters, chips, panel states, receipt (approved 2026-12-08, D-14)
 
 ### Parts of the dashboard screen
 

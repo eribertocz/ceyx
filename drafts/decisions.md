@@ -180,3 +180,11 @@ pages, one long page) that the author sets and each reader may change for themse
 palette; the address holds the state. Ceyx is a single-page application: changing tab does not
 reload or redraw the frame, and changing a filter updates the data of a panel without rebuilding
 it. Specified in 10.4.
+
+## D-14 The dashboard inside (2026-12-08, maintainer)
+Filters with four scopes (dashboard by default, group, tab, panel); no invisible filters; the
+reach of a filter is shown on the panels (outlined or dimmed while the filter is open, and a
+permanent mark "does not apply" or "ignores"); values without data are dimmed, not hidden; chips
+of three kinds (filter, selection, drill); eight panel states with skeletons, never a spinner in
+a panel; the receipt in plain words, reachable from any number, and the comparison of two
+receipts. Specified in 10.5.
