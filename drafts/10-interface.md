@@ -1,6 +1,6 @@
 # 10. Interface (draft, in parts)
 
-## 10.1 Design system (draft, under review)
+## 10.1 Design system (approved 2026-12-08)
 
 ### Layers of values
 - **Primitive values:** the scales below (colors, sizes, spacing). Nothing else exists.
