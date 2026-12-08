@@ -176,26 +176,40 @@ of a dashboard is never revealed.
 
 ### Navigation inside a dashboard
 
-The author chooses one of four layouts. A reader can choose another for themselves; the choice is
-kept per person and changes nothing for anyone else.
+**One structure, four layouts.** The author builds the structure of the dashboard once, as a
+tree: areas, sections inside an area, and tabs. At most three levels. A layout is only a way to
+show that tree; changing the layout never changes or loses anything.
 
-1. Tabs on top.
-2. Side list, with sections and full names.
-3. Collapsible side bar: icons that open to show names.
-4. One long page: all tabs as sections of one page, with an outline that marks the current
-   section and jumps to any of them.
+The author chooses one of four layouts. A reader can choose another for themselves; the choice is
+kept per person and per dashboard and changes nothing for anyone else.
+
+| Layout | How it shows the tree | Best for |
+|---|---|---|
+| Tabs on top | First level in a row; the children of the chosen one in a second row; a third level in a menu. | Few areas with few sections. |
+| Side bar | The whole tree, with areas that open and close. Collapses to icons; pointing at an icon opens its children. | Large dashboards. |
+| Pages | One tab at a time, in tree order: previous and next (each named), points to jump, a counter. | Going through in order; presenting. |
+| One long page | Every tab as a section of one page; areas are headings. An outline marks the current section and jumps to any. | Reports read top to bottom and printed. |
 
 Rules common to the four:
 
-- Tabs can be grouped in sections and carry an icon.
+- A path (area › section › tab) is always visible; each part goes up to that level.
+- An area or section may have its own tab (a summary). Without one, choosing it opens its first
+  visible tab.
+- A filter has a level: the whole dashboard, one area or section, or one tab. It is kept while
+  the person moves inside its level.
+- A tab the person may not see is absent, not disabled. An area with no visible tab is absent.
+- Tabs and areas can carry an icon. In the collapsed side bar an item without an icon shows its
+  initials.
 - Pointing at a tab shows a preview of its content. The preview is drawn from the last result
   the person already received; it never runs a query by itself.
-- Filters that apply to the whole dashboard are kept when the tab changes.
-- A tab the person may not see is absent, not disabled.
-- Too many tabs for the width: the rest go to a "more" menu; nothing is cut.
-- On a phone the four layouts become one tab selector on top plus sideways swipe; the long page
-  stays a long page.
+- Too many items for the space: the rest go to a "more" menu; nothing is cut.
+- The side bar has its own search when the tree is large, remembers per person which areas are
+  open and its width, and can be resized.
+- On a phone the path on top opens the whole tree, and a sideways swipe goes to the neighboring
+  tab. The long page stays a long page.
 - In the long page, a section loads its data when it comes close to the screen.
+- Moving or renaming a tab or an area never breaks an address: the address uses permanent
+  identifiers.
 
 ### Command palette
 
