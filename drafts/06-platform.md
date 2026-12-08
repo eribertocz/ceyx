@@ -62,5 +62,6 @@ flowchart LR
   tokens (8.2).
 
 ## Open verification
-- Keycloak and Ory Hydra as reference providers: taken from the Accipiter specification (IDN-8.3);
-  to be checked when the identity chapter of Ceyx is written.
+- Keycloak and Ory Hydra as reference providers: confirmed in the Accipiter specification
+  (TST-3.2: Keycloak 26.4 or later and Ory Hydra 2, run in CI). Still to verify in the chapter
+  "Sign-in": how each one gives Ceyx the person's groups (Hydra through its token hook).

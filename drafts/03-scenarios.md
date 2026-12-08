@@ -70,7 +70,10 @@
 
 ## SC-9 Export
 - From a chart or table: CSV or Excel with exactly the rows shown, plus its receipt.
-- If the result exceeds what Excel accepts, Ceyx does not cut it: it offers CSV or Parquet.
+- Excel accepts at most 1 048 576 rows (one is the header, so 1 048 575 data rows), 16 384 columns
+  and 32 767 characters in a cell. Ceyx knows the size of what is shown before exporting: if it
+  exceeds a limit, it never cuts it; it says which limit and offers CSV, Parquet, or Excel split
+  into several sheets, each within the limit.
 - Large export: prepared in the background in Parquet; Ceyx shows a notice when it is ready.
 
 ## SC-10 On a phone

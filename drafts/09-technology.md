@@ -58,7 +58,7 @@ Accipiter; one executable with the browser application embedded; no runtime to i
 | Maps with very many points or lines | deck.gl, drawn over MapLibre (`@deck.gl/mapbox` interleaved mode), inside the door `maps/` | vis.gl (OpenJS Foundation) | 9.4.2 (2026-11-24), MIT |
 | Results | `apache-arrow` (official JavaScript implementation) | Apache Arrow | 21.2.0 (2026-07-21), Apache-2.0 |
 | Drag and drop (fields to the pivot table and charts, lists) | Pragmatic drag and drop, core package | Atlassian | 4.0.0 (2026-09-24), Apache-2.0 |
-| Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing). A test of keyboard and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
+| Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing); a click or tap alternative to every drag (move and size buttons on the selected chart), as WCAG 2.2 success criterion 2.5.7 asks separately from keyboard use. A test of keyboard, single-pointer and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
 | Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
 | Interface texts in Spanish and English | Written inside Ceyx: one catalog per language, checked for missing keys | Ceyx | No dependency |
 | Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
@@ -78,6 +78,8 @@ abandoned, the door `ui/` uses Zag.js directly.
 WCAG 2.2 AA, applied in practice as:
 - colors safe for color blindness, and never color alone to tell things apart;
 - everything usable with the keyboard, with a visible focus;
+- every action done by dragging (grid, pivot fields, lists) also done with single clicks or taps,
+  without dragging (WCAG 2.2 success criterion 2.5.7, checked 2026-12-08);
 - zoom up to 200 % and text spacing without loss;
 - a table view of every chart;
 - automatic checks (axe-core) and keyboard tests in CI.

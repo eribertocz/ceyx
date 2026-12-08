@@ -20,9 +20,16 @@ Reasons:
 4. The browser talks to one origin only, so Accipiter needs no `allowed_origins` entry for Ceyx.
 
 Consequences:
-- Between the browser and the Ceyx server there is a session cookie (`HttpOnly`, `Secure`,
-  `SameSite=Strict`), with protection against cross-site requests. Accipiter's "no cookies" rule
-  is about Accipiter; this cookie never reaches Accipiter.
+- The Ceyx server is a confidential OAuth client and uses the authorization code grant with PKCE
+  (RFC 10017, section 6.1).
+- Between the browser and the Ceyx server there is a session cookie, as RFC 10017 section 6.1.3.2
+  asks: `Secure`, `HttpOnly`, `SameSite=Strict`, path `/`, no `Domain` attribute, a name with the
+  `__Host-Http-` prefix. It carries only a random session identifier; tokens stay in the server.
+- Protection against cross-site requests (RFC 10017 section 6.1.3.3, a MUST): besides
+  `SameSite=Strict`, every request that changes something or reads data carries a custom header,
+  so the browser must send a preflight that the server never allows for another origin, and the
+  server refuses a request whose `Origin` or `Sec-Fetch-Site` shows another site.
+- Accipiter's "no cookies" rule is about Accipiter; this cookie never reaches Accipiter.
 - Accipiter session tickets stay in the server too. The browser knows only an identifier of its
   open dashboard.
 - Results pass through the server as a stream: never stored, never logged, and the server's
@@ -111,8 +118,12 @@ Consequences:
 ## 8.9 Several servers
 - A Ceyx server keeps in memory nothing another copy needs: everything shared lives in storage.
   Several copies can run behind a load balancer, and any copy serves any request.
-- Writes that could clash (two authors saving) use conditional writes in storage, so the second
-  receives the edit conflict notice.
+- Every stored document is written once and never changed: a save writes a new version with a
+  "create only if absent" write. If two authors save the same version, the second write fails and
+  that author receives the edit conflict notice. This works the same on object storage and on a
+  local folder (the local folder of `object_store` supports "create" but not "update if
+  unchanged", checked in its source, 0.14.2).
+- A local folder serves one server; several servers use object storage.
 - Limits of public use are counted per copy.
 
 ## 8.10 Decided later
@@ -121,7 +132,8 @@ Consequences:
   chapter "Contracts".
 - How search and listings stay fast over object storage without a database: chapter "Storage".
 
-## Open verification
-- RFC 10017: read its full text before the chapter "Sign-in" is written (today only its summary
-  page was checked).
-- Storage without a database: to be proven with a measurement in the chapter "Storage".
+## Verification
+- RFC 10017 (Best Current Practice 212, August 2026): full text read 2026-12-08; section 6.1
+  (Backend for Frontend) applied above.
+- Storage without a database: the chapter "Storage" defines a measurement in CI (several servers
+  saving and reading at once against object storage) that must pass before Storage closes.
