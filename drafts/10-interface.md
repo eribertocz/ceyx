@@ -774,6 +774,9 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
 - Inside a long group the row of its parent stays in view under the header, so the person always
   knows which group the rows belong to.
 - Order by several columns, in sequence (first by one, ties by the next).
+- Pin rows to compare: any rows can be pinned under the header and stay in view while the rest
+  scrolls. A pinned row keeps its path, and one action returns it to its place.
+- Swap rows and columns in one action.
 - A header of the rows has its own search and "keep only" / "exclude" for the members chosen.
 - A group of columns closes into its subtotal and opens again.
 - Order by any column, including one exact column of a nested header (for example the sales of
@@ -802,7 +805,12 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
   previous column; percentage of the row total, the column total, the parent or the grand
   total; rank within the column or within the parent. Each is marked as calculated in Ceyx and
   listed in the receipt.
-- Waiting for the model: running total, moving average.
+- Variance in the cell: a difference or a percentage difference (against the previous period,
+  the previous year or a target) can be drawn as a bar from a common zero line, positive to one
+  side and negative to the other, with the number beside it. The author says whether "more" is
+  good or bad for the metric; the state colors of 10.1 follow that, always with the sign.
+- Waiting for the model: running total, moving average, groups of members made by hand, rows
+  defined by a formula (statements such as a profit and loss), irregular hierarchies.
 
 ### Working with the table
 
@@ -874,7 +882,16 @@ What D-5 fixed stays. This adds how it looks and moves.
 16. **For the author.** A path a reader built with "break down by" can be kept by an author as
     the path of the panel; a level opened beside can be added to the dashboard as a new panel.
 
-Waiting: the list of rows one by one (Menura F4).
+17. **Breakdown tree.** The same drill, seen as a tree that grows to the side: the total, then
+    its members at the first level, then the members of the one chosen, and so on, with every
+    level passed in view at once. Each node shows its value and a bar on the scale of its own
+    level. Choosing another member of a level changes the branches after it. The field of each
+    next level is the author's path or "break down by". Each level is its own query (D-5). It
+    is a way to show any panel with levels, and also a type of panel the author can place. On a
+    phone the levels are stacked, the last one open.
+
+Waiting: the list of rows one by one (Menura F4); a proposal of which field explains a change
+most (Nucifraga, 6.7).
 
 ### Reference mockup
 

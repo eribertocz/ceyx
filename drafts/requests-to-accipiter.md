@@ -28,3 +28,11 @@ in PR eribertocz/accipiter#185 (decision 0090).
 - P-1 (2026-12-08): expose a metric's additivity in the catalog (`describe` today gives only
   `kind`), so Ceyx may draw a selection as a portion of the total only for additive metrics
   (decision D-10).
+
+### P-2 (for Menura, through the maintainer): calculations and structures the pivot table waits for
+Not yet sent. Ceyx does not compute these (PRI-2); it shows them when the model gives them:
+1. Window calculations over a result: running total, moving average, percentage of a running total.
+2. Groups of members defined by a person ("these three cities as one"), with correct totals.
+3. Statement rows: rows defined by a formula over other rows (gross profit = sales - cost), sign
+   reversal for display, and fixed row order.
+4. Irregular hierarchies (parent and child, such as a chart of accounts).
