@@ -711,3 +711,130 @@ value on every point by default; a ninth color; labels at an angle.
 ### Reference mockup
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/MBMRgwEuAje7TkSNYW4M9p
+
+## 10.7 Pivot table and drill (under review)
+
+This section fixes what the person sees and does. The queries behind it, the limits and the
+cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (cross-filter).
+
+### Pivot table: structure
+
+- Four areas: rows, columns, values, filters. Any number of fields in rows and in columns;
+  several metrics, laid across the columns or down the rows.
+- Two forms for the rows: compact (one column, children indented) and by columns (one column
+  per level).
+- A node opens and closes; a whole level opens and closes; the same on the columns.
+- The author sets the starting form. Where the author allows it, a reader can move fields
+  between areas and add a field from a list the author approved; the result is the reader's
+  personal view. Every move by dragging has a click and a keyboard alternative (9.4).
+
+### Totals
+
+1. Every subtotal and every total is its own query; Ceyx never adds the cells on screen (D-5).
+   So totals are right for metrics that cannot be added: distinct counts, ratios, averages.
+2. Subtotals per level, above or below their children; grand totals of rows and of columns.
+   The author shows or hides each.
+3. A total is the total of what the filters define, not of the rows in view. When "top N" hides
+   members, an "Other" row carries the rest (Menura 1.4.0), so the rows in view and the total
+   agree; without "Other", the total says "of all, not only of the rows shown".
+4. A total that the query service cannot give for a metric is left empty with the reason; it
+   is never replaced by a sum.
+
+### Size
+
+1. The table is never cut. Rows and columns are drawn only while in view and loaded in blocks
+   as the person scrolls, in both directions. Speed target of 4.1.
+2. The number of rows and of columns is asked first, so the scroll bar is true from the start.
+3. Cells on their way are skeleton cells; the table never jumps and never shows a blank area.
+4. A block that fails shows its error in place, with "Retry"; the rest of the table stays.
+5. Above a limit of columns Ceyx says so before asking and proposes a way out (fewer levels on
+   columns, a filter, an export).
+6. Row height is fixed per density (10.1); a long name uses up to two lines, then is cut with
+   the full name on pointer or touch.
+
+### Freeze, order, columns
+
+- Row headers and column headers are frozen always. The person can also freeze any column, to
+  the left or to the right, and the row of grand total.
+- Order by any column, including one exact column of a nested header (for example the sales of
+  one quarter), by name, or by the order of the model. Children stay under their parent. Order
+  is done by the query service, never on the rows already loaded.
+- "Top N" per level, with "Other" (Menura 1.4.0).
+- Columns: width by dragging, fit to content by double click, reorder of metrics, hide. Widths
+  set by the author belong to the dashboard; those of a reader to the personal view.
+- Rows without data are hidden by default; the author can show every member.
+
+### Cells
+
+- Format of the number per metric (10.6). "No value" is an empty cell or a dash, the author
+  chooses; never a zero.
+- Format by value: bar in the cell, color scale, icons of state, rules with limits the author
+  types or against another value of the row. The number is always shown beside it. The scale is
+  per column and per level: subtotals and totals never enter the scale of the detail.
+- A small trend chart in a cell is its own query, sent in the same batch as its block.
+- Calculations in cells, only those of PRI-2: difference and percentage difference against the
+  previous column; percentage of the row total, the column total, the parent or the grand
+  total; rank within the column or within the parent. Each is marked as calculated in Ceyx and
+  listed in the receipt.
+- Waiting for the model: running total, moving average.
+
+### Working with the table
+
+- Selection as in a spreadsheet: a cell, a range, several ranges, a whole row or column.
+- Copy takes the selection with or without headers and pastes cleanly into a spreadsheet.
+- Ceyx shows how many cells are selected. It does not show their sum or average (PRI-2).
+- Menu of a cell: filter by, exclude, drill, order, "What changed", receipt of that number.
+- Cells and headers are sources of cross-filter (D-10).
+- Search inside the table finds members by name, also in parts not loaded yet.
+- Keyboard: arrows, Home and End, Page Up and Down, with Ctrl to the edges; Enter opens or
+  closes a node; the table is exposed as a tree grid, and a screen reader reads for each cell
+  its row path, its column path and its value.
+
+### Export and print
+
+- Excel keeps the structure: nested headers, row groups that open and close, frozen panes,
+  number formats, format by value. Totals are written as values with a note of their origin,
+  not as formulas, because they are not sums.
+- CSV and Parquet are flat, with one column per level.
+- Always complete, with the limits and the ways out of SC-9. The receipt goes with it.
+- Print repeats the headers on every page and never cuts a row.
+
+### Pivot table on a phone
+
+- The first column stays frozen while the person scrolls sideways.
+- A touch on a cell opens a sheet with the full path of its row and column, the exact value and
+  the actions.
+- "Cards" view: each row as a card with its values one under another.
+
+### Drill
+
+What D-5 fixed stays. This adds how it looks and moves.
+
+1. **Three ways to go down.** In place (the chart or the node shows the next level); beside
+   (the next level opens in a side panel and the original stays in view with the chosen mark
+   emphasized); to a detail tab or another dashboard (10.4).
+2. **The path.** A row of buttons shows the levels passed. A button goes up to its level; its
+   menu changes to a sibling member without going up and down again.
+3. **Break down by.** Besides the path the author defined, the person can choose the next
+   field at the moment of drilling, from the fields the author approved. The path built this
+   way is shown, kept in the address and can be saved in a personal view.
+4. **Linked panels.** The author can link panels that share a hierarchy: drilling in one moves
+   the others.
+5. **Motion.** The chosen mark opens into its parts; going up, the parts join again into the
+   mark (two steps of the long duration of 10.1 at most). The member keeps its color (D-5).
+   With "reduce motion" the change is immediate.
+6. **Context is kept.** Order, "top N", the form of the chart and the scale mode are kept per
+   level; coming back to a level already seen is immediate and asks nothing again (D-5).
+7. **Before going down.** Ceyx asks how many members the level has (D-5); above the limit for
+   the type of chart it says so and offers a scrolling table.
+8. **Phone.** A touch shows a bar of actions at the bottom: Drill down, Break down by, Filter,
+   Receipt. The path scrolls sideways.
+9. **Where it shows.** Chips (10.5), the address (10.4), undo, export of the level in view, the
+   receipt.
+10. **Pivot table.** Opening a node is drilling in place; the columns drill the same way.
+
+Waiting: the list of rows one by one (Menura F4).
+
+### Reference mockup
+
+Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/EVGiEa7PiEzgRAyyr7skNP
