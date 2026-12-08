@@ -6,14 +6,14 @@
 | Access | Sign-in with the identity provider; roles from groups; deny by default | 2.1 |
 | Finding | Home with favorites, recent, folders; dashboard search | SC-1 |
 | Organization | Folders and subfolders, personal folder, group permissions View/Edit/Manage, trash bin | 2.3, 2.5 |
-| Viewing | Dashboards with tabs, one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
+| Viewing | Dashboards with tabs, shown in a navigation layout chosen among several (tabs across the top, a list at the side, a collapsible side bar, one long page with a section per tab), set by the author and changeable by each reader for themself; one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
 | Filters | Dates (relative and fixed), lists with search, ranges, dependent filters, cross-filter, per-chart filter scope, filters kept in the address | SC-3 |
 | Coherence | "New data available", renewal without surprises, screen mode, "See as of <date>" | SC-4 |
 | Exploration | Table view, date level, breakdown, drill, sort, change chart type, save as chart (authors) | SC-5 |
 | Charts | Fixed catalog, defined in its own chapter | Chapter "Charts" |
 | Maps | Points and bubbles (latitude and longitude fields); regions colored by value. Self-hosted base map (one PMTiles file served by Ceyx, drawn with MapLibre GL JS): no third-party service, no data leaving. Region boundaries installed by the administrator and matched to a field's values | Chapter "Maps" |
 | Receipt | Per chart and per dashboard, verified before showing, downloadable | SC-6 |
-| Editor | Catalog search, suggested chart, grid, tabs, text blocks without HTML, autosave, undo, check before saving, draft and publish, history and restore, edit conflict notice | SC-7, 2.5 |
+| Editor | Catalog search, suggested chart, grid, tabs, text blocks without HTML, typefaces for dashboard content from a set, plus a company typeface installed by the administrator, autosave, undo, check before saving, draft and publish, history and restore, edit conflict notice | SC-7, 2.5 |
 | Dashboard as a file | Export and import of a dashboard definition | Vision 7 |
 | Personal views | Saved filters, shareable among those who can already see the dashboard | 2.2 |
 | Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |

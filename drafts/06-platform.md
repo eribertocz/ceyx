@@ -37,8 +37,8 @@ flowchart LR
 ## 6.5 What an installation needs from its neighbors
 | Neighbor | Needs |
 |---|---|
-| Identity provider | OpenID Connect sign-in with authorization code and PKCE; a claim with the person's groups; a machine client for the public identity, if public links are used |
-| Accipiter | Ceyx's issuer accepted; scopes `accipiter:discover` and `accipiter:query` for readers and authors; the public machine client declared, with its own roles; the origin of Ceyx in `allowed_origins` if the browser calls Accipiter directly (decided in level 2) |
+| Identity provider | OpenID Connect sign-in with authorization code and PKCE; a claim with the person's groups. If public links are used: a machine client for the public identity, on its own issuer, separate from the people's issuer |
+| Accipiter | Ceyx's issuer accepted; scopes `accipiter:discover` and `accipiter:query` for readers and authors. If public links are used: the public issuer declared with `user_type = external` and `allow_external_machines = true`, the public client's `client_id` in `machine_clients`, its own roles; its traffic goes through the `external` lane. No `allowed_origins`: the browser never calls Accipiter (8.2) |
 | Menura model | Permissions for the public identity, if public links are used |
 
 - Ceyx is tested with the identity providers Accipiter uses as reference (Keycloak and Ory Hydra).
@@ -58,8 +58,8 @@ flowchart LR
   when Nucifraga 1.0 exists. Nothing in Ceyx 1.0 depends on it.
 
 ## 6.8 Decided in level 2
-- Whether the browser calls Accipiter directly or through the Ceyx server, and where the access
-  token lives. Accipiter allows both (`allowed_origins`, no cookies).
+- The browser never calls Accipiter: the Ceyx server stands between them and holds the access
+  tokens (8.2).
 
 ## Open verification
 - Keycloak and Ory Hydra as reference providers: taken from the Accipiter specification (IDN-8.3);

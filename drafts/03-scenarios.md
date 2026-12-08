@@ -94,4 +94,5 @@
 ## SC-13 When the model changes
 - If a metric or field is renamed or removed, the affected chart says so, and each author sees a
   list of their dashboards with broken charts, to fix them. With the stable identifiers of
-  Menura, a rename breaks nothing.
+  Menura (its `id` extension, from Menura 1.4.0), a rename breaks nothing; with an earlier model,
+  a rename shows as one field removed and another added.
