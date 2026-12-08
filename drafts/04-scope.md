@@ -16,6 +16,7 @@
 | Receipt | Per chart and per dashboard, verified before showing, downloadable | SC-6 |
 | Editor | Catalog search, suggested chart, grid, tabs, text blocks without HTML, typefaces for dashboard content from a set, plus a company typeface installed by the administrator, autosave, undo, check before saving, draft and publish, history and restore, edit conflict notice | SC-7, 2.5 |
 | Notes on charts | The author marks a date, a range or a point of a chart and writes a short note; every reader sees a discreet mark and reads the note on it. Notes are part of the dashboard definition: history, export and import | Decision 2026-12-08 |
+| Ready for an assistant and for programs | Parity: everything the editor does is expressible in the public, versioned dashboard definition, and a CI test rejects an editor function the definition cannot express. A machine-readable list of capabilities per version. Two levels of detail: a program may give only the intent of a chart and Ceyx completes it with its design defaults, the same intent always giving the same result. The editor's edit operations, applied all or none. A check in three levels (form, catalog, quality rules of good design), each finding with a code, its place and a suggested fix, plus the number of queries and their estimated cost. Professional dashboard patterns. A program door with the person's identity and permissions; what a program builds enters as a draft; publishing, sharing and public links need the person. A number written as plain text by a program is flagged: numbers in texts are live values with their receipt | Decision D-9 |
 | Dashboard as a file | Export and import of a dashboard definition | Vision 7 |
 | Personal views | Saved filters, shareable among those who can already see the dashboard | 2.2 |
 | Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |
@@ -36,6 +37,7 @@
 | Full themes: own chart palettes, a theme per dashboard | Risk to legibility and accessibility; the basic brand covers 1.0 |
 | Dashboard texts in several languages (the author adds translations; each reader sees their language, or the original when one is missing) | Most companies work in one language; adds work to the editor, tests and dashboard files |
 | Comments between people on a dashboard or a chart (replies, mentions, resolved; each comment keeps the filters and the data time it was written on) | A whole function of its own (storage, permissions, notices, moderation); worth most together with email; author notes cover 1.0 |
+| The assistant's panel: context of what is on screen, actions it may ask for, proposed changes accepted or rejected one by one, the assistant's part shown in the history | Waits for Nucifraga 1.0 |
 | Alerts and scheduled subscriptions by email | Accipiter 1.0 sends no notifications; needs a mail service |
 | Embedding dashboards in other applications | A separate security design |
 | Sharing with individual people; per-dashboard permissions | Decision 2.3: simplicity first |

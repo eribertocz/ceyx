@@ -1,4 +1,4 @@
-# 8. Architecture (level 2, approved 2026-12-07; exports moved to the server 2026-12-07, D-3; context calculations moved to the server 2026-12-08, D-4)
+# 8. Architecture (level 2, approved 2026-12-07; exports moved to the server 2026-12-07, D-3; context calculations moved to the server 2026-12-08, D-4; program door added 2026-12-08, D-9)
 
 ## 8.1 The three pieces
 | Piece | What it does | What it never does |
@@ -79,6 +79,7 @@ Consequences:
 | Storage | The only module that reads and writes storage |
 | Clock and randomness | The only source of time and random values for the server's own records |
 | Web door | HTTP for the browser; serves the browser application; security headers; health checks |
+| Program door | HTTP for programs acting for a person (an assistant, a company's own tools): bearer token of the person, the same roles, permissions, Delivery and limits as the browser; capabilities, check, edit operations, import as draft. It never publishes, shares or creates links (D-9) |
 
 ## 8.6 Browser modules
 | Module | One responsibility |
@@ -101,7 +102,7 @@ Consequences:
 - Browser: Shell → Dashboard, Editor, Administration → Filters, Pivot table, Maps, Receipt,
   Export → Chart format, Design layer → Engines. Only the Server client
   talks to the server. No module reaches back up. A test checks it.
-- Server: Web door → Sign-in, Roles, Library, Delivery, Public links, Planner, Receipt check,
+- Server: Web door, Program door → Sign-in, Roles, Library, Delivery, Public links, Planner, Receipt check,
   Context calculations, Export →
   Accipiter client, Storage, Clock and randomness. Only the Accipiter client knows Accipiter;
   only Storage knows the storage. A test checks it.
@@ -131,6 +132,7 @@ Consequences:
 - Exact form of the chart request, of the dashboard definition and of every stored document:
   chapter "Contracts".
 - How search and listings stay fast over object storage without a database: chapter "Storage".
+- The program door: its token, scopes and limits of use: chapters "Sign-in" and "Contracts".
 
 ## Verification
 - RFC 10017 (Best Current Practice 212, August 2026): full text read 2026-12-08; section 6.1

@@ -108,3 +108,23 @@
   language, what it delivers, its quality bar and its issues; work starts only after approval.
 - Before an issue is given to an implementer, the specification author presents it to the
   maintainer, who may change or improve it; it is assigned only after approval.
+
+## D-9 Ceyx ready for an assistant that builds dashboards and analyzes data (2026-12-08, maintainer)
+- Principles: (1) parity: whatever an author can build, a program can build; (2) no number
+  without a receipt, including numbers an assistant writes; (3) an assistant builds, a person
+  publishes; (4) Ceyx never depends on Nucifraga: any program uses the same door.
+- In 1.0: the public, versioned dashboard definition; a machine-readable list of capabilities;
+  two levels of detail (intent completed by Ceyx, deterministically); the editor's edit
+  operations, applied all or none; a check in three levels (form, catalog, quality) with code,
+  place and suggested fix, plus the number of queries and their estimated cost; professional
+  dashboard patterns; a program door with the person's identity, permissions and limits; what a
+  program builds enters as a draft, in the personal folder by default.
+- A parity test in CI: for every editor function, a case builds the same result from the
+  definition alone; an editor function the definition cannot express is rejected.
+- A number typed as plain text by a program is flagged by the check; numbers in texts and notes
+  are live values asked from Accipiter, with their receipt.
+- Publishing, sharing, permissions and public links always need the person's own confirmation.
+  No assistant on public links. Everything a program does is in the activity log.
+- When Nucifraga exists: the panel's context and actions, proposed changes shown one by one, the
+  assistant's part visible in the history. Nucifraga asks Accipiter directly for data, with the
+  person's identity; its charts use Ceyx's chart format and can be pinned to a dashboard.

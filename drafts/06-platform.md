@@ -54,8 +54,12 @@ flowchart LR
 - Nucifraga never depends on Ceyx. Ceyx shows its assistant as a side panel.
 - Nucifraga reaches data only through Accipiter (its MCP door), with the person's own identity and
   permissions.
-- What Ceyx passes to the panel (for example, the dashboard being viewed) and how will be decided
-  when Nucifraga 1.0 exists. Nothing in Ceyx 1.0 depends on it.
+- Ceyx is built so that an assistant can build and change dashboards and analyze data (decision
+  D-9): whatever an author can build, a program can build through the same dashboard definition,
+  the same edit operations and the same checks. An assistant builds; a person publishes.
+- What Ceyx passes to the panel (the dashboard, tab, filters and selection being viewed), the
+  actions the panel may ask for, and proposed changes shown one by one to accept or reject, are
+  specified when Nucifraga 1.0 exists. Nothing in Ceyx 1.0 depends on it.
 
 ## 6.8 Decided in level 2
 - The browser never calls Accipiter: the Ceyx server stands between them and holds the access
