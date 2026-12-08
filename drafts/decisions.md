@@ -74,7 +74,23 @@
 
 ## D-6 Milestones for complex features (2026-12-08, maintainer)
 - The most complex features each get their own milestone, or more than one when needed: the
-  pivot table, the chart engine and the chart catalog, custom charts, drill, dashboard navigation
-  layouts, maps. They never share a milestone with unrelated work.
+  pivot table, the chart engine and the chart catalog, custom charts, drill, filters, dashboard
+  navigation layouts, maps, animation. They never share a milestone with unrelated work.
 - The chapter "Roadmap" sets the milestones; each closes only when its quality bar and
   conformance cases pass.
+
+## D-7 Premium quality everywhere (2026-12-08, maintainer)
+- Ceyx is the platform's showcase: every screen, chart, interaction and animation meets the
+  highest quality bar, with no exception for "secondary" parts.
+- The pivot table, drill and filters are the most advanced part of the product: their design and
+  implementation set the reference for the field.
+- Quality is never a feeling: each milestone states its quality bar as reference mockups approved
+  by the maintainer, checkable rules, measured speed, accessibility checks and screenshot
+  comparison in CI.
+- Quality has priority over dates: a milestone that needs more work is split into more milestones.
+
+## D-8 The maintainer reviews every milestone and every issue before work starts (2026-12-08)
+- Before a milestone starts, the specification author presents to the maintainer, in plain
+  language, what it delivers, its quality bar and its issues; work starts only after approval.
+- Before an issue is given to an implementer, the specification author presents it to the
+  maintainer, who may change or improve it; it is assigned only after approval.
