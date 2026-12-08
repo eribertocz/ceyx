@@ -43,3 +43,38 @@
   their formula.
 - Reason: one calculation for the screen and for exports, so both always agree; the browser only
   draws.
+
+## D-5 Drill (2026-12-08, maintainer)
+- Kinds: drill down on one member, drill up, expand all to the next level, drill to another
+  dashboard. Charts with levels: bar, column, line, area, pie, donut, region map, pivot table.
+- One click selects (cross-filter). Double click, or the down arrow shown on hover, drills down;
+  on a phone, a tap shows an action bar with "Drill down". A chart without cross-filter MAY drill
+  on one click, if its author chooses.
+- Levels: dates use only the levels the Menura model allows (fiscal calendars included when the
+  model has them); for other fields the author defines the path in the editor.
+- Every level is its own Accipiter query with its own receipt; totals are their own queries;
+  Ceyx never splits or adds numbers. No "Others" member until Menura's top N (1.4.0) gives it.
+- Before drilling, Ceyx asks Accipiter how many members the level has; above a limit it warns
+  and offers a scrolling table.
+- Levels already seen stay in the memory of the window for the life of the session (the session
+  pins the data time); drilling up does not query again. The browser's back button drills up.
+- A member keeps the same color at every level and in every chart of the dashboard.
+- The author MAY make a drill filter the whole dashboard.
+- Drill to another dashboard: the target declares the filters it accepts, matched by the stable
+  field identifier; hidden when the person cannot see the target; inside the same dashboard only
+  on public links.
+- Pivot table: expanding one node or a whole level is one query; each level's subtotals are their
+  own queries, sent in one batch.
+- An export exports the level shown, with its receipt.
+- The drill path and the selection are shown as chips and kept in the address; the drill state is
+  part of the pure TypeScript dashboard state.
+- Accessibility: breadcrumbs are buttons; a level change is announced; Enter drills down, Escape
+  drills up; no animation under reduced motion.
+- Listing rows one by one waits for Menura's row listings (F4).
+
+## D-6 Milestones for complex features (2026-12-08, maintainer)
+- The most complex features each get their own milestone, or more than one when needed: the
+  pivot table, the chart engine and the chart catalog, custom charts, drill, dashboard navigation
+  layouts, maps. They never share a milestone with unrelated work.
+- The chapter "Roadmap" sets the milestones; each closes only when its quality bar and
+  conformance cases pass.
