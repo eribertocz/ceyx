@@ -723,7 +723,16 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
   several metrics, laid across the columns or down the rows.
 - Two forms for the rows: compact (one column, children indented) and by columns (one column
   per level).
-- A node opens and closes; a whole level opens and closes; the same on the columns.
+- A node opens and closes; a whole level opens and closes ("open to level N"); the same on the
+  columns. Opening everything first says how many rows it will bring. What was open is
+  remembered in the personal view.
+- The plain table is the same component with no field on columns: one engine, one behavior, one
+  set of tests for table and pivot table.
+- With several metrics the author chooses whether the metric is the first or the last level of
+  the header.
+- Comparison columns (previous period, same period of the previous year) come from the model's
+  own comparisons (Menura CTX), asked from the query service; Ceyx adds only the difference and
+  the percentage difference of PRI-2.
 - The author sets the starting form. Where the author allows it, a reader can move fields
   between areas and add a field from a list the author approved; the result is the reader's
   personal view. Every move by dragging has a click and a keyboard alternative (9.4).
@@ -751,11 +760,22 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
    columns, a filter, an export).
 6. Row height is fixed per density (10.1); a long name uses up to two lines, then is cut with
    the full name on pointer or touch.
+7. All the blocks of a table come from the same session of the query service, so the table is
+   of one moment in time however long the person scrolls.
+8. Memory has a ceiling: blocks far from view are released and asked again when needed, so a
+   phone can scroll a very large table without failing.
+9. The speed target is a test: a scripted scroll over the reference table of 4.1 must hold 60
+   frames per second in CI.
 
 ### Freeze, order, columns
 
 - Row headers and column headers are frozen always. The person can also freeze any column, to
   the left or to the right, and the row of grand total.
+- Inside a long group the row of its parent stays in view under the header, so the person always
+  knows which group the rows belong to.
+- Order by several columns, in sequence (first by one, ties by the next).
+- A header of the rows has its own search and "keep only" / "exclude" for the members chosen.
+- A group of columns closes into its subtotal and opens again.
 - Order by any column, including one exact column of a nested header (for example the sales of
   one quarter), by name, or by the order of the model. Children stay under their parent. Order
   is done by the query service, never on the rows already loaded.
@@ -772,6 +792,12 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
   types or against another value of the row. The number is always shown beside it. The scale is
   per column and per level: subtotals and totals never enter the scale of the detail.
 - A small trend chart in a cell is its own query, sent in the same batch as its block.
+- Numbers align to the right on the decimal point, text to the left, and each header aligns
+  with its data. The unit is said once in the header. A metric can be shown in thousands or
+  millions; the receipt and the exports keep the exact value.
+- Reading aid: the row and the column under the pointer or the focus are lightly marked.
+- "What changed" marks the cells that changed (4.1). A note of the author can be tied to a cell
+  (a member of the rows and one of the columns) and follows it (10.6).
 - Calculations in cells, only those of PRI-2: difference and percentage difference against the
   previous column; percentage of the row total, the column total, the parent or the grand
   total; rank within the column or within the parent. Each is marked as calculated in Ceyx and
@@ -786,6 +812,7 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
 - Menu of a cell: filter by, exclude, drill, order, "What changed", receipt of that number.
 - Cells and headers are sources of cross-filter (D-10).
 - Search inside the table finds members by name, also in parts not loaded yet.
+- Every action on the table (open, order, freeze, width, move a field) is one step of undo.
 - Keyboard: arrows, Home and End, Page Up and Down, with Ctrl to the edges; Enter opens or
   closes a node; the table is exposed as a tree grid, and a screen reader reads for each cell
   its row path, its column path and its value.
@@ -832,6 +859,20 @@ What D-5 fixed stays. This adds how it looks and moves.
 9. **Where it shows.** Chips (10.5), the address (10.4), undo, export of the level in view, the
    receipt.
 10. **Pivot table.** Opening a node is drilling in place; the columns drill the same way.
+11. **Knowing before going.** The action says what waits below: "Drill down · 14 cities" (the
+    count D-5 already asks). A mark that can go down shows it on pointer over and on focus. At
+    the last level the action is not offered; a detail tab or another dashboard is, when the
+    author defined one.
+12. **Several at once.** With several marks chosen, drilling shows the next level of all of them
+    together, grouped by their parent.
+13. **Compare with a sibling.** From a level, "compare with…" puts a sibling beside it (North
+    beside South) as small panels with one shared scale (10.6).
+14. **Time.** Drilling on time keeps one continuous axis: year, quarter, month, day, only the
+    levels the model allows (D-5).
+15. **Failure.** When the next level cannot be brought, the chart stays at its level and says
+    why; a drill is never left half done. A level with no data says so.
+16. **For the author.** A path a reader built with "break down by" can be kept by an author as
+    the path of the panel; a level opened beside can be added to the dashboard as a new panel.
 
 Waiting: the list of rows one by one (Menura F4).
 
