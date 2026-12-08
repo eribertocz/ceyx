@@ -95,7 +95,7 @@ CSV, Excel and Parquet are built by the Ceyx server and streamed to the browser,
 (8.1, 8.5, 8.6; decision D-3). Whether values "calculated in Ceyx" (PRI-2) are exported, and how,
 is decided in the chapter "Export".
 
-## 9.8 Remaining pieces (draft, under review)
+## 9.8 Remaining pieces (approved 2026-12-08)
 | For | Choice | Maintained by | Verified |
 |---|---|---|---|
 | Styles | Plain CSS: design values (colors, type sizes, spacing, radii, shadows) as CSS custom properties in the door `design/`; Svelte's scoped styles per component; Ark UI parts styled by their data attributes. No Tailwind and no CSS framework | Ceyx | No dependency |
