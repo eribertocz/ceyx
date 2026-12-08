@@ -37,6 +37,7 @@ If none meets the rule, the function is written inside Ceyx. Cryptography is nev
 | Reading results for export | `arrow` | Apache Arrow project | Accipiter TEC-3 |
 | Excel export | `rust_xlsxwriter`, constant memory mode | Its author, maintainer of the XlsxWriter family for many years | 0.105.0 (2026-11-29), MIT or Apache-2.0 |
 | Sign-in (OpenID Connect, authorization code with PKCE) | Written inside Ceyx over `hyper`; signatures checked with `aws-lc-rs` | Ceyx | As Accipiter does for tokens |
+| Exact decimal arithmetic (difference, percentage difference, rank: PRI-2; D-4) | Written inside Ceyx on `i128` with a scale, the form of Arrow's 38-digit decimals; overflow is a typed error, never a rounded value | Ceyx | No dependency: `rust_decimal` holds only 28 digits |
 | Hash of public link passwords | PBKDF2-HMAC-SHA256 of `aws-lc-rs`, at least 600 000 iterations, random salt | AWS | OWASP Password Storage Cheat Sheet (checked 2026-12-07). OWASP prefers Argon2id, but `aws-lc-rs` does not offer it; PBKDF2 keeps one cryptographic library, FIPS-validated |
 
 Reason for Rust: the same language, platforms, rules and already approved libraries as Menura and
@@ -60,7 +61,6 @@ Accipiter; one executable with the browser application embedded; no runtime to i
 | Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing). A test of keyboard and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
 | Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
 | Interface texts in Spanish and English | Written inside Ceyx: one catalog per language, checked for missing keys | Ceyx | No dependency |
-| Exact decimal arithmetic (difference, percentage difference, rank: PRI-2) | Written inside Ceyx on the native `BigInt` | Ceyx | No dependency |
 | Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
 
 Reasons for Svelte 5:

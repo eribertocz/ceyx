@@ -36,3 +36,10 @@
   the ones shown.
 - Reasons: exact values with no conversion in the browser; no limit of the browser's memory; one
   path for the three formats; no browser Excel library meets rule 9.1.
+
+## D-4 Context calculations on the server (2026-12-08, maintainer)
+- The difference, the percentage difference and the rank of PRI-2 are computed only by the Ceyx
+  server, in exact decimal arithmetic, and sent to the browser marked "calculated in Ceyx" with
+  their formula.
+- Reason: one calculation for the screen and for exports, so both always agree; the browser only
+  draws.
