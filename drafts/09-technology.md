@@ -7,7 +7,7 @@ A direct dependency is adopted only if it meets all of:
    it is preferred; a project led by one person is accepted only when the rest of the rule holds
    and replacing it is cheap.
 2. A permissive open license (Apache-2.0, MIT, ISC, BSD). A tool used only by tests and never
-   shipped MAY have a weak copyleft license (MPL-2.0).
+   shipped MAY have a weak copyleft license (MPL-2.0). Fonts use the SIL Open Font License 1.1.
 3. Works with no connection to the internet.
 4. Approved by the maintainer in the allowlist of the repository.
 
@@ -94,6 +94,32 @@ Narrative descriptions of charts for screen readers come after 1.0.
 CSV, Excel and Parquet are built by the Ceyx server and streamed to the browser, never stored
 (8.1, 8.5, 8.6; decision D-3). Whether values "calculated in Ceyx" (PRI-2) are exported, and how,
 is decided in the chapter "Export".
+
+## 9.8 Remaining pieces (draft, under review)
+| For | Choice | Maintained by | Verified |
+|---|---|---|---|
+| Styles | Plain CSS: design values (colors, type sizes, spacing, radii, shadows) as CSS custom properties in the door `design/`; Svelte's scoped styles per component; Ark UI parts styled by their data attributes. No Tailwind and no CSS framework | Ceyx | No dependency |
+| Icons | Lucide, as plain SVG files copied at build time into the door `icons/` (no runtime package) | Lucide project, a team of maintainers | `lucide` 1.88.0 (2026-12-05), ISC |
+| Typeface | One variable typeface with tabular figures, self-hosted inside the executable; the face is chosen in the chapter "Interface" | Its foundry, through Fontsource | OFL-1.1; candidates Inter and IBM Plex Sans, 5.3.1 (2026-12-06) |
+| Navigation between screens | Written inside Ceyx on the browser's History API, in the door `router/`: few screens, and every filter and tab kept in the address (SC-3) | Ceyx | No dependency: no framework-agnostic router meets 9.1 |
+| Dates and time zones, server | `jiff` with its bundled time zone database: relative dates are resolved by the planner against the session's reference time and time zone | Its author; also used by Menura | 1.1.0 (2026-12-02), MIT or Unlicense |
+| Dates in the browser | Only display, with the browser's own `Intl.DateTimeFormat` in the session's time zone; the browser never computes dates | Browser vendors | No dependency. `Temporal` is not used until every target browser ships it |
+| Animation | Svelte's own transitions and CSS; the chart engine animates with D3; everything still when the system asks for reduced motion | Svelte; D3 | No dependency |
+| Text blocks (simple formatting, no HTML: SC-7) | A Markdown subset parsed into a tree by `mdast-util-from-markdown` and drawn by Ceyx components; raw HTML is never rendered | unified collective | 2.1.0 (2026-10-03), MIT |
+| Code checks | TypeScript strict and `svelte-check`; ESLint with `eslint-plugin-svelte`, including the door rule of 9.2; Prettier with `prettier-plugin-svelte` | TypeScript team (Microsoft); Svelte team; ESLint and Prettier projects | `svelte-check` 4.7.9; ESLint 10.16.0; Prettier 3.10.2; all 2026-11 or later |
+
+Not in 1.0:
+- A diagram of where a number comes from (lineage). In 1.0 the receipt shows it as text:
+  dashboard, chart, query, model and manifest version, data as of, signature. If a diagram comes
+  later, the candidates are `@xyflow/system` (framework-agnostic core, MIT, xyflow) and
+  `@dagrejs/dagre` for the layout. `elkjs` is excluded: EPL-2.0 or GPL-3.0.
+
+Reasons for plain CSS without Tailwind:
+1. The look of Ceyx lives in one place, the design values of `design/`, not spread across
+   thousands of class names in the markup.
+2. Svelte already isolates each component's styles; Tailwind would add a second way to do it.
+3. One dependency and one build step less, and a light or dark mode, or a customer's colors, is a
+   change of values only.
 
 ## Verification
 Versions, dates and licenses read from the npm registry and crates.io on 2026-12-07.
