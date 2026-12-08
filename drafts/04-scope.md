@@ -18,6 +18,7 @@
 | Dashboard as a file | Export and import of a dashboard definition | Vision 7 |
 | Personal views | Saved filters, shareable among those who can already see the dashboard | 2.2 |
 | Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |
+| Printing | The browser's own print (and its "Save as PDF") gives a layout made for paper: no chart cut between pages, no menus or buttons, always a light background, a header with the title, the active filters and "Data as of", a footer with the receipt reference; one tab or all | Decision 2026-12-08 |
 | Public | Public links with optional expiry, password and export; preview as public; list of links; "Public" mark | 2.6, SC-11 |
 | Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
