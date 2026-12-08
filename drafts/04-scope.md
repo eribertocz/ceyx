@@ -14,6 +14,7 @@
 | Maps | Points and bubbles (latitude and longitude fields); regions colored by value. Self-hosted base map (one PMTiles file served by Ceyx, drawn with MapLibre GL JS): no third-party service, no data leaving. Region boundaries installed by the administrator and matched to a field's values | Chapter "Maps" |
 | Receipt | Per chart and per dashboard, verified before showing, downloadable | SC-6 |
 | Editor | Catalog search, suggested chart, grid, tabs, text blocks without HTML, typefaces for dashboard content from a set, plus a company typeface installed by the administrator, autosave, undo, check before saving, draft and publish, history and restore, edit conflict notice | SC-7, 2.5 |
+| Notes on charts | The author marks a date, a range or a point of a chart and writes a short note; every reader sees a discreet mark and reads the note on it. Notes are part of the dashboard definition: history, export and import | Decision 2026-12-08 |
 | Dashboard as a file | Export and import of a dashboard definition | Vision 7 |
 | Personal views | Saved filters, shareable among those who can already see the dashboard | 2.2 |
 | Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |
