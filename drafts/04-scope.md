@@ -22,6 +22,7 @@
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
 | Company brand | The administrator sets the logo, the main color and the company typeface; Ceyx checks contrast and color blindness and refuses a color that fails, saying why. Chart palettes stay Ceyx's own | Decision 2026-12-08 |
 | Languages | Interface in Spanish and English; numbers and dates in the format of the chosen language; the texts an author writes in a dashboard are in one language; names of metrics and fields as the Menura model gives them | Vision |
+| Speed | Measured on a reference machine, in CI, without Accipiter's own query time: first opening under 1.5 s on a computer and under 3 s on a phone over 4G; the Ceyx server adds under 50 ms per query (95th percentile); the screen reacts to a filter in under 100 ms and each chart appears as soon as its result arrives; 60 frames per second scrolling tables, pivot tables of 100 000 cells and maps; up to 1 000 000 points on a map; up to 25 charts per tab, so a tab fits one Accipiter batch (50 requests), the editor suggesting another tab beyond | Chapter "Requirements"; decision 2026-12-08 |
 | Accessibility | WCAG 2.2 level AA; every chart readable as a table; keyboard use; colors that work for color blindness | Chapter "Requirements" |
 | Installation | Web application; one server executable for Linux, macOS and Windows, and an official container image | Chapter "Deployment" |
 
