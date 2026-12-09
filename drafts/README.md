@@ -18,6 +18,7 @@ specification: it enters the repository later, complete and approved, through a 
 | `11-contracts.md` | Approved (D-20 to D-27) |
 | `12-sign-in.md` | Approved under D-26 |
 | `13-storage.md` | Approved under D-26; closes when STO-12 passes |
+| `14-charts.md` | Approved under D-26 |
 | `decisions.md` | Decisions log |
 | `requests-to-accipiter.md` | Requests to Accipiter and their answers |
 | `note-to-ornis-platform-direction.md` | Note for the platform, not part of the Ceyx specification |
