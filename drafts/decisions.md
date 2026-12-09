@@ -205,3 +205,16 @@ Drill: in place, beside or to a detail tab; path with change to a sibling; "brea
 linked panels; several marks at once; compare with a sibling; breakdown tree. Waiting for the
 model: running total, moving average, groups made by hand, statement rows, irregular
 hierarchies (request P-2). Specified in 10.7.
+
+## Open: visual model editor (2026-12-09)
+Not a decision yet. Menura answered (2026-12-09): it agrees that Ceyx builds the screens and
+Menura owns the semantics; Menura will never host HTTP or store models. Exists in Menura:
+validate (report with code and place), compile and explain, describe (works on any document, so
+on a draft), dependencies 1.1.0, diff 1.0.0. Missing: general fix suggestions, an edit (patch)
+contract, the element coverage of the `id` extension (1.4.0). Undefined in the platform: who
+stores models and owns draft, review, publication, versions and rollback; who hosts the authoring
+HTTP door (Menura recommends the module that owns storage: Mergus or a new model registry, not
+Accipiter); who may edit or publish (no "modeler" role exists); who produces the catalog schema
+document of the source. Menura asks of Ceyx: never store or publish a model its `validate` has
+not accepted; use only public functions and contracts; preserve what is not edited; pin the
+release and read `describe().capabilities`. In Ceyx 1.0: a read-only model explorer only.
