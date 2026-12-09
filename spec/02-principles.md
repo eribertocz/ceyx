@@ -1,0 +1,54 @@
+# 5. Principles
+
+Every implementer reads this page. The principles add no behavior of their own: each one
+summarizes rules written elsewhere. The last column names where it comes from.
+
+## Numbers
+| ID | Principle | Rule | Comes from |
+|---|---|---|---|
+| **PRI-1** | Exact or error | Ceyx shows exactly the result Accipiter delivered, or an error. Never a partial, approximate or truncated result, and never an old figure as if it were current. | Vision 1; SC-9; SC-12 |
+| **PRI-2** | Every aggregated number comes from Accipiter | Every aggregated number on screen or in an exported file (values, subtotals, totals, shares, prior periods, running figures) is a value Accipiter delivered; a total is always its own query, never a sum of rows. Context calculations (share of total, prior period, period to date) are context metrics of the Menura model. Ceyx computes only these itself, from values it shows with their receipt: the difference and the percentage difference between two of them, the percentage of one over another (for example, of a target), and the rank by the value shown; all use exact decimal arithmetic and are marked "calculated in Ceyx" with their formula. Drawing is not computing: bar lengths, slice sizes and axis scales may be derived from the values. | Vision 1; 4.3; decision 2026-12-07 |
+| **PRI-3** | Rounding is only display | Ceyx MAY round a number for display, following the format of the language. The exact value is always reachable (tooltip, table view) and exported files carry the exact value. | SC-5; SC-9 |
+| **PRI-4** | No receipt, no number | A result is shown only after its receipt is obtained and its signature verified. Otherwise the chart shows an error. | Vision 1; SC-6 |
+| **PRI-5** | No semantics of its own | Ceyx defines no metrics, calculated fields or joins, and does not change the meaning of what the catalog says. | Vision; 4.3 |
+
+## Access and silence
+| ID | Principle | Rule | Comes from |
+|---|---|---|---|
+| **PRI-6** | Closed by default | Nothing is shown before sign-in, except through a public link. A person in no configured group does not get in. On doubt or failure, access is refused. | 2.1 |
+| **PRI-7** | Roles never grant data | Ceyx roles decide what a person can do in Ceyx. What data they see is decided only by Accipiter and Menura, with that person's identity. Nobody, the administrator included, sees data with someone else's permissions. | 2.1; 2.2; 4.3 |
+| **PRI-8** | Silence about what is hidden | Nothing reveals what a person may not see: references removed from definitions, the same message for "not allowed" and "does not exist", no names, counts or reasons. | Vision 4; 2.4 |
+| **PRI-9** | Public only on purpose | Nothing is public unless an administrator publishes it. The public sees only a pinned version, with the data of the public identity, within limits of use. | 2.6; SC-11 |
+
+## Time and coherence
+| ID | Principle | Rule | Comes from |
+|---|---|---|---|
+| **PRI-10** | A dashboard is coherent | All the charts of a dashboard use one session: one model, one publication, one "today", one time zone. Figures change only all at once, when the person decides or the session is renewed, saying what changed. | Vision 3; SC-4 |
+| **PRI-11** | Always say from when | Every dashboard states the moment of its data ("Data as of") and marks past or stale data visibly. | SC-2; SC-4 |
+| **PRI-12** | Time comes from the session | Relative dates and "today" come from the Accipiter session, never from the device clock. | SC-3 |
+| **PRI-13** | Same address, same figures | The address of a view (dashboard, version, filters, "as of") reproduces the same figures while its data can still be read. | SC-3; SC-4 |
+
+## Safety
+| ID | Principle | Rule | Comes from |
+|---|---|---|---|
+| **PRI-14** | No data kept | Ceyx stores dashboard definitions, map resources, the activity log and the minimum about each person. It never stores results: not in its server, and in the browser only in the memory of the open window. A downloaded export belongs to the person who downloads it. | Vision; 2.8; 4.3 |
+| **PRI-15** | Secrets and values are never shown | Access tokens, session tickets and link passwords never appear in addresses, logs, errors or exported files. Result values never appear in logs or errors. | 2.6 |
+| **PRI-16** | Content is never code | Nothing written by an author or delivered by the model (titles, texts, descriptions, AI context) is executed: it is always shown as text. | SC-7 |
+| **PRI-17** | Nothing is lost silently | No change overwrites another without notice; every publication stays in the history; deleting goes to a trash bin. | 2.5 |
+
+## Behavior as a client
+| ID | Principle | Rule | Comes from |
+|---|---|---|---|
+| **PRI-18** | One failure stays local | A chart that fails does not stop the others; a part that fails does not stop the application. | SC-2; SC-12 |
+| **PRI-19** | Considerate client | Ceyx asks only for what is visible, groups the queries of a dashboard, respects the waiting time Accipiter states and never retries in a loop. | SC-2; SC-12 |
+| **PRI-20** | A consumer of Accipiter | Ceyx uses only what Accipiter has published, asks for needs, and never works around a refusal. | 4.5 |
+
+## Quality
+| ID | Principle | Rule | Comes from |
+|---|---|---|---|
+| **PRI-21** | For everyone | WCAG 2.2 level AA; every chart readable as a table; Spanish and English. | 4.1 |
+| **PRI-22** | What is undefined is not invented | A behavior this specification does not define is a specification defect: it is reported and decided, never settled in code. | — |
+| **PRI-23** | Standards at the edges | OAuth 2.1 and OpenID Connect, HTTP, Apache Arrow, JSON Schema, JWS, RFC 9457 errors, WCAG 2.2, BCP 47, PMTiles. | — |
+
+- **PRI-0.** If a rule seems to contradict a principle, that is a specification defect: the
+  implementer stops and reports it.
