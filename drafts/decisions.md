@@ -348,3 +348,10 @@ The specification author writes each remaining part complete and already perfect
 time, and records it as approved. He still stops and asks the maintainer, one question at a
 time, for anything about product, scope, risk or cost, and for every change to something
 approved before.
+
+## D-27 Contracts: host; hosting is part of 1.0 (maintainer, 2026-12-09)
+Section 11.7 (CON-20 to CON-25). A piece of another module runs only in a sandboxed frame
+without its own origin, talks only to the host by a closed list of messages, never holds a
+token; the Ceyx server relays its requests with a statement signed by Ceyx. The maintainer
+chose option A: Ceyx mounts pieces of other modules in 1.0, as its last milestone. To carry:
+Scope (04), Architecture 8.5 and 8.6, Technology, roadmap. Pending request P-4 to Mergus.

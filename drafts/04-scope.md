@@ -5,6 +5,7 @@
 |---|---|---|
 | Access | Sign-in with the identity provider; roles from groups; deny by default | 2.1 |
 | Finding | Home with favorites, recent, folders; dashboard search | SC-1 |
+| Host of the platform | Ceyx mounts the pieces of other modules (Mergus first) inside its frame, isolated, with common navigation, search, theme and sign-in; last milestone of 1.0 | D-18, D-27, 11.7 |
 | Organization | Folders and subfolders, personal folder, group permissions View/Edit/Manage, trash bin | 2.3, 2.5 |
 | Viewing | Dashboards with tabs, shown in a navigation layout chosen among several (tabs across the top, a list at the side, a collapsible side bar, one long page with a section per tab), set by the author and changeable by each reader for themself; one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
 | Filters | Dates (relative and fixed), lists with search, ranges, dependent filters, cross-filter, per-chart filter scope, filters kept in the address | SC-3 |

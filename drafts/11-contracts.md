@@ -1,9 +1,9 @@
-# 11. Contracts (level 3, draft, in parts)
+# 11. Contracts (level 3, approved 2026-12-09, D-20 to D-27)
 
 Parts: 11.1 rules and list (approved) · 11.2 dashboard, panel, intent (approved) · 11.3 edit operations,
 check report, change summary (approved) · 11.4 viewing (view state, panel request, panel result, export
 request) (approved) · 11.5 service (capabilities, error, event, activity record) (approved) · 11.6 library and access (approved) ·
-11.7 host (pieces of other modules).
+11.7 host (pieces of other modules) (approved).
 
 ## 11.1 Rules and list (approved 2026-12-09, D-20)
 
@@ -929,7 +929,7 @@ can use it before it has an identifier.
   library; never written in Ceyx).
 - How search and "used in" stay fast without a database: chapter "Storage" (8.10).
 
-## 11.7 Host: pieces of other modules (draft; one question open for the maintainer)
+## 11.7 Host: pieces of other modules (approved 2026-12-09, D-27)
 
 Ceyx is the host of the platform (D-18): it owns the frame, sign-in, search, notifications and
 theme; other modules keep their own screens and contribute them as pieces. These contracts are
@@ -1066,7 +1066,7 @@ the same piece works in both.
   accepts the sandboxed frame as the only way inside Ceyx, the request relay instead of
   direct calls, and the signed statement as "the host's answer" of MG-REQ-1410.
 
-### Open for the maintainer
+### Decided by the maintainer
 
-In which release Ceyx mounts pieces of other modules (the contracts themselves are published
-with the specification either way).
+Ceyx mounts pieces of other modules in 1.0, as its last milestone (D-27). The contracts are
+published with the specification, so a module can build its own small host before that.
