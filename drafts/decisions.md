@@ -355,3 +355,10 @@ without its own origin, talks only to the host by a closed list of messages, nev
 token; the Ceyx server relays its requests with a statement signed by Ceyx. The maintainer
 chose option A: Ceyx mounts pieces of other modules in 1.0, as its last milestone. To carry:
 Scope (04), Architecture 8.5 and 8.6, Technology, roadmap. Pending request P-4 to Mergus.
+
+## D-28 Sign-in and Storage written under D-26 (2026-12-09)
+Chapter 12 (SGN) and chapter 13 (STO). Storage uses only "create" and read/list; what changes
+is a sequence of write-once objects; lists and search come from an in-memory index that every
+server builds from one feed; changes reach all servers within 5 seconds. Risk stated to the
+maintainer: the design is not measured yet; STO-12 is the measurement, first in the roadmap,
+and the chapter is reopened if it fails.

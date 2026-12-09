@@ -17,6 +17,7 @@ specification: it enters the repository later, complete and approved, through a 
 | `10-interface.md` | Draft, in parts; 10.1 to 10.8 approved (Interface complete) |
 | `11-contracts.md` | Approved (D-20 to D-27) |
 | `12-sign-in.md` | Approved under D-26 |
+| `13-storage.md` | Approved under D-26; closes when STO-12 passes |
 | `decisions.md` | Decisions log |
 | `requests-to-accipiter.md` | Requests to Accipiter and their answers |
 | `note-to-ornis-platform-direction.md` | Note for the platform, not part of the Ceyx specification |
