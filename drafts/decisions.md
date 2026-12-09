@@ -295,3 +295,11 @@ names by fixed rules, no assistant). Out of 1.0: two authors editing at the same
 (cost); 1.0 shows who else has the draft open and compares versions on conflict.
 To carry: Scope (04) gains these functions; Storage defines the library panel as its own
 write-once object with versions; editor shortcuts to verify.
+
+## D-20 Contracts: rules and list (approved by the maintainer, 2026-12-09)
+Section 11.1. Twenty rules (CON-1.1 to CON-1.20): strict reading, frozen at 1.0.0, stored
+documents never rewritten, canonical form (RFC 8785) with SHA-256 identity, one schema as the
+only source of types and tables, declared limits, checked references, compatibility proven in
+CI, a published test kit, announced versions. Twenty-two contracts owned, in six groups
+(dashboard, work, viewing, service, library, host). Ceyx consumes Accipiter's contracts and
+nothing from Menura or Mergus directly.
