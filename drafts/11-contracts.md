@@ -40,6 +40,39 @@ request) · 11.5 service (capabilities, error, activity record) · 11.6 library 
   point (PRI-2); numbers that are layout (columns, rows, pixels) are integers.
 - **CON-1.10.** The same contracts serve the browser, the program door and, when it exists,
   the MCP door: no door has a private form.
+- **CON-1.11.** One source. The JSON Schema (draft 2020-12) is written once; the Rust types of
+  the server, the TypeScript types of the browser, the field tables of this chapter and the
+  documentation of the program door are generated from it. A hand-written copy of a contract's
+  form is not allowed, and CI fails when a generated file differs from the schema.
+- **CON-1.12.** Common forms, the same in every contract: names in `snake_case`; instants in
+  RFC 3339, UTC; dates without time as `YYYY-MM-DD`; languages as BCP 47 tags; text in Unicode
+  NFC; an absent field means "not set" and `null` is never written; the order of a list is
+  meaningful and kept.
+- **CON-1.13.** Limits. Every contract states its maximum size, depth, number of items per
+  list and length of each text. A document over a limit is rejected before it is read further,
+  with the limit in the error. The limits are in `ceyx.capabilities`.
+- **CON-1.14.** References are checked. A document that names a panel, a filter, a tab, a
+  folder or a catalog item that does not exist is rejected or, when the item belongs to the
+  model and has gone, marked as a broken reference (10.8); a dangling reference is never kept
+  in silence.
+- **CON-1.15.** A change is proven compatible. CI compares each schema with the one of the
+  last release: a change that would reject a document valid before, or change its meaning,
+  fails unless the major version rises. Every example of every past release of the same major
+  version must still be read.
+- **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
+  and invalid ones with the error each must give. A program or another module proves with
+  them that it writes and reads the contract correctly, without a running Ceyx. Ceyx's own
+  tests use the same files.
+- **CON-1.17.** A client says what it speaks. Each request names the major version of the
+  contracts it uses; Ceyx answers in that version while it supports it, and `ceyx.capabilities`
+  lists the supported ones and the date an older one stops, at least one minor release ahead.
+- **CON-1.18.** Round trip. Reading a valid document and writing it again gives the same
+  canonical bytes; a test proves it for every example.
+- **CON-1.19.** Errors of a contract are precise: the code, the place as a JSON Pointer
+  (RFC 6901) and, when it is known, the accepted values. One document may return several
+  findings at once, in a fixed order.
+- **CON-1.20.** The schemas, examples and test kit are published under the project's licence,
+  at a fixed address per version, so that anyone can build on them.
 
 ### Contracts Ceyx owns
 
@@ -57,6 +90,7 @@ request) · 11.5 service (capabilities, error, activity record) · 11.6 library 
 | Viewing | `ceyx.export_request` | Export of what is shown: panel or tab, view state, format | Browser, programs | Server | No |
 | Service | `ceyx.capabilities` | What this Ceyx can do for the identity that asks: versions, contracts, panel types and their places, edit operations, limits, languages. The command palette and the editor are built from it | Server | Browser, programs | No |
 | Service | `ceyx.error` | Every error, through any door: code of the registry, place, message, what to do | Server | All | No |
+| Service | `ceyx.event` | What the server tells an open browser or program without being asked: a new version was published, another author opened the draft, the draft was saved, the session is about to end | Server | Browser, programs | No |
 | Service | `ceyx.activity_record` | One record of the activity log | Server | Administration | Yes |
 | Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in trash) | Server | Browser, programs | Yes |
 | Library | `ceyx.folder` | A folder and who may view or edit it | Administration | Server | Yes |
@@ -79,18 +113,25 @@ request) · 11.5 service (capabilities, error, activity record) · 11.6 library 
 | Accipiter | `accipiter.receipt` | The signed receipt of every result |
 | Accipiter | `accipiter.error` | Errors, mapped to `ceyx.error` without losing the code |
 | Accipiter | `accipiter.job` | Long exports and heavy queries in the background |
+| Accipiter | Values of a field (DIS-5), "what can be combined" (DIS-3.2), "check and estimate" (JOB-7) | Filter lists and the editor's catalog card; dimmed items; cost of a panel |
 | Identity provider | OpenID Connect discovery, ID token, access token (RFC 9068 when offered) | Sign-in (chapter "Sign-in") |
-| W3C community group | Design Tokens format | Form of `ceyx.design_tokens` |
+| Design Tokens Community Group (W3C) | Design Tokens Format Module 2025.10 | Form of `ceyx.design_tokens` |
 
 Ceyx consumes nothing from Menura or Mergus directly: the Menura query travels inside
 `accipiter.request`, and the model reaches Ceyx only as `accipiter.catalog` (R4 of the master
 document). The exact versions each release supports are in its compatibility matrix. Ceyx
 writes no examples of consumed contracts: its tests use the ones the owner publishes.
 
-### To verify
+### Verification
 
-- The stable version of the W3C Design Tokens format and its date, before 11.7.
-- Whether `accipiter.catalog` carries everything the editor's catalog card shows (synonyms,
-  sample of members, certification), before 11.2.
-- The release in which host pieces are mounted by Ceyx: decided with the maintainer at 11.7
+- Design Tokens Format Module 2025.10: first stable version, final report of the W3C Design
+  Tokens Community Group dated 2025-10-28. It is a community group report, not a W3C standard
+  (checked 2026-12-09 at designtokens.org and w3.org).
+- `accipiter.catalog` (Accipiter's specification, read 2026-12-09) carries label, description,
+  unit, synonyms, owner and certification of each item; the sample of members comes from
+  "values of a field" (DIS-5). Nothing the editor's catalog card shows is missing.
+
+### To decide later
+
+- The release in which Ceyx mounts pieces of other modules: with the maintainer at 11.7
   (Mergus needs the host contracts by its phase 0.9).
