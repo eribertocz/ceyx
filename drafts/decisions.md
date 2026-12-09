@@ -319,3 +319,11 @@ meaning from a closed list; all or none; undo is the exact inverse edit; no merg
 shares. The check runs no data query; fixes are edits marked `safe` or `choice`; a warning may
 be accepted with a written reason, a blocking finding never. The change summary marks changes
 that alter figures by comparing planned queries, and lists conflicts over three versions.
+
+## D-23 Contracts: viewing (approved by the maintainer, 2026-12-09)
+Section 11.4 (CON-8 to CON-11). The view state holds only differences from the author's default,
+from closed lists, and travels in the address fragment or as a short identifier (never in path
+or query string); stored states last 13 months after last use [Default]. The browser never
+sends a query; one call asks many panels, answers arrive one by one, cancelling reaches
+Accipiter (verified, API-6.2). A result is delivered only with verified receipts, values pass
+unchanged, nothing is stored. An export is what is seen, never cut, with its receipts.

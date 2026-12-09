@@ -2,7 +2,7 @@
 
 Parts: 11.1 rules and list (approved) · 11.2 dashboard, panel, intent (approved) · 11.3 edit operations,
 check report, change summary (approved) · 11.4 viewing (view state, panel request, panel result, export
-request) · 11.5 service (capabilities, error, activity record) · 11.6 library and access ·
+request) (approved) · 11.5 service (capabilities, error, activity record) · 11.6 library and access ·
 11.7 host (pieces of other modules).
 
 ## 11.1 Rules and list (approved 2026-12-09, D-20)
@@ -499,7 +499,7 @@ can use it before it has an identifier.
   daily quota. So the check asks it once per distinct query and keeps the answer for the visit
   while the query does not change.
 
-## 11.4 Viewing: view state, panel request, panel result, export request (draft, in review)
+## 11.4 Viewing: view state, panel request, panel result, export request (approved 2026-12-09, D-23)
 
 ### CON-8 `ceyx.view_state`
 
