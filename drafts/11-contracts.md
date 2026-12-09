@@ -1,7 +1,7 @@
 # 11. Contracts (level 3, draft, in parts)
 
 Parts: 11.1 rules and list (approved) · 11.2 dashboard, panel, intent (approved) · 11.3 edit operations,
-check report, change summary · 11.4 viewing (view state, panel request, panel result, export
+check report, change summary (approved) · 11.4 viewing (view state, panel request, panel result, export
 request) · 11.5 service (capabilities, error, activity record) · 11.6 library and access ·
 11.7 host (pieces of other modules).
 
@@ -335,7 +335,7 @@ Menura's specification, read 2026-12-09:
 - Request P-3 (pending, to Menura): a structured form of filter, with values apart from the
   text, so that no producer has to write expression text.
 
-## 11.3 Edit operations, check report, change summary (draft, in review)
+## 11.3 Edit operations, check report, change summary (approved 2026-12-09, D-22)
 
 ### CON-5 `ceyx.edit`
 

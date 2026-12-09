@@ -311,3 +311,11 @@ A filter is structure with a closed list of operators; only the planner writes M
 text, proven by a hostile-value test suite (CON-3.7). Colors are palette slots only. An intent
 is completed deterministically and accepted wherever a panel body is. Pending request P-3 to
 Menura (structured filter). Waiting for the model: filters on the value of a metric.
+
+## D-22 Contracts: edit, check report, change summary (approved by the maintainer, 2026-12-09)
+Section 11.3 (CON-5, CON-6, CON-7). An edit is the only way a draft changes; operations with
+meaning from a closed list; all or none; undo is the exact inverse edit; no merging by guessing
+(`fail` or `apply_if_untouched`); modes `apply`, `try`, `propose`; no operation publishes or
+shares. The check runs no data query; fixes are edits marked `safe` or `choice`; a warning may
+be accepted with a written reason, a blocking finding never. The change summary marks changes
+that alter figures by comparing planned queries, and lists conflicts over three versions.
