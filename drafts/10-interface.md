@@ -897,7 +897,7 @@ most (Nucifraga, 6.7).
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/EVGiEa7PiEzgRAyyr7skNP
 
-## 10.8 The dashboard editor (draft, in review)
+## 10.8 The dashboard editor (approved 2026-12-09, D-19)
 
 This section fixes what the author sees and does. It builds on SC-7, section 2.5 (draft and
 published), 10.2 (layout), D-9 (parity) and PRI-2 (what Ceyx may compute). Authors work on a

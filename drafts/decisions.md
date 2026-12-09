@@ -283,3 +283,15 @@ standalone mini-host, which implements the same manifest and protocol. The model
 exception: Menura has no interface, so Ceyx builds those screens (D-17).
 Consequence: Ceyx writes the host contract (UI manifest, message protocol, design tokens, search
 index, stable references) in its Contracts chapter. Mergus needs it by its phase 0.9.
+
+## D-19 The dashboard editor (approved by the maintainer, 2026-12-09)
+Section 10.8 of Interface. The editor is the dashboard itself with real data; every action is an
+edit operation of the public definition (D-9). Data first is the default way to build a panel
+(Ceyx suggests the chart); type first gives the same result. Added to the scope by this decision:
+library of panels (linked or copy), choices for the reader (metric, field, date level, type),
+show or hide by condition (filters, choices and screen only), button panels, detail window made
+by the author, "see the states", measured speed per panel, add by typing (matching of catalog
+names by fixed rules, no assistant). Out of 1.0: two authors editing at the same time live
+(cost); 1.0 shows who else has the draft open and compares versions on conflict.
+To carry: Scope (04) gains these functions; Storage defines the library panel as its own
+write-once object with versions; editor shortcuts to verify.
