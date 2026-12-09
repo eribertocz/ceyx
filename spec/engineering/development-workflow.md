@@ -190,15 +190,20 @@ them are listed in TST-1.7.
 
 ## FLU-15 Files delivered before 0.1.0
 
-- **FLU-15.1.** The specification author delivers, before the first implementation issue:
-  `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` and its skills (implement an issue, review
-  a pull request, add a conformance case), `.github/` (issue and pull request templates,
-  `CODEOWNERS`, `specification-scope.txt`, workflows), `justfile` (`just check`,
-  `just conformance`), the approved dependency lists, `size-exceptions.toml`,
-  `architecture/order.toml`, `names-allowed.txt`, `texts-same.txt`,
-  `perf/reference-machine.toml`, the schema of a conformance case (CFS-1.1), and the scripts
-  that build the index of the specification and check its structure and examples
-  (`spec-structure`, CIN-1.4).
+- **FLU-15.1.** The specification author delivers, before the first implementation issue, the
+  files that set the rules of the work: `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` and
+  its skills (implement an issue, review a pull request, add a conformance case), `.github/`
+  without workflows (issue and pull request templates, `CODEOWNERS`,
+  `specification-scope.txt`), the approved dependency lists, `size-exceptions.toml`,
+  `architecture/order.toml`, `names-allowed.txt`, `texts-same.txt`, and the script that builds
+  the index of the specification and checks its structure (`scripts/build_index.py`,
+  `spec-structure`, CIN-1.5).
+- **FLU-15.2.** What is code is built by the first issues of 0.1.0, by implementers, and
+  reviewed like any other work: the workflows, the `justfile` (`just check`,
+  `just conformance`), the scripts of the checks of CIN-1.4, the schema of a conformance case
+  (CFS-1.1), and the contract schemas with their examples and test kit (CON-1.1).
+  `perf/reference-machine.toml` is written when the runner of the speed checks exists and is
+  approved by the maintainer (PRF-2.1).
 
 ## Errors
 

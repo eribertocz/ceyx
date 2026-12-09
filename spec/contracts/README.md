@@ -9,7 +9,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   name) and `contract_version` (semantic version). Each contract has a JSON Schema and at least
   one valid example, published with every release of Ceyx. The schema is the authority: the
   field tables of this chapter are generated from it and a test compares them. The schemas are
-  written from these tables before the first issue of 0.1.0 (CON-1.23).
+  written from these tables by the first issues of 0.1.0 (CON-1.23, FLU-15.2); until a schema
+  exists, its table is the authority.
 - **CON-1.2.** Strict reading. A document that is not JSON, or has an unknown `contract`
   (`CYX_CON_UNKNOWN_CONTRACT`), an unsupported `contract_version`
   (`CYX_CON_VERSION_UNSUPPORTED`), a field the schema does not name (`CYX_CON_UNKNOWN_FIELD`), a

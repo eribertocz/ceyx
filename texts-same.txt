@@ -1,0 +1,3 @@
+# Text keys whose text in another language is the same as in English on purpose (ENG-3.17).
+# Read by the `texts` check. This file belongs to the maintainer (FLU-9.1).
+# One line per entry: `<language> <key>`; a line that starts with "#" is a comment.

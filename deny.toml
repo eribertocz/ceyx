@@ -1,0 +1,94 @@
+# Dependency policy of the server (ENG-7, technology 9.1 to 9.3), checked by the `dependencies`
+# check (CIN-1.4). This file belongs to the maintainer (FLU-9.1): only the maintainer approves a
+# dependency, a licence or a source. A crate enters this list only with its door in 9.2, in the
+# same specification pull request (ENG-7.1).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licences only (9.1, item 2). Unicode-3.0 is the licence of the ICU4X data.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+exceptions = [
+    # The one cryptographic library (ENG-7.2) and its system part.
+    { crate = "aws-lc-rs", allow = ["OpenSSL"] },
+    { crate = "aws-lc-sys", allow = ["OpenSSL"] },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = [
+    # ENG-7.2: one cryptographic library, aws-lc-rs, in one version.
+    { crate = "ring", reason = "ENG-7.2: the only cryptographic library is aws-lc-rs" },
+    { crate = "openssl", reason = "ENG-7.2: the only cryptographic library is aws-lc-rs" },
+    { crate = "openssl-sys", reason = "ENG-7.2: the only cryptographic library is aws-lc-rs" },
+    { crate = "boring", reason = "ENG-7.2: the only cryptographic library is aws-lc-rs" },
+    { crate = "aws-lc-rs", deny-multiple-versions = true, reason = "ENG-7.2: one version" },
+    { crate = "aws-lc-sys", deny-multiple-versions = true, reason = "ENG-7.2: one version" },
+    # 9.3: `chrono` only as a dependency of arrow and parquet; no code of Ceyx uses it.
+    { crate = "chrono", wrappers = ["arrow-arith", "arrow-array", "arrow-cast", "parquet"], reason = "9.3: chrono only through arrow and parquet" },
+    # 9.3: rust_decimal holds only 28 digits; object_store brings unmaintained crates.
+    { crate = "rust_decimal", reason = "9.3: exact decimals are written inside Ceyx" },
+    { crate = "object_store", reason = "9.3: the S3 client is written inside Ceyx" },
+]
+
+[sources]
+# crates.io only.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
+
+# Approved direct dependencies (ENG-7.1, technology 9.2 and 9.3).
+#
+# cargo-deny has no setting for direct dependencies only, so the `dependencies` check reads this
+# list. Every direct dependency a crate of the workspace declares, other than another crate of the
+# workspace, must be named here. Format: one line per crate between the two markers,
+# `# - <crate>: <door>: <reason>`. The version is fixed by the lock file when the first issue that
+# uses the crate adds it (9.1).
+#
+# approved-direct-dependencies-begin
+# - serde: foundation (9.2): serialization traits and derives
+# - tokio: foundation (9.2): tasks, channels and locks; its timers only in Clock and randomness (ENG-4.2)
+# - tracing: foundation (9.2): spans and events; the exporter only in Telemetry
+# - uuid: foundation (9.2): the identifier type, version 7; a new one only from Clock and randomness
+# - serde_json: Contracts: reading and writing the contracts (CON-1)
+# - toml: Configuration: the configuration file (CFG-1)
+# - opentelemetry: Telemetry: logs, traces and metrics (8.8)
+# - opentelemetry_sdk: Telemetry: providers and batch processors
+# - opentelemetry-otlp: Telemetry: the OTLP exporters
+# - opentelemetry-http: Telemetry: the HTTP client trait of the exporters
+# - icu_normalizer: Text: the NFC check (CNV-4)
+# - icu_collator: Text: collation (CNV-4)
+# - jiff: Dates: calendar arithmetic and time zones (9.8)
+# - aws-lc-rs: Crypto: the only cryptographic library (ENG-7.2)
+# - arrow: Arrow: reading results (9.3)
+# - image: Images: PNG, JPEG and WebP only (CON-3.3)
+# - zip: Archive: written and read under Ceyx's limits (EXP-7)
+# - hyper: HTTP client and HTTP server: HTTP/1.1 and HTTP/2
+# - hyper-util: HTTP client and HTTP server: the client and the tokio glue of hyper
+# - hyper-rustls: HTTP client: the TLS connector of outbound calls
+# - rustls: HTTP client: TLS with the aws-lc-rs provider only
+# - tokio-rustls: HTTP server: TLS of inbound connections, aws-lc-rs provider only
+# - axum: HTTP server: routing (CON-27, CON-28)
+# - flate2: HTTP server: gzip of answers, pure Rust back end (9.3)
+# - parquet: Export: Parquet files (9.3)
+# - rust_xlsxwriter: Export: Excel files, default mode only (9.3)
+# approved-direct-dependencies-end

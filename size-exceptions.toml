@@ -1,0 +1,4 @@
+# Exceptions to the size limits of ENG-3.5 (a function of at most 50 lines, a code file of at
+# most 400). Only the maintainer approves an exception (FLU-9.1); no file exceeds 600 lines.
+# One table per exception: `path`, `item` (the function, or "file"), `lines` and `reason`.
+# There are none.
