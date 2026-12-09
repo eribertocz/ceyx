@@ -362,3 +362,11 @@ is a sequence of write-once objects; lists and search come from an in-memory ind
 server builds from one feed; changes reach all servers within 5 seconds. Risk stated to the
 maintainer: the design is not measured yet; STO-12 is the measurement, first in the roadmap,
 and the chapter is reopened if it fails.
+
+## D-29 Remaining chapters written under D-26 (2026-12-09)
+Chapters 14 to 20 and 22 to 24 written complete and recorded as approved under D-26. Open for
+the maintainer: the order of the roadmap (21, RDM-1.8); the optional starter pack of maps (16);
+requests P-1 to P-4 to send. Technical points decided here: the server recomputes the result
+fingerprint of every result (RCT-2.3, closing 8.4); "Other" is never computed by subtraction
+(CHT-4.2); a part-of-whole chart is drawn only when the parts add up to the queried whole
+(CHT-1.4); no clusters with counts on maps (MAP-1.2).
