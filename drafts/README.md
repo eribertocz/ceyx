@@ -21,6 +21,8 @@ specification: it enters the repository later, complete and approved, through a 
 | `14-charts.md` | Approved under D-26 |
 | `15-pivot-and-drill.md` | Approved under D-26 |
 | `16-maps.md` | Approved under D-26; starter pack to confirm |
+| `17-receipt.md` | Approved under D-26 |
+| `18-export.md` | Approved under D-26 |
 | `decisions.md` | Decisions log |
 | `requests-to-accipiter.md` | Requests to Accipiter and their answers |
 | `note-to-ornis-platform-direction.md` | Note for the platform, not part of the Ceyx specification |
