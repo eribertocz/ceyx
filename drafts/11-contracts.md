@@ -1,6 +1,6 @@
 # 11. Contracts (level 3, draft, in parts)
 
-Parts: 11.1 rules and list (approved) · 11.2 dashboard, panel, intent · 11.3 edit operations,
+Parts: 11.1 rules and list (approved) · 11.2 dashboard, panel, intent (approved) · 11.3 edit operations,
 check report, change summary · 11.4 viewing (view state, panel request, panel result, export
 request) · 11.5 service (capabilities, error, activity record) · 11.6 library and access ·
 11.7 host (pieces of other modules).
@@ -136,7 +136,7 @@ writes no examples of consumed contracts: its tests use the ones the owner publi
 - The release in which Ceyx mounts pieces of other modules: with the maintainer at 11.7
   (Mergus needs the host contracts by its phase 0.9).
 
-## 11.2 Dashboard, panel, intent (draft, in review)
+## 11.2 Dashboard, panel, intent (approved 2026-12-09, D-21)
 
 These three contracts are the heart of parity (D-9): the editor, a program and an assistant
 all write them, and nothing an author can do lives outside them.

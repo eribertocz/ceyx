@@ -303,3 +303,11 @@ only source of types and tables, declared limits, checked references, compatibil
 CI, a published test kit, announced versions. Twenty-two contracts owned, in six groups
 (dashboard, work, viewing, service, library, host). Ceyx consumes Accipiter's contracts and
 nothing from Menura or Mergus directly.
+
+## D-21 Contracts: dashboard, panel, intent (approved by the maintainer, 2026-12-09)
+Section 11.2 (CON-2, CON-3, CON-4). One document per dashboard in normal form; numbered sets of
+design defaults; portable (nothing of an installation or a person); one schema per panel type.
+A filter is structure with a closed list of operators; only the planner writes Menura's filter
+text, proven by a hostile-value test suite (CON-3.7). Colors are palette slots only. An intent
+is completed deterministically and accepted wherever a panel body is. Pending request P-3 to
+Menura (structured filter). Waiting for the model: filters on the value of a metric.
