@@ -952,6 +952,13 @@ widths of the side areas are remembered per author.
   with the reason; it is never hidden (the rule of 10.5 for values without data).
 - Hovering or focusing an item shows a small card: description, unit, a sample of its members
   (fields) and the datasets it belongs to.
+- **Add by typing:** the author writes names of the catalog in one box ("sales by region by
+  month"); Ceyx matches the words against names and synonyms of the catalog, shows what it
+  understood as chips the author can correct, and builds the suggested panel. It is matching of
+  names by fixed rules, not an assistant: the same text and catalog give the same panel, and a
+  word that matches nothing is said, never guessed.
+- **Where is it used:** from an item, the list of panels and filters of this dashboard that use
+  it; choosing one goes to it.
 
 ### Building a panel
 
@@ -983,6 +990,21 @@ widths of the side areas are remembered per author.
     "Replace a metric in the whole dashboard" does it for every panel at once, as one step of
     undo.
 
+### Library of panels
+
+- An author saves a panel to a folder as a **library panel**, with a name and a description. It
+  follows the folder's permissions (section 2).
+- Placing a library panel offers two ways, stated in plain words: **linked** (it stays one
+  panel: a change to it reaches every dashboard that uses it) or **copy** (independent from
+  then on).
+- A linked panel carries a mark in the editor. Editing it says first how many dashboards use
+  it and lists the ones the author may see; the author changes it for all, or unlinks it here.
+  Size, position and the filters that reach it belong to each dashboard, not to the library
+  panel.
+- A change to a linked panel is published with the library panel, by its own history; each
+  dashboard's history says which version of it was in use.
+- Deleting a library panel in use is refused, with the list of where it is used.
+
 ### Working on the canvas
 
 - **Select:** click, or Tab and Enter. Several: Shift+click or a rectangle drawn on the canvas.
@@ -998,6 +1020,11 @@ widths of the side areas are remembered per author.
 - **Insert between:** dragging over the border between two panels opens a place there.
 - **Empty area:** the "+" of an empty area adds a panel of the suggested size for that gap.
 - **Delete** asks nothing: it is undone with one step.
+- **Lock** a panel in its place; **zoom** the canvas out to see a whole tab and back to the
+  reader's size (the real size is always one key away).
+- **See the states:** for the selected panel, the editor shows how it looks with no results,
+  waiting for a filter, partial, in error and at each size class (10.2, 10.5), so the author
+  checks them without waiting for them to happen. These views carry no figures.
 - Every action above has a keyboard path and a button; dragging is never the only way
   (WCAG 2.5.7).
 
@@ -1040,6 +1067,64 @@ detail tab, notes).
 "Interactions" mode draws, for the selected panel, which panels it filters and which ones
 filter it (D-10), and its drill path (D-5). Each relation is turned on or off there. Nothing
 that acts on another panel is hidden in a menu only.
+
+### Choices for the reader
+
+The author may let the reader change, in a panel or in several at once, without editing:
+
+- **the metric shown,** among the ones the author lists;
+- **the field it is seen by,** among the ones the author lists;
+- **the date level** (day, week, month, quarter, year) and **the panel type,** among the
+  fitting ones.
+
+A choice is a control like a filter: it sits in the panel or in the filter bar, shows as a
+chip when it differs from the author's default, travels in the address and in personal views,
+and is undone with "Reset". Each combination is checked like any panel; one that cannot be
+combined is not offered.
+
+### Show or hide by condition
+
+- A panel or a container may be shown only when a condition holds: a filter has (or has not) a
+  value, a filter has exactly one value, a reader's choice has a given option, or the screen
+  is a computer, tablet or phone.
+- Conditions are chosen from lists, never typed. They look only at filters, choices and screen;
+  never at data values (a rule on data is "format by value", not visibility).
+- The remaining panels take the free place in reading order, with the motion of 10.6; the
+  editor shows every hidden panel dimmed with its condition, and the structure marks it.
+- A hidden panel makes no query. The rule "no invisible filters" (10.5) holds: a filter control
+  is never hidden while it has a value.
+
+### Buttons
+
+A button panel does one thing, chosen from a list: go to a tab, apply a saved view, set or
+clear filters, open a detail tab, open the receipt, export, or open an address of the list the
+administrator allows. A button says what it does in its text; it never runs code (PRI-16).
+
+### Detail window made by the author
+
+Besides the standard detail window (10.6), the author may put in it up to three more values
+and one small panel (for example the trend of the member under the pointer). The small panel
+is one query, asked only after the pointer rests 300 ms [Default] on the mark, with the state
+"updating"; on touch and keyboard it opens the same way as the standard one.
+
+### Look of the whole dashboard
+
+- **Theme:** light, dark or the reader's; density (comfortable, compact); the palette among
+  the design system's and the company's (installed by the administrator). A theme changes
+  tokens, never the rules of 10.6.
+- **Colors by member** are set once for the dashboard (10.6: color follows the member): the
+  author assigns palette colors to members, and every panel uses them.
+- **Format by value** has one rule editor for every panel type (KPI card, table, pivot, chart
+  marks): ranges on the value, on the percentage of a target or on the change, each with color,
+  icon and text, never color alone.
+
+### Speed, measured
+
+"Speed" shows, for each panel of the tab, how long it took and where: Accipiter's time, the
+Ceyx server's, and drawing in the browser; plus the number of queries, which ones came from
+the cache, and the opening time of the tab against the target of the scope. It orders panels
+from slowest and says what would make each lighter. Figures are measured in the author's
+visit, marked as such.
 
 ### Screens
 
@@ -1119,6 +1204,8 @@ findings.
 
 ### To verify
 
+- Linked library panels need the storage chapter to keep a library panel as its own
+  write-once object with versions, and the dashboard definition to reference it by version.
 - Keyboard shortcuts of the editor against the browser's and screen readers' (as in 10.4).
 
 Verified in Accipiter's specification: "check and estimate" (JOB-7) says whether a request is
