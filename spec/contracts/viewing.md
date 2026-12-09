@@ -290,7 +290,7 @@ onward).
 
 ## Verification
 
-- Accipiter's specification, read 2026-12-09: a batch takes up to 50 requests [Default] and
+- Accipiter's specification, read 2026-12-09: a batch takes up to 50 requests (a default of Accipiter) and
   needs a session (Accipiter API-5.1); each request of a batch passes the limits on its own
   (API-5.2) and each result is collected on its own (API-5.3); the default limits per person
   are 8 simultaneous requests, queued or executing, and 120 per minute (LIM-4.2, LIM-4.3),

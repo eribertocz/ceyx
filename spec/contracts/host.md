@@ -241,6 +241,8 @@ are in 8.5 and 8.6.
 | `stroke` | Stroke widths; the focus ring and its offset | DSG-5.5, DSG-5.10 |
 | `layer` | The three layers | DSG-5.3 |
 | `mark` | Smallest and largest bar thickness | DSG-5.10 |
+| `map` | The colors of the base map | DSG-5.10, MAP-3.1 |
+| `grid` | The row height and gap of the dashboard grid | DSG-5.10, LAY-1.1 |
 | `duration`, `easing`, `delay` | The three durations; `enter`, `exit`, `move`; `feedback`, `rest`, `long-wait` | DSG-7.1, DSG-5.10 |
 | `row`, `panel-header` | Heights per density | DSG-5.4, DSG-5.10 |
 | `breakpoint` | The screen widths | DSG-5.6, DSG-5.10 |

@@ -253,7 +253,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | Token | Value |
 |---|---|
 | `line-height` per size | 1.2 for 40 and 28; 1.3 for 18; 1.45 for 15, 14 and 12 |
-| `stroke` | 1, 1.5 and 2 px |
+| `stroke.1`, `stroke.1-5`, `stroke.2` | 1, 1.5 and 2 px |
 | `space.2` | 2 px |
 | `radius.mark` | 4 px |
 | `mark.bar.min`, `mark.bar.max` | 4 px, 48 px (thickness of a bar) |

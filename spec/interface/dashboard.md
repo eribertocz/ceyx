@@ -277,7 +277,8 @@ A person must never wonder which panels a filter touches.
   model) no figure of another moment is mixed in: the panels become "Not current" (DSH-6.11), the
   figures on screen stay, marked with their "Data as of", and the next thing the person asks
   updates every panel as "Refresh" does, saying what changed. Figures of two moments are never
-  shown as one.
+  shown as one. The end of the person's own Ceyx session is not this case: then every figure
+  leaves the page (SGN-4.11).
 - **DSH-7.5.** New data notice. When the server learns from Accipiter that there is a newer
   publication or a newer model than the one the dashboard uses (CON-14, `data_published`), the
   header shows "New data available" (or "The model changed", or both) with the action "Update".

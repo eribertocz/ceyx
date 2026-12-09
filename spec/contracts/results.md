@@ -161,8 +161,8 @@ The answer to a panel request and the request for an export. This file continues
   Accipiter's job (Accipiter JOB-2.5) while the person's session lives, and `export_ready` or
   `export_failed` (CON-14.9) tells the outcome. The result can be collected only by the same
   person, with a live session, until Accipiter drops it (24 hours [Default of Accipiter],
-  Accipiter JOB-3.4); after that, `CYX_EXP_EXPIRED`. At most 2 running exports per person
-  [Default]; more wait in order and the answer says `state` `waiting`.
+  Accipiter JOB-3.4); after that, `CYX_EXP_EXPIRED`. Running and waiting exports per person
+  follow EXP-6.9; more wait in order and the answer says `state` `waiting`.
 - **CON-11.9.** Limits of an export request (constants): 256 KiB; the view state as CON-8.18.
 
 ## Errors

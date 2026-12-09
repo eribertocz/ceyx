@@ -141,7 +141,7 @@ checked that way in 0.1.0, before any code depends on it.
 | Base components (menus, dialogs, date pickers, combo boxes, tooltips) | Ark UI, inside the door `ui/` | Chakra Systems Inc.; behavior in Zag.js, shared by four frameworks | `@ark-ui/svelte` 5.25.2 (2026-11-23), MIT |
 | Fallback for base components | Zag.js directly, inside the same door | Chakra Systems Inc. | `@zag-js/svelte` 1.49.0 (2026-11-22), MIT |
 | Table logic; long lists | TanStack Table v9 and TanStack Virtual (framework-agnostic cores) | TanStack | `@tanstack/table-core` 9.3.1 (2026-10-12); `@tanstack/virtual-core` 3.19.17 (2026-12-03); MIT |
-| Own chart engine | D3 modules (scales, shapes, layouts, formats) | D3 project (Observable) | Modules, e.g. `d3-scale` 4.0.3 (2026-11-03); ISC |
+| Own chart engine | D3 modules (scales, shapes, layouts, formats) | D3 project (Observable) | Modules such as `d3-scale` 4.0.3 (2026-11-03); ISC |
 | Specialized charts | Apache ECharts 6, tree-shaken | Apache Software Foundation | 6.1.0 (2026-05-19), Apache-2.0 |
 | Maps | MapLibre GL JS, in its build for a strict content security policy, with its worker served as a file of Ceyx, never from a `blob:` address (ADM-8.4); PMTiles | MapLibre organization; Protomaps | `maplibre-gl` 6.21.0 (2026-12-04); `pmtiles` 4.5.0 (2026-08-10); BSD-3-Clause |
 | Maps with very many points or lines | deck.gl, drawn over MapLibre (`@deck.gl/mapbox` interleaved mode), inside the door `maps/` | vis.gl (OpenJS Foundation) | 9.4.2 (2026-11-24), MIT |

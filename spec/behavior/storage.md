@@ -308,7 +308,7 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   session's name (STO-7.6) and the instant, written again every 30 seconds while the draft is
   open. A person is present while their last such record is younger than 90 seconds. Nothing is
   overwritten and nothing expires by itself: the records go with the feed (STO-2.1).
-- **STO-7.4.** Work only one server should do at a time (snapshots, cleaning, closing a day of
+- **STO-7.4.** Work that only one server does at a time (snapshots, cleaning, closing a day of
   the activity log, the monthly verification) is taken by creating the next step of that work's
   sequence; whoever creates it does the work and writes a notice. The next step is due when the
   time of the work has passed since the last step, on the taker's clock. A server that stops in

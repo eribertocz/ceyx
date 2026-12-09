@@ -71,7 +71,7 @@ build on the first part; the identifiers continue.
 ## EDT-20 Draft, undo, conflict
 
 - **EDT-20.1.** **Saving.** Changes are saved to the draft by themselves; the bar says the state.
-  The editor sends at most one edit document per 500 ms [Default], joining the operations made
+  The editor sends at most one edit document per 500 ms, joining the operations made
   meanwhile: the edit is still all or none (CON-5.3) and each operation stays one step of undo.
   Typing in a text is one operation per pause of 1 s; a drag is one operation, sent on release.
   Without connection the editor keeps working, says "Not saved", holds the edits in the memory of

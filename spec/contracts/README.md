@@ -65,7 +65,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   document over a limit is rejected before it is read further (`CYX_CON_LIMIT`), with the name
   and the value of the limit in the error. The limits of a stored definition are constants of
   the contract version, the same in every installation (CON-2.9); they are listed in
-  `ceyx.capabilities`. A limit an administrator may change is marked [Default] and is never a
+  `ceyx.capabilities`. A limit an administrator may change is marked [Default] and has its key in CFG and is never a
   limit of a stored definition.
 - **CON-1.14.** References are checked. A document that names a panel, a filter, a tab, a view
   or any other item of its own that does not exist is rejected
