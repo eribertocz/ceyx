@@ -472,8 +472,8 @@ Rules:
 
 - An answer faster than 200 ms shows no mark at all. After 10 s the panel shows the time passed
   and offers to cancel.
-- A cancelled or abandoned request is dropped by Ceyx; whether the query service also stops the
-  work is to be verified in the chapter "Contracts" (not yet verified).
+- A cancelled or abandoned request is dropped by Ceyx, and the query service stops the work
+  too (verified in the chapter "Contracts", CON-9.5: Accipiter API-6.2).
 - The error of one panel never affects another panel.
 - Errors use fixed kinds, each with its own text: no permission, the model changed (a field no
   longer exists), time limit, result too large, service not available, no connection. The text
