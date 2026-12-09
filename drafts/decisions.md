@@ -370,3 +370,8 @@ requests P-1 to P-4 to send. Technical points decided here: the server recompute
 fingerprint of every result (RCT-2.3, closing 8.4); "Other" is never computed by subtraction
 (CHT-4.2); a part-of-whole chart is drawn only when the parts add up to the queried whole
 (CHT-1.4); no clusters with counts on maps (MAP-1.2).
+
+## D-30 Roadmap order approved (2026-12-09)
+The maintainer approved the order of the versions of chapter 21 (0.1.0 to 1.0.0). It changes
+only with his approval (RDM-1.8). Each version and each issue is still presented to him
+before work starts (D-8).

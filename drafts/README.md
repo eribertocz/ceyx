@@ -25,7 +25,7 @@ specification: it enters the repository later, complete and approved, through a 
 | `18-export.md` | Approved under D-26 |
 | `19-administration.md` | Approved under D-26 |
 | `20-errors.md` | Approved under D-26 |
-| `21-roadmap.md` | Proposal: the order needs the maintainer |
+| `21-roadmap.md` | Approved 2026-12-09 (D-30) |
 | `22-engineering-standards.md` | Approved under D-26 |
 | `23-development-workflow.md` | Approved under D-26 |
 | `24-testing-and-ci.md` | Approved under D-26 |

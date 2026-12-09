@@ -1,4 +1,4 @@
-# 21. Roadmap (level 3, proposal: the order needs the maintainer's approval)
+# 21. Roadmap (level 3, approved 2026-12-09)
 
 The order in which Ceyx is built, from 0.1.0 to 1.0.0: what enters each version, what it needs
 from Accipiter, and the gates a version must pass. It applies D-6 (complex features have
