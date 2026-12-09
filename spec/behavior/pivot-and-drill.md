@@ -1,7 +1,7 @@
 # 15. Pivot table and drill
 
 The queries, limits and cases behind 10.7. What the person sees and does is 10.7; this
-chapter fixes how Ceyx brings the data. It builds on D-5, CON-9, CON-10 and Accipiter's
+chapter fixes how Ceyx brings the data. It builds on TBL-10, CON-9, CON-10 and Accipiter's
 pages (JOB-6) and batch (API-5).
 
 ## PVT-1 Principles
@@ -22,7 +22,7 @@ pages (JOB-6) and batch (API-5).
 | Column headers | The fields of the columns area alone, ordered; asked once |
 | Row headers | The fields of the rows area alone, down to the level that is open, ordered, as a set of pages (JOB-6). Its total gives the number of rows before any cell is drawn |
 | Cells of a block | The metrics by the row and column fields, limited to the rows of that block (PVT-2.2) |
-| Subtotals of a level | The same metrics by the row fields down to that level: one query per level (R-3) |
+| Subtotals of a level | The same metrics by the row fields down to that level: one query per level (RDM-5.4) |
 | Column totals | The metrics by the row fields, without the column fields |
 | Row totals at the foot | The metrics by the column fields, without the row fields |
 | Grand total | The metrics alone |
@@ -85,7 +85,7 @@ pages (JOB-6) and batch (API-5).
 ## PVT-6 Drill
 
 - **PVT-6.1.** A level down is one query: the same panel with the next field of the path and
-  the members chosen so far as filters (D-5). The path is the author's or the reader's
+  the members chosen so far as filters (TBL-10.4). The path is the author's or the reader's
   "break down by" (10.7), limited to the fields the catalog says can be combined (DIS-3.2).
 - **PVT-6.2.** The count shown before drilling (10.7) is the total of a set of pages of the
   next level's members.
@@ -96,7 +96,7 @@ pages (JOB-6) and batch (API-5).
 - **PVT-6.5.** The breakdown tree asks one query per level open, each filtered by the
   member chosen at the level before.
 - **PVT-6.6.** "Go to detail" ends at the finest level the model groups by: the list of
-  rows one by one waits for the model (R-4).
+  rows one by one waits for the model (RDM-5.5).
 - **PVT-6.7.** A drill that cannot be brought leaves the panel at its level with the reason
   (10.7); the view state changes only when the answer arrives.
 
@@ -111,8 +111,8 @@ pages (JOB-6) and batch (API-5).
 ## Waiting for the model
 
 Running total, moving average, hand-made groups of members, statement rows, irregular
-hierarchies (request P-2); subtotals in one request (R-3); rows one by one (R-4); filter by
-the value of a metric (R-5).
+hierarchies and window calculations (RDM-5.7); subtotals in one request (RDM-5.4); rows one
+by one (RDM-5.5); filter by the value of a metric (RDM-5.6).
 
 ## Test cases
 

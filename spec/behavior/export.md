@@ -91,6 +91,10 @@ exports), PVT-7 and RCT-5.3.
 - **EXP-7.2.** "Import" reads such a file, runs the check, and creates a draft in the
   person's personal folder. What this installation lacks is listed one by one (CON-6,
   `needs`); nothing is dropped in silence and nothing is published by importing.
+- **EXP-7.4.** An import file is untrusted. Limits [Default]: 20 MB compressed, 100 MB expanded,
+  2 000 files, and an expansion of at most 100 times; only the names the format defines are
+  read, a name with a path outside the archive or a link is refused, and the whole file is
+  checked before anything is written. Images are decoded and stored again (CON-3.3).
 - **EXP-7.3.** Importing the same file twice creates two dashboards; identifiers are given
   anew, and the links between them (detail tabs) are kept inside each.
 

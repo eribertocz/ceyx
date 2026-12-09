@@ -3,7 +3,7 @@
 ## CON-5 `ceyx.edit`
 
 - **CON-5.1.** An edit is the only way a draft changes. The editor, a program and an
-  assistant send the same document; the editor has no other path (D-9).
+  assistant send the same document; the editor has no other path (PRI-24).
 - **CON-5.2.** Operations have meaning. An operation says what is done ("move this panel to
   that tab"), not which bytes change. The list is closed and is in `ceyx.capabilities`; an
   unknown operation is rejected.
@@ -64,7 +64,7 @@ Operations, by family:
   with the proposer named in the history. A proposal made on a `base` that has changed is
   shown as "out of date" and must be asked again.
 - **CON-5.11.** There is no operation to publish, share, give permissions or create a public
-  link: those are acts of a person in the interface (D-9), outside this contract.
+  link: those are acts of a person in the interface (PRI-24), outside this contract.
 - **CON-5.12.** Every applied edit is kept in the draft's history with the person, the door
   it came through, the declared program, the instant (clock port) and its note. The history
   of a draft is the list of its edits; replaying them from an empty dashboard gives the same
@@ -74,7 +74,7 @@ Operations, by family:
 
 - **CON-6.1.** The check reads a draft or a published version and answers a report. It runs
   no query on data: it reads the definition and the person's catalog, and asks Accipiter only
-  "check and estimate" (JOB-7).
+  "check and estimate" (Accipiter JOB-7).
 - **CON-6.2.** Same input, same report: the same definition, catalog version and rules
   version give the same findings in the same order (tab, then panel in reading order, then
   code).

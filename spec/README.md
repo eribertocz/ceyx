@@ -62,7 +62,9 @@ Chapters keep the number they were written with (1 to 24). A reference such as "
 | RDM | Roadmap | ENG | Engineering standards |
 | FLU | Development workflow | TST | Testing |
 | CFS | Conformance suite | CIN | Continuous integration and release |
-| CNV | Conventions | SC | Scenarios (not rules) |
+| SEL | Selection and cross-filter | MDL | Model explorer |
+| CHG | What changed | CNV | Conventions |
+| SC | Scenarios (not rules) | | |
 
 Identifiers of other modules keep their own form and are always named with their module
 ("Accipiter RCP-7.1", "Menura QRY-2").

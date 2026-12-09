@@ -28,6 +28,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | Accipiter | Its resource identifier, so that Ceyx asks for an access token whose audience contains it, and the scopes `accipiter:discover` and `accipiter:query` |
 | Public identity | Only when public links are used: its own issuer and machine client (6.5) |
 | Programs | Only when the program door is on: the resource identifier of this Ceyx |
+| Hosted modules | Which group has which permission of each installed module (ROL-2.4, CON-20) |
 | Session | Idle time, 2 hours; longest life, 12 hours [Default] |
 | Keys | The key that protects stored sessions and the key that signs host statements (SGN-11), each read from a file or the environment, each replaceable without stopping |
 
@@ -132,7 +133,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 
 ## SGN-8 Programs
 
-- **SGN-8.1.** A program acts for a person (D-9). It brings the person's access token,
+- **SGN-8.1.** A program acts for a person (PRI-24). It brings the person's access token,
   issued by the same provider to the program's own client, in `Authorization: Bearer`. Never
   in an address, a body or a cookie.
 - **SGN-8.2.** Ceyx validates it as Accipiter validates its own (IDN-3): size, signed JWT,
@@ -242,7 +243,6 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - Ory Hydra: how the audience of the access token is asked (its `audience` parameter).
 - Keycloak: back-channel sign-out against Ceyx, in the CI of test case 11.
 - Each provider's behavior when a refresh token is used twice, for test case 9.
-- How the session store stays fast and consistent across servers: chapter "Storage".
 
 Sources: Keycloak API documentation (keycloak.org), Ory documentation (ory.com/docs/hydra),
 RFC 8707, RFC 9126, RFC 9207, RFC 9728, RFC 10017.

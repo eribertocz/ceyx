@@ -21,7 +21,8 @@
   device clock.
 - List values come from Accipiter with the person's permissions; long lists have a search box.
 - Dependent filters: choosing a country narrows the list of cities.
-- Single-choice filters apply at once; multiple-choice lists apply with "Apply".
+- A change applies at once; a list with several choices applies when it closes. The author can
+  switch a heavy dashboard to an "Apply" button (10.5).
 - The author decides which charts each filter affects.
 - Clicking a bar, point or slice filters the other charts (cross-filter). The active
   cross-filter is visible and removed with one click. The author can turn it off per chart.
@@ -32,8 +33,10 @@
 - If Mergus publishes while someone is looking, the figures do not change. A notice "New data
   available" appears, and the person decides when to update; then the whole dashboard updates at
   once.
-- When the session expires, Ceyx renews it. If the data or the model changed, the whole dashboard
-  updates at once and says what changed.
+- When the Accipiter session ends, Ceyx opens another over the same publication while Accipiter
+  still keeps it, and the person notices nothing. When that is no longer possible, the figures on
+  screen stay, marked with their "Data as of", and the next thing the person asks updates the
+  whole dashboard at once, saying that the data or the model changed (DSH-7).
 - Screen mode (wall display): per dashboard, it updates by itself when there is new data.
 - "See as of <date>": the person can open the dashboard over an earlier publication. It is marked
   "Past data" in a visible way.
@@ -61,7 +64,8 @@
 - Charts are arranged on a grid by dragging; the dashboard can have tabs; text blocks with simple
   formatting (no free HTML or scripts), titles and filters.
 - Real data from the first moment. Undo and redo. The draft saves itself.
-- Before saving a chart, Ceyx checks it with Accipiter and warns if it is invalid or very heavy.
+- As the author works, Ceyx checks each panel with Accipiter and warns if it is invalid or very
+  heavy (CON-6).
 - The author publishes when ready; until then nobody else sees the draft.
 
 ## SC-8 Share
@@ -72,9 +76,8 @@
 - From a chart or table: CSV or Excel with exactly the rows shown, plus its receipt.
 - Excel accepts at most 1 048 576 rows (one is the header, so 1 048 575 data rows), 16 384 columns
   and 32 767 characters in a cell. Ceyx knows the size of what is shown before exporting: if it
-  exceeds a limit, it never cuts it; it says which limit and offers CSV, Parquet, or Excel split
-  into several sheets, each within the limit.
-- Large export: prepared in the background in Parquet; Ceyx shows a notice when it is ready.
+  exceeds a limit, it never cuts it; it says which limit and offers CSV or Parquet (EXP).
+- Large export: prepared in the background; Ceyx shows a notice when it is ready.
 
 ## SC-10 On a phone
 - The reader opens the same address. Charts stack in the order of the dashboard; filters, receipt

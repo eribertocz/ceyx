@@ -405,3 +405,22 @@ examples of the contracts, and the repository files of chapter 23.
   at once (FLU-4.4 to FLU-4.6). The cut is made when the issues are written.
 - The specification author starts every milestone from a cleared session; the handover is
   `spec/status.md` (FLU-14).
+
+## D-35 End-to-end audit before the specification enters the repository (2026-12-09)
+Asked by the maintainer; decisions of the specification author.
+- No rule lives only in this log: drill became TBL-10, selection and cross-filter 10.9 (SEL),
+  parity PRI-24, the move of a chart type between engines CHT-2.4.
+- New rule files for what the scope promised without rules: model explorer (10.10, MDL), "What
+  changed" (25, CHG), deployment (ADM-8), backup, restore and change of layout (STO-11.4 to
+  STO-11.6), limits of an import file (EXP-7.4).
+- PRI-1 everywhere: no state shows rows cut by a limit. `partial` means only that some of a
+  panel's queries did not answer; over a limit a chart falls back to its table or is refused
+  with the limit.
+- One feed per server instead of one for the installation, announced before the act and read in
+  any order (STO-5.1, STO-5.8): no competition between servers, no lost announcement.
+- Limits of use are counted per server as a share of the limit (ADM-5.3): nothing is written
+  per request.
+- The roadmap states the form Ceyx uses until each call of Accipiter exists (RDM-4.3), and what
+  it waits for from other modules is a numbered list inside the specification (RDM-5).
+- A hosted piece is loaded by the browser only from Ceyx (CON-20.8). High contrast is a third
+  theme (DSG-1.5).

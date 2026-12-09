@@ -10,6 +10,8 @@ flowchart LR
   ceyx --> store[(Ceyx storage)]
   acc --> menura[Menura]
   acc --> data[(DuckLake / ClickHouse<br/>published by Mergus)]
+  program[Program acting<br/>for a person] -->|program door| ceyx
+  ceyx -->|requests of a hosted piece,<br/>with a signed statement| module[Another module<br/>whose pieces Ceyx hosts]
   nuc[Nucifraga, later] -.side panel.-> ceyx
   nuc -.MCP door.-> acc
 ```
@@ -20,10 +22,14 @@ flowchart LR
 | Browser of the person or visitor | Show the application | HTTPS; nothing installed |
 | Company identity provider | Sign-in and groups of people; the token of the public identity (a machine client) | OAuth 2.1 and OpenID Connect |
 | Accipiter | Everything about data and the model: catalog, sessions, queries, receipts, values, freshness, jobs | API `/v1` and its published contracts |
-| Ceyx storage | Dashboard definitions, map resources, activity log, minimal data about people | Object storage or a local folder |
+| Ceyx storage | Everything of STO-2: definitions, views, folders, links, map resources, activity log, sessions, minimal data about people | S3-compatible object storage or a local folder |
+| A program acting for a person | Build and check drafts, read what the person may read | The program door, with the person's own token (SGN-8) |
+| A module whose pieces Ceyx hosts (Mergus first) | Relay the requests of its pieces, with a statement signed by Ceyx of who acts (11.7) | The module's own API, from the Ceyx server |
 
 ## 6.3 Who Ceyx never talks to
-- Menura, Mergus, DuckLake, ClickHouse or any data store: everything goes through Accipiter.
+- Menura, DuckLake, ClickHouse or any data store: every figure and everything about the model
+  comes through Accipiter. Ceyx reaches another module only to relay the requests of that
+  module's own pieces (11.7); it never reads that module's data for itself.
 - Any third-party service on the internet: no usage analytics, no external fonts, no external map
   tiles, no content delivery networks. A Ceyx installation works inside a closed network.
 - Mail services: Ceyx 1.0 sends no email.
@@ -40,6 +46,8 @@ flowchart LR
 | Identity provider | OpenID Connect sign-in with authorization code and PKCE; a claim with the person's groups. If public links are used: a machine client for the public identity, on its own issuer, separate from the people's issuer |
 | Accipiter | Ceyx's issuer accepted; scopes `accipiter:discover` and `accipiter:query` for readers and authors. If public links are used: the public issuer declared with `user_type = external` and `allow_external_machines = true`, the public client's `client_id` in `machine_clients`, its own roles; its traffic goes through the `external` lane. No `allowed_origins`: the browser never calls Accipiter (8.2) |
 | Menura model | Permissions for the public identity, if public links are used |
+| A hosted module | Its manifest accepted by the administrator; Ceyx's public keys, to check the signed statement (CON-22.3) |
+| Programs | A client of their own at the same identity provider; tokens whose audience names this Ceyx, with the scopes `ceyx:read` or `ceyx:edit` (SGN-8) |
 
 - Ceyx is tested with the identity providers Accipiter uses as reference (Keycloak and Ory Hydra).
 
@@ -49,6 +57,7 @@ flowchart LR
 | Identity provider | Nobody can sign in; sessions already open continue until their token expires; public links keep working while the public token is valid |
 | Accipiter | Dashboards and folders can still be browsed; every chart shows "Data not available now" with its reason; no old figure is shown as current |
 | Ceyx storage | Ceyx does not start, or refuses to save; nothing is saved halfway |
+| A hosted module | Its pieces show "not available now"; everything else works (CON-20.6) |
 
 ## 6.7 Nucifraga, later
 - Nucifraga never depends on Ceyx. Ceyx shows its assistant as a side panel.
@@ -65,7 +74,7 @@ flowchart LR
 - The browser never calls Accipiter: the Ceyx server stands between them and holds the access
   tokens (8.2).
 
-## Open verification
+## Verification
 - Keycloak and Ory Hydra as reference providers: confirmed in the Accipiter specification
-  (TST-3.2: Keycloak 26.4 or later and Ory Hydra 2, run in CI). Still to verify in the chapter
-  "Sign-in": how each one gives Ceyx the person's groups (Hydra through its token hook).
+  (TST-3.2: Keycloak 26.4 or later and Ory Hydra 2, run in CI). How each one gives Ceyx the
+  person's groups is in chapter 12.

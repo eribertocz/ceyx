@@ -8,7 +8,7 @@ type are in the chapter "Charts".
 - **VIS-1.1.** The title and the description live in the header of the panel (10.5), never inside the plot.
 - **VIS-1.2.** The plot has: marks, axes, grid, legend or direct labels, value labels, reference values,
   notes of the author. Each part is optional and has an automatic default.
-- **VIS-1.3.** A person who gives only the intent of a chart gets these defaults (D-9); the same intent
+- **VIS-1.3.** A person who gives only the intent of a chart gets these defaults (PRI-24); the same intent
   always gives the same chart.
 
 ## VIS-2 Axes and grid
@@ -23,7 +23,7 @@ type are in the chapter "Charts".
 - **VIS-2.5.** Grid: light horizontal lines only; no frame around the plot.
 - **VIS-2.6.** One scale per chart by default. A second scale is allowed only in the combined chart (bars
    and a line): each axis is titled, each series says which axis it uses, and the check of the
-   editor (D-9) proposes two aligned panels as the clearer choice.
+   editor proposes two aligned panels as the clearer choice.
 - **VIS-2.7.** A logarithmic scale is a choice of the author and is labeled as such.
 - **VIS-2.8.** Time is continuous: a period without data keeps its place on the axis. Dates use the time
    zone of the session.
@@ -32,7 +32,7 @@ type are in the chapter "Charts".
 - **VIS-2.10.** Small panels of one chart share one scale by default. The author may link the scale of
     several panels of a tab, so that they compare honestly, or free each one; a panel with its
     own scale beside linked ones says so.
-- **VIS-2.11.** When data changes the axis adjusts with it. In the Highlight and Compare modes of D-10 the
+- **VIS-2.11.** When data changes the axis adjusts with it. In the Highlight and Compare modes of 10.9 the
     axis stays fixed, so the person compares against the same ruler.
 - **VIS-2.12.** An extreme value is never cut in silence. The author may cut the axis; the cut mark and the
     true value are then shown on the bar.
@@ -49,7 +49,8 @@ type are in the chapter "Charts".
 - **VIS-4.1.** Color follows the member, never its position: the same member has the same color in every
    panel of the dashboard and under any filter or order.
 - **VIS-4.2.** Eight categorical colors (10.1), in fixed order. A ninth series is never given a new color:
-   the smallest go to "Other", or the chart is split in small panels.
+   the chart shows the main ones and says how many more there are (CHT-4.2), or is split in
+   small panels. An "Other" mark exists only when the model gives that group.
 - **VIS-4.3.** A quantity uses one hue from light to dark; a quantity with a middle point uses two hues and
    a neutral middle.
 - **VIS-4.4.** The colors of states (good, warning, bad) are reserved and always come with a word or an icon.
@@ -75,7 +76,7 @@ The same five states in every chart, so a person learns them once:
 |---|---|
 | Rest | The color of its series. |
 | Pointer over | The mark is emphasized; the others step back slightly. |
-| Selected | Full color with an outline; the rest dimmed (D-10). |
+| Selected | Full color with an outline; the rest dimmed (10.9). |
 | Dimmed | Lighter, still readable and still reachable. |
 | Keyboard focus | The focus ring of 10.1. |
 
@@ -107,14 +108,15 @@ color is identity; states use emphasis, outline and dimming.
 - **VIS-8.4.** The area that reacts is larger than the mark: the nearest mark answers.
 - **VIS-8.5.** Touch: one touch shows it and it stays; a touch outside closes it.
 - **VIS-8.6.** Keyboard: the arrows move between marks and the window follows; Enter opens the actions.
-- **VIS-8.7.** Fixed, it offers the actions of the mark: filter, exclude, drill, receipt (D-5, D-10).
+- **VIS-8.7.** Fixed, it offers the actions of the mark: filter, exclude, drill, receipt (TBL-10, 10.9).
 - **VIS-8.8.** It shows only values that came from the query service or the calculations of PRI-2.
 
 ## VIS-9 The chart adapts to its size
 
 - **VIS-9.1.** A chart adapts to the size of its own panel (10.2). Parts leave in this order: value labels,
   legend, axis titles, tick labels, axes. The smallest form keeps only the shape.
-- **VIS-9.2.** Too many categories for the space: the main ones and "Other (N)", or the chart scrolls.
+- **VIS-9.2.** Too many categories for the space: the main ones and "and N more" (CHT-4.2), or the chart
+  scrolls.
   Marks are never squeezed below their minimum.
 - **VIS-9.3.** Very many points: the line is reduced to what the pixels can show, keeping every maximum and
   minimum. The reduction is of drawing only; values and exports are complete.
@@ -124,7 +126,7 @@ color is identity; states use emphasis, outline and dimming.
 ## VIS-10 Looking closer
 
 - **VIS-10.1.** Dragging along a time axis selects a range and offers two actions: look closer (only this
-  chart) or filter (D-10). On touch, two fingers do the same.
+  chart) or filter (10.9). On touch, two fingers do the same.
 - **VIS-10.2.** Looking closer changes no data and no other panel. The chart says it is not showing the whole
   range, and one action returns to it.
 
@@ -164,7 +166,7 @@ Rules:
 ## VIS-13 Each rule is a test
 
 - **VIS-13.1.** Every rule of this section that can be measured has a test: the drawing of each type of chart
-  in each state is compared with an approved image, in light and dark, in the four sizes; motion
+  in each state is compared with an approved image, in light, dark and high contrast, in the four sizes; motion
   is measured in frames per second on the reference dashboards of 4.1.
 - **VIS-13.2.** The same data, size and theme give the same drawing, pixel for pixel, so the comparison is
   exact.

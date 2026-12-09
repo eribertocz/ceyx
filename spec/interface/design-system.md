@@ -3,12 +3,17 @@
 ## DSG-1 Layers of values
 - **DSG-1.1.** **Primitive values:** the scales below (colors, sizes, spacing). Nothing else exists.
 - **DSG-1.2.** **Semantic values:** roles that point to a primitive value (`surface`, `text`, `text-muted`,
-  `border`, `action`, `selection`, `positive`, `negative`, `warning`). Light and dark mode are two
-  sets of semantic values over the same scales; dark mode is chosen step by step, never an
-  automatic inversion.
+  `border`, `action`, `selection`, `positive`, `negative`, `warning`). Light, dark and high
+  contrast are three sets of semantic values over the same scales; dark mode is chosen step by
+  step, never an automatic inversion.
 - **DSG-1.3.** **Component values:** a component uses only semantic values. A literal color, size or duration
   in a component fails CI.
-- **DSG-1.4.** All values live in the door `design/` as CSS custom properties (9.8).
+- **DSG-1.4.** The single source of every value is the tokens document (`ceyx.tokens`, CON-23). The CSS
+  custom properties of the door `design/` (9.8) and the values hosted pieces receive are
+  generated from it; CI fails when they differ.
+- **DSG-1.5.** High contrast: text at least 7:1 on its surface, borders and marks at least 4.5:1, focus
+  always visible, no information by tint alone. It is chosen in Preferences and follows the
+  system's "more contrast" and forced-colors settings, where the system's colors win.
 
 ## DSG-2 Color
 | Scale | Steps (light to dark) | Use |
@@ -19,7 +24,7 @@
 | States | positive `#0b7a3b` / `#3ecf7a`; negative `#c62828` / `#ff7b72`; warning text `#7a4d00` on `#fff4dc` | Always with a sign and a text, never color alone |
 
 - **DSG-2.1.** Text has a contrast of at least 4.5:1 on its surface; large text (24 px or more) and marks at
-  least 3:1. A CI check computes it for every pair of semantic values, in both modes.
+  least 3:1. A CI check computes it for every pair of semantic values, in every mode.
 - **DSG-2.2.** The company brand (4.1) replaces the blue scale: the administrator gives one color, Ceyx
   derives the scale, runs the same checks and refuses a color that fails.
 
@@ -28,10 +33,10 @@
   #008a17 #6a4ce2 #ec4647`; dark `#338ced #e76624 #00a888 #d28e05 #e24d8b #0aac23 #9887ef
   #eb6263`. A ninth series folds into "Other" (when the model gives it) or small multiples.
 - **DSG-3.2.** Verified 2026-12-08 on Ceyx's surfaces (`#ffffff`, `#171b22`): separation between adjacent
-  colors under color blindness at least 10 (OKLab ΔE × 100, target 8), under normal vision at
-  least 20 (floor 15). In light mode four colors are below 3:1 against the surface, so identity
+  colors (OKLab ΔE × 100) measured at 10 or more under color blindness, where 8 is required,
+  and at 20 or more under normal vision, where 15 is required. In light mode four colors are below 3:1 against the surface, so identity
   is never by color alone: direct labels or the table view are always present.
-- **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard (D-5).
+- **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard (TBL-10.7).
 - **DSG-3.4.** Magnitude: one hue, `#e8f1fc` to `#0b3a78`. Two directions: orange `#c2410c` to blue `#0e4a99`
   through neutral gray `#e3e6ea`. Never a rainbow.
 - **DSG-3.5.** The palette check runs in CI for both modes; a palette change that fails it is rejected.

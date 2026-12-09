@@ -29,6 +29,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | SGN-3 | 0.2.0 |
 | SGN-4 | 0.2.0 |
 | SGN-5 | 0.2.0 |
+| SGN-5.2 | 0.8.0 |
 | SGN-6 | 0.2.0 |
 | SGN-7 | 0.2.0 |
 | SGN-10 | 0.2.0 |
@@ -46,6 +47,8 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | NAV-10 | 0.2.0 |
 | ERR-5 | 0.2.0 |
 | ADM-4 | 0.2.0 |
+| ADM-4.1 | 0.8.0 |
+| ADM-8 | 0.2.0 |
 | ADM-6 | 0.2.0 |
 | CON-14 | 0.3.0 |
 | CON-15 | 0.3.0 |
@@ -70,6 +73,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | DSH-5 | 0.4.0 |
 | DSH-6 | 0.4.0 |
 | DSH-7 | 0.4.0 |
+| DSH-7.4 | 0.6.0 |
 | ERR-3 | 0.4.0 |
 | ROL-4 | 0.4.0 |
 | CHT-1 | 0.5.0 |
@@ -98,6 +102,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | EXP-6 | 0.7.0 |
 | EXP-7 | 0.7.0 |
 | CON-11 | 0.7.0 |
+| CHG | 0.7.0 |
 | DSH-2 | 0.8.0 |
 | DSH-3 | 0.8.0 |
 | DSH-4 | 0.8.0 |
@@ -106,9 +111,12 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-6 | 0.9.0 |
 | CON-7 | 0.9.0 |
 | CHT-5 | 0.9.0 |
+| MDL | 0.9.0 |
 | TBL | 0.10.0 |
 | PVT | 0.10.0 |
 | TBL-9 | 0.11.0 |
+| TBL-10 | 0.11.0 |
+| SEL | 0.11.0 |
 | PVT-6 | 0.11.0 |
 | EDT-11 | 0.11.0 |
 | CHT-2 | 0.12.0 |

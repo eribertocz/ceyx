@@ -19,6 +19,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - The specification is complete in `spec/` on the branch `claude/practical-ritchie-rgg0yq`.
   It is not merged: no pull request has been opened yet.
 - Roadmap approved (D-30). No milestone has started. No issue exists.
+- An end-to-end audit was made before the pull request (D-35).
 
 ## Before the issues of 0.1.0
 
@@ -37,10 +38,10 @@ Nothing.
 
 | Request | To | State |
 |---|---|---|
-| P-1 How a metric adds, in the catalog | Accipiter | Written, not sent |
-| P-2 Window calculations, member groups, statement rows, irregular hierarchies | Menura | Written, not sent |
-| P-3 Structured filters; escape in `LIKE` | Menura | Written, not sent |
-| P-4 Host contracts: sandboxed frame, request relay, signed statement | Mergus | Written, not sent |
+| P-1 How a metric adds, in the catalog (RDM-5.3) | Accipiter | Written, not sent |
+| P-2 Window calculations, member groups, statement rows, irregular hierarchies (RDM-5.7) | Menura | Written, not sent |
+| P-3 Structured filters; escape in `LIKE` (RDM-5.8) | Menura | Written, not sent |
+| P-4 Host contracts: sandboxed frame, request relay, signed statement (RDM-5.11) | Mergus | Written, not sent |
 
 ## Review mockups (the maintainer's, outside the repository)
 

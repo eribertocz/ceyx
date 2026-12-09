@@ -133,8 +133,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   every change of contract, default and rule.
 - **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main`
   and the version; builds the server for the four platforms with the browser application
-  inside, reproducibly; generates a bill of materials and a signed provenance attestation
-  for each; attaches binaries, checksums, bills of materials, every contract schema with
+  inside, reproducibly, and the container image from the Linux ones (ADM-8.1); generates a
+  bill of materials and a signed provenance attestation for each; attaches binaries, checksums, bills of materials, every contract schema with
   its examples and test kit, the design tokens, the conformance suite, the traceability
   table and the compatibility matrix.
 - **CIN-4.4.** If a step fails, nothing partial is attached; it is corrected with a new

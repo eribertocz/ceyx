@@ -1,7 +1,7 @@
 # 10.7 Pivot table and drill
 
 This section fixes what the person sees and does. The queries behind it, the limits and the
-cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (cross-filter).
+cases are in chapter 15. Selection and cross-filter are 10.9.
 
 ## TBL-1 Pivot table: structure
 
@@ -25,7 +25,7 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
 
 ## TBL-2 Totals
 
-- **TBL-2.1.** Every subtotal and every total is its own query; Ceyx never adds the cells on screen (D-5).
+- **TBL-2.1.** Every subtotal and every total is its own query; Ceyx never adds the cells on screen (PRI-2).
    So totals are right for metrics that cannot be added: distinct counts, ratios, averages.
 - **TBL-2.2.** Subtotals per level, above or below their children; grand totals of rows and of columns.
    The author shows or hides each.
@@ -37,7 +37,7 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
 
 ## TBL-3 Size
 
-- **TBL-3.1.** The table is never cut. Rows and columns are drawn only while in view and loaded in blocks
+- **TBL-3.1.** The table is never cut (PRI-1). Rows and columns are drawn only while in view and loaded in blocks
    as the person scrolls, in both directions. Speed target of 4.1.
 - **TBL-3.2.** The number of rows and of columns is asked first, so the scroll bar is true from the start.
 - **TBL-3.3.** Cells on their way are skeleton cells; the table never jumps and never shows a blank area.
@@ -104,7 +104,7 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
 - **TBL-6.2.** Copy takes the selection with or without headers and pastes cleanly into a spreadsheet.
 - **TBL-6.3.** Ceyx shows how many cells are selected. It does not show their sum or average (PRI-2).
 - **TBL-6.4.** Menu of a cell: filter by, exclude, drill, order, "What changed", receipt of that number.
-- **TBL-6.5.** Cells and headers are sources of cross-filter (D-10).
+- **TBL-6.5.** Cells and headers are sources of cross-filter (10.9).
 - **TBL-6.6.** Search inside the table finds members by name, also in parts not loaded yet.
 - **TBL-6.7.** Every action on the table (open, order, freeze, width, move a field) is one step of undo.
 - **TBL-6.8.** Keyboard: arrows, Home and End, Page Up and Down, with Ctrl to the edges; Enter opens or
@@ -127,9 +127,9 @@ cases are in the chapter "Pivot and drill". It builds on D-5 (drill) and D-10 (c
   the actions.
 - **TBL-8.3.** "Cards" view: each row as a card with its values one under another.
 
-## TBL-9 Drill
+## TBL-9 Drill: how it looks and moves
 
-What D-5 fixed stays. This adds how it looks and moves.
+The base rules of drill are TBL-10.
 
 - **TBL-9.1.** **Three ways to go down.** In place (the chart or the node shows the next level); beside
    (the next level opens in a side panel and the original stays in view with the chosen mark
@@ -142,11 +142,11 @@ What D-5 fixed stays. This adds how it looks and moves.
 - **TBL-9.4.** **Linked panels.** The author can link panels that share a hierarchy: drilling in one moves
    the others.
 - **TBL-9.5.** **Motion.** The chosen mark opens into its parts; going up, the parts join again into the
-   mark (two steps of the long duration of 10.1 at most). The member keeps its color (D-5).
+   mark (two steps of the long duration of 10.1 at most). The member keeps its color (TBL-10.7).
    With "reduce motion" the change is immediate.
 - **TBL-9.6.** **Context is kept.** Order, "top N", the form of the chart and the scale mode are kept per
-   level; coming back to a level already seen is immediate and asks nothing again (D-5).
-- **TBL-9.7.** **Before going down.** Ceyx asks how many members the level has (D-5); above the limit for
+   level; coming back to a level already seen is immediate and asks nothing again (TBL-10.6).
+- **TBL-9.7.** **Before going down.** Ceyx asks how many members the level has (TBL-10.5); above the limit for
    the type of chart it says so and offers a scrolling table.
 - **TBL-9.8.** **Phone.** A touch shows a bar of actions at the bottom: Drill down, Break down by, Filter,
    Receipt. The path scrolls sideways.
@@ -154,7 +154,7 @@ What D-5 fixed stays. This adds how it looks and moves.
    receipt.
 - **TBL-9.10.** **Pivot table.** Opening a node is drilling in place; the columns drill the same way.
 - **TBL-9.11.** **Knowing before going.** The action says what waits below: "Drill down · 14 cities" (the
-    count D-5 already asks). A mark that can go down shows it on pointer over and on focus. At
+    count of TBL-10.5). A mark that can go down shows it on pointer over and on focus. At
     the last level the action is not offered; a detail tab or another dashboard is, when the
     author defined one.
 - **TBL-9.12.** **Several at once.** With several marks chosen, drilling shows the next level of all of them
@@ -162,7 +162,7 @@ What D-5 fixed stays. This adds how it looks and moves.
 - **TBL-9.13.** **Compare with a sibling.** From a level, "compare with…" puts a sibling beside it (North
     beside South) as small panels with one shared scale (10.6).
 - **TBL-9.14.** **Time.** Drilling on time keeps one continuous axis: year, quarter, month, day, only the
-    levels the model allows (D-5).
+    levels the model allows (TBL-10.3).
 - **TBL-9.15.** **Failure.** When the next level cannot be brought, the chart stays at its level and says
     why; a drill is never left half done. A level with no data says so.
 - **TBL-9.16.** **For the author.** A path a reader built with "break down by" can be kept by an author as
@@ -172,12 +172,39 @@ What D-5 fixed stays. This adds how it looks and moves.
     its members at the first level, then the members of the one chosen, and so on, with every
     level passed in view at once. Each node shows its value and a bar on the scale of its own
     level. Choosing another member of a level changes the branches after it. The field of each
-    next level is the author's path or "break down by". Each level is its own query (D-5). It
+    next level is the author's path or "break down by". Each level is its own query (TBL-10.4). It
     is a way to show any panel with levels, and also a type of panel the author can place. On a
     phone the levels are stacked, the last one open.
 
-Waiting: the list of rows one by one (Menura F4); a proposal of which field explains a change
-most (Nucifraga, 6.7).
+## TBL-10 Drill: base rules
+
+- **TBL-10.1.** Kinds: down on one member, up, open a whole level, and to a detail tab or another
+  dashboard. Every chart with a "by" place, region maps and the pivot table can drill.
+- **TBL-10.2.** One click selects (10.9). A double click, the arrow shown on pointer over and on focus, or
+  Enter drills down; Escape and the browser's back drill up. The author may make one click
+  drill on a panel that does not send a cross-filter.
+- **TBL-10.3.** Levels. A date uses only the levels the model allows, fiscal calendars included when the
+  model has them. For other fields the path is the author's, or the reader's "break down by"
+  (TBL-9.3), always among fields the catalog says can be combined.
+- **TBL-10.4.** Every level is its own query with its own receipt; its totals are their own queries. Ceyx
+  never splits or adds figures to make a level.
+- **TBL-10.5.** Before going down Ceyx asks how many members the level has (PVT-6.2); above the limit of the
+  panel's type (CHT-6) it says so and offers the table.
+- **TBL-10.6.** Levels already seen stay in the memory of the browser tab for the visit; going up asks
+  nothing again, since the session fixes the moment of the data.
+- **TBL-10.7.** A member keeps its color at every level and in every panel of the dashboard (VIS-4.1).
+- **TBL-10.8.** The author may make a drill filter the whole dashboard: the member chosen becomes a
+  selection (10.9) for the other panels.
+- **TBL-10.9.** Drill to another dashboard: the target receives the filters and the path whose fields it
+  has, matched by the model's stable identifier (DSH-3.6). The action is absent when the person
+  may not see the target. On a public link a drill stays inside the pinned dashboard.
+- **TBL-10.10.** The path and the level are chips (DSH-4), travel in the address and in personal views,
+  and each step is one step of undo. An export exports the level in view, with its receipt.
+- **TBL-10.11.** The path is a row of buttons; a change of level is announced once to a screen reader; with
+  "reduce motion" the change is immediate.
+
+Waiting: the list of rows one by one, when the model offers row listings; a proposal of which
+field explains a change most (Nucifraga, 6.7).
 
 ## Reference mockup
 

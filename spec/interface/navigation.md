@@ -9,11 +9,13 @@ Every screen has its own address. A person only reaches the screens their role a
 | Sign-in | everyone | One button that goes to the company's identity provider. Ceyx never asks for a password. |
 | Home | signed-in | Recent, favorites, shared with me. |
 | Folders | signed-in | Every dashboard the person may see, as a list or as cards with a thumbnail. |
-| Dashboard | signed-in | View, filter, explore, export. Inner views: a tab, one panel full screen, the receipt, presentation. |
+| Dashboard | signed-in | View, filter, explore, export. Inner views: a tab, one panel full screen, the receipt, presentation, screen mode. |
 | Editor | author | The same dashboard with building tools, on a draft. Publishing is a separate step. |
 | History | author | Published versions; view one, return to one. |
 | Trash | author | Deleted items, recoverable for a time. |
-| Administration | administrator | People and groups, company brand, public links, service status. |
+| Model explorer | signed-in | What the person may ask: datasets, fields and metrics, read-only (10.10). |
+| Administration | administrator | Folders and grants, public links, people, library, resources (brand, maps), modules, activity, health (ADM-2). |
+| Module screens | by the module's permissions | The screens of a hosted module, inside the frame (11.7). |
 | Preferences | signed-in | Theme, density, language, number format, preferred navigation layout. |
 | Public view | no session | A dashboard opened by a public link: no app frame, no editing. |
 | Notice screens | everyone | Not found, no permission, offline, session expired. Each says what happened and what to do. |
@@ -23,12 +25,17 @@ of a dashboard is never revealed.
 
 ## NAV-2 App frame
 
-- **NAV-2.1.** Computer and tablet: a narrow bar on the left (Home, Folders, Favorites, Administration) that
+- **NAV-2.1.** Computer and tablet: a narrow bar on the left (Home, Folders, Favorites, Model, Administration) that
   expands on request, and a top bar with search, the command palette and the person's menu.
 - **NAV-2.2.** Inside a dashboard the left bar collapses by itself, so the dashboard's own navigation is the
   only side bar on screen. One control or one shortcut brings it back.
 - **NAV-2.3.** Phone: a bottom bar within reach of the thumb (Home, Search, Filters, More).
-- **NAV-2.4.** Presentation and public view have no app frame.
+- **NAV-2.4.** Presentation, screen mode and public view have no app frame. Presentation is a person
+  showing a dashboard full screen and moving by hand; screen mode is a wall display that runs
+  alone (NAV-3.21).
+- **NAV-2.5.** A hosted module adds its sections to the left bar, under Ceyx's own, in the order of its
+  manifest (CON-20). A person sees only the sections their permissions allow; with no module
+  installed the bar shows none.
 
 ## NAV-3 Navigation inside a dashboard
 
@@ -92,7 +99,7 @@ Moving between tabs:
   selections. The author's default view is always first.
 - **NAV-3.20.** Opening a dashboard from Home shows the author's default view and offers "return to where you
   were".
-- **NAV-3.21.** Screen mode (SC wall display) uses the Pages layout and can advance by itself at an interval
+- **NAV-3.21.** Screen mode (SC-4) uses the Pages layout and can advance by itself at an interval
   the author sets.
 
 ## NAV-4 One application, nothing is redrawn without need
@@ -135,7 +142,7 @@ Moving between tabs:
 - **NAV-7.3.** Lists only what the person may see and do (PRI on permissions applies; the server filters).
 - **NAV-7.4.** Each action shows its keyboard shortcut beside it.
 - **NAV-7.5.** Every action available with the pointer is available here. It is built from the same
-  capabilities list the assistant uses (D-9), so the two never differ.
+  capabilities list the assistant uses (PRI-24), so the two never differ.
 - **NAV-7.6.** Fully usable by keyboard and by a screen reader.
 
 ## NAV-8 The address holds the state

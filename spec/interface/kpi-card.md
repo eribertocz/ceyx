@@ -15,7 +15,7 @@ Only the value is required; the author turns every other part on or off.
 
 ## KPI-1 Rules
 
-- **KPI-1.1.** Every figure is its own Accipiter query, all in one batch. Ceyx computes only what PRI-2
+- **KPI-1.1.** Every figure is its own Accipiter query, all asked in one call (CON-9.3). Ceyx computes only what PRI-2
    allows, marked "calculated in Ceyx".
 - **KPI-1.2.** Like with like: a period in progress is compared with the same elapsed part of the other
    period, and the label says exactly what is compared (for example "1–8 Dec against 1–8 Nov").

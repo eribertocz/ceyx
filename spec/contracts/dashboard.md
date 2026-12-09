@@ -1,6 +1,6 @@
 # 11.2 Dashboard, panel, intent
 
-These three contracts are the heart of parity (D-9): the editor, a program and an assistant
+These three contracts are the heart of parity (PRI-24): the editor, a program and an assistant
 all write them, and nothing an author can do lives outside them.
 
 ## CON-2 `ceyx.dashboard`
@@ -24,12 +24,12 @@ all write them, and nothing an author can do lives outside them.
 | `design_defaults` | Yes | integer | CON-2.3 |
 | `look` | No | object | Theme (`light`, `dark`, `reader`), density, palette, typeface, width (`full`, or `centered` with a maximum), colors by member |
 | `navigation` | No | object | Layout (`tabs`, `side_bar`, `pages`, `long_page`) and whether the reader may change it (10.4) |
-| `structure` | Yes | array | The tree: groups (`id`, `name`, children) and references to tabs; at most three levels |
+| `structure` | Yes | array | The tree: tab groups (`id`, `name`, optional icon, optional own tab, children) and references to tabs; at most three levels (NAV-3) |
 | `tabs` | Yes | array | Each tab: `id`, `name`, `description`, placements, containers, `fit_to_screen`, `detail` (a detail tab, outside the navigation, with the fields it receives), `visible_when`, `screens` |
 | `panels` | Yes | array | Each one a `ceyx.panel` body, or a link to a library panel: entry, version and `linked` |
 | `filters` | No | array | CON-2.6 |
 | `choices` | No | array | Choices for the reader (10.8): kind (`metric`, `field`, `date_level`, `panel_type`), options, default, the panels they act on, where the control sits |
-| `interactions` | No | object | Cross-filter relations that differ from the default (D-10) and groups of panels that drill together (10.7) |
+| `interactions` | No | object | Cross-filter relations that differ from the default (10.9), the cross-filter mode readers start in, and the sets of panels that drill together (10.7) |
 | `default_view` | No | object | A `ceyx.view_state`: what the reader finds on opening and what "Reset" returns to |
 | `screen_mode` | No | object | Seconds per tab and the tabs it shows (10.4) |
 
@@ -42,12 +42,16 @@ all write them, and nothing an author can do lives outside them.
 - **CON-2.6.** A filter: `id`; the field (CON-3.2), or one equivalent field per dataset when
   the same filter must reach panels of datasets that share no path (the author states the
   equivalence; the values offered come from the first); the control (`list`, `dates`, `range`,
-  `yes_no`, or a model parameter); `scope` (`dashboard`, a group, a tab or a panel) with the
-  panels added to it or taken out; `required`; the parent in a cascade; its label. Its default
-  value lives in `default_view`, not in the filter.
+  `yes_no`, or a model parameter); `scope` (`dashboard`, a tab group, a tab or a panel) with the
+  panels added to it or taken out; `required`; `locked`; one value or several, and whether "all
+  except" is offered; the parent in a cascade; its label (DSH-2). Its default value lives in
+  `default_view`, not in the filter.
 - **CON-2.7.** A condition (`visible_when`) is a list of tests joined by "and", each chosen
   from: a filter has a value, has none, has exactly one; a choice has a given option; the
   screen is `computer`, `tablet` or `phone`. No other test exists.
+- **CON-2.8.** Every identifier a dashboard uses must resolve inside it (CON-1.14): a
+  placement to a panel, a scope to a tab, a choice to its panels. A panel placed in no tab is
+  a finding of the check, not an error.
 - **CON-2.9.** Portable. A dashboard holds nothing of one installation or of one person: no
   folder, owner, permission, name or e-mail of anyone (those live in `ceyx.entry` and in the
   history). A dashboard exported from one Ceyx imports into another unchanged; what the other
@@ -56,9 +60,6 @@ all write them, and nothing an author can do lives outside them.
 - **CON-2.10.** One schema per panel type. The schema of `panels` is a choice by `type`, so
   an error names the exact option of the exact type, and a program can read from the schema
   alone what each type accepts.
-- **CON-2.8.** Every identifier a dashboard uses must resolve inside it (CON-1.14): a
-  placement to a panel, a scope to a tab, a choice to its panels. A panel placed in no tab is
-  a finding of the check, not an error.
 
 ## CON-3 `ceyx.panel`
 
@@ -82,8 +83,8 @@ all write them, and nothing an author can do lives outside them.
 | Look | options of the type | Legend, axes, labels, size mode, what hides first when small; only what differs from the default (CON-2.2) |
 | Look | `empty_text` | The author's sentence for "no results" (10.5), instead of the standard one |
 | Look | `format_rules` | Ranges on the value, on the percentage of the target or on the change; each with a status, a color of the palette, an icon and a text |
-| Behavior | `cross_filter` | Whether it sends and whether it receives (D-10) |
-| Behavior | `drill` | The path of fields, the way it opens (`in_place`, `beside`, `detail_tab`), the detail tab (D-5, 10.7) |
+| Behavior | `cross_filter` | Whether it sends and whether it receives (10.9) |
+| Behavior | `drill` | The path of fields, the way it opens (`in_place`, `beside`, `detail_tab`, `dashboard`), the detail tab or the other dashboard, whether one click drills, whether the drill filters the whole dashboard (TBL-9, TBL-10) |
 | Behavior | `detail_window` | Up to three more values and one small panel (10.8) |
 | Behavior | `visible_when` | CON-2.7 |
 | Notes | `notes` | Each: `id`, the anchor (a date, a range, a point) and its text |
@@ -91,9 +92,15 @@ all write them, and nothing an author can do lives outside them.
 - **CON-3.3.** Panels without data use the same contract: `text` (blocks of heading,
   paragraph and list; runs of text with bold, italic and link; and live values, each a metric
   with its filters, never a typed figure), `image` (a file of the dashboard and a required
-  description), `button` (one action from the list of 10.8 and its target).
+  description), `button` (one action from the list of 10.8 and its target). A link in a text or
+  a button holds only an `https` address or a `ceyx.reference` (CON-25); it opens in a new
+  browser tab and tells the other site nothing about where it came from. An image is PNG, JPEG
+  or WebP, checked by its content when it is stored and served with that fixed type; a format
+  that can carry scripts (SVG) is refused.
 - **CON-3.4.** A color is always a slot of the palette or a status, never a free color code,
   so that themes, contrast and color-blind safety hold for every dashboard.
+- **CON-3.5.** A panel never refers to a place on the screen or to another dashboard, so the
+  same panel body can be a library panel.
 - **CON-3.6.** A filter is structure, never text: a field, one operator of a closed list and
   typed values. Operators: `is`, `is_not`, `one_of`, `none_of`, `between`, `greater_than`,
   `at_least`, `less_than`, `at_most`, `contains`, `starts_with`, `ends_with`, `is_empty`,
@@ -108,8 +115,6 @@ all write them, and nothing an author can do lives outside them.
   value and changes nothing else in the query.
 - **CON-3.8.** A linked library panel is used as it is: the dashboard may change only its
   title and its place. Any other change is made in the library panel, or after unlinking.
-- **CON-3.5.** A panel never refers to a place on the screen or to another dashboard, so the
-  same panel body can be a library panel.
 
 ## CON-4 `ceyx.intent`
 
@@ -122,12 +127,12 @@ all write them, and nothing an author can do lives outside them.
 - **CON-4.3.** The answer is the completed panel and the list of what Ceyx decided, each with
   its reason, so that a program can explain or change it. An intent is never stored: what is
   stored is the panel.
-- **CON-4.5.** An intent is accepted wherever a panel body is: in the edit operation that
-  adds a panel, and in the empty places of a pattern. A program can so build a whole dashboard
-  from a pattern and a list of intents, and Ceyx lays it out.
 - **CON-4.4.** An intent that cannot be satisfied (items that cannot be combined, a purpose
   the items do not fit) is an error that says which part and what would fit; Ceyx never
   swaps an item for another.
+- **CON-4.5.** An intent is accepted wherever a panel body is: in the edit operation that
+  adds a panel, and in the empty places of a pattern. A program can so build a whole dashboard
+  from a pattern and a list of intents, and Ceyx lays it out.
 
 ## Limits [Default]
 
@@ -138,6 +143,7 @@ all write them, and nothing an author can do lives outside them.
 | Filters; choices per dashboard | 50; 20 |
 | Items per place; notes per panel | 20; 50 |
 | Length of a name; of a text block | 200; 10 000 characters |
+| Images per dashboard; size of one image | 50; 2 MB |
 
 ## Example (shortened)
 
@@ -194,5 +200,4 @@ Menura's specification, read 2026-12-09:
 
 - Whether `LIKE` in Menura accepts an escape character, needed by `contains` when the value
   itself holds `%` or `_`.
-- Request P-3 (pending, to Menura): a structured form of filter, with values apart from the
-  text, so that no producer has to write expression text.
+- A structured form of filter in the query, with values apart from the text (RDM-5.8).

@@ -36,7 +36,7 @@ to one line. In presentation and in print the bar becomes a line of text with th
 - **DSH-2.4.** Yes or no.
 - **DSH-2.5.** Cascade: the values of one filter are limited by another (country, then city).
 - **DSH-2.6.** Top N and parameters, where the model gives them (Menura 1.4.0 and 1.6.0).
-- **DSH-2.7.** Waiting: a filter on the result of a metric (Menura F2).
+- **DSH-2.7.** Waiting: a filter on the result of a metric (RDM-5.6).
 
 **Values of a list.**
 
@@ -93,7 +93,7 @@ A person must never wonder which panels a filter touches.
   alone, and the panel stays fully readable.
 - **DSH-3.4.** The reverse view: the count in a panel's header opens the list of what applies to it and
   what does not, with the reason.
-- **DSH-3.5.** In the editor the same view is the interaction map (D-10), extended to filters: one place to
+- **DSH-3.5.** In the editor the same view is the interaction map (SEL-2.5), extended to filters: one place to
   see and change which filter reaches which panel.
 - **DSH-3.6.** Moving to another dashboard by a link or a drill carries the filters whose field exists
   there; the ones that cannot be carried are listed once, not dropped in silence.
@@ -106,8 +106,8 @@ word and by an icon, never by color alone:
 | Kind | Comes from |
 |---|---|
 | Filter | the filter bar |
-| Selection | a mark or a cell the person chose (cross-filter, D-10) |
-| Drill | the level the person went down to (D-5) |
+| Selection | a mark or a cell the person chose (cross-filter, 10.9) |
+| Drill | the level the person went down to (TBL-10) |
 
 - **DSH-4.1.** A chip reads as a short phrase: field, relation, values ("Region: North, South +3"; "Channel:
   all except Stores").
@@ -136,7 +136,7 @@ word and by an icon, never by color alone:
 | Ready | The data. New values enter with a transition (10.4). |
 | No results | "No data with these filters", the filters, and one way out. Never drawn as zero. |
 | Waiting for a filter | "Choose X to see this panel". No query is made. |
-| Partial | The data, with "showing N of M" when a limit cut the rows. |
+| Partial | The figures that answered, each complete, and in place of each missing one what happened and "Retry". Never rows cut by a limit (PRI-1). |
 | Not current | The data, with its "as of" date marked, when it is older than the dashboard's. |
 | Error | What happened, what to do, a code for support, "Retry". |
 
@@ -148,7 +148,8 @@ Rules:
   too (verified in the chapter "Contracts", CON-9.5: Accipiter API-6.2).
 - **DSH-6.3.** The error of one panel never affects another panel.
 - **DSH-6.4.** Errors use fixed kinds, each with its own text: no permission, the model changed (a field no
-  longer exists), time limit, result too large, service not available, no connection. The text
+  longer exists), time limit, over a limit (with the limit and a way to narrow), service not available, no
+  connection. The text
   never contains a query, a value of the data or a technical trace (ERR codes of Ceyx).
 - **DSH-6.5.** The size of a panel never changes between states, so nothing on the page moves.
 - **DSH-6.6.** A spinner is used only inside a button for a short action; never in a panel.
@@ -163,6 +164,11 @@ Rules:
 - **DSH-7.1.** The header shows "data as of" (the reference time of the session) and the time zone.
 - **DSH-7.2.** "Refresh" opens a new session and asks again for the panels in view.
 - **DSH-7.3.** Ceyx refreshes by itself only in screen mode.
+- **DSH-7.4.** When the Accipiter session ends while the dashboard is open, Ceyx opens another on the same
+  publication (SES-4) and the person notices nothing. When that publication is no longer kept,
+  the figures on screen stay, marked with their "data as of", and the next thing the person
+  asks updates every panel together with the new moment. Figures of two moments are never
+  shown as one.
 
 ## DSH-8 The receipt
 
@@ -175,7 +181,7 @@ Rules:
   filters, selections and drill applied, who asked and when, "data as of" and time zone, model
   and its version, what was calculated in Ceyx (PRI-2), number of rows, state of the signature.
 - **DSH-8.4.** Technical detail one step further: identifier, signature, key. Copy and download.
-- **DSH-8.5.** The receipt travels with exports and with print (D-10).
+- **DSH-8.5.** The receipt travels with exports and with print (SEL-4.3).
 - **DSH-8.6.** Any number on screen leads to its receipt: the menu of the panel, or the menu of the value.
 - **DSH-8.7.** "Why are these two numbers different?": two receipts can be compared (the one on screen with
   one from a file, from a colleague's link or from "What changed"). Ceyx lists the differences

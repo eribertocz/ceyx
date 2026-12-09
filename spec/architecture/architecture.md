@@ -4,8 +4,8 @@
 | Piece | What it does | What it never does |
 |---|---|---|
 | **Browser application** | Draws everything: home, dashboards, charts, pivot tables, maps, editor. Shows receipts. Asks the server for exports | Holds an access token or a session ticket; talks to anything but the Ceyx server; keeps results after the window closes |
-| **Ceyx server** | Signs people in; holds their tokens and session tickets; plans queries from dashboard definitions; relays queries, results and receipts between the browser and Accipiter; verifies receipts; builds and streams exports (CSV, Excel, Parquet) without storing them; stores definitions, permissions, public links, map resources and the activity log; serves the browser application | Stores results; computes numbers; talks to Menura, Mergus or any data store |
-| **Storage** | Keeps what the server stores: object storage or a local folder | Holds business data |
+| **Ceyx server** | Signs people in; holds their tokens and session tickets; plans queries from dashboard definitions; relays queries, results and receipts between the browser and Accipiter; verifies receipts; builds and streams exports (CSV, Excel, Parquet) without storing them; stores what STO-2 lists (definitions, views, permissions, public links, map resources, the activity log); relays the requests of hosted pieces to their own module (11.7); serves the browser application | Stores results; computes numbers beyond PRI-2; talks to Menura or to any data store; reads another module's data for itself |
+| **Storage** | Keeps what the server stores: S3-compatible object storage or a local folder | Holds business data |
 
 ## 8.2 Decision: the server stands between the browser and Accipiter
 Ceyx uses the "backend for frontend" pattern of RFC 10017 (OAuth 2.0 for Browser-Based
@@ -41,26 +41,27 @@ Consequences:
   keep working per person.
 
 ## 8.3 Decision: the server plans, the browser draws
-- The browser never sends a Menura query. It sends a chart request in Ceyx's own form: dashboard,
-  version, chart, filter values, and the exploration step if any. While editing, it sends the
-  draft chart in the Ceyx chart format.
+- The browser never sends a Menura query. It sends a `ceyx.panel_request`: dashboard, version,
+  panels and view state (CON-9). While editing, the version is the person's draft.
 - The planner turns it into Menura queries (values, totals, levels). Planning is a pure
   function: the same definition, filters and catalog give byte-identical queries, so it can be
   tested case by case.
-- Identical queries of one dashboard are sent once. The queries of a dashboard go to Accipiter in
-  one batch, within the dashboard's session.
+- Identical queries of one dashboard are sent once. The queries of one call go to Accipiter as
+  one batch within the dashboard's session, and as several when they exceed the size of a batch
+  (CON-9.3).
 - When the person leaves the dashboard or changes a filter, the server cancels in Accipiter the
   requests nobody is waiting for.
 - For the public, the server accepts only charts and filter values of the pinned version.
 
 ## 8.4 Receipts
 - The server delivers a result to the browser only with its receipt, after verifying the
-  receipt's signature against Accipiter's published keys. For Arrow results it fetches the
-  receipt when the stream ends.
+  receipt's signature against Accipiter's published keys. For a stream the receipt arrives when
+  the stream ends: the rows pass as they come, the last part carries the receipt and the verdict,
+  and the browser draws nothing from a stream before a verdict "verified" (RCT-2.3, CON-10.2).
 - The browser shows the receipt and lets the person download it; anyone can verify it outside
   Ceyx against Accipiter's public keys.
-- The server also recomputes the fingerprint of every result as it passes, and delivers
-  nothing whose fingerprint differs from its receipt (RCT-2.3).
+- The server also recomputes the fingerprint of every result as it passes, and no result
+  whose fingerprint differs from its receipt is ever shown (RCT-2.3).
 
 ## 8.5 Server modules
 | Module | One responsibility |
@@ -130,7 +131,7 @@ Consequences:
   that author receives the edit conflict notice. This works the same on object storage (the conditional
   header "only if absent" of S3) and on a local folder (creating a file that must not exist).
 - A local folder serves one server; several servers use object storage.
-- Limits of public use are counted per copy.
+- Limits of use are counted per copy, each copy allowing its share of the limit (ADM-5.3).
 
 ## 8.10 Where the rest is decided
 - Languages and libraries: chapter 9.

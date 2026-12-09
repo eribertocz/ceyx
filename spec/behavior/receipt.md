@@ -115,6 +115,6 @@ It builds on PRI (no number without a receipt), 8.4, CON-10 and Accipiter's rece
 ## To verify
 
 - The metadata field for the receipt in Parquet and Arrow files is still open in Accipiter
-  (RCP-7.3); Ceyx follows what Accipiter fixes.
+  (RCP-7.3); Ceyx follows what Accipiter fixes (RDM-5.10).
 - The fingerprint algorithm written in Ceyx must give Accipiter's result on Accipiter's own
   published test cases; if Accipiter publishes it as a library, Ceyx uses that instead.

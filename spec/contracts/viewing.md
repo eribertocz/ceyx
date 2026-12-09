@@ -13,11 +13,12 @@
 |---|---|
 | `dashboard` | The dashboard it belongs to |
 | `tab` | The open tab; for a detail tab, also what it received |
+| `as_of` | The earlier moment asked with "See as of" (SC-4); absent means the current data |
 | `filters` | Per filter `id`: its values (typed, CON-3.6), "all except", a range, or relative dates |
 | `choices` | Per choice `id`: the option taken (10.8) |
-| `selections` | Marks chosen on panels (cross-filter): panel, field, members |
+| `selections` | Marks chosen on panels (10.9): panel, field, members or "all except", and the mode (`filter`, `highlight`, `compare`) |
 | `drill` | Per panel: the path walked (field and member at each step) and how it is open |
-| `panels` | Per panel, what the reader changed without editing: order, date level, type, expanded members, swapped rows and columns, hidden or pinned items (SC-5, 10.7) |
+| `panels` | Per panel, what the reader changed without editing: order, date level, type, expanded members, swapped rows and columns, hidden or pinned items, the range looked at closer, the position and zoom of a map (SC-5, 10.6, 10.7, MAP-7) |
 | `full_screen` | The panel shown full screen, if any |
 
 - **CON-8.3.** A reader can set only what this contract names, each from closed lists. There
@@ -54,6 +55,7 @@
 | `dashboard`, `version` | Yes | A published version or the person's draft |
 | `view` | Yes | A `ceyx.view_state`, or the identifier of a stored one |
 | `asks` | Yes | One or more, each: `ask` (an identifier the browser gives), `panel`, `part` and `sequence` |
+| `compare_to` | No | "What changed" (CHG): the person's last visit, or an instant. Each ask is then answered twice, for now and for then |
 
 - **CON-9.2.** `part` is one of: `values`; `totals` (their own queries, 10.7); `block` (a
   range of rows and columns of a pivot table); `level` (the next level of a drill);
@@ -61,12 +63,14 @@
   filter offers, with search text and paging, marking the ones without data); `detail_window`
   (the small panel of 10.8).
 - **CON-9.3.** One call, many panels. The server plans all the asks together, sends identical
-  queries once, and passes them to Accipiter as one batch in the session (API-5). Each answer
-  comes back on its own as soon as it is ready; a slow panel never holds the others.
+  queries once, and passes them to Accipiter as one batch in the session (Accipiter API-5).
+  More queries than a batch takes go as several batches, in the planner's fixed order: panels
+  in view first, in reading order. Each answer comes back on its own as soon as it is ready; a
+  slow panel never holds the others.
 - **CON-9.4.** `sequence` grows per panel with each new ask. The server answers with the same
   number, and the browser discards an answer older than the last it asked (10.4).
 - **CON-9.5.** Cancelling. The browser cancels by `ask`, or by closing the call. The server
-  then cancels the queries nobody else waits for in Accipiter (API-6.2). A panel that leaves
+  then cancels the queries nobody else waits for in Accipiter (Accipiter API-6.2). A panel that leaves
   the view, a changed filter and a closed tab all cancel.
 - **CON-9.6.** The server refuses an ask for a panel that is not in that version, for a
   panel hidden by its condition, or with a view state the version does not allow. For the
@@ -76,8 +80,9 @@
 
 ## CON-10 `ceyx.panel_result`
 
-- **CON-10.1.** One answer per ask. It is delivered only after the server verified the
-  signature of every receipt in it (8.4); a result without a valid receipt becomes an error.
+- **CON-10.1.** One answer per ask. It is shown only after the server verified every receipt
+  in it and that each result is the one its receipt signs (RCT-2); a result that fails becomes
+  an error.
 
 | Field | Detail |
 |---|---|
@@ -88,14 +93,19 @@
 | `calculated` | The columns Ceyx computed (PRI-2), each with its kind and the columns it used, so the interface marks them "calculated in Ceyx" |
 | `receipts` | One per query that fed the answer: its role (`values`, `totals`, `comparison`...), the signed receipt as Accipiter gave it, and its identifier |
 | `data_as_of`, `confidence`, `notices` | Taken from the receipts, the oldest and the weakest of them, for the panel's freshness mark |
-| `partial` | When `state` is `partial`: what is missing and why (a limit, a query that failed while others answered) |
+| `partial` | When `state` is `partial`: which of the panel's queries have not answered or failed, and why. Every query that did answer is complete: `partial` never means rows cut by a limit (PRI-1) |
 | `more` | For blocks and members: the total count and whether more remain |
 | `error` | A `ceyx.error`, when `state` is `error` |
+| `fallback` | When the panel must be shown as another type or as its table (CHT-3.3, CHT-6): the type and the reason |
+| `then` | With `compare_to`: the same columns and rows for the earlier moment, with their own receipts (CHG) |
 | `timing` | Milliseconds in Accipiter and in the Ceyx server, and which queries came from the cache (10.8, "Speed") |
 
-- **CON-10.2.** Large answers (pivot blocks, long tables) travel as an Arrow stream passed on
-  from Accipiter without being rebuilt, preceded by the same fields above without `rows`. The
-  server's memory does not grow with the size of a result (8.2).
+- **CON-10.2.** Large answers (pivot blocks, long tables, map points) travel as an Arrow
+  stream passed on from Accipiter without being rebuilt. First come the fields above that are
+  known before the rows; then the rows; the last part carries `receipts`, the freshness fields
+  and the verdict of RCT-2.3, `verified` or `failed`. The browser draws nothing from a stream
+  before `verified`, and drops a failed one. The server's memory does not grow with the size
+  of a result (8.2).
 - **CON-10.3.** A result is never stored and never logged, by the server or by the browser
   beyond the open tab (8.1). Every answer forbids keeping it (`Cache-Control: no-store`).
 - **CON-10.4.** `no_results` and `waiting_for_filter` are states, not errors: the first
@@ -124,8 +134,8 @@
 - **CON-11.3.** Never cut. An export that would exceed a limit is refused with the limit and
   what would fit; a shortened file is never delivered (scope). A long export runs as a
   background job in Accipiter and the person is told when it is ready (`ceyx.event`).
-- **CON-11.4.** Every file carries its receipts: in Excel, a sheet; in CSV and Parquet, a
-  receipt file beside it in the same download. Totals are written as values, never as
+- **CON-11.4.** Every file carries its receipts: in Excel, a sheet; in CSV, a receipt file
+  beside it in the same download; in Parquet, in the file's metadata (EXP-5). Totals are written as values, never as
   formulas (10.7).
 - **CON-11.5.** The server streams the file and stores nothing. The file name is fixed by
   rule from the dashboard, the panel and the data time, the same on every platform.
@@ -135,7 +145,4 @@
 - Accipiter's specification, read 2026-12-09: a batch takes up to 50 requests [Default] and
   needs a session (API-5.1); each result is collected on its own (API-5.3);
   `DELETE /v1/requests/{id}` cancels a request, and closing the connection cancels too
-  (API-6.2, API-6.3). This closes the point left open in 10.5: Accipiter does stop the work of
-  a cancelled query.
-- A dashboard with more than 50 distinct queries in view is sent as several batches; the
-  planner's order is fixed (visible panels first, in reading order).
+  (API-6.2, API-6.3): Accipiter does stop the work of a cancelled query.

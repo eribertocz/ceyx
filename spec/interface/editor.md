@@ -1,14 +1,14 @@
 # 10.8 The dashboard editor
 
 This section fixes what the author sees and does. It builds on SC-7, section 2.5 (draft and
-published), 10.2 (layout), D-9 (parity) and PRI-2 (what Ceyx may compute). Authors work on a
+published), 10.2 (layout), PRI-24 (parity) and PRI-2 (what Ceyx may compute). Authors work on a
 computer (scope); a tablet or a phone shows the draft but does not edit it.
 
 ## EDT-1 Principles of the editor
 
 - **EDT-1.1.** **The editor is the dashboard.** The author edits the real dashboard, with real data, in
    place. There is no separate design surface and no "preview" that looks different.
-- **EDT-1.2.** **Every action is an edit operation** of the public dashboard definition (D-9). The editor
+- **EDT-1.2.** **Every action is an edit operation** of the public dashboard definition (PRI-24). The editor
    has no private function: what it does, a program can do through the same operations.
 - **EDT-1.3.** **Nothing is lost.** Every change is saved to the draft by itself; every change can be
    undone.
@@ -166,7 +166,7 @@ detail tab, notes).
 ## EDT-11 Interactions in view
 
 "Interactions" mode draws, for the selected panel, which panels it filters and which ones
-filter it (D-10), and its drill path (D-5). Each relation is turned on or off there. Nothing
+filter it (10.9), and its drill path (TBL-10). Each relation is turned on or off there. Nothing
 that acts on another panel is hidden in a menu only.
 
 ## EDT-12 Choices for the reader
@@ -239,7 +239,7 @@ visit, marked as such.
 - **EDT-19.1.** Text blocks: headings, bold, italic, lists, links; no HTML (PRI-16).
 - **EDT-19.2.** **Live values in text:** a number in a text is inserted from the catalog and is a live value
   with its receipt; a number typed by hand that looks like a figure is flagged by the check
-  (D-9).
+  (PRI-24).
 - **EDT-19.3.** Images from the dashboard's own files, with a required description for screen readers.
 - **EDT-19.4.** Notes on charts (scope): the author selects a date, a range or a point and writes the note.
 
@@ -254,15 +254,16 @@ visit, marked as such.
 - **EDT-20.3.** **Draft versions:** the draft keeps restore points (by time and before each large change);
   the author returns to one or names one.
 - **EDT-20.4.** **Two authors:** the editor shows who else has the draft open. Whoever saves second gets the
-  notice of 2.5 with the two versions side by side and chooses: keep mine as a copy, take
-  theirs, or review the differences. Nothing is overwritten silently. Editing together at the
+  notice of ROL-5.3 with the summary of what the other changed (CON-7) and chooses: keep mine
+  as a copy, take theirs, or apply mine where the other did not touch (CON-5.6). Nothing is
+  overwritten silently and nothing is merged by guessing. Editing together at the
   same time is not part of 1.0.
 - **EDT-20.5.** **Leaving** the editor never loses work: the draft stays and the dashboard list marks "with
   unpublished changes".
 
 ## EDT-21 Check
 
-"Check" runs the three levels of D-9 (form, catalog, quality rules) on the draft and lists the
+"Check" runs the stages of CON-6.3 (form, references, catalog, quality rules) on the draft and lists the
 findings.
 
 - **EDT-21.1.** Each finding: seriousness (blocks publishing, warning, advice), the place, the reason in
@@ -281,7 +282,7 @@ findings.
   permissions (2.4). Ceyx does not show data "as another person": identity is never borrowed.
 - **EDT-22.2.** **Publish** opens a summary: the changes since the published version in plain words (panels
   added, removed, changed; filters; structure), the result of the check, and an optional
-  note for the history. Publishing needs the person (D-9).
+  note for the history. Publishing needs the person (PRI-24).
 - **EDT-22.3.** After publishing, readers with the dashboard open receive the notice "new version" and
   change when they choose (10.4, never losing the place).
 - **EDT-22.4.** **History:** every published version with who, when and the note; any two are compared with
@@ -291,7 +292,7 @@ findings.
 
 - **EDT-23.1.** "View definition" shows the dashboard definition as text, read-only, to copy or download;
   "Import" creates a draft from a definition after the check.
-- **EDT-23.2.** When an assistant or a program proposes changes (D-9), the editor shows them as a list of
+- **EDT-23.2.** When an assistant or a program proposes changes (PRI-24), the editor shows them as a list of
   operations in plain words, each one previewed on the canvas and accepted or rejected one by
   one or all together; accepted changes are steps of undo and the history says who proposed
   them.
@@ -300,13 +301,11 @@ findings.
 
 - **EDT-24.1.** Formulas typed by the author, free SQL, HTML or scripts (PRI-2, PRI-16, scope).
 - **EDT-24.2.** Sample or invented data.
-- **EDT-24.3.** An option that exists only in the editor and not in the definition (D-9, tested in CI).
+- **EDT-24.3.** An option that exists only in the editor and not in the definition (PRI-24, tested in CI).
 - **EDT-24.4.** Seeing data with another person's identity.
 
 ## To verify
 
-- Linked library panels need the storage chapter to keep a library panel as its own
-  write-once object with versions, and the dashboard definition to reference it by version.
 - Keyboard shortcuts of the editor against the browser's and screen readers' (as in 10.4).
 
 Verified in Accipiter's specification: "check and estimate" (JOB-7) says whether a request is

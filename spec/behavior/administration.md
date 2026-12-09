@@ -75,7 +75,8 @@ It builds on section 2, 6, SC-12, CON-15 to CON-19, SGN and STO.
 - **ADM-4.4.** Upgrading Ceyx: a newer version reads the storage of an older one (STO-11.2)
   and the documents of older contract versions (CON-1.4). The release notes list every
   change of contract, default and rule. Going back to an older version is supported only
-  while the layout of storage has not changed, and `ceyx check` says so before upgrading.
+  while the layout of storage has not changed (STO-11.5), and `ceyx check` says so before
+  upgrading. Servers of two consecutive versions serve together during an upgrade.
 
 ## ADM-5 Limits of use
 
@@ -85,8 +86,10 @@ It builds on section 2, 6, SC-12, CON-15 to CON-19, SGN and STO.
   (ADM-4.2).
 - **ADM-5.2.** Over a limit the answer is `too_many_requests` with the seconds to wait; the
   interface waits and tries again by itself for reads, and says so.
-- **ADM-5.3.** With several servers, limits of people are shared through storage within the
-  5 seconds of STO-5.3; limits of public use are counted per server (8.9).
+- **ADM-5.3.** With several servers, each counts on its own and allows its share: the limit
+  divided by the number of servers alive (STO-7.5). Nothing is written to storage per request.
+  The total is therefore never above the limit; one person may be held slightly below it when
+  their requests fall unevenly.
 
 ## ADM-6 Watching the installation
 
@@ -113,12 +116,44 @@ It builds on section 2, 6, SC-12, CON-15 to CON-19, SGN and STO.
 | `ceyx serve` | Runs the server |
 | `ceyx check` | ADM-2.3 |
 | `ceyx storage check` | STO-11.1 |
+| `ceyx backup` | Writes one archive of what Ceyx stores (STO-11.4) |
+| `ceyx restore` | Verifies an archive and restores it into an empty store (STO-11.4) |
 | `ceyx install` | Installs a resource or a starter pack from a file (ADM-3.2, MAP) |
 | `ceyx activity verify` | Verifies the chains of the activity log for a range of days |
 | `ceyx schema` | Prints the schema of the configuration and of every contract of this version |
 
 Each command prints one line per step and the detail only of what fails, and ends with a
 code that says whether it passed.
+
+## ADM-8 Deployment
+
+- **ADM-8.1.** Ceyx is delivered as one server executable for Linux, macOS and Windows with the
+  browser application inside, and as an official container image built from the same
+  executable: minimal, running as a user without privileges, with a read-only file system
+  apart from its data folder, signed, with its bill of materials (CIN-4.3).
+- **ADM-8.2.** The server needs nothing else to run than its configuration, its secrets, a store
+  (STO-4) and its neighbors (6.5). It has no database, no queue and no second process.
+- **ADM-8.3.** HTTPS. Ceyx serves TLS 1.3 itself (1.2 allowed by configuration) or sits behind a
+  proxy that does; in the second case the configuration names the proxies it trusts for the
+  client's address, and no other source of that address is believed. Outside development mode
+  Ceyx refuses to start with a public address that is not `https`.
+- **ADM-8.4.** Every answer carries the security headers: strict transport security; a content
+  security policy without inline script, without `eval` and with only Ceyx's own origin as a
+  source (map tiles and module pieces are served by Ceyx, MAP-2, CON-20.8); no framing of
+  Ceyx by other origins; no content-type guessing; a referrer policy that sends no address
+  outside; a permissions policy that turns off what Ceyx does not use. A test reads them on
+  every route.
+- **ADM-8.5.** The only cookie is the session cookie of 8.2 (`Secure`, `HttpOnly`,
+  `SameSite=Strict`, bound to the host). Every request that changes something or reads data
+  passes the checks of 8.2 against requests forged from another site (SGN-4.5).
+- **ADM-8.6.** Stopping: on the signal to stop, the server answers "not ready", finishes the
+  requests in course for up to 30 seconds [Default], closes its streams with a message that
+  makes the browser reconnect to another server, and ends. No act is left half done (STO-3).
+- **ADM-8.7.** Static files of the browser application carry their hash in their name and are
+  cached for a year; the entry document is never cached. A browser with an older application
+  than the server keeps working through an upgrade (CON-1.4) and is offered a reload.
+- **ADM-8.8.** Development mode is one explicit setting, says so on every screen and in every
+  health answer, and never starts with a public address.
 
 ## Errors
 

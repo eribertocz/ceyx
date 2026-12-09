@@ -24,4 +24,4 @@ Applies to every panel: charts, KPI cards, tables, pivot tables, maps, texts, fi
 - **LAY-1.8.** **Reader:** any panel opens full screen. Nothing shifts while loading: the skeleton has the
   panel's exact size. A panel outside the view does not query until it is near.
 - **LAY-1.9.** **Fit to screen** mode: the tab fills the screen exactly, without scrolling (wall screens).
-- **LAY-1.10.** Everything above is part of the dashboard definition (parity, D-9).
+- **LAY-1.10.** Everything above is part of the dashboard definition (parity, PRI-24).

@@ -13,7 +13,7 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 - **ROL-1.6.** A Ceyx role grants no data: seeing data also requires the person's permissions in Accipiter and
   Menura.
 - **ROL-1.7.** A change of group or role applies from the next sign-in or session renewal; the longest wait is
-  the lifetime of the token (set in the identity chapter).
+  the lifetime of the token (SGN-6.2).
 
 ## ROL-2 What each role does
 | Action | Public | Reader | Author | Administrator |
@@ -23,6 +23,7 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 | Explore a chart without saving | No | Yes | Yes | Yes |
 | Save personal views and share their link | No | Yes | Yes | Yes |
 | Export CSV, Excel, Parquet | If the link allows it | Yes | Yes | Yes |
+| Browse the model explorer (10.10) | No | Yes | Yes | Yes |
 | Create and edit dashboards | No | No | Yes | Yes |
 | Personal folder | No | No | Yes | Yes |
 | Grant permissions on folders | No | No | With "Manage" | Yes |
@@ -32,6 +33,11 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 - **ROL-2.1.** No role, the administrator included, sees data beyond their own permissions.
 - **ROL-2.2.** A personal view is private. Its link works only for someone who can already view the dashboard,
   and that person sees the data with their own permissions.
+
+- **ROL-2.3.** A program acts for a person and can do at most what that person's role allows, narrowed
+  by its scope (SGN-8.3). It never publishes, shares, changes permissions or creates links.
+- **ROL-2.4.** A module's own permissions (CON-21) are given to groups in the Ceyx configuration, like
+  roles; a piece exists for a person only when the person holds the permission it declares.
 
 ## ROL-3 Folder permissions
 - **ROL-3.1.** Dashboards live in folders, which may have subfolders. Permissions are granted only to groups
@@ -56,8 +62,9 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 ## ROL-5 Draft and published
 - **ROL-5.1.** The author edits a draft; readers see the published version until the author publishes.
 - **ROL-5.2.** Every publication stays in the history (who and when) and an earlier one can be restored.
-- **ROL-5.3.** If two authors edit the same dashboard, whoever saves second receives a notice. A change is
-  never overwritten silently.
+- **ROL-5.3.** If two authors edit the same dashboard, changes to different items are both kept; a change to
+  an item someone else changed first is refused with a notice that shows both (CON-5.6). A change
+  is never overwritten silently.
 - **ROL-5.4.** Deleting sends to a trash bin for 30 days [Default]; it can be recovered from there.
 
 ## ROL-6 Links

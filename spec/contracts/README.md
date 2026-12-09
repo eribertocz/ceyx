@@ -8,7 +8,7 @@
   field tables of this chapter are generated from it and a test compares them.
 - **CON-1.2.** Strict reading. A document with an unknown `contract`, an unsupported
   `contract_version` or a field the schema does not name is rejected with a `ceyx.error` that
-  says where. Nothing is ignored silently: this is what makes the parity test (D-9) mean
+  says where. Nothing is ignored silently: this is what makes the parity test (PRI-24) mean
   something.
 - **CON-1.3.** Versions. Within one major version only optional fields are added. Until Ceyx
   1.0.0 a contract MAY change between minor versions, listed in the release notes; at 1.0.0
@@ -88,6 +88,7 @@
 | Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in trash) | Server | Browser, programs | Yes |
 | Library | `ceyx.folder` | A folder and who may view or edit it | Administration | Server | Yes |
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
+| Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
 | Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
 | Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |
 | Host | `ceyx.design_tokens` | The design of 10.1 as design tokens, in the W3C Design Tokens format | Ceyx | Modules | Published with each release |
@@ -107,12 +108,11 @@
 | Accipiter | `accipiter.error` | Errors, mapped to `ceyx.error` without losing the code |
 | Accipiter | `accipiter.job` | Long exports and heavy queries in the background |
 | Accipiter | Values of a field (DIS-5), "what can be combined" (DIS-3.2), "check and estimate" (JOB-7) | Filter lists and the editor's catalog card; dimmed items; cost of a panel |
-| Identity provider | OpenID Connect discovery, ID token, access token (RFC 9068 when offered) | Sign-in (chapter "Sign-in") |
+| Identity provider | OpenID Connect discovery, ID token, access token (RFC 9068 when offered) | Sign-in (12) |
 | Design Tokens Community Group (W3C) | Design Tokens Format Module 2025.10 | Form of `ceyx.design_tokens` |
 
 Ceyx consumes nothing from Menura or Mergus directly: the Menura query travels inside
-`accipiter.request`, and the model reaches Ceyx only as `accipiter.catalog` (R4 of the master
-document). The exact versions each release supports are in its compatibility matrix. Ceyx
+`accipiter.request`, and the model reaches Ceyx only as `accipiter.catalog` (6.3). The exact versions each release supports are in its compatibility matrix. Ceyx
 writes no examples of consumed contracts: its tests use the ones the owner publishes.
 
 ## Verification
@@ -123,8 +123,3 @@ writes no examples of consumed contracts: its tests use the ones the owner publi
 - `accipiter.catalog` (Accipiter's specification, read 2026-12-09) carries label, description,
   unit, synonyms, owner and certification of each item; the sample of members comes from
   "values of a field" (DIS-5). Nothing the editor's catalog card shows is missing.
-
-## To decide later
-
-- The release in which Ceyx mounts pieces of other modules: with the maintainer at 11.7
-  (Mergus needs the host contracts by its phase 0.9).

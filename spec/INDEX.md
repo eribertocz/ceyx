@@ -25,6 +25,8 @@ Where every chapter and every rule lives.
 | 10.6 | Quality of charts and of motion | [`interface/chart-quality.md`](interface/chart-quality.md) |
 | 10.7 | Pivot table and drill | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) |
 | 10.8 | The dashboard editor | [`interface/editor.md`](interface/editor.md) |
+| 10.9 | Selection and cross-filter | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) |
+| 10.10 | Model explorer | [`interface/model-explorer.md`](interface/model-explorer.md) |
 | 11.1 | Rules and list | [`contracts/README.md`](contracts/README.md) |
 | 11.2 | Dashboard, panel, intent | [`contracts/dashboard.md`](contracts/dashboard.md) |
 | 11.3 | Edit operations, check report, change summary | [`contracts/edit.md`](contracts/edit.md) |
@@ -45,6 +47,7 @@ Where every chapter and every rule lives.
 | 22 | Engineering standards | [`engineering/standards.md`](engineering/standards.md) |
 | 23 | Development workflow | [`engineering/development-workflow.md`](engineering/development-workflow.md) |
 | 24 | Testing and continuous integration | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) |
+| 25 | What changed | [`behavior/what-changed.md`](behavior/what-changed.md) |
 
 ## Rules
 
@@ -57,13 +60,15 @@ Where every chapter and every rule lives.
 | ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5 |
 | ADM-7 | Commands | [`behavior/administration.md`](behavior/administration.md) | The section is the rule |
+| ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8 |
 | CFS-1 | The conformance suite | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CFS-1.1, CFS-1.2, CFS-1.3 |
+| CHG-1 | Rules | [`behavior/what-changed.md`](behavior/what-changed.md) | CHG-1.1, CHG-1.2, CHG-1.3, CHG-1.4, CHG-1.5, CHG-1.6, CHG-1.7, CHG-1.8, CHG-1.9, CHG-1.10 |
 | CHT-1 | Principles | [`behavior/charts.md`](behavior/charts.md) | CHT-1.1, CHT-1.2, CHT-1.3, CHT-1.4, CHT-1.5, CHT-1.6, CHT-1.7 |
 | CHT-2 | The catalog | [`behavior/charts.md`](behavior/charts.md) | CHT-2.1, CHT-2.2, CHT-2.3, CHT-2.4 |
 | CHT-3 | What each place accepts | [`behavior/charts.md`](behavior/charts.md) | CHT-3.1, CHT-3.2, CHT-3.3 |
 | CHT-4 | Queries of a chart | [`behavior/charts.md`](behavior/charts.md) | CHT-4.1, CHT-4.2, CHT-4.3, CHT-4.4, CHT-4.5, CHT-4.6 |
 | CHT-5 | Suggesting a chart | [`behavior/charts.md`](behavior/charts.md) | CHT-5.1, CHT-5.2 |
-| CHT-6 | Limits [Default] | [`behavior/charts.md`](behavior/charts.md) | The section is the rule |
+| CHT-6 | Limits [Default] | [`behavior/charts.md`](behavior/charts.md) | CHT-6.1 |
 | CHT-7 | The same in every chart | [`behavior/charts.md`](behavior/charts.md) | The section is the rule |
 | CIN-1 | On every pull request and every push to `main` | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-1.1, CIN-1.2, CIN-1.3 |
 | CIN-2 | Scheduled | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | The section is the rule |
@@ -74,9 +79,9 @@ Where every chapter and every rule lives.
 | CNV-2 | Technical identifiers | [`README.md`](README.md) | CNV-2.1, CNV-2.2, CNV-2.3 |
 | CNV-3 | Marks | [`README.md`](README.md) | The section is the rule |
 | CON-1 | What a contract is | [`contracts/README.md`](contracts/README.md) | CON-1.1, CON-1.2, CON-1.3, CON-1.4, CON-1.5, CON-1.6, CON-1.7, CON-1.8, CON-1.9, CON-1.10, CON-1.11, CON-1.12, CON-1.13, CON-1.14, CON-1.15, CON-1.16, CON-1.17, CON-1.18, CON-1.19, CON-1.20 |
-| CON-2 | `ceyx.dashboard` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-2.1, CON-2.2, CON-2.3, CON-2.4, CON-2.5, CON-2.6, CON-2.7, CON-2.9, CON-2.10, CON-2.8 |
-| CON-3 | `ceyx.panel` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-3.1, CON-3.2, CON-3.3, CON-3.4, CON-3.6, CON-3.7, CON-3.8, CON-3.5 |
-| CON-4 | `ceyx.intent` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-4.1, CON-4.2, CON-4.3, CON-4.5, CON-4.4 |
+| CON-2 | `ceyx.dashboard` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-2.1, CON-2.2, CON-2.3, CON-2.4, CON-2.5, CON-2.6, CON-2.7, CON-2.8, CON-2.9, CON-2.10 |
+| CON-3 | `ceyx.panel` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-3.1, CON-3.2, CON-3.3, CON-3.4, CON-3.5, CON-3.6, CON-3.7, CON-3.8 |
+| CON-4 | `ceyx.intent` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-4.1, CON-4.2, CON-4.3, CON-4.4, CON-4.5 |
 | CON-5 | `ceyx.edit` | [`contracts/edit.md`](contracts/edit.md) | CON-5.1, CON-5.2, CON-5.3, CON-5.4, CON-5.5, CON-5.6, CON-5.7, CON-5.8, CON-5.9, CON-5.10, CON-5.11, CON-5.12 |
 | CON-6 | `ceyx.check_report` | [`contracts/edit.md`](contracts/edit.md) | CON-6.1, CON-6.2, CON-6.3, CON-6.4, CON-6.5, CON-6.6, CON-6.7 |
 | CON-7 | `ceyx.change_summary` | [`contracts/edit.md`](contracts/edit.md) | CON-7.1, CON-7.2, CON-7.3, CON-7.4, CON-7.5, CON-7.6 |
@@ -92,13 +97,13 @@ Where every chapter and every rule lives.
 | CON-17 | `ceyx.folder` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-17.1, CON-17.2, CON-17.3, CON-17.4, CON-17.5, CON-17.6, CON-17.7 |
 | CON-18 | `ceyx.public_link` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-18.1, CON-18.2, CON-18.3, CON-18.4, CON-18.5, CON-18.6, CON-18.7, CON-18.8 |
 | CON-19 | `ceyx.person` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-19.1, CON-19.2, CON-19.3, CON-19.4 |
-| CON-20 | Rules of hosting | [`contracts/host.md`](contracts/host.md) | CON-20.1, CON-20.2, CON-20.3, CON-20.4, CON-20.5, CON-20.6, CON-20.7 |
+| CON-20 | Rules of hosting | [`contracts/host.md`](contracts/host.md) | CON-20.1, CON-20.2, CON-20.3, CON-20.4, CON-20.5, CON-20.6, CON-20.7, CON-20.8 |
 | CON-21 | `ceyx.ui_manifest` | [`contracts/host.md`](contracts/host.md) | CON-21.1, CON-21.2, CON-21.3 |
 | CON-22 | `ceyx.ui_message` | [`contracts/host.md`](contracts/host.md) | CON-22.1, CON-22.2, CON-22.3, CON-22.4, CON-22.5 |
 | CON-23 | `ceyx.design_tokens` | [`contracts/host.md`](contracts/host.md) | CON-23.1, CON-23.2, CON-23.3 |
 | CON-24 | `ceyx.search_entry` | [`contracts/host.md`](contracts/host.md) | CON-24.1, CON-24.2, CON-24.3 |
 | CON-25 | `ceyx.reference` | [`contracts/host.md`](contracts/host.md) | CON-25.1, CON-25.2, CON-25.3, CON-25.4 |
-| DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4 |
+| DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5 |
 | DSG-4 | Type | [`interface/design-system.md`](interface/design-system.md) | DSG-4.1, DSG-4.2, DSG-4.3, DSG-4.4 |
@@ -112,7 +117,7 @@ Where every chapter and every rule lives.
 | DSH-4 | Chips | [`interface/dashboard.md`](interface/dashboard.md) | DSH-4.1, DSH-4.2, DSH-4.3, DSH-4.4, DSH-4.5 |
 | DSH-5 | Parts of a panel | [`interface/dashboard.md`](interface/dashboard.md) | DSH-5.1, DSH-5.2, DSH-5.3, DSH-5.4 |
 | DSH-6 | States of a panel | [`interface/dashboard.md`](interface/dashboard.md) | DSH-6.1, DSH-6.2, DSH-6.3, DSH-6.4, DSH-6.5, DSH-6.6, DSH-6.7, DSH-6.8, DSH-6.9 |
-| DSH-7 | Freshness | [`interface/dashboard.md`](interface/dashboard.md) | DSH-7.1, DSH-7.2, DSH-7.3 |
+| DSH-7 | Freshness | [`interface/dashboard.md`](interface/dashboard.md) | DSH-7.1, DSH-7.2, DSH-7.3, DSH-7.4 |
 | DSH-8 | The receipt | [`interface/dashboard.md`](interface/dashboard.md) | DSH-8.1, DSH-8.2, DSH-8.3, DSH-8.4, DSH-8.5, DSH-8.6, DSH-8.7, DSH-8.8, DSH-8.9 |
 | DSH-9 | Phone | [`interface/dashboard.md`](interface/dashboard.md) | DSH-9.1, DSH-9.2, DSH-9.3 |
 | EDT-1 | Principles of the editor | [`interface/editor.md`](interface/editor.md) | EDT-1.1, EDT-1.2, EDT-1.3, EDT-1.4, EDT-1.5, EDT-1.6 |
@@ -159,7 +164,7 @@ Where every chapter and every rule lives.
 | EXP-4 | Excel | [`behavior/export.md`](behavior/export.md) | The section is the rule |
 | EXP-5 | Parquet | [`behavior/export.md`](behavior/export.md) | The section is the rule |
 | EXP-6 | Running an export | [`behavior/export.md`](behavior/export.md) | EXP-6.1, EXP-6.2, EXP-6.3, EXP-6.4, EXP-6.5, EXP-6.6 |
-| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3 |
+| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.4, EXP-7.3 |
 | FLU-1 | Roles | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2 |
 | FLU-2 | Who does what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | The section is the rule |
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
@@ -183,8 +188,9 @@ Where every chapter and every rule lives.
 | MAP-5 | Color and size | [`behavior/maps.md`](behavior/maps.md) | MAP-5.1, MAP-5.2, MAP-5.3, MAP-5.4 |
 | MAP-6 | Queries and limits | [`behavior/maps.md`](behavior/maps.md) | MAP-6.1, MAP-6.2 |
 | MAP-7 | Working with a map | [`behavior/maps.md`](behavior/maps.md) | The section is the rule |
+| MDL-1 | Rules | [`interface/model-explorer.md`](interface/model-explorer.md) | MDL-1.1, MDL-1.2, MDL-1.3, MDL-1.4, MDL-1.5, MDL-1.6, MDL-1.7, MDL-1.8, MDL-1.9, MDL-1.10, MDL-1.11 |
 | NAV-1 | Screens | [`interface/navigation.md`](interface/navigation.md) | The section is the rule |
-| NAV-2 | App frame | [`interface/navigation.md`](interface/navigation.md) | NAV-2.1, NAV-2.2, NAV-2.3, NAV-2.4 |
+| NAV-2 | App frame | [`interface/navigation.md`](interface/navigation.md) | NAV-2.1, NAV-2.2, NAV-2.3, NAV-2.4, NAV-2.5 |
 | NAV-3 | Navigation inside a dashboard | [`interface/navigation.md`](interface/navigation.md) | NAV-3.1, NAV-3.2, NAV-3.3, NAV-3.4, NAV-3.5, NAV-3.6, NAV-3.7, NAV-3.8, NAV-3.9, NAV-3.10, NAV-3.11, NAV-3.12, NAV-3.13, NAV-3.14, NAV-3.15, NAV-3.16, NAV-3.17, NAV-3.18, NAV-3.19, NAV-3.20, NAV-3.21 |
 | NAV-4 | One application, nothing is redrawn without need | [`interface/navigation.md`](interface/navigation.md) | NAV-4.1, NAV-4.2, NAV-4.3, NAV-4.4, NAV-4.5, NAV-4.6 |
 | NAV-5 | Never losing the place | [`interface/navigation.md`](interface/navigation.md) | NAV-5.1, NAV-5.2, NAV-5.3 |
@@ -193,7 +199,7 @@ Where every chapter and every rule lives.
 | NAV-8 | The address holds the state | [`interface/navigation.md`](interface/navigation.md) | NAV-8.1, NAV-8.2, NAV-8.3, NAV-8.4, NAV-8.5 |
 | NAV-9 | Transitions | [`interface/navigation.md`](interface/navigation.md) | NAV-9.1, NAV-9.2, NAV-9.3 |
 | NAV-10 | Keyboard | [`interface/navigation.md`](interface/navigation.md) | The section is the rule |
-| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-0 |
+| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-0 |
 | PVT-1 | Principles | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-1.1, PVT-1.2, PVT-1.3, PVT-1.4, PVT-1.5 |
 | PVT-2 | The queries of a table | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-2.1, PVT-2.2, PVT-2.3, PVT-2.4, PVT-2.5, PVT-2.6 |
 | PVT-3 | Order and top N | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-3.1, PVT-3.2, PVT-3.3, PVT-3.4 |
@@ -209,18 +215,23 @@ Where every chapter and every rule lives.
 | RDM-1 | Principles | [`roadmap.md`](roadmap.md) | RDM-1.1, RDM-1.2, RDM-1.3, RDM-1.4, RDM-1.5, RDM-1.6, RDM-1.7, RDM-1.8 |
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
-| RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | The section is the rule |
+| RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
-| ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2 |
+| ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2, ROL-2.3, ROL-2.4 |
 | ROL-3 | Folder permissions | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.5, ROL-3.6, ROL-3.7 |
 | ROL-4 | What a person who opens a dashboard receives | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-4.1, ROL-4.2 |
 | ROL-5 | Draft and published | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-5.1, ROL-5.2, ROL-5.3, ROL-5.4 |
 | ROL-6 | Links | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-6.1, ROL-6.2, ROL-6.3, ROL-6.4, ROL-6.5, ROL-6.6, ROL-6.7 |
 | ROL-7 | Activity log | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-7.1 |
 | ROL-8 | When someone leaves | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-8.1, ROL-8.2, ROL-8.3, ROL-8.4 |
+| SEL-1 | What can be selected | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-1.1, SEL-1.2, SEL-1.3, SEL-1.4, SEL-1.5, SEL-1.6, SEL-1.7 |
+| SEL-2 | How selections combine | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-2.1, SEL-2.2, SEL-2.3, SEL-2.4, SEL-2.5 |
+| SEL-3 | The three modes | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-3.1, SEL-3.2, SEL-3.3 |
+| SEL-4 | Where a selection shows and how long it lasts | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-4.1, SEL-4.2, SEL-4.3, SEL-4.4, SEL-4.5 |
+| SEL-5 | For everyone | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-5.1, SEL-5.2, SEL-5.3 |
 | SGN-1 | Principles | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-1.1, SGN-1.2, SGN-1.3, SGN-1.4, SGN-1.5, SGN-1.6 |
 | SGN-2 | What the administrator configures | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-2.1, SGN-2.2 |
 | SGN-3 | Signing in | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-3.1, SGN-3.2, SGN-3.3, SGN-3.4, SGN-3.5, SGN-3.6, SGN-3.7, SGN-3.8 |
@@ -236,13 +247,13 @@ Where every chapter and every rule lives.
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | The section is the rule |
 | STO-3 | The two kinds of object | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6 |
 | STO-4 | What Ceyx needs from the store | [`behavior/storage.md`](behavior/storage.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4 |
-| STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7 |
+| STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.8, STO-5.9, STO-5.7 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3 |
-| STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4 |
+| STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5 |
 | STO-8 | Activity log | [`behavior/storage.md`](behavior/storage.md) | STO-8.1, STO-8.2 |
 | STO-9 | Removing | [`behavior/storage.md`](behavior/storage.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4 |
 | STO-10 | Protection | [`behavior/storage.md`](behavior/storage.md) | STO-10.1, STO-10.2, STO-10.3 |
-| STO-11 | Copies, moving and repair | [`behavior/storage.md`](behavior/storage.md) | STO-11.1, STO-11.2, STO-11.3 |
+| STO-11 | Copies, moving and repair | [`behavior/storage.md`](behavior/storage.md) | STO-11.1, STO-11.2, STO-11.4, STO-11.5, STO-11.6, STO-11.3 |
 | STO-12 | The measurement that closes this chapter | [`behavior/storage.md`](behavior/storage.md) | The section is the rule |
 | TBL-1 | Pivot table: structure | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-1.1, TBL-1.2, TBL-1.3, TBL-1.4, TBL-1.5, TBL-1.6, TBL-1.7 |
 | TBL-2 | Totals | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-2.1, TBL-2.2, TBL-2.3, TBL-2.4 |
@@ -252,7 +263,8 @@ Where every chapter and every rule lives.
 | TBL-6 | Working with the table | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-6.1, TBL-6.2, TBL-6.3, TBL-6.4, TBL-6.5, TBL-6.6, TBL-6.7, TBL-6.8 |
 | TBL-7 | Export and print | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-7.1, TBL-7.2, TBL-7.3, TBL-7.4 |
 | TBL-8 | Pivot table on a phone | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-8.1, TBL-8.2, TBL-8.3 |
-| TBL-9 | Drill | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-9.1, TBL-9.2, TBL-9.3, TBL-9.4, TBL-9.5, TBL-9.6, TBL-9.7, TBL-9.8, TBL-9.9, TBL-9.10, TBL-9.11, TBL-9.12, TBL-9.13, TBL-9.14, TBL-9.15, TBL-9.16, TBL-9.17 |
+| TBL-9 | Drill: how it looks and moves | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-9.1, TBL-9.2, TBL-9.3, TBL-9.4, TBL-9.5, TBL-9.6, TBL-9.7, TBL-9.8, TBL-9.9, TBL-9.10, TBL-9.11, TBL-9.12, TBL-9.13, TBL-9.14, TBL-9.15, TBL-9.16, TBL-9.17 |
+| TBL-10 | Drill: base rules | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-10.1, TBL-10.2, TBL-10.3, TBL-10.4, TBL-10.5, TBL-10.6, TBL-10.7, TBL-10.8, TBL-10.9, TBL-10.10, TBL-10.11 |
 | TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6 |
 | TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2 |
 | TST-3 | What tests run against | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5 |

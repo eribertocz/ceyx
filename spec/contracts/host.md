@@ -27,6 +27,11 @@ the same piece works in both.
   piece: the host shows the piece's error state, with retry, and keeps working.
 - **CON-20.7.** Ceyx's own screens do not use these contracts; they are part of the
   application. A module never imports another module's code or reads its internal data.
+- **CON-20.8.** The browser loads a piece from Ceyx and from nowhere else (8.8). The Ceyx
+  server takes each file of a piece from the module's `backend`, checks it against the hash
+  of the manifest and serves it itself, with a policy that lets the piece load only its own
+  declared files, open no connection of its own and run only inside its sandbox. A piece has
+  no network: everything it needs goes through `request` (CON-22).
 
 ## CON-21 `ceyx.ui_manifest`
 
@@ -120,21 +125,16 @@ the same piece works in both.
   of another module that published the data, when that module is mounted and the person may
   see it.
 
-## In other chapters
-
-- Architecture: the server module "Host" (8.5) and the browser module "Host frame" (8.6).
-  Technology: the statement is signed as in 9.3.1.
-- Ceyx publishes the public keys of that signature; key rotation goes in "Sign-in".
+The server module "Host" and the browser module "Host frame" are in 8.5 and 8.6; the statement
+is signed as 9.3.1 says, with the keys of SGN-11.
 
 ## To verify
 
 - By prototype, before the milestone: streams (events, Arrow) relayed to a sandboxed frame
   through the message channel, and their cost.
-- With Mergus's specification author (request P-4, through the maintainer): that Mergus
+- With Mergus's specification author (RDM-5.11, through the maintainer): that Mergus
   accepts the sandboxed frame as the only way inside Ceyx, the request relay instead of
   direct calls, and the signed statement as "the host's answer" of MG-REQ-1410.
 
-## Decided by the maintainer
-
-Ceyx mounts pieces of other modules in 1.0, as its last milestone (D-27). The contracts are
+Ceyx mounts pieces of other modules in 1.0, in version 0.16.0 (RDM-2). The contracts are
 published with the specification, so a module can build its own small host before that.

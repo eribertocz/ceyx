@@ -120,7 +120,7 @@
 | `name`, `email` | Copied from the identity provider at each sign-in, to show who published or who has a draft open |
 | `last_sign_in` | The day |
 | `preferences` | Language, theme, density, the navigation layout chosen per dashboard (10.4), widths of the editor's side areas (10.8) |
-| `favorites`, `recent` | Identifiers of items; `recent` keeps the last 50 [Default] |
+| `favorites`, `recent` | Identifiers of items; `recent` keeps the last 50 [Default], each with the instant of the person's last visit (used by "What changed", CHG) |
 
 - **CON-19.2.** A person reads and changes only their own `preferences`, `favorites` and
   `recent`. Others see of a person only the name, where the interface shows who did something
@@ -131,15 +131,7 @@
 - **CON-19.4.** A favorite or a recent that points to something the person may no longer see
   is left out of what they receive, without saying why.
 
-## Changes to what was approved before
+## Verification
 
-- New contract `ceyx.person` (the list of 11.1 gains one: 23 contracts).
-- New: the "reviewed" mark of an entry (CON-16.1) and tags.
-- The address of a public link can be read only once (CON-18.1). Section 2.6 said the
-  administrator has a list of links; the list stays, without the addresses.
-
-## To verify
-
-- The password hash function and its parameters: chapter "Technology" (an approved, audited
-  library; never written in Ceyx).
-- How search and "used in" stay fast without a database: chapter "Storage" (8.10).
+- The password hash and its parameters are in 9.3; how lists, search and "used in" stay fast
+  without a database is STO-5.

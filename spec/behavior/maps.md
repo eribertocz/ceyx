@@ -1,7 +1,7 @@
 # 16. Maps
 
 Map panels: what they show, where the base map and the boundaries come from, the queries and
-the limits. Quality of drawing and motion is 10.6. It builds on the scope (maps), D-1, PRI-2
+the limits. Quality of drawing and motion is 10.6. It builds on the scope (maps), PRI-2
 and 6.3 (no third-party service).
 
 ## MAP-1 Principles
@@ -92,21 +92,22 @@ and 6.3 (no third-party service).
 
 | Limit [Default] | Value | Over it |
 |---|---|---|
-| Points and density | 1 000 000 (scope) | "Partial", says how many are missing, offers a filter |
+| Points | 1 000 000 (4.1) | Not drawn in part: the map says the count and the limit and offers density or a filter |
+| Density | 1 000 000 cells asked grouped; the points behind them have no limit | The same, with a coarser grid offered |
 | Points with their own detail window | 50 000; above, the window opens on click only | — |
-| Flows | 10 000 | "Partial" |
-| Regions drawn | 20 000 | "Partial" |
+| Flows | 10 000 | The same, with the table offered |
+| Regions drawn | 20 000 | The same, with the level above offered |
 
 - **MAP-6.1.** Up to 5 000 points are drawn with the base map's engine; above, with the
-  engine for very many points (D-1). The look is the same.
+  engine for very many points (CHT-2.4). The look is the same.
 - **MAP-6.2.** Speed is a test: moving and zooming a map of 1 000 000 points holds 60 frames
   per second on the reference machine (scope).
 
 ## MAP-7 Working with a map
 
 - Select a region or a point, several with the modifier key, or an area drawn freehand; it
-  cross-filters like any mark (D-10).
-- Drill on a region goes to the next boundary level inside it (D-5), with the path in view.
+  cross-filters like any mark (10.9).
+- Drill on a region goes to the next boundary level inside it (TBL-10), with the path in view.
 - "Filter to this area" sets a range filter on latitude and longitude, shown as a chip (10.5).
 - The reader's position and zoom are part of the view state (CON-8); "Reset" returns to the
   author's.
@@ -152,5 +153,4 @@ public sources), which the administrator may install with one command and replac
 
 - The globe view of MapLibre GL JS 6 with the engine for very many points drawn over it.
 - The licences and credits of the sources of the starter pack.
-- Whether the model marks a field as latitude, longitude or region (CHT-5); otherwise the
-  author chooses the fields by hand and a request goes to Menura.
+- Whether the model marks a field as latitude, longitude or region (CHT-5; RDM-5.9).

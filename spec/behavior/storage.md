@@ -5,9 +5,9 @@ servers and no database, and how lists and search stay fast. It answers 8.10.
 
 ## STO-1 Principles
 
-- **STO-1.1.** One module reads and writes storage (8.5). It uses two operations only: write
-  an object that must not exist yet ("create"), and read or list. It never changes an object
-  in place and never depends on "update if unchanged" (8.9).
+- **STO-1.1.** One module reads and writes storage (8.5). It uses three operations only: write
+  an object that must not exist yet ("create"), read, and list. It never changes an object
+  in place and never depends on "update if unchanged" (8.9). Only cleaning deletes (STO-9).
 - **STO-1.2.** Every object is written once. What changes over time is a sequence of objects,
   never an object.
 - **STO-1.3.** Storage is the only truth. A server keeps in memory only copies it can build
@@ -69,8 +69,12 @@ servers and no database, and how lists and search stay fast. It answers 8.10.
 
 - **STO-5.1.** **The feed.** Every act that changes what a list or a permission check would
   answer (an entry created, renamed, moved, published, sent to the trash; a folder or its
-  grants; a public link; a session ended; a manifest) also writes one step in a single
-  sequence for the installation, the feed. The act is done when its feed step is written.
+  grants; a public link; a session ended; a manifest) is announced in a feed. Each server has
+  its own feed, a sequence only it writes, named by an
+  identity it takes from the randomness port at start, so servers never compete to write the
+  feed. A feed step names the item and the number of the step the act is about to write in
+  the item's own sequence. It is written first; the "create" of the item's step then decides
+  the act (STO-3.3).
 - **STO-5.2.** **The index.** Each server keeps in memory an index built from the feed: per
   item its name, folder, tags, state, the catalog items it uses and its texts for search;
   per folder its grants. Lists, search, "used in" and permission checks are answered from
@@ -82,9 +86,18 @@ servers and no database, and how lists and search stay fast. It answers 8.10.
   state from storage, not from the index (STO-3.3 decides). The index may be up to 5 seconds
   old only for reading lists and for the checks the contracts allow that delay.
 - **STO-5.5.** **Snapshots.** One server at a time writes a snapshot of the index with the
-  feed step it reflects. A server that starts loads the last snapshot and the feed after it.
+  position it reflects in each feed. A server that starts loads the last snapshot and the
+  feeds after it.
 - **STO-5.6.** Draft edits do not go to the feed, except a mark "has unpublished changes"
   at the first edit after a publication and at most once a minute after that.
+- **STO-5.8.** **Order does not matter.** A server that reads a feed step reads the item's state
+  from storage and keeps, per item, the state with the highest step number. Feeds can therefore
+  be read in any order and more than once with the same result. When the step announced is not
+  there yet, the server looks again at each round for 30 seconds [Default]; an act that never
+  wrote its step changed nothing, and its announcement is ignored.
+- **STO-5.9.** The feeds are listed at every round, so a new server is followed from its first
+  step. The feed of a server that has stopped is removed by cleaning once a snapshot covers all
+  of it and the server has written no sign of life for a day [Default].
 - **STO-5.7.** Designed for 100 000 items and 10 000 folders per installation [Default
   target], measured by STO-12. Beyond that the installation guide says what to expect.
 
@@ -110,6 +123,10 @@ servers and no database, and how lists and search stay fast. It answers 8.10.
 - **STO-7.4.** Work only one server may do at a time (snapshots, cleaning) is taken by
   creating the object of the current time slot; whoever creates it does the work. No lock is
   ever held or released, so none can be left behind.
+- **STO-7.5.** Each server writes a sign of life every 30 seconds [Default]: its identity, its
+  version, the layout it writes and a hash of its configuration of roles. From them every
+  server knows how many are alive (ADM-5.3), whether all run the same version (STO-11.5) and
+  whether their configurations differ (ADM-2.4).
 
 ## STO-8 Activity log
 
@@ -151,6 +168,20 @@ servers and no database, and how lists and search stay fast. It answers 8.10.
 - **STO-11.2.** The layout has a version, written once in the store. A newer Ceyx reads an
   older layout (CON-1.4); it never rewrites it in place. An older Ceyx refuses a newer
   layout.
+- **STO-11.4.** `ceyx backup` writes one archive of everything of STO-2 except sessions and
+  sign-in attempts, consistent as of the moment it starts: it holds no secret and no key.
+  `ceyx restore` verifies the whole archive first (every content against its name, every
+  sequence without gaps, the layout version) and refuses a damaged one or one of a newer
+  layout; it writes only into an empty store. Both are tested in CI on every release, a
+  restore of the previous version's archive included.
+- **STO-11.5.** A change of layout never stops the service. A newer Ceyx reads both layouts and
+  keeps writing the old one while any server alive runs the older version (STO-7.5). When all
+  run the newer one, it records a restore point (the position of every sequence) and starts
+  writing the new layout. Objects of the old layout are never rewritten, so the store can be
+  taken back to the restore point. Every Ceyx 1.x reads every earlier 1.x layout.
+- **STO-11.6.** Besides the check at every read (STO-3.1), the cleaning work verifies every content
+  object against its name once a month [Default] and reports damage in Health; a damaged
+  object is never served and never deleted by Ceyx.
 - **STO-11.3.** When storage cannot be reached, Ceyx refuses to save and says so; reading
   what is already open continues while it can (6.6).
 
@@ -164,7 +195,8 @@ Run in CI against an object store in a container, with three servers (8, Verific
 | A list of a folder and a search, with 100 000 items | Under 100 ms and under 200 ms at the 95th percentile |
 | A server starting with 100 000 items | Ready in under 30 seconds |
 | A change on one server seen on the others | Within 5 seconds, always |
-| A server stopped in the middle of every kind of write | Nothing half saved; `ceyx storage check` finds no error |
+| A server stopped in the middle of every kind of write | Nothing half saved; the index of every server equals one built again from storage; `ceyx storage check` finds no error |
+| 200 acts per second for 5 minutes over three servers | No write of the feed fails by competition; every server's index is the same within 5 seconds |
 | Two servers renewing one session at once, 1 000 times | One renewal each time |
 
 If a measure fails, this chapter is reopened before any work that depends on it starts.

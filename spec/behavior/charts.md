@@ -2,7 +2,7 @@
 
 The closed catalog of panel types that draw data, what each accepts, which queries each one
 needs, and how Ceyx suggests one. How a chart must look and move is 10.6; the pivot table is
-chapter 15 and maps chapter 16. It builds on D-1 (engines), PRI-2 and CON-3.
+chapter 15 and maps chapter 16. It builds on PRI-2 and CON-3.
 
 ## CHT-1 Principles
 
@@ -16,14 +16,14 @@ chapter 15 and maps chapter 16. It builds on D-1 (engines), PRI-2 and CON-3.
   waterfall, funnel, flow) is honest only when the parts add up to the whole. Ceyx asks for
   the whole and compares, with exact decimals. When they do not add up (a count of distinct
   customers), the chart is drawn as a comparison of parts, without the whole, and says
-  "these values do not add up to the total". When the catalog says how a metric adds (R-2),
+  "these values do not add up to the total". When the catalog says how a metric adds (RDM-5.3),
   the editor offers these types dimmed for a metric that does not.
 - **CHT-1.5.** Every chart has a table view with the same figures, and is read by a screen
   reader as that table (10.6).
 - **CHT-1.6.** Planning is a pure function (8.3): the same panel, view state and catalog
   give the same queries, in the same order.
 - **CHT-1.7.** Each type has a reference mockup approved by the maintainer before its
-  milestone (D-1, D-8) and image tests in CI against it (10.6).
+  milestone and image tests in CI against it (10.6).
 
 ## CHT-2 The catalog
 
@@ -55,10 +55,12 @@ chapter 15 and maps chapter 16. It builds on D-1 (engines), PRI-2 and CON-3.
   the smallest size class (10.2).
 - **CHT-2.3.** Not in the catalog, and why: histogram and box plot (they need groups or
   percentiles the model must give; they come when the model offers them), gauge (the bullet
-  says the same in less space and with less distortion), 3D of any kind (D-1), word cloud
+  says the same in less space and with less distortion), 3D of any kind, word cloud
   (size of words cannot be compared).
-- **CHT-2.4.** A type moves from ECharts to the own engine as D-1 says; a dashboard does not
-  change when it moves, and the image tests prove it.
+- **CHT-2.4.** A type moves from ECharts to the own engine only when the own version passes, measured
+  in CI, the same image tests against the reference mockup, the speed budgets of 4.6 and the
+  accessibility checks of 10.6. A dashboard does not change when a type moves: the definition
+  names the type, never the engine.
 
 ## CHT-3 What each place accepts
 
@@ -138,8 +140,10 @@ session). The first rule that fits wins; the same input always gives the same ty
 | `flow` | 20 by 20 | 50 by 50 |
 | Small multiples | 12 | 48 |
 
-Over a "most", the panel shows the state "partial" with what is missing (10.5), offers the
-table, and the check tells the author. Nothing is cut in silence.
+- **CHT-6.1.** The count of members is known before drawing (its own query, PVT-6.2). Over a "most" the
+  chart is not drawn with a part of the data: the panel shows its table view, which pages
+  through everything, says why (`fallback`, CON-10.1) and offers a filter. The check tells the
+  author. Nothing is cut, in silence or otherwise (PRI-1).
 
 ## CHT-7 The same in every chart
 
@@ -161,7 +165,7 @@ table, and the check tells the author. Nothing is cut in silence.
 | 7 | Same items chosen twice | Same suggested type, same panel bytes | CHT-5, CON-4.2 |
 | 8 | Two panels with the same query | Sent once | CHT-4.1 |
 | 9 | Small multiples by a field of 20 members | One query; 12 shown, the rest offered | CHT-2.1, CHT-6 |
-| 10 | Scatter of 60 000 members | "Partial", says what is missing, offers the table | CHT-6 |
+| 10 | Scatter of 60 000 members | Shown as its table, with the reason and a filter offered; no point drawn | CHT-6.1 |
 | 11 | A type moved from ECharts to the own engine | Image tests equal within tolerance | CHT-2.4 |
 | 12 | Waterfall whose steps do not reach the end value | A step "not explained by these steps" with the difference (PRI-2) | CHT-1.4 |
 | 13 | Any chart, screen reader | Read as its table | CHT-1.5 |
@@ -170,7 +174,6 @@ table, and the check tells the author. Nothing is cut in silence.
 
 - Menura's rule for moving dates in a comparison ("same period last year" on leap days and
   incomplete periods), before the milestone of comparisons.
-- Whether the model marks a field as ordered and as a place (needed by CHT-3.2 and CHT-5);
-  otherwise request to Menura.
+- Whether the model marks a field as ordered and as a place (CHT-3.2, CHT-5; RDM-5.9).
 - ECharts 6: accessibility of `flow`, `treemap` and `calendar` with keyboard, measured before
   their milestone; a type that cannot meet 10.6 leaves the catalog rather than lower the bar.
