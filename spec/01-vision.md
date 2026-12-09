@@ -2,8 +2,9 @@
 
 ## What Ceyx is
 Ceyx is the BI application of Ornis: dashboards, charts, filters and a dashboard editor, all in
-the browser. It shows what Accipiter answers. It has no data or business logic of its own; it only
-stores the definitions of the dashboards and the map resources (base map and region boundaries).
+the browser. It shows what Accipiter answers. It has no data or business logic of its own: it
+stores the definitions of dashboards, the map resources and the little it needs to work
+(personal views, folders, links, sessions, the activity log; PRI-14), and never a result.
 
 Ceyx is also the host of the platform's interface: it owns the frame, sign-in, navigation, search
 and theme, and mounts inside it, isolated, the screens other modules contribute (11.7).

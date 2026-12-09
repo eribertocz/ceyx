@@ -64,7 +64,7 @@ Consequences:
   The server renews tokens before they expire and never sends one it knows has expired. Because
   one network origin shares Accipiter's brake on invalid tokens (Accipiter IDN-11.7), Ceyx checks
   a token locally before it presents it, counts the `invalid_token` answers it receives and stops
-  presenting new tokens well below the brake (SGN-5.2). The brake can still be reached, for
+  presenting new tokens well below the brake (SGN-5.2, SGN-5.7). The brake can still be reached, for
   example when the provider issues tokens with a wrong audience; Ceyx then says the whole
   installation is not available and honours the wait Accipiter states.
 - Each person's requests carry that person's own token: Accipiter's limits, lanes and audit log

@@ -31,7 +31,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 
 | Version | Theme | What enters | Specification | Needs Accipiter | At the end a person can |
 |---|---|---|---|---|---|
-| 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 13, 19 (part), 22 to 24 | — | Validate contracts and a configuration; storage proven under load |
+| 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 11.8, 13, 19 (part), 22 to 24, 26 (deterministic budgets), 27 (part) | — | Validate contracts and a configuration; storage proven under load |
 | 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | 0.2.0 | Sign in and move around an empty Ceyx |
 | 0.3.0 | Library | Folders and grants, entries, drafts, publish, history, trash, search, favorites and recents, activity log, the Administration screen for them | 2, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize, share and find dashboards (imported as files) |
 | 0.4.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt) | 0.8.0 | Open a dashboard of KPI cards with verified receipts |
@@ -39,7 +39,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.6.0 | The dashboard | Layout and sizes, the four navigation layouts, groups, the single-page rules, sessions and "new data", "see as of", view state in the address, command palette, screen mode, print | 10.2, 10.4, 11.4 (view state) | 0.8.0 | Use a complete dashboard as a reader |
 | 0.7.0 | Receipt and export | Verify online, compare, receipt of the dashboard; "What changed"; CSV and Excel export; definition as a file | 17, 18 (part), 25 | 0.8.0 | Prove and take away any figure |
 | 0.8.0 | Filters | Every control, the four scopes, chips, reach in view, cascades, personal views | 10.5 (filters), 11.2 (filters) | 0.8.0 | Filter any dashboard and save views |
-| 0.9.0 | Editor I | Catalog, building a panel, suggestion, canvas, properties, structure, edit operations, undo, draft safety, check and publish; read-only model explorer | 10.8 (part), 10.10, 11.2, 11.3, 14 (suggestion) | 0.8.0 | Build and publish a dashboard |
+| 0.9.0 | Editor I | Catalog, building a panel, suggestion, canvas, properties, structure, edit operations, undo, draft safety, check and publish; read-only model explorer | 10.8 (part), 10.10, 11.2, 11.3, 11.9, 11.10, 14 (suggestion) | 0.8.0 | Build and publish a dashboard |
 | 0.10.0 | Pivot table | The whole of the pivot table: structure, totals, blocks, order, format, selection, Excel with structure | 10.7 (table), 15 (PVT-1 to PVT-5, PVT-7) | 0.11.0 | Analyze very large tables |
 | 0.11.0 | Drill and cross-filter | Drill in its three ways, path, "break down by", linked panels, breakdown tree; cross-filter; exploration without saving | 10.7 (drill), 10.9, 15 (PVT-6) | 0.11.0 | Go from a figure to its detail anywhere |
 | 0.12.0 | Chart catalog II | Combined, scatter, waterfall, bullet, slope, rank over time, heatmap, calendar, treemap, funnel, flow, radar, small multiples; notes on charts | 14 | 0.11.0 | Use the whole chart catalog |
@@ -47,7 +47,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.14.0 | Editor II and programs | Library of panels, choices for the reader, conditions, buttons, detail window by the author, "see the states", speed, patterns, add by typing; the program door, intents and proposals; Parquet export | 10.8 (rest), 11.2 (intent), 11.3 (propose), 12 (programs), 18 (rest) | 0.11.0 | Build advanced dashboards, by hand or through a program |
 | 0.15.0 | Public and phone | Public links end to end; the phone experience of every screen | 2.6, 11.6 (links), 12 (public), 10.x (phone) | 0.11.0 | Share with the public; read on a phone |
 | 0.16.0 | Host | Pieces of other modules mounted in the frame: manifest, messages, tokens, search, references, the signed statement | 11.7 | 0.11.0 | Use Mergus's screens inside Ceyx |
-| 0.17.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24 | 0.11.0 | Release candidate |
+| 0.17.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate |
 | **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
@@ -88,7 +88,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Batch (0.11.0) | The queries of a screen go one by one, within the person's limits as capabilities state them, each with its receipt |
 | Check and estimate (0.11.0) | Validity from the catalog and "what can be combined"; the cost is shown as "not known", never invented |
 | Pages (0.11.0) | A table asks only what one query answers within Accipiter's limits; above them it refuses with the limit and offers a filter (PRI-1). The pivot table enters with pages |
-| Background jobs and export (0.11.0) | An export is built from one query within the limits; a larger one is refused with the limit until background jobs exist |
+| Background jobs (0.11.0) | An export is built from one query within the limits; a larger one is refused with the limit until background jobs exist |
 | Idempotency key (0.11.0) | A request whose answer was lost is asked again as a new request |
 
 - **RDM-4.4.** From Ceyx 0.4.0, the first version that shows a figure, Ceyx needs Accipiter
