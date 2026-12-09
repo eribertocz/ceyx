@@ -1,148 +1,310 @@
-# 11.4 Viewing: view state, panel request, panel result, export request
+# 11.4 Viewing: view state, opening, panel request
+
+What a reader sets on a dashboard and how the browser or a program asks for data by naming
+things. The answer (`ceyx.panel_result`) and the export request are in
+[`results.md`](results.md) (CON-10, CON-11); the HTTP form is in [`http.md`](http.md) (CON-26
+onward).
 
 ## CON-8 `ceyx.view_state`
 
 - **CON-8.1.** What a reader has set on a dashboard, and nothing else. It is what the address
-  holds, what a personal view saves, what the author's `default_view` is and what back and
-  forward move through (10.4).
-- **CON-8.2.** Only differences. A view state holds only what differs from the dashboard's
-  `default_view`; the empty state is the author's dashboard. The same choices always give the
-  same bytes (CON-1.5).
-
-| Field | Detail |
-|---|---|
-| `dashboard` | The dashboard it belongs to |
-| `tab` | The open tab; for a detail tab, also what it received |
-| `as_of` | The earlier moment asked with "See as of" (SC-4); absent means the current data |
-| `filters` | Per filter `id`: its values (typed, CON-3.6), "all except", a range, or relative dates |
-| `choices` | Per choice `id`: the option taken (10.8) |
-| `selections` | Marks chosen on panels (10.9): panel, field, members or "all except", and the mode (`filter`, `highlight`, `compare`) |
-| `drill` | Per panel: the path walked (field and member at each step) and how it is open |
-| `panels` | Per panel, what the reader changed without editing: order, date level, type, expanded members, swapped rows and columns, hidden or pinned items, the range looked at closer, the position and zoom of a map (SC-5, 10.6, 10.7, MAP-7) |
-| `full_screen` | The panel shown full screen, if any |
-
+  holds, what a personal view saves, what the author's `default_view` and named `views`
+  (CON-2.3) are, and what back and forward move through (NAV-8).
+- **CON-8.2.** Two forms, named by the field `form`.
+  `differences` holds only what differs from the `default_view` of the version it is opened
+  on; the empty state is the author's dashboard. It is used only in the address of the live
+  view. `complete` names every filter and every choice of the dashboard with its value, and
+  the version it was made on (`made_on`); it is used by a personal view, a stored state
+  (CON-8.6), the address "these exact figures" (CON-8.14) and inside a definition. The same
+  choices always give the same bytes (CON-1.5).
 - **CON-8.3.** A reader can set only what this contract names, each from closed lists. There
   is no field for a query, an expression or a free panel: exploring never widens what the
-  dashboard may ask.
-- **CON-8.4.** Never out of date in silence. A view state names items by stable `id`. When a
-  newer version of the dashboard no longer has one (a filter removed), that part is dropped
-  and the reader is told which; the rest applies.
-- **CON-8.5.** In the address. The state travels in the fragment of the address (after `#`)
-  when it is short, at most 1 500 characters [Default]; otherwise as a short identifier of a
+  dashboard may ask. A field or a type a reader picks comes from the lists the author approved
+  in the panel (CON-3) or, for `explore` (ROL-2.5, DSH-10), from the person's catalog.
+- **CON-8.4.** Never out of date in silence. A view state names items by stable `id`. When
+  the version it is opened on no longer has one (a filter, a panel, a tab removed), that part
+  is not applied, the answer of the opening lists it in `dropped` (CON-9.12) and the reader is
+  told which; the rest applies. A chosen value that no longer exists follows DSH-2.14: it
+  stays, marked "not found". This is never a refusal.
+- **CON-8.5.** In the address. The state travels in the fragment of the address (after `#`),
+  as `v=` and the base64url text (RFC 4648, no padding) of its canonical bytes, when that
+  fragment is at most 1 500 characters [Default]; otherwise as `s=` and the identifier of a
   stored state. It is never in the path or the query string, so the values a person chose do
   not reach server logs, proxies or the `Referer` of another site.
-- **CON-8.6.** A stored state is written once and named by its identity, so the same state
-  gives the same short address. It can be opened only by someone who may view the dashboard,
-  and Delivery (8.5) removes from it what that person's catalog does not have. It is kept
-  while it is used and for 13 months after its last use [Default]; opening an expired one
-  opens the dashboard as the author left it and says so.
+- **CON-8.6.** A stored state is a `complete` state, written once and named by its identity
+  (CON-1.5, in base64url), so the same state gives the same address. It can be opened only by
+  someone who may view the dashboard (`view`, ROL-2.5), and Delivery (8.5) removes from it
+  what that person's catalog does not have. It is kept while it is used and for 13 months
+  after its last use [Default]; opening an expired or unknown one answers
+  `CYX_VIEW_STORED_NOT_FOUND`, and the interface opens the dashboard as the author left it and
+  says so.
 - **CON-8.7.** A view state holds values a person chose (members of a field, dates), never a
   result. Whoever can open the view reads those values as text; the interface says so when a
-  view is saved or shared, as it does for the author's texts (2.4).
-- **CON-8.8.** On a public link the state may set only the filters and choices of the pinned
-  version; anything else is refused.
+  view is saved or shared, as it does for the author's texts (ROL-4).
+- **CON-8.8.** On a public link the state may set exactly: `tab`; `filters` that are not
+  locked and that `may_change` of the link names (CON-18.10); `choices` that `may_change`
+  names; `full_screen`; in `panels` only `as_table` and `order`; `selections` on fields of the
+  pinned version; `drill` along the author's path (`path` only). Anything else (`as_of`,
+  another field of `panels`, `break_down_by`, a path outside the author's) is refused with
+  `CYX_VIEW_NOT_ALLOWED`.
+- **CON-8.9.** The fields of `ceyx.view_state`:
 
-## CON-9 `ceyx.panel_request`
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.view_state` |
+| `form` | enum | Yes | `differences` or `complete` (CON-8.2) |
+| `dashboard` | id | Yes, except inside a definition | The dashboard it belongs to |
+| `made_on` | identity | With `complete`, except inside a definition | The version it was made on |
+| `tab` | object | No | `id` of the open tab; for a detail tab also `received`: the filters and the drill path passed to it (TBL-10) |
+| `as_of` | object | No | "See as of" (DSH-7.7): `instant`, and `reference_time` when the address pins "today" (CON-8.14). Absent means the current data |
+| `filters` | map by filter `id` | No | One value form of CON-8.10 per filter |
+| `choices` | map by choice `id` | No | The `id` of the option taken (EDT-12) |
+| `selections` | array | No | Each a selection of CON-8.11 |
+| `drill` | map by panel `id` | No | CON-8.12 |
+| `panels` | map by panel `id` | No | CON-8.13 |
+| `full_screen` | id | No | The panel shown full screen |
+
+- **CON-8.10.** The value forms of a filter, one per filter; every value is typed as the
+  catalog types the field (CON-3.6):
+
+| Form | Fields | Means |
+|---|---|---|
+| `all` | — | No condition. A filter with no value chosen is always "All", never "nothing" |
+| `values` | `values`: 1 to 1 000 typed values | The members chosen |
+| `all_except` | `values`: 1 to 1 000 typed values | Everything but these; rows with no value are kept |
+| `range` | `from`, `to` (at least one) | Closed on numbers and dates; on an instant field, from 00:00 of the first day to 00:00 after the last, in the time zone of the session |
+| `relative` | `unit`, `count`, `include_current`, as the panel's `date_range` (CON-3) | Resolved by the planner against the reference time of the session (CON-9.7) |
+| `value` | `value`: one typed value | A `yes_no` control or a model parameter |
+
+- **CON-8.11.** A selection has `panel` (where it was made), `mode` (`filter`, `highlight`,
+  `compare`; SEL-3), `group` (`a` or `b`; required in `compare`, absent otherwise: Compare
+  keeps two groups side by side) and exactly one of:
+
+| Kind | Fields | Detail |
+|---|---|---|
+| `members` | `field`; `values` or `all_except` (1 to 1 000 typed values, SEL-1.7) | Marks or cells chosen. A freehand area is stored as the members inside it |
+| `range` | `field`; `from`, `to` | A range brushed on an axis of dates or numbers (SEL-1.2) |
+| `area` | `fields` (two fields); `from` and `to` for each | A box on two axes; on a map, latitude and longitude ("Filter to this area", MAP-7) |
+
+- **CON-8.12.** The drill of a panel holds: `path` (1 to 12 steps, each `field` and `member`),
+  `open` (`in_place`, `beside`, `tree`; the author's `detail_tab` and `dashboard` targets are
+  reached through `tab.received`, never set here), `break_down_by` (per step, a field of the
+  author's approved list, TBL-9.3), `levels` (per step: `order` and `top`, TBL-9.6) and
+  `sibling` (the member compared beside the last step, TBL-9.13).
+- **CON-8.13.** What a reader may change in a panel without editing. Each field is offered
+  only where the panel type has it and the author did not turn it off:
+
+| Field | Type | Detail |
+|---|---|---|
+| `as_table` | boolean | The chart seen as its table (DSH-5.2) |
+| `order` | object | `by` (an item of the panel, never a column calculated in Ceyx) and `direction` (`ascending`, `descending`); asked again of Accipiter, never sorted in the browser |
+| `date_level` | enum | `day`, `week`, `month`, `quarter`, `year` (the grains of Menura QRY-4.1) |
+| `type` | enum | Another panel type that accepts the same places (CHT-2) |
+| `breakdown` | field | "Break down by": one field of the approved list, or of the catalog with `explore` |
+| `expanded` | array of paths | Opened nodes of a pivot table; at most 500 |
+| `swapped` | boolean | Rows and columns exchanged |
+| `areas` | object | Pivot fields moved between `rows`, `columns`, `values` and fields added from the approved list (TBL-1.7) |
+| `row_form` | enum | `compact` or `by_columns` (TBL-1.2); `cards` (TBL-8.3) |
+| `hidden`, `frozen` | arrays of items | Hidden items; frozen columns (TBL-4.1) |
+| `metric_order` | array of items | Order of the metrics (TBL-4.10) |
+| `column_widths` | map item → integer | Pixels at the standard density, 40 to 1 200 (TBL-4.10) |
+| `range` | object | The range looked at closer on an axis: `from`, `to` |
+| `map` | object | `center` (latitude, longitude as decimal strings), `zoom`, `bearing` (MAP-7) |
+
+- **CON-8.14.** Two addresses. "Live view" is the `differences` form without `as_of`: it shows
+  the current data and resolves relative dates on each opening. "These exact figures" is a
+  `complete` state with `as_of.instant` and `as_of.reference_time` taken from the opening
+  (CON-9.12); PRI-13 applies to it while Accipiter can still read that data.
+- **CON-8.15.** Inside a definition (`default_view`, `views`) a view state is `complete` and
+  may not hold `dashboard`, `made_on`, `as_of` or `full_screen`; a document that does is
+  rejected with `CYX_VIEW_STATE_INVALID`.
+- **CON-8.16.** Opening a `complete` state on a newer version than `made_on`: every value it
+  holds applies, also where the author changed a default; a filter or a choice the newer
+  version added takes that version's default, and the reader is told which were added.
+- **CON-8.17.** A locked filter (CON-2.6) keeps the value of `default_view`. A state that sets
+  another value for it is refused with `CYX_VIEW_NOT_ALLOWED`; so is a required filter set to
+  `all`.
+- **CON-8.18.** Limits of a view state (constants): 64 KiB of canonical bytes; depth 8; 1 000
+  values per filter or selection; 20 selections; 12 drill steps per panel; 500 expanded
+  nodes per panel; 500 characters per text value. Over a limit: `CYX_VIEW_TOO_LARGE`, or
+  `CYX_VIEW_SELECTION_TOO_LARGE` for a selection (SEL-1.7), with the limit in `accepted`.
+
+## CON-9 `ceyx.panel_request` and `ceyx.opening`
 
 - **CON-9.1.** The browser asks for data by naming things, never by sending a query (8.3):
   the dashboard, its version, the panels and the view state. The planner alone turns that into
   Menura queries.
-
-| Field | Required | Detail |
-|---|---|---|
-| `contract`, `contract_version` | Yes | `ceyx.panel_request` |
-| `open` | Yes | The identifier of this opening of the dashboard, given by the server; behind it the server keeps the Accipiter session |
-| `dashboard`, `version` | Yes | A published version or the person's draft |
-| `view` | Yes | A `ceyx.view_state`, or the identifier of a stored one |
-| `asks` | Yes | One or more, each: `ask` (an identifier the browser gives), `panel`, `part` and `sequence` |
-| `compare_to` | No | "What changed" (CHG): the person's last visit, or an instant. Each ask is then answered twice, for now and for then |
-
-- **CON-9.2.** `part` is one of: `values`; `totals` (their own queries, 10.7); `block` (a
-  range of rows and columns of a pivot table); `level` (the next level of a drill);
-  `count` (how many members the next level has, before drilling); `members` (the values a
-  filter offers, with search text and paging, marking the ones without data); `detail_window`
-  (the small panel of 10.8).
-- **CON-9.3.** One call, many panels. The server plans all the asks together, sends identical
-  queries once, and passes them to Accipiter as one batch in the session (Accipiter API-5).
-  More queries than a batch takes go as several batches, in the planner's fixed order: panels
-  in view first, in reading order. Each answer comes back on its own as soon as it is ready; a
-  slow panel never holds the others.
+- **CON-9.2.** `part` is one of: `values`; `totals` (their own queries, PRI-2); `headers` (the
+  members of the rows or columns area of a pivot table, PVT-2); `block` (a range of rows and
+  columns of a pivot table); `level` (the next level of a drill); `count` (how many members
+  the next level has, before drilling); `members` (the values a filter offers); `detail_window`
+  (the small panel of EDT-15). The parameters of each are in CON-9.9.
+- **CON-9.3.** One call, many panels. The server plans all the asks together and sends
+  identical queries once. It keeps one queue per person, in the planner's fixed order (panels
+  in view first, in reading order; asks marked `prefetch` last), and sends to Accipiter only
+  what the person's limits allow (CON-9.13); where Accipiter offers batches (Accipiter API-5)
+  the queries sent together go as one batch in the session. Each answer comes back on its own
+  as soon as it is ready and verified (CON-32); a slow panel never holds the others.
 - **CON-9.4.** `sequence` grows per panel with each new ask. The server answers with the same
-  number, and the browser discards an answer older than the last it asked (10.4).
-- **CON-9.5.** Cancelling. The browser cancels by `ask`, or by closing the call. The server
-  then cancels the queries nobody else waits for in Accipiter (Accipiter API-6.2). A panel that leaves
-  the view, a changed filter and a closed tab all cancel.
-- **CON-9.6.** The server refuses an ask for a panel that is not in that version, for a
-  panel hidden by its condition, or with a view state the version does not allow. For the
-  public, only published panels of the pinned version.
+  number, and the browser discards an answer older than the last it asked (NAV-8).
+- **CON-9.5.** Cancelling. The browser cancels a whole call by closing it; the server then
+  cancels in Accipiter the queries nobody else waits for (Accipiter API-6.2) and drops the
+  call's asks from the queue. Cancelling one `ask` (CON-27) has effect only on the server that
+  carries the call; any other server answers the same success and does nothing, and
+  correctness never depends on it (CON-9.4). A changed filter and a closed tab close the call;
+  a query sent for a panel that then leaves the view is not cancelled within 2 seconds of being
+  sent (cancelled requests still count in Accipiter's rate).
+- **CON-9.6.** The server refuses an ask for a panel that is not in that version or is hidden
+  by its condition for that `screen` and state (both `CYX_VIEW_PANEL_NOT_FOUND`, the same
+  answer), and a view state that sets what is forbidden (CON-8.8, CON-8.17:
+  `CYX_VIEW_NOT_ALLOWED`). An `id` the version no longer has is not a refusal: it follows
+  CON-8.4. For the public, only published panels of the pinned version.
 - **CON-9.7.** "Today" is never sent by the browser: relative dates are resolved by the
   planner against the reference time of the session (PRI-12).
+- **CON-9.8.** The fields of `ceyx.panel_request`:
 
-## CON-10 `ceyx.panel_result`
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.panel_request` |
+| `open` | string | Yes | The opening (CON-9.10) |
+| `dashboard`, `version` | id; identity or `draft` | Yes | A published version, or the person's draft (`edit`, ROL-2.5) |
+| `view` | object | Yes | A `ceyx.view_state`, or `stored` with the identifier of a stored one |
+| `screen` | enum | Yes | `computer`, `tablet` or `phone` (LAY-1.11): decides conditions (CON-2.7) and the bounds of PRF-3 |
+| `asks` | array, 1 to 120 | Yes | Each: `ask` (text of 1 to 64 characters, unique in the call), `panel` (or `filter` for `members`), `part`, `sequence` (integer from 0), `params` (CON-9.9), `prefetch` (boolean, default `false`) |
+| `compare_to` | object | No | "What changed" (CHG): `previous_visit` (`true`) or `instant`. Each ask is then answered with its pair (CON-10.12). Needs `what_changed` (ROL-2.5) |
 
-- **CON-10.1.** One answer per ask. It is shown only after the server verified every receipt
-  in it and that each result is the one its receipt signs (RCT-2); a result that fails becomes
-  an error.
+- **CON-9.9.** The parameters of each part. A parameter the part does not name, or a part the
+  panel type does not have, is refused with `CYX_VIEW_PART_INVALID`:
 
-| Field | Detail |
-|---|---|
-| `ask`, `panel`, `part`, `sequence` | What it answers |
-| `state` | `ready`, `no_results`, `waiting_for_filter`, `partial`, `not_current` or `error` (10.5; "loading" and "updating" are the browser's) |
-| `columns` | Each: name, the item of the panel it answers (place and position), logical type as Accipiter gives it, label, unit and format |
-| `rows` | The values, written exactly as Accipiter writes them (decimals as strings); never rounded or converted by the server |
-| `calculated` | The columns Ceyx computed (PRI-2), each with its kind and the columns it used, so the interface marks them "calculated in Ceyx" |
-| `receipts` | One per query that fed the answer: its role (`values`, `totals`, `comparison`...), the signed receipt as Accipiter gave it, and its identifier |
-| `data_as_of`, `confidence`, `notices` | Taken from the receipts, the oldest and the weakest of them, for the panel's freshness mark |
-| `partial` | When `state` is `partial`: which of the panel's queries have not answered or failed, and why. Every query that did answer is complete: `partial` never means rows cut by a limit (PRI-1) |
-| `more` | For blocks and members: the total count and whether more remain |
-| `error` | A `ceyx.error`, when `state` is `error` |
-| `fallback` | When the panel must be shown as another type or as its table (CHT-3.3, CHT-6): the type and the reason |
-| `then` | With `compare_to`: the same columns and rows for the earlier moment, with their own receipts (CHG) |
-| `timing` | Milliseconds in Accipiter and in the Ceyx server, and which queries came from the cache (10.8, "Speed") |
+| Part | `params` | Detail |
+|---|---|---|
+| `values` | — | The marks of a chart, a KPI card with its comparisons, a table without pages; every query CHT-4 lists for the panel |
+| `totals` | `of`: `grand`, `rows`, `columns` | Each total is its own query (PRI-2) |
+| `headers` | `axis` (`rows` or `columns`), `under` (path, absent at the top), `after` (cursor) | At most 200 members per answer |
+| `block` | `rows`: `after` (cursor of the row headers) and `count` (1 to 200); `columns`: `after` and `count` (1 to 100) | At most 20 000 cells (PRF-3); rows are reduced to fit |
+| `level` | `path`; `break_down_by` (optional) | The children of the last step |
+| `count` | `path` | Asked when the action menu or the detail window opens, once per mark and visit, never on pointer over |
+| `members` | `search` (text of at most 200 characters), `with_data` (boolean) | CON-9.14 |
+| `detail_window` | `mark`: path of the members that name the mark | — |
 
-- **CON-10.2.** Large answers (pivot blocks, long tables, map points) travel as an Arrow
-  stream passed on from Accipiter without being rebuilt. First come the fields above that are
-  known before the rows; then the rows; the last part carries `receipts`, the freshness fields
-  and the verdict of RCT-2.3, `verified` or `failed`. The browser draws nothing from a stream
-  before `verified`, and drops a failed one. The server's memory does not grow with the size
-  of a result (8.2).
-- **CON-10.3.** A result is never stored and never logged, by the server or by the browser
-  beyond the open tab (8.1). Every answer forbids keeping it (`Cache-Control: no-store`).
-- **CON-10.4.** `no_results` and `waiting_for_filter` are states, not errors: the first
-  carries its receipt (the query ran and found nothing), the second no receipt (nothing ran).
-- **CON-10.5.** The answer never carries the query, the SQL, physical names or anything of
-  another person.
-- **CON-10.6.** A calculated value uses the exact decimals of `rows`; the same rows give the
-  same calculated values on every platform, on screen and in exports alike.
+- **CON-9.10.** An opening. Before asking, the caller opens the dashboard (CON-27); the server
+  opens or joins the Accipiter session behind it and answers a `ceyx.opening`. Its `open` is
+  128 random bits from the randomness port, valid only for the Ceyx session, the program
+  token subject or the public link that created it; with any other caller the answer is
+  `CYX_VIEW_OPEN_NOT_FOUND`, as CON-13.4. It ends with that session, token subject or link,
+  or 30 minutes after its last use [Default].
+- **CON-9.11.** An opening is stored with the person's session (STO-7), the Accipiter ticket
+  sealed as SGN-4.2 says. A server that does not hold an `open` in memory reads it from
+  storage before answering `CYX_VIEW_OPEN_NOT_FOUND`; a server that holds one re-reads it as
+  the session cache rule of STO-7 says. No ask depends on which server opened it.
+- **CON-9.12.** The fields of `ceyx.opening`:
 
-## CON-11 `ceyx.export_request`
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.opening` |
+| `open` | string | Yes | 22 characters of base64url |
+| `dashboard`, `version` | id; identity | Yes | What was opened, after Delivery |
+| `session` | object | Yes | From Accipiter's description of the session (Accipiter SES-5.1): `kind` (`current`, `past`), `reference_time`, `time_zone`, `published_at`, `publication` (the `manifest_id`, an opaque text), `has_live_tables`, `ends_at`, `expiry_shortened` |
+| `view` | object | Yes | The view state applied, in `complete` form |
+| `dropped` | array | No | The parts of the view asked that this version does not have (CON-8.4): kind and `id` |
+| `previous_visit` | instant | No | The person's visit before this one (CON-19.7); absent on a first visit and for the public |
 
-- **CON-11.1.** An export is "what I see, as a file": a panel or a tab, with a view state,
-  in a format. It is asked by naming things, like a panel request, and follows the same
-  refusals (CON-9.6) and the permissions of section 2.
+- **CON-9.13.** The queue per person. The server reads the person's limits from
+  `accipiter.capabilities` (`limits`, Accipiter LIM-11.1) and never sends a request it knows
+  Accipiter will reject; the size of the queue, its share per server and what happens to a
+  query Accipiter still rejects for a limit are PRF-6.15 to PRF-6.17 and PRF-5.1. Receipt
+  reads (CON-10.2) and value lists count as requests. An answer `ACC_LIM_CONCURRENCY` or
+  `ACC_LIM_RATE` is never an error of the panel. A queue holds at most 500 waiting queries
+  per person and server [Default]; an ask over that is answered `CYX_VIEW_QUEUE_FULL` with
+  `retry_after_seconds`, and one still waiting when the call's time ends follows PRF-4.11.
+  The browser sends the changes of continuous input (a range control, typed text, a search)
+  250 ms after the last change [Default], never one call per keystroke.
+- **CON-9.14.** `members`. The list of a filter is Accipiter's "values of a field" (Accipiter
+  DIS-5): at most 1 000 values [Default of Accipiter], with whether more exist, and no paging.
+  Past that, the person narrows with `search` (a text the value must contain, case ignored).
+  With a parent in a cascade the query carries the parent's value. With `with_data` the
+  server asks a second query under the other filters in force and marks each member
+  `has_data` (DSH-2.10); "has data" involves no metric. Every list is a query with its
+  receipt and counts toward the person's limits. Search is sent as CON-9.13 says for
+  continuous input.
+- **CON-9.15.** When the session behind an opening has ended, the server opens another by the
+  same `publication`, with the original `reference_time` and `time_zone` (DSH-7.4), asking
+  the longest life capabilities allow. If the new session is `past`, the model is no longer
+  compatible (`ACC_SES_MODEL_INCOMPATIBLE`) or the publication is no longer kept
+  (`ACC_SES_PUBLICATION_NOT_AVAILABLE`, or withdrawn), the asks are answered `not_current`
+  (CON-10.9): the server never answers an opening with data of another moment.
+- **CON-9.16.** Limits of a panel request (constants): 256 KiB; 120 asks per call; at most 4
+  calls in progress per opening, a fifth is refused with `CYX_VIEW_TOO_MANY_ASKS`; a repeated
+  `ask` in one call is `CYX_VIEW_ASK_REPEATED`.
 
-| Field | Detail |
-|---|---|
-| `open`, `dashboard`, `version`, `view` | As in CON-9 |
-| `what` | A panel, or a tab (Excel only: one sheet per panel) |
-| `format` | `csv`, `xlsx` or `parquet`; the ones allowed are in capabilities |
-| `options` | Structure kept or flat (pivot, 10.7); language of names and of number and date formats; whether calculated columns are included |
+## Errors
 
-- **CON-11.2.** The server runs the plan again in the same session, so the file has the
-  figures of the screen: same publication, same "today". When the session has ended, the
-  export says the data may differ from the screen and carries its own receipts.
-- **CON-11.3.** Never cut. An export that would exceed a limit is refused with the limit and
-  what would fit; a shortened file is never delivered (scope). A long export runs as a
-  background job in Accipiter and the person is told when it is ready (`ceyx.event`).
-- **CON-11.4.** Every file carries its receipts: in Excel, a sheet; in CSV, a receipt file
-  beside it in the same download; in Parquet, in the file's metadata (EXP-5). Totals are written as values, never as
-  formulas (10.7).
-- **CON-11.5.** The server streams the file and stores nothing. The file name is fixed by
-  rule from the dashboard, the panel and the data time, the same on every platform.
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_VIEW_STATE_INVALID` | A view state breaks its form, or holds a field its place forbids | `invalid_document` | The view state is not valid. | CON-8.15 |
+| `CYX_VIEW_NOT_ALLOWED` | A state sets a locked filter, clears a required one, or sets what a public link may not | `not_allowed` | This view sets something that is not allowed here. | CON-8.8, CON-8.17 |
+| `CYX_VIEW_TOO_LARGE` | A view state over a limit | `limit` | The view state exceeds a limit. | CON-8.18 |
+| `CYX_VIEW_SELECTION_TOO_LARGE` | A selection with more members than the limit | `limit` | The selection has too many members. | CON-8.18 |
+| `CYX_VIEW_STORED_NOT_FOUND` | A stored state is unknown, expired, or of a dashboard the caller may not view | `not_found` | This saved state was not found. | CON-8.6 |
+| `CYX_VIEW_OPEN_NOT_FOUND` | `open` is unknown, ended, or belongs to another caller | `not_found` | This opening was not found. | CON-9.10 |
+| `CYX_VIEW_PANEL_NOT_FOUND` | The panel or filter of an ask is not in the version, or is hidden by its condition | `not_found` | This panel was not found. | CON-9.6 |
+| `CYX_VIEW_PART_INVALID` | A part the panel type does not have, or wrong parameters | `invalid_document` | This part cannot be asked of this panel. | CON-9.9 |
+| `CYX_VIEW_ASK_REPEATED` | Two asks of one call share `ask` | `invalid_document` | An ask identifier is repeated. | CON-9.16 |
+| `CYX_VIEW_TOO_MANY_ASKS` | More asks per call, or calls per opening, than the limit | `limit` | Too many asks at once. | CON-9.16 |
+| `CYX_VIEW_QUEUE_FULL` | The person's queue of queries is full | `too_many_requests` | Too many queries are waiting. Try again later. | CON-9.13 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | The same choices written twice, in another order | Same canonical bytes and identity | CON-8.2 |
+| 2 | A personal view saved with Region = North while North is the default; the author changes the default to South and publishes | The view still opens on North | CON-8.2, CON-8.16 |
+| 3 | A `complete` state opened on a version that removed one filter and added another | Opens; `dropped` names the removed filter; the added one takes its default; the reader is told both | CON-8.4, CON-8.16 |
+| 4 | A fragment of 1 501 characters | The address carries `s=` and a stored state; the same state stored twice gives one identifier | CON-8.5, CON-8.6 |
+| 5 | A stored state opened by a person who may not view the dashboard, and an unknown one | Same `CYX_VIEW_STORED_NOT_FOUND`, same body | CON-8.6 |
+| 6 | Public link: state with `panels.as_table`; with `panels.type`; with `as_of`; with a filter outside `may_change` | First accepted; the other three `CYX_VIEW_NOT_ALLOWED` | CON-8.8 |
+| 7 | A filter with no value chosen | Form `all`; no condition in the query | CON-8.10 |
+| 8 | `all_except` on a field with rows without value | Those rows are kept | CON-8.10 |
+| 9 | A range brushed on a date axis; a box on a map | Stored as `range` and as `area`; the other panels are filtered by them | CON-8.11 |
+| 10 | Compare mode with North and South | Two selections with `group` `a` and `b` | CON-8.11 |
+| 11 | A selection of 1 001 members | `CYX_VIEW_SELECTION_TOO_LARGE`, limit in `accepted` | CON-8.18 |
+| 12 | `default_view` holding `as_of` | Rejected, `CYX_VIEW_STATE_INVALID` | CON-8.15 |
+| 13 | A state that changes a locked filter | `CYX_VIEW_NOT_ALLOWED` | CON-8.17 |
+| 14 | "These exact figures" copied today and opened tomorrow | Same figures; relative dates resolved against the pinned `reference_time` | CON-8.14 |
+| 15 | An `open` of person A used with the session of person B, and a random one | Same `CYX_VIEW_OPEN_NOT_FOUND` | CON-9.10 |
+| 16 | An opening made on server 1, asked on server 2 one millisecond later | Answered; server 2 read it from storage | CON-9.11 |
+| 17 | A tab that plans 50 queries for a person whose Accipiter limit is 8 at once | At most 7 in Accipiter at once; no `ACC_LIM_CONCURRENCY`; every panel answers | CON-9.13 |
+| 18 | Accipiter answers `ACC_LIM_RATE` to one query | The query waits and is sent again; the panel shows no error | CON-9.13 |
+| 19 | An ask for a panel hidden by its condition on `phone`, and for a panel that does not exist | Same `CYX_VIEW_PANEL_NOT_FOUND` | CON-9.6 |
+| 20 | `block` asked of a bar chart; `members` with an unknown parameter | `CYX_VIEW_PART_INVALID` | CON-9.9 |
+| 21 | A filter list with 4 000 members | 1 000 delivered, `more` says more exist; `search` narrows; no cursor | CON-9.14 |
+| 22 | The call is closed while 10 queries run | The queries nobody else waits for are cancelled in Accipiter | CON-9.5 |
+| 23 | Cancel of one `ask` reaches a server that does not carry the call | Success answer, nothing done; the late answer is discarded by `sequence` | CON-9.5, CON-9.4 |
+| 24 | The Accipiter session ends; the publication is still kept and the model unchanged | A new session on the same publication, same "today"; figures unchanged | CON-9.15 |
+| 25 | The session ends and the publication is no longer kept | Asks answer `not_current`; no data of another moment | CON-9.15 |
+| 26 | Two asks of one panel, `sequence` 4 then 5, answered in reverse order | The answer 4 is discarded | CON-9.4 |
+| 27 | A person types 8 characters in a filter search within one second | At most 4 calls leave the browser; the last carries the whole text | CON-9.13 |
+| 28 | 501 queries waiting for one person | The last ask answers `CYX_VIEW_QUEUE_FULL` with `retry_after_seconds` | CON-9.13 |
 
 ## Verification
 
 - Accipiter's specification, read 2026-12-09: a batch takes up to 50 requests [Default] and
-  needs a session (API-5.1); each result is collected on its own (API-5.3);
-  `DELETE /v1/requests/{id}` cancels a request, and closing the connection cancels too
-  (API-6.2, API-6.3): Accipiter does stop the work of a cancelled query.
+  needs a session (Accipiter API-5.1); each request of a batch passes the limits on its own
+  (API-5.2) and each result is collected on its own (API-5.3); the default limits per person
+  are 8 simultaneous requests, queued or executing, and 120 per minute (LIM-4.2, LIM-4.3),
+  counted per replica (LIM-4.5); cache hits and "check and estimate" count (LIM-3.3, JOB-7.5).
+- `DELETE /v1/requests/{id}` cancels a request, and closing the connection cancels too
+  (Accipiter API-6.2, API-6.3).
+- "Values of a field" returns at most 1 000 values, says whether more exist, has no cursor,
+  takes a text the value must contain, needs `accipiter:discover` and `accipiter:query`, and
+  is a normal query with its receipt (Accipiter DIS-5.1 to DIS-5.3).
+- A past session is opened by `manifest_id` or by an instant, uses today's model and
+  permissions, and is marked `kind = "past"` (Accipiter SES-4.1, SES-4.3); `reference_time` is
+  the one the client sends, else the instant of opening (SES-3.5).
+
+## To verify
+
+- Whether the items of an Accipiter batch count one by one toward `concurrent_requests`
+  (asked of Accipiter; until answered CON-9.13 assumes they do).
+- The request bodies of opening a session in the past and of "values of a field" with a
+  text: Accipiter's OpenAPI gives them only as `object` (RDM-5).

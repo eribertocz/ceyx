@@ -1,0 +1,93 @@
+# 11.6 Library and access (continued): person
+
+The record of a person. It continues [`library-and-access.md`](library-and-access.md).
+
+## CON-19 `ceyx.person`
+
+- **CON-19.1.** The minimum Ceyx keeps about a person (ROL-8.4), and what that person set for
+  themselves. It is never used to decide a permission: roles and groups come from the token at
+  each sign-in (ROL-1). The fields are in CON-19.5; nothing else about a person is stored
+  besides their sessions (STO-7), their personal views (CON-16.19), their personal folder and
+  their activity records (CON-15).
+- **CON-19.2.** A person reads and changes only their own `preferences`, `favorites`, `pinned`
+  and `recent` (`favorites`, ROL-2.5; preferences need no action). Others see of a person
+  only the name, where the interface shows who did something on an item they may see.
+- **CON-19.3.** Forgetting a person. Someone with `people` can erase a person's record: name,
+  e-mail, preferences, favorites, pinned items, recents and personal views go, and their
+  sessions end. History and the activity log keep the stable identifier only, shown as
+  "former member". The act is recorded (`forget_person`).
+- **CON-19.4.** A favorite, a pinned item or a recent that points to something the person may
+  no longer see is left out of what they receive, without saying why; it is kept, and shows
+  again if access returns.
+- **CON-19.5.** The fields of `ceyx.person`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.person` |
+| `id` | object | Yes | `issuer` and `subject` of the identity provider: stable, not the e-mail |
+| `name`, `email` | string | No | Copied from the identity provider at each sign-in, to show who published or who has a draft open; at most 200 and 320 characters |
+| `last_sign_in` | date | Yes | The day, not the instant |
+| `preferences` | object | Yes | CON-19.6; only what differs from the defaults |
+| `favorites` | array of ids | No | Entries and folders; at most 500; in the person's order |
+| `pinned` | array of ids | No | Items pinned to the side bar of the application (NAV-2); at most 20 |
+| `recent` | array | No | The last 50 dashboards opened [Default], newest first; each `id`, `current_visit` and `previous_visit` (CON-19.7) |
+
+- **CON-19.6.** The preferences. Each has a default, so an empty object is valid; a value
+  outside its list is refused with `CYX_PERSON_PREFERENCE_INVALID`:
+
+| Preference | Type | Default | Detail |
+|---|---|---|---|
+| `language` | `es` or `en` | The first language of the browser that the interface has, else the installation's | Language of the interface (NAV-6.5) |
+| `formats` | locale | From the browser at first sign-in, among the closed list in capabilities | Separators, grouping, date order (DSG-4.5) |
+| `theme` | `light`, `dark`, `system` | `system` | DSG-1 |
+| `high_contrast` | `system`, `on`, `off` | `system` | DSG-1.6; its precedence is DSG-1.8 |
+| `reduced_motion` | `system`, `on` | `system` | DSG-7.3. There is no `off`: the system setting is never overridden toward more motion |
+| `patterns` | boolean | `false` | Series told apart by patterns as well as color (VIS-14.7) |
+| `density` | `comfortable`, `compact` | Absent: the dashboard's `look.density` applies | DSG-5.4 |
+| `default_navigation` | One navigation layout of NAV-3 | Absent: the author's | The layout the person prefers where the author did not fix it |
+| `navigation` | map dashboard `id` → layout | Empty | The layout chosen for one dashboard; at most 200, oldest dropped |
+| `side_bar` | object | Open, standard width | `width` (pixels, 200 to 480), `collapsed` (boolean), and per dashboard the open tab groups (at most 200 dashboards, oldest dropped) (NAV-3.14) |
+| `shortcuts` | object | Defaults of NAV-10 | `single_key` (boolean, default `true`: `false` turns every one-key shortcut off) and `map`: command code → a combination, or `off` (NAV-10.4); at most 200 |
+| `editor` | object | Standard widths | Widths of the editor's side areas, in pixels (EDT-2) |
+| `start_views` | — | — | Not a preference: "my start" is the `start` of a personal view (CON-16.10) |
+
+- **CON-19.7.** Visits. Opening a dashboard (CON-9.10) is a visit when at least 30 minutes
+  [Default] passed since the person's last opening of it; a visit moves `current_visit` to
+  `previous_visit` and sets `current_visit` to the instant and the `publication` of the
+  opening. "What changed" compares with `previous_visit` (CHG-1.2); with none, or when the
+  dashboard fell out of `recent`, it is not offered (`no_earlier_visit`, CON-10.12). A public
+  visitor has no visits.
+- **CON-19.8.** Preferences follow the person, not the device: they are read at sign-in and
+  written when changed, one write per change at most every 2 seconds. A preference never
+  overrides a system accessibility setting toward less accessibility (DSG-1.8).
+- **CON-19.9.** A person's own record is changed without an activity record (CON-15.1); a
+  change is made on the state read (`on`) and a stale one answers `CYX_PERSON_STATE_CHANGED`,
+  which the browser resolves by reading again and applying the one preference changed.
+- **CON-19.10.** Limits (constants): the document is at most 256 KiB; the counts of CON-19.5
+  and CON-19.6. Over a count that has no "oldest dropped" rule: `CYX_PERSON_TOO_MANY`.
+
+## Errors
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_PERSON_PREFERENCE_INVALID` | A preference has a value outside its list or range | `invalid_document` | This preference value is not accepted. | CON-19.6 |
+| `CYX_PERSON_STATE_CHANGED` | The person's record changed since the state the change names | `conflict` | Your settings changed in another window. | CON-19.9 |
+| `CYX_PERSON_TOO_MANY` | More favorites or pinned items than the limit | `limit` | The limit of items was reached. | CON-19.10 |
+| `CYX_PERSON_NOT_FOUND` | A person asked by someone with `people` does not exist | `not_found` | Person not found. | CON-19.3 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | A person's role is changed in the identity provider; their stored record is not | The new role applies at the next sign-in; nothing of the record decides it | CON-19.1 |
+| 2 | A person asks for another person's record | Only the name, and only on items they may see | CON-19.2 |
+| 3 | A person is forgotten | Record, views and sessions gone; history shows "former member"; a `forget_person` record exists | CON-19.3 |
+| 4 | A favorite whose folder the person can no longer view | Left out, no reason; shown again when access returns | CON-19.4 |
+| 5 | `formats` set to a locale outside the list of capabilities | `CYX_PERSON_PREFERENCE_INVALID` | CON-19.6 |
+| 6 | `shortcuts.single_key` set to `false` | No one-key shortcut acts | CON-19.6 |
+| 7 | System reduced motion on; `reduced_motion` is `system` | Motion reduced; no value turns it back on | CON-19.6, CON-19.8 |
+| 8 | A dashboard opened at 9:00, 9:10 and 15:00 | Two visits; `previous_visit` is 9:00 after the third opening | CON-19.7 |
+| 9 | First opening of a dashboard, then "What changed" | Not offered: `no_earlier_visit` | CON-19.7 |
+| 10 | The 51st dashboard opened | The oldest recent is dropped | CON-19.5 |
+| 11 | Two windows change two preferences at once | Both end applied; no preference lost | CON-19.9 |
+| 12 | Sign-in on a second device | The same preferences apply | CON-19.8 |

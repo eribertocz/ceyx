@@ -1,0 +1,216 @@
+# 11.4 Viewing (continued): panel result, export request
+
+The answer to a panel request and the request for an export. This file continues
+[`viewing.md`](viewing.md); the split keeps both under the size limit of a file.
+
+## CON-10 `ceyx.panel_result`
+
+- **CON-10.1.** One answer per ask. It is shown only after the server verified every receipt
+  in it and that each result is the one its receipt signs (RCT-2); a result that fails becomes
+  an error (`CYX_RCT_INVALID`).
+- **CON-10.2.** Two carriers (CON-32). An answer whose queries the planner bounded by construction
+  (a limit in the query, a single total, a count) below the thresholds of PRF-3.15 is asked of
+  Accipiter in `json` and travels as one JSON document. Every other answer is asked in `arrow`
+  and travels as an Arrow stream passed on from Accipiter without being rebuilt: first the
+  fields of CON-10.7 known before the rows (`head`); then the rows; the last part (`tail`)
+  carries `receipts`, the freshness fields, `calculated`, `timing` and the verdict of RCT-2.3,
+  `verified` or `failed`. For an Arrow result the server reads the receipt with a second call
+  after the end marker (RCT-2.7; Accipiter API-4.2), which counts in the queue of CON-9.13.
+  The browser draws nothing from a stream before `verified`, and drops a failed one. The
+  server's memory does not grow with the size of a result (PRF-3). The planner never asks
+  `json` for a result that could exceed Accipiter's `json` cap (10 000 rows, Accipiter
+  REC-2.8); `ACC_REC_RESULT_FORMAT_TOO_LARGE` is therefore a defect of Ceyx, counted like
+  ERR-3.2, and the query is asked once more in `arrow`.
+- **CON-10.3.** A result is never stored and never logged, by the server or by the browser
+  beyond the memory of the open window (PRI-14). Every answer forbids keeping it
+  (`Cache-Control: no-store`, CON-29.7).
+- **CON-10.4.** `no_results` and `waiting_for_filter` are states, not errors: the first
+  carries its receipt (the query ran and found nothing), the second no receipt (nothing ran)
+  and `waiting_for` (the `id` of each required filter without a value).
+- **CON-10.5.** The answer never carries the query, the SQL, physical names or anything of
+  another person.
+- **CON-10.6.** A calculated value (PRI-2) is computed only by the Ceyx server, never by the
+  browser, from the exact decimals of `rows`; division follows the exact-decimal rule of
+  9.3 (scale, rounding, zero and negative base; KPI-1.3). The same rows give the same
+  calculated values on every platform, on screen and in exports alike.
+- **CON-10.7.** The fields of `ceyx.panel_result`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.panel_result` |
+| `ask`, `panel` (or `filter`), `part`, `sequence` | as asked | Yes | What it answers |
+| `state` | enum | Yes | CON-10.8 |
+| `columns` | array | With rows | Each: `name`; `item` (the item of the panel it answers: place and position); `type` (logical type as Accipiter gives it, with `scale` for decimals); `label` (as the receipt gives it); `unit` (from the catalog, absent when the model gives none). The model gives no format: decimals shown come from `scale` and DSG-4.5 |
+| `rows` | array of arrays, or Arrow | With rows | The values exactly as Accipiter writes them (decimals as strings); never rounded, converted or reordered by the server |
+| `calculated` | array | No | CON-10.11 |
+| `receipts` | array | Yes, except `waiting_for_filter`, `not_current`, `error` | One per query that fed the answer: `role` (`values`, `totals`, `comparison`, `reference`, `series_limit`, `axis_periods`, `headers`, `count`, `members`, `has_data`, `then`), `receipt` (the signed receipt as Accipiter gave it) and `id` (the `Accipiter-Request-Id` of the response that delivered the result) |
+| `data_as_of`, `confidence`, `notices` | instant; enum; array | With receipts | Taken from the receipts: the oldest `data_as_of`, the weakest `confidence`, the union of `notices` (`live_tables`, `past_session`…), unchanged from Accipiter's values |
+| `partial` | array | With `partial` | Which of the panel's queries have not answered or failed: `role` and a `ceyx.error`. Every query that did answer is complete: `partial` never means rows cut by a limit (PRI-1) |
+| `more` | object | For `headers`, `block`, `members` | `remain` (boolean), `after` (the cursor of the next answer, CON-31; absent for `members`), and `total` only when a query delivered it |
+| `members` | array | For `members` | Each: `value` (typed), `label`, `has_data` (only when asked) |
+| `waiting_for` | array of ids | With `waiting_for_filter` | CON-10.4 |
+| `not_current` | object | With `not_current` | `reason`: `publication_gone`, `model_changed` or `past_only` (CON-10.9) |
+| `error` | `ceyx.error` | With `error` | — |
+| `fallback` | object | No | When the panel must be shown as another type or as its table (CHT-3.3, CHT-6), or without its calculated columns (CON-10.10): `type` and `reason` (a code of the closed list of CHT-6) |
+| `then` | object | With `compare_to` | CON-10.12 |
+| `timing` | object | Yes | `ceyx_ms` (time in the Ceyx server), `waited_ms` (Ceyx's measured wait for Accipiter, queue included: Accipiter gives no timing to a person), and per receipt whether it came from Accipiter's cache (the receipt's `cache`) |
+
+- **CON-10.8.** The states of an answer, with one meaning each (DSH-6 shows them; "first
+  load" and "updating" are the browser's and never travel):
+
+| `state` | Means | Carries |
+|---|---|---|
+| `ready` | Every query answered and verified | Rows, receipts |
+| `no_results` | The queries ran and found nothing | Receipts, no rows |
+| `waiting_for_filter` | A required filter has no value; nothing ran | `waiting_for` |
+| `partial` | Some queries of the panel answered, each complete; others failed or are missing | Rows, receipts, `partial` |
+| `not_current` | The opening can no longer be answered at its own moment (CON-9.15); nothing ran | `not_current` |
+| `error` | Nothing can be shown | `error` |
+
+- **CON-10.9.** "Not current" has one meaning, that of DSH-6: the panel shows data of an
+  older moment than the dashboard's. The server answers `not_current` only in the case of
+  CON-9.15; the browser then keeps the figures it holds, marked with their own "data as of",
+  and offers to update everything (DSH-7.4). The browser sets the same mark by itself on a
+  panel it still holds from before an "update all" (DSH-7.6). A newer publication
+  (`data_published`, CON-14.9) never marks a panel "not current": it raises the new data
+  notice (DSH-7.5).
+- **CON-10.10.** Calculated columns and pairings (CON-10.11, CON-10.12) are made only on
+  results within the bound of PRF-3.4 (10 000 rows), held whole. Above
+  that the answer carries the values without them and says so in `fallback`
+  (`reason`: `too_many_rows_to_calculate`). Rank is computed only over a complete set: all
+  the members of the query, no top N.
+- **CON-10.11.** Each item of `calculated` has `name`, `kind` (`difference`,
+  `percentage_difference`, `percentage_of`, `rank`), `of` (the columns used, in order; for a
+  pair, the column of now and of then), `label` and `values`: one decimal string per row, or
+  `no_basis` where the base is zero or absent (KPI-1.3). The interface marks them "calculated
+  in Ceyx" with the formula of their `kind`. A calculated column is never an order key.
+- **CON-10.12.** `then` ("What changed", CHG) has `status`, and with `paired` also `rows`
+  (same columns), `receipts`, `data_as_of`, `publication` and `pairs`:
+
+| `status` | Means |
+|---|---|
+| `paired` | Both moments answered. `pairs` lists each member found in either, in the order of `rows` and then the members only in `then`: `now` and `then` (row positions, one may be absent) and `status` (`both`, `new`, `gone`) |
+| `same_publication` | Then and now are the same publication: nothing was asked ("no new data since your last visit") |
+| `no_earlier_visit` | The person has no visit before this one (CON-19.7) |
+| `not_kept` | Accipiter no longer keeps the data of then, or cannot open it (CHG-1.7) |
+| `model_incompatible` | Today's model cannot read the data of then (`ACC_SES_MODEL_INCOMPATIBLE`) |
+
+  The differences of each pair are items of `calculated` (CON-10.11). Both sides use the date
+  windows resolved in the current session.
+- **CON-10.13.** Errors of Accipiter inside an answer keep their code (CON-13.5). By code:
+  `ACC_SES_PUBLICATION_WITHDRAWN`, `ACC_SES_MODEL_WITHDRAWN`, `ACC_SES_PINNED_STATE_GONE` and
+  `ACC_SES_EXPIRED` lead to CON-9.15; `ACC_JOB_PERMISSIONS_CHANGED` gives class `not_allowed`
+  and the whole table is asked again; the rest follow ERR-3.
+- **CON-10.14.** Limits of a JSON answer: the thresholds of PRF-3.15, and 200 columns. A
+  result the browser must hold whole before `verified` is bounded by PRF-3; over the bound the
+  answer is a `fallback` to the paged table, never a part of the rows.
+
+## CON-11 `ceyx.export_request`
+
+- **CON-11.1.** An export is "what I see, as a file": a panel or a tab, with a view state,
+  in a format. It is asked by naming things, like a panel request, follows the same refusals
+  (CON-9.6) and needs `export` (ROL-2.5; on a public link, `allow_export`).
+- **CON-11.2.** The server runs the plan again in the same opening (CON-9.10), so the file has
+  the figures of the screen: same publication, same "today". When the session ended, CON-9.15
+  applies: on the same publication the export proceeds; otherwise it is refused with
+  `CYX_EXP_NOT_CURRENT` and the person updates first. With `has_live_tables` the file may
+  differ from the screen; the export says so before it starts and in the file's first lines.
+- **CON-11.3.** Never cut. An export that would exceed a limit of the format or of Accipiter
+  is refused with the limit and what would fit (`CYX_EXP_TOO_LARGE`); a shortened file is
+  never delivered. An export is long when its result exceeds what one interactive answer of
+  the person's lane allows (rows, bytes or time, from capabilities, CON-12.11). A long export
+  runs as a background job of Accipiter (EXP-6.3) and needs the functions `background` or
+  `export` in the person's capabilities; without them it is refused with the limit.
+- **CON-11.4.** Every file carries its receipts (EXP-5, RCT-5.3): in Excel, a sheet; in CSV, a
+  receipt file as the last member of the same archive; in Parquet, in the file's metadata. A
+  file that is the unchanged result of one query carries Accipiter's receipt under
+  Accipiter's key; any other file carries its receipts under `ceyx.receipts` and says "verify
+  by receipt identifier". Totals are written as values, never as formulas.
+- **CON-11.5.** The server stores nothing: CSV and Parquet are streamed; Excel is built in
+  memory under the cap of EXP-4 and refused above it, with CSV or Parquet offered. No
+  temporary file is ever written (PRI-14). The file name follows EXP-6.5.
+- **CON-11.6.** The fields of `ceyx.export_request`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.export_request` |
+| `open`, `dashboard`, `version`, `view`, `screen` | as CON-9.8 | Yes | — |
+| `what` | object | Yes | `panel` (an `id`), or `tab` (an `id`; `xlsx` only: one sheet per panel with data) |
+| `format` | enum | Yes | `csv`, `xlsx` or `parquet`; the ones allowed are in capabilities |
+| `options` | object | No | CON-11.7 |
+| `compare_to` | object | No | As CON-9.8: the file then has the columns of now, of then and their differences (CHG-1.9) |
+| `key` | string | No | 1 to 64 characters. The same `key` from the same caller within 24 hours answers the first export again instead of starting another |
+
+- **CON-11.7.** The options. A value the format does not take is refused with
+  `CYX_EXP_FORMAT`:
+
+| Option | Type | Default | Formats | Detail |
+|---|---|---|---|---|
+| `structure` | `kept` or `flat` | `kept` in `xlsx`, `flat` elsewhere | `xlsx` | A pivot table with its headers and totals, or one row per combination (PVT-7) |
+| `level` | integer from 1 | As on screen | all | How deep a pivot table or a drill is written (PVT-7.2) |
+| `all_categories` | boolean | `true` | all | `true`: every member, without the display cap of CHT-6. `false`: only the members on screen. The author's `limit` is part of the question and always applies (EXP-2.2) |
+| `calculated` | boolean | `true` | all | Whether columns calculated in Ceyx are written. With `false` and one query, the file is the unchanged result (CON-11.4) |
+| `names` | language tag | The person's language | all | Language of column names |
+| `formats` | locale | The person's `formats` (DSG-4.5) | `xlsx` | Number and date formats of the cells. CSV and Parquet are never localized |
+| `byte_order_mark` | boolean | `false` | `csv` | Writes U+FEFF first (EXP-3) |
+| `separator` | `comma` or `semicolon` | `comma` | `csv` | `semicolon` also writes a decimal comma; the choice is recorded in the receipt file |
+
+- **CON-11.8.** The answer. A short export answers a one-use download address (CON-34). A long
+  one answers `export` (an identifier) and `state` `running`; the server that took it follows
+  Accipiter's job (Accipiter JOB-2.5) while the person's session lives, and `export_ready` or
+  `export_failed` (CON-14.9) tells the outcome. The result can be collected only by the same
+  person, with a live session, until Accipiter drops it (24 hours [Default of Accipiter],
+  Accipiter JOB-3.4); after that, `CYX_EXP_EXPIRED`. At most 2 running exports per person
+  [Default]; more wait in order and the answer says `state` `waiting`.
+- **CON-11.9.** Limits of an export request (constants): 256 KiB; the view state as CON-8.18.
+
+## Errors
+
+The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE`,
+`CYX_EXP_FORMAT`, `CYX_EXP_FAILED`); a result uses the codes of RCT. This chapter adds:
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_EXP_NOT_CURRENT` | An export is asked on an opening that can no longer be answered at its own moment | `conflict` | The data on screen is no longer current. Update and export again. | CON-11.2 |
+| `CYX_EXP_EXPIRED` | A long export is collected after Accipiter dropped its result, or by a session that is not its owner's | `not_found` | This export is no longer available. | CON-11.8 |
+| `CYX_EXP_BACKGROUND_NOT_ALLOWED` | A long export for a person whose Accipiter functions lack `background` and `export` | `limit` | This export is too large to run now. | CON-11.3 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | A result whose fingerprint differs from its receipt | The answer is `error` with `CYX_RCT_INVALID`; no row reaches the browser's drawing | CON-10.1 |
+| 2 | A KPI card (single values) and a table of 50 000 rows | The first travels as JSON, the second as Arrow with `head` and `tail` | CON-10.2 |
+| 3 | An Arrow result whose receipt read answers 404 | `CYX_RCT_INVALID`; the stream is dropped | CON-10.2 |
+| 4 | An Arrow stream cut before its end marker | No `verified`; the browser draws nothing | CON-10.2 |
+| 5 | A query that ran and found nothing; a required filter without value | `no_results` with a receipt; `waiting_for_filter` with `waiting_for` and no receipt | CON-10.4 |
+| 6 | A panel of three queries where the comparison fails | `partial`; values complete; `partial` names `comparison` with its error | CON-10.8 |
+| 7 | Any answer | No query text, SQL or physical name in it | CON-10.5 |
+| 8 | Percentage difference with base 0; with a third as result | `no_basis`; scale and rounding of the exact-decimal rule, equal on four platforms | CON-10.6, CON-10.11 |
+| 9 | A result of 10 001 rows on a panel with a rank column | Values delivered; no rank; `fallback` reason `too_many_rows_to_calculate` | CON-10.10 |
+| 10 | `data_published` arrives | No panel becomes "not current"; the new data notice shows | CON-10.9 |
+| 11 | "What changed" where a member exists only now, and one only then | `pairs` with `new` and `gone`; no difference computed for them | CON-10.12 |
+| 12 | "What changed" when then and now are one publication | `same_publication`; no query sent | CON-10.12 |
+| 13 | An answer that came from Accipiter's cache | `timing` says so from the receipt; `waited_ms` is Ceyx's own measure | CON-10.7 |
+| 14 | Export of a chart with a display cap of 12 and 300 members | 300 rows by default; 12 with `all_categories` `false`; the file says which | CON-11.7 |
+| 15 | Export of a chart whose author set `limit` 10 | 10 rows with either value of `all_categories` | CON-11.7 |
+| 16 | CSV with `formats` set; CSV with `separator` `semicolon` | First `CYX_EXP_FORMAT`; second has `;` and decimal comma, recorded in the receipt file | CON-11.7 |
+| 17 | Export after the session ended and its publication is gone | `CYX_EXP_NOT_CURRENT`; no file | CON-11.2 |
+| 18 | A long export for a person without `accipiter:background` and `accipiter:export` | `CYX_EXP_BACKGROUND_NOT_ALLOWED`, with the limit | CON-11.3 |
+| 19 | The same export asked twice with one `key` | One job; the same answer twice | CON-11.6 |
+| 20 | An Excel export over the cap of EXP-4 | Refused with the limit; CSV and Parquet offered; no file on disk at any moment | CON-11.5 |
+| 21 | An export with "What changed" open | Columns of now, then and differences; receipts of both | CON-11.6 |
+| 22 | A long export collected by another person, and after 24 hours | Same `CYX_EXP_EXPIRED` | CON-11.8 |
+
+## Verification
+
+- Accipiter's specification, read 2026-12-09: in the `arrow` format the receipt is read with
+  `GET /v1/receipts/{request_id}` once the stream ended (Accipiter API-4.2); `json` is allowed
+  only up to 10 000 rows (REC-2.8); Accipiter gives a person no timing (times per stage are in
+  the technical receipt, RCP-6.5); a background job runs in the lane `background`, notifies
+  nobody (JOB-1.3), is collected only by the identity that created it with a valid token
+  (JOB-3.1), fails with `ACC_JOB_PERMISSIONS_CHANGED` when permissions changed (JOB-3.2) and
+  its result expires 24 hours after it ends (JOB-3.4). It needs `accipiter:background`
+  (JOB-4.1); Accipiter's own export needs `accipiter:export` (JOB-5.1).
+- `accipiter.catalog` gives a metric no label and no item a format or decimals; the label of
+  a column is the one the receipt carries.

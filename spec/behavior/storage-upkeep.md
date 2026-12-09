@@ -1,0 +1,208 @@
+# 13. Storage (continued): activity log, removing, copies and measurement
+
+The second half of the storage chapter. The model (objects, steps, feeds, index, drafts,
+sessions) is in [`storage.md`](storage.md), STO-1 to STO-7. This file says how the activity log
+is stored, how anything is removed, how the store is protected, copied, upgraded and repaired,
+and the measurement that proves the design.
+
+## STO-8 Activity log
+
+- **STO-8.1.** Each server writes its own chain per day (UTC), a sequence only it writes
+  (CON-15.10). An object of the chain carries every record the server had waiting, as a feed
+  object does (STO-5.14). A record of an act is written with outcome `attempted` before the
+  act's step (STO-3.15), and the act goes on only when the "create" of its object has answered
+  (CON-15.4). The step names the `record_id`; nothing is written to the chain afterwards.
+- **STO-8.2.** After a day closes, its records are joined into a few objects for reading;
+  the chain and every record's identity stay verifiable. The joined objects also hold, per
+  `attempted` record, whether the step it names exists and names it: the delivered outcome
+  `done` or `not_done` (CON-15.4). Before the join, a reader derives it by reading that step.
+  Reading by person, object, act or time reads those objects of the days asked.
+- **STO-8.3.** A chain opens and closes with the records of CON-15.11. A server closes its chain
+  when the day ends and when it stops (ADM-8.6). A chain left open is closed by the day-close
+  work, which creates the chain's next object with the closing record: "create" decides against
+  a late write of its server, which then opens a new chain.
+- **STO-8.4.** **Day close** is one-at-a-time work (STO-7.4), due 10 minutes after each day
+  ends. It closes the open chains of that day, joins them (STO-8.2), writes the use of public
+  links of that day (STO-2.1) from the counts the servers sent in their feeds, and creates the
+  next step of the digests sequence: the record `day_closed` of CON-15.12, signed, which also
+  names the identity of the step before it. So a missing day shows as a gap.
+- **STO-8.5.** Records older than their keeping time (CON-15.5) are removed as whole days, by
+  STO-9. The digests sequence is never removed, and the removal is itself a record.
+
+## STO-9 Removing
+
+- **STO-9.1.** Only the cleaning work removes objects, and only what STO-2.1 says may go:
+  items past their time in the Trash bin, reduced draft history, old steps, ended sessions,
+  activity older than its keeping time, view states unused for 13 months (CON-8.6), feeds and
+  snapshots past their time, content no kept step names any more. What a step names is found by
+  reading the sequences in storage, never from the index.
+- **STO-9.2.** "Used" for a view state is one mark per state per month.
+- **STO-9.3.** Removing has two phases, 24 hours apart [Default], so a slow server never needs
+  something just removed: condemning (STO-9.5) and deleting (STO-9.7).
+- **STO-9.4.** Forgetting a person (CON-19.3) creates the last step of their sequence,
+  `forgotten`, ends their sessions and writes the act in the activity log. From that step no
+  server delivers their record or views. The objects are deleted by the next cleaning turn
+  without the wait of STO-9.3: nothing can name them again.
+- **STO-9.5.** **Condemning.** A cleaning turn lists the store, reads the sequences, and writes
+  the names of everything removable as one content object, named with the instant by a step of
+  the cleaning sequence and by a notice (STO-5.11). Every server keeps the condemned names of
+  content in its index.
+- **STO-9.6.** A writer never names condemned content in a new step. To save content whose name
+  is condemned it writes the same bytes under the next generation (STO-3.1). Content that is not
+  condemned in the writer's index is named only in a step sent within 10 seconds of a complete
+  round (STO-5.10).
+- **STO-9.7.** **Deleting.** A later turn, at least 24 hours [Default] after the condemning
+  step, reads the sequences again. It deletes what was condemned and is still removable, and
+  spares the rest. It never deletes a name that was not condemned.
+- **STO-9.8.** A whole sequence is removed by first creating its last step, `removed`, so no act
+  can add to it; then its other steps are deleted; the `removed` step goes at a later turn. An
+  act that meets it answers as for something that does not exist (ERR-1.5).
+- **STO-9.9.** Cleaning is one-at-a-time work (STO-7.4), once a day [Default]. The configuration
+  says who does it: `server` [Default], where the servers take the turn; or `command`, where no
+  server ever deletes and the operator runs `ceyx storage clean` (ADM-7.1) with credentials of
+  its own. A damaged object is reported and never deleted (STO-11.6).
+
+## STO-10 Protection
+
+- **STO-10.1.** Sessions and sign-in attempts are sealed with a key of the configuration
+  (STO-7.6, SGN-2). Public links hold only hashes (CON-18). Everything else relies on the
+  store's own encryption at rest and access rules, which the installation guide requires
+  (ADM-9.1).
+- **STO-10.2.** A server needs read, create and list on its own prefix, and delete only when it
+  cleans (STO-9.9). It never needs to make an object public, to change one or to read another
+  prefix.
+- **STO-10.3.** Names of objects hold only identifiers, hashes and numbers: never a person's
+  name, an e-mail, a dashboard title, a session identifier or a value.
+- **STO-10.4.** Whoever can write to the store can give grants, create public links and accept
+  manifests: write access to the store equals the rights of an administrator, and the
+  installation guide says so. The activity log shows what such a writer removes from it only
+  as CON-15.13 says.
+
+## STO-11 Copies, moving and repair
+
+- **STO-11.1.** A copy of the bucket or folder taken at any moment can be restored. `ceyx
+  storage check` reads a store, verifies every content object against its name, every step
+  against its checksum and every sequence for gaps, and lists what a restore would drop: the
+  steps after a gap and the steps copied without their content. It changes nothing; with
+  `--repair`, on a store no server uses, it removes what it listed.
+- **STO-11.2.** The layout has a version, kept as the layout sequence, whose form never changes.
+  Each step names the layout servers write from then on. A newer Ceyx reads an older layout
+  (CON-1.4); it never rewrites it in place. Every server reads the sequence at every round
+  (STO-5.3); a server that meets a layout it does not know stops serving at once with
+  `CYX_STO_LAYOUT_NEWER` and reports not ready.
+- **STO-11.3.** When storage cannot be reached, Ceyx refuses to save with `CYX_STO_UNAVAILABLE`
+  and says so; reading what is already open continues while it can (6.6), within STO-5.10.
+  A server in read-only mode (ADM-6.6) refuses every write with `CYX_STO_READ_ONLY`.
+- **STO-11.4.** `ceyx backup` writes one archive that is a consistent cut (STO-11.9) of
+  everything of STO-2.1 except sessions, sign-in attempts, renewal claims, passes of link
+  passwords, feeds, the registry, snapshots, work sequences and proof objects. It holds no
+  secret and no key. It may run while servers serve.
+- **STO-11.5.** A change of layout never stops the service. A newer Ceyx reads both layouts and
+  keeps writing the old one while any server alive writes only the older one (STO-7.5). When all
+  write the newer one, one server creates the next step of the layout sequence, with a restore
+  point: the last step of every sequence at that moment. A sequence goes on in the layout it
+  started in; only sequences that start later use the new layout. Objects of the old layout are
+  never rewritten. Every Ceyx 1.x reads every earlier 1.x layout.
+- **STO-11.6.** Besides the check at every read (STO-3.1), the cleaning work verifies every
+  content object against its name once a month [Default] and reports damage in Health; a damaged
+  object is never served and never deleted by Ceyx.
+- **STO-11.7.** **Two versions at once.** A server writes each document in the oldest contract
+  version that every server alive reads (STO-7.5, CON-1.4). At start a server stores the files
+  of its browser application as content and names them in a step of the bundles sequence; any
+  server serves any hashed file of any stored version from storage (ADM-8.7).
+- **STO-11.8.** `ceyx storage rollback` takes the store back to the layout before the last
+  change. It runs only when no server is alive (`CYX_STO_ROLLBACK_REFUSED` otherwise). It lists
+  the sequences started after the restore point, which the older Ceyx will not read, and, once
+  confirmed, creates a layout step that names the older layout and the restore point. It
+  deletes nothing.
+- **STO-11.9.** **A consistent cut** is a set of objects in which every sequence is a prefix
+  without gaps, every content a kept step names is present and verified, and every item's step
+  that names an activity record has it. `ceyx backup` makes one this way: it notes the last
+  step of every sequence at its start, copies each sequence up to that step, then copies what
+  those steps name, and verifies the archive before it ends with success.
+- **STO-11.10.** `ceyx restore` verifies the whole archive first (every content against its
+  name, every step against its checksum, every sequence without gaps, the layout version) and
+  refuses a damaged one or one of a newer layout with `CYX_STO_ARCHIVE_INVALID`. It writes only
+  into an empty store (`CYX_STO_NOT_EMPTY` otherwise). The first server then starts as
+  STO-5.16 says.
+- **STO-11.11.** Backup and restore are tested in CI on every release, from 0.2.0 a restore of
+  the previous version's archive included.
+- **STO-11.12.** A command that writes (ADM-7.1) registers a feed identity of its own
+  (STO-5.9), announces as a server does, leaves when it ends, and records its acts with the
+  actor `operator` (ADM-7.3).
+
+## STO-12 The measurement that closes this chapter
+
+- **STO-12.1.** The measurement runs in CI with three servers against the object store of
+  TST-3.3 in a container, with a delay added to every storage request (median 30 ms, 99th
+  percentile 150 ms), synthetic documents of the reference sizes of PRF-2, 100 000 items in
+  10 000 folders, and a test identity provider. It needs no Accipiter. Every row gates 0.1.0.
+- **STO-12.2.** These are the rows; each fails the gate when its "must be" does not hold:
+
+| ID | Measure | Must be |
+|---|---|---|
+| STO-12.3 | 50 authors each saving an edit every 500 ms for 5 minutes, 5 of them on one draft, with 1 % of "create" answers lost after success | No edit lost, none applied twice; `conflict` only on the shared draft and never from a lost answer; saving takes under 200 ms at the 95th percentile |
+| STO-12.4 | The storage requests and bytes of STO-12.3 per author and hour | At most 1.2 requests per saved edit; bytes reported |
+| STO-12.5 | A list of a folder and a search | Under 100 ms and under 200 ms at the 95th percentile, with no storage request |
+| STO-12.6 | Memory of the index | At most 512 MiB with reference items; at most 2 GiB with items of the largest indexed size (STO-5.7) |
+| STO-12.7 | A server starting with a snapshot and 5 000 feed records after it; with no snapshot | Ready in under 30 seconds; in under 10 minutes, not ready meanwhile (STO-5.16) |
+| STO-12.8 | 10 000 changes on one server seen on the others | Within 5 seconds at the 99.9th percentile; none honored against STO-5.10 |
+| STO-12.9 | A server cut from the store for 60 seconds | `CYX_STO_INDEX_BEHIND` from second 10 to its next complete round; then the same index as the others |
+| STO-12.10 | A server stopped at every point of every kind of write (STO-3.15, STO-3.12, STO-9) | Nothing half saved; every announcement settled within 60 seconds; every server's index equals one built again from storage; `ceyx storage check` finds no error |
+| STO-12.11 | 200 announced acts per second for 5 minutes over three servers | No feed write fails by competition; every index the same within 5 seconds; an act takes under 500 ms at the 95th percentile; at most 20 feed objects and 20 chain objects per second and server |
+| STO-12.12 | Two servers renewing one session at once, 1 000 times; the claimant stopped, 100 times | One renewal each time; one renewal by another server after 30 seconds |
+| STO-12.13 | One idle hour | Requests within STO-5.13 |
+| STO-12.14 | 10 000 requests on held sessions; 1 000 first requests | No storage request; at most 3 reads each (STO-7.7) |
+| STO-12.15 | Content saved again 1 000 times while condemned or being deleted | No step ever names missing content (STO-9.6) |
+| STO-12.16 | Two servers taking one name at once, 1 000 times; two folder moves forming a cycle, 1 000 times | One wins each time |
+| STO-12.17 | A synthetic second layout: the change with an older server alive, then without; a rollback | No change while the older one lives; the older one stops with `CYX_STO_LAYOUT_NEWER` after it; the rollback is read by the older Ceyx |
+
+- **STO-12.18.** If a row fails, this chapter is reopened before any work that depends on it
+  starts. The rows run again, without the added delay, against each store before it is named in
+  the installation guide (STO-4.4), and at every release.
+
+## Errors
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_STO_LAYOUT_NEWER` | The store uses a layout this Ceyx does not know | `unavailable` | The store was written by a newer Ceyx. | STO-11.2 |
+| `CYX_STO_READ_ONLY` | A write on a server in read-only mode | `unavailable` | Ceyx is read-only now. Nothing can be saved. | STO-11.3, ADM-6.6 |
+| `CYX_STO_ARCHIVE_INVALID` | An archive is damaged or of a newer layout | `invalid_document` | The archive cannot be restored. | STO-11.10 |
+| `CYX_STO_NOT_EMPTY` | A restore into a store that holds objects | `conflict` | The store is not empty. | STO-11.10 |
+| `CYX_STO_ROLLBACK_REFUSED` | A rollback while a server is alive, or with no earlier layout | `conflict` | The rollback cannot run now. | STO-11.8 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | The store fails while an activity record is written | The act is not done | STO-8.1 |
+| 2 | Two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
+| 3 | A server stops without closing its chain, then writes to it after the day closed | The chain is closed by the day-close work; the late write fails and opens a new chain | STO-8.3 |
+| 4 | A digest step removed from the store | `ceyx activity verify` fails on that day | STO-8.4 |
+| 5 | A day older than the keeping time | Removed whole; its digest stays; the removal is recorded | STO-8.5 |
+| 6 | Every kind of thing of STO-2.1 past its time | Condemned, then deleted 24 hours later; nothing else deleted | STO-9.1, STO-9.3, STO-9.7 |
+| 7 | An item recovered from the Trash bin after it was condemned | Spared | STO-9.7 |
+| 8 | Content saved again one minute before its deletion | Written under generation 1; the step names it | STO-9.6 |
+| 9 | An act on a sequence being removed | One of the two "create" wins; no step is left without its sequence | STO-9.8 |
+| 10 | Cleaning set to `command` | No server sends a delete; `ceyx storage clean` does | STO-9.9, STO-10.2 |
+| 11 | A person forgotten | Not delivered from the step on; record, views and sessions deleted at the next turn; history shows "former member" | STO-9.4 |
+| 12 | Object names in the store | No name, e-mail, title, session identifier or value | STO-10.3 |
+| 13 | A copy taken during writes, checked and repaired | The check lists the steps after a gap and without content; after `--repair` no error | STO-11.1 |
+| 14 | A server meets a layout step it does not know | Stops serving: `CYX_STO_LAYOUT_NEWER`; not ready | STO-11.2 |
+| 15 | The store unreachable while a dashboard is open | Saving answers `CYX_STO_UNAVAILABLE`; a write in read-only mode answers `CYX_STO_READ_ONLY` | STO-11.3 |
+| 16 | `ceyx backup` during 50 acts per second | A consistent cut; no session, feed or key in it | STO-11.4, STO-11.9 |
+| 17 | Two versions alive, with the synthetic second layout | The old layout is written until the older server leaves; then one layout step with a restore point | STO-11.5 |
+| 18 | The monthly verification meets a damaged object | Reported in Health; not served; not deleted | STO-11.6 |
+| 19 | A browser asks an older server for a hashed file of the newer version | Served from storage | STO-11.7 |
+| 20 | `ceyx storage rollback` with a server alive; with none | `CYX_STO_ROLLBACK_REFUSED`; the older Ceyx starts and lists what it does not read | STO-11.8 |
+| 21 | An archive with one byte changed; a restore into a store with one object | `CYX_STO_ARCHIVE_INVALID`; `CYX_STO_NOT_EMPTY` | STO-11.10 |
+| 22 | The archive of the previous release restored by this one | Works | STO-11.11 |
+| 23 | `ceyx install` beside two servers | Both list the resource within 5 seconds; the record's actor is `operator` | STO-11.12 |
+| 24 | Each row of STO-12.2 | Its "must be" | STO-12.3 to STO-12.17 |
+
+## To verify
+
+- The bounds of STO-12.4, STO-12.6 and STO-12.7 are designed, not yet measured: the first run of
+  STO-12 confirms or corrects them before 0.1.0 closes.
+- The price of the requests of STO-5.13 on each store named, for the installation guide
+  (ADM-9.1).

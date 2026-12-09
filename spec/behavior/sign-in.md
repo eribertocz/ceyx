@@ -2,7 +2,8 @@
 
 How a person gets in, how Ceyx keeps their session and their tokens, where roles come from, how
 a program identifies itself, and the identity of the public. It builds on section 2, 6.5, 8.2
-(the server stands between the browser and Accipiter) and Accipiter's identity rules (IDN).
+(the server stands between the browser and Accipiter) and Accipiter's identity rules
+(Accipiter IDN).
 
 ## SGN-1 Principles
 
@@ -10,8 +11,9 @@ a program identifies itself, and the identity of the public. It builds on sectio
   company's identity provider with OpenID Connect; Ceyx is a confidential client of it.
 - **SGN-1.2.** Closed by default. On any doubt or failure while signing in, validating or
   renewing, the person is not in. No internal failure ends in an open session.
-- **SGN-1.3.** No token ever reaches the browser, a log, a trace, an error or the activity
-  log (8.2, PRI-15). The browser holds only the session cookie of 8.2.
+- **SGN-1.3.** No token ever reaches the browser, an address, a log, a trace, an error or
+  the activity log (8.2, PRI-15). The browser holds only the cookies ADM-8.5 lists, and each
+  carries random bits and nothing else. The ID token is not kept after it is validated.
 - **SGN-1.4.** Ceyx trusts only the issuers of its configuration, compared by exact text.
 - **SGN-1.5.** There is no development shortcut that skips sign-in. In development Ceyx runs
   against the same reference providers, in containers.
@@ -20,50 +22,74 @@ a program identifies itself, and the identity of the public. It builds on sectio
 
 ## SGN-2 What the administrator configures
 
-| Item | Detail |
-|---|---|
-| Issuer of people | Address (HTTPS), client identifier, how Ceyx proves itself (`private_key_jwt`, or a client secret read from a file or the environment, never written in the configuration), accepted signature algorithms |
-| Groups | The claim that carries the person's groups (a name or a path, `groups` by default) and whether it is read from the ID token or from the user information endpoint |
-| Roles | Which group gives which role (2.1) and which groups dashboards can be shared with |
-| Accipiter | Its resource identifier, so that Ceyx asks for an access token whose audience contains it, and the scopes `accipiter:discover` and `accipiter:query` |
-| Public identity | Only when public links are used: its own issuer and machine client (6.5) |
-| Programs | Only when the program door is on: the resource identifier of this Ceyx |
-| Hosted modules | Which group has which permission of each installed module (ROL-2.4, CON-20) |
-| Session | Idle time, 2 hours; longest life, 12 hours [Default] |
-| Keys | The key that protects stored sessions and the key that signs host statements (SGN-11), each read from a file or the environment, each replaceable without stopping |
-
-- **SGN-2.1.** Ceyx does not start with a configuration that names an issuer without HTTPS,
-  a symmetric or absent signature algorithm, a secret written in the file, or a role given
-  to no group.
+- **SGN-2.1.** Ceyx does not start (`CYX_ADM_CONFIG_INVALID`, ADM-2) with a configuration
+  that names an issuer without HTTPS, a symmetric or absent signature algorithm, a secret
+  written in the file, or a role given to no group.
 - **SGN-2.2.** The provider's addresses and keys come from its discovery document. Requests
-  to it take at most 5 seconds and 1 MiB, follow no redirect to another server, and its keys
-  are kept and refreshed as Accipiter does (IDN-4): at least every 24 hours, at most once
-  every 30 seconds for an unknown key.
+  to it take at most the time PRF-4 gives and 1 MiB, follow no redirect to another server,
+  and its keys are kept and refreshed as Accipiter does (Accipiter IDN-4): at least every 24
+  hours, at most once every 30 seconds for an unknown key.
+
+| Rule | Item | Detail |
+|---|---|---|
+| SGN-2.3 | Issuer of people | Address (HTTPS), client identifier, how Ceyx proves itself (`private_key_jwt`, or a client secret read from a file or the environment, never written in the configuration), accepted signature algorithms [Default: `RS256`, `PS256`, `ES256`, `EdDSA`], whether the provider accepts `logout_hint` [Default: no] |
+| SGN-2.4 | Groups | The claim that carries the person's groups (a name or a path) [Default: `groups`] and whether it is read from the ID token or from the user information endpoint [Default: ID token] |
+| SGN-2.5 | Roles | Which group gives which role (2.1), which groups dashboards can be shared with, and which groups are wall displays (SGN-4.9) [Default: none] |
+| SGN-2.6 | Accipiter | Its resource identifier, so that Ceyx asks for an access token whose audience contains it, and the scopes: always `accipiter:discover` and `accipiter:query`; `accipiter:background` and `accipiter:export` when long exports and background work are used (Accipiter JOB-4.1, JOB-5.1). The `max_scopes` of the issuer in Accipiter must hold them (Accipiter IDN-6.3) |
+| SGN-2.7 | Public identity | Only when public links are used: its own issuer and machine client (6.5) |
+| SGN-2.8 | Programs | Only when the program door is on: the resource identifier of this Ceyx |
+| SGN-2.9 | Hosted modules | Which group has which permission of each installed module (ROL-2.4, CON-20) |
+| SGN-2.10 | Session | Idle time 2 hours [Default]; longest life 12 hours [Default]; warning before an idle end 2 minutes [Default; never under 20 seconds] and before the longest life 5 minutes [Default]. For wall displays: no idle end and a longest life of 30 days [Default] |
+| SGN-2.11 | Keys | The key that protects stored sessions and the key that signs (SGN-11), each read from a file or the environment, each replaceable without stopping |
 
 ## SGN-3 Signing in
 
 - **SGN-3.1.** Authorization code with PKCE (`S256`), always (8.2). No other grant is used
   for people.
 - **SGN-3.2.** Each attempt carries its own `state`, `nonce` and PKCE verifier, random, kept
-  by the server for 10 minutes [Default] and usable once.
+  by the server for 10 minutes [Default] and usable once. The attempt is bound to the browser
+  that started it by a cookie with the prefix `__Host-`, `Secure`, `HttpOnly`,
+  `SameSite=Lax`, path `/`, a life of 10 minutes and 256 random bits; the server keeps its
+  SHA-256 with the attempt. A stored attempt is named and sealed as a session is (SGN-4.2).
 - **SGN-3.3.** The return address is one fixed address of the configuration. The place the
   person was going to is kept by the server with the attempt, as a path inside Ceyx; it is
   never read from the provider's answer, so sign-in cannot be used to send someone elsewhere.
 - **SGN-3.4.** When the provider offers pushed authorization requests (RFC 9126), Ceyx uses
   them. When the answer carries `iss` (RFC 9207), it must equal the configured issuer.
-- **SGN-3.5.** The answer is refused when `state` is unknown, used or expired, when it
-  carries an error, or when the code cannot be exchanged. The person sees one screen, "Could
-  not sign in", with a way to try again; the reason goes to the log.
-- **SGN-3.6.** The ID token is validated before anything else is done with it: signed with an
-  accepted algorithm (never `none` or symmetric) by a key of the issuer found by `kid`, never
-  by a key the token carries; `iss` exact; `aud` contains the client identifier, and `azp`
-  equals it when present; `exp`, `iat` and `nbf` within 60 seconds of tolerance; `nonce`
-  equal to the attempt's; `sub` present; at most 16 KiB.
+- **SGN-3.5.** The answer is refused (`CYX_SIGN_FAILED`) when `state` is unknown, used or
+  expired, when the attempt's cookie is absent or different, when the answer carries an
+  error, or when the code cannot be exchanged. The person sees the screen "Could not sign
+  in" of SGN-10.1; the reason goes to the log.
+- **SGN-3.6.** The ID token is validated before anything else is done with it, by the nine
+  checks SGN-3.9 to SGN-3.17, in that order. The first that fails ends the attempt
+  (`CYX_SIGN_FAILED`); the log names the check, never the token.
 - **SGN-3.7.** The person is the pair (issuer, `sub`) (CON-19). Name and e-mail are copied
   for display only.
 - **SGN-3.8.** Roles (SGN-6) are worked out before the session exists. Someone in no
-  configured group gets no session and sees "You do not have access to Ceyx", with nothing
-  about what exists.
+  configured group gets no session (`CYX_SIGN_NO_ROLE`) and sees the "No role" screen of
+  SGN-10.1, with nothing about what exists.
+
+| Rule | Check of the ID token |
+|---|---|
+| SGN-3.9 | It is at most 16 KiB and a signed JWT in compact form |
+| SGN-3.10 | Its algorithm is one the configuration accepts (SGN-2.3); never `none`, never symmetric |
+| SGN-3.11 | Its signature is valid with the key of the issuer found by `kid`; a key the token carries (`jwk`, `jku`, `x5u`, `x5c`) is never used |
+| SGN-3.12 | `iss` equals the configured issuer, by exact text |
+| SGN-3.13 | `aud` contains the client identifier of Ceyx |
+| SGN-3.14 | `azp`, when present, equals the client identifier |
+| SGN-3.15 | `exp` is present and not passed; `iat` and `nbf`, when present, are not in the future; each with 60 seconds of tolerance |
+| SGN-3.16 | `nonce` equals the attempt's |
+| SGN-3.17 | `sub` is present, of 1 to 200 characters |
+
+- **SGN-3.18.** The return address answers with a page of Ceyx itself, never a redirect
+  status: the page navigates to the kept path, so the first request that carries the session
+  cookie comes from Ceyx's own site. A top-level navigation that arrives from another site
+  without the session cookie gets the same page once, before any sign-in is started. The
+  session cookie is never `SameSite=Lax`.
+- **SGN-3.19.** Starting a sign-in is limited to 20 per minute per client address (the
+  address as ADM-8.3 gives it) [Default] and to 10 000 pending attempts per installation
+  [Default]. Over either the answer is `CYX_SIGN_TOO_MANY_ATTEMPTS` with
+  `retry_after_seconds`, and no attempt is stored.
 
 ## SGN-4 The session
 
@@ -71,42 +97,92 @@ a program identifies itself, and the identity of the public. It builds on sectio
   by the cookie of 8.2 and by nothing else. It is never accepted from an address, a header
   or a body.
 - **SGN-4.2.** The server keeps, per session: the person, the role, the groups used, the
-  tokens, when it started, when it was last used, and the provider's own session identifier
-  (`sid`) when given. Stored encrypted and authenticated; reading storage is not enough to
-  use a session.
+  kind (`person` or `screen`, SGN-4.9), the device kind, the tokens, when it started, when
+  it was last used, and the provider's own session identifier (`sid`) when given. The object
+  is named by the SHA-256 of the session identifier, never by the identifier. Each step is
+  sealed with AES-256-GCM (`aws-lc-rs`) under the key of SGN-2.11, with a random 96-bit nonce
+  and, as associated data, the object name, the step number and the key identifier. Reading
+  or copying storage is not enough to use a session; a step that does not open ends it.
 - **SGN-4.3.** A session ends when it is idle longer than the idle time, when it reaches its
   longest life, when the person signs out, when the provider says so (SGN-7), when renewal
-  fails, when the person's groups give no role any more, or when an administrator ends it.
-  An ended session is refused by every server within 5 seconds [Default].
-- **SGN-4.4.** Before a session ends by time the person is told (`session_ending`, CON-14)
-  and may continue by signing in again in a small window; the page and unsaved work stay
-  (10.8).
+  fails (SGN-5.5), when the person's groups give no role any more, when its stored step does
+  not open, or when an administrator ends it. An ended session is refused by every server
+  within 5 seconds (the constant of STO-5.3; a server that cannot follow the feed refuses
+  everything, STO-5.10). Within the same 5 seconds every open stream of it is closed (events,
+  results) and a running export ends in error (EXP-6.4).
+- **SGN-4.4.** Before a session ends by time the person is warned as SGN-4.7 says and may
+  continue. The page and unsaved work stay (10.8).
 - **SGN-4.5.** Every request that changes something or reads data passes the checks of 8.2
-  against requests from other sites. A request without a valid session receives
-  `not_signed_in` and nothing else.
+  against requests from other sites; the routes exempt from them are the closed list of 8.2.
+  A request without a valid session receives `not_signed_in` (`CYX_SIGN_REQUIRED`) and
+  nothing else.
 - **SGN-4.6.** A person may have several sessions (several devices). They see them (device
   kind, started, last used) and may end any of them.
+- **SGN-4.7.** The warning. `session_ending` (CON-14) is sent the time of SGN-2.10 before an
+  idle end and before the longest life. It is shown as an alert dialog that takes focus,
+  with the time left written as text and one action, "Continue". Before an idle end,
+  "Continue" is an act of the person (SGN-4.8) and nothing else happens. Before the longest
+  life, "Continue" saves the unsaved edits (10.8) and signs in again in the same tab
+  (SGN-3): no popup window and no frame; with a live session at the provider the person
+  types nothing. A warning not answered changes nothing: the session ends at its time
+  (SGN-10.1).
+- **SGN-4.8.** "Use", for the idle time. Only a request caused by an act of the person moves
+  "last used". The browser application marks such requests in the header of 8.2 (CON-26);
+  timers, reconnection, retries, automatic updates and screen mode never set the mark.
+- **SGN-4.9.** Session kind `screen`, for a wall display. A person whose groups include one
+  the configuration names as wall display (SGN-2.5) gets sessions of kind `screen`: the role
+  is Reader whatever their other groups, export is not offered, and the idle time and
+  longest life are those of SGN-2.10 for wall displays. Every other rule of this chapter
+  applies: renewal, groups, sign-out and ending by an administrator.
+- **SGN-4.10.** A request on a session the server already holds is validated from memory
+  and makes no storage request; the first sight of a session costs at most 3. A held session
+  is read again from storage at most every 5 minutes, and at once on a feed step about it.
+  Session creation and end travel in the feed (STO-5), and the index holds, per session, the
+  person, the `sid`, the kind and when it started, under the object name of SGN-4.2: this is
+  how SGN-4.6, SGN-7.2 and the administrator find the sessions of a person or of a `sid`.
+- **SGN-4.11.** When a session ends, the browser application drops every result it holds in
+  memory at once; only unsaved edits are kept, as 10.8 says. When the next sign-in in that
+  tab is by another person (another issuer or `sub`), the page is discarded and loaded again
+  before anything is shown or sent, and the kept edits are discarded.
 
 ## SGN-5 Tokens for Accipiter
 
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
-  identifier, with the scopes of SGN-2 and no more. Ceyx does not depend on resource
-  indicators (RFC 8707): the audience is set at the provider.
-- **SGN-5.2.** At sign-in Ceyx checks, without trusting it for anything else, that the access
-  token is one Accipiter will take: it asks Accipiter for its capabilities with it. If
-  Accipiter refuses it, the person is told that their sign-in works but the data service does
-  not accept it, and the administrator finds the exact reason in the log.
+  identifier, with the scopes of SGN-2.6 and no more. Ceyx does not depend on resource
+  indicators (RFC 8707): the audience is set at the provider. Without `accipiter:background`
+  or `accipiter:export` the functions that need them are not offered (capabilities, CON-12)
+  and a long export is refused with the limit (EXP-6).
+- **SGN-5.2.** At sign-in and after every renewal Ceyx checks, without trusting it for
+  anything else, that the access token is one Accipiter will take, in two steps. First by
+  itself: `aud` contains Accipiter's resource identifier, `exp` is not passed, and `exp`
+  minus `iat` is at most one hour (Accipiter IDN-3.9). A token that fails is never sent.
+  Then once, by asking Accipiter for its capabilities with it: any answer that is not
+  `invalid_token` means accepted, the 501 `ACC_NOT_YET_AVAILABLE` of an Accipiter before
+  0.8.0 included (Accipiter API-2.11). When either step fails the person has a session but
+  no data (`CYX_SIGN_ACCIPITER_AUDIENCE`, the text of SGN-10.1); that token is never sent to
+  Accipiter again, and the administrator finds the reason in the log.
 - **SGN-5.3.** Ceyx renews the access token 60 seconds before it expires and never sends one
-  it knows has expired (8.2), so that Accipiter's brake on invalid tokens (IDN-11.7) is never
-  triggered by Ceyx.
+  it knows has expired (8.2). Accipiter's brake on invalid tokens (Accipiter IDN-11.7) is
+  kept away by this rule, SGN-5.2 and SGN-5.7.
 - **SGN-5.4.** One renewal at a time. With several servers, only one renews a given session:
-  the others wait for its result. A refresh token is never used twice, so a provider that
-  detects reuse never ends the session by Ceyx's own doing.
+  it claims the renewal of that token generation with an object that carries the instant of
+  the claim (STO-7.2), and the others wait for its result. A refresh token is never used
+  twice, so a provider that detects reuse never ends the session by Ceyx's own doing, with
+  one exception: when a claim has no result after 30 seconds, another server claims it again
+  and renews. If the provider then refuses the refresh token, the session ends (SGN-5.5).
 - **SGN-5.5.** If renewal fails because the provider refuses, the session ends (SGN-4.3). If
-  it fails because the provider cannot be reached, the session goes on while its access token
-  is valid, and renewal is tried again with growing pauses.
+  it fails because the provider cannot be reached, the session goes on while its access
+  token is valid, and renewal is tried again after 1 second, then doubling up to 60 seconds,
+  each pause with the jitter of PRF-5.
 - **SGN-5.6.** Accipiter's session tickets are kept with the session of the person and
   follow the same rules as tokens.
+- **SGN-5.7.** Staying under the brake. Each server counts the `invalid_token` answers
+  Accipiter gives it. After 10 in 60 seconds [Default] for the whole installation (each server
+  takes its share, ADM-5.3) no token that Accipiter has not yet accepted is sent: sign-in and
+  renewal wait, and a new sign-in answers `CYX_SIGN_TOO_MANY_FAILURES` with
+  `retry_after_seconds`. Sessions with an accepted token go on. When Accipiter answers
+  `ACC_IDN_TOO_MANY_FAILURES`, Ceyx sends it nothing until the `Retry-After` it gives has
+  passed: every data request answers `CYX_SIGN_ACCIPITER_BRAKED`, and no session ends.
 
 ## SGN-6 Roles from groups
 
@@ -118,16 +194,25 @@ a program identifies itself, and the identity of the public. It builds on sectio
   It is never guessed from another claim.
 - **SGN-6.4.** A Ceyx role gives no data (2.1): what a person sees is decided by Accipiter
   with the same token.
+- **SGN-6.5.** The same person. An ID token received at renewal passes SGN-3.9 to SGN-3.15
+  and SGN-3.17. When its `iss` or `sub`, or the `sub` of a user information answer, differs
+  from the session's, the session ends.
+- **SGN-6.6.** When groups are read from the ID token (SGN-2.4) and a renewal brings none,
+  Ceyx reads the configured claim from the user information endpoint. If that fails too, the
+  session ends (SGN-1.2). The groups of an earlier renewal are never kept in their place.
 
 ## SGN-7 Signing out
 
 - **SGN-7.1.** Signing out ends the Ceyx session on every server, clears the cookie, and
-  sends the person to the provider's sign-out (OpenID Connect RP-Initiated Logout) with the
-  ID token as hint, so the provider's session ends too.
+  sends the person to the provider's sign-out (OpenID Connect RP-Initiated Logout) with
+  `client_id`, `post_logout_redirect_uri` and, when the provider accepts it (SGN-2.3),
+  `logout_hint` with the `sid`. Never `id_token_hint`: no token goes in an address.
 - **SGN-7.2.** Ceyx accepts the provider's back-channel sign-out (OpenID Connect
-  Back-Channel Logout): it validates the sign-out token like an ID token, with its own rules
-  (the event claim present, no `nonce`), and ends the sessions of that `sid`, or of that
-  person when there is no `sid`. A token already seen is ignored.
+  Back-Channel Logout). The request needs no cookie and any it carries is ignored. The
+  sign-out token passes SGN-3.9 to SGN-3.13 and SGN-3.15, carries the back-channel event in
+  `events`, a `jti`, a `sub` or a `sid`, and no `nonce`. Ceyx ends the sessions of that
+  `sid`, or of that person when there is no `sid` (SGN-4.10), and applies SGN-8.8. A `jti`
+  already seen within 10 minutes is ignored.
 - **SGN-7.3.** After sign-out the browser keeps nothing: results lived only in memory (8.1)
   and the page is replaced.
 
@@ -136,69 +221,109 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-8.1.** A program acts for a person (PRI-24). It brings the person's access token,
   issued by the same provider to the program's own client, in `Authorization: Bearer`. Never
   in an address, a body or a cookie.
-- **SGN-8.2.** Ceyx validates it as Accipiter validates its own (IDN-3): size, signed JWT,
-  issuer, algorithm, key by `kid`, signature, audience containing this Ceyx's resource
-  identifier, `exp` required, at most one hour of life, `sub` required.
+- **SGN-8.2.** Ceyx validates it by the checks SGN-8.9 to SGN-8.18, in that order, each as
+  Accipiter makes its own (Accipiter IDN-3). The first that fails answers
+  `CYX_SIGN_TOKEN_INVALID`, without saying which.
 - **SGN-8.3.** Scopes: `ceyx:read` (what a reader may do) and `ceyx:edit` (what an author
   may do on drafts). The person's role still applies: a scope never gives more than the role
-  (2.2). There is no scope for publishing, sharing or links (CON-5.11).
-- **SGN-8.4.** For what needs Accipiter (the catalog, "check and estimate"), the same token
-  must also name Accipiter in its audience and carry Accipiter's scopes; Ceyx passes it only
-  to Accipiter. Without them those functions answer an error that says what is missing; Ceyx
-  never uses another identity in the person's place.
+  (2.2); an act outside the scope answers `CYX_SIGN_SCOPE`. There is no scope for
+  publishing, sharing or links (CON-5.11).
+- **SGN-8.4.** For what needs Accipiter (the catalog, "check and estimate", export), the
+  same token must also name Accipiter in its audience and carry Accipiter's scopes
+  (SGN-2.6); Ceyx passes it only to Accipiter, under SGN-5.2 and SGN-5.7. Without them those
+  functions answer `CYX_SIGN_ACCIPITER_AUDIENCE`; Ceyx never uses another identity in the
+  person's place.
 - **SGN-8.5.** Ceyx publishes the protected resource metadata document (RFC 9728) with its
   resource identifier, its issuers and its scopes, so a program finds how to get a token.
 - **SGN-8.6.** A program has no session and no cookie: each request is validated on its own.
-  Too many invalid tokens from one address are slowed and then refused for a time.
+  After 20 invalid tokens in 60 seconds from one client address (ADM-8.3) [Default], every
+  request with a token from that address is refused for 5 minutes [Default] with
+  `CYX_SIGN_TOO_MANY_FAILURES` and `retry_after_seconds`, before any validation. An event
+  stream a program opened is closed at the `exp` of the token that opened it.
 - **SGN-8.7.** Roles for a program come from the groups claim of the access token when
-  present, otherwise from the user information endpoint, asked at most once per token.
+  present, otherwise from the user information endpoint, asked at most once per token. A
+  user information answer whose `sub` differs from the token's refuses the token.
+- **SGN-8.8.** When an administrator ends a person's sessions, or a back-channel sign-out
+  names the person (SGN-7.2), every program token of that (issuer, `sub`) whose `iat` is
+  before that instant is refused (`CYX_SIGN_TOKEN_INVALID`) on every server within 5
+  seconds. The mark travels in the feed (STO-5) and is kept for one hour, the longest life
+  of a token (SGN-8.16).
+
+| Rule | Check of a program's token | Accipiter's rule |
+|---|---|---|
+| SGN-8.9 | It is at most 16 KiB | IDN-3.1 |
+| SGN-8.10 | It is a signed JWT in compact form, without `crit`; its `typ` is `at+jwt` or `application/at+jwt` (RFC 9068), whatever the case, and it has no `nonce` and no `events` claim | IDN-3.2, IDN-3.11 |
+| SGN-8.11 | `iss` equals a configured issuer, by exact text | IDN-3.3 |
+| SGN-8.12 | Its algorithm is accepted for that issuer; never `none`, never symmetric | IDN-3.4 |
+| SGN-8.13 | Its signature is valid with the key of the issuer found by `kid`; a key the token carries is never used | IDN-3.5, IDN-3.6 |
+| SGN-8.14 | `aud` contains the resource identifier of this Ceyx (SGN-2.8) | IDN-3.7 |
+| SGN-8.15 | `exp` is present and not passed; `nbf`, when present, is not in the future; 60 seconds of tolerance | IDN-3.8 |
+| SGN-8.16 | `iat` is present, not in the future, and `exp` minus `iat` is at most one hour | IDN-3.9 |
+| SGN-8.17 | `sub` is present, of 1 to 200 characters | IDN-3.10 |
+| SGN-8.18 | No mark of SGN-8.8 refuses it | (none) |
 
 ## SGN-9 The public identity
 
 - **SGN-9.1.** The public is not a person (2.6). For a public link the server uses a token of
   a machine client on its own issuer (6.5), obtained with client credentials, kept only in
-  the server's memory and renewed before it expires.
+  the server's memory and renewed 60 seconds before it expires. It passes SGN-5.2 like any
+  other token.
 - **SGN-9.2.** That token is used only for requests of a valid public link (CON-18) and
   never for a signed-in person, a program or an administrator's act, except the
   administrator's preview "as the public" (2.6).
-- **SGN-9.3.** When the public token cannot be obtained, public links answer "This link is
-  not available for now"; people's sessions are not affected.
+- **SGN-9.3.** When the public token cannot be obtained or Accipiter does not accept it, a
+  link that passed its own checks (CON-18.3) answers `CYX_SIGN_PUBLIC_UNAVAILABLE` with the
+  text of SGN-10.1; a link that did not pass them answers as CON-18.3 says, nothing more.
+  People's sessions are not affected.
+- **SGN-9.4.** For Accipiter the public identity is a single identity (one "user" of
+  Accipiter LIM-4.1): every public link and every visitor share its limits of use (CON-18).
 
 ## SGN-10 What the person sees
 
-| Moment | What is shown |
-|---|---|
-| Not signed in | Straight to the provider; after signing in, back to where they were going |
-| Could not sign in | One screen, no detail, "Try again" |
-| No role | "You do not have access to Ceyx. Ask your administrator." |
-| Session about to end | A notice with "Continue"; work is kept |
-| Session ended while working | The page stays, dimmed, with "Sign in again"; after it, the same place and the unsaved draft (10.8) |
-| Provider down | Open sessions go on while their token is valid (6.6); nobody new can sign in, and the screen says so |
+- **SGN-10.1.** The texts of sign-in, in English; every rule and screen uses exactly these,
+  through the text catalog (ENG-3.17):
+
+| Moment | Text | What else |
+|---|---|---|
+| Not signed in | (none) | Straight to the provider; after signing in, back to where they were going (SGN-3.3) |
+| Could not sign in | "Could not sign in." | One screen, no detail, the action "Try again" |
+| Too many attempts | "Too many attempts. Try again in a moment." | The seconds to wait |
+| No role | "You do not have access to Ceyx. Ask your administrator." | Nothing about what exists |
+| Signed in, Accipiter refuses the token | "You are signed in, but the data cannot be read with your account. Ask your administrator." | The frame and the library work; panels show no data |
+| Accipiter's brake | "Data is not available for now. Try again later." | In every panel; no session ends |
+| Session about to end | "Your session ends in <time>." | The dialog of SGN-4.7 with "Continue" |
+| Session ended while working | "Your session has ended." | The page stays, without its figures (SGN-4.11), with "Sign in again"; after it, the same place and the unsaved edits (10.8) |
+| Provider down | "Signing in is not available for now. Try again later." | Open sessions go on while their token is valid (6.6); nobody new can sign in |
+| Public identity down | "This link is not available for now. Try again later." | Only for a link that passed its checks (SGN-9.3) |
 
 ## SGN-11 Keys of Ceyx
 
-- **SGN-11.1.** Ceyx signs only one thing: the host statement of CON-22.3, with an
-  asymmetric key (`EdDSA` or `ES256`). Its public keys are published at a fixed address as a
-  key set, each with a `kid`.
+- **SGN-11.1.** Ceyx signs only two things, with an asymmetric key (`EdDSA` or `ES256`): the
+  host statement of CON-22.3 and the daily digest of the activity log (CON-15). Its public
+  keys are published at a fixed address (CON-26) as a key set, each with a `kid`.
 - **SGN-11.2.** Replacing a key: the new one is published before it is used and the old one
-  stays published until every statement signed with it has expired. The same for the key
-  that protects stored sessions: both are accepted for reading while the old sessions live.
+  stays published until every statement signed with it has expired, and for as long as a
+  digest signed with it is kept. The same for the key that protects stored sessions: each
+  has an identifier (SGN-4.2), and both are accepted for reading while the old sessions live.
 - **SGN-11.3.** Private keys and secrets are read from files or the environment, never from
   storage, and never leave the server.
 
 ## Errors
 
-| Code | When | Class |
-|---|---|---|
-| `CYX_SIGN_REQUIRED` | No valid session or token | `not_signed_in` |
-| `CYX_SIGN_FAILED` | The sign-in attempt could not be completed (SGN-3.5, SGN-3.6) | `not_signed_in` |
-| `CYX_SIGN_NO_ROLE` | No group of the person gives a role | `not_allowed` |
-| `CYX_SIGN_SESSION_ENDED` | The session ended (SGN-4.3) | `not_signed_in` |
-| `CYX_SIGN_TOKEN_INVALID` | A program's token failed SGN-8.2 | `not_signed_in` |
-| `CYX_SIGN_SCOPE` | The token lacks the scope for the act | `not_allowed` |
-| `CYX_SIGN_ACCIPITER_AUDIENCE` | The token cannot be used for Accipiter (SGN-5.2, SGN-8.4) | `not_allowed` |
-| `CYX_SIGN_PROVIDER_UNAVAILABLE` | The provider cannot be reached | `unavailable` |
-| `CYX_SIGN_TOO_MANY_FAILURES` | SGN-8.6 | `too_many_requests` |
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_SIGN_REQUIRED` | No valid session or token | `not_signed_in` | Sign in to continue. | SGN-4.5 |
+| `CYX_SIGN_FAILED` | The sign-in attempt could not be completed | `not_signed_in` | Could not sign in. | SGN-3.5, SGN-3.6 |
+| `CYX_SIGN_TOO_MANY_ATTEMPTS` | Too many sign-in starts from one address, or too many pending | `too_many_requests` | Too many attempts. Try again in a moment. | SGN-3.19 |
+| `CYX_SIGN_NO_ROLE` | No group of the person gives a role | `not_allowed` | You do not have access to Ceyx. Ask your administrator. | SGN-3.8 |
+| `CYX_SIGN_SESSION_ENDED` | The session ended | `not_signed_in` | Your session has ended. | SGN-4.3 |
+| `CYX_SIGN_TOKEN_INVALID` | A program's token failed a check, or was refused after a sign-out | `not_signed_in` | The token is not valid. | SGN-8.2, SGN-8.8 |
+| `CYX_SIGN_SCOPE` | The token lacks the scope for the act | `not_allowed` | The token does not allow this. | SGN-8.3 |
+| `CYX_SIGN_ACCIPITER_AUDIENCE` | The token cannot be used for Accipiter | `not_allowed` | You are signed in, but the data cannot be read with your account. Ask your administrator. | SGN-5.2, SGN-8.4 |
+| `CYX_SIGN_ACCIPITER_BRAKED` | Accipiter braked this installation | `unavailable` | Data is not available for now. Try again later. | SGN-5.7 |
+| `CYX_SIGN_PROVIDER_UNAVAILABLE` | The provider cannot be reached | `unavailable` | Signing in is not available for now. Try again later. | SGN-5.5, SGN-10.1 |
+| `CYX_SIGN_PUBLIC_UNAVAILABLE` | The public identity has no accepted token | `unavailable` | This link is not available for now. Try again later. | SGN-9.3 |
+| `CYX_SIGN_TOO_MANY_FAILURES` | Too many invalid tokens | `too_many_requests` | Too many failed attempts. Try again later. | SGN-5.7, SGN-8.6 |
 
 ## Test cases
 
@@ -206,43 +331,74 @@ a program identifies itself, and the identity of the public. It builds on sectio
 |---|---|---|---|
 | 1 | Sign-in with Keycloak and with Ory Hydra, groups in the ID token | Session with the right role | SGN-3, SGN-6 |
 | 2 | Answer with a `state` already used | Refused; no session | SGN-3.5 |
-| 3 | ID token signed with `none`, with a symmetric algorithm, or with a key carried in the token | Refused | SGN-3.6 |
-| 4 | ID token with another `aud`, another `nonce`, or expired | Refused | SGN-3.6 |
+| 3 | ID token signed with `none`, with a symmetric algorithm, or with a key carried in the token | Refused | SGN-3.10, SGN-3.11 |
+| 4 | ID token with another `aud`, another `azp`, another `nonce`, expired, without `sub`, of 17 KiB | Refused, each | SGN-3.9, SGN-3.13 to SGN-3.17 |
 | 5 | Return address changed in the provider's answer | Ignored; the person lands inside Ceyx | SGN-3.3 |
 | 6 | Person in no configured group | No session; `CYX_SIGN_NO_ROLE` | SGN-3.8 |
 | 7 | Groups claim missing or not a list | No groups | SGN-6.3 |
 | 8 | Person removed from their group | Role lost at the next renewal; session ends | SGN-6.2, SGN-4.3 |
 | 9 | Two servers renew the same session at once | One renewal; the refresh token used once | SGN-5.4 |
-| 10 | Provider down during renewal | Session continues while the token is valid | SGN-5.5 |
-| 11 | Back-channel sign-out for a `sid` | Its sessions end on every server within 5 seconds | SGN-7.2, SGN-4.3 |
+| 10 | Provider down during renewal | Session continues while the token is valid; tries after 1, 2, 4 seconds | SGN-5.5 |
+| 11 | Back-channel sign-out for a `sid` | Its sessions and streams end on every server within 5 seconds | SGN-7.2, SGN-4.3 |
 | 12 | Session cookie sent from another site | Refused | SGN-4.5 |
 | 13 | Session identifier in the address or a header | Ignored | SGN-4.1 |
-| 14 | Storage read by someone without the key | No usable token or session | SGN-4.2 |
+| 14 | Storage read by someone without the key; object names listed | No usable token or session; no name is a session identifier | SGN-4.2 |
 | 15 | Program with a valid token and `ceyx:edit`, person is a Reader | Edits refused | SGN-8.3 |
 | 16 | Program token without Accipiter in its audience asks for the catalog | `CYX_SIGN_ACCIPITER_AUDIENCE` | SGN-8.4 |
-| 17 | Public link while the public issuer is down | "Not available for now"; people unaffected | SGN-9.3 |
-| 18 | Any failure above | No token in any log, trace or error | SGN-1.3 |
+| 17 | Public link while the public issuer is down; an unknown link at the same time | The first: "not available for now"; the second: as CON-18.3; people unaffected | SGN-9.3 |
+| 18 | Any failure above | No token in any log, trace, error or address | SGN-1.3 |
 | 19 | Key replaced while sessions are open | Sessions go on; new ones use the new key | SGN-11.2 |
+| 20 | Configuration with an `http` issuer, with `HS256`, with a secret in the file, with a role without group | Ceyx does not start, each | SGN-2.1 |
+| 21 | A valid answer of the provider opened in a browser that did not start the attempt | `CYX_SIGN_FAILED`; no session | SGN-3.2, SGN-3.5 |
+| 22 | The return from the provider, and arriving from a link on another site | A page of Ceyx, status 200; then the kept path with the session; no loop | SGN-3.18 |
+| 23 | 21 sign-in starts in a minute from one address | The 21st: `CYX_SIGN_TOO_MANY_ATTEMPTS`; nothing stored | SGN-3.19 |
+| 24 | The session steps of one person copied under the object of another session | The copied step does not open; that session ends | SGN-4.2 |
+| 25 | A page left open two hours with its event stream, retries and screen mode | The session ends by idle time | SGN-4.8 |
+| 26 | Idle for the idle time less 2 minutes | An alert dialog with the time left and "Continue"; no popup window | SGN-4.4, SGN-4.7 |
+| 27 | "Continue" before the longest life, provider session alive | Same tab signs in again; same place; unsaved edits kept | SGN-4.7 |
+| 28 | A person of a wall-display group, 13 hours without acts | Session alive, kind `screen`, role Reader, no export | SGN-4.9 |
+| 29 | 1 000 requests on a held session | No storage request | SGN-4.10 |
+| 30 | Session ends; another person signs in on the same tab | No figure of the first is shown; page loaded again; edits discarded | SGN-4.11 |
+| 31 | Access token whose `aud` lacks Accipiter | Never sent to Accipiter; session without data | SGN-5.2 |
+| 32 | Accipiter answers 501 `ACC_NOT_YET_AVAILABLE` to the check | Token accepted | SGN-5.2 |
+| 33 | Accipiter answers `invalid_token` to 10 sign-ins in a minute | The 11th waits: `CYX_SIGN_TOO_MANY_FAILURES`; open sessions keep their data | SGN-5.7 |
+| 34 | Accipiter answers `ACC_IDN_TOO_MANY_FAILURES` with `Retry-After: 30` | Nothing sent for 30 seconds; `CYX_SIGN_ACCIPITER_BRAKED`; no session ends | SGN-5.7 |
+| 35 | The renewing server stops after its claim | Another renews after 30 seconds; the session goes on | SGN-5.4 |
+| 36 | Renewal answers an ID token or user information with another `sub` | The session ends | SGN-6.5 |
+| 37 | Renewal without ID token, groups configured from the ID token | Groups read from user information; if that fails the session ends | SGN-6.6 |
+| 38 | Sign-out | Session ended everywhere; cookie cleared; the address sent to the provider holds no token | SGN-7.1 |
+| 39 | Program token: 17 KiB; `typ` absent; an ID token; `HS256`; unknown `kid`; other `aud`; expired; no `iat`; life of two hours; no `sub` | `CYX_SIGN_TOKEN_INVALID`, same body, each | SGN-8.2, SGN-8.9 to SGN-8.17 |
+| 40 | 20 invalid tokens in a minute from one address, then a valid one | Refused for 5 minutes with `CYX_SIGN_TOO_MANY_FAILURES` | SGN-8.6 |
+| 41 | A program's event stream at the `exp` of its token | Closed | SGN-8.6 |
+| 42 | An administrator ends a person's sessions; a program token issued before | Refused on every server within 5 seconds; one issued after is accepted | SGN-8.8 |
+| 43 | A signed-in person, a program and an administrator's act while the public token exists | None of their requests to Accipiter carries the public token | SGN-9.2 |
 
 ## Verification
 
 - Keycloak (documentation of its API, read 2026-12-09): the "Group Membership" mapper puts
   the person's groups in a claim with a chosen name, in the ID token, the access token and
   the user information answer. It is added by the administrator; it is not on by default.
-- Ory Hydra (its documentation, read 2026-12-09): Hydra keeps no users; the claims of the ID
+- Ory Hydra (its documentation, read 2026-12-09): Hydra keeps no accounts; the claims of the ID
   token are set by the company's sign-in application when it accepts consent, and can be
   changed at renewal by a token hook. Custom claims of the access token appear under `ext`
   by default. Hydra implements RP-initiated, front-channel and back-channel sign-out.
 - Resource indicators (RFC 8707) in Keycloak are experimental as of 26.8; this is why
   SGN-5.1 does not depend on them.
+- Accipiter (its specification, read 2026-12-09): the brake counts every `invalid_token`
+  answer per network origin and replica, 20 per minute (Accipiter IDN-11.7); a function of a
+  later version validates the token before it answers 501 (Accipiter API-2.11); background
+  work and export need their own scopes (Accipiter JOB-4.1, JOB-5.1, IDN-6.4).
 
 ## To verify
 
 - Keycloak: whether the groups claim carries the full path (`/parent/child`) or the name;
-  either works, since SGN-6.1 compares exact text, but the installation guide must say which.
+  either works, since SGN-6.1 compares exact text, but the installation guide (ADM-9) must
+  say which.
 - Ory Hydra: how the audience of the access token is asked (its `audience` parameter).
 - Keycloak: back-channel sign-out against Ceyx, in the CI of test case 11.
-- Each provider's behavior when a refresh token is used twice, for test case 9.
+- Each provider's behavior when a refresh token is used twice, for test cases 9 and 35.
+- Keycloak and Ory Hydra: whether their access tokens carry `typ: at+jwt` (SGN-8.10) and
+  `iat` (SGN-8.16) without extra configuration, and whether each accepts `logout_hint`.
 
 Sources: Keycloak API documentation (keycloak.org), Ory documentation (ory.com/docs/hydra),
-RFC 8707, RFC 9126, RFC 9207, RFC 9728, RFC 10017.
+RFC 8707, RFC 9068, RFC 9126, RFC 9207, RFC 9728, RFC 10017.

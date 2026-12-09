@@ -1,79 +1,391 @@
 # 10.1 Design system
 
+The values every screen, chart and hosted piece is drawn with: colors, type, space, states,
+motion, icons and languages. The approved reference images live in `spec/interface/reference/`
+(CHT-1.7); a mockup is never the authority.
+
 ## DSG-1 Layers of values
-- **DSG-1.1.** **Primitive values:** the scales below (colors, sizes, spacing). Nothing else exists.
-- **DSG-1.2.** **Semantic values:** roles that point to a primitive value (`surface`, `text`, `text-muted`,
-  `border`, `action`, `selection`, `positive`, `negative`, `warning`). Light, dark and high
-  contrast are three sets of semantic values over the same scales; dark mode is chosen step by
-  step, never an automatic inversion.
-- **DSG-1.3.** **Component values:** a component uses only semantic values. A literal color, size or duration
-  in a component fails CI.
-- **DSG-1.4.** The single source of every value is the tokens document (`ceyx.tokens`, CON-23). The CSS
-  custom properties of the door `design/` (9.8) and the values hosted pieces receive are
-  generated from it; CI fails when they differ.
-- **DSG-1.5.** High contrast: text at least 7:1 on its surface, borders and marks at least 4.5:1, focus
-  always visible, no information by tint alone. It is chosen in Preferences and follows the
-  system's "more contrast" and forced-colors settings, where the system's colors win.
+- **DSG-1.1.** **Primitive values:** the scales of DSG-2.6, DSG-3.1, DSG-3.4 and DSG-5.10 (colors,
+  sizes, spacing, times). Nothing else exists: a value outside them fails CI.
+- **DSG-1.2.** **Semantic values:** roles that point to a primitive value. The closed list of roles
+  and the primitive of each, per theme, is DSG-2.3. There are four themes over the same scales:
+  light, dark, high-contrast light and high-contrast dark. Each is chosen step by step; none is an
+  automatic inversion of another.
+- **DSG-1.3.** **Component values:** a component uses only semantic values. A literal color, size or
+  duration in a component fails CI.
+- **DSG-1.4.** The single source of every value is the tokens document (`ceyx.design_tokens`,
+  CON-23). The CSS custom properties of the door `design/` (9.8) and the values hosted pieces
+  receive are generated from it; CI fails when they differ.
+- **DSG-1.5.** High contrast: text at least 7:1 on its surface, borders and marks at least 4.5:1,
+  focus always visible, no information by tint alone. A person turns it on or off in Preferences
+  (`preferences.high_contrast` = `on` or `off`, CON-19.6); with `system`, the default, it follows
+  the system's "more contrast" setting (`prefers-contrast: more`).
+- **DSG-1.6.** High contrast exists in light and in dark: the person's theme (light or dark) picks
+  which. DSG-2.3 and DSG-3.1 list its values, and the checks of DSG-2.4 and DSG-3.5 run in all four
+  themes.
+- **DSG-1.7.** Forced colors are a separate mode. Under `forced-colors: active` Ceyx uses system
+  colors only: text `CanvasText`, surfaces `Canvas`, links and actions `LinkText`, controls
+  `ButtonFace` and `ButtonText`, focus and selection `Highlight` with `HighlightText`, disabled
+  `GrayText`. Focus rings are `outline`, never a shadow. The chart, table and map engines read the
+  system colors when they draw (canvas included) and draw again when they change. Series are told
+  apart by the patterns of VIS-14.7 and by direct labels; magnitude by labelled classes
+  (DSG-3.9).
+- **DSG-1.8.** Precedence, strongest first: forced colors; the person's high contrast; the
+  dashboard's `look.theme` (CON-2); the person's theme. `look.density` is only the default of a
+  dashboard: the person's density wins when the person set one. A dashboard never turns off high
+  contrast, reduced motion (DSG-7.3), patterns (VIS-14.7) or a person's density.
 
 ## DSG-2 Color
+- **DSG-2.1.** Text has a contrast of at least 4.5:1 on its surface (WCAG 2.2 formula); large text
+  (24 px or more, or 18.66 px bold) at least 3:1; marks, the borders of controls and the focus ring
+  at least 3:1. In high contrast DSG-1.5 replaces these numbers. The check is DSG-2.4.
+- **DSG-2.2.** The company brand (4.1) replaces the blue scale: the administrator gives one color
+  and Ceyx derives the scale and accepts or refuses it by DSG-2.5.
+- **DSG-2.3.** The semantic values and their primitive in each theme are these; a pair "a / b" is
+  surface / text:
+
+| Semantic value | Light | Dark | High-contrast light | High-contrast dark |
+|---|---|---|---|---|
+| `surface-sunken` (page) | `#f6f7f9` | `#0e1116` | `#ffffff` | `#0e1116` |
+| `surface` (panel, layer 0) | `#ffffff` | `#16191d` | `#ffffff` | `#0e1116` |
+| `surface-raised-1` (menus, notices) | `#ffffff` | `#252b33` | `#ffffff` | `#0e1116` |
+| `surface-raised-2` (dialogs) | `#ffffff` | `#2d343c` | `#ffffff` | `#0e1116` |
+| `surface-dimmed` | `#f6f7f9` | `#0e1116` | `#ffffff` | `#0e1116` |
+| `text` | `#0e1116` | `#f6f7f9` | `#0e1116` | `#ffffff` |
+| `text-muted`, `text-dimmed` | `#5b6470` | `#9aa3af` | `#3d454f` | `#c9ced6` |
+| `text-on-action` | `#ffffff` | `#0e1116` | `#ffffff` | `#0e1116` |
+| `border` (decorative) | `#e3e6ea` | `#3d454f` | `#5b6470` | `#9aa3af` |
+| `border-control`, `axis`, `no-data` | `#6f7985` | `#9aa3af` | `#3d454f` | `#c9ced6` |
+| `action`, `focus` | `#1463c9` | `#6ea8ee` | `#0e4a99` | `#a3c8f5` |
+| `selection` | `#e8f1fc` | `#0a2d5c` | `#e8f1fc` | `#0a2d5c` |
+| `highlight` | `#f47230` | `#e76624` | `#c85101` | `#f47230` |
+| `highlight-outline` | `#ef6d2a` | `#e76624` | `#c85101` | `#f47230` |
+| `positive` | `#0b7a3b` | `#3ecf7a` | `#01672f` | `#3ecf7a` |
+| `negative` | `#c62828` | `#ff7b72` | `#b20715` | `#ff7b72` |
+| `warning` | `#7a4d00` | `#fcb453` | `#7a4d00` | `#fcb453` |
+| `positive-surface` | `#e4f8e8` | `#1d3424` | `#ffffff` | `#0e1116` |
+| `negative-surface` | `#ffedeb` | `#402623` | `#ffffff` | `#0e1116` |
+| `warning-surface` | `#fff4dc` | `#3a2a16` | `#ffffff` | `#0e1116` |
+| `mark-dimmed`, `mark-neutral` | `#6f7985` | `#6f7985` | `#5b6470` | `#9aa3af` |
+| `zero-line` | `#3d454f` | `#c9ced6` | `#0e1116` | `#ffffff` |
+| `grid-line` (decorative) | `#e3e6ea` | `#252b33` | `#9aa3af` | `#5b6470` |
+| `skeleton` (decorative) | `#eceef2` | `#252b33` | `#c9ced6` | `#3d454f` |
+| `scrim` | `#0e1116` at 60 % | `#0e1116` at 60 % | `#0e1116` at 60 % | `#0e1116` at 60 % |
+| `chip-filter` | `#e8f1fc` / `#0b3a78` | `#0a2d5c` / `#cfe2fa` | `#ffffff` / `#0e4a99` | `#0e1116` / `#a3c8f5` |
+| `chip-selection` | `#3d454f` / `#ffffff` | `#c9ced6` / `#0e1116` | `#0e1116` / `#ffffff` | `#ffffff` / `#0e1116` |
+| `chip-drill` | `#eceef2` / `#0e1116` | `#252b33` / `#f6f7f9` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
+
+  In high contrast every layer and every state surface has a 1 px `border-control` border, since
+  the surfaces are equal; state surfaces differ by their icon and word (DSG-2.6).
+- **DSG-2.4.** The tokens document declares every foreground and background pair in use, with its
+  kind (text, large text, mark). CI computes the contrast of exactly those pairs in the four themes
+  against DSG-2.1 and DSG-1.5, and fails when a pair fails or when a component uses a pair that is
+  not declared. At least these are declared: `text`, `text-muted`, `text-dimmed`, `action`,
+  `positive`, `negative` and `warning` on the four surfaces; `border-control`, `focus`, `axis`,
+  `zero-line` and `no-data` on the four surfaces; `text` and `text-muted` on `selection`; `focus`
+  on `selection`; `text-on-action` on `action`; each state color and `text` on its state surface;
+  `text-dimmed` and `mark-dimmed` on `surface-dimmed`; `mark-dimmed` and `highlight-outline` on
+  `surface`; the three chips. Computed on 2026-12-09, the values of DSG-2.3 pass all of them (260
+  checks; smallest margin 0.03).
+- **DSG-2.5.** Brand derivation. The brand color is converted to OKLCH (L, C, h). The nine steps
+  of the brand scale have the lightness of the blue scale, 0.955, 0.906, 0.822, 0.721, 0.621,
+  0.515, 0.422, 0.358, 0.303; hue h; and chroma 0.018, 0.039, 0.075, 0.119, 0.158, 0.175, 0.142,
+  0.117, 0.093 multiplied by C ÷ 0.175 (at most 1.25), then lowered in steps of 0.001 until the
+  color is inside sRGB; each channel is rounded to the nearest of its 256 levels. Same input, same
+  bytes. The brand scale takes the place of the blue scale in `action`, `focus`, `selection`,
+  `chip-filter` and `text-on-action` of DSG-2.3, step for step. It is accepted only if, in the four
+  themes, the pairs of DSG-2.4 that use those values pass, and `action` differs from `positive`,
+  `negative`, `warning` and `highlight` by an OKLab distance (× 100) of at least 10 under normal
+  vision and 5 under the protan and deutan simulations of DSG-3.2. A brand whose hue is within
+  30° of the hue of `positive` (151°), `negative` (27°), `warning` (71°) or `highlight` (44°), or
+  whose chroma is under 0.03, is refused. A refusal (`CYX_DSG_BRAND_REFUSED`, ADM-2.5) names the
+  test that failed and "the nearest that passes": the brand with its hue moved by the fewest whole
+  degrees (the lower hue on a tie) that passes, or none when no hue passes. The brand never
+  changes the chart palettes, the magnitude and two-direction scales (DSG-3.4), the state colors
+  or the highlight.
+- **DSG-2.6.** The primitive color scales are these:
+
 | Scale | Steps (light to dark) | Use |
 |---|---|---|
-| Blue (brand) | `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9 #0e4a99 #0b3a78 #0a2d5c` | Action `#1463c9`; selection `#e8f1fc`; action in dark mode `#5aa2f5` |
-| Cool gray | `#ffffff #f6f7f9 #eceef2 #e3e6ea #c9ced6 #9aa3af #6f7985 #5b6470 #3d454f #252b33 #16191d #0e1116` | Surfaces, borders, text |
-| Orange (highlight) | `#f47230` (light), `#e76624` (dark) | One highlighted mark in a chart; never an action, never a state |
-| States | positive `#0b7a3b` / `#3ecf7a`; negative `#c62828` / `#ff7b72`; warning text `#7a4d00` on `#fff4dc` | Always with a sign and a text, never color alone |
+| Blue (brand) | `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9 #0e4a99 #0b3a78 #0a2d5c` | Action, focus, selection, filter chip; the magnitude scale |
+| Cool gray | `#ffffff #f6f7f9 #eceef2 #e3e6ea #c9ced6 #9aa3af #6f7985 #5b6470 #3d454f #2d343c #252b33 #16191d #0e1116` | Surfaces, borders, text |
+| Orange (highlight) | `#f47230 #ef6d2a #e76624 #c85101` | One highlighted mark in a chart; never an action, never a state |
+| Green (positive) | `#e4f8e8 #3ecf7a #0b7a3b #01672f #1d3424` | Positive state and its surface |
+| Red (negative) | `#ffedeb #ff7b72 #c62828 #b20715 #402623` | Negative state and its surface |
+| Amber (warning) | `#fff4dc #fcb453 #7a4d00 #3a2a16` | Warning state and its surface |
 
-- **DSG-2.1.** Text has a contrast of at least 4.5:1 on its surface; large text (24 px or more) and marks at
-  least 3:1. A CI check computes it for every pair of semantic values, in every mode.
-- **DSG-2.2.** The company brand (4.1) replaces the blue scale: the administrator gives one color, Ceyx
-  derives the scale, runs the same checks and refuses a color that fails.
+  A state is always shown with an icon or sign and a word, never by color alone.
 
 ## DSG-3 Chart colors
-- **DSG-3.1.** Categorical, in fixed order, never cycled: light `#257de0 #f47230 #00b894 #f2a600 #ee7fac
-  #008a17 #6a4ce2 #ec4647`; dark `#338ced #e76624 #00a888 #d28e05 #e24d8b #0aac23 #9887ef
-  #eb6263`. A ninth series folds into "Other" (when the model gives it) or small multiples.
-- **DSG-3.2.** Verified 2026-12-08 on Ceyx's surfaces (`#ffffff`, `#171b22`): separation between adjacent
-  colors (OKLab ΔE × 100) measured at 10 or more under color blindness, where 8 is required,
-  and at 20 or more under normal vision, where 15 is required. In light mode four colors are below 3:1 against the surface, so identity
-  is never by color alone: direct labels or the table view are always present.
-- **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard (TBL-10.7).
-- **DSG-3.4.** Magnitude: one hue, `#e8f1fc` to `#0b3a78`. Two directions: orange `#c2410c` to blue `#0e4a99`
-  through neutral gray `#e3e6ea`. Never a rainbow.
-- **DSG-3.5.** The palette check runs in CI for both modes; a palette change that fails it is rejected.
+- **DSG-3.1.** Categorical, eight slots in fixed order, never cycled. Light: `#257de0 #f47230
+  #00b894 #f2a600 #ee7fac #008a17 #6a4ce2 #ec4647`. Dark and high-contrast dark: `#338ced #e76624
+  #00a888 #d28e05 #e24d8b #0aac23 #9887ef #eb6263`. High-contrast light: `#1b75d7 #c85101 #04866b
+  #9f6c03 #bc5280 #008a17 #6a4ce2 #dc353a`. It is the one palette of 1.0, named `ceyx`
+  (`look.palette`, CON-2.12). What happens with a ninth series is VIS-4.2.
+- **DSG-3.2.** Separation. In every theme, every pair of the eight slots (28 pairs, since color
+  follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 15
+  under normal vision and at least 8 under simulated protan, deutan and tritan vision (Machado,
+  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB). The check of DSG-3.5 prints
+  the four matrices per theme.
+- **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard
+  (TBL-10.7), by the assignment of DSG-3.7.
+- **DSG-3.4.** Magnitude: one hue, eight steps, `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9
+  #0e4a99 #0b3a78`; the lowest class takes the step nearest to the surface, so the order is
+  reversed in the dark themes. Two directions: seven steps from orange to blue through neutral
+  gray, `#c2410c #d37d63 #deb2a6 #e3e6ea #9cb2d1 #587eb6 #0e4a99`, the same order in every theme.
+  With fewer classes, steps are taken evenly spaced and always include the ends (and the middle,
+  for two directions). Never a rainbow.
+- **DSG-3.5.** The palette check runs in CI for the four themes: DSG-3.2, DSG-3.6, DSG-3.8 and
+  DSG-3.9. It is the authority: a palette value that fails it is rejected, and the values of the
+  tokens document are corrected until it passes, before 0.2.0 is released (see "To verify").
+- **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
+  contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
+  `chart.N.outline`); lines, points and text in a series color use the outline step. A slot
+  that passes by its fill has no outline step. The outline steps of the light theme are: slot 2
+  `#ef6d2a`, slot 3 `#02a887`, slot 4 `#c78805`, slot 5 `#de719e` (fills at 2.88, 2.54, 2.05 and
+  2.54 on `#ffffff`); `highlight` uses `highlight-outline`. The other themes need none (lowest
+  fill: dark 4.76, high-contrast light 4.51, high-contrast dark 5.10). A step is found by
+  lowering the OKLCH lightness of the fill by 0.005 at a time (raising it, in a dark theme) until
+  the contrast is reached.
+- **DSG-3.7.** Colors are assigned per dashboard and field, not per chart: first the members the
+  author fixed (EDT-16.2); then the other members in the order the model gives the field, else in
+  order of first appearance following the tree order of the dashboard (NAV-3.1) and, inside a
+  panel, the order of its query; up to eight. A field with more than eight distinct members
+  across the dashboard gets no categorical color by member: its charts use slot 1 with direct
+  labels, or small multiples (VIS-4.2). The assignment is part of the plan (CHT-1.6), so it is the
+  same for every reader of the same result, in exports and in print.
+- **DSG-3.8.** Reserved meanings. `highlight` is not a categorical slot: a chart that highlights
+  one mark draws the others in `mark-neutral` and uses no categorical color. A chart that uses the
+  state colors (variance, format by value) uses no categorical color. No categorical slot is
+  within an OKLab distance (× 100) of 15 of `positive`, `negative` or `highlight` of its theme.
+- **DSG-3.9.** A scale used as background. Each step lists the text color that gives at least
+  4.5:1 on it: `text` of the light theme (`#0e1116`) on magnitude steps 1 to 5 and on two-direction
+  steps 2 to 6; `#ffffff` on magnitude steps 6 to 8 and on two-direction steps 1 and 7 (lowest:
+  4.57). A step on which neither passes is not in a scale. Cells, regions and heatmap tiles have
+  a 1 px `border-control` outline, so the lightest class is seen on its surface. "No data" is a
+  pattern of dots in `no-data` on `surface`, distinct from every class in forced colors and in
+  gray print. The legend of a scale always states the range of each class as text.
 
 ## DSG-4 Type
-- **DSG-4.1.** Interface typeface: Inter, variable, self-hosted (decision of the maintainer, 2026-12-08).
-- **DSG-4.2.** Six sizes and no other: 40/600 main figure; 28/700 screen title; 18/600 panel title; 15/400
-  text; 14/400 table value; 12/500 label. No text below 12 px.
-- **DSG-4.3.** Figures always tabular (`font-variant-numeric: tabular-nums`) and right-aligned in columns.
-- **DSG-4.4.** Numbers and dates in the format of the person's language (`Intl`); the minus sign is U+2212.
+- **DSG-4.1.** Interface typeface: Inter, variable, self-hosted (9.8).
+- **DSG-4.2.** Six sizes and no other, as size/weight: 40/600 main figure; 28/700 screen title;
+  18/600 panel title; 15/400 text; 14/400 table value; 12/500 label. No text below 12 px. The px
+  values are at the browser's default font size (DSG-4.7).
+- **DSG-4.3.** Figures always tabular (`font-variant-numeric: tabular-nums`) and right-aligned in
+  columns.
+- **DSG-4.4.** Numbers and dates are formatted with `Intl` as DSG-4.5 decides; the minus sign shown
+  is U+2212 (DSG-4.6).
+- **DSG-4.5.** Who decides a format. This rule is the only authority; other rules cite it.
+  1. `preferences.language` (`es` or `en`, DSG-9) decides the words. `preferences.formats`, a
+     BCP 47 locale with a region from the closed list capabilities publish (CON-12) [Default:
+     `es-ES`, `es-MX`, `es-AR`, `es-BO`, `es-CL`, `es-CO`, `es-PE`, `es-US`, `en-US`, `en-GB`],
+     decides decimal mark, grouping mark, date order and where a currency stands. At first sign-in
+     it is the first of the browser's languages found in the list, else the installation's
+     default locale [Default `es-ES`]; the person changes it in Preferences.
+  2. The unit and the currency code come only from the catalog (`business.unit`); the default
+     number of decimals is the scale of the result's type. The author may only lower the decimals
+     shown and choose a short form (EDT-5.9); never a unit, a currency or a scale.
+  3. Grouping is always on (`useGrouping: 'always'`), so 1234 and 12 345 align in a column.
+  4. Short forms use Ceyx's own texts per language (ENG-3.17), not `Intl` compact notation:
+     "mil", "M", "mil M" in Spanish; "K", "M", "B" in English. An axis that uses one says it in
+     its title.
+  5. Weeks are ISO weeks (Monday first; Menura QRY-4.1). Labels of week and quarter are Ceyx
+     texts ("S05 2026", "T1 2026"; "W05 2026", "Q1 2026"); the year of a week is its ISO year.
+  6. A column that holds more than one currency shows the code in every cell.
+  7. A public view uses the dashboard's `language` and the installation's default locale.
+  8. Files: CSV and Parquet are never formatted by locale; the options are those of EXP-3.
+  9. The text produced for a value, a locale and the pinned browser versions of CIN-5 is fixed by
+     the test cases below; a difference between browsers is a defect.
+- **DSG-4.6.** Minus sign and the clipboard. Display replaces the `minusSign` part of
+  `formatToParts` with U+2212. A copy puts two forms on the clipboard: `text/plain` with the exact
+  value (PRI-3): ASCII minus (U+002D), no grouping, no unit, no short form, and the decimal mark
+  of `formats`; and `text/html` with the text as shown. A rounded or short text is never the only
+  form. A screen reader gets the number through an accessible name it reads as negative ("minus
+  1 234,5" in the interface language).
+- **DSG-4.7.** Sizes of type, and every height that contains text, are in `rem` (16 px = 1 rem); a
+  row or header height is a minimum. With the text spacing of WCAG 1.4.12 (line height 1.5,
+  paragraph spacing 2, letter spacing 0.12, word spacing 0.16 times the size) or a default font
+  size of 200 %, no text is cut or overlaps: rows and panel headers grow. The compact row holds
+  one line of text; two lines only in comfortable.
+- **DSG-4.8.** Typefaces of dashboard content (CON-2 `look.typeface`), a closed set, all
+  self-hosted under OFL-1.1 (9.8): `sans` Inter (the default); `serif` Source Serif 4; `condensed`
+  IBM Plex Sans Condensed; `mono` IBM Plex Mono; and `company`, the company typeface when one is
+  installed. Each has one fallback stack: `system-ui, sans-serif` for `sans`, `condensed` and
+  `company`; `ui-serif, serif`; `ui-monospace, monospace`. Text of the data in a script the
+  typeface lacks uses the fallback and is wrapped in `<bdi dir="auto">`. A company typeface is
+  accepted only with tabular figures, U+2212, U+2026, U+00A0, U+202F and every letter of the
+  interface languages (DSG-9.1), else `CYX_DSG_TYPEFACE_REFUSED`; when its line metrics differ
+  from Inter's by more than 5 %, Ceyx sets `size-adjust` so that they match. Hosted pieces
+  receive the font files by CON-20; map labels by MAP-3.
 
 ## DSG-5 Space, shape, layers
-- **DSG-5.1.** Spacing: multiples of 4: 4, 8, 12, 16, 24, 32, 48.
-- **DSG-5.2.** Radius: 6 controls, 12 panels, full for chips.
-- **DSG-5.3.** Layers: 0 panel (border only), 1 menus and notices, 2 dialogs. In dark mode a higher layer is
-  a lighter surface, not a stronger shadow.
-- **DSG-5.4.** Two densities, chosen by each person: comfortable (row 44 px) and compact (row 32 px). Touch
-  targets are at least 44 px on touch screens in both.
-- **DSG-5.5.** Focus: a 2 px ring in the action color, 2 px away, on every focusable element, always visible
-  with the keyboard.
-- **DSG-5.6.** Screen widths: phone under 640, tablet 640 to 1023, computer 1024 to 1439, wide 1440 or more.
+- **DSG-5.1.** Spacing: 2, and multiples of 4: 4, 8, 12, 16, 24, 32, 48.
+- **DSG-5.2.** Radius: 4 chart marks, 6 controls, 12 panels, full for chips.
+- **DSG-5.3.** Layers: 0 panel (border only), 1 menus and notices, 2 dialogs. In the dark theme a
+  higher layer is a lighter surface (DSG-2.3), not a stronger shadow.
+- **DSG-5.4.** Two densities, chosen by each person (`preferences.density`, CON-19.6):
+  comfortable (row 44 px) and compact (row 32 px). Every pointer target is at least 24 × 24 CSS px, or has 24 px between
+  its center and the center of the next target, in both densities. On a coarse pointer (`pointer:
+  coarse`) a target is at least 44 × 44 CSS px and rows that are targets keep 44 px in compact
+  too. A chart mark smaller than this is reached through the nearest-mark area of VIS-8.4.
+- **DSG-5.5.** Focus: a 2 px ring in `focus`, 2 px away from the element, drawn as `outline`, on
+  every focusable element, always visible with the keyboard; at least 3:1 against what is beside
+  it (DSG-2.4).
+- **DSG-5.6.** Screen widths, in CSS px: narrow under 640, medium 640 to 1023, computer 1024 to
+  1439, wide 1440 or more. A width only rearranges; it never removes a function. What "phone"
+  means for a function is LAY-1.11.
+- **DSG-5.7.** A focused element is never fully covered by a sticky, frozen, pinned or floating
+  area: the scroll padding of a scrolling area equals the size of those areas, and a grid scrolls
+  the focused cell clear of its frozen panes.
+- **DSG-5.8.** When the focused element is removed (a chip, a panel, a row), focus moves to its
+  next sibling, else the previous one, else the heading of its container. Closing a layer (menu,
+  sheet, dialog, detail window, full screen) returns focus to the element that opened it. Dialogs
+  and sheets keep focus inside and are `aria-modal`.
+- **DSG-5.9.** Every result reached by dragging, by a path gesture, with several fingers or by a
+  long press is also reached with single clicks or taps and with the keyboard: a width by a
+  "Width…" action (a number, narrower, wider); a range on an axis by choosing a start mark and an
+  end mark, or "From… To…"; an area by "select marks in view" and add or remove per mark; a range
+  of cells by click, then Shift+click; a swipe by previous and next buttons; a long press by a
+  "Select several" button; a move or a resize by buttons (LAY-1.7).
+- **DSG-5.10.** The tokens document also holds these values, and CON-23.1 lists them:
+
+| Token | Value |
+|---|---|
+| `line-height` per size | 1.2 for 40 and 28; 1.3 for 18; 1.45 for 15, 14 and 12 |
+| `stroke` | 1, 1.5 and 2 px |
+| `space.2` | 2 px |
+| `radius.mark` | 4 px |
+| `mark.bar.min`, `mark.bar.max` | 4 px, 48 px (thickness of a bar) |
+| `easing.enter` | `cubic-bezier(0, 0, 0.2, 1)` |
+| `easing.exit` | `cubic-bezier(0.4, 0, 1, 1)` |
+| `easing.move` | `cubic-bezier(0.4, 0, 0.2, 1)` |
+| `duration.touch`, `duration.open`, `duration.move` | 120 ms, 200 ms, 320 ms (DSG-7.1) |
+| `delay.feedback` | 200 ms (no "updating" mark before it, DSH-6.1) |
+| `delay.rest` | 300 ms (pointer at rest before a tooltip or a preview) |
+| `delay.long-wait` | 10 s (DSH-6.1) |
+| `row` per density | 44 px comfortable, 32 px compact (minimums, DSG-4.7) |
+| `panel-header` per density | 44 px comfortable, 32 px compact (minimums) |
+| `breakpoint` | 640, 1024, 1440 px (DSG-5.6) |
+| `grid.row`, `grid.gap` | 16 px, 8 px (LAY-1.1) |
+| `size-class` | The bounds of LAY-1.12 |
+| `pattern.1` to `pattern.8`, `dash.1` to `dash.8` | The patterns of VIS-14.7 |
+| `map.land`, `map.water`, `map.boundary`, `map.road`, `map.label` | Per theme: `surface-sunken`; blue step 1 (light themes) or step 9 (dark themes); `border-control`; `border`; `text-muted` (MAP-3.1) |
 
 ## DSG-6 States every component has
-Default, hover, pressed, focus, selected, disabled, loading (skeleton of the final shape), empty
-("no results" with its cause and an action), error (cause, request identifier, retry). Empty is
-never drawn like error (SC-12).
+- **DSG-6.1.** Anything shown when the pointer is over an element (a tooltip, a preview, the
+  children of a collapsed item, a full name) is also shown on keyboard focus and on touch. It
+  can be dismissed with Escape without moving the pointer, can itself be pointed at without
+  closing, and stays until dismissed or until its trigger has neither pointer nor focus.
+  Shortened text gives its full text as the accessible name. It appears after `delay.rest`.
+- **DSG-6.2.** "Dimmed" is drawn with the semantic values `text-dimmed`, `mark-dimmed` and
+  `surface-dimmed`, never with an opacity. Dimmed text keeps 4.5:1 and dimmed marks 3:1 on their
+  surface (DSG-2.4), and each dimmed item carries a second cue: an icon or a word. Only
+  `disabled` (cannot be operated, cannot take focus) may go below those numbers.
+- **DSG-6.3.** Every component that can be in one of these states draws it as stated:
+
+| State | What is drawn |
+|---|---|
+| Default | Its semantic values |
+| Hover | `surface-sunken` behind it, or `border-control`; never the only sign of anything |
+| Pressed | `selection` behind it for `duration.touch` |
+| Focus | The ring of DSG-5.5 |
+| Selected | `selection` behind it, a check mark, and `aria-selected` or `aria-current`; in high contrast also a 2 px `action` border |
+| Disabled | `text-muted` on its surface, `aria-disabled`, no focus, no action |
+| Loading | A skeleton in `skeleton` with the final shape and size; `aria-busy` |
+| Empty | "No results", its cause and one action |
+| Error | The cause, the request identifier and "Retry" (ERR-1.7) |
+
+- **DSG-6.4.** Empty is never drawn like error (SC-12): empty uses `text-muted` and no state
+  color; error uses `negative` with its icon and the word "Error".
 
 ## DSG-7 Motion
-- **DSG-7.1.** Three durations: 120 ms response to touch; 200 ms open and close; 320 ms transform (chart marks
-  changing value, drill, tab change).
-- **DSG-7.2.** Marks transform from their old value to the new one; they never jump. Leaving is fast,
-  arriving is soft (ease-out).
-- **DSG-7.3.** Under "reduced motion" of the system, nothing moves: changes are immediate.
+- **DSG-7.1.** Three durations: 120 ms response to touch; 200 ms open and close; 320 ms transform
+  (chart marks changing value, drill, tab change).
+- **DSG-7.2.** Marks transform from their old value to the new one with `easing.move`; they never
+  jump. What leaves uses `duration.touch` and `easing.exit`; what arrives uses `duration.open` and
+  `easing.enter`.
+- **DSG-7.3.** With reduced motion (the system's `prefers-reduced-motion: reduce`, or
+  `preferences.reduced_motion` = `on`, CON-19.6) no position, size or shape is animated, DSG-7.2
+  included. A change may cross-fade opacity for at most 120 ms. The progress line and skeletons
+  are static.
+  Maps jump to the new view; a globe does not turn by itself. View transitions (NAV-9.1) are
+  off. Screen mode still changes tab, without movement.
+- **DSG-7.4.** Nothing flashes more than three times in any second. A movement that starts by
+  itself, lasts more than 5 s and is shown beside other content can be paused, stopped or
+  hidden (screen mode: NAV-3.22).
 
 ## DSG-8 Icons
-Lucide (9.8), 1.5 px stroke, sizes 16, 20 and 24, in the text color; an icon-only button has an
-accessible name.
+- **DSG-8.1.** Lucide (9.8), 1.5 px stroke, sizes 16, 20 and 24, in the color of the text beside
+  them. A button with only an icon has an accessible name and a tooltip (DSG-6.1) and meets
+  DSG-5.4 whatever the size of its icon. An icon that only repeats the text beside it is hidden
+  from a screen reader.
 
-## Reference mockup
-The design system mockup (second version), reviewed by the maintainer outside the repository.
+## DSG-9 Languages
+- **DSG-9.1.** The interface exists in Spanish (`es`) and English (`en`), complete in both. Every
+  text of the interface comes from the text catalog (ENG-3.17); none is written in a component.
+- **DSG-9.2.** The interface language is `preferences.language` (CON-19.6). At first sign-in it is
+  the first of the browser's languages that is `es` or `en`, else the installation's default
+  language [Default `es`]; the person changes it in Preferences and the change applies without a
+  reload. Without a session, NAV-6.5 decides.
+- **DSG-9.3.** The texts an author writes in a dashboard are in one language, the dashboard's
+  `language` (CON-2), and are shown as written in every interface language.
+- **DSG-9.4.** Names and descriptions of metrics, fields and datasets are shown as the catalog
+  gives them. Ceyx asks the catalog in the interface language (`Accept-Language`, Accipiter
+  DIS-10.2) and never translates or changes them (PRI-5).
+
+## Errors
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_DSG_BRAND_REFUSED` | The brand color of the configuration fails a test of DSG-2.5 | `invalid_document` | The brand color cannot be used. | DSG-2.5 |
+| `CYX_DSG_TYPEFACE_REFUSED` | A company typeface lacks tabular figures or a required character | `invalid_document` | The typeface lacks characters Ceyx needs. | DSG-4.8 |
+
+A language or a `formats` locale outside its closed list is refused as any preference is
+(`CYX_PERSON_PREFERENCE_INVALID`, CON-19.6).
+
+## Test cases
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | A component with a literal color or a pair not declared | CI fails and names it | DSG-1.3, DSG-2.4 |
+| 2 | Every declared pair, four themes | All at or above 4.5:1 / 3:1; 7:1 / 4.5:1 in high contrast | DSG-2.1, DSG-1.5, DSG-2.4 |
+| 3 | `prefers-contrast: more`, person's theme dark, `high_contrast` = `system` | High-contrast dark | DSG-1.5, DSG-1.6 |
+| 4 | `forced-colors: active`, bar chart of three series on a canvas | System colors only; series by pattern and label; focus ring is an outline | DSG-1.7 |
+| 5 | Dashboard `look.theme` = `light`, person in high-contrast dark; then person in dark | High-contrast dark stays; then light | DSG-1.8 |
+| 6 | Dashboard `look.density` = `compact`, person set comfortable | Comfortable | DSG-1.8 |
+| 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
+| 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#b82b82`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
+| 9 | Palette check, four themes | The four 8 × 8 matrices printed; fails under 15 / 8 | DSG-3.2, DSG-3.5 |
+| 10 | Light theme, bar in slot 4 on `#ffffff` | Fill `#f2a600` with a 1 px outline `#c78805`; a line in slot 4 is `#c78805` | DSG-3.6 |
+| 11 | A field with 11 members over two panels (top 8 each, different sets) | No color by member: slot 1 with direct labels, or small multiples | DSG-3.7 |
+| 12 | The same member in two panels and in an exported image | Same slot in the three | DSG-3.3, DSG-3.7 |
+| 13 | Chart with one highlighted bar | That bar in `highlight`, the others in `mark-neutral` | DSG-3.8 |
+| 14 | Heatmap cell on magnitude step 5 and step 6 | Text `#0e1116` (5.19:1) and `#ffffff` (5.74:1); 1 px outline | DSG-3.9 |
+| 15 | −1234.5, `formats` `es-ES`, `en-US` | "−1.234,5", "−1,234.5" (U+2212) | DSG-4.5, DSG-4.6 |
+| 16 | 1234, `formats` `es-ES` | "1.234" | DSG-4.5 |
+| 17 | 2 500 000 000 short, language `es`, `en` | "2,5 mil M", "2.5 B" by `formats` | DSG-4.5 |
+| 18 | Copy the cell "−1.234,5" (`es-ES`) whose exact value is −1234.5678 | `text/plain` "-1234,5678"; `text/html` "−1.234,5" | DSG-4.6 |
+| 19 | Public view of a dashboard with `language` `en`, browser in Spanish | English words, installation default locale | DSG-4.5 |
+| 20 | Text spacing of WCAG 1.4.12; default font size 200 % | No text cut or overlapping; rows and headers grow | DSG-4.7 |
+| 21 | Member name in a script Inter lacks | Fallback stack, inside `<bdi dir="auto">`; nothing shifts after load | DSG-4.8 |
+| 22 | Company typeface without U+2212 | `CYX_DSG_TYPEFACE_REFUSED` | DSG-4.8 |
+| 23 | 16 px icon button, fine pointer; coarse pointer, compact density | Target 24 × 24; 44 × 44 | DSG-5.4 |
+| 24 | Tab through a dashboard with a sticky header and frozen columns | The focused element is never fully covered | DSG-5.7 |
+| 25 | Remove the focused chip (last of the row); close a dialog | Focus on the previous chip; on the button that opened it | DSG-5.8 |
+| 26 | Tooltip by pointer, by focus; Escape; pointer moved onto it | Shown in both; closes; stays | DSG-6.1 |
+| 27 | A dimmed, operable value in a list | `text-dimmed` at 4.5:1 or more, with a word or an icon; no opacity | DSG-6.2 |
+| 28 | Reduced motion, a filter changes a bar chart | No bar moves; a cross-fade of 120 ms at most | DSG-7.3 |
+| 29 | First sign-in, browser languages `fr`, `en-GB`, `es` | Language `en`, formats `en-GB` | DSG-9.2, DSG-4.5 |
+| 30 | `preferences.formats` = `fr-FR` | `CYX_PERSON_PREFERENCE_INVALID` | DSG-4.5 |
+| 31 | Interface in English, dashboard `language` `es`, catalog in Spanish | Interface English; author texts and model names unchanged | DSG-9.3, DSG-9.4 |
+
+## To verify
+- The categorical values of DSG-3.1 against DSG-3.2 and DSG-3.8. Computed on 2026-12-09 with
+  the method of DSG-3.2, they do not pass for every pair (adjacent slots do, at 20 or more under
+  normal vision). Pairs under 15 with normal vision: light 1–7, 2–4, 2–5, 2–8, 5–8; dark the
+  same and 3–6, 4–8. Lowest under simulation: light 3.6 (2–6, protan), dark 0.4 (3–5, deutan).
+  Slots within 15 of a state color: light 6 (`positive`) and 8 (`negative`); dark 2, 3, 4, 5, 6
+  and 8. Slot 2 of the light theme equals `highlight`. The values are corrected in the tokens
+  document until the check of DSG-3.5 passes, before 0.2.0; until then identity never rests on
+  color (VIS-14.1).
+- The default list of `formats` locales (DSG-4.5) against the first installations.
+- The line metrics of Source Serif 4, IBM Plex Sans Condensed and IBM Plex Mono against the
+  panel-header heights of DSG-5.10, by image test.
