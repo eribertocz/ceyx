@@ -1,16 +1,11 @@
-# Specification drafts (not normative)
+# Working papers (not normative)
 
-Working drafts of the Ceyx specification, kept here so that they are not lost. They are not the
-specification: it enters the repository later, complete and approved, through a pull request.
+The specification lives in [`../spec/`](../spec/README.md). What stays here are papers for
+other modules, sent only by the maintainer.
 
-| File | Status |
+| File | What |
 |---|---|
-| `01-vision.md` | Approved |
-| `02-people-roles-permissions.md` | Approved |
-| `03-scenarios.md` | Approved |
-| `04-scope.md` | Approved |
-| `05-principles.md` | Approved (PRI-2 revised 2026-12-07) |
-| `06-platform.md` | Approved |
-| `07-glossary.md` | Approved |
-| `decisions.md` | Decisions log |
-| `requests-to-accipiter.md` | Requests to Accipiter and their answers |
+| `requests-to-accipiter.md` | Requests P-1 to P-4 to Accipiter, Menura and Mergus, and their answers |
+| `request-to-menura-model-editor.md` | Request to Menura about the model editor |
+| `request-to-mergus-model-storage.md` | Request to Mergus about model storage |
+| `note-to-ornis-platform-direction.md` | Note for the platform, not part of the Ceyx specification |

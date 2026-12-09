@@ -1,0 +1,219 @@
+# 11.1 Rules and list
+
+What a contract of Ceyx is, the rules every contract obeys, the list of the contracts Ceyx owns
+and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
+
+## CON-1 What a contract is
+
+- **CON-1.1.** A contract is a JSON document with a fixed form. It carries `contract` (its
+  name) and `contract_version` (semantic version). Each contract has a JSON Schema and at least
+  one valid example, published with every release of Ceyx. The schema is the authority: the
+  field tables of this chapter are generated from it and a test compares them. The schemas are
+  written from these tables before the first issue of 0.1.0 (CON-1.23).
+- **CON-1.2.** Strict reading. A document that is not JSON, or has an unknown `contract`
+  (`CYX_CON_UNKNOWN_CONTRACT`), an unsupported `contract_version`
+  (`CYX_CON_VERSION_UNSUPPORTED`), a field the schema does not name (`CYX_CON_UNKNOWN_FIELD`), a
+  required field missing (`CYX_CON_FIELD_MISSING`) or a value of the wrong type or outside a
+  closed list (`CYX_CON_VALUE_INVALID`) is rejected with a `ceyx.error` that says where
+  (CON-1.19). Nothing is ignored silently: this is what makes the parity test (PRI-24) mean
+  something.
+- **CON-1.3.** Versions. Within one major version only optional fields are added. Until Ceyx
+  1.0.0 a contract MAY change between minor versions, listed in the release notes; at 1.0.0
+  all are frozen.
+- **CON-1.4.** Stored documents are never rewritten (8.9). A stored document of an older
+  version is brought to the current one when it is read, by a pure function with one test case
+  per version step; the stored bytes stay as they were.
+- **CON-1.5.** One canonical form. A stored document is written in the JSON Canonicalization
+  Scheme (RFC 8785); its identity is `sha256:` followed by the 64 lowercase hexadecimal digits
+  of the SHA-256 of those bytes. The same content always gives the same bytes and the same
+  identity, on every platform (CON-1.9 removes the cases where implementations of RFC 8785
+  differ).
+- **CON-1.6.** Identifiers inside a document (panel, filter, tab, tab group, choice, view, note,
+  image) are stable: they do not change when the item is renamed or moved, and other documents
+  and addresses refer to them. An identifier has 2 to 64 characters of `a` to `z`, `0` to `9`
+  and `_`, and starts with a letter (`CYX_CON_ID_INVALID`). Ceyx creates them through its
+  randomness port; a program MAY give its own. An identifier repeated inside one document,
+  whatever the kinds of the two items, is rejected (`CYX_CON_ID_REPEATED`).
+- **CON-1.7.** Text is text. Every string an author or a program writes is shown as text and
+  never executed or read as markup (PRI-16). A contract has no field for code, HTML, SQL, a
+  formula or Markdown: formatted text has only the structured form of CON-3.11, and the server
+  accepts no other.
+- **CON-1.8.** No business data. A contract owned by Ceyx never stores a result value; the
+  only ones that carry values are `ceyx.panel_result` and the export stream, which pass and
+  are not stored (8.1).
+- **CON-1.9.** Numbers. Numbers that are data travel as decimal strings, never as binary
+  floating point (PRI-2); numbers that are layout (columns, rows, pixels, counts, seconds) are
+  integers. A contract holds no JSON number that is not an integer and no integer outside
+  −(2^53 − 1) to 2^53 − 1 (`CYX_CON_NUMBER_INVALID`); property names are ASCII. The schema check
+  of CI proves both for every schema, so the Rust and the TypeScript writers of the canonical
+  form (CON-1.5) cannot differ.
+- **CON-1.10.** The same contracts serve the browser, the program door and, when it exists,
+  the MCP door: no door has a private form.
+- **CON-1.11.** One source. The JSON Schema (draft 2020-12) is written once; the Rust types of
+  the server, the TypeScript types of the browser, the field tables of this chapter and the
+  documentation of the program door are generated from it. A hand-written copy of a contract's
+  form is not allowed, and CI fails when a generated file differs from the schema.
+- **CON-1.12.** Common forms, the same in every contract: names in `snake_case`; instants in
+  RFC 3339, UTC; dates without time as `YYYY-MM-DD`; languages as BCP 47 tags; text in Unicode
+  NFC; an absent field means "not set" and `null` is never written (`CYX_CON_VALUE_INVALID`);
+  the order of a list is meaningful and kept; a property name appears once in an object. The
+  server does not normalize text: a string that is not NFC is rejected
+  (`CYX_CON_TEXT_NOT_NORMALIZED`), so that the bytes a client signs or compares are the bytes
+  stored.
+- **CON-1.13.** Limits. Every contract ends with a table of its limits: maximum size, depth,
+  number of items per list and length of each text (length counts Unicode code points). A
+  document over a limit is rejected before it is read further (`CYX_CON_LIMIT`), with the name
+  and the value of the limit in the error. The limits of a stored definition are constants of
+  the contract version, the same in every installation (CON-2.9); they are listed in
+  `ceyx.capabilities`. A limit an administrator may change is marked [Default] and has its key in CFG and is never a
+  limit of a stored definition.
+- **CON-1.14.** References are checked. A document that names a panel, a filter, a tab, a view
+  or any other item of its own that does not exist is rejected
+  (`CYX_CON_REFERENCE_UNRESOLVED`). A catalog item, a library panel, a map resource or another
+  dashboard that has gone is not a rejection: it is a broken reference, marked in the panel
+  (10.8) and reported by the check (CON-36.3). A dangling reference is never kept in silence.
+- **CON-1.15.** A change is proven compatible. CI compares each schema with the one of the
+  last release: a change that would reject a document valid before, or change its meaning,
+  fails unless the major version rises. Every example of every past release of the same major
+  version must still be read.
+- **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
+  and invalid ones with the code (of the Errors tables of this chapter) and the place each
+  must give. A program or another module proves with them that it writes and reads the
+  contract correctly, without a running Ceyx. Ceyx's own tests use the same files.
+- **CON-1.17.** A client says what it speaks. Each request names the major version of the
+  contracts it uses, in the header `Ceyx-Contract-Version` (CON-29.4); Ceyx answers in that version while it supports
+  it, and `ceyx.capabilities` lists the supported ones and the date an older one stops, at
+  least one minor release ahead.
+- **CON-1.18.** Round trip. Reading a valid document and writing it again gives the same
+  canonical bytes; a test proves it for every example.
+- **CON-1.19.** Errors of a contract are precise: the code, the place as a JSON Pointer
+  (RFC 6901) and, when it is known, the accepted values. One document may return several
+  findings at once, at most 100, ordered by the position of the place in the document and then
+  by code; when there are more the answer says so with the count.
+- **CON-1.20.** The schemas, examples and test kit are published under the project's licence,
+  at a fixed address per version, so that anyone can build on them.
+- **CON-1.21.** The table "Contracts Ceyx owns" is the closed list of the contracts Ceyx
+  writes; a `contract` name outside it is unknown (CON-1.2).
+- **CON-1.22.** The table "Contracts Ceyx consumes" is the closed list of what Ceyx reads from
+  others. Ceyx never changes a consumed document and writes no examples of one: its tests use
+  the ones the owner publishes. Ceyx consumes nothing from Menura or Mergus directly: the
+  Menura query travels inside `accipiter.request`, and the model reaches Ceyx only as
+  `accipiter.catalog` (6.3). The exact versions each release supports are in its compatibility
+  matrix (CIN-5).
+- **CON-1.23.** Field tables. Every field table of this chapter has the columns `Field`,
+  `Type`, `Required` and `Detail`. Types: `text(n)` (a string of at most `n` code points), `id`
+  (CON-1.6), `identity` (CON-1.5), `integer a..b`, `boolean`, `decimal` (a decimal string,
+  CON-1.9), `date`, `instant`, `language` (CON-1.12), `enum` (the closed list is written out in
+  the Detail), `object` and `list ≤ n` (at most `n` items), each with the rule or table that
+  gives its form. A field not in a table does not exist.
+- **CON-1.24.** Mixed versions. While servers of two versions of Ceyx are alive, each server
+  writes the oldest `contract_version` every live server reads (the mechanism of chapter 13,
+  STO-7), so that strict reading (CON-1.2) never rejects a document a neighbor wrote.
+- **CON-1.25.** Delivery covers what is derived. Delivery (8.5) applies to every document
+  derived from a definition, not only to the definition: answers of edits and their inverses,
+  change summaries and conflicts, check reports, history, proposals, events and the report of
+  an import. No derived document names a catalog item outside the catalog of the person who
+  receives it (PRI-8). The rules for edits are CON-5.17.
+
+## Contracts Ceyx owns
+
+| Group | Contract | What it is | Written by | Read by | Stored |
+|---|---|---|---|---|---|
+| Dashboard | `ceyx.dashboard` (11.2) | The dashboard definition: structure (tab groups, tabs), layout, panels, filters, choices for the reader, interactions, named views, conditions, look, screens. A pattern is a dashboard with empty places | Editor, programs | Server, browser | Yes |
+| Dashboard | `ceyx.panel` (11.10) | One panel in full: type, data, look, behavior, notes. Used inside a dashboard and as a library panel | Editor, programs | Server, browser | Yes |
+| Dashboard | `ceyx.intent` (11.2) | The short form of a panel: only what is asked (metric, fields, purpose). Ceyx completes it into a `ceyx.panel`, the same intent always giving the same panel | Programs, "add by typing" | Server | No |
+| Work | `ceyx.edit` (11.3) | A list of edit operations on a draft, applied all or none | Editor, programs | Server | In the draft's history |
+| Work | `ceyx.check_report` (11.3, 11.9) | The findings of the check: level, code, place, reason, suggested fix as a `ceyx.edit`; queries and cost class | Server | Editor, programs | No |
+| Work | `ceyx.change_summary` (11.3) | The differences between two versions of a dashboard, as data; the words are the interface's | Server | Editor, history | No |
+| Viewing | `ceyx.view_state` | What a reader has set: tab, filter values, choices, selections, drill, what was changed in a panel. It is what the address, a personal view and an author's named view hold | Browser | Server, browser | Personal views; long states under a short identifier |
+| Viewing | `ceyx.opening` (11.4) | One opening of a dashboard by one caller: its publication, time zone and "today" | Server | Browser, programs | With the session, while it lives |
+| Viewing | `ceyx.panel_request` | The request for a panel's data: dashboard, version, panel, view state, part asked | Browser | Server | No |
+| Viewing | `ceyx.panel_result` | The answer: columns, rows, values calculated in Ceyx marked with their formula, state of the panel, freshness, the receipt | Server | Browser | Never |
+| Viewing | `ceyx.export_request` | Export of what is shown: panel or tab, view state, format | Browser, programs | Server | No |
+| Service | `ceyx.capabilities` | What this Ceyx can do for the identity that asks: versions, contracts, panel types and their places, edit operations, rules of the check, limits, languages. The command palette and the editor are built from it | Server | Browser, programs | No |
+| Service | `ceyx.error` | Every error, through any door: code of the registry, place, message, what to do | Server | All | No |
+| Service | `ceyx.event` | What the server tells an open browser or program without being asked: the events of CON-14.1 | Server | Browser, programs | No |
+| Service | `ceyx.activity_record` | One record of the activity log | Server | Administration | Yes |
+| Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in the Trash bin) | Server | Browser, programs | Yes |
+| Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |
+| Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
+| Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
+| Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
+| Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |
+| Host | `ceyx.design_tokens` | The design of 10.1 as design tokens, in the W3C Design Tokens format | Ceyx | Modules | Published with each release |
+| Host | `ceyx.search_entry` | What a module gives to the common search | The module | Ceyx | No |
+| Host | `ceyx.reference` | A stable reference to an object of any module, so that links between modules survive renames | All | All | Inside other documents |
+
+## Contracts Ceyx consumes
+
+| From | Contract or function | Used for |
+|---|---|---|
+| Accipiter | `accipiter.capabilities`, with the `limits` and `functions` of the person (Accipiter LIM-11.1, DIS-7.1) | What this Accipiter allows; versions; sizing the queue of each person; hiding what a scope does not allow |
+| Accipiter | `accipiter.session` | The session of an open dashboard; reference time of "today" and time zone; `has_live_tables` |
+| Accipiter | `accipiter.catalog` | The catalog of the person (editor, exploration, model explorer, Delivery) |
+| Accipiter | `accipiter.request` | Every query the planner builds; inside it, Menura's query (`menura.query`) |
+| Accipiter | `accipiter.result` | Results in `json` up to 10 000 rows (Accipiter REC-2.8); Arrow streams otherwise |
+| Accipiter | `accipiter.receipt` | The signed receipt of every result; for an Arrow stream it is fetched with a second call after the stream ends (Accipiter API-4.2) |
+| Accipiter | `accipiter.error` | Errors, mapped to `ceyx.error` without losing the code (ERR-3) |
+| Accipiter | `accipiter.job` | Long exports and heavy queries in the background |
+| Accipiter | Values of a field (Accipiter DIS-5), "what can be combined" (Accipiter DIS-3.2), "check and estimate" (Accipiter JOB-7) | Filter lists and the editor's catalog card; dimmed items; validity and cost of a panel in the check |
+| Accipiter | Freshness of the datasets of the pinned publication (Accipiter DIS-6.1) | "Data as of" per dataset; the model explorer |
+| Accipiter | News of the session (Accipiter SES-6: there is no push; Ceyx asks) | The "new data" notice; news of the model in the model explorer |
+| Identity provider | OpenID Connect discovery, ID token, access token (RFC 9068 when offered) | Sign-in (12) |
+| Design Tokens Community Group (W3C) | Design Tokens Format Module 2025.10 | Form of `ceyx.design_tokens` |
+
+## Verification
+
+- Design Tokens Format Module 2025.10: first stable version, final report of the W3C Design
+  Tokens Community Group dated 2025-10-28. It is a community group report, not a W3C standard
+  (checked 2026-12-09 at designtokens.org and w3.org).
+- `accipiter.catalog` (Accipiter's specification, `contracts/catalog.md`, read 2026-12-09). A
+  field carries `reference`, `id`, `label`, `description`, `type`, `is_time`, `grains`,
+  `ai_context` and `business`; a metric carries `reference`, `id`, `description`, `type`,
+  `class`, `reachable_datasets` and `business`; `business` holds `unit`, `synonyms`, `owner`
+  and `certification`. Missing for Ceyx: the label of a metric and any display format or number
+  of decimals (RDM-5.15, RDM-5.16). Until they exist the name of a metric is its `reference`,
+  and decimals come from the type of the result. The sample of members comes from "values of a
+  field" (Accipiter DIS-5).
+- RFC 8785 serializes a number by the ECMAScript algorithm for doubles and orders property
+  names by UTF-16 code units. CON-1.9 keeps both inside the range where every implementation
+  agrees.
+
+## Errors
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_CON_NOT_JSON` | The body is not a JSON document, or an object repeats a property name | `invalid_document` | The document is not valid JSON. | CON-1.2, CON-1.12 |
+| `CYX_CON_UNKNOWN_CONTRACT` | `contract` is absent or names no contract of CON-1.21, or not the one the request expects | `invalid_document` | The contract of the document is not known. | CON-1.2 |
+| `CYX_CON_VERSION_UNSUPPORTED` | `contract_version` is not one `ceyx.capabilities` lists | `invalid_document` | This version of the contract is not supported. | CON-1.2, CON-1.17 |
+| `CYX_CON_UNKNOWN_FIELD` | A field the schema does not name | `invalid_document` | The document has a field the contract does not have. | CON-1.2 |
+| `CYX_CON_FIELD_MISSING` | A required field is absent | `invalid_document` | The document lacks a required field. | CON-1.2 |
+| `CYX_CON_VALUE_INVALID` | A value of the wrong type, outside a closed list or outside a range; `null` | `invalid_document` | A value of the document is not accepted. | CON-1.2, CON-1.12 |
+| `CYX_CON_NUMBER_INVALID` | A JSON number that is not an integer, or an integer outside −(2^53 − 1) to 2^53 − 1 | `invalid_document` | A number of the document is not an integer in the accepted range. | CON-1.9 |
+| `CYX_CON_TEXT_NOT_NORMALIZED` | A string that is not Unicode NFC | `invalid_document` | A text of the document is not in the NFC form. | CON-1.12 |
+| `CYX_CON_ID_INVALID` | An identifier that breaks the form of CON-1.6 | `invalid_document` | An identifier does not have the accepted form. | CON-1.6 |
+| `CYX_CON_ID_REPEATED` | Two items of one document with the same identifier | `invalid_document` | An identifier is used twice. | CON-1.6 |
+| `CYX_CON_LIMIT` | A size, depth, number of items or length over a limit of the contract | `limit` | The document is over a limit of the contract. | CON-1.13 |
+| `CYX_CON_REFERENCE_UNRESOLVED` | A reference to an item of the same document that does not exist | `invalid_document` | The document names an item it does not have. | CON-1.14 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | Every published example, read and written again | The same canonical bytes and identity, in the server and in the browser | CON-1.5, CON-1.18 |
+| 2 | A dashboard with a field `foo` at `/tabs/0` | Rejected, `CYX_CON_UNKNOWN_FIELD`, place `/tabs/0/foo`; nothing stored | CON-1.2, CON-1.19 |
+| 3 | `contract_version` "9.0.0" | `CYX_CON_VERSION_UNSUPPORTED`, with the supported versions | CON-1.2 |
+| 4 | A layout number written `12.0`, `1e3` or 2^53 | `CYX_CON_NUMBER_INVALID` at its place | CON-1.9 |
+| 5 | A name written with a decomposed accent (not NFC) | `CYX_CON_TEXT_NOT_NORMALIZED`; the server stores nothing and normalizes nothing | CON-1.12 |
+| 6 | A field with the value `null` | `CYX_CON_VALUE_INVALID` | CON-1.12 |
+| 7 | A panel and a filter with the same `id`; an `id` "P 1" | `CYX_CON_ID_REPEATED`; `CYX_CON_ID_INVALID` | CON-1.6 |
+| 8 | A document of 2 MB plus one byte; a name of 201 code points | `CYX_CON_LIMIT` naming the limit and its value, before the rest is read | CON-1.13 |
+| 9 | A placement naming a panel that is not in `panels` | `CYX_CON_REFERENCE_UNRESOLVED` | CON-1.14 |
+| 10 | A panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |
+| 11 | A document with three defects | Three findings, ordered by place and then code | CON-1.19 |
+| 12 | A stored document of the previous contract version | Read through the step function; the stored bytes unchanged | CON-1.4 |
+| 13 | A schema change that rejects an example of the last release, without a major version | CI fails | CON-1.15 |
+| 14 | Each invalid file of the test kit | The code and the place the kit states | CON-1.16 |
+| 15 | A schema with a non-integer number type or a non-ASCII property name | The schema check of CI fails | CON-1.9 |
+| 16 | An author with a smaller catalog asks for the change summary of a version that added a panel on a metric outside it | The summary names no such metric and no such panel content | CON-1.25 |
+| 17 | Two servers alive, one of the next version | Both read every document the other writes | CON-1.24 |

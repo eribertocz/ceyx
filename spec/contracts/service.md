@@ -1,0 +1,228 @@
+# 11.5 Service: capabilities, error, event
+
+What the server says about itself, how it reports a failure and what it tells without being
+asked. The activity record (CON-15) is in [`activity.md`](activity.md).
+
+## CON-12 `ceyx.capabilities`
+
+- **CON-12.1.** What this Ceyx can do for the identity that asks. The interface is built from
+  it: the command palette, the list of panel types, the places of each type, the options of
+  the editor. A program reads the same document to know what it may write. What is not in it
+  cannot be done; what is in it works.
+- **CON-12.2.** It depends on who asks. A reader does not receive the edit operations; the
+  public receives only what a public link needs (`may`, `limits`, `languages`, `panel_types`
+  without options, `export_formats`). It never reveals what exists for others.
+- **CON-12.3.** The document has an identity (CON-1.5) and says until when it may be kept
+  (`keep_until`); the browser asks again when it changes (`capabilities_changed`, CON-14.9)
+  and revalidates by identity (CON-29.6). It holds nothing of the model or of the business, no
+  address of another system and no name of a person.
+- **CON-12.4.** A test proves it true both ways: every panel type, option, operation, action
+  and limit it lists is accepted by the server, and nothing the server accepts is missing
+  from it.
+- **CON-12.5.** The fields of `ceyx.capabilities`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.capabilities` |
+| `ceyx_version` | string | Yes | Semantic version of this Ceyx |
+| `keep_until` | instant | Yes | CON-12.3; at most 5 minutes ahead [Default] |
+| `contracts` | array | Yes | Each `ceyx.*` contract: the versions supported and, for one about to stop, the date (CON-1.17) |
+| `accipiter` | object | Yes | CON-12.6 |
+| `role` | enum | Yes | `public`, `reader`, `author` or `administrator` |
+| `may` | array of enum | Yes | CON-12.7 |
+| `scopes` | array of enum | For a program | `ceyx:read`, `ceyx:edit` (SGN-8.3): what the token narrows `may` to |
+| `panel_types` | array | Yes | Each type: its places (what each accepts and how many), its options with default and allowed values, its minimum and suggested size per size class (LAY-1.12), and the equivalent place in each other type, used by `set_panel_type` (EDT-5.4) |
+| `size_classes` | array | Yes | The size classes and their thresholds (LAY-1.12), and the thresholds of PRF-3 the browser applies (marks drawn as vector, marks moved) |
+| `operations` | array | With `edit` | The edit operations accepted (CON-5.2), each with its fields |
+| `operators` | array | Yes | The filter operators and the field types each fits (CON-3.6) |
+| `intent` | object | With `edit` | The purposes accepted and `rules_version` of the completion (CON-4.2) |
+| `suggestion` | object | With `edit` | `rules_version` of the chart suggestions (CHT-5.3) |
+| `check` | object | With `edit` | `rules_version` and the list of rules with code, level and stage (CON-6.7, 11.9) |
+| `design_defaults` | object | Yes | The sets available and the current one (CON-2.3) |
+| `palettes`, `themes`, `typefaces` | arrays | Yes | What the design system and the administrator offer: palette `ceyx` and the brand's; themes `light`, `dark`, `high-contrast-light`, `high-contrast-dark`; typefaces `sans`, `serif`, `condensed`, `mono` and `company` when installed (DSG-1, DSG-3, DSG-4.8) |
+| `unicode_version` | string | Yes | The Unicode version of the door Text, used by search and order (CNV-4) |
+| `export_formats` | array of enum | Yes | `csv`, `xlsx`, `parquet`: the ones this identity may ask for; empty without `export`. With them, whether a long export is possible (CON-11.3) |
+| `link_hosts` | array of host names | Yes | The hosts a link of a text or a button may name (ADM-2.2; CON-3.3). Empty: no outside link |
+| `limits` | object | Yes | CON-12.8 |
+| `languages` | object | Yes | Languages of the interface (`es`, `en`); the closed list of `formats` locales (DSG-4.5); language and `formats` in use |
+| `commands` | array | Yes | The commands of the palette for this person: code, the action or screen each opens, its default shortcut, and `navigation` (boolean: it only navigates; CON-22.9) |
+| `host` | array | No | The pieces of other modules mounted for this person (11.7) |
+
+- **CON-12.6.** `accipiter` holds what Ceyx found: the Accipiter version and contract
+  versions, whether they are in the compatibility matrix (ADM-4), and for the person who asks
+  the `functions` Accipiter grants them (`query`, `discover`, `background`…, by their
+  scopes; Accipiter DIS-7.1). It is read with a valid token of that person, never at
+  start: before the first person signs in, only the configured version is known. The
+  interface hides what a missing function forbids (long exports without `background`).
+- **CON-12.7.** `may` lists exactly the names of the actions of ROL-2.5 this identity may do
+  somewhere, narrowed for a program by its scopes (ROL-2.3). ROL-2.5 is the only list; this
+  contract defines no other. Whether an action is allowed on one folder or item is told by
+  that item (`may` of `ceyx.entry` and `ceyx.folder`, CON-16.10, CON-17.8).
+- **CON-12.8.** `limits` holds three groups, each a name and a number:
+
+| Group | Holds |
+|---|---|
+| `contracts` | Every limit of CON-1.13, per contract (the constants of each contract's limits rule) |
+| `use` | The limits of use of this person in Ceyx (ADM-5): requests per minute, calls and asks at once (CON-9.16), running exports (CON-11.8), import sizes (EXP-7.4), personal views per dashboard (CON-16.19) |
+| `accipiter` | What Accipiter reports for this person's lane (Accipiter LIM-11.1): `concurrent_requests`, `requests_per_minute`, `max_rows`, the interactive time, and whether a quota is spent. Ceyx sizes its queue from them (CON-9.13) |
+
+- **CON-12.9.** Limits of the document (constants): 1 MiB; 200 commands; 100 panel types.
+- **CON-12.10.** A person's capabilities are computed from their session (role, groups) and
+  from `accipiter.capabilities` read with their token, kept at most `keep_until`. A change of
+  role or of grants reaches them as CON-14.9 says.
+- **CON-12.11.** For a public link the `accipiter` limits are those of the public identity
+  (one user of Accipiter for every visitor, CON-18.12).
+
+## CON-13 `ceyx.error`
+
+- **CON-13.1.** Every failure is an error with a code of Ceyx's registry
+  (`reference/error-codes.md`, generated). No error without a code, no free-text error. A
+  check proves the code emits nothing outside the registry. A published code never changes
+  meaning and is never reused.
+- **CON-13.2.** Nothing leaks. A message never holds a data value, a filter value, a name of
+  the model the person may not see, a query, an address, a path or a token (PRI-15). The
+  technical detail goes only to the log, tied to `request_id`.
+- **CON-13.3.** Classes, each with one meaning for the interface (ERR-2 gives the meaning, the
+  HTTP status and what is shown): `invalid_document`, `not_signed_in`, `not_allowed`,
+  `not_found`, `conflict` (someone changed it first, in Ceyx), `model_changed` (a broken
+  reference), `limit` (too large, too many), `too_many_requests`, `timeout`, `cancelled`,
+  `unavailable` (Accipiter or storage cannot be reached), `receipt_invalid`,
+  `not_yet_available`, `internal`.
+- **CON-13.4.** What does not exist and what belongs to someone else give the same answer,
+  `not_found`, with the same body and the same timing class, for dashboards, views, stored
+  states, openings, links, library panels, folders and exports.
+- **CON-13.5.** Errors of Accipiter and Menura keep their own code in `upstream`; Ceyx never
+  renames or groups them. Ceyx adds its class so the interface knows what to show (ERR-3). An
+  Accipiter `conflict` is never Ceyx's `conflict`.
+- **CON-13.6.** The interface writes the words. For each code the browser has a text in each
+  language of the interface and what the person can do next; the English `message` is for
+  programs and logs. A test fails when a code has no text in a language.
+- **CON-13.7.** An unexpected failure becomes `CYX_INTERNAL`, with `request_id` and no detail.
+  The server does not stop because one request failed.
+- **CON-13.8.** Every door gives the same code and class for the same failure.
+- **CON-13.9.** The fields of `ceyx.error`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.error` |
+| `code` | string | Yes | A code of the registry: `CYX_<AREA>_<NAME>`, or one of the two general codes (CNV-2.2) |
+| `class` | enum | Yes | One of CON-13.3 |
+| `source` | enum | Yes | `ceyx`, `accipiter` or `menura` |
+| `message` | string | Yes | The fixed English text of the code |
+| `request_id` | string | Yes | Identifier of this request in Ceyx (ERR-6.1); with it an administrator finds the technical detail |
+| `location` | object | No | `pointer`: where in the document sent, as a JSON Pointer; for an edit, also `operation` (its position) |
+| `accepted` | array | No | When known and not secret, the values or the limit that would have been accepted |
+| `findings` | array of `ceyx.error` | No | When one document has several problems, all of them, in a fixed order (CON-1.19); at most 100 |
+| `upstream` | object | With `source` not `ceyx` | Accipiter's `code`, `class`, `request_id`, `location` and `diagnostics` (Accipiter ERR-2.2, ERR-2.3), unchanged; `location` is given only after Delivery: a pointer into a query is translated by the planner to the panel field it came from, or left out |
+| `retry_after_seconds` | integer | In `too_many_requests` and `unavailable` | From 1. For an upstream error, Accipiter's own value |
+| `retried` | boolean | No | `true` when the server already retried the call (PRF-5.1); the browser then does not retry it by itself (PRF-5.5) |
+
+- **CON-13.10.** Over HTTP an error is the body `application/problem+json` (ERR-2.1) with the
+  status of its class (CON-30). Inside a panel call it travels in the answer of its ask, and
+  the call itself succeeds (CON-32).
+- **CON-13.11.** `retry_after_seconds` is obeyed, never shortened. Ceyx waits and tries again
+  by itself only as PRF-5 says, and never for `ACC_LIM_QUOTA`, `ACC_JOB_USER_QUOTA` or
+  `ACC_IDN_TOO_MANY_FAILURES`: these show their own text with the time to wait.
+- **CON-13.12.** Limits (constants): 64 KiB; 100 findings; depth 4.
+
+## CON-14 `ceyx.event`
+
+- **CON-14.1.** What the server tells without being asked, over one stream per Ceyx session
+  and window, or per program token (CON-33). An event says that something changed and names
+  it; it never carries a result, a definition or a value. The receiver then asks for what it
+  needs.
+- **CON-14.2.** Each event has `id`, `event`, `at` and the identifiers it concerns. `id` is an
+  opaque cursor: a position in each feed the server follows (STO-5), never a counter of one
+  server. A receiver that reconnects, to any server, gives the last `id` it saw and receives
+  the replayable events it missed (CON-14.9), at most 100; when more were missed, or the
+  cursor is older than the feed still kept, or it cannot be read, it receives `resync` and
+  asks for the state again. A stream that lost its connection reconnects after a random delay
+  of 0 to 10 seconds (CON-33). No event is required for correctness: a receiver that hears
+  nothing is still right after asking.
+- **CON-14.3.** A person receives only events about what they may see, after Delivery.
+  `draft_opened` names a person only to those who may edit that draft.
+- **CON-14.4.** With several servers, an event born in one reaches the streams held by the
+  others through the feed, as a notice (STO-5.11), within 5 seconds as STO-5.3 measures it. While
+  storage cannot be read, STO-5.10 applies.
+- **CON-14.5.** The fields of `ceyx.event`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `id` | string | Yes | The cursor; at most 512 characters |
+| `event` | enum | Yes | One name of CON-14.9 |
+| `at` | instant | Yes | From the clock port |
+| `about` | object | No | The identifiers it concerns: `dashboard`, `version`, `open`, `export`, `person` (CON-14.3) |
+| `detail` | object | No | Only for `session_ending`: `seconds_left` (integer) and `end` (`idle` or `longest`) (SGN-4.7) |
+
+- **CON-14.6.** When a session ends, every stream of it receives `session_ended` and is
+  closed within the same 5 seconds, together with its panel calls and downloads; a running
+  export ends in error (EXP-6.4). The stream of a program is closed at the `exp` of the token
+  that opened it.
+- **CON-14.7.** `data_published` has one source: each server asks Accipiter's news of the
+  session (`GET /v1/sessions/current/news`) at the interval of PRF-6.19, with any live
+  session and never once per opening, and compares the answer with every opening it holds.
+  Accipiter pushes nothing. After a reconnection the server
+  compares again instead of replaying.
+- **CON-14.8.** `session_ending` is computed by the server that holds the stream, from the
+  session record, with the lead times of SGN-4.7, and again at each connection.
+- **CON-14.9.** The events:
+
+| Event | Says | Carrier | Replayed | The interface |
+|---|---|---|---|---|
+| `version_published` | A dashboard has a new published version | Feed | Yes | Shows "new version"; the reader changes when they choose (NAV-8) |
+| `draft_changed` | The draft the person has open was changed by another session | Feed notice (STO-5.11) | Yes | Offers to bring the changes; an edit made meanwhile follows CON-5.6 |
+| `draft_opened`, `draft_left` | Another author opened or left the same draft | Presence notices (STO-7.3) | No | Shows who is there (EDT-20.4) |
+| `proposal_ready` | A program left a proposal on the draft | Feed notice (STO-5.11) | Yes | Shows the changes one by one |
+| `data_published` | Accipiter has a newer publication, of data or of the model, than the one of an opening | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
+| `export_ready`, `export_failed` | A long export finished | The server that polls the job (EXP-6.7); feed notice (STO-5.11) | Yes | Offers the download or shows the error |
+| `capabilities_changed` | Capabilities, permissions or the person's catalog changed | Feed | Yes | Asks for them again |
+| `session_ending` | The person's session is about to end | Session record (CON-14.8) | No | The warning of SGN-4.7; unsaved work is not lost |
+| `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
+| `resync` | Events were missed and cannot be replayed | The stream itself | No | Asks again for everything it shows that an event could have changed |
+
+- **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session
+  [Default], a fifth is refused with `CYX_EVENT_TOO_MANY_STREAMS`.
+
+## Errors
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_EVENT_TOO_MANY_STREAMS` | A session opens more event streams than the limit | `too_many_requests` | Too many open windows receive events. | CON-14.10 |
+
+`CYX_INTERNAL` and `CYX_NOT_YET_AVAILABLE` are in ERR-4.
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | Every panel type, option, operation, action and limit in capabilities | Accepted by the server; nothing accepted is missing | CON-12.4 |
+| 2 | Capabilities of a reader, of an author, of the public | `may` holds exactly the names ROL-2.5 gives each; the reader has no `operations` | CON-12.2, CON-12.7 |
+| 3 | A program with `ceyx:read` for an author | `may` has no `edit`, `create` or `publish`; `scopes` says why | CON-12.7 |
+| 4 | Capabilities asked before any person signed in | `accipiter` holds only the configured version | CON-12.6 |
+| 5 | A person without `accipiter:background` | `functions` lacks it; long exports are not offered | CON-12.6 |
+| 6 | A text link to a host outside `link_hosts` | Refused by the check (CON-3.3) | CON-12.5 |
+| 7 | A dashboard of someone else and one that does not exist | Same class, body and timing class | CON-13.4 |
+| 8 | An Accipiter error with `location` and `diagnostics` | `upstream` keeps code, class, `request_id`, `location` and `diagnostics` | CON-13.9 |
+| 9 | Any error message, with hostile values in the request | No value, name, address or token in it | CON-13.2 |
+| 10 | `ACC_LIM_QUOTA` with 5 hours to wait | Shown with its time; no automatic retry | CON-13.11 |
+| 11 | An unexpected failure | `CYX_INTERNAL`, `request_id`, no detail; the server keeps serving | CON-13.7 |
+| 12 | The same failure through the web door and the program door | Same code and class | CON-13.8 |
+| 13 | A version is published on server 1 while a reader's stream is on server 2 | `version_published` within 5 seconds | CON-14.4 |
+| 14 | A stream reconnects to another server with its last `id` after missing 3 feed events | Receives the 3, once each | CON-14.2 |
+| 15 | A stream reconnects after missing 101 events, or with a cursor older than the feed kept | `resync` | CON-14.2 |
+| 16 | Accipiter adopts a new publication | Each opening on the older one gets `data_published` within one interval of PRF-6.19 plus 5 seconds; one news request per server per round | CON-14.7 |
+| 17 | The administrator ends a person's sessions | `session_ended`; streams, panel calls and downloads closed within 5 seconds | CON-14.6 |
+| 18 | A program's stream reaches the `exp` of its token | Closed | CON-14.6 |
+| 19 | `draft_opened` for a reader of the dashboard | Not delivered | CON-14.3 |
+| 20 | A receiver that ignores every event and asks again | Sees the correct state | CON-14.2 |
+
+## Verification
+
+- Accipiter's errors (Accipiter ERR-1, ERR-2, read 2026-12-09) have a single registry, fixed
+  English messages without data, one class per code, and carry `location` and `diagnostics`
+  (Accipiter ERR-2.2, ERR-2.3); `retry_after_seconds` is mandatory in `rate_limited` and
+  `unavailable` (Accipiter ERR-2.4). Ceyx follows the same form.
+- Accipiter's capabilities need a valid token and depend on the identity (Accipiter DIS-7.1,
+  DIS-7.2); its health addresses carry no version (API-9.3).
+- Accipiter pushes no event: a newer publication is learned from the news of the session
+  (Accipiter SES-5, SES-6.1).

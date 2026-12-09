@@ -1,0 +1,393 @@
+# 11.8 The HTTP binding of the web door and the program door
+
+How the contracts of this chapter travel over HTTP: routes, headers, status codes, cursors,
+the framing of a panel call, the event stream and downloads. The two doors (8.5) carry the
+same documents (CON-1.10); nothing here adds a field to a contract.
+
+## CON-26 General
+
+- **CON-26.1.** Sections CON-26 to CON-35 are the binding. A rule elsewhere that cites
+  "CON-26" for one matter means the section this table names:
+
+| Matter | Section | Matter | Section |
+|---|---|---|---|
+| Routes of the web door | CON-27 | Cursors and paging | CON-31 |
+| Routes of the program door | CON-28 | Framing of a panel call | CON-32 |
+| Headers: anti-forgery, exempt routes, contract version, cache, compression | CON-29 | Event stream | CON-33 |
+| Status codes and the `type` of an error | CON-30 | Downloads, files and one-use addresses | CON-34 |
+| | | The model through Ceyx | CON-35 |
+
+- **CON-26.2.** Ceyx serves HTTP/1.1 and HTTP/2 over TLS (ADM-8.3). The browser application
+  needs HTTP/2 between the browser and Ceyx or its proxy: with HTTP/1.1 it works, and Health
+  (ADM-6) warns that event streams and panel calls will exhaust the connections of a browser.
+- **CON-26.3.** Bodies are JSON in UTF-8 (`application/json`), one document of the contract
+  the route names, except where a route names another type (CON-32, CON-33, CON-34). A body
+  of a contract carries `contract` and `contract_version` (CON-1.1). A request body is at
+  most 4 MiB, or the limit of its contract when smaller; over it the answer is
+  `CYX_HTTP_BODY_TOO_LARGE`, before the body is read further (CON-1.13). A body that is not
+  JSON in UTF-8 and NFC, or not of the type the route takes, answers `CYX_HTTP_BODY_INVALID`.
+- **CON-26.4.** Paths hold only identifiers Ceyx created and names of this binding. A value a
+  person chose (a filter value, a search text, a member, a password, a link secret) travels
+  in a body or a header, never in a path or a query string (PRI-15, CON-8.5).
+- **CON-26.5.** The routes of CON-27 and CON-28 are a closed list. Any other path, or a method
+  a path does not have, answers `CYX_HTTP_ROUTE_NOT_FOUND`, the same in both cases. A test
+  enumerates the routes the server registers and fails when one is missing from the tables or
+  lacks its check of CON-29.2.
+- **CON-26.6.** An act on a state (`on`, CON-16.9) is sent in the body, never as a
+  precondition header; `try` (CON-17.4) is a boolean of the body.
+- **CON-26.7.** A route that depends on a later version answers `CYX_NOT_YET_AVAILABLE`
+  (RDM-4.1) and is still listed.
+
+## CON-27 Routes of the web door
+
+- **CON-27.1.** The API of the browser application, under `/api/v1`. Every route needs the
+  session cookie (SGN-4) and the header of CON-29.1. "Who" is the action of ROL-2.5 the route
+  needs; "—" means any signed-in person, on what is their own. Each identifier in braces is
+  an `id` or an identity of the contracts:
+
+| Method and path | Body | Answer | Who |
+|---|---|---|---|
+| `GET /capabilities` | — | `ceyx.capabilities` | — |
+| `GET /me` | — | `ceyx.person` | — |
+| `PATCH /me` | `on` and the preferences, favorites or pinned items changed | `ceyx.person` | — |
+| `GET /me/sessions`; `DELETE /me/sessions/{session}` | — | The person's sessions (SGN-4.6); 204 | `own_activity` |
+| `GET /folders`; `GET /folders/{folder}` | — | List of `ceyx.folder` (CON-31); `ceyx.folder` | `view` |
+| `POST /folders` | `create_folder` (CON-17.10) | `ceyx.folder`, 201 | `folders` |
+| `POST /folders/{folder}/acts` | An act of CON-17.10, `on`, `try` | `ceyx.folder`, or the `try` answer | Per act |
+| `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`) | — | List of `ceyx.entry` | `view` |
+| `POST /search` | `text`, `kind`, `after` | List of `ceyx.entry` and of `ceyx.search_entry` (CON-16.5, CON-24) | `view` |
+| `POST /entries` | A way of CON-16.11 and its input | `ceyx.entry`, 201 | Per way |
+| `GET /entries/{entry}` | — | `ceyx.entry` | `view` |
+| `POST /entries/{entry}/acts` | An act of CON-16.12, `on`, `try` | `ceyx.entry`, or the `try` answer | Per act |
+| `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` |
+| `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` |
+| `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` |
+| `POST /entries/{entry}/edits` | `ceyx.edit` | The answer of CON-5 | `edit` |
+| `POST /entries/{entry}/images` | The bytes of one image (PNG, JPEG or WebP), within the limits of CON-3.13 | `{ "id": … }`, the `id` that `add_image` names (CON-5); checked by the door `images/` | `edit` |
+| `POST /entries/{entry}/check` | The identity to check | `ceyx.check_report` | `edit` |
+| `POST /intents` | `ceyx.intent` | `ceyx.panel` | `edit` |
+| `GET /entries/{entry}/versions/{version}/images/{image}` | — | The image (CON-34.5) | `view` |
+| `GET /entries/{entry}/views`; `POST /entries/{entry}/views` | —; `name` and a `ceyx.view_state` | The person's views; `ceyx.entry`, 201 | `personal_views` |
+| `POST /views/{view}/acts` | `rename`, `delete`, `set_start`, `save`; `on` | `ceyx.entry` | `personal_views` |
+| `POST /states`; `GET /states/{state}` | A `complete` `ceyx.view_state`; — | Its identifier; the state (CON-8.6) | `view` on its dashboard |
+| `POST /opens` | `dashboard`, `version`, `view`, `screen`, `as_of` | `ceyx.opening`, 201 | `view` |
+| `DELETE /opens/{open}` | — | 204 | Its owner |
+| `POST /opens/{open}/panels` | `ceyx.panel_request` | The framed answers (CON-32) | `view`; parts and view fields as `interact`, `explore`, `what_changed` allow |
+| `DELETE /opens/{open}/calls/{call}/asks/{ask}` | — | 204 always (CON-9.5) | Its owner |
+| `POST /opens/{open}/exports` | `ceyx.export_request` | A download address, or `export` and `state` (CON-11.8), 202 | `export` |
+| `GET /exports/{export}`; `DELETE /exports/{export}` | — | `state` and, when ready, a download address; 204 | Its owner |
+| `GET /opens/{open}/receipt`; `POST /receipts/verify`; `POST /receipts/compare` | As RCT-4 | As RCT-4 | `receipt` |
+| `GET /events` | — | The event stream (CON-33) | — |
+| `GET /model/…` and `POST /model/…` | CON-35 | CON-35 | `model_explorer`; with `edit` also from the editor |
+| `GET /activity` (`person`, `object`, `act`, `outcome`, `from`, `to`, `after`) | — | List of `ceyx.activity_record` | `activity`; one's own with `own_activity` |
+| `GET /links`; `POST /links`; `GET /links/{link}`; `POST /links/{link}/acts` | —; `create_link`; —; an act of CON-18.13 | `ceyx.public_link` (without hashes); on creation and renewal also the address, once | `public_links` |
+| `POST /downloads` | The route and body of a file route | A one-use address (CON-34.2) | As the file route |
+| `GET /maps/{resource}/…` | — | Map resources (MAP-3, CON-34.6) | `view` |
+| `POST /host/{module}/relay`; `POST /host/{module}/mount` | CON-22.8; the piece | The module's answer; a mount address (CON-20.11) | The module's permission (ROL-2.4) |
+| `GET /admin/…`, `POST /admin/…` | The areas of ADM-3: people, resources, modules, health | As ADM-3 | `people`, `resources`, `operate`, `library_admin` |
+
+- **CON-27.2.** A public link uses the routes of this table marked here, under
+  `/api/v1/public` instead of `/api/v1`: `GET /capabilities`; `POST /opens` (without
+  `dashboard` and `version`: the link pins them); `DELETE /opens/{open}`;
+  `POST /opens/{open}/panels`; the cancel route; the image route as `GET /images/{image}`;
+  `GET /maps/{resource}/…`; `GET /opens/{open}/receipt`; and, with `allow_export`, the export
+  and download routes. Two more exist only there: `POST /public/enter` (body: `password`,
+  optional; answers the pinned dashboard after Delivery and sets the cookie of CON-18.9) and
+  `GET /public/dashboard`. Every request carries the link secret in the header `Ceyx-Link`
+  (CON-29.10) and needs no session.
+- **CON-27.3.** Routes outside `/api`, each with its own check (CON-29.2):
+
+| Method and path | Serves |
+|---|---|
+| `GET /`, and every path of the application's screens (NAV-8) | The entry document of the browser application, the same for every path |
+| `GET /assets/{file}` | The hashed static files of every live version (ADM-8.7) |
+| `GET /public` | The entry document of a public page; the secret is in the fragment (CON-29.10) |
+| `GET /signin`, `GET /signin/return`, `POST /signout`, `POST /backchannel-logout` | Sign-in and sign-out (SGN-3, SGN-7) |
+| `GET /healthz`, `GET /readyz` | "Alive" and "ready" (ADM-6.1): the status code only |
+| `GET /.well-known/oauth-protected-resource` | The resource metadata of RFC 9728 for the program door (SGN-8) |
+| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set |
+| `GET /contracts/{version}/…`, `GET /tokens/{version}/…` | The schemas, examples and test kit (CON-1.20); the design tokens (CON-23) |
+| `GET /pieces/{mount}/…` | Piece files under a mount address (CON-20.11) |
+| `GET /downloads/{download}` | A one-use download (CON-34.2) |
+
+## CON-28 Routes of the program door
+
+- **CON-28.1.** The program door serves, under `/program/v1`, the routes of CON-27.1 with the
+  same paths, bodies and answers, except those of CON-28.3. Every request carries
+  `Authorization: Bearer` with the person's token (SGN-8.1); the door reads no cookie and sets
+  none, and needs no header of CON-29.1.
+- **CON-28.2.** A route answers what the person's role and the token's scope allow (SGN-8.3):
+  `ceyx:read` opens the routes whose "Who" is `view`, `interact`, `receipt`, `explore`,
+  `what_changed`, `export`, `model_explorer`, `personal_views`, `favorites` or
+  `own_activity`; `ceyx:edit` adds `create`, `edit`, `library` and `download_definition`. A
+  scope missing answers `CYX_SIGN_SCOPE`.
+- **CON-28.3.** Not on the program door: the acts of CON-16.20, `set_grants`, every route of
+  links, `/admin`, `/host`, `/public`, `/me/sessions`, `PATCH /me`, sign-in and sign-out.
+  They answer `CYX_LIB_PROGRAM_NOT_ALLOWED` where the path exists on the web door.
+- **CON-28.4.** A refused token answers 401 with `WWW-Authenticate: Bearer` and the address of
+  the resource metadata (RFC 9728), and the error of SGN-8 in the body.
+- **CON-28.5.** The program door has the same limits of use as the browser (ADM-5), counted
+  on the same person, and the same queue (CON-9.13). Its event stream and its panel calls use
+  the same framing; a program that cannot read frames asks one panel per call with
+  `Accept: application/json` and receives the one `ceyx.panel_result` as a JSON body when it
+  is below the thresholds of PRF-3.15, else `CYX_HTTP_NOT_ACCEPTABLE`.
+- **CON-28.6.** The documentation of the program door is generated from the schemas and from
+  the tables of this chapter (CON-1.11), as an OpenAPI 3.1 document published with the test
+  kit (CON-1.20).
+
+## CON-29 Headers
+
+- **CON-29.1.** The anti-forgery header is `Ceyx-Request`. The browser application sends it
+  on every request to `/api`, with the value `act` when an act of the person caused the
+  request and `auto` when a timer, a reconnection, a retry or screen mode did (SGN-4.8). A
+  request to `/api` without it, or with another value, is refused with
+  `CYX_HTTP_HEADER_MISSING` before anything else is read. A page of another site cannot set
+  it without a preflight, and Ceyx allows no other origin (8.2).
+- **CON-29.2.** The routes exempt from CON-29.1 are this closed list, each with its own check:
+
+| Route | Its check |
+|---|---|
+| `GET /signin`, `GET /signin/return` | The attempt cookie and `state` (SGN-3.2, SGN-3.5) |
+| `POST /backchannel-logout` | The logout token only; never any cookie (SGN-7.2) |
+| `POST /signout` | The session cookie and a same-origin `Origin` header |
+| `GET /healthz`, `GET /readyz`, the two `/.well-known` routes, `/contracts`, `/tokens` | Public and read-only; no cookie is read |
+| `GET /`, the screen paths, `GET /public`, `GET /assets/{file}` | Static; no session is read and nothing depends on who asks |
+| `GET /pieces/{mount}/…` | The mount address (CON-20.11); no cookie is read |
+| `GET /downloads/{download}` | The one-use address (CON-34.2) |
+| Every route of `/program/v1` | The bearer token; no cookie is read |
+
+- **CON-29.3.** Besides the header, every request to `/api` with a cookie is refused with
+  `CYX_HTTP_ORIGIN` when its `Origin` is present and is not Ceyx's own, or when
+  `Sec-Fetch-Site` is present and is neither `same-origin` nor `none`.
+- **CON-29.4.** The contract major version travels in `Ceyx-Contract-Version` (CON-1.17), an
+  integer, on every request to `/api` and `/program`; the answer repeats it. Absent: the
+  newest the server supports is used. A major the server does not support answers
+  `CYX_HTTP_VERSION_UNSUPPORTED`, with the supported ones in `accepted`.
+- **CON-29.5.** Every answer carries `Ceyx-Request-Id` (ERR-6.1), also when it fails. A
+  caller may send `traceparent` (W3C Trace Context); Ceyx joins its trace and never trusts
+  any other identifier a caller sends.
+- **CON-29.6.** Identity. An answer that is one stored or computed document with an identity
+  (capabilities, a version, an entry, a folder, the catalog) carries it as a strong `ETag`;
+  the same route with an equal `If-None-Match` answers 304 with no body. This is the only
+  conditional request; acts never use `If-Match` (CON-26.6).
+- **CON-29.7.** Cache. Every answer of `/api`, `/program`, `/downloads` and `/pieces` carries
+  `Cache-Control: no-store`. `GET /assets/{file}` and map resources named by their checksum
+  carry `Cache-Control: public, max-age=31536000, immutable`. The entry documents carry
+  `Cache-Control: no-cache`. No other value is used.
+- **CON-29.8.** Compression. Static files are compressed at build time (Brotli and gzip) and
+  served by `Accept-Encoding`. A JSON answer of 1 KiB or more is compressed with gzip when
+  the caller accepts it. Arrow frames, exports and event streams are never compressed by
+  Ceyx.
+- **CON-29.9.** Language. `Accept-Language` chooses nothing in an answer of a contract: errors
+  carry the fixed English message and the interface writes the words (CON-13.6). The server
+  passes the person's interface language to Accipiter for the labels of the model (Accipiter
+  DIS-10.2).
+- **CON-29.10.** The address of a public link is `/public#k=` and the secret in base64url (43
+  characters). The fragment never reaches a server; the public page sends the secret in the
+  header `Ceyx-Link` on each request, so it is in no path, query string, log or `Referer`
+  (PRI-15). The header is never logged (ADM-6.3).
+- **CON-29.11.** Limits (constants): a header line at most 8 KiB; all headers of a request
+  at most 32 KiB; a path at most 2 048 characters. Over them: 431 or 414 with no body.
+
+## CON-30 Status codes
+
+- **CON-30.1.** An error answers the status ERR-2 gives its class, with the body of ERR-2.1
+  (`application/problem+json`): the `ceyx.error` fields, plus `type`
+  (`urn:ceyx:error:` and the code in lower case), `title` (the `message`) and `status`.
+  `retry_after_seconds` is also sent as the header `Retry-After`.
+- **CON-30.2.** Success uses only these:
+
+| Status | When |
+|---|---|
+| 200 | A document, a list, the framed answers of a panel call, an event stream, a file |
+| 201 | An item was created; the body is its document |
+| 202 | A long export was accepted (CON-11.8) |
+| 204 | Done, with no document to return |
+| 304 | CON-29.6 |
+
+- **CON-30.3.** No redirect status is used, except 302 by `GET /signin` toward the identity
+  provider and 303 by `POST /signout` toward its sign-out (SGN-7.1). `GET /signin/return` answers a page of Ceyx's own that navigates to the kept
+  path, so that the first request with the session cookie is same-site (SGN-3).
+- **CON-30.4.** A panel call that was accepted answers 200 even when every ask fails: each
+  failure is the `error` of its own answer (CON-13.10). The status is an error only when the
+  call itself is refused (session, header, body, opening).
+- **CON-30.5.** `not_found` for an item, a route and a method have the same status and the
+  same body form; nothing tells them apart but the code (CON-13.4).
+
+## CON-31 Cursors and paging
+
+- **CON-31.1.** A list answers `items` and, when more remain, `after`: an opaque text of at
+  most 512 characters. The next page is asked with `after` in the same route, with the same
+  other parameters; changed parameters with an old cursor answer `CYX_HTTP_CURSOR_INVALID`.
+- **CON-31.2.** A cursor holds the order key and the `id` of the last item delivered and a
+  check value made with a key of the server set; it holds no value of the business and
+  nothing of another person. A cursor that fails its check, or is older than 24 hours, is
+  `CYX_HTTP_CURSOR_INVALID`. Any server reads a cursor any server wrote.
+- **CON-31.3.** A page has `limit` items: 50 by default, 200 at most. Paging is by key, never
+  by position: an item created or removed between two pages is neither repeated nor does it
+  hide another. No list answers a total count unless its rule says so (CON-16.4).
+- **CON-31.4.** The cursors of pivot headers and blocks (CON-9.9) have the same form and also
+  name the opening; they end with it.
+
+## CON-32 A panel call
+
+- **CON-32.1.** One `ceyx.panel_request` is one request, and its answers come in one response
+  of type `application/vnd.ceyx.frames`, as frames in the order in which the answers
+  complete, not the order asked. The browser gives the call a name in the header `Ceyx-Call`
+  (1 to 64 characters), used only to cancel (CON-9.5).
+- **CON-32.2.** A frame is 9 bytes of header and a payload: 1 byte `kind`, 4 bytes `ask` (the
+  position of the ask in `asks`, from 0, unsigned, big-endian) and 4 bytes `length` of the
+  payload (unsigned, big-endian, at most 1 MiB). The kinds:
+
+| Kind | Name | Payload |
+|---|---|---|
+| 1 | `result` | A whole `ceyx.panel_result` as JSON (CON-10.2). One per ask, and no other frame for that ask |
+| 2 | `head` | JSON: the fields of CON-10.7 known before the rows |
+| 3 | `rows` | The next bytes of the Arrow IPC stream of that ask, exactly as Accipiter sent them |
+| 4 | `tail` | JSON: `receipts`, the freshness fields, `calculated`, `timing`, and `verdict` (`verified` or `failed`, with the `ceyx.error`) |
+| 5 | `beat` | Empty; `ask` is 0. Sent when no frame left for 15 seconds |
+| 6 | `end` | JSON: how many asks were answered. The last frame of every call |
+
+- **CON-32.3.** Frames of different asks may alternate; the frames of one ask keep their
+  order (`head`, `rows`…, `tail`). At most 4 asks have an open `rows` sequence at once per
+  opening (PRF-3.15); the others wait whole in the queue.
+- **CON-32.4.** A response that ends without `end`, a `rows` sequence without its `tail`, an
+  unknown kind or a wrong length make every answer not yet completed invalid: the browser
+  draws none of them and asks again under PRF-5.2. An answer already completed stays valid.
+- **CON-32.5.** The browser hands rows to drawing only after the `tail` says `verified`
+  (CON-10.2), and holds a stream whole only within PRF-3.12.
+- **CON-32.6.** The server ends a call at the time of PRF-4.11: each ask still pending gets
+  its `result` with the timeout error, then `end`.
+
+## CON-33 The event stream
+
+- **CON-33.1.** `GET /events` answers `text/event-stream` in the format of Server-Sent Events
+  (PRI-23): each `ceyx.event` is one message with `id` (the cursor, CON-14.2), `event` and
+  `data` (the JSON of CON-14.5). The browser reads it with `fetch` streaming, never with
+  `EventSource`, so that the header of CON-29.1 (value `auto`) is sent.
+- **CON-33.2.** The receiver sends the last `id` it saw in `Last-Event-ID`. The server replays
+  as CON-14.2 says, or sends `resync` first.
+- **CON-33.3.** The server writes a comment line (`:`) every 20 seconds, so that no proxy
+  closes an idle stream; a receiver that sees nothing for 45 seconds reconnects.
+- **CON-33.4.** A receiver reconnects after a random delay of 0 to 10 seconds, doubled after
+  each failure up to 60 seconds, with the header value `auto`. A server that is stopping
+  (ADM-8.6) ends its streams with the comment `: closing`; receivers apply the same delay, so
+  they do not return at one instant.
+- **CON-33.5.** A stream never moves "last used" of the session (SGN-4.8) and does not keep a
+  session alive. It is closed as CON-14.6 says. Open streams count against PRF-6.3.
+
+## CON-34 Downloads and files
+
+- **CON-34.1.** A file is fetched in one of two ways: by `fetch` with the header of CON-29.1,
+  when the browser application must check it before handing it over (an export within the
+  bound of PRF-3.12: the file reaches the person only after its verdict, EXP-6.4); or through
+  a one-use download address, when the browser's own download must receive it.
+- **CON-34.2.** A one-use download address is `/downloads/` and 256 random bits in base64url.
+  `POST /downloads` creates it for one file route and body, bound to the session (or link)
+  that asked; the server keeps only its SHA-256. It is valid for 60 seconds and for one
+  request; a second use, an expired or unknown one, or one of an ended session answers
+  `CYX_HTTP_DOWNLOAD_NOT_FOUND`, the same in every case. It takes no cookie.
+- **CON-34.3.** A download answers `Content-Disposition: attachment` with the name of EXP-6.5
+  in `filename*` (RFC 6266), its fixed `Content-Type`, `X-Content-Type-Options: nosniff` and
+  `Cache-Control: no-store`.
+- **CON-34.4.** A file is sent with chunked transfer (HTTP/1.1) or a data stream (HTTP/2). An
+  export that fails while it is sent is ended by resetting the stream, never by a clean end:
+  no client takes a cut file for a whole one. The receipt is the last member of an archive
+  (CON-11.4), so a cut archive has none.
+- **CON-34.5.** An image of a dashboard is served only by the route of a version that names
+  it, to someone who may view that version, with its fixed type, `nosniff` and
+  `Content-Security-Policy: default-src 'none'` (CON-3.3).
+- **CON-34.6.** Map resources (tiles, glyphs, icons, boundaries) are named by the checksum of
+  their file and cached as CON-29.7 says; they are not business data.
+
+## CON-35 The model through Ceyx
+
+- **CON-35.1.** The browser and a program reach the model only through Ceyx, with the
+  person's own token toward Accipiter (SGN-5, SGN-8.4). Ceyx adds no meaning (PRI-5): each
+  answer is Accipiter's document for that person, unchanged, inside the envelope the route
+  names. The routes, all under `/model`:
+
+| Method and path | Body | Answer | From Accipiter |
+|---|---|---|---|
+| `GET /model/catalog` | — | `accipiter.catalog`, with its `catalog_version` as `ETag` (CON-29.6) | The catalog (Accipiter API-7.1) |
+| `POST /model/combinable` | `metrics`: 1 to 20 references | The reachable datasets and their visible fields | "What can be combined" (Accipiter DIS-3.2) |
+| `POST /model/values` | `field`, `search` (optional) | A `ceyx.panel_result` with `part` `members` and its receipt (CON-9.14); at most 1 000 values | "Values of a field" (Accipiter DIS-5) |
+| `GET /model/freshness` | — | Per dataset the person sees: `data_as_of`, its target, whether it meets it, health | Freshness (Accipiter DIS-6.1) |
+| `GET /model/news` | — | Items added, removed and changed since the previous active model | News of the model (Accipiter DIS-8.2) |
+| `POST /model/estimate` | A `ceyx.panel` of a draft | The cost class of its queries, as the author's (CON-6) | "Check and estimate" (Accipiter JOB-7) |
+
+- **CON-35.2.** The catalog is kept by the server as PRF-3.7 says and asked of Accipiter with
+  `If-None-Match`; opening a dashboard makes at most one catalog request, and none when held.
+- **CON-35.3.** What the catalog does not give is not invented: a metric has no label (its
+  name is its reference, or the label a receipt's column carries), no item has a format or
+  decimals, and `unit`, synonyms, owner and certification are present only when the model
+  gives `business` (Menura 1.4.0). News compares only the previous active model with the
+  current one, and shows a rename as such only where items have a stable `id`.
+- **CON-35.4.** Values and estimates are queries: they pass the queue of CON-9.13, count in
+  the person's limits, and values are shown only after their receipt is verified (PRI-4).
+  `/model/values` outside a dashboard opens or joins an opening of its own kind, on the
+  current publication, which ends as CON-9.10 says.
+
+## Errors
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28 | `not_found` | Not found. | CON-26.5 |
+| `CYX_HTTP_HEADER_MISSING` | A request to `/api` without a valid `Ceyx-Request` | `not_allowed` | This request lacks a required header. | CON-29.1 |
+| `CYX_HTTP_ORIGIN` | A request with a cookie that comes from another origin | `not_allowed` | This request came from another site. | CON-29.3 |
+| `CYX_HTTP_VERSION_UNSUPPORTED` | `Ceyx-Contract-Version` names a major the server does not support | `invalid_document` | This contract version is not supported. | CON-29.4 |
+| `CYX_HTTP_BODY_TOO_LARGE` | A request body over the limit | `limit` | The request is too large. | CON-26.3 |
+| `CYX_HTTP_BODY_INVALID` | A body that is not JSON in UTF-8 and NFC, or not the type the route takes | `invalid_document` | The request body cannot be read. | CON-26.3 |
+| `CYX_HTTP_CURSOR_INVALID` | A cursor that fails its check, is too old, or is used with other parameters | `invalid_document` | This list position is no longer valid. Start the list again. | CON-31.1, CON-31.2 |
+| `CYX_HTTP_NOT_ACCEPTABLE` | A JSON answer was asked for a result that must travel as frames | `invalid_document` | This result is too large for a single JSON answer. | CON-28.5 |
+| `CYX_HTTP_DOWNLOAD_NOT_FOUND` | A one-use address that is unknown, used, expired or of an ended session | `not_found` | This download is not available. | CON-34.2 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | The routes the server registers | Equal to the tables of CON-27 and CON-28; each exempt route has its check | CON-26.5, CON-29.2 |
+| 2 | A `POST` to `/api/v1/entries` from another site with the person's cookie | Refused: no cookie is sent (`SameSite=Strict`), and with one forced, `CYX_HTTP_HEADER_MISSING` | CON-29.1 |
+| 3 | Any `/api` route without `Ceyx-Request`; with the value `other` | `CYX_HTTP_HEADER_MISSING` | CON-29.1 |
+| 4 | A reconnecting event stream and a retry | Sent with `auto`; "last used" does not move | CON-29.1, CON-33.5 |
+| 5 | An unknown path, and a known path with a wrong method | Same status and body form, `CYX_HTTP_ROUTE_NOT_FOUND` | CON-26.5, CON-30.5 |
+| 6 | Server logs after a session with filters, a search and a public link | No filter value, search text or link secret in any path or query string | CON-26.4, CON-29.10 |
+| 7 | `Ceyx-Contract-Version: 99` | `CYX_HTTP_VERSION_UNSUPPORTED` with the supported majors | CON-29.4 |
+| 8 | Capabilities asked again with its `ETag` | 304, no body | CON-29.6 |
+| 9 | Headers of a panel call, an asset, the entry document | `no-store`; `immutable` for a year; `no-cache` | CON-29.7 |
+| 10 | Each error class through each door | The status of ERR-2; body `application/problem+json` with `type`, and `Retry-After` where due | CON-30.1 |
+| 11 | A panel call where 3 of 10 asks fail | 200; 10 answers, 3 with `error`; `end` says 10 | CON-30.4, CON-32.2 |
+| 12 | A list paged while an item is created and another deleted | No item repeated, none hidden | CON-31.3 |
+| 13 | A cursor altered by one character; a cursor used with another `order` | `CYX_HTTP_CURSOR_INVALID` | CON-31.2, CON-31.1 |
+| 14 | A cursor made by server 1, used on server 2 | Accepted | CON-31.2 |
+| 15 | A call with a fast JSON ask and a slow Arrow ask | The `result` frame arrives first, though asked second | CON-32.1 |
+| 16 | The connection drops after `head` and two `rows` frames of one ask, with another ask complete | The complete one is shown; the cut one is not drawn and is asked again once | CON-32.4 |
+| 17 | A call with no answer for 16 seconds | A `beat` frame | CON-32.2 |
+| 18 | Six Arrow asks in one opening | At most 4 `rows` sequences open at once | CON-32.3 |
+| 19 | An event stream idle for 60 seconds | Comment lines every 20 seconds; the stream stays open | CON-33.3 |
+| 20 | A server stops with 1 000 streams | They reconnect spread over 10 seconds, each with `Last-Event-ID` | CON-33.4 |
+| 21 | A one-use address used twice; used after 61 seconds | First use delivers; the others `CYX_HTTP_DOWNLOAD_NOT_FOUND` | CON-34.2 |
+| 22 | An export fails while it is sent | The stream is reset; the browser reports a failed download; no receipt in the part received | CON-34.4 |
+| 23 | A program with `ceyx:read` calls `POST /program/v1/entries` | `CYX_SIGN_SCOPE` | CON-28.2 |
+| 24 | A program calls a link route and `publish` | `CYX_LIB_PROGRAM_NOT_ALLOWED` | CON-28.3 |
+| 25 | A program asks one small panel with `Accept: application/json`; a large one | A JSON `ceyx.panel_result`; `CYX_HTTP_NOT_ACCEPTABLE` | CON-28.5 |
+| 26 | The catalog through `/model/catalog` for two people with different permissions | Each receives their own, unchanged from Accipiter; the second request with `ETag` answers 304 | CON-35.1, CON-35.2 |
+| 27 | Sample values of a field in the model explorer | Shown only after the receipt verifies; at most 1 000; counted in the queue | CON-35.4 |
+| 28 | A public page | Its requests carry `Ceyx-Link`; the secret is in no log | CON-29.10 |
+
+## Verification
+
+- Accipiter's specification, read 2026-12-09: `GET /v1/catalog` returns an `ETag` with the
+  `catalog_version` and answers 304 to an equal `If-None-Match` (Accipiter API-7.1); "values
+  of a field" returns at most 1 000 values with no cursor (DIS-5.3); "what can be combined"
+  returns reachable datasets and visible fields (DIS-3.2); news of the model compares the
+  previous active model with the current one (DIS-8.2); freshness is per dataset (DIS-6.1).
+- `accipiter.catalog` lists for a metric `reference`, `id`, `description`, `type`, `class`,
+  `reachable_datasets` and `business` (`unit`, `synonyms`, `owner`, `certification`): no
+  label, no format, no decimals.
+
+## To verify
+
+- That `fetch` streaming of a response body reads `text/event-stream` and the frames of
+  CON-32 without buffering in the three browsers of CIN-5, through the proxies named in the
+  installation guide (ADM-9). To close before 0.2.0.

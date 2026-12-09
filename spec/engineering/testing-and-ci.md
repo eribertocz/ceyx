@@ -1,0 +1,290 @@
+# 24. Testing and continuous integration
+
+How Ceyx is proven and what CI enforces on every change. Same shape as Accipiter's, with
+what a product with an interface adds: image tests, real browsers, accessibility, speed.
+
+## TST-1 Rules of the tests
+
+- **TST-1.1.** Every rule of this specification has at least one test whose name contains
+  its identifier, or a conformance case that names it, written before the code and failing
+  first. The only exemption is TST-1.7.
+- **TST-1.2.** Every row of a "Test cases" table is a mandatory test.
+- **TST-1.3.** No test is weakened, skipped, disabled or retried until it passes. A test
+  that fails sometimes is a failure: an issue is opened and it is fixed.
+- **TST-1.4.** A version is released only with every test green, and publishes its
+  traceability table: each rule with the tests that cover it, and each exempt rule with its
+  check.
+- **TST-1.5.** Test data is invented. Model examples come from what Menura and Mergus
+  publish; Accipiter's documents from Accipiter's own examples. Ceyx writes none of them.
+- **TST-1.6.** Changes to sign-in, permissions, the activity log, receipt checks and the
+  host are reviewed with special care by the specification author and named as such to the
+  maintainer.
+- **TST-1.7.** The rules of these prefixes say how Ceyx is built, not what it does, so they
+  have no named test of their own. Each is enforced by the check this table names, and a rule of
+  these prefixes that names a check in its own text is enforced by that check:
+
+| Prefix | Enforced by |
+|---|---|
+| PRI | The rules each principle summarizes (its "Comes from" column), which have their own tests; `rule-coverage` fails when a principle cites no rule |
+| CNV | `spec-structure` |
+| ENG | The check each rule names: `lint`, `names`, `unsafe`, `size`, `types`, `doors`, `dependency-graph`, `boundaries`, `dependencies`, `texts`, `size-budget`, `platforms`; and the test cases of chapter 22, which are tests of those checks |
+| TST, CFS | `rule-coverage`, `conformance`, and the test cases of this chapter |
+| CIN | The workflow files themselves, owned by the maintainer (CIN-3.2), and the test cases of this chapter |
+| FLU | `scope`, `co-author`, `issue-label`, `language`, the repository's protection settings, and the test cases of chapter 23 |
+| RDM | `spec-structure` (every rule in exactly one version) and the release gate (CIN-4.2) |
+
+## TST-2 The kinds of test
+
+- **TST-2.1.** Image tests are exact: a case passes only when no pixel differs from its
+  reference image (FLU-6.5). That is possible because every image test runs in one pinned
+  browser, with software rendering, one pinned set of typefaces and a fixed window, inside a
+  pinned container; it runs nowhere else. There is no tolerance and no other rule on image
+  comparison in this specification. A reference image changes only as FLU-6.5 says.
+- **TST-2.2.** The manual part of accessibility cannot be automated and is never skipped. It
+  is a checklist signed per version, in each interface language, over these paths: sign-in,
+  home and search, opening a dashboard, filtering, selecting, drilling, a pivot table, a map,
+  exporting, editing and publishing. It is done with these pairs of screen reader and browser:
+  NVDA with Firefox and JAWS with Chrome, on Windows; VoiceOver with Safari, on macOS and on
+  iOS; TalkBack with Chrome, on Android. The versions used are stated in the compatibility
+  matrix (CIN-5.1).
+- **TST-2.3.** The image, interaction and accessibility tests (kinds 9 to 11) run in every
+  interface language and in a pseudo-language made from the English catalog (every text 40 %
+  longer, with accented letters), and in the four appearances: light, dark, high contrast
+  (DSG-1.6) and forced colors (DSG-1.7).
+- **TST-2.4.** Kind 11 runs the automatic checker with its WCAG 2.2 AA rule set, without
+  findings, and these scripted checks on every screen and state:
+  1. at a window of 320 × 256 CSS pixels, no scrolling in two directions outside the parts
+     LAY-1.11 exempts, and no control lost;
+  2. with the style sheet of WCAG success criterion 1.4.12, no text clipped or overlapped
+     (DSG-4.7);
+  3. every target at least 24 × 24 CSS pixels, and 44 × 44 with a coarse pointer (DSG-5);
+  4. after each press of Tab, the box of the focused element is not covered (DSG-5.7);
+  5. the text sent to the live region equals the one the case expects (DSH-6.10);
+  6. the accessibility tree of each chart type, of the pivot table and of the editor equals its
+     approved snapshot: roles, names and counts (VIS-14.5, TBL-6.9, EDT-7.12);
+  7. the reserved key combinations of NAV-10.3 are not bound;
+  8. content shown on hover is also shown on focus, can be dismissed and stays while pointed
+     (DSG-6.1);
+  9. with reduced motion asked, no element moves (DSG-7.3).
+- **TST-2.5.** The kinds of test are these:
+
+| # | Kind | What it proves |
+|---|---|---|
+| 1 | By rule | TST-1.1 |
+| 2 | Contracts | Every example meets its schema; every schema rejects each example made invalid field by field, with the error code the test kit states; round trip; older versions still read (CON-1) |
+| 3 | Security | Sign-in attack cases (SGN); requests from other sites and every route without the header of 8.2 (CON-26); the content security policy compared byte for byte (ADM-8.4); hostile values in filters (CON-3.7); hostile files in exports (EXP-3), imports and images |
+| 4 | Isolation | For every pair of people of the suite: neither receives a dashboard, a view, a draft, a list entry, a search match, a count, an event or an export of the other beyond their grants |
+| 5 | Silence | "Someone else's" and "does not exist" answer the same, byte for byte except the request identifier (CON-13.4) |
+| 6 | Receipt | No figure without a verified receipt (RCT) |
+| 7 | Parity | Every editor function built from the definition alone; the same answers through the browser and the program door (PRI-24) |
+| 8 | Determinism | Planner, canonical form, intent, check report, exports: identical bytes on the four platforms (ENG-4) |
+| 9 | Image | Each reference image of 10.x drawn in the pinned browser and compared as TST-2.1, in the languages and appearances of TST-2.3, at each size class (LAY-1.12) |
+| 10 | Interaction | Each function done by pointer, by touch and by keyboard in a real browser |
+| 11 | Accessibility | TST-2.4; reading order and names for a screen reader |
+| 12 | Speed | PRF-7: deterministic budgets, absolute budgets on the reference machine, and the soak of screen mode |
+| 13 | Storage | STO-12, with the latency it injects into every storage request |
+| 14 | Injected failures | One at a time: Accipiter, the identity provider, storage, a server among several, the connection of the browser, a lost graphics context. Ceyx reacts as 6.6, SC-12, PRF-4, PRF-5 and each rule say |
+| 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code |
+| 16 | Upgrade | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
+
+## TST-3 What tests run against
+
+- **TST-3.1.** Accipiter: the real version each Ceyx version names (RDM-2), with DuckDB and
+  a model from the published examples; and a test implementation of its contracts for the
+  tests of the core and of speed (PRF-2.12).
+- **TST-3.2.** Identity: Keycloak and Ory Hydra, at pinned versions, in containers.
+- **TST-3.3.** Storage: a real S3-compatible object store in a container, and a local folder.
+- **TST-3.4.** Browsers: Chromium, Firefox and WebKit through the pinned test runner;
+  phone sizes and touch by emulation, plus a manual pass on real phones per version.
+- **TST-3.5.** The reference machines and the fixtures of the speed budgets are those of
+  PRF-2. A measurement made on anything else says so and gates nothing (PRF-2.1).
+
+## CFS-1 The conformance suite
+
+- **CFS-1.1.** Cases are data, not code. A case is one JSON file that meets the schema
+  `conformance/case.schema.json`, with these fields; a runner executes it against the server,
+  the browser application, or both:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `id` | text | Yes | The first rule in lower case with `_` for `-` and `.`, then `_` and two digits: `con_5_7_01`. Unique; equal to the file name without `.json` |
+| `rules` | list of text | Yes | The rule identifiers the case proves; at least one |
+| `title` | text | Yes | One sentence in English |
+| `kind` | `server`, `browser`, `image` | Yes | What the runner drives: a door of the server; a real browser; a real browser whose result is an image |
+| `given` | object | Yes | The world before: `clock` (an instant), `seed` (for the randomness port), `people` (names of the suite's people), `model` (the name of a published example), `storage` (documents by path) and `accipiter` (canned answers of the test implementation). Each is optional |
+| `when` | list of steps | Yes | In order. A step is `request` (door `web` or `program`, the person, the route name of CON-26, a contract document) or `act` (a scripted act in the browser, by the accessible name of its target) |
+| `then` | object | Yes | Exactly what must hold: `status`; and `document` (compared in canonical form, byte for byte) or `error` (a code of the registry) or `image` (the path of a reference image, TST-2.1); and optionally `storage` (documents that must or must not exist) and `announced` (live-region text) |
+
+- **CFS-1.2.** The suite is published with each release, with the contracts' test kit
+  (CON-1.16), so that anyone can prove an installation or a program.
+- **CFS-1.3.** Every rule has a case or a named test (TST-1.1); `rule-coverage` fails when a
+  rule has neither, or when a case names a rule that does not exist.
+- **CFS-1.4.** Cases live in `conformance/cases/<prefix>/<id>.json`, where `<prefix>` is the
+  prefix of the first rule in lower case; documents larger than 4 KiB and images are files
+  beside the case, named by it. This is one complete case:
+
+```json
+{
+  "id": "con_13_4_01",
+  "rules": ["CON-13.4", "PRI-8"],
+  "title": "A dashboard of someone else answers like one that does not exist",
+  "kind": "server",
+  "given": {
+    "clock": "2027-01-11T09:00:00Z",
+    "people": ["reader_north", "author_south"],
+    "storage": {"from": "fixtures/library_two_folders"}
+  },
+  "when": [
+    {"request": {"door": "web", "as": "reader_north", "route": "entry_read",
+                 "document": {"entry": "0193e2a0-7c1e-7b7a-9f3e-5a1d2c3b4e5f"}}}
+  ],
+  "then": {"status": 404, "error": "CYX_LIB_NOT_FOUND"}
+}
+```
+
+## CIN-1 On every pull request and every push to `main`
+
+- **CIN-1.1.** Checks that need real servers and real browsers run on Linux x86-64, with
+  them in containers of pinned versions.
+- **CIN-1.2.** CI of a pull request ends in under 20 minutes. To fit, the checks `conformance`,
+  `image`, `interaction` and `accessibility` run on a pull request only: the cases of the rules
+  its issue names; the fixed smoke list `conformance/smoke.txt`; in Chromium; in English and the
+  pseudo-language; in the four appearances. Every other check of CIN-1.4 runs whole. The full
+  matrix (every case, three browsers, every language) runs nightly (`full-matrix`, CIN-2.1).
+- **CIN-1.3.** Workflows use only actions pinned by commit hash, with the least permissions.
+- **CIN-1.4.** The checks are these; "from" names the first version in which a check has
+  something to run, and before it the check passes empty:
+
+| Check | What it does | Blocks |
+|---|---|---|
+| `format`, `lint`, `names` | Rust and browser code: format and lints as errors; names (ENG-3) | Yes |
+| `unsafe`, `size` | ENG-3.1, ENG-3.5 | Yes |
+| `types` | TypeScript strict and the component checker (ENG-3.11) | Yes |
+| `test` | Unit tests, server and browser | Yes |
+| `dependencies` | Approved lists, licences, sources, advisories; one cryptographic library; lock files (ENG-7) | Yes |
+| `dependency-graph`, `doors` | The order of 8.7; every library only behind its door; framework out of the logic (ENG-1, ENG-2) | Yes |
+| `boundaries` | Time and randomness only through the port; no result value to storage or logs; no markup from strings; styles only from design tokens (ENG-3, ENG-4) | Yes |
+| `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; compatibility with the last release (CON-1.11, CON-1.15) | Yes |
+| `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.4.0 |
+| `security` | TST-2.5 kind 3 | Yes, from 0.2.0 |
+| `isolation`, `silence` | TST-2.5 kinds 4 and 5 | Yes, from 0.3.0 |
+| `receipt` | TST-2.5 kind 6 | Yes, from 0.4.0 |
+| `parity` | TST-2.5 kind 7 | Yes, from 0.9.0 |
+| `image`, `interaction`, `accessibility` | TST-2.5 kinds 9 to 11, as CIN-1.2 | Yes, from 0.2.0 |
+| `palette` | Every declared pair of the design tokens meets its contrast threshold in every appearance (DSG-2.4, DSG-3.6); this check is the authority on whether a color passes | Yes, from 0.2.0 |
+| `size-budget` | ENG-7.4, PRF-3.16 to PRF-3.25 | Yes |
+| `speed-budgets` | PRF-7.2 | Yes, each count from the version of its target (PRF-1.2) |
+| `platforms` | The server on the four platforms, same bytes (ENG-4.1) | Yes |
+| `rule-coverage` | On a pull request: every rule its issue names has a test or a case that cites it and passes, every test cites a rule that exists, and no rule that had a test on `main` lost it. The whole scope of the version is checked at the release gate (CIN-4.2) | Yes |
+| `spec-structure` | CIN-1.5 | Yes |
+| `error-registry`, `texts` | No code outside the registry; every code has its message key; the text catalog as ENG-3.17 (ERR-1.2) | Yes |
+| `scope`, `co-author`, `issue-label` | Branch name and linked issue against the files changed (CIN-3.5); session commits carry their trailer; the issue has one of `spec` or `impl` | Yes |
+| `language` | Titles, bodies and commits not in English | Warns |
+
+- **CIN-1.5.** `spec-structure` runs `scripts/build_index.py --check` and fails when: the
+  index or a generated reference is out of date; an identifier is defined twice; a rule
+  reference, a chapter reference ("8.5") or an error code cited anywhere in `spec/` does not
+  exist; a reference to a rule of another module lacks the module's name; the rules of a
+  section are not in numeric order; a rule is in no version or in more than one; a rule file
+  lacks a part of the template of the README (purpose, rules, `## Errors`, `## Test cases`) or
+  has them out of order; an Errors table lacks a column or holds a code of another form than
+  CNV-2.2; a test case names no rule; a file has more than 500 lines.
+
+## CIN-2 Scheduled
+
+- **CIN-2.1.** These checks run on a schedule, against `main`:
+
+| Check | When | Does |
+|---|---|---|
+| `advisories` | Daily | New security advisories against the dependencies; one issue each |
+| `full-matrix` | Nightly, from 0.2.0 | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
+| `garbage` | Nightly | TST-2.5 kind 15, for 30 minutes |
+| `failures` | Nightly, from 0.4.0 | TST-2.5 kind 14 |
+| `storage-load` | Nightly | STO-12 in full, with its injected latency |
+| `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target | PRF-7.3 |
+| `soak` | Nightly for 4 h, from 0.6.0; for 24 h on the commit to be released | PRF-7.4 |
+| `upgrade` | Before each release, from 0.3.0 | TST-2.5 kind 16 |
+| `upstream-watch` | Daily | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
+
+## CIN-3 Rules of CI
+
+- **CIN-3.1.** A check is added, removed or weakened only through a specification pull
+  request approved by the maintainer.
+- **CIN-3.2.** Workflow files belong to the maintainer (`CODEOWNERS`).
+- **CIN-3.3.** Flaky tests: TST-1.3.
+- **CIN-3.4.** CI secrets are not available to pull requests; tests use only credentials of
+  servers created for that run.
+- **CIN-3.5.** A pull request names its one issue (`Closes #<number>`); it fails when it
+  changes a path its issue does not list under "Files". The check reads "Files" from the
+  revision of the issue the maintainer approved (FLU-4.9), never from its current body, and
+  fails when the issue lacks the label `approved`.
+- **CIN-3.6.** Every pull request with visible work has a preview the maintainer can open
+  (FLU-6.4). The pull request's own workflow builds it without any secret, as static files with
+  a test implementation of the Server client and invented data, and uploads it as an artifact.
+  A separate workflow, whose code is that of `main` and which runs nothing from the pull
+  request, publishes the artifact. The preview is served from an origin that shares nothing with
+  any Ceyx installation, requires sign-in, and is removed when the pull request closes.
+- **CIN-3.7.** `main` is red when a check of CIN-1.4 fails on a push to it or a check of
+  CIN-2.1 fails. The workflow then opens an issue with the label `red-main`, or adds to the
+  open one. While that issue is open no implementation pull request is merged except the one
+  that repairs it, and no new wave starts (FLU-12.2). The failed check is not run again until a
+  change claims to repair it (TST-1.3).
+
+## CIN-4 Releasing a version
+
+- **CIN-4.1.** Only the maintainer releases, by creating the tag `vX.Y.Z` on a commit of
+  `main`. No workflow creates tags.
+- **CIN-4.2.** Before tagging: every gate of the version green on that commit (RDM-3), which
+  includes `rule-coverage` over the whole scope of the version, the last `full-matrix`,
+  `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; its
+  reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); the
+  release notes written, with every change of contract, default and rule.
+- **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main`
+  and the version; builds the server for the four platforms with the browser application
+  inside, reproducibly, and the container image from the Linux ones (ADM-8.1); generates a
+  bill of materials and a signed provenance attestation for each; attaches binaries,
+  checksums, bills of materials, every contract schema with its examples and test kit, the
+  design tokens, the conformance suite, the traceability table and the compatibility matrix.
+- **CIN-4.4.** If a step fails, nothing partial is attached; it is corrected with a new
+  patch version. A published tag is never moved or reused.
+
+## CIN-5 Compatibility matrix
+
+- **CIN-5.1.** Each release publishes `compatibility.json`, which states the versions it was
+  tested with. `ceyx check` reads it (ADM-2.3). It holds:
+
+| Part | States |
+|---|---|
+| Accipiter | The lowest and the highest version tested (RDM-2) |
+| Identity providers | Each provider of TST-3.2 and its version |
+| Object stores | Each store of TST-3.3 and its version |
+| Browsers | The versions of Chromium, Firefox and WebKit of the test runner, and the oldest version of each browser the release supports |
+| Screen readers | The version of each pair of TST-2.2 used for the signed checklist |
+| Unicode | The Unicode version of the door Text (9.3) |
+
+## Errors
+
+This chapter defines no error code.
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | A rule of a tested prefix with no test and no case | `rule-coverage` fails | TST-1.1, CFS-1.3 |
+| 2 | A test that is skipped or retried in its code | `lint` fails | TST-1.3 |
+| 3 | A chart drawn with one pixel different from its reference image | `image` fails | TST-2.1 |
+| 4 | A button whose text overflows only in the pseudo-language | `image` fails | TST-2.3 |
+| 5 | A screen that needs scrolling in two directions at 320 × 256 | `accessibility` fails | TST-2.4 |
+| 6 | A focused control covered by a sticky header | `accessibility` fails | TST-2.4 |
+| 7 | A chart whose accessibility tree lost a name | `accessibility` fails | TST-2.4 |
+| 8 | A case file without `rules`, or whose `id` differs from its file name | `conformance` fails before running | CFS-1.1, CFS-1.4 |
+| 9 | A case that names a rule that does not exist | `rule-coverage` fails | CFS-1.3 |
+| 10 | The example case of CFS-1.4 | Passes against the schema | CFS-1.1 |
+| 11 | A pull request whose issue names CON-5.7, with no test for it | `rule-coverage` fails | CIN-1.4 |
+| 12 | A pull request that removes the only test of a rule already on `main` | `rule-coverage` fails | CIN-1.4 |
+| 13 | A reference to a rule that does not exist; a file of 501 lines; rules out of order | `spec-structure` fails on each | CIN-1.5 |
+| 14 | A pull request that changes a path added to "Files" after the approval | `scope` fails | CIN-3.5 |
+| 15 | A pull request workflow that asks for a secret | Not given; the preview is still built and published | CIN-3.4, CIN-3.6 |
+| 16 | A nightly check fails | An issue `red-main` is opened; the next merge of another pull request is blocked | CIN-3.7 |
+| 17 | A release whose 24-hour soak did not run on its commit | The gate is not green | CIN-4.2 |
+| 18 | `ceyx check` against an Accipiter older than the matrix states | Says so | CIN-5.1 |

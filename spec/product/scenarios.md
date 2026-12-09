@@ -1,8 +1,8 @@
-# 3. Main scenarios (approved 2026-12-06)
+# 3. Main scenarios
 
 ## SC-1 Sign in and find
 - The person signs in with the company's identity provider.
-- Home: favorites, recent, folders and a dashboard search. Only what the person may see appears.
+- Home: favorites, recent, shared with me and a dashboard search; folders one step away. Only what the person may see appears.
 
 ## SC-2 Open a dashboard
 - Ceyx opens one Accipiter session: every chart uses the same model, the same data and the same
@@ -11,7 +11,7 @@
   they come into view.
 - Each chart appears when its result arrives, with a placeholder until then.
 - A chart that fails shows its own error; the others continue.
-- An empty result says "No data for these filters", which is never confused with an error.
+- An empty result says "No data with these filters", which is never confused with an error.
 - If some data is stale according to Mergus, the header says so.
 
 ## SC-3 Filter
@@ -21,7 +21,8 @@
   device clock.
 - List values come from Accipiter with the person's permissions; long lists have a search box.
 - Dependent filters: choosing a country narrows the list of cities.
-- Single-choice filters apply at once; multiple-choice lists apply with "Apply".
+- A change applies at once; a list with several choices applies when it closes. The author can
+  switch a heavy dashboard to an "Apply" button (10.5).
 - The author decides which charts each filter affects.
 - Clicking a bar, point or slice filters the other charts (cross-filter). The active
   cross-filter is visible and removed with one click. The author can turn it off per chart.
@@ -32,8 +33,10 @@
 - If Mergus publishes while someone is looking, the figures do not change. A notice "New data
   available" appears, and the person decides when to update; then the whole dashboard updates at
   once.
-- When the session expires, Ceyx renews it. If the data or the model changed, the whole dashboard
-  updates at once and says what changed.
+- When the Accipiter session ends, Ceyx opens another over the same publication while Accipiter
+  still keeps it, and the person notices nothing. When that is no longer possible, the figures on
+  screen stay, marked with their "Data as of", and the next thing the person asks updates the
+  whole dashboard at once, saying that the data or the model changed (DSH-7).
 - Screen mode (wall display): per dashboard, it updates by itself when there is new data.
 - "See as of <date>": the person can open the dashboard over an earlier publication. It is marked
   "Past data" in a visible way.
@@ -61,7 +64,8 @@
 - Charts are arranged on a grid by dragging; the dashboard can have tabs; text blocks with simple
   formatting (no free HTML or scripts), titles and filters.
 - Real data from the first moment. Undo and redo. The draft saves itself.
-- Before saving a chart, Ceyx checks it with Accipiter and warns if it is invalid or very heavy.
+- As the author works, Ceyx checks each panel with Accipiter and warns if it is invalid or very
+  heavy (CON-6).
 - The author publishes when ready; until then nobody else sees the draft.
 
 ## SC-8 Share
@@ -69,9 +73,13 @@
   link (section 2).
 
 ## SC-9 Export
-- From a chart or table: CSV or Excel with exactly the rows shown, plus its receipt.
-- If the result exceeds what Excel accepts, Ceyx does not cut it: it offers CSV or Parquet.
-- Large export: prepared in the background in Parquet; Ceyx shows a notice when it is ready.
+- From a chart or table: CSV or Excel with the same question as the screen (the author's limit
+  included), every row of its answer even when the screen draws fewer, plus its receipt.
+- Excel has its own limits (rows and columns of a sheet, characters in a cell) and Ceyx builds a
+  workbook in memory under a smaller cap (EXP-4.5). Ceyx knows the size of what is asked before
+  exporting: if it exceeds a limit, it never cuts it; it says which limit and offers CSV or
+  Parquet (EXP-4).
+- Large export: prepared in the background; Ceyx shows a notice when it is ready.
 
 ## SC-10 On a phone
 - The reader opens the same address. Charts stack in the order of the dashboard; filters, receipt
@@ -80,18 +88,21 @@
 ## SC-11 Public visitor
 - Opens the public link; types the password if the link has one.
 - Sees the pinned version of the dashboard, filters it and sees receipts. Exports only if the link
-  allows it. No exploration, no personal views.
+  allows it. Selects and drills on the author's path and sees any chart as a table; no other
+  exploration and no personal views (DSH-10, CON-8.8).
 
 ## SC-12 When something fails
 - Every error says in plain language what happened and what the person can do, with the request
   identifier for support.
 - Without permission: "Not available with your permissions", with no names or reasons.
-- Accipiter busy or unavailable: Ceyx waits the time Accipiter states and retries; it never shows
-  an old figure as if it were current.
+- Accipiter busy or unavailable: Ceyx waits the time Accipiter states and retries within the
+  limits of PRF-5; a quota spent is said with the time it resets; it never shows an old figure
+  as if it were current.
 - Connection lost: a visible notice; figures already shown keep their "Data as of".
 - An unsupported Accipiter version: Ceyx tells the administrator and shows a maintenance notice.
 
 ## SC-13 When the model changes
 - If a metric or field is renamed or removed, the affected chart says so, and each author sees a
   list of their dashboards with broken charts, to fix them. With the stable identifiers of
-  Menura, a rename breaks nothing.
+  Menura (its `id` extension, from Menura 1.4.0), a rename breaks nothing; with an earlier model,
+  a rename shows as one field removed and another added.

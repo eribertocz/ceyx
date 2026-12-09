@@ -1,0 +1,227 @@
+# 9. Technology
+
+## 9.1 Rule for every dependency
+A direct dependency is adopted only if it meets all of:
+1. **No risk of abandonment:** releases in the last 12 months, security fixes, wide use, and not
+   declared passively maintained or abandoned. A company, a foundation or a dedicated team behind
+   it is preferred; a project led by one person is accepted only when the rest of the rule holds
+   and replacing it is cheap.
+2. A permissive open license (Apache-2.0, MIT, ISC, BSD). A tool used only by tests and never
+   shipped MAY have a weak copyleft license (MPL-2.0). Fonts use the SIL Open Font License 1.1.
+3. Works with no connection to the internet.
+4. Approved by the maintainer in the allowlist of the repository.
+
+If none meets the rule, the function is written inside Ceyx. No cryptographic primitive is ever
+written inside (ENG-7.2). A library named in this chapter without a version has not been verified
+yet: its version is fixed when it enters the approved list (point 4), before the first issue that
+uses it.
+
+## 9.2 Every library behind its own door
+- The logic of Ceyx (planner, filters, chart format, pivot layout, context calculations, export
+  requests) is plain TypeScript or Rust. It never depends on a framework, and it reaches a
+  library only through that library's door: the planner, for example, resolves dates through the
+  door Dates, not through `jiff`.
+- Each library is used only inside one Ceyx module, its **door** (for example `ui/` for the base
+  components, `charts/engine-echarts/` for ECharts). The rest of Ceyx uses the door, never the
+  library. The doors are modules of 8.5 and 8.6 and have their place in the order of 8.7.
+- A CI check rejects any import of a library outside its door (ENG-1.2, `doors`).
+- Replacing a library changes only its door.
+- Browser libraries are chosen framework-agnostic: they work without a framework, or their core
+  does.
+- **Foundation libraries** are exempt from the one-door rule, because they give the language its
+  basic vocabulary and no module could be written without them. They are these and no others:
+  on the server, `serde` (its traits and derives), `tokio` (tasks, channels and locks; its timers
+  only inside the door Clock and randomness, ENG-4.2), `tracing` (its macros; the exporter only
+  inside the door Telemetry) and the type of `uuid` (a new identifier is made only by Clock and
+  randomness); in the browser, the TypeScript standard library and the platform's own APIs.
+  Svelte is not one of them: it is imported only by component files and by `ui/` (ENG-1.4).
+- The door of every other library is this:
+
+| Library | Door (module of 8.5 or 8.6) |
+|---|---|
+| `axum`, `hyper` as a server, `flate2` | HTTP server |
+| `hyper` as a client, `rustls` | HTTP client |
+| `aws-lc-rs` | Crypto |
+| `serde_json` | Contracts |
+| `toml` | Configuration |
+| `opentelemetry` | Telemetry |
+| `icu_normalizer`, `icu_collator` | Text (`text/`) |
+| `jiff` | Dates |
+| `arrow` | Arrow |
+| `parquet`, `rust_xlsxwriter` | Export |
+| `zip` | Archive (`archive/`) |
+| `image` | Images (`images/`) |
+| Ark UI, Zag.js, TanStack Table and Virtual, Pragmatic drag and drop | Base components (`ui/`) |
+| Lucide | Base components (`icons/`) |
+| D3 modules | Engines (`charts/engine-own/`) |
+| Apache ECharts | Engines (`charts/engine-echarts/`) |
+| MapLibre GL JS, PMTiles, deck.gl | Maps (`maps/`) |
+| `apache-arrow` | Background work (`arrow/`) |
+| Gridstack | Grid (`grid/`) |
+| `mdast-util-from-markdown` | Editor (`markdown/`) |
+| Typeface files | Design layer (`design/`) |
+
+A library that another library uses inside itself (for example `aws-lc-rs` inside `rustls`,
+`flate2` inside `zip`) is not an import of Ceyx and needs no door for that use.
+
+## 9.3 Server
+| For | Choice | Maintained by | Verified |
+|---|---|---|---|
+| Language | Rust, edition 2024; one executable for Linux x86-64, macOS x86-64, macOS ARM64, Windows x86-64 | Rust project | Same as Accipiter TEC-1 |
+| Async runtime, HTTP | `tokio`, `axum`, `hyper` | Tokio and Hyperium projects | Accipiter TEC-3 |
+| TLS and cryptography | `rustls` with `aws-lc-rs`, the only cryptographic library, behind the door Crypto | rustls organization; AWS | Accipiter TEC-3 |
+| Serialization, configuration | `serde`, `serde_json`, `toml` | Ecosystem maintainers | Accipiter TEC-3 |
+| Observability | `tracing`, `opentelemetry` | Tokio project; CNCF | Accipiter TEC-3 |
+| Identifiers | `uuid` version 7 | uuid-rs | Accipiter TEC-3 |
+| Storage (S3-compatible object storage or local folder) | Written inside Ceyx: a small S3 client (create "only if absent", read, list, delete) over the door HTTP client, with Signature Version 4 through the door Crypto; the local folder is plain files. Its details are in 9.3.2 | Ceyx | No dependency: `object_store` 0.14.2 always brings `chrono` and `humantime` as its own direct dependencies, both declared unmaintained (dependency list read on crates.io, 2026-12-09); in Ceyx `chrono` comes only through `arrow` and `parquet`, and no code of Ceyx uses it. The same decision as Accipiter (TEC-4). Tested against the examples of the AWS documentation and a real S3-compatible server |
+| Reading results (receipt check, context calculations, export) | `arrow`, behind the door Arrow | Apache Arrow project | Accipiter TEC-3 |
+| Excel export | `rust_xlsxwriter`, in its default mode: the workbook is built in memory and saved to a buffer, within the bounds of PRF-3.5 and PRF-3.6. Its constant memory feature is never enabled, because it writes rows to temporary files, which PRI-14 forbids | Its author, maintainer of the XlsxWriter family for many years | 0.105.0 (2026-11-29), MIT or Apache-2.0 |
+| Parquet export | `parquet`, of the same project and version line as `arrow` | Apache Arrow project | 60.2.0 (2026-11-21), Apache-2.0. Like `arrow`, it still requires `chrono`; accepted only as their dependency, as Accipiter does (TEC-3.5), until the release without it |
+| ZIP (several export files in one download; a dashboard as a file, written and read) | `zip`, inside the door `archive/`. `rust_xlsxwriter` already requires it, so it adds nothing to the dependency tree. Reading applies Ceyx's own limits of count, size and expansion before anything is unpacked (EXP-7) | zip-rs project | 9.9.0 (2026-11-28), MIT |
+| Sign-in (OpenID Connect, authorization code with PKCE) | Written inside Ceyx over `hyper`; signatures checked with `aws-lc-rs` | Ceyx | As Accipiter does for tokens |
+| Exact decimal arithmetic (the four calculations of PRI-2: difference, percentage difference, percentage of one over another, rank) | Written inside Ceyx on `i128` with a scale, the form of Arrow's 38-digit decimals. Addition, subtraction and comparison are exact; division follows the one rule of ENG-4.5 (scale, rounding, zero and negative base); a value that does not fit is never rounded further | Ceyx | No dependency: `rust_decimal` holds only 28 digits |
+| Unicode: NFC check, case and accent folding, collation (CNV-4) | `icu_normalizer` and `icu_collator` of ICU4X, with their data compiled in, behind the door `text/`. The server rejects text that is not NFC; it never changes it. The Unicode version is the one of the pinned release and is stated in the capabilities | Unicode Consortium | Version fixed when it enters the approved list (9.1) |
+| Decoding and writing images again (CON-3.3) | `image`, with only its PNG, JPEG and WebP decoders and encoders enabled, behind the door `images/`. No other format is compiled in; SVG is never read | image-rs organization | Version fixed when it enters the approved list (9.1) |
+| Compression of answers | Static files of the browser application are compressed when the application is built, with Brotli and gzip, by a build script that uses the `zlib` module of Node.js; the server sends the file that `Accept-Encoding` allows and compresses none of them itself. JSON answers over 1 KiB and the framed answers of a panel call are compressed with gzip by `flate2` (pure Rust back end), behind the door HTTP server, flushed after each frame. Reason: `flate2` is already in the dependency tree through `zip`, so this adds no crate; Brotli at run time and Accipiter's zstd would each add one, and no browser reads zstd without one more library | rust-lang (flate2); Node.js project | Version fixed when it enters the approved list (9.1) |
+| Hash of public link passwords | PBKDF2-HMAC-SHA256 of `aws-lc-rs`, at least 600 000 iterations, random salt | AWS | OWASP Password Storage Cheat Sheet (checked 2026-12-07). OWASP prefers Argon2id, but `aws-lc-rs` does not offer it; PBKDF2 keeps one cryptographic library, FIPS-validated |
+
+Reason for Rust: the same language, platforms, rules and already approved libraries as Menura and
+Accipiter; one executable with the browser application embedded; no runtime to install.
+
+## 9.3.1 Written inside Ceyx
+| What | Why there is no dependency | Tested against |
+|---|---|---|
+| Sign-in (OpenID Connect), token validation and the signing of the host statement (JWS, EdDSA) | As Accipiter (TEC-4.1): a thin layer over `aws-lc-rs` | Examples of RFC 7515, RFC 7636 (PKCE) and RFC 8037; the attack cases of chapter 12 |
+| Signature Version 4 of S3 requests | Part of the S3 client | The signed examples of the AWS documentation |
+| Encryption of stored sessions (AES-256-GCM, STO-7) | One call of `aws-lc-rs` with the nonce and associated data STO-7 fixes | The vectors of NIST SP 800-38D; round trip and tampering cases |
+| Canonical JSON (RFC 8785) | The crates that exist are each kept by one person | Examples of RFC 8785; the same bytes in Rust and in TypeScript |
+| Result fingerprint (Accipiter's public algorithm, RCT-2.3) | No official crate | Accipiter's published test cases |
+| S3 client and its XML reader | See 9.3 and 9.3.2 | AWS examples; a real S3-compatible server; malformed and hostile XML |
+| Exact decimals | See 9.3 and ENG-4.5 | Own cases, at the limits of 38 digits; every rounding case of ENG-4.5 |
+| Message format of the text catalog (ENG-3.17) | A closed subset of ICU MessageFormat 1 (argument, `plural`, `select`); no package that meets 9.1 without a framework | Own cases per plural category of each language |
+
+The first three rows are **protocol compositions**: they arrange calls of `aws-lc-rs` as a
+standard says and contain no primitive (no hash, cipher, signature or random generator of
+Ceyx's own). The list is closed; a new composition enters through a specification pull request
+with the vectors it is tested against (ENG-7.2).
+
+## 9.3.2 The S3 client
+- **Calls:** create "only if absent" (`PUT` with `If-None-Match: *`), read (`GET`, with a
+  range for map files), list (`ListObjectsV2`, followed page by page with its continuation token
+  until the end) and delete. Feeds and sequences are followed by reading the next number by
+  name, never by listing (STO-3, STO-5).
+- **Credentials**, in this order of sources, each chosen in the configuration (ADM-2.2): static
+  keys read from a file or from the environment; a web identity token file exchanged at the
+  store's token service; the role endpoint of the instance or of the container. Temporary
+  credentials are renewed before they expire.
+- **Addressing:** path-style or virtual-host style, the region and the endpoint are
+  configuration (ADM-2.2); TLS always, except for a local test store.
+- **Retries** follow PRF-5, with the waits and the randomness of the ports (ENG-4.2); a create
+  is never retried blindly (PRF-5.3). Time limits are those of PRF-4.
+- **XML:** one reader written inside Ceyx, for the answer of `ListObjectsV2` and the answer of
+  the token service only. It knows a closed list of element names, refuses a document type
+  declaration and any entity other than the five predefined ones, and bounds depth and size. An
+  error answer of the store is decided by its HTTP status; its body is not parsed.
+
+Contract schemas are checked in CI by scripts in Python with its standard library and
+`jsonschema`, pinned, never part of a release (as Accipiter, TEC-5.4). The Rust and
+TypeScript types of the contracts are generated from the schemas by a program of the
+repository; the server reads documents with those strict types.
+
+`cargo deny` decides in CI: a dependency with an advisory, an unapproved licence or an
+unapproved source fails the build (ENG-7.1). The complete tree of each choice above is
+checked that way in 0.1.0, before any code depends on it.
+
+## 9.4 Browser
+| For | Choice | Maintained by | Verified |
+|---|---|---|---|
+| Language | TypeScript, strict mode | Microsoft | — |
+| Framework | Svelte 5, runes mode forced by the compiler (`runes: true`), without SvelteKit | Svelte core team, funded by Vercel | 5.60.2 (2026-12-04), MIT |
+| Build | Vite 8 | Vite team (VoidZero) | 8.4.1 (2026-12-02), MIT |
+| Base components (menus, dialogs, date pickers, combo boxes, tooltips) | Ark UI, inside the door `ui/` | Chakra Systems Inc.; behavior in Zag.js, shared by four frameworks | `@ark-ui/svelte` 5.25.2 (2026-11-23), MIT |
+| Fallback for base components | Zag.js directly, inside the same door | Chakra Systems Inc. | `@zag-js/svelte` 1.49.0 (2026-11-22), MIT |
+| Table logic; long lists | TanStack Table v9 and TanStack Virtual (framework-agnostic cores) | TanStack | `@tanstack/table-core` 9.3.1 (2026-10-12); `@tanstack/virtual-core` 3.19.17 (2026-12-03); MIT |
+| Own chart engine | D3 modules (scales, shapes, layouts, formats) | D3 project (Observable) | Modules such as `d3-scale` 4.0.3 (2026-11-03); ISC |
+| Specialized charts | Apache ECharts 6, tree-shaken | Apache Software Foundation | 6.1.0 (2026-05-19), Apache-2.0 |
+| Maps | MapLibre GL JS, in its build for a strict content security policy, with its worker served as a file of Ceyx, never from a `blob:` address (ADM-8.4); PMTiles | MapLibre organization; Protomaps | `maplibre-gl` 6.21.0 (2026-12-04); `pmtiles` 4.5.0 (2026-08-10); BSD-3-Clause |
+| Maps with very many points or lines | deck.gl, drawn over MapLibre (`@deck.gl/mapbox` interleaved mode), inside the door `maps/` | vis.gl (OpenJS Foundation) | 9.4.2 (2026-11-24), MIT |
+| Results | `apache-arrow` (official JavaScript implementation) | Apache Arrow | 21.2.0 (2026-07-21), Apache-2.0 |
+| Drag and drop (fields to the pivot table and charts, lists) | Pragmatic drag and drop, core package | Atlassian | 4.0.0 (2026-09-24), Apache-2.0 |
+| Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing); a click or tap alternative to every drag (move and size buttons on the selected chart), as WCAG 2.2 success criterion 2.5.7 asks separately from keyboard use. A test of keyboard, single-pointer and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
+| Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
+| Interface texts in Spanish and English | Written inside Ceyx: one catalog per language in the message format of ENG-3.17, checked by `texts` (CIN-1.4) | Ceyx | No dependency |
+| Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
+
+Reasons for Svelte 5:
+1. The lightest and fastest of the mainstream frameworks: it compiles to small, direct code.
+2. With 9.2, its smaller ecosystem does not matter: every important library is framework-agnostic.
+3. Its known risk for AI implementers, writing the old syntax, is removed by the compiler: runes
+   mode makes the old syntax an error.
+
+Reasons for Ark UI: maintained by a company with a team; its behavior (keyboard, focus,
+accessibility) lives in Zag.js, used by React, Vue, Solid and Svelte, so defects are found and
+fixed for all; it brings no look, so Ceyx's design layer stays clean. If its Svelte package were
+abandoned, the door `ui/` uses Zag.js directly.
+
+## 9.5 Accessibility level of 1.0
+WCAG 2.2 AA (PRI-21). The rules are in chapter 10; in practice they mean:
+- colors safe for color blindness, and never color alone to tell things apart (DSG-3);
+- everything usable with the keyboard, with a visible focus that nothing covers (NAV-10, DSG-5);
+- every action done by dragging (grid, pivot fields, lists) also done with single clicks or taps,
+  without dragging (WCAG 2.2 success criterion 2.5.7, checked 2026-12-08);
+- no loss of content or function at a width of 320 CSS pixels, which is a zoom of 400 %, and
+  with the text spacing of success criterion 1.4.12 (LAY-1.11, DSG-4.7);
+- a table view of every chart, and a description of every chart for a screen reader (VIS-14);
+- automatic checks (axe-core), scripted checks and keyboard tests in CI, plus the signed manual
+  pass (TST-2.2 to TST-2.4).
+
+## 9.6 Not used
+- No server-side rendering framework: the Ceyx server only serves files and its API.
+- No CSS framework and no ready-made visual kit: the look is Ceyx's own design layer (chapter
+  "Interface").
+- No global state library: Svelte's own state is enough.
+- Nothing loaded from another origin at run time.
+
+## 9.7 Exports are built by the server
+CSV, Excel and Parquet are built by the Ceyx server and streamed to the browser, never stored
+(8.1, 8.5, 8.6). CSV and Parquet leave as a stream; Excel is built in memory under the bounds of
+PRF-3. Values "calculated in Ceyx" (PRI-2) are exported as EXP-2.1 says.
+
+## 9.8 Remaining pieces
+| For | Choice | Maintained by | Verified |
+|---|---|---|---|
+| Styles | Plain CSS: design values (colors, type sizes, spacing, radii, shadows) as CSS custom properties in the door `design/`; Svelte's scoped styles per component; Ark UI parts styled by their data attributes. No Tailwind and no CSS framework | Ceyx | No dependency |
+| Icons | Lucide, as plain SVG files copied at build time into the door `icons/` (no runtime package) | Lucide project, a team of maintainers | `lucide` 1.88.0 (2026-12-05), ISC |
+| Typefaces | The interface typeface, the set for dashboard content, the fallback and the scripts covered are those of DSG-4.1 and DSG-4.8, plus a company typeface the administrator may install after the checks of DSG-4.8. All self-hosted, map label glyphs included; nothing loaded from another origin | Their foundries, through Fontsource | OFL-1.1; Inter 5.3.1 (2026-12-06) for the interface. Every other typeface of DSG-4.8: version fixed when it enters the approved list (9.1). A company typeface is under the company's own license |
+| Dashboard state and reactivity | The state of an open dashboard (filters, tab, selection, cross-filter, drill path, pending requests) is a pure TypeScript module: an event and the current state give the next state, tested case by case. Svelte 5 runes (`$state`, `$derived`, `$effect`) only connect that state to the screen, in the door `ui/` | Ceyx; Svelte | No dependency |
+| Navigation between screens | Written inside Ceyx on the browser's History API, in the door `router/`: few screens, and every filter and tab kept in the address (SC-3) | Ceyx | No dependency: no framework-agnostic router meets 9.1 |
+| Dates and time zones, server | `jiff` with its bundled time zone database, behind the door Dates: the planner resolves relative dates through that door against the session's reference time and time zone | Its author; also used by Menura | 1.1.0 (2026-12-02), MIT or Unlicense |
+| Dates in the browser | Only display, with the browser's own `Intl.DateTimeFormat` in the session's time zone; the browser never computes dates and never derives a period: the periods of an axis come from the server (CHT-4) | Browser vendors | No dependency. `Temporal` is not used until every target browser ships it |
+| Animation | Svelte's own transitions and CSS; the chart engine animates with D3; reduced motion as DSG-7.3 says | Svelte; D3 | No dependency |
+| Typing and pasting text in the editor (SC-7) | The stored form of a text block is the structured blocks and runs of CON-3.3; a string is never read as markup (CON-1.7). Markdown is read only in the editor, by `mdast-util-from-markdown` behind the door `markdown/`, to turn typed or pasted text into that form: only heading, paragraph, list, strong, emphasis and link nodes are kept, and every other node becomes its literal text. The server accepts only the structured form and never parses Markdown | unified collective | 2.1.0 (2026-10-03), MIT |
+| Code checks | TypeScript strict and `svelte-check`; ESLint with `eslint-plugin-svelte`, including the door rule of 9.2; Prettier with `prettier-plugin-svelte` | TypeScript team (Microsoft); Svelte team; ESLint and Prettier projects | `svelte-check` 4.7.9; ESLint 10.16.0; Prettier 3.10.2; all 2026-11 or later |
+
+Not in 1.0:
+- A diagram of where a number comes from (lineage). In 1.0 the receipt shows it as text:
+  dashboard, chart, query, model and manifest version, data as of, signature. If a diagram comes
+  later, the candidates are `@xyflow/system` (framework-agnostic core, MIT, xyflow) and
+  `@dagrejs/dagre` for the layout. `elkjs` is excluded: EPL-2.0 or GPL-3.0.
+
+Reasons for plain CSS without Tailwind:
+1. The look of Ceyx lives in one place, the design values of `design/`, not spread across
+   thousands of class names in the markup.
+2. Svelte already isolates each component's styles; Tailwind would add a second way to do it.
+3. One dependency and one build step less, and a light or dark mode, or a customer's colors, is a
+   change of values only.
+
+## Verification
+Versions, dates and licenses read from the npm registry and crates.io on 2026-12-07.
+
+## To verify
+- That `rust_xlsxwriter` in its default mode creates no temporary file, and that saving to a
+  buffer is supported by the pinned version. Read in its documentation and proven by a test that
+  runs an export on a read-only file system, before 0.7.0 starts.
+- That the token service of the S3-compatible stores of TST-3.3 answers in the XML the reader of
+  9.3.2 knows. Before 0.1.0 closes.
+- The versions and the complete dependency trees of `icu_normalizer`, `icu_collator`, `image`
+  and `flate2` against 9.1, with `cargo deny`. Before the first issue that uses each.

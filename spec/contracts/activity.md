@@ -1,0 +1,123 @@
+# 11.5 Service (continued): activity record
+
+One record of the activity log (ROL-7). How records are stored, grouped and cleaned is STO-8;
+this file fixes what a record is, when it is written and how the log proves it is whole.
+
+## CON-15 `ceyx.activity_record`
+
+- **CON-15.1.** One record for each act that changes something in Ceyx or opens data to
+  someone. The closed list of acts is CON-15.8. Reading a dashboard, a person's own
+  preferences, favorites and personal views, and the use of a public link are not acts: public
+  use is only the daily count of CON-18.6.
+- **CON-15.2.** It holds no business data: no result, no filter value, no name of a member.
+  An export record says who exported which panel of which version and when, with the receipt
+  identifiers, not what the data were.
+- **CON-15.3.** Written once, never changed or deleted within its keeping time. Each record
+  names the identity of the one before it in its chain, so an altered or missing record
+  inside a chain shows; CON-15.11 and CON-15.12 make a shortened or removed chain show too.
+- **CON-15.4.** Record first. An act that changes a stored item is recorded before it is
+  done, with the outcome `attempted`; the step that changes the item names the `record_id`
+  and is the commit point (STO-3). If the record cannot be written, the act is not done and
+  answers `CYX_ACT_UNAVAILABLE`. The outcome a reader of the log receives is derived: `done`
+  when the item's sequence holds a step that names the record, `not_done` otherwise (the
+  step lost a race or the server stopped). An act with no item step (`sign_in`, `sign_out`,
+  `export_asked`, `receipt_failed`) is written once with its final outcome, before it is
+  answered.
+- **CON-15.5.** Reading. Someone with `activity` (ROL-2.5) reads and filters by person,
+  object, act, outcome and time; a person with `own_activity` reads their own records;
+  anything else is `CYX_ACT_NOT_ALLOWED`. Lists are paged by cursor (CON-31), newest first.
+  Keeping time is set by the administrator, 400 days [Default], never under 30; older records
+  are removed as whole chains, and the removal is itself recorded (`records_removed`).
+- **CON-15.6.** Accipiter keeps its own audit log of every query and every piece of data
+  delivered; Ceyx's activity log does not repeat it. The two are joined by the receipt
+  identifier and by the person.
+- **CON-15.7.** The fields of `ceyx.activity_record`:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.activity_record` |
+| `record_id`, `at` | string; instant | Yes | From the randomness and clock ports |
+| `actor` | object | Yes | `kind`: `person` (with `id`, the identity provider's stable identifier, CON-19.5), `operator` (a command of ADM-7, with the command name) or `system` (cleaning, chain records, with the server's feed identity). Never `public`: the public makes no act |
+| `door` | enum | Yes | `browser`, `program`, `mcp`, `command` or `server` |
+| `program` | string | With `door` `program` or `mcp` | The client name of the token; at most 200 characters |
+| `act` | enum | Yes | One name of CON-15.8 |
+| `object` | object | For acts on an item | `kind` (`dashboard`, `pattern`, `library_panel`, `folder`, `public_link`, `person`, `session`, `resource`, `module`, `log`), `id`, and the version identity it was made on |
+| `outcome` | enum | Yes | Stored: `attempted`, `done`, `refused`, `failed`. Delivered: `done`, `not_done`, `refused`, `failed` (CON-15.4) |
+| `error` | string | With `refused` or `failed` | The error code |
+| `before`, `after` | object | For grants, links, moves, names, tags | What changed, as data of the contracts; never a secret or a hash of one |
+| `receipts` | array of strings | For `export_asked`, `receipt_failed` | Receipt identifiers |
+| `count` | integer | For `refusals_summed`, `chain_closed`, `records_removed` | CON-15.9, CON-15.11 |
+| `request_id` | string | Yes | To find the technical detail (ERR-6.1) |
+| `previous` | identity | Yes, except in the first record of a chain | The identity of the record before it in the same chain |
+
+- **CON-15.8.** The acts, each with the action of ROL-2.5 it needs ("—": none, the act is the
+  person's own or the server's):
+
+| Act | Action | Act | Action |
+|---|---|---|---|
+| `sign_in`, `sign_out` | — | `create_dashboard` (CON-16.11) | `create` |
+| `sessions_ended` | `own_activity`; for another person `people` | `import` | `create` |
+| `forget_person` | `people` | `save_library_panel`, `delete_library_panel` | `library` |
+| `export_asked` | `export` | `rename`, `set_tags`, `move` | `organize` |
+| `receipt_failed` (RCT-2.5) | — | `publish`, `restore` | `publish` |
+| `download_definition` | `download_definition` | `delete`, `recover` | `delete` |
+| `create_folder`, `rename_folder`, `move_folder`, `delete_folder` | `folders` | `endorse`, `remove_endorsement` | `endorse` |
+| `set_grants` | `grant` | `restore_point_named`, `restore_point_returned` | `edit` |
+| `reassign_personal_folder` | `library_admin` | `create_link`, `change_link`, `renew_link`, `revoke_link`, `move_link_version` | `public_links` |
+| `resource_changed` | `resources` | `module_changed` | `operate` |
+| `refusals_summed` | — | `chain_opened`, `chain_closed`, `day_closed`, `records_removed` | — |
+
+  Edits of a draft are not acts: they live in the draft's own history (CON-5). What a program
+  did is the same act with `door` and `program`.
+- **CON-15.9.** Refusals. A refused act of a signed-in person is recorded with `refused` and
+  its code, at most 10 per person per minute [Default]; beyond that the refusals of that
+  minute are summed into one `refusals_summed` record with their `count`. A refusal of a
+  request without a valid session, token or link is counted in a metric (ADM-6.4) and never
+  recorded: an anonymous caller cannot make Ceyx write.
+- **CON-15.10.** A chain belongs to one server and one day (UTC). Records are written in
+  groups (STO-8); within a chain their order is the order of `previous`.
+- **CON-15.11.** A chain opens with `chain_opened`, which names the identity of the last
+  record of that server's previous chain (absent only for the first chain of a server), and
+  closes with `chain_closed`, which carries the `count` of its records. A server that stops
+  in order closes its chain; a chain left open by a server that stopped is closed by
+  Maintenance, which says so in the record.
+- **CON-15.12.** Day close. After each day ends, one `day_closed` record lists that day's
+  chains with their head identities and counts and is signed as a JWS with the key of
+  SGN-11; the same digest is written to the technical log (ADM-6). It is one-at-a-time work
+  (STO-7) and safe when two servers do it. `ceyx activity verify` (ADM-7) fails on a missing
+  day, a missing chain, a chain without its closing record, a wrong count, a broken
+  `previous` or a signature that does not verify.
+- **CON-15.13.** The chain proves order and wholeness against anyone who cannot write to the
+  store and sign with Ceyx's key. Who can do both can forge it (STO-10.4); the installation
+  guide (ADM-9) therefore requires that only the cleaning role may delete under the activity
+  prefix, or an object lock on it.
+- **CON-15.14.** Limits (constants): a record is at most 16 KiB; `before` and `after` at most
+  4 KiB each; a page of a list has at most 200 records.
+
+## Errors
+
+| Code | When | Class | Message | Rule |
+|---|---|---|---|---|
+| `CYX_ACT_UNAVAILABLE` | The record of an act cannot be written; the act is not done | `unavailable` | The activity log is not available. Nothing was changed. | CON-15.4 |
+| `CYX_ACT_NOT_ALLOWED` | Records of someone else are asked without `activity` | `not_allowed` | You cannot read these activity records. | CON-15.5 |
+| `CYX_ACT_CHAIN_BROKEN` | `ceyx activity verify` finds a missing or altered record, chain, day or signature | `internal` | The activity log is not whole. | CON-15.12 |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | Each act of CON-15.8, done through the browser and through the program door | One record each, with `door`, and `program` for the program | CON-15.1, CON-15.8 |
+| 2 | 1 000 openings of a public link | No activity record; the daily count of the link rises | CON-15.1 |
+| 3 | An export | The record names person, panel, version and receipt identifiers; no value, filter value or member | CON-15.2 |
+| 4 | Storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
+| 5 | Two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
+| 6 | The server stops between the record and the item step | The record reads `not_done`; the item is unchanged | CON-15.4 |
+| 7 | A reader asks for the records of another person | `CYX_ACT_NOT_ALLOWED`; their own are delivered | CON-15.5 |
+| 8 | A person is refused 50 acts in one minute | 10 `refused` records and one `refusals_summed` with `count` 40 | CON-15.9 |
+| 9 | 10 000 requests without a session | No record; the metric rises | CON-15.9 |
+| 10 | The last 3 records of a chain are deleted from storage | `ceyx activity verify` fails: no closing record, or wrong count | CON-15.11, CON-15.12 |
+| 11 | A whole day of chains is deleted | `verify` fails on the missing day | CON-15.12 |
+| 12 | One record is altered | `verify` fails on `previous` | CON-15.3 |
+| 13 | Two servers close the same day | One valid `day_closed` is read; `verify` passes | CON-15.12 |
+| 14 | Records older than the keeping time | Removed as whole chains; a `records_removed` record with the count | CON-15.5 |
+| 15 | `ceyx install` adds a map resource | A record with `actor.kind` `operator` and `door` `command` | CON-15.7 |
