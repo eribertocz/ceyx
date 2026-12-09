@@ -230,3 +230,13 @@ changing `ossie/`, validation and diff go through Menura, "publish" is the merge
 Mergus run, "rollback" is Mergus's rollback. Mergus stays the only publisher. To check: Mergus
 says Menura's dependencies contract is still to be specified, Menura says 1.1.0 exists.
 Still for the maintainer: whether to create that module, and when.
+
+## D-17 Visual model editor: owner (2026-12-09, specification author; closes the open item above)
+The screens that create and change the semantic model (the Apache Ossie document) belong to Ceyx,
+in milestones after 1.0, as a separate part of the Ceyx repository. Reason: the model serves the
+side that queries (Accipiter and Ceyx); Mergus works without it and only checks it before
+publishing. Unchanged: Menura owns the meaning of the model (validate, compile, diff) and is only
+a compiler; Mergus keeps the model files, their versions and their publication; no new
+repository. Ceyx 1.0 has only a read-only model explorer. To verify before the editor's
+milestones: whether Menura's compiler can run in the browser; whether Accipiter can serve a
+preview on a draft model.
