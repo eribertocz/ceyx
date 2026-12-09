@@ -201,9 +201,9 @@ If a measure fails, this chapter is reopened before any work that depends on it 
 
 ## Verification
 
-- `object_store` 0.14.2 (Technology, 9): "create" (`PutMode::Create`) on object stores and on
-  a local folder; a local folder has no "update if unchanged". This chapter needs only
-  "create".
+- "Create" is the conditional header "only if absent" of S3 on object storage, and the
+  creation of a file that must not exist on a local folder (Technology, 9.3). This chapter
+  needs no "update if unchanged".
 - The design has not been measured yet: STO-12 is that measurement, and it comes first in
   the roadmap.
 

@@ -1,4 +1,4 @@
-# 9. Technology (approved 2026-12-07)
+# 9. Technology (approved 2026-12-07; storage client, Parquet, ZIP and what is written inside added 2026-12-09, D-32)
 
 ## 9.1 Rule for every dependency
 A direct dependency is adopted only if it meets all of:
@@ -33,15 +33,35 @@ If none meets the rule, the function is written inside Ceyx. Cryptography is nev
 | Serialization, configuration | `serde`, `serde_json`, `toml` | Ecosystem maintainers | Accipiter TEC-3 |
 | Observability | `tracing`, `opentelemetry` | Tokio project; CNCF | Accipiter TEC-3 |
 | Identifiers | `uuid` version 7 | uuid-rs | Accipiter TEC-3 |
-| Storage (object storage or local folder, conditional writes) | `object_store` | Apache Arrow project (Apache Software Foundation) | 0.14.2 (2026-09-15); conditional write with `PutMode` |
+| Storage (S3-compatible object storage or local folder) | Written inside Ceyx: a small S3 client (create "only if absent", read, list, delete) over `hyper`, with Signature Version 4 on `aws-lc-rs`; the local folder is plain files | Ceyx | No dependency: `object_store` 0.14.2 always brings `chrono` and `humantime`, both declared unmaintained (dependency list read on crates.io, 2026-12-09). The same decision as Accipiter (TEC-4). Tested against the examples of the AWS documentation and a real S3-compatible server |
 | Reading results for export | `arrow` | Apache Arrow project | Accipiter TEC-3 |
 | Excel export | `rust_xlsxwriter`, constant memory mode | Its author, maintainer of the XlsxWriter family for many years | 0.105.0 (2026-11-29), MIT or Apache-2.0 |
+| Parquet export | `parquet`, of the same project and version line as `arrow` | Apache Arrow project | 60.2.0 (2026-11-21), Apache-2.0. Like `arrow`, it still requires `chrono`; accepted only as their dependency, as Accipiter does (TEC-3.5), until the release without it |
+| ZIP (several export files in one download; a dashboard as a file, written and read) | `zip`, inside the door `archive/`. `rust_xlsxwriter` already requires it, so it adds nothing to the dependency tree. Reading applies Ceyx's own limits of count, size and expansion before anything is unpacked (EXP-7) | zip-rs project | 9.9.0 (2026-11-28), MIT |
 | Sign-in (OpenID Connect, authorization code with PKCE) | Written inside Ceyx over `hyper`; signatures checked with `aws-lc-rs` | Ceyx | As Accipiter does for tokens |
 | Exact decimal arithmetic (difference, percentage difference, rank: PRI-2; D-4) | Written inside Ceyx on `i128` with a scale, the form of Arrow's 38-digit decimals; overflow is a typed error, never a rounded value | Ceyx | No dependency: `rust_decimal` holds only 28 digits |
 | Hash of public link passwords | PBKDF2-HMAC-SHA256 of `aws-lc-rs`, at least 600 000 iterations, random salt | AWS | OWASP Password Storage Cheat Sheet (checked 2026-12-07). OWASP prefers Argon2id, but `aws-lc-rs` does not offer it; PBKDF2 keeps one cryptographic library, FIPS-validated |
 
 Reason for Rust: the same language, platforms, rules and already approved libraries as Menura and
 Accipiter; one executable with the browser application embedded; no runtime to install.
+
+## 9.3.1 Written inside Ceyx
+| What | Why there is no dependency | Tested against |
+|---|---|---|
+| Sign-in, token validation and the signing of the host statement (JWS, EdDSA) | As Accipiter (TEC-4.1): a thin layer over `aws-lc-rs` | Examples of RFC 7515 and RFC 8037; the attack cases of chapter 12 |
+| Canonical JSON (RFC 8785) | The crates that exist are each kept by one person | Examples of RFC 8785; the same bytes in Rust and in TypeScript |
+| Result fingerprint (Accipiter's public algorithm, RCT-2.3) | No official crate | Accipiter's published test cases |
+| S3 client | See 9.3 | AWS examples; a real S3-compatible server |
+| Exact decimals | See 9.3 | Own cases, at the limits of 38 digits |
+
+Contract schemas are checked in CI by scripts in Python with its standard library and
+`jsonschema`, pinned, never part of a release (as Accipiter, TEC-5.4). The Rust and
+TypeScript types of the contracts are generated from the schemas by a program of the
+repository; the server reads documents with those strict types.
+
+`cargo deny` decides in CI: a dependency with an advisory, an unapproved licence or an
+unapproved source fails the build (ENG-7.1). The complete tree of each choice above is
+checked that way in 0.1.0, before any code depends on it.
 
 ## 9.4 Browser
 | For | Choice | Maintained by | Verified |

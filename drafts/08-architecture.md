@@ -1,4 +1,4 @@
-# 8. Architecture (level 2, approved 2026-12-07; exports moved to the server 2026-12-07, D-3; context calculations moved to the server 2026-12-08, D-4; program door added 2026-12-08, D-9)
+# 8. Architecture (level 2, approved 2026-12-07; exports moved to the server 2026-12-07, D-3; context calculations moved to the server 2026-12-08, D-4; program door added 2026-12-08, D-9; modules of the later chapters added 2026-12-09, D-32)
 
 ## 8.1 The three pieces
 | Piece | What it does | What it never does |
@@ -59,7 +59,8 @@ Consequences:
   receipt when the stream ends.
 - The browser shows the receipt and lets the person download it; anyone can verify it outside
   Ceyx against Accipiter's public keys.
-- Whether Ceyx also recomputes the result fingerprint is decided in the chapter "Receipt".
+- The server also recomputes the fingerprint of every result as it passes, and delivers
+  nothing whose fingerprint differs from its receipt (RCT-2.3).
 
 ## 8.5 Server modules
 | Module | One responsibility |
@@ -67,15 +68,19 @@ Consequences:
 | Sign-in | OpenID Connect with authorization code and PKCE; Ceyx sessions; token renewal |
 | Roles | Groups to roles; folder permissions |
 | Library | Folders, dashboard definitions, drafts, published versions, history, trash bin, search |
+| Edits | Applies an edit to a draft, all or none, and gives its inverse; the check report and the change summary (CON-5 to CON-7) |
 | Delivery | Removes from a definition what is not in the person's catalog before it leaves (2.4) |
 | Public links | Links, passwords, expiry, the public identity, limits of use |
 | Planner | Dashboard definition and chart request into Menura queries |
 | Accipiter client | The only module that talks to Accipiter: capabilities, sessions, batch, query, values, catalog, receipts, jobs, cancellation |
-| Receipt check | Verifies receipt signatures |
+| Receipt check | Verifies receipt signatures and recomputes result fingerprints (RCT-2) |
 | Context calculations | Difference, percentage difference and rank (PRI-2), in exact decimal arithmetic, for the screen and for exports alike; each value leaves marked "calculated in Ceyx" with its formula |
 | Export | Runs the plan of what is shown again in the same Accipiter session and streams it as CSV, Excel or Parquet, with its receipt; never stores it |
 | Map resources | Base map and region boundaries |
 | Activity log | What happened in Ceyx |
+| Events | Tells open browsers and programs that something changed, never a value (CON-14) |
+| Host | Manifests of other modules' pieces, the relay of their requests, the signed statement of who is using them (11.7) |
+| Configuration | Reads and checks the configuration; `ceyx check` and the other commands (19) |
 | Storage | The only module that reads and writes storage |
 | Clock and randomness | The only source of time and random values for the server's own records |
 | Web door | HTTP for the browser; serves the browser application; security headers; health checks |
@@ -97,14 +102,15 @@ Consequences:
 | Export | Asks the server for the export of what is shown and downloads it |
 | Editor | Catalog search, layout, chart building, draft and publish |
 | Administration | Folders, permissions, public links, activity log |
+| Host frame | Mounts a piece of another module in a sandboxed frame; passes it tokens of design, messages and relayed requests (11.7) |
 
 ## 8.7 Dependencies point one way
-- Browser: Shell → Dashboard, Editor, Administration → Filters, Pivot table, Maps, Receipt,
-  Export → Chart format, Design layer → Engines. Only the Server client
+- Browser: Shell → Dashboard, Editor, Administration, Host frame → Filters, Pivot table, Maps,
+  Receipt, Export → Chart format, Design layer → Engines. Only the Server client
   talks to the server. No module reaches back up. A test checks it.
-- Server: Web door, Program door → Sign-in, Roles, Library, Delivery, Public links, Planner, Receipt check,
-  Context calculations, Export →
-  Accipiter client, Storage, Clock and randomness. Only the Accipiter client knows Accipiter;
+- Server: Web door, Program door → Sign-in, Roles, Library, Edits, Delivery, Public links,
+  Planner, Receipt check, Context calculations, Export, Events, Host, Activity log →
+  Accipiter client, Storage, Configuration, Clock and randomness. Only the Accipiter client knows Accipiter;
   only Storage knows the storage. A test checks it.
 
 ## 8.8 Rules for the whole
@@ -121,18 +127,16 @@ Consequences:
   Several copies can run behind a load balancer, and any copy serves any request.
 - Every stored document is written once and never changed: a save writes a new version with a
   "create only if absent" write. If two authors save the same version, the second write fails and
-  that author receives the edit conflict notice. This works the same on object storage and on a
-  local folder (the local folder of `object_store` supports "create" but not "update if
-  unchanged", checked in its source, 0.14.2).
+  that author receives the edit conflict notice. This works the same on object storage (the conditional
+  header "only if absent" of S3) and on a local folder (creating a file that must not exist).
 - A local folder serves one server; several servers use object storage.
 - Limits of public use are counted per copy.
 
-## 8.10 Decided later
-- Languages and libraries: chapter "Technology".
-- Exact form of the chart request, of the dashboard definition and of every stored document:
-  chapter "Contracts".
-- How search and listings stay fast over object storage without a database: chapter "Storage".
-- The program door: its token, scopes and limits of use: chapters "Sign-in" and "Contracts".
+## 8.10 Where the rest is decided
+- Languages and libraries: chapter 9.
+- The form of every document: chapter 11.
+- Search and lists over object storage without a database: chapter 13.
+- The program door, its token and its limits: chapters 11 and 12.
 
 ## Verification
 - RFC 10017 (Best Current Practice 212, August 2026): full text read 2026-12-08; section 6.1

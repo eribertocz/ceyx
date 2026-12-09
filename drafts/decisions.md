@@ -380,3 +380,14 @@ before work starts (D-8).
 The maintainer approved: no base map and no boundaries inside the program; each release
 publishes an optional starter pack (world base map, country and region boundaries from open
 sources) that the administrator installs with one command and may replace with its own.
+
+## D-32 Architecture and Technology brought up to date (2026-12-09)
+Technical decisions of the specification author.
+- Storage: `object_store` is removed. It always brings `chrono` and `humantime`, declared
+  unmaintained, and the maintainer accepts no unmaintained dependency. Ceyx writes the small
+  S3 client it needs, as Accipiter did (its decision 0063). Object storage is S3-compatible.
+- Parquet: `parquet` of Apache Arrow, on the same terms as `arrow`.
+- ZIP: `zip`, already required by `rust_xlsxwriter`, behind the door `archive/`.
+- Written inside: JWS signing and validation, canonical JSON, the result fingerprint.
+- Architecture: server modules Edits, Events, Host, Configuration; browser module Host frame;
+  the server recomputes the fingerprint (8.4).

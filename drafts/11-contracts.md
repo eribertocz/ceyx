@@ -1051,11 +1051,10 @@ the same piece works in both.
   of another module that published the data, when that module is mounted and the person may
   see it.
 
-### Consequences for other chapters
+### In other chapters
 
-- Architecture 8.5 gains a server module "Host" (manifests, the request relay, the signed
-  statement) and 8.6 a browser module "Host frame". Technology gains the signing of the
-  statement with the library already used for signatures.
+- Architecture: the server module "Host" (8.5) and the browser module "Host frame" (8.6).
+  Technology: the statement is signed as in 9.3.1.
 - Ceyx publishes the public keys of that signature; key rotation goes in "Sign-in".
 
 ### To verify

@@ -124,6 +124,4 @@ exports), PVT-7 and RCT-5.3.
 
 ## To verify
 
-- The library that writes Parquet and the one that writes ZIP, to add to "Technology" with
-  the dependency rule of D-2.
 - How long Accipiter keeps the result of a background job, for the text of EXP-6.3.
