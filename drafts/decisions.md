@@ -262,3 +262,14 @@ Conclusion proposed to the maintainer: Ceyx is the host of the ecosystem. The mo
 piece of Ceyx (Menura builds no screens); Mergus's screens mount inside Ceyx as pieces. Ceyx must
 specify the host contract (UI manifest, message protocol, design tokens, stable references,
 change proposals).
+
+### D-17 confirmed by the master document (2026-12-09)
+The Ornis master document (version 3, 2026-11-25), section 2.1, row 5: the BI application is
+"dashboards, exploration and model editor". So the model editor belongs to Ceyx by the platform's
+own design. Its section 2.2 and contract C3 place the semantic model in a content repository
+(`modelo-semantico`) with this life cycle: draft on a branch, `menura validate` in CI, tests,
+review of the pull request with Menura's diff, publication by merge (immutable, `model_hash`),
+activation in Accipiter, retirement and rollback. An agent may prepare a draft, never publish or
+activate. To settle when the editor's milestones start: the master document keeps the model in
+`modelo-semantico`, Mergus's specification keeps it in the project's `ossie/` folder. The master
+document does not name the "host" of Mergus's rule; that Ceyx is the host stays an inference.
