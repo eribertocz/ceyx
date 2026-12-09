@@ -67,7 +67,8 @@
 - The public link pins a published version. Later changes reach the public only when the
   administrator updates the link.
 - A dashboard with a public link carries a visible "Public" mark for authors and administrators.
-- The administrator has a list of every public link: dashboard, creator, expiry, last use.
+- The administrator has a list of every public link: dashboard, creator, expiry, last use. The
+  address of a link is shown once, when it is created or renewed; it cannot be read again (CON-18.1).
 - One "public" identity per installation in 1.0.
 
 ## 2.7 Activity log

@@ -334,3 +334,17 @@ ways), error (single registry, nothing leaks, upstream codes kept), event (says 
 never carries data), activity record (chained, written before the act answers). The activity
 log is widened beyond 2.7: sign-in and sign-out, exports, imports, library panels, acts of
 programs; each person reads their own records. Section 2.7 updated.
+
+## D-25 Contracts: library and access (approved by the maintainer, 2026-12-09)
+Section 11.6 (CON-16 to CON-19): entry, folder, public link and the new contract `ceyx.person`
+(23 contracts). Addresses use stable identifiers; lists and search show only what the person may
+view; search reads the metrics a dashboard uses; "see before doing" for permissions and moves;
+public links keep only hashes and their address is shown once; nothing is kept about a visitor;
+a person can be forgotten. Added: "reviewed" mark and tags. Section 2.6 updated.
+
+## D-26 Way of working from here (maintainer, 2026-12-09)
+"Continue like this with all the rules, step by step; review or perfect where needed; approved."
+The specification author writes each remaining part complete and already perfected, one at a
+time, and records it as approved. He still stops and asks the maintainer, one question at a
+time, for anything about product, scope, risk or cost, and for every change to something
+approved before.

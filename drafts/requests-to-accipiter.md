@@ -44,3 +44,12 @@ optional structured form (field, operator, typed values) alongside the text form
 values never travel inside expression text. Also: does `LIKE` accept an `ESCAPE` character?
 Until answered, Ceyx's planner is the single writer of that text, with a hostile-value test
 suite (CON-3.7).
+
+## P-4 (pending, for Mergus): the host contracts
+Ceyx is the host (D-18). Its contracts are in 11.7: `ceyx.ui_manifest`, `ceyx.ui_message`,
+`ceyx.design_tokens`, `ceyx.search_entry`, `ceyx.reference`. Three points need Mergus's
+agreement: (1) inside Ceyx a piece runs only in a sandboxed frame without its own origin (not
+as a custom element in the host's page); (2) a piece never calls the Mergus API directly: it
+asks the host, and the Ceyx server relays the request; (3) "the host's answer" of MG-REQ-1410
+is a statement signed by Ceyx (actor, permissions held, at most 60 seconds), verified by Mergus
+against Ceyx's published keys and checked at every action.
