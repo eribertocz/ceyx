@@ -296,8 +296,9 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 ## STO-7 Sessions, presence and one-at-a-time work
 
 - **STO-7.1.** A session is a sequence, sealed (STO-7.6). "Last used" is written at most
-  once every 5 minutes, and only for use as SGN-4.8 defines it, so the idle time is exact to 5
-  minutes. Each step after the first is followed by a notice (STO-5.11).
+  once every 5 minutes, and only for use as SGN-4.8 defines it; the use that answers a
+  warning (SGN-4.7) is written at once. The idle end is the recorded "last used" plus the idle
+  time, so every server computes the same end and the warning of CON-14.8 is never early. Each step after the first is followed by a notice (STO-5.11).
 - **STO-7.2.** One renewal at a time (SGN-5.4). A renewal claim is a sequence per session and
   token generation. The server that creates its first step renews and writes the session's step
   with the next generation. The others read the session at every round for 30 seconds. If the

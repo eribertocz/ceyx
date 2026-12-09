@@ -113,7 +113,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-4.4.** Before a session ends by time the person is warned as SGN-4.7 says and may
   continue. The page and unsaved work stay (10.8).
 - **SGN-4.5.** Every request that changes something or reads data passes the checks of 8.2
-  against requests from other sites; the routes exempt from them are the closed list of 8.2.
+  against requests from other sites; the routes exempt from them are the closed list of CON-29.2.
   A request without a valid session receives `not_signed_in` (`CYX_SIGN_REQUIRED`) and
   nothing else.
 - **SGN-4.6.** A person may have several sessions (several devices). They see them (device

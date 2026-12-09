@@ -24,7 +24,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   the route names, except where a route names another type (CON-32, CON-33, CON-34). A body
   of a contract carries `contract` and `contract_version` (CON-1.1). A request body is at
   most 4 MiB, or the limit of its contract when smaller; over it the answer is
-  `CYX_HTTP_BODY_TOO_LARGE`, before the body is read further (CON-1.13).
+  `CYX_HTTP_BODY_TOO_LARGE`, before the body is read further (CON-1.13). A body that is not
+  JSON in UTF-8 and NFC, or not of the type the route takes, answers `CYX_HTTP_BODY_INVALID`.
 - **CON-26.4.** Paths hold only identifiers Ceyx created and names of this binding. A value a
   person chose (a filter value, a search text, a member, a password, a link secret) travels
   in a body or a header, never in a path or a query string (PRI-15, CON-8.5).
@@ -204,8 +205,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 204 | Done, with no document to return |
 | 304 | CON-29.6 |
 
-- **CON-30.3.** No redirect status is used, except by `GET /signin` toward the identity
-  provider. `GET /signin/return` answers a page of Ceyx's own that navigates to the kept
+- **CON-30.3.** No redirect status is used, except 302 by `GET /signin` toward the identity
+  provider and 303 by `POST /signout` toward its sign-out (SGN-7.1). `GET /signin/return` answers a page of Ceyx's own that navigates to the kept
   path, so that the first request with the session cookie is same-site (SGN-3).
 - **CON-30.4.** A panel call that was accepted answers 200 even when every ask fails: each
   failure is the `error` of its own answer (CON-13.10). The status is an error only when the

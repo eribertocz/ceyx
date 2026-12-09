@@ -99,7 +99,7 @@ and the measurement that proves the design.
   secret and no key. It may run while servers serve.
 - **STO-11.5.** A change of layout never stops the service. A newer Ceyx reads both layouts and
   keeps writing the old one while any server alive writes only the older one (STO-7.5). When all
-  write the newer one, one server creates the next step of the layout sequence, with a restore
+  write the newer one, one server creates the next step of the layout sequence, with a rollback
   point: the last step of every sequence at that moment. A sequence goes on in the layout it
   started in; only sequences that start later use the new layout. Objects of the old layout are
   never rewritten. Every Ceyx 1.x reads every earlier 1.x layout.
@@ -114,8 +114,7 @@ and the measurement that proves the design.
   change. It runs only when no server is alive (`CYX_STO_ROLLBACK_REFUSED` otherwise). It lists
   the sequences started after the rollback point (the last step of the older layout), which
   the older Ceyx will not read, and, once confirmed, creates a layout step that names the older
-  layout and the rollback point. It
-  deletes nothing.
+  layout and the rollback point. It deletes nothing.
 - **STO-11.9.** **A consistent cut** is a set of objects in which every sequence is a prefix
   without gaps, every content a kept step names is present and verified, and every item's step
   that names an activity record has it. `ceyx backup` makes one this way: it notes the last

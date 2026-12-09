@@ -57,7 +57,7 @@ It builds on PRI-4 (no receipt, no number), 8.4, CON-10 and Accipiter's receipt 
   marker of the stream the server fetches the receipt with a second call
   (`GET /v1/receipts/{request_id}`, Accipiter API-4.2). A stream without its end marker, or
   whose receipt call answers 404, is invalid (Accipiter API-4.4) and follows RCT-2.5. The
-  second call is one more request of the person in Accipiter's limits; the queue of CON-9.3
+  second call is one more request of the person in Accipiter's limits; the queue of CON-9.13
   counts it.
 
 ## RCT-3 The receipt in plain words
