@@ -218,8 +218,8 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 
 - Accipiter's errors (Accipiter ERR-1, ERR-2, read 2026-12-09) have a single registry, fixed
   English messages without data, one class per code, and carry `location` and `diagnostics`
-  (ERR-2.2, ERR-2.3); `retry_after_seconds` is mandatory in `rate_limited` and `unavailable`
-  (ERR-2.4). Ceyx follows the same form.
+  (Accipiter ERR-2.2, ERR-2.3); `retry_after_seconds` is mandatory in `rate_limited` and
+  `unavailable` (Accipiter ERR-2.4). Ceyx follows the same form.
 - Accipiter's capabilities need a valid token and depend on the identity (Accipiter DIS-7.1,
   DIS-7.2); its health addresses carry no version (API-9.3).
 - Accipiter pushes no event: a newer publication is learned from the news of the session

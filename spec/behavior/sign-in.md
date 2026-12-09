@@ -35,7 +35,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | SGN-2.3 | Issuer of people | Address (HTTPS), client identifier, how Ceyx proves itself (`private_key_jwt`, or a client secret read from a file or the environment, never written in the configuration), accepted signature algorithms [Default: `RS256`, `PS256`, `ES256`, `EdDSA`], whether the provider accepts `logout_hint` [Default: no] |
 | SGN-2.4 | Groups | The claim that carries the person's groups (a name or a path) [Default: `groups`] and whether it is read from the ID token or from the user information endpoint [Default: ID token] |
 | SGN-2.5 | Roles | Which group gives which role (2.1), which groups dashboards can be shared with, and which groups are wall displays (SGN-4.9) [Default: none] |
-| SGN-2.6 | Accipiter | Its resource identifier, so that Ceyx asks for an access token whose audience contains it, and the scopes: always `accipiter:discover` and `accipiter:query`; `accipiter:background` and `accipiter:export` when long exports and background work are used (Accipiter JOB-4.1, JOB-5.1). The `max_scopes` of the issuer in Accipiter must hold them (Accipiter IDN-6.3) |
+| SGN-2.6 | Accipiter | Its resource identifier, so that Ceyx asks for an access token whose audience contains it, and the scopes: always `accipiter:discover` and `accipiter:query`; `accipiter:background` when long exports and background work are used (Accipiter JOB-4.1). Ceyx never asks for `accipiter:export`: its server builds every file (EXP-6.3). The `max_scopes` of the issuer in Accipiter must hold them (Accipiter IDN-6.3) |
 | SGN-2.7 | Public identity | Only when public links are used: its own issuer and machine client (6.5) |
 | SGN-2.8 | Programs | Only when the program door is on: the resource identifier of this Ceyx |
 | SGN-2.9 | Hosted modules | Which group has which permission of each installed module (ROL-2.4, CON-20) |
@@ -127,7 +127,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   types nothing. A warning not answered changes nothing: the session ends at its time
   (SGN-10.1).
 - **SGN-4.8.** "Use", for the idle time. Only a request caused by an act of the person moves
-  "last used". The browser application marks such requests in the header of 8.2 (CON-26);
+  "last used". The browser application marks such requests in the header `Ceyx-Request` (CON-29.1);
   timers, reconnection, retries, automatic updates and screen mode never set the mark.
 - **SGN-4.9.** Session kind `screen`, for a wall display. A person whose groups include one
   the configuration names as wall display (SGN-2.5) gets sessions of kind `screen`: the role
@@ -150,7 +150,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
   identifier, with the scopes of SGN-2.6 and no more. Ceyx does not depend on resource
   indicators (RFC 8707): the audience is set at the provider. Without `accipiter:background`
-  or `accipiter:export` the functions that need them are not offered (capabilities, CON-12)
+  the functions that need it are not offered (capabilities, CON-12)
   and a long export is refused with the limit (EXP-6).
 - **SGN-5.2.** At sign-in and after every renewal Ceyx checks, without trusting it for
   anything else, that the access token is one Accipiter will take, in two steps. First by
@@ -300,7 +300,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 
 - **SGN-11.1.** Ceyx signs only two things, with an asymmetric key (`EdDSA` or `ES256`): the
   host statement of CON-22.3 and the daily digest of the activity log (CON-15). Its public
-  keys are published at a fixed address (CON-26) as a key set, each with a `kid`.
+  keys are published at `/.well-known/ceyx-keys` (CON-27.3) as a key set, each with a `kid`.
 - **SGN-11.2.** Replacing a key: the new one is published before it is used and the old one
   stays published until every statement signed with it has expired, and for as long as a
   digest signed with it is kept. The same for the key that protects stored sessions: each

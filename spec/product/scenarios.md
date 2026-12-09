@@ -11,7 +11,7 @@
   they come into view.
 - Each chart appears when its result arrives, with a placeholder until then.
 - A chart that fails shows its own error; the others continue.
-- An empty result says "No data for these filters", which is never confused with an error.
+- An empty result says "No data with these filters", which is never confused with an error.
 - If some data is stale according to Mergus, the header says so.
 
 ## SC-3 Filter
@@ -75,9 +75,10 @@
 ## SC-9 Export
 - From a chart or table: CSV or Excel with the same question as the screen (the author's limit
   included), every row of its answer even when the screen draws fewer, plus its receipt.
-- Excel accepts at most 1 048 576 sheet rows, of which the header and the lines above the table
-  take some, 16 384 columns and 32 767 characters in a cell. Ceyx knows the size of what is shown before exporting: if it
-  exceeds a limit, it never cuts it; it says which limit and offers CSV or Parquet (EXP).
+- Excel has its own limits (rows and columns of a sheet, characters in a cell) and Ceyx builds a
+  workbook in memory under a smaller cap (EXP-4.5). Ceyx knows the size of what is asked before
+  exporting: if it exceeds a limit, it never cuts it; it says which limit and offers CSV or
+  Parquet (EXP-4).
 - Large export: prepared in the background; Ceyx shows a notice when it is ready.
 
 ## SC-10 On a phone

@@ -146,7 +146,7 @@ exports), PVT-7 and RCT-5.3.
      the bound of PRF-3 for a buffered stream. Above the bound it writes to a place the
      person chooses first, through the browser's file-writing interface that commits only
      on close, and discards on failure. In a browser without that interface, a file above
-     the bound goes through the browser's own download, from a one-use address (CON-26),
+     the bound goes through the browser's own download, from a one-use address (CON-34.2),
      protected by guards 1 and 2.
 
   A failed export shows `CYX_EXP_FAILED`, or `CYX_RCT_INVALID` for a failed verdict.
@@ -219,7 +219,7 @@ exports), PVT-7 and RCT-5.3.
 | `CYX_EXP_TOO_MANY` | The person already has the allowed exports running and waiting | `too_many_requests` | Too many exports at once. | EXP-6.9 |
 | `CYX_EXP_NOT_FOUND` | An export identifier that does not exist or is someone else's | `not_found` | Export not found. | EXP-6.8 |
 | `CYX_EXP_PERMISSIONS_CHANGED` | The permissions of the person changed before the result was collected | `not_allowed` | Your permissions changed since this export was asked. | EXP-6.8 |
-| `CYX_EXP_EXPIRED` | The result of a background export is no longer kept | `not_found` | The result of this export is no longer kept. | EXP-6.8 |
+| `CYX_EXP_EXPIRED` | The result of a background export is no longer kept, or it is collected by a session that is not its owner's (CON-11.8) | `not_found` | The result of this export is no longer kept. | EXP-6.8 |
 | `CYX_EXP_IMPORT_INVALID` | An imported file is not a valid definition or breaks a rule of the archive | `invalid_document` | The file is not a valid dashboard file. | EXP-7.2, EXP-7.4 |
 | `CYX_EXP_IMPORT_TOO_LARGE` | An imported file is over a limit | `limit` | The file is larger than a limit allows. | EXP-7.4 |
 | `CYX_EXP_IMPORT_BUSY` | Another import of the person, or the allowed imports of the server, are running | `too_many_requests` | Another import is running. | EXP-7.5 |

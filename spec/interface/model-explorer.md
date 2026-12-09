@@ -56,7 +56,7 @@ metrics of their catalog. Creating and changing the model is not part of 1.0 (4.
   lists and a detail: each list a `listbox` reached by one tab stop, the detail a `region` named
   after the item (NAV-6.6).
 - **MDL-1.12.** The explorer reads the catalog, "can be combined with", the sample of values,
-  freshness and news through the same routes of the web door and the program door (CON-26),
+  freshness and news through the same routes of the web door and the program door (CON-35),
   under the person's token; it calls nothing else. The catalog is the one kept for Delivery
   (PRF-3.7): opening the explorer makes at most one catalog request, and none when it is held.
 - **MDL-1.13.** Names and descriptions are shown as the catalog gives them, asked in the

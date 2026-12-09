@@ -139,10 +139,11 @@ the file is never authority: the authority is the approved reference image (CHT-
   hierarchies. None is offered.
 - **TBL-5.10.** Rank. Ceyx ranks only over a complete set that the server holds: all the
   members of one query, with no limit ("top N") and at most 10 000 rows (the bound of calculated
-  values, CON-10). Otherwise rank is not offered and the header says the model must give it
-  (RDM-5.7). Equal values share a rank and the next rank is skipped (1, 2, 2, 4). "No value" has
-  no rank. Rank 1 is the largest value, or the smallest when the author said that less is better
-  (TBL-5.8). "Within the parent" ranks the children of each parent apart.
+  values, CON-10). Otherwise rank is not offered and its header says "Rank needs the whole list"
+  (the model's rank waits, RDM-5.7). Ties and order are those of PVT-5.5: equal values share a
+  rank and the next rank is skipped (1, 2, 2, 4); "no value" has no rank; rank 1 is the largest
+  value unless the author set "smallest first". "Within the parent" ranks the children of each
+  parent apart.
 
 ## TBL-6 Working with the table
 
@@ -345,7 +346,7 @@ defined in the file shown.
 | 7 | Share of total for a distinct count | Header "share of total; shares do not add to 100 %" | TBL-5.7 |
 | 8 | Share of total for a metric whose unit is % | Not offered | TBL-5.7 |
 | 9 | Rank over values 50, 40, 40, 10 and one "no value" | 1, 2, 2, 4; no rank for "no value" | TBL-5.10 |
-| 10 | Rank asked on a table under "top 10", or of 10 001 rows | Not offered; the header says the model must give it | TBL-5.10 |
+| 10 | Rank asked on a table under "top 10", or of 10 001 rows | Not offered; the header says "Rank needs the whole list" | TBL-5.10 |
 | 11 | Copy of a cell shown as "−1,2 M" | Clipboard holds the two forms of DSG-4.6; the plain one is the exact value | TBL-6.2 |
 | 12 | A table of 2 000 000 rows read by the accessibility tree | `aria-rowcount` 2 000 000 plus header rows; every drawn cell has its indexes | TBL-6.9 |
 | 13 | Focus on a cell; scroll 10 000 rows away and back | The block of that cell was not released; the focus is on the same cell | TBL-3.8, TBL-6.9 |

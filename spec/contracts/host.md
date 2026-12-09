@@ -52,7 +52,7 @@ are in 8.5 and 8.6.
   `allow-same-origin`, `allow-top-navigation`, `allow-top-navigation-by-user-activation`,
   `allow-popups`, `allow-forms`, `allow-modals` or `allow-downloads`. The frame has no `allow`
   permission (camera, microphone, location, clipboard, full screen: none).
-- **CON-20.11.** Piece files are fetched under a mount address: a path of Ceyx (CON-26) that
+- **CON-20.11.** Piece files are fetched under a mount address: a path of Ceyx (`/pieces/{mount}/`, CON-27.3) that
   holds 256 random bits from the randomness port. The host creates one at each mount, bound
   to the person's session and to the piece, valid for 60 seconds; the server keeps only its
   SHA-256. Under it are the piece's declared files and the host's files of CON-20.12, and
@@ -281,9 +281,9 @@ are in 8.5 and 8.6.
   (`references`, CON-21.4); for the module `ceyx`, CON-25.5 applies. A reference to
   something that does not exist, or that the person may not see, or whose module is not
   mounted for the person, gives the same `not_found` answer (CON-13.4).
-- **CON-25.4.** The kinds of Ceyx are the closed list of the kinds table of 11.6: those of
-  entries and their parts (`dashboard`, `tab`, `panel`, `library_panel`, `view`) and those of
-  the catalog (`metric`, `field`, `dataset`; MDL-1.9). With them a module can link to a
+- **CON-25.4.** The kinds of Ceyx are this closed list: the kinds of an entry (`dashboard`,
+  `pattern`, `library_panel`, `view`; CON-16), the parts of a dashboard (`tab`, `panel`) and
+  the items of the catalog (`metric`, `field`, `dataset`; MDL-1.9). With them a module can link to a
   dashboard, and Ceyx can link a panel's "data as of" to the run of another module that
   published the data, when that module is mounted and the person may see it.
 - **CON-25.5.** Ceyx's own kinds need no manifest. A reference whose module is `ceyx` is

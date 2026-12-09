@@ -112,8 +112,9 @@ and the measurement that proves the design.
   server serves any hashed file of any stored version from storage (ADM-8.7).
 - **STO-11.8.** `ceyx storage rollback` takes the store back to the layout before the last
   change. It runs only when no server is alive (`CYX_STO_ROLLBACK_REFUSED` otherwise). It lists
-  the sequences started after the restore point, which the older Ceyx will not read, and, once
-  confirmed, creates a layout step that names the older layout and the restore point. It
+  the sequences started after the rollback point (the last step of the older layout), which
+  the older Ceyx will not read, and, once confirmed, creates a layout step that names the older
+  layout and the rollback point. It
   deletes nothing.
 - **STO-11.9.** **A consistent cut** is a set of objects in which every sequence is a prefix
   without gaps, every content a kept step names is present and verified, and every item's step
@@ -191,7 +192,7 @@ and the measurement that proves the design.
 | 14 | A server meets a layout step it does not know | Stops serving: `CYX_STO_LAYOUT_NEWER`; not ready | STO-11.2 |
 | 15 | The store unreachable while a dashboard is open | Saving answers `CYX_STO_UNAVAILABLE`; a write in read-only mode answers `CYX_STO_READ_ONLY` | STO-11.3 |
 | 16 | `ceyx backup` during 50 acts per second | A consistent cut; no session, feed or key in it | STO-11.4, STO-11.9 |
-| 17 | Two versions alive, with the synthetic second layout | The old layout is written until the older server leaves; then one layout step with a restore point | STO-11.5 |
+| 17 | Two versions alive, with the synthetic second layout | The old layout is written until the older server leaves; then one layout step with a rollback point | STO-11.5 |
 | 18 | The monthly verification meets a damaged object | Reported in Health; not served; not deleted | STO-11.6 |
 | 19 | A browser asks an older server for a hashed file of the newer version | Served from storage | STO-11.7 |
 | 20 | `ceyx storage rollback` with a server alive; with none | `CYX_STO_ROLLBACK_REFUSED`; the older Ceyx starts and lists what it does not read | STO-11.8 |

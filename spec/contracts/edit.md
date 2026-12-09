@@ -101,7 +101,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 | Panels | `set_text` | `panel`; any of `title`, `subtitle`, `description`, `blocks`, `text` (CON-3.11, CON-3.14) |
 | Panels | `copy_look` | `from`, `to` (panels): copies `look` where the types share the option |
 | Panels | `link_library_panel`, `unlink_library_panel` | `panel`, [`reference`, `version`]; unlinking leaves a copy of the body |
-| Panels | `add_image`, `remove_image` | `image`: the `id` an upload answered (CON-26). Removing an image a panel names is refused (`CYX_EDIT_IN_USE`) |
+| Panels | `add_image`, `remove_image` | `image`: the `id` an upload answered (CON-27.1). Removing an image a panel names is refused (`CYX_EDIT_IN_USE`) |
 | Data of many panels | `replace_item` | `from`, `to` (catalog items): in every place, filter, choice and view of the dashboard |
 | Filters and choices | `add_filter`, `set_filter`, `remove_filter`, `move_filter` | The fields of CON-2.16; `filter`; `position` |
 | Filters and choices | `set_scope` | `filter`; any of `level`, `target`, `add`, `remove` |
@@ -160,7 +160,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 - **CON-6.2.** Same input, same report: the same definition, catalog version and rules
   version give the same `findings` and `needs`, in the same order (the dashboard's own first;
   then by tab in the order of `tabs`; then by panel in reading order; then by code). The cost
-  part is outside this rule (CON-6.16).
+  part is outside this rule (CON-6.9).
 - **CON-6.3.** A finding: `level` (`blocks`, `warning`, `advice`); `stage` (`form`, `catalog`,
   `quality`, `accessibility`, `speed`); `code` of the registry; `place` (tab, panel and the
   exact field as a JSON Pointer); `reason` as a code with its values, which the interface
@@ -182,10 +182,10 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   have is refused (`CYX_CHECK_SCOPE_UNKNOWN`). Asking needs the action `edit` (ROL-2.5).
 - **CON-6.7.** Every rule of the check has a stable code, the rule of this specification it
   enforces and a test case that triggers it and one that does not; they are listed in 11.9
-  (CON-6.8 to CON-6.14). A release that adds or changes a rule raises `rules_version`; a
+  (CON-36.1 to CON-36.7). A release that adds or changes a rule raises `rules_version`; a
   published dashboard is never unpublished by a new rule: the finding appears at the next
   edit.
-- **CON-6.15.** The fields of a check report:
+- **CON-6.8.** The fields of a check report:
 
 | Field | Type | Required | Detail |
 |---|---|---|---|
@@ -198,9 +198,9 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 | `publishable` | boolean | Yes | `false` when a finding blocks, or when the scope is not the whole dashboard |
 | `findings` | list ≤ 5 000 | Yes | CON-6.3 |
 | `needs` | list ≤ 1 000 | Yes | What the definition uses that this Ceyx or this catalog lacks, one by one (CON-2.9): `kind` (enum `panel_type`, `palette`, `typeface`, `boundary_set`, `base_map`, `link_host`, `catalog_item`, `library_panel`, `design_defaults`) and `place` |
-| `queries` | list | Yes | CON-6.16 |
+| `queries` | list | Yes | CON-6.9 |
 
-- **CON-6.16.** `queries` gives, per tab and per panel, in the default view: `count` (the
+- **CON-6.9.** `queries` gives, per tab and per panel, in the default view: `count` (the
   number of queries planned, which is exact and falls under CON-6.2); and, from "check and
   estimate", `cost_class` (enum `light`, `medium`, `heavy`, `unknown`) and `cached` (how many
   are already in Accipiter's cache), with `estimated_at`. The estimate is Accipiter's,
@@ -210,7 +210,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   call (before Accipiter 0.11.0, RDM-4.3), the class is `unknown`; Ceyx never invents one. The
   check asks once per distinct query and keeps the answer for the visit while the query does
   not change (Accipiter JOB-7.5: it counts toward the person's requests per minute).
-- **CON-6.17.** A report passes through Delivery (CON-1.25): a finding about a part the
+- **CON-6.10.** A report passes through Delivery (CON-1.25): a finding about a part the
   person's catalog does not have says only that the panel "uses something not available with
   your permissions", with no name; it blocks nothing for that person's reading and is counted
   in `publishable` like a broken reference.
@@ -312,12 +312,12 @@ The codes of 11.1, 11.2 and 11.10 apply to the document and to the result. These
 | 17 | An edit of 25 operations; an edit 11 minutes after the last | A restore point before each; `return_to_version` returns to it and can be undone | CON-5.18 |
 | 18 | `$3` in an edit that creates two items | `CYX_EDIT_PLACEHOLDER_UNKNOWN` | CON-5.19 |
 | 19 | The same definition, catalog version and rules version checked twice | The same `findings`, `needs` and query counts, in the same order | CON-6.2 |
-| 20 | The same check before and after the cache of Accipiter fills | `cached` and perhaps `cost_class` differ; nothing else | CON-6.16 |
+| 20 | The same check before and after the cache of Accipiter fills | `cached` and perhaps `cost_class` differ; nothing else | CON-6.9 |
 | 21 | A safe fix applied | The planned queries are the same as before | CON-6.4 |
 | 22 | `accept_finding` of a warning with a reason; of a finding that blocks | Stored in `accepted_findings` without any person's name, shown as accepted; `CYX_EDIT_ACCEPT_REFUSED` | CON-6.5 |
-| 23 | A check of one tab | `publishable` is `false`; findings only of that tab | CON-6.6, CON-6.15 |
+| 23 | A check of one tab | `publishable` is `false`; findings only of that tab | CON-6.6, CON-6.8 |
 | 24 | A release with a new blocking rule; a dashboard published before it | Still published; the finding appears at the next edit | CON-6.7 |
-| 25 | Accipiter without "check and estimate" | `cost_class` `unknown` everywhere; no finding about cost | CON-6.16 |
+| 25 | Accipiter without "check and estimate" | `cost_class` `unknown` everywhere; no finding about cost | CON-6.9 |
 | 26 | A panel moved to another tab and renamed | One change of kind `moved`, with the renamed field; not "removed" and "added" | CON-7.2 |
 | 27 | A title changed; a filter added to a panel | `effect` `look`; `effect` `figures`, decided by comparing the planned queries | CON-7.3 |
 | 28 | The same two versions compared twice | The same bytes | CON-7.6 |

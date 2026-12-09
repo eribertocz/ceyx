@@ -54,7 +54,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
   (`spec/coverage/<version>.md`), which is the authority: every rule enters exactly one
   version.
 - **RDM-2.2.** Before each version starts, the specification author presents it to the
-  maintainer: what it delivers, its quality bar (reference mockups to approve), its issues
+  maintainer: what it delivers, its quality bar (reference images to approve, FLU-6.5), its issues
   (D-8). Work starts only after approval.
 
 ## RDM-3 Gates
@@ -65,9 +65,9 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Contracts | Every example meets its schema; the test kit passes; a changed schema raised its version; every example of earlier versions is still read (CON-1.15) | 0.1.0 |
 | Security | Sign-in attack cases, requests from other sites, isolation between people, silence ("not found" equals "someone else's"), nothing secret in logs | 0.2.0 |
 | Receipt | No figure reaches a screen or a file without a verified receipt; tested with a wrong signature, a changed value and Accipiter's keys unreachable | 0.4.0 |
-| Quality bar | The reference mockups of the version approved by the maintainer; image tests against them; every rule of 10.x in scope has its test | 0.2.0 |
+| Quality bar | The reference images of the version approved by the maintainer (FLU-6.5); image tests against them; every rule of 10.x in scope has its test | 0.2.0 |
 | Accessibility | Automatic checks without findings; keyboard tests of every function; the manual checklist of WCAG 2.2 AA signed for the version | 0.2.0 |
-| Speed | The targets of the scope that apply, measured on the reference machine | 0.4.0 |
+| Speed | The budgets of PRF-1 that apply, tested in the three kinds of PRF-7 on the reference machines of PRF-2 | 0.4.0 |
 | Parity | Every editor function has a case that builds the same result from the definition alone; browser and program door give the same answers | 0.9.0; doors from 0.14.0 |
 | Real neighbors | The suite passes against the real Accipiter version named, Keycloak and Ory Hydra, and a real object store | 0.2.0 |
 | Compatibility | Version N+1 reads the storage and the documents of N; N and N+1 serve together | 0.3.0 |
@@ -114,8 +114,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.7 | Menura, through Accipiter | Windows, ranking, top N, a remainder group ("Other") computed by the model; hierarchies | Running totals, "top 10 and the rest", uneven hierarchies | Not offered; rank only over a complete set (PRI-2); what is left out is said as a count |
 | RDM-5.8 | Menura | A structured form of filter, values apart from the text | No producer writes expression text | Ceyx writes the expression text itself, each value as a quoted literal (CON-3.7) |
 | RDM-5.9 | Menura | Marks on a field: ordered; latitude, longitude, region | Suggestions for charts and maps | The author chooses the fields |
-| RDM-5.10 | Accipiter | The metadata field of the receipt in Parquet and Arrow files; test cases of the result fingerprint | RCT-2, CON-11.4 | Ceyx's own field name, changed when Accipiter fixes one |
-| RDM-5.11 | Mergus | Its pieces and manifest; agreement on the sandboxed frame, the request relay and the signed statement | 0.16.0 | — |
+| RDM-5.10 | Accipiter | The metadata field of the receipt in Parquet and Arrow files; test cases of the result fingerprint | RCT-2, CON-11.4 | Every Parquet file carries its receipts under `ceyx.receipts` (EXP-5.2), renamed when Accipiter fixes one |
+| RDM-5.11 | Mergus | Its pieces and manifest; agreement on the sandboxed frame, the request relay and the signed statement exactly as CON-22.3 and CON-22.11 write them (`aud`, `jti` kept 60 seconds, `req`); its files asked with CORS under a mount address (CON-20.11, CON-20.12); no network from the piece | 0.16.0 | — |
 | RDM-5.12 | Identity provider | What 6.5 lists | 0.2.0 | — |
 | RDM-5.13 | Menura, through Accipiter | Fiscal and custom calendars | Fiscal periods in filters, levels and comparisons | Calendar years; ISO weeks, Monday first |
 | RDM-5.14 | Menura, through Accipiter | The base metric and the modifier of a context metric, in the catalog | Choosing "previous period of X" by itself | Comparisons by a second query with the dates moved (CHT-4), or a context metric the author picks |
@@ -128,6 +128,13 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.21 | Accipiter | The Accipiter version that carries Menura 1.4.0 (its DIS-2.7 and DIS-10.1 name Menura 1.3.0, which has neither `id` nor `business`) | RDM-5.2 | — |
 | RDM-5.22 | Accipiter | Whether a set of pages that becomes a job needs the scope `accipiter:background` | The pivot table | Ceyx asks for the scope (SGN-2) |
 | RDM-5.23 | Accipiter | A cheaper element hash for the result fingerprint, if the measured cost per row misses PRF-1 | Verifying large results | Bounded pool and budget per row (RCT-2) |
+| RDM-5.24 | Accipiter | Confirmation that a capabilities call with a valid token never counts toward the brake on invalid tokens, and that `ACC_IDN_TOO_MANY_FAILURES` always carries `Retry-After` | SGN-5.7 | Ceyx brakes itself first (SGN-5.7) |
+| RDM-5.25 | Accipiter | Whether a session opened by the `manifest_id` of the publication still current is of kind `past` | DSH-7.4 | DSH-7.4 holds either way |
+| RDM-5.26 | Accipiter | A values function that pages by cursor, takes the other filters and marks values without data in one call | Long filter lists; "has data" marks (DSH-2.9, DSH-2.10, CON-9.14) | First 1 000 values, then search only; a second query per list for the marks |
+| RDM-5.27 | Menura, through Accipiter | Query parameters (Menura 1.6.0) | Author's parameters inside a metric (DSH-2.6) | Parameters act only as filters and choices |
+| RDM-5.28 | Accipiter | Whether `reference_time` enters the cache key; the lane's time limit and longest queue wait per person in capabilities | Sharing the cache (PRF-6.18); exact time limits (PRF-4.4) | `reference_time` truncated to the minute; the lane limit from the documented defaults |
+| RDM-5.29 | Menura, through Accipiter | A mark for the main fields of a metric or a dataset, and a mark that a metric is a rate | "From a metric" (EDT-3.3); amounts on maps (`CYX_CHECK_MAP_AMOUNT`) | The first time field and three text fields in catalog order; a rate is recognised by a percentage unit |
+| RDM-5.30 | Menura, through Accipiter | Forecast and anomalies for a series | KPI trend (KPI-1.26) | Not offered |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the

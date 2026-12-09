@@ -20,7 +20,8 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 - **ROL-2.2.** A personal view is private. Its link works only for someone who can already view the dashboard,
   and that person sees the data with their own permissions.
 - **ROL-2.3.** A program acts for a person and can do at most what that person's role allows, narrowed
-  by its scope (SGN-8.3). It never publishes, shares, changes permissions or creates links.
+  by its scope (SGN-8.3). It never publishes, shares, changes permissions or creates links,
+  never restores from the trash bin and never moves an item into a shared folder (CON-16.20).
 - **ROL-2.4.** A module's own permissions (CON-21) are given to groups in the Ceyx configuration, like
   roles; a piece exists for a person only when the person holds the permission it declares.
 - **ROL-2.5.** The table that follows is the closed list of actions. Each action has a name; capabilities
@@ -57,6 +58,9 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 | People: list, end their sessions, forget a person | `people` | No | No | No | Yes |
 | Resources: brand, map resources, company typefaces, company patterns | `resources` | No | No | No | Yes |
 | Hosted modules and their permissions; health | `operate` | No | No | No | Yes |
+
+- **ROL-2.6.** A session of kind `screen` (a wall display, SGN-4.9) has the actions of a Reader
+  whatever the person's groups, without `export`.
 
 ## ROL-3 Folder permissions
 - **ROL-3.1.** Dashboards live in folders, which may have subfolders. Permissions are granted only to groups

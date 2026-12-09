@@ -18,6 +18,7 @@ GENERATED_DIRS = ("coverage", "reference")
 SECTION = re.compile(r"^## ([A-Z]{3}-\d+) (.*)$")
 RULE = re.compile(r"^(?:- \*\*|\| (?:\*\*)?)([A-Z]{3}-\d+(?:\.\d+)?)(?:\.\*\*|\*\* \|| \|)")
 CODE = re.compile(r"^\| `(CYX_[A-Z_]*[A-Z])` \| (.*?) \| `([a-z_]+)` \|(?: (.*?) \| (.*?) \|)?$")
+FINDING = re.compile(r"^\| `(CYX_CHECK_[A-Z_]*[A-Z])` \| `(blocks|warning|advice)` \| (.*?) \| (.*?) \| (.*?) \| .*? \|$")
 REFERENCE = re.compile(r"\b([A-Z]{3})-(\d+)(?:\.(\d+))?\b")
 FOREIGN = re.compile(r"(Accipiter|Menura|Mergus|Nucifraga)[^.;|()]{0,60}$")
 MAX_LINES = 500
@@ -68,6 +69,10 @@ def read_rules(files):
             if code:
                 codes.append((code.group(1), code.group(3), code.group(2), relative,
                               code.group(4) or "", code.group(5) or ""))
+            finding = FINDING.match(line)
+            if finding:
+                codes.append((finding.group(1), f"finding: {finding.group(2)}", finding.group(3),
+                              relative, finding.group(4), finding.group(5)))
     for section in sections.values():
         section["rules"] = section["rules"] or None
     return chapters, sections, codes, errors
@@ -125,6 +130,17 @@ def build_index(files, chapters, sections):
     return "".join(out)
 
 
+GENERAL = {"CYX_INTERNAL", "CYX_NOT_YET_AVAILABLE"}
+AREAS = set()
+
+
+def read_areas(prefixes):
+    """The areas of ERR-4.2: its table, and every rule prefix of CNV-1."""
+    text = (SPEC / "behavior" / "errors.md").read_text(encoding="utf-8")
+    AREAS.update(re.findall(r"^\s*\| `(CYX_[A-Z]+_)` \|", text, re.M))
+    AREAS.update(f"CYX_{prefix}_" for prefix in prefixes)
+
+
 def build_codes(codes, errors):
     seen = set()
     out = [NOTE + "# Error codes\n\nEvery code Ceyx can answer (ERR-1.2), with its fixed English message and "
@@ -135,7 +151,10 @@ def build_codes(codes, errors):
         if not message:
             errors.append(f"error code {code} has no message ({relative})")
         seen.add(code)
-        out.append(f"| `{code}` | `{klass}` | {when} | {message} | {rule} | [`{relative}`](../{relative}) |\n")
+        if code not in GENERAL and not any(code.startswith(area) for area in AREAS):
+            errors.append(f"error code {code} has no area of ERR-4.2 ({relative})")
+        shown = klass if klass.startswith("finding") else f"`{klass}`"
+        out.append(f"| `{code}` | {shown} | {when} | {message} | {rule} | [`{relative}`](../{relative}) |\n")
     return "".join(out)
 
 
@@ -153,9 +172,9 @@ def check_files(files, sections, errors):
             rule = RULE.match(line)
             if rule and "." in rule.group(1) and not rule.group(1).startswith("PRI"):
                 section, _, position = rule.group(1).partition(".")
-                if int(position) <= last.get(section, 0):
+                if int(position) <= last.get(section, -1):
                     errors.append(f"{relative}:{number}: {rule.group(1)} is out of order")
-                last[section] = max(last.get(section, 0), int(position))
+                last[section] = max(last.get(section, -1), int(position))
             for match in REFERENCE.finditer(line):
                 prefix = match.group(1)
                 if prefix not in prefixes:
@@ -199,6 +218,7 @@ def main():
     files = source_files()
     chapters, sections, codes, errors = read_rules(files)
     check_files(files, sections, errors)
+    read_areas({identifier.split("-")[0] for identifier in sections})
     outputs = {"INDEX.md": build_index(files, chapters, sections)}
     outputs["reference/error-codes.md"] = build_codes(codes, errors)
     outputs.update(build_coverage(read_coverage(sections, errors)))

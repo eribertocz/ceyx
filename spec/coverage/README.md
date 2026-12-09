@@ -2,25 +2,26 @@
 
 # Coverage
 
-One file per version with the rules that enter it, and `exempt.md`. The source is [`sections.md`](sections.md). Version 1.0.0 adds no rules: it needs every gate (RDM-3).
+One file per version with the rules that enter it, and `exempt.md`. The source is [`sections.md`](sections.md). A version that adds no rules (0.17.0, 1.0.0) needs every gate (RDM-3) over the rules of the versions before it.
 
 | Version | Rules |
 |---|---|
-| [0.1.0](0.1.0.md) | 79 |
-| [0.2.0](0.2.0.md) | 125 |
-| [0.3.0](0.3.0.md) | 66 |
-| [0.4.0](0.4.0.md) | 63 |
-| [0.5.0](0.5.0.md) | 89 |
-| [0.6.0](0.6.0.md) | 82 |
-| [0.7.0](0.7.0.md) | 57 |
-| [0.8.0](0.8.0.md) | 40 |
-| [0.9.0](0.9.0.md) | 111 |
-| [0.10.0](0.10.0.md) | 74 |
-| [0.11.0](0.11.0.md) | 59 |
-| [0.12.0](0.12.0.md) | 4 |
-| [0.13.0](0.13.0.md) | 25 |
-| [0.14.0](0.14.0.md) | 30 |
-| [0.15.0](0.15.0.md) | 27 |
-| [0.16.0](0.16.0.md) | 26 |
-| [Exempt](exempt.md) | 175 |
-| **Total** | **1132** |
+| [0.1.0](0.1.0.md) | 216 |
+| [0.2.0](0.2.0.md) | 208 |
+| [0.3.0](0.3.0.md) | 113 |
+| [0.4.0](0.4.0.md) | 178 |
+| [0.5.0](0.5.0.md) | 120 |
+| [0.6.0](0.6.0.md) | 161 |
+| [0.7.0](0.7.0.md) | 91 |
+| [0.8.0](0.8.0.md) | 57 |
+| [0.9.0](0.9.0.md) | 158 |
+| [0.10.0](0.10.0.md) | 98 |
+| [0.11.0](0.11.0.md) | 85 |
+| [0.12.0](0.12.0.md) | 5 |
+| [0.13.0](0.13.0.md) | 61 |
+| [0.14.0](0.14.0.md) | 61 |
+| [0.15.0](0.15.0.md) | 99 |
+| [0.16.0](0.16.0.md) | 55 |
+| [0.17.0](0.17.0.md) | 19 |
+| [Exempt](exempt.md) | 218 |
+| **Total** | **2003** |

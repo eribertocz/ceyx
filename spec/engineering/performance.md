@@ -89,8 +89,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-3.2 | Memory one request may use, outside the buffers of its streams | 32 MiB | The request ends with `CYX_ADM_CALL_TOO_LARGE` |
 | PRF-3.3 | Recomputing fingerprints (RCT-2.3) | On a bounded pool of blocking threads, never on the async runtime; rows are hashed in parallel; interactive work uses at most half the cores, export work has a pool of its own of the same size | Work waits for a free thread |
 | PRF-3.4 | Calculated columns and pairings ("calculated in Ceyx", comparisons, "What changed") | Only on results of at most 10 000 rows, held whole; at most 8 MiB per query and 64 MiB per call | The panel shows the values Accipiter delivered without the calculated columns and says why (`fallback`, CON-10) |
-| PRF-3.5 | Excel export: size | 200 000 rows per sheet and 1 000 000 cells per workbook [Default] | Refused with the limit; CSV and Parquet are offered (EXP-4) |
-| PRF-3.6 | Excel export: memory | Built in memory, never in a temporary file (PRI-14); at most 256 MiB per export and 2 exports being built at once per server [Default] | Over the memory: as PRF-3.5. Over the count: the export waits its turn and says so |
+| PRF-3.5 | Excel export: size | The rows per sheet and cells per workbook of EXP-4.5 | Refused with the limit; CSV and Parquet are offered (EXP-4) |
+| PRF-3.6 | Excel export: memory | Built in memory, never in a temporary file (PRI-14); the memory per export and the exports built at once of EXP-4.5 | Over the memory: as PRF-3.5. Over the count: the export waits its turn and says so |
 | PRF-3.7 | Catalogs kept for Delivery (8.5) | Kept per model version and permission fingerprint as Accipiter identifies it, or per person when Accipiter gives none; at most 256 MiB per server [Default], least recently used released first; checked again by its identity at most every 5 minutes [Default] and on `capabilities_changed`. Opening a dashboard makes at most one catalog request, and none when the catalog is held | Released and asked again |
 
 - **PRF-3.8.** The bounds of the browser application, per browser tab, are these. "Computer" and
@@ -107,7 +107,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 
 - **PRF-3.15.** An answer of 2 000 rows or more, or of 256 KiB or more, travels as an Arrow
   stream; a smaller one as JSON. One `ceyx.panel_request` call is one HTTP/2 response that
-  carries its answers framed, in the order they complete (CON-26). At most 4 Arrow streams are
+  carries its answers framed, in the order they complete (CON-32). At most 4 Arrow streams are
   open per `open` at once.
 - **PRF-3.16.** The browser application is delivered in parts ("chunks"). The budget of each, as
   the size of its files compressed with Brotli, is this; `size-budget` (CIN-1.4) fails a change
@@ -154,7 +154,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-4.6 | Storage: a read or a create | 5 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
 | PRF-4.7 | Storage: a list | 10 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
 | PRF-4.8 | Accipiter's receipt keys | 5 s | `unavailable`, `CYX_RCT_KEYS_UNAVAILABLE` |
-| PRF-4.9 | The identity provider | The limit of SGN-2.2 | `unavailable`, `CYX_SIGN_PROVIDER_UNAVAILABLE` |
+| PRF-4.9 | The identity provider (SGN-2.2) | 5 s | `unavailable`, `CYX_SIGN_PROVIDER_UNAVAILABLE` |
 | PRF-4.10 | The relay to a hosted module (CON-22) | 10 s | `timeout`, `CYX_ADM_CALL_TIMEOUT` |
 | PRF-4.11 | One whole `ceyx.panel_request` call, waiting in the queue of PRF-6.15 included | 120 s | Each answer still pending ends as `timeout`, `CYX_ADM_CALL_TIMEOUT`; its request is cancelled in Accipiter |
 

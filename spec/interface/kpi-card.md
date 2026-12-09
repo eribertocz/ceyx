@@ -116,7 +116,7 @@ every other part on or off.
 
 This chapter defines no code of its own. Its failures use codes defined where their rule
 lives: `CYX_CHECK_TARGET_UNIT` and `CYX_CHECK_CONSTANT_UNIT` (KPI-1.5; quality rules of the
-check, CON-6.8, CON-3.10); `CYX_CON_LIMIT` for a fourth comparison (CON-3.20); the codes of a
+check, CON-36.1, CON-3.10); `CYX_CON_LIMIT` for a fourth comparison (CON-3.20); the codes of a
 query that failed, shown per figure (KPI-1.18, ERR-3).
 
 ## Test cases

@@ -60,7 +60,7 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 | Snapshots of the index | Content named by a work sequence (STO-5.5) | The last 3; older ones, 24 hours |
 | Work sequences and condemned lists | STO-7.4, STO-9.5 | 30 days |
 | Proof objects | STO-4.2 | 24 hours |
-| Layout sequence and restore points | STO-11.2 | Never removed |
+| Layout sequence and rollback points | STO-11.2 | Never removed |
 | Map resources, images of dashboards, company logo and typefaces | Content, named by the resources sequence | Replaced or unused |
 | Module manifests accepted by the administrator | `ceyx.ui_manifest` | Removed |
 | Browser application of each version | Content, named by the bundles sequence (STO-11.7) | 30 days [Default] after the last server of that version |
@@ -275,7 +275,7 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 ## STO-6 Drafts
 
 - **STO-6.1.** A draft is a sequence of edits (CON-5.12). Every 50 edits [Default], and at
-  each restore point, the whole document is also stored as content.
+  each restore point of the draft (CON-5.18), the whole document is also stored as content.
 - **STO-6.2.** The current draft is the last stored document plus the edits after it,
   applied again (applying is a pure function). A server keeps it in memory while someone
   edits.

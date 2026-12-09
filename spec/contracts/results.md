@@ -31,7 +31,8 @@ The answer to a panel request and the request for an export. This file continues
   another person.
 - **CON-10.6.** A calculated value (PRI-2) is computed only by the Ceyx server, never by the
   browser, from the exact decimals of `rows`; division follows the exact-decimal rule of
-  9.3 (scale, rounding, zero and negative base; KPI-1.3). The same rows give the same
+  ENG-4.5 (scale, rounding, zero and negative base; KPI-1.3). A value not computed carries its
+  reason: `no_basis`, `negative_base` or `overflow`. The same rows give the same
   calculated values on every platform, on screen and in exports alike.
 - **CON-10.7.** The fields of `ceyx.panel_result`:
 
@@ -172,7 +173,6 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
 | `CYX_EXP_NOT_CURRENT` | An export is asked on an opening that can no longer be answered at its own moment | `conflict` | The data on screen is no longer current. Update and export again. | CON-11.2 |
-| `CYX_EXP_EXPIRED` | A long export is collected after Accipiter dropped its result, or by a session that is not its owner's | `not_found` | This export is no longer available. | CON-11.8 |
 | `CYX_EXP_BACKGROUND_NOT_ALLOWED` | A long export for a person whose Accipiter functions lack `background` and `export` | `limit` | This export is too large to run now. | CON-11.3 |
 
 ## Test cases
@@ -196,7 +196,7 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
 | 15 | Export of a chart whose author set `limit` 10 | 10 rows with either value of `all_categories` | CON-11.7 |
 | 16 | CSV with `formats` set; CSV with `separator` `semicolon` | First `CYX_EXP_FORMAT`; second has `;` and decimal comma, recorded in the receipt file | CON-11.7 |
 | 17 | Export after the session ended and its publication is gone | `CYX_EXP_NOT_CURRENT`; no file | CON-11.2 |
-| 18 | A long export for a person without `accipiter:background` and `accipiter:export` | `CYX_EXP_BACKGROUND_NOT_ALLOWED`, with the limit | CON-11.3 |
+| 18 | A long export for a person without `accipiter:background` | `CYX_EXP_BACKGROUND_NOT_ALLOWED`, with the limit | CON-11.3 |
 | 19 | The same export asked twice with one `key` | One job; the same answer twice | CON-11.6 |
 | 20 | An Excel export over the cap of EXP-4 | Refused with the limit; CSV and Parquet offered; no file on disk at any moment | CON-11.5 |
 | 21 | An export with "What changed" open | Columns of now, then and differences; receipts of both | CON-11.6 |
@@ -211,6 +211,6 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
   nobody (JOB-1.3), is collected only by the identity that created it with a valid token
   (JOB-3.1), fails with `ACC_JOB_PERMISSIONS_CHANGED` when permissions changed (JOB-3.2) and
   its result expires 24 hours after it ends (JOB-3.4). It needs `accipiter:background`
-  (JOB-4.1); Accipiter's own export needs `accipiter:export` (JOB-5.1).
+  (JOB-4.1). Ceyx never uses Accipiter's own export (EXP-6.3).
 - `accipiter.catalog` gives a metric no label and no item a format or decimals; the label of
   a column is the one the receipt carries.

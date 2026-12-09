@@ -29,7 +29,7 @@ is the approved reference image (CHT-1.7).
   the plot.
 - **VIS-2.6.** One scale per chart by default. A second scale is allowed only in the combined
   chart (bars and a line): each axis is titled, each series says which axis it uses, and the
-  check proposes two aligned panels (a quality rule of CON-6.8).
+  check proposes two aligned panels (a quality rule of CON-36.1).
 - **VIS-2.7.** A logarithmic scale is a choice of the author and is labeled as such.
 - **VIS-2.8.** Time is continuous: a period without data keeps its place on the axis. The
   periods of the axis come from Accipiter (CHT-4.5); the browser never derives a period. Dates

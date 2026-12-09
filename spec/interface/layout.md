@@ -153,7 +153,7 @@ Print is the browser's own print and its "Save as PDF" (4.1); Ceyx makes no file
 | `CYX_LAY_PRINT_TOO_LARGE` | What is to be printed has more panels than the limit of LAY-2.7 | `limit` | Too many panels to print at once. Print one tab at a time. | LAY-2.7 |
 
 The findings of the check that enforce this chapter (`CYX_CHECK_PANEL_TOO_SMALL`, LAY-1.12;
-`CYX_CHECK_FIT_TOO_TALL`, LAY-1.9) are defined with the other quality rules (CON-6.8).
+`CYX_CHECK_FIT_TOO_TALL`, LAY-1.9) are defined with the other quality rules (CON-36.1).
 
 ## Test cases
 

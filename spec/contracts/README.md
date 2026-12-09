@@ -71,7 +71,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   or any other item of its own that does not exist is rejected
   (`CYX_CON_REFERENCE_UNRESOLVED`). A catalog item, a library panel, a map resource or another
   dashboard that has gone is not a rejection: it is a broken reference, marked in the panel
-  (10.8) and reported by the check (CON-6.10). A dangling reference is never kept in silence.
+  (10.8) and reported by the check (CON-36.3). A dangling reference is never kept in silence.
 - **CON-1.15.** A change is proven compatible. CI compares each schema with the one of the
   last release: a change that would reject a document valid before, or change its meaning,
   fails unless the major version rises. Every example of every past release of the same major
@@ -81,7 +81,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   must give. A program or another module proves with them that it writes and reads the
   contract correctly, without a running Ceyx. Ceyx's own tests use the same files.
 - **CON-1.17.** A client says what it speaks. Each request names the major version of the
-  contracts it uses, in the header CON-26 fixes; Ceyx answers in that version while it supports
+  contracts it uses, in the header `Ceyx-Contract-Version` (CON-29.4); Ceyx answers in that version while it supports
   it, and `ceyx.capabilities` lists the supported ones and the date an older one stops, at
   least one minor release ahead.
 - **CON-1.18.** Round trip. Reading a valid document and writing it again gives the same

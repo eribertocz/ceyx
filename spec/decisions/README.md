@@ -424,3 +424,26 @@ Asked by the maintainer; decisions of the specification author.
   it waits for from other modules is a numbered list inside the specification (RDM-5).
 - A hosted piece is loaded by the browser only from Ceyx (CON-20.8). High contrast is a third
   theme (DSG-1.5).
+
+## D-36 Cross-review by area and the corrections that followed (2026-12-09)
+Asked by the maintainer; decisions of the specification author.
+- Nine reviews (architecture, security, contracts, neighbors, business intelligence,
+  performance, accessibility, clarity, traceability) were applied by area, each file by one
+  writer, then joined here.
+- Storage stays without a database. Every write is announced and then marked done; an
+  announcement left unsettled is closed by a void step; condemned content is never named
+  again; a server that cannot read storage for 10 seconds stops serving changes (STO-3, STO-5,
+  STO-9).
+- Speed and capacity are one chapter with numbers and the machines they are measured on (26,
+  PRF). The configuration is one closed list of keys (27, CFG); a limit not in it is a
+  constant.
+- The HTTP form of both doors is fixed (11.8): routes, headers, status codes, cursors, the
+  panel call and downloads. The rules of the check are one table of codes (CON-36).
+- Ceyx asks Accipiter only for `accipiter:background`, never `accipiter:export`: the Ceyx
+  server builds every file. Excel is built in memory under a cap (EXP-4.5).
+- Additivity is the author's statement ("parts of a whole", CON-3.19), never decided by
+  arithmetic. Rank is computed only over a complete set; rank 1 is the largest value unless
+  the author sets "smallest first" (PVT-5.5).
+- Exact decimal division has one rule (ENG-4.5); a value that cannot be computed says why.
+- Comparisons move dates on the server with Menura's rule, or use the context metric the
+  author names (CHT-4.8).

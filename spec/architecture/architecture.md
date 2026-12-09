@@ -2,7 +2,7 @@
 
 The pieces of Ceyx, their modules and the direction of their dependencies. This chapter
 describes; what it requires is enforced by the rules that name it (CNV-1.4): the modules and
-their order by ENG-1 and ENG-2, the cookies and headers by ADM-8 and CON-26, the bounds of
+their order by ENG-1 and ENG-2, the cookies and headers by ADM-8 and 11.8, the bounds of
 memory by PRF-3.
 
 ## 8.1 The three pieces
@@ -39,19 +39,19 @@ Consequences:
   page of Ceyx's own, not with a redirect, so that the first request that carries the cookie
   comes from Ceyx's own site (SGN-3).
 - Protection against cross-site requests (RFC 10017 section 6.1.3.3, a MUST): besides
-  `SameSite=Strict`, every request carries a custom header, whose name CON-26 fixes, so the
+  `SameSite=Strict`, every request carries a custom header, `Ceyx-Request` (CON-29.1), so the
   browser must send a preflight that the server never allows for another origin; and the server
   refuses a request whose `Origin` or `Sec-Fetch-Site` shows another site. The same header says
   whether the request was caused by an act of the person, which is what counts as "use" for the
   idle time (SGN-4.8).
-- The routes exempt from that header are a closed list in CON-26, each with the check that
+- The routes exempt from that header are a closed list in CON-29.2, each with the check that
   replaces it. They are of five kinds only: the start and the return of sign-in (the attempt
   cookie and `state`); back-channel sign-out (the logout token, and never a cookie); health
   checks, the key set and the resource metadata (public and read-only); the static files of the
   application (no session); and the files of a hosted piece, fetched under a one-use address
-  (CON-20.9). Every other route without the header is refused, and a test goes through every
+  (CON-20.11). Every other route without the header is refused, and a test goes through every
   route. Events are read with a streaming `fetch`, which can carry the header; exports and
-  images are fetched with the header or through a one-use download address (CON-26).
+  images are fetched with the header or through a one-use download address (CON-34.2).
 - Accipiter's "no cookies" rule is about Accipiter; no cookie of Ceyx ever reaches Accipiter.
 - Accipiter session tickets stay in the server too. The browser knows only the identifier of its
   open dashboard (`open`), which is random and valid only for the caller that created it

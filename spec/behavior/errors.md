@@ -29,7 +29,7 @@ ERR).
 ## ERR-2 Classes
 
 - **ERR-2.1.** Over HTTP the body is the `ceyx.error` document in the form of RFC 9457
-  (`application/problem+json`), with a stable `type` per code (CON-26).
+  (`application/problem+json`), with a stable `type` per code (CON-30.1).
 - **ERR-2.2.** `retry_after_seconds` is given in `too_many_requests` and `unavailable`.
 - **ERR-2.3.** The classes are this closed list. Each has one meaning, one HTTP status and
   one behavior of the interface:
@@ -121,9 +121,13 @@ ERR).
   | `CYX_EDIT_` | Edits | 11.3 |
   | `CYX_CHECK_` | Findings of the check | 11.9 |
   | `CYX_VIEW_` | View state and panel requests | 11.4 |
+  | `CYX_ACT_` | Activity records | 11.5 |
+  | `CYX_EVENT_` | Event streams | 11.5 |
   | `CYX_LIB_` | Entries and folders | 11.6 |
   | `CYX_LINK_` | Public links | 11.6 |
+  | `CYX_PERSON_` | The person's own record | 11.6 |
   | `CYX_HOST_` | Pieces | 11.7 |
+  | `CYX_HTTP_` | The HTTP binding | 11.8 |
   | `CYX_SIGN_` | Sign-in | 12 |
   | `CYX_STO_` | Storage | 13 |
   | `CYX_CHT_` | Charts | 14 |

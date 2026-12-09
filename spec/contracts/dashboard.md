@@ -188,7 +188,7 @@ lives outside them.
 - **CON-2.25.** A pattern (`kind`: `pattern`) is a dashboard in which a panel may be a
   `placeholder` (CON-3.15) and a place may hold an `empty` item (CON-3.9), each with a hint of
   what fits. In a dashboard of kind `dashboard` both are allowed in a draft and are a finding
-  that blocks publishing (CON-6.9).
+  that blocks publishing (CON-36.2).
 
 ## CON-4 `ceyx.intent`
 
@@ -258,7 +258,7 @@ lives outside them.
   `parts_of_whole` are copied.
 - **CON-4.9.** Everything else is left absent, so it takes the defaults of the current
   `design_defaults` set (CON-2.2). The completed panel must pass the catalog rules of the check
-  that block (CON-6.10); one that does not is CON-4.4, never a panel that cannot be asked. A
+  that block (CON-36.3); one that does not is CON-4.4, never a panel that cannot be asked. A
   condition that depends on data (CHT-3.3) is not known at completion: it acts when the panel
   is drawn.
 

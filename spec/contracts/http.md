@@ -62,6 +62,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` |
 | `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` |
 | `POST /entries/{entry}/edits` | `ceyx.edit` | The answer of CON-5 | `edit` |
+| `POST /entries/{entry}/images` | The bytes of one image (PNG, JPEG or WebP), within the limits of CON-3.13 | `{ "id": … }`, the `id` that `add_image` names (CON-5); checked by the door `images/` | `edit` |
 | `POST /entries/{entry}/check` | The identity to check | `ceyx.check_report` | `edit` |
 | `POST /intents` | `ceyx.intent` | `ceyx.panel` | `edit` |
 | `GET /entries/{entry}/versions/{version}/images/{image}` | — | The image (CON-34.5) | `view` |

@@ -346,7 +346,7 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   list or as cards; the choice lasts for the visit. The list has the columns name,
   kind, last published (date and who), the "reviewed" mark and, for who may edit, the count of
   broken references. It is ordered by name (CNV-4), the default, or by last publication, and is
-  loaded in pages (CON-26).
+  loaded in pages (CON-31).
 - **NAV-12.4.** A thumbnail is drawn in the browser from the definition as the person receives it
   after Delivery (8.5): the placements of the first tab, each panel a block with the icon of its
   type. It never holds a figure, a member or any other data, runs no query and is never stored

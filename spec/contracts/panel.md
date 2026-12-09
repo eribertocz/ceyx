@@ -57,7 +57,7 @@ unchanged.
 | Data | `unplaced` | list ≤ 20 | No | Items set aside when the type changed (EDT-5.4). They are never asked; the check reports them |
 | Data | `layers` | list ≤ 3 | No | Only for `map` (CON-3.17) |
 | Data | `parts_of_whole` | boolean | No | CON-3.19; default `false` |
-| Data | `calculations` | list ≤ 10 | No | Only the four of PRI-2. Each: `id`, `kind` (enum `difference`, `percent_difference`, `percent_of`, `rank`), `of` and, except for `rank`, `against` (items, comparisons or reference values of this panel), `label` text(200). No formula field exists. `rank` is offered only over a result held whole (PRF-3) |
+| Data | `calculations` | list ≤ 10 | No | Only the four of PRI-2. Each: `id`, `kind` (enum `difference`, `percent_difference`, `percent_of`, `rank`), `of` and, except for `rank`, `against` (items, comparisons or reference values of this panel), `label` text(200); for `rank`, `smallest_first` boolean (default `false`) and `within_parent` boolean (default `false`). No formula field exists. `rank` is offered only over a complete set held whole (PVT-5.5) |
 | Data | `comparisons` | list ≤ 3 | No | CON-3.20 |
 | Data | `filters` | list ≤ 20 | No | The panel's own filters (CON-3.6) |
 | Data | `date_range` | object | No | CON-3.18 |
@@ -81,7 +81,7 @@ unchanged.
   CON-3.2) and `unit` (text(64): the unit the catalog gave for that metric when it was typed;
   absent when the catalog gave none). It is always shown marked "author's reference". When
   the catalog's unit for that metric is no longer `unit`, the constant is not drawn, the panel
-  says "reference in another unit", and the check blocks publishing (CON-6.10).
+  says "reference in another unit", and the check blocks publishing (CON-36.3).
 - **CON-3.11.** A `text` panel holds `blocks`, a list ≤ 100. A block is a `heading` (`level`
   2 to 4), a `paragraph` or a `list` (`ordered`: boolean; `items`). Each holds `runs`, at most
   10 000 code points per block; a run is `text` with optional `bold`, `italic` and `link`
@@ -95,7 +95,7 @@ unchanged.
   `reference` (a `ceyx.reference`, CON-25). An address must be an absolute `https` address
   (`CYX_CON_LINK_SCHEME` otherwise). Its host must be on the list of link hosts the
   administrator allows (ADM-2.2, given in `ceyx.capabilities`); a host that is not is a
-  finding that blocks (CON-6.9) and the text is shown without a link, because the list belongs
+  finding that blocks (CON-36.2) and the text is shown without a link, because the list belongs
   to the installation and not to the definition (CON-2.9). A link opens in a new browser tab
   with `rel="noopener noreferrer"`, so the other site learns nothing of where it came from.
 - **CON-3.13.** An `image` panel holds `image` (the `id` of an item of `images`, CON-2.11) and
@@ -148,7 +148,7 @@ unchanged.
   they do; the catalog's own statement, when it has one (RDM-5.3), wins over it. A type that
   shows parts of a whole (CHT-1.4) is drawn as such only with that statement; without it the
   panel is drawn in the honest form with the notice "these values do not add up to the total"
-  (CHT-1.4), and the check says so (CON-6.11).
+  (CHT-1.4), and the check says so (CON-36.4).
 - **CON-3.20.** `comparisons` holds at most three, each: `id`; `kind` (enum `previous_period`,
   `same_period_last_year`, `target`, `metric`); for `target` and `metric`, either `metric`
   (CON-3.2) or, for `target` only, `constant` (CON-3.10); for the two period kinds, optionally
