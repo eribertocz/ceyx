@@ -240,3 +240,25 @@ a compiler; Mergus keeps the model files, their versions and their publication; 
 repository. Ceyx 1.0 has only a read-only model explorer. To verify before the editor's
 milestones: whether Menura's compiler can run in the browser; whether Accipiter can serve a
 preview on a draft model.
+
+### D-17, evidence found in the specifications (2026-12-09)
+- Mergus `ui/integration.md`: "Ecosystem rule, agreed with Menura: the host is the only owner of
+  the experience. Modules contribute isolated pieces declared in a manifest and data through
+  contracts, share a design published as W3C design tokens, reference objects by stable
+  identifiers, never import another module's code". Mergus has its own UI pieces (ELT: home, map,
+  runs, environments, incidents, settings; transformations written step by step) that run
+  standalone in a mini-host or inside the host.
+- Mergus MG-REQ-1410: users and roles belong to the host. Mergus `contracts/consumers.md`: the
+  host owns frame, sign-in, search, notifications, theme, mounts module pieces from their UI
+  manifests, and owns change proposals (hides Git, creates the branch and commit, mirrors a pull
+  request, lets only a permitted person approve, merges and reverts). "The host and executor
+  specifications do not exist yet"; Mergus's roadmap needs the UI manifest, message protocol,
+  tokens, search index and stable references from the host by its phase 0.9.
+- Menura vision: "Not a user interface"; architecture: "Host (e.g. a BI application):
+  orchestrates; authenticates users; presents results".
+- Menura roadmap 1.4.0 also lists window metrics (moving windows, running totals), ranking and
+  top N: part of pending request P-2 is already planned there.
+Conclusion proposed to the maintainer: Ceyx is the host of the ecosystem. The model editor is a
+piece of Ceyx (Menura builds no screens); Mergus's screens mount inside Ceyx as pieces. Ceyx must
+specify the host contract (UI manifest, message protocol, design tokens, stable references,
+change proposals).
