@@ -896,3 +896,237 @@ most (Nucifraga, 6.7).
 ### Reference mockup
 
 Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/EVGiEa7PiEzgRAyyr7skNP
+
+## 10.8 The dashboard editor (draft, in review)
+
+This section fixes what the author sees and does. It builds on SC-7, section 2.5 (draft and
+published), 10.2 (layout), D-9 (parity) and PRI-2 (what Ceyx may compute). Authors work on a
+computer (scope); a tablet or a phone shows the draft but does not edit it.
+
+### Principles of the editor
+
+1. **The editor is the dashboard.** The author edits the real dashboard, with real data, in
+   place. There is no separate design surface and no "preview" that looks different.
+2. **Every action is an edit operation** of the public dashboard definition (D-9). The editor
+   has no private function: what it does, a program can do through the same operations.
+3. **Nothing is lost.** Every change is saved to the draft by itself; every change can be
+   undone.
+4. **Nobody sees a draft.** Readers keep the published version until the author publishes.
+5. **The editor never invents data.** A panel under construction shows real results or says
+   what it still needs; never sample numbers.
+6. **Same application rules** (10.4): entering or leaving the editor does not reload; a change
+   to one panel redraws only that panel.
+
+### Parts of the screen
+
+| Part | Place | Holds |
+|---|---|---|
+| Editor bar | Top | Name, draft state ("Saved", "Saving", "Not saved: no connection"), undo, redo, screen preview (computer, tablet, phone), "Check", "View as reader", "Publish" |
+| Add | Left, collapsible | Three lists: Data (catalog), Panels (types), Patterns |
+| Canvas | Center | The dashboard itself, with the grid of 10.2 |
+| Properties | Right, collapsible | What is selected: a panel, a filter, a tab, a group or the dashboard |
+| Structure | Left, second view | The tree of groups, tabs and panels of the dashboard |
+
+Both side areas collapse so that the canvas shows the dashboard at the reader's width. The
+widths of the side areas are remembered per author.
+
+### Starting
+
+- **Empty:** a canvas that says how to add the first panel.
+- **From a pattern:** a professional arrangement (for example summary with KPI row, trend and
+  breakdown; comparison against target; detail with pivot table). A pattern has empty places
+  that say what kind of metric or field fits each. Patterns are dashboard definitions: the
+  administrator can add the company's own.
+- **From a metric:** the author picks a metric in the catalog and Ceyx proposes a first tab
+  (the figure, its trend, its breakdown by the fields the model marks as main). The proposal is
+  deterministic: the same metric and model give the same tab.
+- **From another dashboard:** duplicate, as a new draft in the author's personal folder.
+
+### The catalog in the editor
+
+- Search by name, description and synonym; results grouped by dataset; each item shows its
+  kind (metric, field, date), unit, description and certification mark.
+- Only what the author may ask appears (the catalog comes from Accipiter with the author's
+  identity).
+- An item that cannot be combined with what the selected panel already has is shown dimmed,
+  with the reason; it is never hidden (the rule of 10.5 for values without data).
+- Hovering or focusing an item shows a small card: description, unit, a sample of its members
+  (fields) and the datasets it belongs to.
+
+### Building a panel
+
+1. **Three ways, same result:** drag an item from the catalog onto the canvas; press Enter on
+   it; or choose a panel type first and fill its places.
+2. **Places.** Every panel type declares its places (for a chart: value, by, split by, small
+   multiples, detail window, filters of the panel; for a pivot table: rows, columns, values,
+   filters). Items are dropped on a place or added from its "+" button. A place says what it
+   accepts and how many.
+3. **Suggested chart.** From the kinds of the chosen items (a date, one field with few members,
+   two metrics...) Ceyx proposes one panel type by fixed rules and lists the other fitting
+   types. A type that does not fit the data is offered dimmed, with the reason.
+4. **Changing the type keeps the choices:** each item moves to the equivalent place of the new
+   type; what has no place is kept aside in the panel, visible, until the author removes it.
+5. **Results at every step.** Each change runs the query and updates the panel with the states
+   of 10.5. A panel that still lacks something says exactly what ("Add a metric").
+6. **Cost in view.** The properties show how many queries the panel makes and Accipiter's
+   estimate for them; a heavy panel is warned before it is saved (SC-7), with what would make
+   it lighter.
+7. **Calculations.** The author may add only the four calculations of PRI-2 (difference,
+   percentage difference, percentage of one value over another, rank), chosen from a list,
+   never typed as a formula. Everything else is a metric of the model.
+8. **Comparison** (previous period, same period last year, target) is one switch; it uses the
+   model's time rules.
+9. **Format** comes from the model (unit, decimals). The author may only shorten (thousands,
+   millions) and choose the number of decimals shown; never change the unit.
+10. **Broken reference.** When a metric or field of a panel no longer exists or was renamed,
+    the panel says so and the editor offers the replacement the model declares, or a search.
+    "Replace a metric in the whole dashboard" does it for every panel at once, as one step of
+    undo.
+
+### Working on the canvas
+
+- **Select:** click, or Tab and Enter. Several: Shift+click or a rectangle drawn on the canvas.
+  A container is selected by its edge or from the structure.
+- **Direct editing:** a title, a text or an axis name is edited where it is. Legend, axes and
+  labels are selected on the chart itself and their options open in Properties.
+- **Move and resize** with the grid, guides and tools of 10.2. While a panel moves, the others
+  make room with the motion of 10.6; the result is the one the reader will see.
+- **Small bar on the selected panel:** change type, duplicate, move to another tab, full
+  width, delete; the rest is in Properties and in the context menu.
+- **Copy and paste** panels within the dashboard, to another tab and to another dashboard.
+  **Copy look** takes colors, labels and format from one panel to others.
+- **Insert between:** dragging over the border between two panels opens a place there.
+- **Empty area:** the "+" of an empty area adds a panel of the suggested size for that gap.
+- **Delete** asks nothing: it is undone with one step.
+- Every action above has a keyboard path and a button; dragging is never the only way
+  (WCAG 2.5.7).
+
+### Properties
+
+Three groups, always in this order: **Data** (places, panel filters, order, limit, comparison,
+calculations), **Look** (titles, legend, axes, labels, colors by member, size mode, what hides
+first when small) and **Behavior** (cross-filter sent and received, drill path, link to a
+detail tab, notes).
+
+- Only the options valid for the selected type are shown.
+- An option changed by the author carries a mark and "return to default". Defaults are the
+  design system's and the rules of 10.6; an author cannot break a rule of 10.6 (for example a
+  bar axis that does not start at zero is not offered).
+- With several panels selected, Properties shows the options they share; a change applies to
+  all, as one step of undo.
+
+### Structure, tabs and groups
+
+- The structure view shows the tree of 10.4 (groups, tabs) and, inside each tab, its containers
+  and panels in reading order. Items are renamed, reordered, moved, duplicated and hidden from
+  the tree, by dragging or with the keyboard.
+- The navigation layout (10.4) is chosen in the dashboard's properties and seen at once.
+- A panel is moved or copied to another tab from the tree or its small bar.
+- The tree marks which panels have a warning of the check.
+
+### Filters in the editor
+
+- A filter is added by dragging a field to the filter bar or from "+ Filter". Its control
+  follows the field's kind (10.5) and can be changed.
+- **Scope in view:** with a filter selected, every panel it reaches is outlined and the others
+  dimmed, as the reader sees it (10.5); panels are added to or taken out of the scope by
+  clicking them.
+- Default values, required filters ("waiting for filter"), cascades and order in the bar are
+  set in the filter's properties.
+- A filter that reaches no panel is a finding of the check.
+
+### Interactions in view
+
+"Interactions" mode draws, for the selected panel, which panels it filters and which ones
+filter it (D-10), and its drill path (D-5). Each relation is turned on or off there. Nothing
+that acts on another panel is hidden in a menu only.
+
+### Screens
+
+- The screen preview shows the tab at computer, tablet and phone widths (10.2) with real data.
+- On tablet and phone the author may change the order, hide a panel and return to automatic.
+  The canvas says "arranged by hand" when it is.
+- The preview is the reader's code, not an imitation.
+
+### Texts, images and notes
+
+- Text blocks: headings, bold, italic, lists, links; no HTML (PRI-16).
+- **Live values in text:** a number in a text is inserted from the catalog and is a live value
+  with its receipt; a number typed by hand that looks like a figure is flagged by the check
+  (D-9).
+- Images from the dashboard's own files, with a required description for screen readers.
+- Notes on charts (scope): the author selects a date, a range or a point and writes the note.
+
+### Draft, undo, conflict
+
+- **Saving:** each edit operation is saved to the draft as it happens; the bar says the state.
+  Without connection the editor keeps working, says "Not saved", and saves when it returns;
+  closing the tab with unsaved changes warns.
+- **Undo and redo** of every operation, with no limit within the visit; the list of steps
+  shows each one in words ("Moved Sales by region") and returns to any of them. An operation
+  on many panels is one step.
+- **Draft versions:** the draft keeps restore points (by time and before each large change);
+  the author returns to one or names one.
+- **Two authors:** the editor shows who else has the draft open. Whoever saves second gets the
+  notice of 2.5 with the two versions side by side and chooses: keep mine as a copy, take
+  theirs, or review the differences. Nothing is overwritten silently. Editing together at the
+  same time is not part of 1.0.
+- **Leaving** the editor never loses work: the draft stays and the dashboard list marks "with
+  unpublished changes".
+
+### Check
+
+"Check" runs the three levels of D-9 (form, catalog, quality rules) on the draft and lists the
+findings.
+
+- Each finding: seriousness (blocks publishing, warning, advice), the place, the reason in
+  plain words and, when there is one, a fix applied with one click (undone like any step).
+- Choosing a finding takes the author to the panel and selects it.
+- Also shown: queries and estimated cost per tab, panels that exceed the opening time target
+  (scope, speed), and accessibility findings (missing title or description, color as the only
+  sign, text contrast in author's colors).
+- The check also runs by itself as the author works; panels with findings carry a discreet
+  mark. Only findings that block stop publishing.
+
+### View as reader, publish
+
+- **View as reader** shows the draft without tools, with the author's own identity and
+  permissions. The editor reminds the author that other people may see other data by their
+  permissions (2.4). Ceyx does not show data "as another person": identity is never borrowed.
+- **Publish** opens a summary: the changes since the published version in plain words (panels
+  added, removed, changed; filters; structure), the result of the check, and an optional
+  note for the history. Publishing needs the person (D-9).
+- After publishing, readers with the dashboard open receive the notice "new version" and
+  change when they choose (10.4, never losing the place).
+- **History:** every published version with who, when and the note; any two are compared with
+  the same summary; an earlier one is restored as a new draft.
+
+### The definition and the assistant
+
+- "View definition" shows the dashboard definition as text, read-only, to copy or download;
+  "Import" creates a draft from a definition after the check.
+- When an assistant or a program proposes changes (D-9), the editor shows them as a list of
+  operations in plain words, each one previewed on the canvas and accepted or rejected one by
+  one or all together; accepted changes are steps of undo and the history says who proposed
+  them.
+
+### Never in the editor
+
+- Formulas typed by the author, free SQL, HTML or scripts (PRI-2, PRI-16, scope).
+- Sample or invented data.
+- An option that exists only in the editor and not in the definition (D-9, tested in CI).
+- Seeing data with another person's identity.
+
+### To verify
+
+- Keyboard shortcuts of the editor against the browser's and screen readers' (as in 10.4).
+
+Verified in Accipiter's specification: "check and estimate" (JOB-7) says whether a request is
+valid and its cost class (`light`, `medium`, `heavy` or `unknown`) without running it; when
+the class is `unknown` the editor says "cost not known" and never invents one. "What can be
+combined" (DIS-3.2) gives, for the chosen metrics, the fields that fit; it is a help, and
+"check and estimate" confirms (DIS-3.4).
+
+### Reference mockup
+
+Review mockup (Spanish, for the maintainer): https://claude.ai/artifact/Byf36ecpCxTsWnqVViAuEi
