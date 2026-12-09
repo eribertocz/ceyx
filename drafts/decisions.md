@@ -273,3 +273,13 @@ activation in Accipiter, retirement and rollback. An agent may prepare a draft, 
 activate. To settle when the editor's milestones start: the master document keeps the model in
 `modelo-semantico`, Mergus's specification keeps it in the project's `ossie/` folder. The master
 document does not name the "host" of Mergus's rule; that Ceyx is the host stays an inference.
+
+## D-18 Ceyx is the host of the platform (confirmed by the maintainer, 2026-12-09)
+Ceyx owns the frame of the whole platform: navigation, sign-in, search, notifications and theme.
+Other modules keep their own screens and contribute them as isolated pieces (Web Component with
+Shadow DOM, or iframe) declared in a UI manifest, loaded on demand and connected by a message
+protocol; they share the design through design tokens. Mergus keeps its interface and its
+standalone mini-host, which implements the same manifest and protocol. The model editor is the
+exception: Menura has no interface, so Ceyx builds those screens (D-17).
+Consequence: Ceyx writes the host contract (UI manifest, message protocol, design tokens, search
+index, stable references) in its Contracts chapter. Mergus needs it by its phase 0.9.
