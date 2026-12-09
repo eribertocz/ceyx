@@ -218,3 +218,15 @@ Accipiter); who may edit or publish (no "modeler" role exists); who produces the
 document of the source. Menura asks of Ceyx: never store or publish a model its `validate` has
 not accepted; use only public functions and contracts; preserve what is not edited; pin the
 release and read `describe().capabilities`. In Ceyx 1.0: a read-only model explorer only.
+
+Mergus answered (2026-12-09): it keeps model files as opaque, immutable `ossie/<model_hash>.yaml`
+and publishes them with the data; the manifest only references the model (`model_hash`). Draft
+and review are Git (a branch, a reviewed merge); Mergus has no users, no roles and no HTTP API
+before 1.1; promotion and rollback are planned for 0.7. Mergus runs Menura's `validate` at
+publication and publishes nothing on failure. Mergus produces the catalog schema and state
+documents (source discovery exists). Impact on consumers is planned for 0.10 and not specified.
+Mergus recommends a separate model registry module: "save draft" writes a branch or pull request
+changing `ossie/`, validation and diff go through Menura, "publish" is the merge followed by a
+Mergus run, "rollback" is Mergus's rollback. Mergus stays the only publisher. To check: Mergus
+says Menura's dependencies contract is still to be specified, Menura says 1.1.0 exists.
+Still for the maintainer: whether to create that module, and when.
