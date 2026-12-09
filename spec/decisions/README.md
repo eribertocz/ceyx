@@ -399,3 +399,9 @@ version. No rule changed. Chapters 2 and 10 received rule identifiers (ROL, DSG,
 NAV, DSH, VIS, TBL, EDT) so that every rule can name its test; the conformance suite rules
 became CFS-1.1 to CFS-1.3. Still to deliver before the issues of 0.1.0: the JSON Schemas and
 examples of the contracts, and the repository files of chapter 23.
+
+## D-34 Parallel issues and clean start of each milestone (2026-12-09, maintainer)
+- The issues of a milestone are cut so that no two touch the same file and many sessions run
+  at once (FLU-4.4 to FLU-4.6). The cut is made when the issues are written.
+- The specification author starts every milestone from a cleared session; the handover is
+  `spec/status.md` (FLU-14).

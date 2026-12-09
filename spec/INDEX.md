@@ -163,7 +163,7 @@ Where every chapter and every rule lives.
 | FLU-1 | Roles | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2 |
 | FLU-2 | Who does what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | The section is the rule |
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
-| FLU-4 | An implementation issue | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-4.1, FLU-4.2, FLU-4.3 |
+| FLU-4 | An implementation issue | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6 |
 | FLU-5 | Separation between sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4 |
 | FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4 |
 | FLU-7 | Doubts of the implementer | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-7.1, FLU-7.2 |
@@ -173,6 +173,7 @@ Where every chapter and every rule lives.
 | FLU-11 | Who decides what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-11.1, FLU-11.2, FLU-11.3, FLU-11.4 |
 | FLU-12 | Follow-up by the specification author | [`engineering/development-workflow.md`](engineering/development-workflow.md) | The section is the rule |
 | FLU-13 | Economy of implementation sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | The section is the rule |
+| FLU-14 | Each milestone starts from a clean session | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-14.1, FLU-14.2, FLU-14.3 |
 | KPI-1 | Rules | [`interface/kpi-card.md`](interface/kpi-card.md) | KPI-1.1, KPI-1.2, KPI-1.3, KPI-1.4, KPI-1.5, KPI-1.6, KPI-1.7, KPI-1.8, KPI-1.9, KPI-1.10, KPI-1.11, KPI-1.12, KPI-1.13, KPI-1.14, KPI-1.15 |
 | LAY-1 | Rules | [`interface/layout.md`](interface/layout.md) | LAY-1.1, LAY-1.2, LAY-1.3, LAY-1.4, LAY-1.5, LAY-1.6, LAY-1.7, LAY-1.8, LAY-1.9, LAY-1.10 |
 | MAP-1 | Principles | [`behavior/maps.md`](behavior/maps.md) | MAP-1.1, MAP-1.2, MAP-1.3, MAP-1.4, MAP-1.5 |

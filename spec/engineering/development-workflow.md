@@ -48,6 +48,18 @@ acceptance (the tests that must pass, the quality bar); what it must not do.
   specification, and is given to an implementer only after the maintainer approved it (D-8).
 - **FLU-4.3.** An issue fits one session: small enough to be read, built and tested without
   exploring. A larger piece of work is several issues.
+- **FLU-4.4.** **No two open issues touch the same file.** The paths under "Files" of the
+  issues of a milestone that may run at the same time are disjoint, generated files and lock
+  files included. What several issues need (a shared type, a contract, a door, a dependency,
+  a text key, a design token) is delivered first by one issue of its own, and the others
+  depend on it.
+- **FLU-4.5.** Each issue names the issues it depends on. The issues of a milestone form
+  waves: every issue of a wave can run at once, in its own session, as soon as the wave
+  before is merged. The specification author plans each milestone to make the waves as wide
+  as possible, and presents the plan with the milestone (D-8).
+- **FLU-4.6.** An issue never needs the unmerged work of another. If an implementer finds it
+  must touch a file outside "Files", it stops and says so in its issue (FLU-7.2); the
+  specification author changes the plan, never the implementer.
 
 ## FLU-5 Separation between sessions
 
@@ -120,6 +132,20 @@ issues, reviews each pull request when it opens or changes, starts one session p
 when its dependencies are merged, archives the session when its pull request is merged,
 keeps a short status for the maintainer. It prepares and notifies; only the maintainer
 merges and tags.
+
+## FLU-14 Each milestone starts from a clean session
+
+- **FLU-14.1.** The specification author starts every milestone in a cleared session: it
+  knows nothing but what the repository holds. Nothing that matters may live only in a
+  conversation.
+- **FLU-14.2.** [`spec/status.md`](../status.md) is the handover. The specification author
+  keeps it current and updates it before a milestone closes: the milestone in course and
+  the next one, each issue with its wave and state, the decisions waiting for the
+  maintainer, the requests to other modules and their answers, and the points "to verify"
+  the next milestone must close.
+- **FLU-14.3.** To resume, the specification author reads `AGENTS.md`, `spec/README.md`,
+  `spec/status.md`, the roadmap, the coverage file of the milestone and the files that file
+  names. It reads the decisions log only for a reason it cannot find in the rules.
 
 ## FLU-13 Economy of implementation sessions
 
