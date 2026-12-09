@@ -72,7 +72,9 @@
 
 ## 2.7 Activity log
 - Ceyx records who did what and when: published, restored, moved, deleted, changed permissions,
-  created, changed or revoked a public link. The administrator reads it. It holds no business data.
+  created, changed or revoked a public link; and, since D-24, sign-in and sign-out, exports
+  asked, imports, changes to library panels and what a program did (CON-15). The administrator
+  reads it; each person reads their own records. It holds no business data.
 
 ## 2.8 When someone leaves
 - Dashboards in shared folders belong to no person: they keep working.

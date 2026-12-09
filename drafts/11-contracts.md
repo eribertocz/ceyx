@@ -2,7 +2,7 @@
 
 Parts: 11.1 rules and list (approved) · 11.2 dashboard, panel, intent (approved) · 11.3 edit operations,
 check report, change summary (approved) · 11.4 viewing (view state, panel request, panel result, export
-request) (approved) · 11.5 service (capabilities, error, activity record) · 11.6 library and access ·
+request) (approved) · 11.5 service (capabilities, error, event, activity record) (approved) · 11.6 library and access ·
 11.7 host (pieces of other modules).
 
 ## 11.1 Rules and list (approved 2026-12-09, D-20)
@@ -641,7 +641,7 @@ can use it before it has an identifier.
 - A dashboard with more than 50 distinct queries in view is sent as several batches; the
   planner's order is fixed (visible panels first, in reading order).
 
-## 11.5 Service: capabilities, error, event, activity record (draft, in review)
+## 11.5 Service: capabilities, error, event, activity record (approved 2026-12-09, D-24)
 
 ### CON-12 `ceyx.capabilities`
 

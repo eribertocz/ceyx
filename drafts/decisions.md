@@ -327,3 +327,10 @@ or query string); stored states last 13 months after last use [Default]. The bro
 sends a query; one call asks many panels, answers arrive one by one, cancelling reaches
 Accipiter (verified, API-6.2). A result is delivered only with verified receipts, values pass
 unchanged, nothing is stored. An export is what is seen, never cut, with its receipts.
+
+## D-24 Contracts: service (approved by the maintainer, 2026-12-09)
+Section 11.5 (CON-12 to CON-15): capabilities (the interface is built from it, proven both
+ways), error (single registry, nothing leaks, upstream codes kept), event (says what changed,
+never carries data), activity record (chained, written before the act answers). The activity
+log is widened beyond 2.7: sign-in and sign-out, exports, imports, library panels, acts of
+programs; each person reads their own records. Section 2.7 updated.
