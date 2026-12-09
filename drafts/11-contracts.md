@@ -135,3 +135,160 @@ writes no examples of consumed contracts: its tests use the ones the owner publi
 
 - The release in which Ceyx mounts pieces of other modules: with the maintainer at 11.7
   (Mergus needs the host contracts by its phase 0.9).
+
+## 11.2 Dashboard, panel, intent (draft, in review)
+
+These three contracts are the heart of parity (D-9): the editor, a program and an assistant
+all write them, and nothing an author can do lives outside them.
+
+### CON-2 `ceyx.dashboard`
+
+- **CON-2.1.** One document holds the whole dashboard. It names catalog items; it never holds
+  a query, a result or a number that is data.
+- **CON-2.2.** Normal form. Before storing, the server removes every field that equals its
+  default and orders nothing by itself (lists keep the author's order). Two dashboards that
+  look and behave the same have the same bytes and the same identity (CON-1.5).
+- **CON-2.3.** Defaults belong to a numbered set, `design_defaults`, named in the document. A
+  release that changes a default adds a new set; a stored dashboard keeps looking as it did
+  until an author moves it to the new set, as one undoable step.
+
+| Field | Required | Type | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | Yes | string | `ceyx.dashboard` |
+| `id` | Yes | string | Stable identifier of the dashboard |
+| `kind` | No | string | `dashboard` (default) or `pattern` (panels may have empty places, each with a hint of what fits) |
+| `name`, `description` | Yes, No | string | Shown in lists and search |
+| `language` | Yes | string | Language of the author's texts |
+| `design_defaults` | Yes | integer | CON-2.3 |
+| `look` | No | object | Theme (`light`, `dark`, `reader`), density, palette, typeface, width (`full`, or `centered` with a maximum), colors by member |
+| `navigation` | No | object | Layout (`tabs`, `side_bar`, `pages`, `long_page`) and whether the reader may change it (10.4) |
+| `structure` | Yes | array | The tree: groups (`id`, `name`, children) and references to tabs; at most three levels |
+| `tabs` | Yes | array | Each tab: `id`, `name`, `description`, placements, containers, `fit_to_screen`, `detail` (a detail tab, outside the navigation, with the fields it receives), `visible_when`, `screens` |
+| `panels` | Yes | array | Each one a `ceyx.panel` body, or a link to a library panel: entry, version and `linked` |
+| `filters` | No | array | CON-2.6 |
+| `choices` | No | array | Choices for the reader (10.8): kind (`metric`, `field`, `date_level`, `panel_type`), options, default, the panels they act on, where the control sits |
+| `interactions` | No | object | Cross-filter relations that differ from the default (D-10) and groups of panels that drill together (10.7) |
+| `default_view` | No | object | A `ceyx.view_state`: what the reader finds on opening and what "Reset" returns to |
+| `screen_mode` | No | object | Seconds per tab and the tabs it shows (10.4) |
+
+- **CON-2.4.** Placement. A panel's place in a tab is `column`, `row`, `columns`, `rows` on
+  the 24-column grid (10.2), its height mode (`fixed`, `automatic` with a maximum, `fill`) and
+  `locked`. Two placements of one tab never overlap; a document that overlaps is rejected. A
+  container is a panel with its own inner grid and placements.
+- **CON-2.5.** Screens. `screens` holds, for `tablet` and `phone`, only what the author
+  changed: the order and the hidden panels. Absent means automatic (10.2).
+- **CON-2.6.** A filter: `id`; the field (CON-3.2); the control (`list`, `dates`, `range`,
+  `yes_no`, or a model parameter); `scope` (`dashboard`, a group, a tab or a panel) with the
+  panels added to it or taken out; `required`; the parent in a cascade; its label. Its default
+  value lives in `default_view`, not in the filter.
+- **CON-2.7.** A condition (`visible_when`) is a list of tests joined by "and", each chosen
+  from: a filter has a value, has none, has exactly one; a choice has a given option; the
+  screen is `computer`, `tablet` or `phone`. No other test exists.
+- **CON-2.8.** Every identifier a dashboard uses must resolve inside it (CON-1.14): a
+  placement to a panel, a scope to a tab, a choice to its panels. A panel placed in no tab is
+  a finding of the check, not an error.
+
+### CON-3 `ceyx.panel`
+
+- **CON-3.1.** A panel has four parts: what it is (`type`, titles), `data`, `look`,
+  `behavior`. The types, the places each type has and the options each accepts are listed in
+  `ceyx.capabilities`; a place or option the type does not have is rejected.
+- **CON-3.2.** A catalog item is named by `reference` (the model's name, as Menura's query
+  takes it) and, when the model declares it, `id`. Ceyx resolves by `id` first, so a renamed
+  item keeps working; without `id`, a rename is a broken reference (10.8).
+
+| Part | Field | Detail |
+|---|---|---|
+| Identity | `id`, `type`, `title`, `subtitle`, `description` | `description` is what a screen reader says; the check asks for it |
+| Data | `places` | For each place of the type, its items in order. An item is a metric or a field, with optional date level, label, short format (`thousands`, `millions`, decimals shown) |
+| Data | `calculations` | Only the four of PRI-2: `difference`, `percent_difference`, `percent_of`, `rank`, each naming the items it uses. No formula field exists |
+| Data | `comparison` | `previous_period`, `same_period_last_year` or `target`; a target is a metric, or a constant marked "author's reference" |
+| Data | `filters`, `date_range` | The panel's own filters: field, operator from the list in capabilities, values. Relative dates as unit, count and "include current" |
+| Data | `order`, `limit` | Order by any item; top N with or without "Other" (10.7) |
+| Data | `reference_values` | A metric, or a typed constant with its label (10.6) |
+| Data | `paths` | The author's answer when the model offers more than one path between datasets |
+| Look | options of the type | Legend, axes, labels, size mode, what hides first when small; only what differs from the default (CON-2.2) |
+| Look | `format_rules` | Ranges on the value, on the percentage of the target or on the change; each with a status, a color of the palette, an icon and a text |
+| Behavior | `cross_filter` | Whether it sends and whether it receives (D-10) |
+| Behavior | `drill` | The path of fields, the way it opens (`in_place`, `beside`, `detail_tab`), the detail tab (D-5, 10.7) |
+| Behavior | `detail_window` | Up to three more values and one small panel (10.8) |
+| Behavior | `visible_when` | CON-2.7 |
+| Notes | `notes` | Each: `id`, the anchor (a date, a range, a point) and its text |
+
+- **CON-3.3.** Panels without data use the same contract: `text` (blocks of heading,
+  paragraph and list; runs of text with bold, italic and link; and live values, each a metric
+  with its filters, never a typed figure), `image` (a file of the dashboard and a required
+  description), `button` (one action from the list of 10.8 and its target).
+- **CON-3.4.** A color is always a slot of the palette or a status, never a free color code,
+  so that themes, contrast and color-blind safety hold for every dashboard.
+- **CON-3.5.** A panel never refers to a place on the screen or to another dashboard, so the
+  same panel body can be a library panel.
+
+### CON-4 `ceyx.intent`
+
+- **CON-4.1.** An intent says only what is asked: `purpose` (one of `figure`, `trend`,
+  `comparison`, `breakdown`, `share`, `ranking`, `relationship`, `table`, `map`), `metrics`,
+  `by`, `split_by`, and optionally `date_range`, `comparison`, `top` and `title`.
+- **CON-4.2.** Ceyx completes it into a full `ceyx.panel` by the suggestion rules of 10.8.
+  The rules carry a version, listed in capabilities: the same intent, rules version and
+  catalog always give the same panel, byte for byte.
+- **CON-4.3.** The answer is the completed panel and the list of what Ceyx decided, each with
+  its reason, so that a program can explain or change it. An intent is never stored: what is
+  stored is the panel.
+- **CON-4.4.** An intent that cannot be satisfied (items that cannot be combined, a purpose
+  the items do not fit) is an error that says which part and what would fit; Ceyx never
+  swaps an item for another.
+
+### Limits [Default]
+
+| What | Limit |
+|---|---|
+| Size of a dashboard document | 2 MB |
+| Tabs per dashboard; panels per tab | 100; 60 |
+| Filters; choices per dashboard | 50; 20 |
+| Items per place; notes per panel | 20; 50 |
+| Length of a name; of a text block | 200; 10 000 characters |
+
+### Example (shortened)
+
+```json
+{
+  "contract": "ceyx.dashboard",
+  "contract_version": "1.0.0",
+  "id": "d_7k2m",
+  "name": "Sales 2026",
+  "language": "es",
+  "design_defaults": 1,
+  "structure": [{ "tab": "t_summary" }],
+  "tabs": [{
+    "id": "t_summary",
+    "name": "Summary",
+    "placements": [{ "panel": "p_region", "column": 1, "row": 1, "columns": 12, "rows": 20 }]
+  }],
+  "panels": [{
+    "id": "p_region",
+    "type": "bar",
+    "title": "Sales by region",
+    "data": {
+      "places": {
+        "value": [{ "metric": { "reference": "SALES" } }],
+        "by": [{ "field": { "reference": "STORE.REGION" } }]
+      },
+      "order": [{ "by": "value", "direction": "descending" }]
+    }
+  }],
+  "filters": [{
+    "id": "f_region",
+    "field": { "reference": "STORE.REGION" },
+    "control": "list",
+    "scope": { "level": "dashboard" }
+  }]
+}
+```
+
+### To verify
+
+- The operators of Menura's `filter` (Apache Ossie Layer 3), to fix the operator list of a
+  panel's own filters.
+- Whether every model declares `id` for its items (Menura 1.4.0 covers the `id` extension);
+  until then renames break references.
