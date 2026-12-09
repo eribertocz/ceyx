@@ -1110,7 +1110,7 @@ is one query, asked only after the pointer rests 300 ms [Default] on the mark, w
 ### Look of the whole dashboard
 
 - **Theme:** light, dark or the reader's; density (comfortable, compact); the palette among
-  the design system's and the company's (installed by the administrator). A theme changes
+  the design system's own (chart palettes stay Ceyx's: scope, company brand). A theme changes
   tokens, never the rules of 10.6.
 - **Colors by member** are set once for the dashboard (10.6: color follows the member): the
   author assigns palette colors to members, and every panel uses them.
