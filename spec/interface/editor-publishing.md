@@ -80,8 +80,7 @@ build on the first part; the identifiers continue.
 - **EDT-20.2.** **Undo and redo** of every operation, with no limit within the visit; undo sends the
   inverse edit (CON-5.7). The list of steps shows each one in words ("Moved Sales by region") and
   returns to any of them. An operation on many panels is one step.
-- **EDT-20.3.** **Restore points.** The draft keeps restore points as CON-16.18 says (by number of
-  edits and by time), and the editor names one more (`restore_point`, CON-5.18) before each of:
+- **EDT-20.3.** **Restore points.** The draft keeps the restore points of CON-5.18, and the editor names one more (`restore_point`, CON-5.18) before each of:
   `replace_item`, `use_design_defaults` and accepting a proposal. The author returns to one or
   names one; returning is an edit that can be undone.
 - **EDT-20.4.** **Two authors:** the editor shows who else has the draft open. Whoever saves second

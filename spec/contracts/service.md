@@ -31,14 +31,16 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `role` | enum | Yes | `public`, `reader`, `author` or `administrator` |
 | `may` | array of enum | Yes | CON-12.7 |
 | `scopes` | array of enum | For a program | `ceyx:read`, `ceyx:edit` (SGN-8.3): what the token narrows `may` to |
-| `panel_types` | array | Yes | Each type: its places (what each accepts and how many), its options with default and allowed values, and its minimum and suggested size per size class (LAY-1.12) |
+| `panel_types` | array | Yes | Each type: its places (what each accepts and how many), its options with default and allowed values, its minimum and suggested size per size class (LAY-1.12), and the equivalent place in each other type, used by `set_panel_type` (EDT-5.4) |
 | `size_classes` | array | Yes | The size classes and their thresholds (LAY-1.12), and the thresholds of PRF-3 the browser applies (marks drawn as vector, marks moved) |
 | `operations` | array | With `edit` | The edit operations accepted (CON-5.2), each with its fields |
 | `operators` | array | Yes | The filter operators and the field types each fits (CON-3.6) |
 | `intent` | object | With `edit` | The purposes accepted and `rules_version` of the completion (CON-4.2) |
+| `suggestion` | object | With `edit` | `rules_version` of the chart suggestions (CHT-5.3) |
 | `check` | object | With `edit` | `rules_version` and the list of rules with code, level and stage (CON-6.7, 11.9) |
 | `design_defaults` | object | Yes | The sets available and the current one (CON-2.3) |
-| `palettes`, `themes`, `typefaces` | arrays | Yes | What the design system and the administrator offer (DSG-1, DSG-3, DSG-4.8) |
+| `palettes`, `themes`, `typefaces` | arrays | Yes | What the design system and the administrator offer: palette `ceyx` and the brand's; themes `light`, `dark`, `high-contrast-light`, `high-contrast-dark`; typefaces `sans`, `serif`, `condensed`, `mono` and `company` when installed (DSG-1, DSG-3, DSG-4.8) |
+| `unicode_version` | string | Yes | The Unicode version of the door Text, used by search and order (CNV-4) |
 | `export_formats` | array of enum | Yes | `csv`, `xlsx`, `parquet`: the ones this identity may ask for; empty without `export`. With them, whether a long export is possible (CON-11.3) |
 | `link_hosts` | array of host names | Yes | The hosts a link of a text or a button may name (ADM-2.2; CON-3.3). Empty: no outside link |
 | `limits` | object | Yes | CON-12.8 |
@@ -48,11 +50,10 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 
 - **CON-12.6.** `accipiter` holds what Ceyx found: the Accipiter version and contract
   versions, whether they are in the compatibility matrix (ADM-4), and for the person who asks
-  the `functions` Accipiter grants them (`query`, `discover`, `background`, `export`…, by
-  their scopes; Accipiter DIS-7.1). It is read with a valid token of that person, never at
+  the `functions` Accipiter grants them (`query`, `discover`, `background`…, by their
+  scopes; Accipiter DIS-7.1). It is read with a valid token of that person, never at
   start: before the first person signs in, only the configured version is known. The
-  interface hides what a missing function forbids (long exports without `background` and
-  `export`).
+  interface hides what a missing function forbids (long exports without `background`).
 - **CON-12.7.** `may` lists exactly the names of the actions of ROL-2.5 this identity may do
   somewhere, narrowed for a program by its scopes (ROL-2.3). ROL-2.5 is the only list; this
   contract defines no other. Whether an action is allowed on one folder or item is told by
@@ -141,8 +142,8 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 - **CON-14.3.** A person receives only events about what they may see, after Delivery.
   `draft_opened` names a person only to those who may edit that draft.
 - **CON-14.4.** With several servers, an event born in one reaches the streams held by the
-  others through the feed, as its own kind of step (STO-5), within 5 seconds (the bound of
-  STO-5.3; not configurable).
+  others through the feed, as a notice (STO-5.11), within 5 seconds as STO-5.3 measures it. While
+  storage cannot be read, STO-5.10 applies.
 - **CON-14.5.** The fields of `ceyx.event`:
 
 | Field | Type | Required | Detail |
@@ -151,6 +152,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `event` | enum | Yes | One name of CON-14.9 |
 | `at` | instant | Yes | From the clock port |
 | `about` | object | No | The identifiers it concerns: `dashboard`, `version`, `open`, `export`, `person` (CON-14.3) |
+| `detail` | object | No | Only for `session_ending`: `seconds_left` (integer) and `end` (`idle` or `longest`) (SGN-4.7) |
 
 - **CON-14.6.** When a session ends, every stream of it receives `session_ended` and is
   closed within the same 5 seconds, together with its panel calls and downloads; a running
@@ -168,11 +170,11 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | Event | Says | Carrier | Replayed | The interface |
 |---|---|---|---|---|
 | `version_published` | A dashboard has a new published version | Feed | Yes | Shows "new version"; the reader changes when they choose (NAV-8) |
-| `draft_changed` | The draft the person has open was changed by another session | Feed, event step | Yes | Offers to bring the changes; an edit made meanwhile follows CON-5.6 |
-| `draft_opened`, `draft_left` | Another author opened or left the same draft | Presence steps (STO-7) | No | Shows who is there (EDT-20.4) |
-| `proposal_ready` | A program left a proposal on the draft | Feed, event step | Yes | Shows the changes one by one |
-| `data_published` | Accipiter has a newer publication than the one of an opening | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
-| `export_ready`, `export_failed` | A long export finished | The server that follows the job; feed, event step | Yes | Offers the download or shows the error |
+| `draft_changed` | The draft the person has open was changed by another session | Feed notice (STO-5.11) | Yes | Offers to bring the changes; an edit made meanwhile follows CON-5.6 |
+| `draft_opened`, `draft_left` | Another author opened or left the same draft | Presence notices (STO-7.3) | No | Shows who is there (EDT-20.4) |
+| `proposal_ready` | A program left a proposal on the draft | Feed notice (STO-5.11) | Yes | Shows the changes one by one |
+| `data_published` | Accipiter has a newer publication, of data or of the model, than the one of an opening | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
+| `export_ready`, `export_failed` | A long export finished | The server that polls the job (EXP-6.7); feed notice (STO-5.11) | Yes | Offers the download or shows the error |
 | `capabilities_changed` | Capabilities, permissions or the person's catalog changed | Feed | Yes | Asks for them again |
 | `session_ending` | The person's session is about to end | Session record (CON-14.8) | No | The warning of SGN-4.7; unsaved work is not lost |
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |

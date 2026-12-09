@@ -132,7 +132,11 @@ unchanged.
   MAP-2), `visible` (boolean, default `true`) and, for `map_regions`: `boundary_set` (the name
   of a boundary set of the installation), `property` (the property of the set the field is
   matched to, MAP-4.2) and `classes`: `method` (enum `round`, `rank`, `typed`), `count`
-  (integer 2..9, default 5) and, for `typed`, `breaks` (decimals, ascending) (MAP-5.2).
+  (integer 2..9, default 5) and, for `typed`, `breaks` (decimals, ascending) (MAP-5.2); for
+  `map_density`, `source` (enum `points`, `cells`; MAP-5.5); for `map_flows`, each end is a
+  latitude and longitude pair or a region with `boundary_set` and `property`. The panel's
+  options are `projection` (enum `equal_area`, `mercator`, `globe`; MAP-3.5) and `start`
+  (`center` as latitude and longitude, `zoom`) (MAP-2.4).
 - **CON-3.18.** A date range names `field` and either `from` and `to` (dates) or `relative`:
   `unit` (a date level of CON-3.16), `count` (integer 1..1 000) and `include_current`
   (boolean). A fixed range is closed on dates. On an instant field it runs from 00:00 of the
@@ -162,7 +166,10 @@ unchanged.
   date), `secondary` (at most three metrics), `ranking_by` (one field: the first three members
   by the value, asked with order and limit) and `repeat_by` (one field: one card per member,
   by the rules of small multiples, CHT-2.1); comparisons and target in `comparisons`; status
-  in `format_rules`; the author's note in `notes`.
+  in `format_rules`; the author's note in `notes`. Its options: `trend_periods` (integer 2..60,
+  default 12; KPI-1.20), `on_click` (enum `drill`, `open`, `table`, `menu`, default `menu`;
+  with `open`, the target in `interactions`; KPI-1.17) and `hide_order` (the order of
+  KPI-1.12 in which optional parts hide, a permutation of its list; default that list).
 - **CON-3.22.** `reader_may` says what a reader may change beyond the standard exploration
   (DSH-10): `move_fields` (boolean: move fields between the areas of a pivot table, TBL-1.7),
   `add_fields` (list ≤ 50 of fields the reader may add) and `break_down_by` (list ≤ 50 of

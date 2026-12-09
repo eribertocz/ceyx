@@ -38,7 +38,8 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
 
 - **NAV-2.1.** Width of 640 px or more (DSG-5.6): a bar on the left, 56 px wide (Home, Folders,
   Favorites, Model, Administration), that expands to 240 px on request, and a top bar with
-  search, the command palette and the person's menu.
+  search, the command palette and the person's menu. The top bar starts with the company logo
+  or name (ADM-10.3).
 - **NAV-2.2.** Inside a dashboard the left bar collapses by itself, so the dashboard's own
   navigation is the only side bar on screen. One control or one shortcut (NAV-10.5) brings it
   back.
@@ -96,7 +97,7 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   goes to the neighboring tab; previous and next buttons do the same (DSG-5.9). The long page
   stays a long page.
 - **NAV-3.16.** In the long page, a section loads its data when it is within one viewport height
-  of the visible area (LAY-1.8).
+  of the visible area (LAY-1.8, DSH-6.7).
 - **NAV-3.17.** The frame of the new tab is drawn at once, within the budget of PRF-1.9; the old
   tab never stays frozen on screen.
 - **NAV-3.18.** Coming back to a tab in the same visit restores its scroll position and its state.
@@ -175,7 +176,8 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
 - **NAV-5.1.** The editor saves the draft by itself; leaving it never loses work. "Edit" opens the
   editor on the same tab, and closing it returns to the same place.
 - **NAV-5.2.** When the session expires, the person signs in again and returns to the same address
-  and state, as SGN-4.7 and SGN-10 say; a different person gets a fresh page.
+  and state, as SGN-4.7 and SGN-10 say; a different person gets a fresh page and every figure
+  of the earlier one is discarded (SGN-4.11).
 - **NAV-5.3.** Every panel has its own address (the panel full screen), with a "Copy link" action
   (NAV-8.6).
 
@@ -198,7 +200,7 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   screens) the language is the first of the browser's languages that the interface has, else the
   installation's default (DSG-9.2), with a visible switch; a public view of a dashboard uses the
   dashboard's `language`. A piece that lacks the person's language is started in the
-  installation's default and its frame carries that `lang` (CON-20).
+  installation's default and its frame carries that `lang` (CON-20.14).
 - **NAV-6.6.** Headings and landmarks. The title of a screen or of a dashboard is `h1`; a tab
   `h2`; the title of a section or a container `h3`; a panel title one level under its container;
   headings inside a text block start one level under their panel and never skip a level. Every

@@ -126,6 +126,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Work | `ceyx.check_report` (11.3, 11.9) | The findings of the check: level, code, place, reason, suggested fix as a `ceyx.edit`; queries and cost class | Server | Editor, programs | No |
 | Work | `ceyx.change_summary` (11.3) | The differences between two versions of a dashboard, as data; the words are the interface's | Server | Editor, history | No |
 | Viewing | `ceyx.view_state` | What a reader has set: tab, filter values, choices, selections, drill, what was changed in a panel. It is what the address, a personal view and an author's named view hold | Browser | Server, browser | Personal views; long states under a short identifier |
+| Viewing | `ceyx.opening` (11.4) | One opening of a dashboard by one caller: its publication, time zone and "today" | Server | Browser, programs | With the session, while it lives |
 | Viewing | `ceyx.panel_request` | The request for a panel's data: dashboard, version, panel, view state, part asked | Browser | Server | No |
 | Viewing | `ceyx.panel_result` | The answer: columns, rows, values calculated in Ceyx marked with their formula, state of the panel, freshness, the receipt | Server | Browser | Never |
 | Viewing | `ceyx.export_request` | Export of what is shown: panel or tab, view state, format | Browser, programs | Server | No |

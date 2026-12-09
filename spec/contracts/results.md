@@ -52,7 +52,7 @@ The answer to a panel request and the request for an export. This file continues
 | `waiting_for` | array of ids | With `waiting_for_filter` | CON-10.4 |
 | `not_current` | object | With `not_current` | `reason`: `publication_gone`, `model_changed` or `past_only` (CON-10.9) |
 | `error` | `ceyx.error` | With `error` | — |
-| `fallback` | object | No | When the panel must be shown as another type or as its table (CHT-3.3, CHT-6), or without its calculated columns (CON-10.10): `type` and `reason` (a code of the closed list of CHT-6) |
+| `fallback` | object | No | When the panel must be shown as another type or as its table (CHT-3.3, CHT-6), or without its calculated columns (CON-10.10): `type`, `reason` and, for `over_limit`, `count` and `limit`. `reason` is one of the closed list of CHT-3.4 (`over_limit`, `too_many_parts`, `negative_values`, `not_parts_of_whole`, `cut_by_limit`), or `too_many_rows_to_calculate` (CON-10.10) |
 | `then` | object | With `compare_to` | CON-10.12 |
 | `timing` | object | Yes | `ceyx_ms` (time in the Ceyx server), `waited_ms` (Ceyx's measured wait for Accipiter, queue included: Accipiter gives no timing to a person), and per receipt whether it came from Accipiter's cache (the receipt's `cache`) |
 

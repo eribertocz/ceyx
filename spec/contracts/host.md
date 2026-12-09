@@ -56,8 +56,8 @@ are in 8.5 and 8.6.
   holds 256 random bits from the randomness port. The host creates one at each mount, bound
   to the person's session and to the piece, valid for 60 seconds; the server keeps only its
   SHA-256. Under it are the piece's declared files and the host's files of CON-20.12, and
-  nothing else. These routes take no cookie and are the only ones exempt from the header
-  check of 8.2. An address that is unknown, expired, of an ended session or of a file the
+  nothing else. These routes take no cookie and are exempt from the header check, as the
+  closed list of CON-29.2 says. An address that is unknown, expired, of an ended session or of a file the
   manifest does not declare answers `not_found` (`CYX_HOST_FILE_NOT_FOUND`), the same in
   every case (CON-13.4).
 - **CON-20.12.** The piece's document is served only to a request whose `Sec-Fetch-Dest` is

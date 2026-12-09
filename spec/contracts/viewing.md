@@ -110,13 +110,15 @@ onward).
 | `column_widths` | map item → integer | Pixels at the standard density, 40 to 1 200 (TBL-4.10) |
 | `range` | object | The range looked at closer on an axis: `from`, `to` |
 | `map` | object | `center` (latitude, longitude as decimal strings), `zoom`, `bearing` (MAP-7) |
+| `hidden_layers` | array of layer ids | Layers of a map the reader turned off (MAP-2.1) |
 
 - **CON-8.14.** Two addresses. "Live view" is the `differences` form without `as_of`: it shows
   the current data and resolves relative dates on each opening. "These exact figures" is a
   `complete` state with `as_of.instant` and `as_of.reference_time` taken from the opening
   (CON-9.12); PRI-13 applies to it while Accipiter can still read that data.
 - **CON-8.15.** Inside a definition (`default_view`, `views`) a view state is `complete` and
-  may not hold `dashboard`, `made_on`, `as_of` or `full_screen`; a document that does is
+  may not hold `dashboard`, `made_on`, `as_of` or `full_screen`; a personal view (CON-16.19)
+  may not hold `as_of` or `full_screen` (NAV-11.1); a document that does is
   rejected with `CYX_VIEW_STATE_INVALID`.
 - **CON-8.16.** Opening a `complete` state on a newer version than `made_on`: every value it
   holds applies, also where the author changed a default; a filter or a choice the newer

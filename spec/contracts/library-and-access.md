@@ -87,7 +87,6 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `delete` | `delete` | — | To the trash bin (CON-16.8). A library panel in use is refused: `CYX_LIB_PANEL_IN_USE`, with the entries the person may view in `accepted` |
 | `recover` | `delete` | — | Out of the trash bin |
 | `endorse`, `remove_endorsement` | `endorse` | — | Sets or clears `endorsed` |
-| `restore_point_named`, `restore_point_returned` | `edit` | A name of at most 200 characters; or a restore point | CON-16.18 |
 | `download_definition` | `download_definition` | A version identity or the draft | The dashboard file (EXP-7.1) |
 
 - **CON-16.13.** The `base` of the first `ceyx.edit` on a new draft is the `draft.identity`
@@ -107,9 +106,8 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   Delivery like anyone else (ROL-4.1).
 - **CON-16.17.** A person sees the entries with broken references among those they may edit
   as one list (NAV-12), built from `model_state`.
-- **CON-16.18.** Restore points (EDT-20.3). A draft keeps a restore point every 50 edits and
-  when 10 minutes passed since the last one with edits in between, at most 50 unnamed (oldest
-  dropped first) and 20 named. Returning to one is an edit that can be undone, never a
+- **CON-16.18.** Restore points are made and used only through edits (CON-5.18); the library
+  has no act of its own for them. Returning to one is an edit that can be undone, never a
   rewrite of the draft's history.
 - **CON-16.19.** Personal views (NAV-11) are entries of kind `view`, owned by one person and
   changed only by that person with `personal_views`: save (a `complete` view state,
@@ -185,7 +183,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   salt. Writing to storage is another matter: it equals administrator rights (STO-10.4).
 - **CON-18.3.** An address that does not exist, has expired, was revoked, or whose dashboard
   is in the trash bin gives the same answer, `CYX_LINK_NOT_AVAILABLE`, shown as "This link is
-  not available". Wrong passwords are braked as CON-18.11 says.
+  not available". Wrong passwords are braked as CON-18.11 says. The link is checked before the
+  public identity's token is obtained or used (SGN-9.3), so an invalid link never reaches
+  Accipiter.
 - **CON-18.4.** Revoking, expiry, renewal and a change of password take effect on every
   server within 5 seconds (the bound of STO-5.3; not configurable); a server that cannot
   follow the feed answers `unavailable` (STO-5.10).
@@ -271,7 +271,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `CYX_LIB_GROUP_UNKNOWN` | A grant names a group that is not declared | `invalid_document` | This group is not declared. | CON-17.1 |
 | `CYX_LIB_DEPTH` | A folder would lie deeper than the limit | `limit` | Folders cannot be nested deeper. | CON-17.9 |
 | `CYX_LIB_FOLDER_CYCLE` | A folder would be moved inside itself | `invalid_document` | A folder cannot be moved inside itself. | CON-17.9 |
-| `CYX_LIB_TOO_MANY` | Over a count limit: tags, named restore points, personal views | `limit` | The limit of items was reached. | CON-16.10, CON-16.18, CON-16.19 |
+| `CYX_LIB_TOO_MANY` | Over a count limit: tags, named restore points, personal views | `limit` | The limit of items was reached. | CON-16.10, CON-5.18, CON-16.19 |
 | `CYX_LINK_NOT_AVAILABLE` | The link does not exist, expired, was revoked or renewed, or its dashboard is in the trash bin | `not_found` | This link is not available. | CON-18.3 |
 | `CYX_LINK_PASSWORD_REQUIRED` | A protected link is opened without the cookie of CON-18.9, or with a wrong password | `not_allowed` | This link needs its password. | CON-18.9, CON-18.11 |
 | `CYX_LINK_TOO_MANY_ATTEMPTS` | The password brake | `too_many_requests` | Too many attempts. Try again later. | CON-18.11 |
@@ -295,7 +295,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 9 | Delete of a library panel used by 3 dashboards, one the person may not view | `CYX_LIB_PANEL_IN_USE`; 2 entries listed | CON-16.12 |
 | 10 | A dashboard goes to the trash bin | Readers get `not_found`; its public link stops within 5 seconds on every server | CON-16.8 |
 | 11 | A group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
-| 12 | The 51st unnamed restore point | The oldest unnamed is dropped; named ones stay | CON-16.18 |
+| 12 | The 51st unnamed restore point | The oldest unnamed is dropped; named ones stay | CON-5.18 |
 | 13 | Two folder moves at once that would form a cycle | One succeeds; the other `CYX_LIB_FOLDER_CYCLE` | CON-17.9 |
 | 14 | A grant to a group that is not declared; a folder at level 9 | `CYX_LIB_GROUP_UNKNOWN`; `CYX_LIB_DEPTH` | CON-17.1, CON-17.9 |
 | 15 | `set_grants` in `try` mode | Lists who gains and loses and the links affected; nothing changes | CON-17.4 |

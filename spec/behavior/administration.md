@@ -270,9 +270,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
      (CON-15.13); encryption at rest; and that write access equals the rights of an
      administrator (STO-10.4);
   3. the identity provider: the client, the return address, the groups claim, refresh tokens,
-     sign-out addresses, the machine client of the public identity (SGN-2), tried on the
+     sign-out addresses, the machine client of the public identity (SGN-2), the groups of
+     wall displays (SGN-2.5), groups given as paths where the provider does so, tried on the
      providers of TST-3.2;
-  4. what Ceyx needs of Accipiter: the version (ADM-4.1); per person in the `screen` lane at
+  4. what Ceyx needs of Accipiter: the version (ADM-4.1); the issuer's `max_scopes` holding
+     `accipiter:background` when long exports are used (SGN-2.6, EXP-6.3); per person in the `screen` lane at
      least 600 requests per minute and 16 simultaneous requests (Accipiter LIM-4.6), the
      sizes PRF-6.15 was designed for; the `external` lane and its limits for the public
      identity (Accipiter LIM-2.1, CON-18.12); a warm plan for the dashboards many people open

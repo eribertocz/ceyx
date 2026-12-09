@@ -58,7 +58,7 @@ ERR).
   (CNV-2.2), and `upstream` keeps its code, class, request identifier, `location` and
   `diagnostics` (Accipiter ERR-2.2, ERR-2.3) as they arrived; the check of the editor uses
   the last two to point at a field of a panel. Ceyx adds its own class by ERR-3.4 and
-  ERR-3.5, so the interface has one way to show them.
+  ERR-3.5 (the mapping by code is CON-10.13), so the interface has one way to show them.
 - **ERR-3.2.** A query refused by Menura for a reason other than the model having changed is
   a defect of Ceyx: it is logged with both request identifiers and counted in a metric that
   must stay at zero in CI.
@@ -70,7 +70,7 @@ ERR).
 
   | Accipiter's class | Ceyx's class |
   |---|---|
-  | `unauthenticated` | `not_signed_in`, after one renewal was tried (SGN-5) |
+  | `unauthenticated` | `not_signed_in`, after one renewal was tried (SGN-5.2); never a token sent again, and braked by SGN-5.7 |
   | `forbidden` | `not_allowed` |
   | `not_found`, `gone` | `not_found` |
   | `invalid_query` | `model_changed` when the code says a name is unknown or not authorized; otherwise `internal`, because Ceyx's planner wrote a query Menura refused (ERR-3.2) |

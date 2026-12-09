@@ -53,6 +53,8 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 | Sessions | A sequence, sealed (STO-7.6) | Ended, plus one day; old steps, 24 hours |
 | Sign-in attempts | Two steps, sealed (STO-7.6) | 10 minutes (SGN-3.2), plus one day |
 | Renewal claims | A sequence per session and token generation (STO-7.2) | With their session |
+| Openings of dashboards | With the session that made them (CON-9.11) | With their session |
+| One-use download addresses and mount addresses | Their SHA-256, the session and the file or piece they name (CON-34.2, CON-20.11) | Used or 60 seconds old, plus one hour |
 | Activity log: chains, joined days | `ceyx.activity_record` (STO-8) | Its keeping time (CON-15.5) |
 | Activity digests | One signed step per day (STO-8.4) | Never removed |
 | Feeds: announcements, notices, signs of life, presence | A sequence per server (STO-5.1) | Covered by a snapshot, plus 24 hours [Default] |
@@ -66,7 +68,8 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 | Browser application of each version | Content, named by the bundles sequence (STO-11.7) | 30 days [Default] after the last server of that version |
 
 - **STO-2.2.** Never stored: the count of wrong passwords of a link (CON-18.3), the counters of
-  the limits of use (ADM-5.3), the address of a visitor, a result or a file of an export.
+  the limits of use (ADM-5.3), the address of a visitor, a result or a file of an export, a
+  cursor (it carries its own check, CON-31.2), and a secret of a one-use address in clear.
 
 ## STO-3 Objects, steps and how an act is decided
 
@@ -113,9 +116,9 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   in a folder (create, rename, move, recover), the server:
   1. reads the claim sequence. An absent or released claim, or a claim of the same item, is
      free. A claim of another item holds when that item's state has this folder and name: the
-     act answers `CYX_STO_NAME_TAKEN`. Otherwise the claim is over when a step of that item
+     act answers `CYX_LIB_NAME_TAKEN` (CON-16.3). Otherwise the claim is over when a step of that item
      names it, and pending when none does;
-  2. on a pending claim younger than 10 seconds, answers `CYX_STO_NAME_TAKEN`; on an older
+  2. on a pending claim younger than 10 seconds, answers `CYX_LIB_NAME_TAKEN` (CON-16.3); on an older
      one, writes a void step that names the claim in that item's sequence, and reads again;
   3. creates the next step of the claim sequence with the item; then creates the item's step,
      which names the claim and is the commit point; then releases the claim of the old name.
@@ -335,7 +338,6 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 | `CYX_STO_UNAVAILABLE` | The store cannot be reached, gives no credentials, or an act was abandoned twice | `unavailable` | Storage is not available now. | STO-3.16, STO-4.7, STO-11.3 |
 | `CYX_STO_NOT_SUPPORTED` | The store fails the proof | `unavailable` | This store does not do what Ceyx needs. | STO-4.2 |
 | `CYX_STO_CONFLICT` | Another writer took the step | `conflict` | Someone changed this first. | STO-3.3 |
-| `CYX_STO_NAME_TAKEN` | The name is held or being taken in that folder | `conflict` | An item with this name already exists here. | STO-3.12, STO-3.13 |
 | `CYX_STO_CORRUPT` | A content object does not match its name, or a step its checksum | `internal` | A stored object is damaged. | STO-3.1, STO-3.7 |
 | `CYX_STO_FOLDER_IN_USE` | A second server on a local folder | `unavailable` | Another Ceyx server is using this folder. | STO-4.3 |
 | `CYX_STO_FOLDER_UNSUPPORTED` | A folder without hard links or on a network share | `unavailable` | This folder cannot be used for storage. | STO-4.10 |
@@ -362,7 +364,7 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 | 14 | Step 9 of a feed readable before step 8 | No reader uses 9 before 8 | STO-3.9 |
 | 15 | A writer held 30 seconds between announcement and step | It abandons; the others write a void step; its late "create" fails | STO-3.16, STO-5.8, STO-3.11 |
 | 16 | A writer stops for good after its announcement | Settled by a void step within 60 seconds on every server; checks about the item read storage meanwhile | STO-5.8 |
-| 17 | Two servers create "Sales" in one folder at once, 1 000 times | One succeeds, one `CYX_STO_NAME_TAKEN`, each time | STO-3.12 |
+| 17 | Two servers create "Sales" in one folder at once, 1 000 times | One succeeds, one `CYX_LIB_NAME_TAKEN`, each time | STO-3.12 |
 | 18 | A server stops between claim and item step; the name is asked 11 seconds later | Given, after a void step | STO-3.12 |
 | 19 | Two folder moves that would form a cycle, at once | One succeeds, one `CYX_STO_CONFLICT` | STO-3.13 |
 | 20 | An item moved into a folder deleted at the same moment | The item is in the Trash bin | STO-3.14 |

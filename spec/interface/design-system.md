@@ -9,7 +9,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   sizes, spacing, times). Nothing else exists: a value outside them fails CI.
 - **DSG-1.2.** **Semantic values:** roles that point to a primitive value. The closed list of roles
   and the primitive of each, per theme, is DSG-2.3. There are four themes over the same scales:
-  light, dark, high-contrast light and high-contrast dark. Each is chosen step by step; none is an
+  light, dark, high-contrast light and high-contrast dark, named in data `light`, `dark`,
+  `high-contrast-light` and `high-contrast-dark`. Each is chosen step by step; none is an
   automatic inversion of another.
 - **DSG-1.3.** **Component values:** a component uses only semantic values. A literal color, size or
   duration in a component fails CI.
@@ -210,7 +211,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.8.** Typefaces of dashboard content (CON-2 `look.typeface`), a closed set, all
   self-hosted under OFL-1.1 (9.8): `sans` Inter (the default); `serif` Source Serif 4; `condensed`
   IBM Plex Sans Condensed; `mono` IBM Plex Mono; and `company`, the company typeface when one is
-  installed. Each has one fallback stack: `system-ui, sans-serif` for `sans`, `condensed` and
+  installed by configuration (CFG-9.3, ADM-10.5). Each has one fallback stack: `system-ui, sans-serif` for `sans`, `condensed` and
   `company`; `ui-serif, serif`; `ui-monospace, monospace`. Text of the data in a script the
   typeface lacks uses the fallback and is wrapped in `<bdi dir="auto">`. A company typeface is
   accepted only with tabular figures, U+2212, U+2026, U+00A0, U+202F and every letter of the

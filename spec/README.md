@@ -43,11 +43,12 @@ Chapters keep the number they were written with (1 to 27). A reference such as "
 - **CNV-1.3.** Every rule has at least one test whose name contains its identifier
   (ENG-5.1), in the version its coverage file names. The exceptions are the prefixes marked
   `exempt` in `coverage/sections.md`: each of them names the check of CI or the review that
-  enforces it instead (`coverage/exempt.md`).
+  enforces it instead (`coverage/exempt.md`; the checks are listed in TST-1.7).
 - **CNV-1.4.** Chapters 1, 3, 4, 6, 7, 8 and 9 describe the product, the architecture and
   the technology. What they require is enforced through the rules that name them: the
-  modules and their directions by ENG-1 and ENG-2, the libraries by ENG-7, the speed
-  targets by the speed gate (RDM-3), the scenarios by the rules that cite them.
+  modules and their directions by ENG-1 and ENG-2, the libraries by ENG-7, exact decimals
+  by ENG-4.5, speed by PRF (chapter 26) and the speed gate (RDM-3), the scenarios by the
+  rules that cite them.
 - **CNV-1.5.** MUST, MUST NOT and MAY, where written in capitals, are used as in RFC 2119.
   A rule written without them ("Ceyx shows…", "never…") binds the same.
 

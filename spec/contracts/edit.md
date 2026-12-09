@@ -144,7 +144,9 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   an edit that holds more than 20 operations or one of `replace_item`, `remove_tab`,
   `use_design_defaults`, `return_to_version`, and before the first edit made more than 10
   minutes after the last one. `return_to_version` is an edit like any other, with an exact
-  inverse. Restore points are listed with the draft's history and kept as long as it (STO-9).
+  inverse. Restore points are listed with the draft's history and kept as long as it (STO-9):
+  at most 50 unnamed ones, the oldest dropped first, and 20 named ones; a 21st named one is
+  refused with `CYX_LIB_TOO_MANY`.
 - **CON-5.19.** Placeholders. Inside one edit, `$n` (n from 1) names the n-th identifier the
   edit creates, counted in the order of `created` (CON-5.5), so that a later operation can use
   an item before it has an identifier. `$n` is accepted wherever an `id` of the draft is; an

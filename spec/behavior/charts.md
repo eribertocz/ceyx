@@ -114,11 +114,13 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
   5. "adds up": CHT-1.4.
 - **CHT-3.3.** A condition that depends on data ("few members", "not negative") is checked
   on the result. When it fails the chart falls back to its honest form (CHT-1.9), says so in
-  the panel, and the check reports it to the author at the next edit. It never draws a shape
+  the panel, and the editor lists it beside the findings; it is never a finding of the check,
+  which reads no data (CON-36.7). It never draws a shape
   that lies and never drops data to fit.
 - **CHT-3.4.** A fallback is the state `fallback` of `ceyx.panel_result` (CON-10), never an
   error. Its `reason` is one of: `over_limit` (CHT-6.1), `too_many_parts`, `negative_values`
-  (CHT-3.3), `not_parts_of_whole`, `cut_by_limit` (CHT-1.8). The panel shows the reason in
+  (CHT-3.3), `not_parts_of_whole`, `cut_by_limit` (CHT-1.8); for a table,
+  `too_many_rows_to_calculate` (CON-10.10). The panel shows the reason in
   words and, for `over_limit`, the count and the limit.
 
 ## CHT-4 Queries of a chart

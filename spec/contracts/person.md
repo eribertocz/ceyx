@@ -30,7 +30,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | `preferences` | object | Yes | CON-19.6; only what differs from the defaults |
 | `favorites` | array of ids | No | Entries and folders; at most 500; in the person's order |
 | `pinned` | array of ids | No | Items pinned to the side bar of the application (NAV-2); at most 20 |
-| `recent` | array | No | The last 50 dashboards opened [Default], newest first; each `id`, `current_visit` and `previous_visit` (CON-19.7) |
+| `recent` | array | No | The last 50 dashboards opened [Default], newest first; each `id`, `current_visit`, `previous_visit` (CON-19.7) and `left_at`, the identifier of the stored state in which the person last left it (NAV-3.20) |
 
 - **CON-19.6.** The preferences. Each has a default, so an empty object is valid; a value
   outside its list is refused with `CYX_PERSON_PREFERENCE_INVALID`:
@@ -46,7 +46,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | `density` | `comfortable`, `compact` | Absent: the dashboard's `look.density` applies | DSG-5.4 |
 | `default_navigation` | One navigation layout of NAV-3 | Absent: the author's | The layout the person prefers where the author did not fix it |
 | `navigation` | map dashboard `id` → layout | Empty | The layout chosen for one dashboard; at most 200, oldest dropped |
-| `side_bar` | object | Open, standard width | `width` (pixels, 200 to 480), `collapsed` (boolean), and per dashboard the open tab groups (at most 200 dashboards, oldest dropped) (NAV-3.14) |
+| `side_bar` | object | Open, standard width | `width` (pixels, 200 to 480), `collapsed` (boolean), and per dashboard the open tab groups and `pinned_tabs`, at most 10 tab ids (at most 200 dashboards, oldest dropped) (NAV-3.14, NAV-3.27) |
 | `shortcuts` | object | Defaults of NAV-10 | `single_key` (boolean, default `true`: `false` turns every one-key shortcut off) and `map`: command code → a combination, or `off` (NAV-10.4); at most 200 |
 | `editor` | object | Standard widths | Widths of the editor's side areas, in pixels (EDT-2) |
 | `start_views` | — | — | Not a preference: "my start" is the `start` of a personal view (CON-16.10) |

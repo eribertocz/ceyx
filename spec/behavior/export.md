@@ -20,7 +20,7 @@ exports), PVT-7 and RCT-5.3.
 - **EXP-1.5.** A file never carries anything that runs: no formula, no macro, no link that
   the author or the data wrote (PRI-16).
 - **EXP-1.6.** Who may export is ROL-2; on a public link, only when the link allows it
-  (CON-18). Every export is an activity record: who, which panel of which version, format,
+  (CON-18); never from a wall display (ROL-2.6). Every export is an activity record: who, which panel of which version, format,
   receipt identifiers; never the data (CON-15.2).
 
 ## EXP-2 What is exported
