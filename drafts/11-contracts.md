@@ -177,13 +177,23 @@ all write them, and nothing an author can do lives outside them.
   container is a panel with its own inner grid and placements.
 - **CON-2.5.** Screens. `screens` holds, for `tablet` and `phone`, only what the author
   changed: the order and the hidden panels. Absent means automatic (10.2).
-- **CON-2.6.** A filter: `id`; the field (CON-3.2); the control (`list`, `dates`, `range`,
+- **CON-2.6.** A filter: `id`; the field (CON-3.2), or one equivalent field per dataset when
+  the same filter must reach panels of datasets that share no path (the author states the
+  equivalence; the values offered come from the first); the control (`list`, `dates`, `range`,
   `yes_no`, or a model parameter); `scope` (`dashboard`, a group, a tab or a panel) with the
   panels added to it or taken out; `required`; the parent in a cascade; its label. Its default
   value lives in `default_view`, not in the filter.
 - **CON-2.7.** A condition (`visible_when`) is a list of tests joined by "and", each chosen
   from: a filter has a value, has none, has exactly one; a choice has a given option; the
   screen is `computer`, `tablet` or `phone`. No other test exists.
+- **CON-2.9.** Portable. A dashboard holds nothing of one installation or of one person: no
+  folder, owner, permission, name or e-mail of anyone (those live in `ceyx.entry` and in the
+  history). A dashboard exported from one Ceyx imports into another unchanged; what the other
+  lacks (a panel type, a palette, a catalog item) is named one by one in the check, never
+  dropped in silence.
+- **CON-2.10.** One schema per panel type. The schema of `panels` is a choice by `type`, so
+  an error names the exact option of the exact type, and a program can read from the schema
+  alone what each type accepts.
 - **CON-2.8.** Every identifier a dashboard uses must resolve inside it (CON-1.14): a
   placement to a panel, a scope to a tab, a choice to its panels. A panel placed in no tab is
   a finding of the check, not an error.
@@ -203,11 +213,12 @@ all write them, and nothing an author can do lives outside them.
 | Data | `places` | For each place of the type, its items in order. An item is a metric or a field, with optional date level, label, short format (`thousands`, `millions`, decimals shown) |
 | Data | `calculations` | Only the four of PRI-2: `difference`, `percent_difference`, `percent_of`, `rank`, each naming the items it uses. No formula field exists |
 | Data | `comparison` | `previous_period`, `same_period_last_year` or `target`; a target is a metric, or a constant marked "author's reference" |
-| Data | `filters`, `date_range` | The panel's own filters: field, operator from the list in capabilities, values. Relative dates as unit, count and "include current" |
+| Data | `filters`, `date_range` | The panel's own filters (CON-3.6). Relative dates as unit, count and "include current" |
 | Data | `order`, `limit` | Order by any item; top N with or without "Other" (10.7) |
 | Data | `reference_values` | A metric, or a typed constant with its label (10.6) |
 | Data | `paths` | The author's answer when the model offers more than one path between datasets |
 | Look | options of the type | Legend, axes, labels, size mode, what hides first when small; only what differs from the default (CON-2.2) |
+| Look | `empty_text` | The author's sentence for "no results" (10.5), instead of the standard one |
 | Look | `format_rules` | Ranges on the value, on the percentage of the target or on the change; each with a status, a color of the palette, an icon and a text |
 | Behavior | `cross_filter` | Whether it sends and whether it receives (D-10) |
 | Behavior | `drill` | The path of fields, the way it opens (`in_place`, `beside`, `detail_tab`), the detail tab (D-5, 10.7) |
@@ -221,6 +232,20 @@ all write them, and nothing an author can do lives outside them.
   description), `button` (one action from the list of 10.8 and its target).
 - **CON-3.4.** A color is always a slot of the palette or a status, never a free color code,
   so that themes, contrast and color-blind safety hold for every dashboard.
+- **CON-3.6.** A filter is structure, never text: a field, one operator of a closed list and
+  typed values. Operators: `is`, `is_not`, `one_of`, `none_of`, `between`, `greater_than`,
+  `at_least`, `less_than`, `at_most`, `contains`, `starts_with`, `ends_with`, `is_empty`,
+  `is_not_empty`; each is offered only for the field types it fits. Filters of a panel are
+  joined by "and". Values are typed by the catalog: text, number (decimal string), date,
+  instant, boolean.
+- **CON-3.7.** One writer. Menura's query takes its filter as text in its expression
+  language. Only the planner writes that text, from the structure of CON-3.6, quoting every
+  name and every value by Menura's rules. No value an author, a reader or a program gives is
+  ever joined to that text by any other code. A test suite of hostile values (quotes,
+  comment marks, control characters, very long text) proves that each one arrives as the same
+  value and changes nothing else in the query.
+- **CON-3.8.** A linked library panel is used as it is: the dashboard may change only its
+  title and its place. Any other change is made in the library panel, or after unlinking.
 - **CON-3.5.** A panel never refers to a place on the screen or to another dashboard, so the
   same panel body can be a library panel.
 
@@ -235,6 +260,9 @@ all write them, and nothing an author can do lives outside them.
 - **CON-4.3.** The answer is the completed panel and the list of what Ceyx decided, each with
   its reason, so that a program can explain or change it. An intent is never stored: what is
   stored is the panel.
+- **CON-4.5.** An intent is accepted wherever a panel body is: in the edit operation that
+  adds a panel, and in the empty places of a pattern. A program can so build a whole dashboard
+  from a pattern and a list of intents, and Ceyx lays it out.
 - **CON-4.4.** An intent that cannot be satisfied (items that cannot be combined, a purpose
   the items do not fit) is an error that says which part and what would fit; Ceyx never
   swaps an item for another.
@@ -286,9 +314,23 @@ all write them, and nothing an author can do lives outside them.
 }
 ```
 
+### Verification
+
+Menura's specification, read 2026-12-09:
+
+- The wide-table `filter` is a text in Menura's expression language (closed subset of Apache
+  Ossie's). It accepts comparison, `IN`, `BETWEEN`, `LIKE`, `ILIKE`, `IS NULL`, `AND`, `OR`,
+  `NOT`; text literals escape `'` as `''`. Every operator of CON-3.6 maps to it.
+- A filter may not span datasets (`E_CROSS_DATASET_FILTER`): the reason for the equivalent
+  fields of CON-2.6.
+- Out of Menura's version 1: filters on the value of a metric. So "only regions with sales
+  over X" waits for the model; the check says so.
+- Stable `id` of model items comes with Menura 1.4.0; until then a rename breaks references
+  and the editor offers the replacement by search (10.8).
+
 ### To verify
 
-- The operators of Menura's `filter` (Apache Ossie Layer 3), to fix the operator list of a
-  panel's own filters.
-- Whether every model declares `id` for its items (Menura 1.4.0 covers the `id` extension);
-  until then renames break references.
+- Whether `LIKE` in Menura accepts an escape character, needed by `contains` when the value
+  itself holds `%` or `_`.
+- Request P-3 (pending, to Menura): a structured form of filter, with values apart from the
+  text, so that no producer has to write expression text.

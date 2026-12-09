@@ -36,3 +36,11 @@ Not yet sent. Ceyx does not compute these (PRI-2); it shows them when the model 
 3. Statement rows: rows defined by a formula over other rows (gross profit = sales - cost), sign
    reversal for display, and fixed row order.
 4. Irregular hierarchies (parent and child, such as a chart of accounts).
+
+## P-3 (pending, for Menura): structured filter in the query
+Menura's wide-table query takes `filter` as text in its expression language. Every producer
+(Ceyx's planner among them) must write that text and quote values correctly. Request: an
+optional structured form (field, operator, typed values) alongside the text form, so that
+values never travel inside expression text. Also: does `LIKE` accept an `ESCAPE` character?
+Until answered, Ceyx's planner is the single writer of that text, with a hostile-value test
+suite (CON-3.7).
