@@ -2,7 +2,7 @@
 
 ## SC-1 Sign in and find
 - The person signs in with the company's identity provider.
-- Home: favorites, recent, folders and a dashboard search. Only what the person may see appears.
+- Home: favorites, recent, shared with me and a dashboard search; folders one step away. Only what the person may see appears.
 
 ## SC-2 Open a dashboard
 - Ceyx opens one Accipiter session: every chart uses the same model, the same data and the same
@@ -73,9 +73,10 @@
   link (section 2).
 
 ## SC-9 Export
-- From a chart or table: CSV or Excel with exactly the rows shown, plus its receipt.
-- Excel accepts at most 1 048 576 rows (one is the header, so 1 048 575 data rows), 16 384 columns
-  and 32 767 characters in a cell. Ceyx knows the size of what is shown before exporting: if it
+- From a chart or table: CSV or Excel with the same question as the screen (the author's limit
+  included), every row of its answer even when the screen draws fewer, plus its receipt.
+- Excel accepts at most 1 048 576 sheet rows, of which the header and the lines above the table
+  take some, 16 384 columns and 32 767 characters in a cell. Ceyx knows the size of what is shown before exporting: if it
   exceeds a limit, it never cuts it; it says which limit and offers CSV or Parquet (EXP).
 - Large export: prepared in the background; Ceyx shows a notice when it is ready.
 
@@ -86,14 +87,16 @@
 ## SC-11 Public visitor
 - Opens the public link; types the password if the link has one.
 - Sees the pinned version of the dashboard, filters it and sees receipts. Exports only if the link
-  allows it. No exploration, no personal views.
+  allows it. Selects and drills on the author's path and sees any chart as a table; no other
+  exploration and no personal views (DSH-10, CON-8.8).
 
 ## SC-12 When something fails
 - Every error says in plain language what happened and what the person can do, with the request
   identifier for support.
 - Without permission: "Not available with your permissions", with no names or reasons.
-- Accipiter busy or unavailable: Ceyx waits the time Accipiter states and retries; it never shows
-  an old figure as if it were current.
+- Accipiter busy or unavailable: Ceyx waits the time Accipiter states and retries within the
+  limits of PRF-5; a quota spent is said with the time it resets; it never shows an old figure
+  as if it were current.
 - Connection lost: a visible notice; figures already shown keep their "Data as of".
 - An unsupported Accipiter version: Ceyx tells the administrator and shows a maintenance notice.
 

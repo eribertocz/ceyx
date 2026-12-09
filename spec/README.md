@@ -22,13 +22,13 @@ interface. This specification is normative for its reference implementation.
 | `architecture/` | The pieces, their modules and the direction of their dependencies |
 | `interface/` | What a person sees and does: design system, layout, navigation, dashboard, charts, pivot table, editor |
 | `contracts/` | The documents Ceyx reads and writes |
-| `behavior/` | Sign-in, storage, charts, pivot and drill, maps, receipt, export, administration, errors |
-| `engineering/` | Technology, standards, workflow, testing and CI |
+| `behavior/` | Sign-in, storage, charts, pivot and drill, maps, receipt, export, administration, errors, what changed, configuration |
+| `engineering/` | Technology, standards, workflow, testing and CI, performance |
 | `coverage/` | The rules that enter each version |
 | `reference/` | Generated registries |
 | `decisions/` | The decisions log |
 
-Chapters keep the number they were written with (1 to 24). A reference such as "8.5" or
+Chapters keep the number they were written with (1 to 27). A reference such as "8.5" or
 "10.6" names a chapter and section; `INDEX.md` gives its file.
 
 ## CNV-1 Rules and their identifiers
@@ -36,10 +36,14 @@ Chapters keep the number they were written with (1 to 24). A reference such as "
 - **CNV-1.1.** A rule has an identifier `PREFIX-section.number` (for example `SGN-3.2`). An
   identifier is stable: it is never renumbered or reused. A removed rule leaves its number
   empty, with the note "withdrawn".
-- **CNV-1.2.** A section without numbered rules (a table, a short list) is one rule, named
-  by the identifier of the section (for example `EXP-3`).
+- **CNV-1.2.** A section without numbered rules is one rule, named by the identifier of the
+  section (for example `RDM-6`). In a section with numbered rules, every normative statement
+  has its own identifier: a table that fixes behavior is introduced by a numbered rule that
+  says what it fixes, and is part of that rule.
 - **CNV-1.3.** Every rule has at least one test whose name contains its identifier
-  (ENG-5.1), in the version its coverage file names.
+  (ENG-5.1), in the version its coverage file names. The exceptions are the prefixes marked
+  `exempt` in `coverage/sections.md`: each of them names the check of CI or the review that
+  enforces it instead (`coverage/exempt.md`).
 - **CNV-1.4.** Chapters 1, 3, 4, 6, 7, 8 and 9 describe the product, the architecture and
   the technology. What they require is enforced through the rules that name them: the
   modules and their directions by ENG-1 and ENG-2, the libraries by ENG-7, the speed
@@ -63,7 +67,8 @@ Chapters keep the number they were written with (1 to 24). A reference such as "
 | FLU | Development workflow | TST | Testing |
 | CFS | Conformance suite | CIN | Continuous integration and release |
 | SEL | Selection and cross-filter | MDL | Model explorer |
-| CHG | What changed | CNV | Conventions |
+| CHG | What changed | PRF | Performance and capacity |
+| CFG | Configuration keys | CNV | Conventions |
 | SC | Scenarios (not rules) | | |
 
 Identifiers of other modules keep their own form and are always named with their module
@@ -73,8 +78,9 @@ Identifiers of other modules keep their own form and are always named with their
 
 - **CNV-2.1.** Error codes, field names, scope names, configuration keys, command names and
   contract names are written in English and are part of the contracts.
-- **CNV-2.2.** Ceyx error codes have the form `CYX_<AREA>_<NAME>`. Codes of Accipiter and
-  Menura are passed on unchanged (ERR-3).
+- **CNV-2.2.** Ceyx error codes have the form `CYX_<AREA>_<NAME>`; the two general codes
+  `CYX_INTERNAL` and `CYX_NOT_YET_AVAILABLE` have no area. Codes of Accipiter and Menura are
+  passed on unchanged (ERR-3).
 - **CNV-2.3.** Contracts are named `ceyx.<name>`.
 
 ## CNV-3 Marks
@@ -82,10 +88,32 @@ Identifiers of other modules keep their own form and are always named with their
 - **[Default]** A value the administrator may change in the configuration.
 - **To verify** A point still to be checked against an outside source or by measurement,
   listed at the end of its file. It is closed before the version that needs it starts.
-- **D-n** A decision of the log.
+- **D-n** A decision of the log. A rule never depends on the log: the log explains, the rules
+  decide.
+- **[to measure before X]** A number fixed by this specification that a measurement of version X
+  confirms or corrects through a change of the specification.
+
+## CNV-4 Matching and ordering of text
+
+- **CNV-4.1.** Search (catalog, command palette, folders, filter lists, table search, common
+  search) compares texts after Unicode NFKC and default case folding, ignoring diacritics,
+  except that "ñ" and "n" differ. A match that is exact with its diacritics ranks first.
+- **CNV-4.2.** Matching values to map shapes (MAP-4.2) and names that must be unique (CON-16.3)
+  compare after NFC and simple case folding, independent of the language, with diacritics
+  significant.
+- **CNV-4.3.** Lists that Ceyx orders itself (folders, menus, catalog lists) use the CLDR
+  collation of the interface language, with numbers compared as numbers. Members of the data
+  are always in the order Accipiter delivers (Menura orders text by Unicode code point); Ceyx
+  never orders them again.
+- **CNV-4.4.** Text that Ceyx stores or receives is in NFC; the server refuses text that is not.
 
 ## File template
 
 A rule file has, in this order: what it is for; its rules under `## PREFIX-n` headings; its
-error codes; its test cases (each row is at least one conformance case or named test); and
-"To verify" while something is open. A file never exceeds 500 lines.
+error codes under `## Errors` (`Code | When | Class | Message | Rule`); its test cases under
+`## Test cases` (`# | Case | Expected | Rule`; each row is at least one conformance case or
+named test); `## Verification` for facts checked against other modules, with the date; and
+`## To verify` while something is open. Interface files end with `## Review link`, the link to
+the maintainer's mockup, which is never an authority: the approved reference images committed
+under `spec/interface/reference/` are. Rules are in numeric order. A file never exceeds 500
+lines.

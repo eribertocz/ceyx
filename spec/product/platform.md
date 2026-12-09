@@ -70,7 +70,7 @@ flowchart LR
   actions the panel may ask for, and proposed changes shown one by one to accept or reject, are
   specified when Nucifraga 1.0 exists. Nothing in Ceyx 1.0 depends on it.
 
-## 6.8 Decided in level 2
+## 6.8 Between the browser and Accipiter
 - The browser never calls Accipiter: the Ceyx server stands between them and holds the access
   tokens (8.2).
 
