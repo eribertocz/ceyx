@@ -1,4 +1,4 @@
-# 16. Maps (level 3, approved 2026-12-09 under D-26; one point for the maintainer)
+# 16. Maps (level 3, approved 2026-12-09 under D-26)
 
 Map panels: what they show, where the base map and the boundaries come from, the queries and
 the limits. Quality of drawing and motion is 10.6. It builds on the scope (maps), D-1, PRI-2
@@ -141,12 +141,12 @@ and 6.3 (no third-party service).
 | 13 | Screen reader | The map is read as its table | MAP-1.5 |
 | 14 | 1 000 000 points, scripted pan and zoom | 60 frames per second | MAP-6.2 |
 
-## For the maintainer
+## Geographic data (decided, D-31)
 
 Ceyx ships no base map and no boundaries inside the program: they are large, they have their
-own licences, and borders are a choice of each installation. Proposal: each release also
+own licences, and borders are a choice of each installation. Each release also
 publishes an optional starter pack (a world base map and country boundaries from open,
-public sources), which the administrator may install with one command. To confirm.
+public sources), which the administrator may install with one command and replace with its own.
 
 ## To verify
 

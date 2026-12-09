@@ -375,3 +375,8 @@ fingerprint of every result (RCT-2.3, closing 8.4); "Other" is never computed by
 The maintainer approved the order of the versions of chapter 21 (0.1.0 to 1.0.0). It changes
 only with his approval (RDM-1.8). Each version and each issue is still presented to him
 before work starts (D-8).
+
+## D-31 Geographic data: optional starter pack (2026-12-09)
+The maintainer approved: no base map and no boundaries inside the program; each release
+publishes an optional starter pack (world base map, country and region boundaries from open
+sources) that the administrator installs with one command and may replace with its own.
