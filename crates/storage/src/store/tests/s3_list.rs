@@ -117,3 +117,19 @@ async fn sto_4_8_a_list_whose_second_page_fails_is_unavailable() {
     let (listed, _) = list_on(vec![found(&page(&first)), status(500)]).await;
     assert_eq!(listed, Err(("CYX_STO_UNAVAILABLE", Some(5))));
 }
+
+#[tokio::test]
+async fn sto_4_18_a_token_given_again_in_the_same_list_is_unavailable() {
+    let truncated = format!(
+        "<IsTruncated>true</IsTruncated><NextContinuationToken>t</NextContinuationToken>{}",
+        contents("site/x/1")
+    );
+    let pages = vec![
+        found(&page(&truncated)),
+        found(&page(&truncated)),
+        found(&page(&truncated)),
+    ];
+    let (listed, mut neighbor) = list_on(pages).await;
+    assert_eq!(listed, Err(("CYX_STO_UNAVAILABLE", Some(5))));
+    assert_eq!(neighbor.received().len(), 2);
+}

@@ -1,6 +1,7 @@
 //! The S3 store (STO-4.6, STO-4.8, STO-4.12, PRF-5.3, PRF-5.7): the four operations of storage
 //! over S3-compatible object storage, through the door HTTP client.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -194,12 +195,14 @@ impl S3Store {
         }
     }
 
-    /// The list of STO-4.8 and STO-4.18, page by page to the end.
+    /// The list of STO-4.8 and STO-4.18, page by page to the end. A token given again in the
+    /// same list is `CYX_STO_UNAVAILABLE`.
     async fn list_objects(&self, prefix: &str) -> Result<Vec<ObjectName>, Failure> {
         let asked_key = self.location.key_of(prefix);
         let base_key = self.location.key_of("");
         let mut names = Vec::new();
         let mut token: Option<String> = None;
+        let mut tokens_given = BTreeSet::new();
         loop {
             let mut request = UnsignedRequest::new(
                 Method::Get,
@@ -226,7 +229,8 @@ impl S3Store {
                     .then(|| ObjectName::new(rest).ok())?
             }));
             match page.next_token {
-                Some(next) => token = Some(next),
+                Some(next) if tokens_given.insert(next.clone()) => token = Some(next),
+                Some(_) => return Err(unavailable()),
                 None => break,
             }
         }
