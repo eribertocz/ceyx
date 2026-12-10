@@ -216,7 +216,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   servers created for that run.
 - **CIN-3.5.** A pull request names its one issue (`Closes #<number>`); it fails when it
   changes a path its issue does not list under "Files". The check reads "Files" from the
-  revision of the issue the maintainer approved (FLU-4.9), never from its current body, and
+  revision of the issue that was approved (FLU-4.9), never from its current body, and
   fails when the issue lacks the label `approved`.
 - **CIN-3.6.** Every pull request with visible work has a preview the maintainer can open
   (FLU-6.4). The pull request's own workflow builds it without any secret, as static files with

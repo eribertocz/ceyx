@@ -103,7 +103,7 @@
   tests written first, conformance cases per rule, automatic checks in CI, and review of every
   pull request against the specification.
 
-## D-8 The maintainer reviews every milestone and every issue before work starts (2026-12-08)
+## D-8 The maintainer reviews every milestone and every issue before work starts (2026-12-08; issues: replaced by D-37)
 - Before a milestone starts, the specification author presents to the maintainer, in plain
   language, what it delivers, its quality bar and its issues; work starts only after approval.
 - Before an issue is given to an implementer, the specification author presents it to the
@@ -373,8 +373,8 @@ fingerprint of every result (RCT-2.3, closing 8.4); "Other" is never computed by
 
 ## D-30 Roadmap order approved (2026-12-09)
 The maintainer approved the order of the versions of chapter 21 (0.1.0 to 1.0.0). It changes
-only with his approval (RDM-1.8). Each version and each issue is still presented to him
-before work starts (D-8).
+only with the maintainer's approval (RDM-1.8). Each version's plan is merged by the maintainer
+before work starts (D-37).
 
 ## D-31 Geographic data: optional starter pack (2026-12-09)
 The maintainer approved: no base map and no boundaries inside the program; each release
@@ -447,3 +447,10 @@ Asked by the maintainer; decisions of the specification author.
 - Exact decimal division has one rule (ENG-4.5); a value that cannot be computed says why.
 - Comparisons move dates on the server with Menura's rule, or use the context metric the
   author names (CHT-4.8).
+
+## D-37 Implementation runs on its own once the specification is merged (2026-12-10, maintainer)
+The maintainer's approval is the merge of the specification and of each milestone's plan (in
+`status.md`). From then on the specification author creates the issues of the plan, approves
+them, starts and follows the implementation sessions and reviews their pull requests without
+asking again (FLU-4.2, FLU-4.9, FLU-12). The maintainer still merges every pull request,
+approves the reference images, and is consulted on product, scope, risk and cost (FLU-11).
