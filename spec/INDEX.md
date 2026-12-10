@@ -245,7 +245,7 @@ Where every chapter and every rule lives.
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |
 | PRF-4 | Timeouts of outbound calls | [`engineering/performance.md`](engineering/performance.md) | PRF-4.1, PRF-4.2, PRF-4.3, PRF-4.4, PRF-4.5, PRF-4.6, PRF-4.7, PRF-4.8, PRF-4.9, PRF-4.10, PRF-4.11, PRF-4.12, PRF-4.13, PRF-4.14 |
-| PRF-5 | Retries | [`engineering/performance.md`](engineering/performance.md) | PRF-5.1, PRF-5.2, PRF-5.3, PRF-5.4, PRF-5.5, PRF-5.6 |
+| PRF-5 | Retries | [`engineering/performance.md`](engineering/performance.md) | PRF-5.1, PRF-5.2, PRF-5.3, PRF-5.4, PRF-5.5, PRF-5.6, PRF-5.7 |
 | PRF-6 | Overload and capacity | [`engineering/performance.md`](engineering/performance.md) | PRF-6.1, PRF-6.2, PRF-6.3, PRF-6.4, PRF-6.5, PRF-6.6, PRF-6.7, PRF-6.8, PRF-6.9, PRF-6.10, PRF-6.11, PRF-6.12, PRF-6.13, PRF-6.14, PRF-6.15, PRF-6.16, PRF-6.17, PRF-6.18, PRF-6.19 |
 | PRF-7 | How speed is tested | [`engineering/performance.md`](engineering/performance.md) | PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.4, PRF-7.5, PRF-7.6, PRF-7.7, PRF-7.8 |
 | PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24 |
@@ -297,7 +297,7 @@ Where every chapter and every rule lives.
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 |
-| STO-4 | What Ceyx needs from the store | [`behavior/storage.md`](behavior/storage.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10 |
+| STO-4 | What Ceyx needs from the store | [`behavior/storage.md`](behavior/storage.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15 |
 | STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
 | STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8 |

@@ -191,7 +191,45 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   the directory, remove the temporary name. Temporary names left by a stop are removed at
   start. A file under a final name is therefore always whole.
 - **STO-4.10.** A folder on a file system without hard links, or on a network share, is refused
-  at start with `CYX_STO_FOLDER_UNSUPPORTED`.
+  at start with `CYX_STO_FOLDER_UNSUPPORTED`. Before the lock, the folder is tried: a test object
+  is created by the steps of STO-4.9 and linked once more under a second name; a failure refuses
+  the folder. A network share is told by what the platform gives without a library beyond the
+  standard one: on Linux, the type of the mount that holds the folder, read from
+  `/proc/self/mountinfo`, is one of `nfs`, `nfs4`, `cifs`, `smb3`, `smbfs`, `9p`, `afs`, `ceph`,
+  `glusterfs`, `lustre` or `fuse.sshfs`; on Windows, the canonical path of the folder is a UNC
+  path (`\\?\UNC\`). macOS gives no such answer without a library: there the installation guide
+  (ADM-9.1) asks for a local disk, and only the trial applies.
+- **STO-4.11.** **Names.** An object name is 1 to 512 characters of `a`–`z`, `0`–`9`, `-`, `_`,
+  `.` and `/`, in segments separated by `/`: no segment is empty, and none starts with `.`. A
+  name outside that form is a defect of the caller (`CYX_INTERNAL`). On a local folder, the
+  object `a/b/c` is the file `c` in the directories `a/b` under the folder, made when needed;
+  the temporary name of STO-4.9 is, in the same directory, `.` followed by the last segment,
+  `.`, 32 lowercase hexadecimal characters of the randomness port, and `.tmp`; the lock of STO-4.3
+  is an exclusive lock of the operating system on the file `.ceyx-lock` at the folder's root,
+  held for the life of `ceyx serve`. Because no segment of a name starts with `.`, neither
+  collides with an object, and a list never shows them. On Windows the directory is not
+  flushed (step 4 of STO-4.9): the standard library cannot open a directory there, and NTFS
+  journals the link.
+- **STO-4.12.** **Answers of the store.** On object storage: a read answered 404 is "absent"; a
+  create answered 412 is "exists"; 409, a 5xx, a failure or an expired limit of a create is
+  "unclear" (STO-3.8); any other status outside `2xx` of any call is `CYX_STO_UNAVAILABLE`. A
+  read accepts at most the size its caller states; a larger object is `CYX_STO_CORRUPT`. Each
+  object is sent with `Content-Type: application/octet-stream`, and nothing of its body is
+  logged (ADM-6.3).
+- **STO-4.13.** **Signature.** Every request is signed with Signature Version 4 for the service
+  `s3` and the configured region (CFG-5.3), as the AWS documentation states it. The signed
+  headers are `host`, `x-amz-content-sha256` (the SHA-256 of the body in lowercase
+  hexadecimal; that of no bytes for a request without a body), `x-amz-date`, and, when present,
+  `if-none-match`, `range` and `x-amz-security-token`. The time of `x-amz-date` comes from the
+  clock port. HMAC-SHA256 and SHA-256 come from the door Crypto.
+- **STO-4.14.** **The clock of the store.** The `Date` header of an answer is read in the form
+  IMF-fixdate of RFC 9110 (`Sun, 06 Nov 1994 08:49:37 GMT`), and only in it. The difference of
+  STO-4.5 is the absolute difference between that instant and the clock port's at the end of
+  the call, less the duration of the call on the monotonic clock. An answer of the proof
+  without a readable `Date` fails the proof (`CYX_STO_NOT_SUPPORTED`).
+- **STO-4.15.** **The proof object** of STO-4.2 is named `proof/` followed by the 32 lowercase
+  hexadecimal characters of a new identifier of the port; the name never written is the same
+  followed by `-absent`. Its body is the 16 bytes of the identifier.
 
 ## STO-5 Lists and search without a database
 
