@@ -19,7 +19,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 ## Where the work stands (2026-12-09)
 
 - The specification is complete and merged in `main` (pull request 1, 2026-12-09).
-- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, approved; wave 1 merged (#4); wave 2 merged except CI (#13, pull request 23); wave 3 running (#24, #26, #27, #28; #30 starts when #13 is merged).
+- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, approved; wave 1 merged (#4); wave 2 merged except CI (#13, pull request 23); wave 3 running (#24, #26, #27, #28; #30 starts when #13 is merged, #32 when #30 is).
 - An end-to-end audit (D-35) and a cross-review by area (D-36) were made before the pull
   request.
 
@@ -47,7 +47,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 3 | 11 | Configuration: the registry of keys, reading and checking, secrets, the effective configuration (the tables enter with their versions) | CFG-1.1 to CFG-1.4, CFG-1.6, ADM-1.5, ADM-2.1 | `crates/configuration/src/` | 1b, 3 | #28 |
 | 3 | 26 | Checks `doors` and `boundaries` (time and randomness) | ENG-1.2, ENG-4.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2 | #30 |
 | 4 | 26b | Check `names` | ENG-3.6 | `scripts/ci/`, `ci.yml`, `justfile` | 26, the English word list in the specification | — |
-| 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | Written next |
+| 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | #32 |
 | 4 | 6 | Crypto: hashes, HMAC, AES-256-GCM sealing, the real randomness source | ENG-7.2, SGN-4.2 (sealing) | `crates/crypto/src/` | 4 | — |
 | 4 | 7 | HTTP client with the time limits | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | — |
 | 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
@@ -70,6 +70,8 @@ receives the check as a function from its caller, and the composition root wires
 
 Open points of the specification author, each settled before the issue that needs it: the
 English word list of `names` (ENG-3.6) and the standard abbreviations of the glossary (26b);
+the principles part of TST-1.7 ("a principle cites no rule"): the column "Comes from" of
+chapter 5 cites chapters and scenarios;
 the table CFG-5 enters 0.1.0 with Storage (12), whose coverage today is 0.3.0; a follow-up of
 `ceyx.error` adds `limit` and `findings_omitted` (CON-13.9) once #26 is merged; the schema part
 of strict reading (unknown and missing fields, references, version steps, mixed versions: CON-1.2,
