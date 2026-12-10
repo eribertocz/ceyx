@@ -1,0 +1,26 @@
+{
+  "bad_request_id.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/request_id"
+  },
+  "class_outside_list.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/class"
+  },
+  "float_number.json": {
+    "code": "CYX_CON_NUMBER_INVALID",
+    "pointer": "/retry_after_seconds"
+  },
+  "null_value.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/location"
+  },
+  "unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/detail"
+  },
+  "unsafe_integer.json": {
+    "code": "CYX_CON_NUMBER_INVALID",
+    "pointer": "/retry_after_seconds"
+  }
+}
