@@ -1,0 +1,106 @@
+"""Tests of the check `boundaries` (ENG-4.2; standards.md test case 18; issue #30 cases)."""
+import shutil
+import unittest
+
+from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
+
+import check_boundaries
+
+ROOT = SCRIPTS.parent.parent
+
+
+class BoundariesCheckTest(unittest.TestCase):
+    def setUp(self):
+        self.repository = TemporaryRepository(self)
+        target = self.repository.root / "architecture" / "order.toml"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "architecture" / "order.toml", target)
+
+    def problems(self):
+        return check_boundaries.find_problems(self.repository.root)
+
+    def test_eng_4_2_tokio_timer_outside_the_port_fails(self):
+        self.repository.write("crates/storage/src/lib.rs",
+                              "async fn wait(d: Duration) {\n    tokio::time::sleep(d).await;\n}\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/storage/src/lib.rs:2: tokio::time outside Clock and randomness"])
+
+    def test_eng_4_2_uuid_generated_outside_the_port_fails(self):
+        self.repository.write("crates/index/src/lib.rs",
+                              "fn make() -> Uuid {\n    uuid::Uuid::now_v7()\n}\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/index/src/lib.rs:2: Uuid::now_v7 outside Clock and randomness"])
+
+    def test_eng_4_2_the_port_may_read_time_and_randomness(self):
+        self.repository.write("crates/clock_and_randomness/src/clock.rs",
+                              "async fn wait(d: Duration) {\n    tokio::time::sleep(d).await;\n"
+                              "    let _ = uuid::Uuid::now_v7();\n}\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_4_2_comments_and_strings_do_not_count(self):
+        self.repository.write("crates/index/src/lib.rs",
+                              '// SystemTime is not used\nfn f() {\n    let s = "Instant::now";\n}\n')
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_4_2_duration_is_allowed(self):
+        self.repository.write("crates/index/src/lib.rs", "use std::time::Duration;\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_4_2_each_token_fails(self):
+        lines = ["SystemTime::now()", "std::time::Instant", "getrandom(&mut b)",
+                 "rand::random()", "thread_rng()", "uuid::Builder::new()",
+                 "Uuid::new_v4()", "Uuid::new_v7(t)", "uuid::Timestamp::now(c)"]
+        self.repository.write("crates/index/src/lib.rs", "\n".join(lines) + "\n")
+        self.assertEqual(len(self.problems()), len(lines))
+
+    def test_eng_4_2_aws_lc_rs_randomness_in_crypto_passes(self):
+        self.repository.write("crates/crypto/src/x.rs",
+                              "use aws_lc_rs::rand::{SecureRandom, SystemRandom};\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_4_2_aws_lc_rs_randomness_outside_crypto_fails(self):
+        self.repository.write("crates/storage/src/x.rs",
+                              "fn f() {\n    let r = aws_lc_rs::rand::SystemRandom::new();\n}\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/storage/src/x.rs:2: aws_lc_rs::rand outside Clock and randomness"])
+
+    def test_eng_4_2_rand_crate_counts_and_longer_names_do_not(self):
+        self.repository.write("crates/storage/src/x.rs",
+                              "fn f() {\n    let b = rand::random::<u8>();\n    my_rand::x();\n}\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/storage/src/x.rs:2: rand:: outside Clock and randomness"])
+
+    def test_eng_4_2_uuid_feature_outside_the_port_fails(self):
+        self.repository.write("crates/index/Cargo.toml",
+                              '[package]\nname = "ceyx-index"\n\n[dependencies]\n'
+                              'uuid = { workspace = true, features = ["v4"] }\n')
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/index/Cargo.toml: uuid feature v4 outside Clock and randomness"])
+
+    def test_eng_4_2_tokio_time_feature_outside_the_port_fails(self):
+        self.repository.write("crates/index/Cargo.toml",
+                              '[package]\nname = "ceyx-index"\n\n[dependencies]\n'
+                              'tokio = { workspace = true, features = ["time"] }\n'
+                              'uuid = { workspace = true, features = ["serde"] }\n')
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/index/Cargo.toml: tokio feature time outside Clock and randomness"])
+
+    def test_eng_4_2_browser_randomness_fails(self):
+        self.repository.write("browser/src/a.ts",
+                              "// Math.random is not used here\nconst r = Math.random();\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: browser/src/a.ts:2: Math.random outside the Shell and the Server client"])
+
+    def test_eng_4_2_browser_time_fails(self):
+        self.repository.write("browser/src/a.ts",
+                              "const a = Date.now();\nconst b = new Date(0);\n"
+                              "const c = performance.now();\n"
+                              "const d = crypto.getRandomValues(x);\nconst e = crypto.randomUUID();\n")
+        self.assertEqual(len(self.problems()), 5)
+
+    def test_eng_4_2_the_repository_itself_passes(self):
+        self.assertEqual(check_boundaries.find_problems(ROOT), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

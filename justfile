@@ -29,6 +29,8 @@ check:
     run "test"
     run "dependencies"
     run "dependency-graph"
+    run "doors"
+    run "boundaries"
     run "types"
     run "spec-structure"
     run "ci-scripts"
@@ -61,6 +63,14 @@ dependencies:
 # ENG-2.1: the order of the modules.
 dependency-graph:
     python3 scripts/ci/check_dependency_graph.py
+
+# ENG-1.2: every library only behind its door, in Rust and in the browser.
+doors:
+    python3 scripts/ci/check_doors.py
+
+# ENG-4.2: time and randomness only through the port Clock and randomness.
+boundaries:
+    python3 scripts/ci/check_boundaries.py
 
 # ENG-3.11: TypeScript in strict mode.
 types:
