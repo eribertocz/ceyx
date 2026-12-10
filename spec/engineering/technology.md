@@ -11,6 +11,9 @@ A direct dependency is adopted only if it meets all of:
 3. Works with no connection to the internet.
 4. Approved by the maintainer in the allowlist of the repository.
 
+Ceyx itself is under the Apache License 2.0, like Menura and Accipiter: the file `LICENSE` at the root
+of the repository, and `license = "Apache-2.0"` once in the workspace, inherited by every crate.
+
 If none meets the rule, the function is written inside Ceyx. No cryptographic primitive is ever
 written inside (ENG-7.2). A library named in this chapter without a version has not been verified
 yet: its version is fixed when it enters the approved list (point 4), before the first issue that

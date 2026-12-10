@@ -7,6 +7,7 @@ spec/
 drafts/
 AGENTS.md
 CLAUDE.md
+LICENSE
 .claude/
 .github/CODEOWNERS
 .github/ISSUE_TEMPLATE/

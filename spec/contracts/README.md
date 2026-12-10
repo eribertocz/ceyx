@@ -93,7 +93,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   (RFC 6901) and, when it is known, the accepted values. One document may return several
   findings at once, at most 100, ordered by the position of the place in the document and then
   by code; when there are more the answer says so with the count.
-- **CON-1.20.** The schemas, examples and test kit are published under the project's licence,
+- **CON-1.20.** The schemas, examples and test kit are published under the project's licence (Apache-2.0, 9.1),
   at a fixed address per version, so that anyone can build on them.
 - **CON-1.21.** The table "Contracts Ceyx owns" is the closed list of the contracts Ceyx
   writes; a `contract` name outside it is unknown (CON-1.2).
