@@ -31,6 +31,12 @@ here never weakens the specification; it says how to apply it.
    table of tests with their inputs and expected results, the error codes and the commands, so
    that two implementers would deliver the same thing. The bar is the highest: tests first, no
    `#[allow]`, no shortcut, nothing left for the implementer to guess.
+10. **Each test row agrees with its criterion.** Every row of the test table is computed from
+    the criterion it tests, by hand, before publishing. Every function of time, size or count
+    has its edges written: zero, a tie, the largest value, overflow.
+11. **Observable decisions go to the specification the same day.** A decision an issue makes on
+    something observable (a place, an order, a refused value) is written in `spec/` in the spec
+    pull request of the wave, so the issue never stays the only source.
 9. **Dependencies of the plan, checked crate by crate.** Before a milestone's plan is presented,
    every issue is checked against what it uses: each crate it touches must already declare the
    crates it needs, and an issue never uses a type, a port or a door delivered by an issue of the
@@ -49,11 +55,20 @@ here never weakens the specification; it says how to apply it.
 ## Follow-up
 
 1. Subscribe to every pull request the moment it is known, and read every session's state at
-   least every 10 minutes while it runs (FLU-12.3). A blocked session is answered in its issue
+   least every 10 minutes while it runs (FLU-12.3), and before writing anything long: a blocked
+   implementer comes before a new issue. A blocked session is answered in its issue
    and with a message to the session, in the same turn.
 2. Review a pull request in one pass, all findings in one comment, each with the exact change
    expected.
 3. When the maintainer merges what an implementer waits for, tell the session at once.
+
+## Milestones
+
+1. **A clean session per milestone.** When a milestone starts, the specification author first
+   writes in `status.md` and here everything needed to resume (FLU-14.3), opens the spec pull
+   request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
+   merged. The new session starts by reading `status.md` and this file; nothing lives only in
+   the chat.
 
 ## Economy
 
@@ -75,4 +90,8 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Pull request #6 | Opened from a question in the chat, unasked | Economy 3 |
 | 2026-12-10 | Plan of 0.1.0 | Issue #4 declared only some arrows between crates, so the HTTP client could not use the clock port or the error registry; and the clock, Crypto and the HTTP client were in the same wave as the error registry they need. Fixed by #12 and a plan of 9 waves | Before publishing 9 |
 | 2026-12-10 | Wave 2 | The issues of wave 2 were written only after wave 1 was merged, and no implementer worked meanwhile | Pipeline 1, 2 |
+| 2026-12-10 | Issue #24 | Criterion 1.4 said a late tick is not made up, row 6 of the tests expected three quick ticks; ties of `within` and a zero period were undefined. The implementer stopped (#25) | Before publishing 10 |
+| 2026-12-10 | Issues #27, #28 | Writing them found gaps of the specification: the place and order of findings, `-0`, depth, the name of a limit and the count of findings left out (CON-1), the form of a configuration finding, units and two key conflicts (CFG). Fixed in the spec pull request of wave 3 | Before publishing 11 |
+| 2026-12-10 | Milestone 0.1.0 | I never asked the maintainer to clear the session when the milestone started, so the session grew long and depended on the chat | Milestones 1 |
+| 2026-12-10 | Issue #26 | Criterion 4.6 needed release tags, but `git tag` is denied; the implementer stopped and waited 16 minutes, because I wrote issues and did not read the sessions' states | Before publishing 7; Follow-up 1 |
 | 2026-12-10 | Issue #13 | `npm run typecheck` failed on `main` (no input for the compiler), so the `types` check could not pass; the implementer stopped. I had not run it before publishing | Before publishing 1 |

@@ -1,6 +1,10 @@
 # The checks of the repository (AGENTS.md section 7): one line per check, the detail only of what fails.
+# Each check of CIN-1.4 is one recipe, named as its job in `.github/workflows/ci.yml`.
 
 set shell := ["bash", "-uc"]
+
+# Keeps the scripts and their tests from writing caches into the repository.
+export PYTHONDONTWRITEBYTECODE := "1"
 
 # Runs every check; fails when one of them fails.
 check:
@@ -8,9 +12,9 @@ check:
     set -u
     failed=0
     run() {
-        local name="$1"; shift
+        local name="$1"
         local output
-        if output="$("$@" 2>&1)"; then
+        if output="$("{{just_executable()}}" --justfile "{{justfile()}}" "${name}" 2>&1)"; then
             echo "ok    ${name}"
         else
             echo "FAIL  ${name}"
@@ -18,12 +22,59 @@ check:
             failed=1
         fi
     }
-    run "format" cargo fmt --check
-    run "clippy" cargo clippy --all-targets --quiet -- -D warnings
-    run "test" cargo test --quiet
-    run "dependencies" cargo deny --log-level error check
-    run "specification index" python3 scripts/build_index.py --check
+    run "format"
+    run "lint"
+    run "unsafe"
+    run "size"
+    run "test"
+    run "dependencies"
+    run "dependency-graph"
+    run "types"
+    run "spec-structure"
+    run "ci-scripts"
     exit "${failed}"
+
+# ENG-3.3: Rust code is formatted.
+format:
+    cargo fmt --check
+
+# ENG-3.3, ENG-3.5: clippy pedantic as errors, functions of at most 50 lines (`clippy.toml`).
+lint:
+    cargo clippy --all-targets --locked -- -D warnings
+
+# ENG-3.1: no unsafe code, in any crate.
+unsafe:
+    python3 scripts/ci/check_unsafe.py
+
+# ENG-3.5: code files of at most 400 lines, no file over 600, exceptions only as listed.
+size:
+    python3 scripts/ci/check_size.py
+
+# CIN-1.4: the unit tests of the server.
+test:
+    cargo test --locked --all-targets
+
+# ENG-7.1, ENG-7.3: approved dependencies, licences, sources, advisories, lock files.
+dependencies:
+    cargo deny --log-level error check
+
+# ENG-2.1: the order of the modules.
+dependency-graph:
+    cargo test --locked -p ceyx-commands --test dependency_graph
+
+# ENG-3.11: TypeScript in strict mode.
+types:
+    node --version
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run typecheck
+
+# CIN-1.5: the specification's structure and generated files.
+spec-structure:
+    python3 scripts/build_index.py --check
+
+# TST-1.7: the tests of the checks themselves.
+ci-scripts:
+    python3 -m unittest discover -s scripts/ci/tests -t .
 
 # Runs the conformance cases of one rule or case identifier.
 conformance id:
