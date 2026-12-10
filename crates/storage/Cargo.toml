@@ -4,6 +4,7 @@ description = "Storage (8.5, number 13): the only module that reads and writes s
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

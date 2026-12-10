@@ -4,6 +4,7 @@ description = "HTTP client (8.5, number 11): the door of every outbound HTTP cal
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

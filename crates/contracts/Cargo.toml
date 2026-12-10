@@ -4,6 +4,7 @@ description = "Contracts (8.5, number 1): the types generated from the contract 
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

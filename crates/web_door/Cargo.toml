@@ -4,6 +4,7 @@ description = "Web door (8.5, number 33): the routes for the browser, the browse
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

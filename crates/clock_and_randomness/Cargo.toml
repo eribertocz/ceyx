@@ -4,6 +4,7 @@ description = "Clock and randomness (8.5, number 2): the only source of wall tim
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]
