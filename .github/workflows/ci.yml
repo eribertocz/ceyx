@@ -1,0 +1,273 @@
+# CI of every pull request and every push to `main` (CIN-1.4): one job per blocking check,
+# each named as its check and running the `just` recipe of the same name, so that the check
+# runs here exactly as `just check` runs it in a session. The job `platforms` builds and tests
+# the server on macOS (Intel and Apple silicon) and Windows; the job `test` is the fourth
+# platform, Linux (ENG-4.1).
+#
+# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
+# automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain comes
+# from `rust-toolchain.toml`; `just` and `cargo-deny` are pinned and cached by version, and
+# `target/` is never cached. A failure of this workflow on `main` opens the `red-main` issue
+# (`red-main.yml`, CIN-3.7).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: format
+    # ENG-3.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just format
+  lint:
+    name: lint
+    # ENG-3.3, ENG-3.5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just lint
+  unsafe:
+    name: unsafe
+    # ENG-3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just unsafe
+  size:
+    name: size
+    # ENG-3.5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just size
+  test:
+    name: test
+    # CIN-1.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just test
+  dependencies:
+    name: dependencies
+    # ENG-7.1, ENG-7.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - name: Cache cargo-deny 0.22.3
+        id: cache-cargo-deny
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-deny
+          key: ${{ runner.os }}-cargo-deny-0.22.3
+      - name: Install cargo-deny 0.22.3
+        if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-deny --version 0.22.3
+      - run: just dependencies
+  dependency-graph:
+    name: dependency-graph
+    # ENG-2.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just dependency-graph
+  types:
+    name: types
+    # ENG-3.11
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just types
+  spec-structure:
+    name: spec-structure
+    # CIN-1.5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just spec-structure
+  ci-scripts:
+    name: ci-scripts
+    # TST-1.7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just ci-scripts
+  platforms:
+    name: platforms
+    # ENG-4.1: the server on the other three platforms.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - run: cargo build --locked
+      - run: cargo test --locked --all-targets
