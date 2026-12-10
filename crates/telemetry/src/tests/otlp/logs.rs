@@ -22,6 +22,7 @@ async fn adm_6_8_the_address_of_the_logs_path() {
             OtlpDestinations {
                 logs: Some(destination.to_owned()),
                 traces: None,
+                metrics: None,
             },
             &[],
             Vec::new(),
@@ -153,6 +154,7 @@ async fn adm_6_5_nothing_is_sent_without_a_destination() {
         OtlpDestinations {
             logs: None,
             traces: None,
+            metrics: None,
         },
         &[Answer::Status(200)],
         vec![0x11; 48],
