@@ -223,8 +223,9 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   create answered 412 is "exists"; 409, a 5xx, a failure or an expired limit of a create is
   "unclear" (STO-3.8); any other status outside `2xx` of any call is `CYX_STO_UNAVAILABLE`. A
   read accepts at most the size its caller states; a larger object is `CYX_STO_CORRUPT`. That
-  maximum bounds only an object found (`2xx`): the body of any other answer is read up to 64 KiB
-  and never kept, and an answer outside `2xx` with a larger body is `CYX_STO_UNAVAILABLE`. Each
+  maximum bounds an object found (`2xx`); the body of any other answer is read up to the larger
+  of that maximum and 64 KiB and never kept, and an answer whose body passes that larger bound,
+  whatever its status, is `CYX_STO_CORRUPT`. Each
   object is sent with `Content-Type: application/octet-stream`, and nothing of its body is
   logged (ADM-6.3).
 - **STO-4.13.** **Signature.** Every request is signed with Signature Version 4 for the service
