@@ -33,8 +33,8 @@ fn longest_not_under_idle(configuration: &Configuration) -> Option<Finding> {
     (longest < idle).then(|| Finding::invalid(&key("session.longest"), Vec::new()))
 }
 
-/// The keys of the test registry.
-fn test_keys() -> Vec<KeySpec> {
+/// The keys of the table `session` of the test registry.
+fn session_keys() -> Vec<KeySpec> {
     vec![
         KeySpec {
             path: key("session.idle"),
@@ -52,6 +52,12 @@ fn test_keys() -> Vec<KeySpec> {
             },
             default: Some(Value::Duration(duration("12h"))),
         },
+    ]
+}
+
+/// The keys of the table `server` of the test registry.
+fn server_keys() -> Vec<KeySpec> {
+    vec![
         KeySpec {
             path: key("server.address"),
             kind: ValueKind::Text {
@@ -65,6 +71,12 @@ fn test_keys() -> Vec<KeySpec> {
             kind: ValueKind::Text { least: 1, most: 64 },
             default: Some(Value::Text("ceyx".to_owned())),
         },
+    ]
+}
+
+/// The keys of the tables `limits`, `storage` and `maps` of the test registry.
+fn limit_keys() -> Vec<KeySpec> {
+    vec![
         KeySpec {
             path: key("limits.panel_calls"),
             kind: ValueKind::Integer { least: 1, most: 8 },
@@ -83,6 +95,12 @@ fn test_keys() -> Vec<KeySpec> {
             },
             default: Some(Value::Size(size("50MiB"))),
         },
+    ]
+}
+
+/// The keys of the tables `roles` and `identity` of the test registry.
+fn people_keys() -> Vec<KeySpec> {
+    vec![
         KeySpec {
             path: key("roles.authors"),
             kind: ValueKind::List {
@@ -100,6 +118,11 @@ fn test_keys() -> Vec<KeySpec> {
             default: None,
         },
     ]
+}
+
+/// The keys of the test registry.
+fn test_keys() -> Vec<KeySpec> {
+    [session_keys(), server_keys(), limit_keys(), people_keys()].concat()
 }
 
 /// The test registry of issue #28.
