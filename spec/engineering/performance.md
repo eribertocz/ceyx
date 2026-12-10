@@ -189,6 +189,9 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 - **PRF-5.6.** Screen mode updates after a new publication with a random delay of 0 to 60 s
   [Default] per display, so that displays do not ask at the same instant. An event stream that
   lost its connection reconnects with the random delay of CON-14.
+- **PRF-5.7.** A storage read, a page of a list or a delete that failed, expired or was
+  answered 5xx or 429 is retried at most 2 times: after 200 ms, then 400 ms, each plus a random
+  0 to 50 % of it, within PRF-5.4. A create is never retried by this rule (PRF-5.3).
 
 ## PRF-6 Overload and capacity
 

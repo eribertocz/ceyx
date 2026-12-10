@@ -76,7 +76,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 ## RDM-4 What a version leaves out
 
 - **RDM-4.1.** Before 1.0.0, a function that does not exist yet answers
-  `CYX_NOT_YET_AVAILABLE` with its name and version, and the interface does not offer it.
+  `CYX_NOT_YET_AVAILABLE` with its version in `available_in` (CON-13.9; over HTTP the route
+  names the function, CON-26.7), and the interface does not offer it.
 - **RDM-4.2.** A function is delivered in a smaller form only if that form meets every rule
   that applies to it. Never a looser rule.
 - **RDM-4.3.** Until the Accipiter version that brings a call is adopted, Ceyx uses the form

@@ -4,6 +4,7 @@
 # One entry per line. An entry ending with "/" covers a directory and everything below it;
 # any other entry covers exactly one file. Blank lines and lines starting with "#" are ignored.
 spec/
+contracts/
 drafts/
 AGENTS.md
 CLAUDE.md

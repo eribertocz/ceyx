@@ -1,4 +1,8 @@
 {
+  "available_in_with_other_code.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/available_in"
+  },
   "bad_request_id.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/request_id"
@@ -14,6 +18,10 @@
   "limit_with_other_code.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/limit"
+  },
+  "not_yet_available_without_version.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/available_in"
   },
   "null_value.json": {
     "code": "CYX_CON_VALUE_INVALID",

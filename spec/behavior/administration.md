@@ -167,7 +167,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   OTLP address; `observability.traces` and `observability.metrics` are absent [Default: nothing
   is sent] or an OTLP address. An OTLP address is `https` (`http` only in development mode,
   ADM-8.3); the server sends OTLP over HTTP with protobuf bodies to its paths `/v1/logs`,
-  `/v1/traces` and `/v1/metrics`, through the door HTTP client (PRF-4.14).
+  `/v1/traces` and `/v1/metrics`, through the door HTTP client (PRF-4.14): the address of a
+  path is the destination without its last `/`, if any, followed by the path. A call is a `POST`
+  with the header `Content-Type: application/x-protobuf` and no other but those HTTP itself
+  needs (`Host`, `Content-Length`); no environment variable changes
+  where, what or how it is sent.
 - **ADM-6.9.** **The log line.** On `stdout` each record is one line of JSON with these
   members, in this order, each only when it has a value: `time` (RFC 3339 in UTC with
   milliseconds, `2026-12-10T09:00:00.000Z`, from the clock port; left out
@@ -179,8 +183,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   `event` and `neighbor_code` 1 to 64 of `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `.`, `-`, the first
   a letter; `request_id` a UUID in lowercase; `code` a code of the registry; `place` 1 to 200 of
   the same characters and `/`, `:`; `neighbor_status` an integer from 100 to 599. A record
-  without a valid `event` is not written. The same members go to an OTLP destination as the
-  attributes of a log record.
+  without a valid `event` is not written. To an OTLP destination the same record goes as a log
+  record: its attributes are the members other than `time` and `level`, with the same names and
+  values; its time and observed time are the `time` of the line (none when it is left out); its
+  severity is 17 and `ERROR` for `error`, 13 and `WARN` for `warning`, 9 and `INFO` for
+  `information`; it has no body. The scope of every log record, span and metric is `ceyx`.
 - **ADM-6.10.** **Never blocking.** Telemetry never makes a request wait. What goes to an OTLP
   destination waits in a queue of at most 2 048 items per signal [Default]; when the queue is
   full or the destination does not answer, items are dropped and counted in
@@ -188,33 +195,56 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-6.11.** **The metrics** of ADM-6.4 and PRF-6.14, with these names, types and labels.
   `route` is the method and path of the route as CON-27 and CON-28 write them (`GET
   /folders/{folder}`), `door` the door (`web`, `program`, `public`, `host`), `outcome` `ok` or
-  the class of the error (ERR-2). A metric of a function a version does not offer yet is not
-  published.
+  the class of the error (ERR-2). A metric is published from the version in its column "From"
+  and not before.
 
-| Metric | Type | Labels |
-|---|---|---|
-| `ceyx_requests_total` | counter | `door`, `route`, `outcome` |
-| `ceyx_request_duration_seconds` | histogram | `door`, `route` |
-| `ceyx_requests_in_progress` | gauge | none |
-| `ceyx_requests_refused_total` | counter | `class` (the order number of PRF-6.5, `1` to `6`) |
-| `ceyx_event_streams_open` | gauge | none |
-| `ceyx_person_queue_length` | histogram | none |
-| `ceyx_accipiter_queries_total` | counter | `outcome` |
-| `ceyx_accipiter_query_duration_seconds` | histogram | none |
-| `ceyx_accipiter_retries_total` | counter | `decision` (`made`, `refused`) |
-| `ceyx_receipts_refused_total` | counter | none |
-| `ceyx_sign_ins_total` | counter | `outcome` |
-| `ceyx_sessions_open` | gauge | none |
-| `ceyx_storage_requests_total` | counter | `operation` (`read`, `create`, `list`, `delete`), `outcome` |
-| `ceyx_storage_request_duration_seconds` | histogram | `operation` |
-| `ceyx_storage_conflicts_total` | counter | none |
-| `ceyx_storage_void_steps_total` | counter | none |
-| `ceyx_feeds_round_age_seconds` | gauge | none |
-| `ceyx_index_entries` | gauge | none |
-| `ceyx_servers_alive` | gauge | none |
-| `ceyx_exports_running` | gauge | none |
-| `ceyx_refusals_without_session_total` | counter | none |
-| `ceyx_telemetry_dropped_total` | counter | `signal` (`logs`, `traces`, `metrics`) |
+| Metric | Type | Labels | From |
+|---|---|---|---|
+| `ceyx_requests_total` | counter | `door`, `route`, `outcome` | 0.1.0 |
+| `ceyx_request_duration_seconds` | histogram | `door`, `route` | 0.1.0 |
+| `ceyx_requests_in_progress` | gauge | none | 0.1.0 |
+| `ceyx_requests_refused_total` | counter | `class` (the order number of PRF-6.5, `1` to `6`) | 0.4.0 |
+| `ceyx_event_streams_open` | gauge | none | 0.4.0 |
+| `ceyx_person_queue_length` | histogram | none | 0.4.0 |
+| `ceyx_accipiter_queries_total` | counter | `outcome` | 0.4.0 |
+| `ceyx_accipiter_query_duration_seconds` | histogram | none | 0.4.0 |
+| `ceyx_accipiter_retries_total` | counter | `decision` (`made`, `refused`) | 0.4.0 |
+| `ceyx_receipts_refused_total` | counter | none | 0.4.0 |
+| `ceyx_sign_ins_total` | counter | `outcome` | 0.2.0 |
+| `ceyx_sessions_open` | gauge | none | 0.2.0 |
+| `ceyx_storage_requests_total` | counter | `operation` (`read`, `create`, `list`, `delete`), `outcome` | 0.1.0 |
+| `ceyx_storage_request_duration_seconds` | histogram | `operation` | 0.1.0 |
+| `ceyx_storage_conflicts_total` | counter | none | 0.1.0 |
+| `ceyx_storage_void_steps_total` | counter | none | 0.1.0 |
+| `ceyx_feeds_round_age_seconds` | gauge | none | 0.1.0 |
+| `ceyx_index_entries` | gauge | none | 0.1.0 |
+| `ceyx_servers_alive` | gauge | none | 0.1.0 |
+| `ceyx_exports_running` | gauge | none | 0.7.0 |
+| `ceyx_refusals_without_session_total` | counter | none | 0.3.0 |
+| `ceyx_telemetry_dropped_total` | counter | `signal` (`logs`, `traces`, `metrics`) | 0.1.0 |
+
+- **ADM-6.12.** **How OTLP is sent.** Each signal has its own queue (ADM-6.10) and sends one call
+  at a time. Logs and traces leave in batches of at most 512 items: a batch leaves every 5 s with
+  whatever waits, and at once when 512 items wait. Metrics
+  leave every 60 s, all of them in one call, as cumulative values. A call that fails, answers a
+  status other than `2xx` or passes the limit of PRF-4.14 drops what it carried, counted in
+  `ceyx_telemetry_dropped_total`; it is never sent again. When the server stops (ADM-8.6), what
+  waits is sent in one last call per signal, with the same limit.
+- **ADM-6.13.** **What describes the sender.** Every call carries the resource attributes
+  `service.name` = `ceyx` and `service.version` = the version of the server (`0.1.0`), and no
+  other: no host name, address, process or person.
+- **ADM-6.14.** **The buckets of the histograms.** A histogram in seconds has the upper bounds
+  0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30 and 60;
+  `ceyx_person_queue_length` has 0, 1, 2, 4, 8, 16, 32 and 64.
+- **ADM-6.15.** **Traces.** When `observability.traces` names a destination, each request is one
+  span, named with the `route` of ADM-6.11, or with its method alone when no route matched, with
+  the attributes `ceyx.request_id`, `ceyx.door` and `ceyx.outcome` (ADM-6.11). Each outbound
+  call made for it is a child span named `storage read`, `storage create`, `storage list`,
+  `storage delete` or `accipiter query`, with `ceyx.outcome`. A span whose outcome is not `ok`
+  has the status error. Every request is traced; a `traceparent` the request carries is
+  ignored, and Ceyx sends none to its neighbors: the request identifier joins the two sides
+  (ADM-6.2). Times come from the clock port. Nothing else enters a span (ADM-6.3), and the calls
+  of OTLP itself are never traced.
 
 
 ## ADM-7 Commands

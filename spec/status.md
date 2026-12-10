@@ -50,15 +50,18 @@ are written while a wave runs and start the moment their dependencies merge.
 | 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | #32 |
 | 4 | 6 | Crypto: SHA-256, AES-256-GCM sealing, the real randomness source (HMAC enters with the S3 client of Storage, which signs with Signature Version 4; signatures and PBKDF2 with their users) | ENG-7.2, SGN-4.2 and STO-7.6 (sealing) | `crates/crypto/src/` | 4 | #38 |
 | 4 | 7 | HTTP client with the time limits of storage (the other calls enter with their users) | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | #40 |
-| 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
-| 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request | CON-1.1 (these) | Their files | 10 | — |
-| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts | CON-1.1 (these) | Their files | 10 | — |
+| 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` (specification work: `contracts/` is in the specification scope) | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
+| 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
+| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
 | 4 | 17 | Telemetry: the log line, the technical log, nothing secret | ADM-6.3, ADM-6.9, ERR-6.2 | `crates/telemetry/src/` | 4 | #43 |
-| 5 | 17b | Telemetry: OTLP export of logs, traces and metrics, the metric names | ADM-6.5, ADM-6.8, ADM-6.10, ADM-6.11, PRF-4.14 | `crates/telemetry/src/`, `crates/http_client/src/` | 7, 17 | — |
-| 4 | 18 | HTTP binding: routes, headers, status codes, cursors | CON-26 to CON-31, CON-20.15, ERR-2.1, ERR-6.1, ADM-6.2 | `crates/http_server/src/`, `crates/web_door/src/` | 4, 9 | — |
-| 5 | 12 | Storage: local folder and S3 client, "create only if absent", the proof of the store | STO-1, STO-4 | `crates/storage/src/store/` | 6, 7, 11 | — |
+| 5 | 17b | Telemetry: OTLP export of logs and traces, the port of the calls, the queue and its drops | ADM-6.5, ADM-6.8, ADM-6.9 (OTLP), ADM-6.10, ADM-6.12, ADM-6.13, ADM-6.15, PRF-4.13, PRF-4.14 | `crates/telemetry/src/`, `crates/http_client/src/`, `crates/clock_and_randomness/src/` | 7, 17 | #50 |
+| 6 | 17c | Telemetry: the metrics of ADM-6.11 by version, their buckets and their OTLP export | ADM-6.4, ADM-6.11, ADM-6.12 (metrics), ADM-6.14, PRF-6.14 (names) | `crates/telemetry/src/`, the root manifest (feature `experimental_metrics_custom_reader`) | 17b | #54 |
+| 4 | 18 | HTTP binding: routes, headers, status codes, cursors | CON-26 to CON-31, CON-20.15, ERR-2.1, ERR-6.1, ADM-6.2 | `crates/http_server/src/`, `crates/web_door/src/` | 4, 9 | #49 |
+| 5 | 12 | Storage: the store interface, the local folder and the proof | STO-1.1, STO-1.6, STO-4.1 to STO-4.3, STO-4.9 to STO-4.12, STO-4.15, STO-4.16 | `crates/storage/src/store/` | 4 | #51 |
+| 6 | 12b | Storage: the S3 client, Signature Version 4 (HMAC in Crypto), the list reader, the clock of the store, retries | STO-4.5, STO-4.6, STO-4.8, STO-4.12 to STO-4.14, STO-4.17, STO-4.18, PRF-4.12, PRF-5.3, PRF-5.4, PRF-5.7 | `crates/storage/src/store/`, `crates/crypto/src/` | 6, 7, 12 | #52 |
+| 7 | 12c | Storage: the credential sources web identity and instance role, and their renewal | STO-4.7 | `crates/storage/src/store/` | 12b; the time limits of the token service and the role endpoint in PRF-4 | — |
 | 5 | 19 | Generated Rust and TypeScript types from the schemas, and the generated readers (the schema part of strict reading) | CON-1.11; CON-1.2, CON-1.4, CON-1.14, CON-1.24, CON-1.25 (schema part) | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | 13, 14, 15 | — |
-| 6 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | 12 | — |
+| 6 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | 12b | — |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16 | — |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16 | — |
 | 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16 | — |
