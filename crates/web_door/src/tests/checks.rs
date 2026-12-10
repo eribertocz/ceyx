@@ -1,0 +1,198 @@
+//! The checks of a request with the real table of 0.1.0 (CON-26.7, CON-26.8, CON-29.3).
+
+use ceyx_http_server::{Answer, RequestHead, check};
+use uuid::Uuid;
+
+use crate::route_table;
+
+/// The request identifier of every test.
+const REQUEST_ID: Uuid = Uuid::from_u128(0x0193_8f2a_5b6c_7d8e_9f01_2345_6789_abcd);
+
+/// The origin of the server of every test.
+const OWN_ORIGIN: &str = "https://ceyx.example";
+
+/// The answer of the checks with the real table to `method target` with `headers`, which
+/// the test knows to be refused; it holds no value of the request (CON-29.5).
+fn answer(method: &str, target: &str, headers: &[(&str, &str)]) -> Answer {
+    let head = RequestHead {
+        method: method.to_owned(),
+        target: target.to_owned(),
+        headers: headers
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), value.as_bytes().to_vec()))
+            .collect(),
+    };
+    let table = route_table().unwrap();
+    let answer = check(&table, &head, OWN_ORIGIN, REQUEST_ID).err().unwrap();
+    let mut written = String::from_utf8_lossy(&answer.body).into_owned();
+    for (name, value) in &answer.headers {
+        written.push_str(name);
+        written.push_str(value);
+    }
+    for value in ["other.example", "secret-cookie"] {
+        assert!(!written.contains(value), "the answer holds {value}");
+    }
+    if target.len() > 1 {
+        assert!(!written.contains(target), "the answer holds the path");
+    }
+    answer
+}
+
+/// The text of the member `name` of the body of `answer`, a string.
+fn member(answer: &Answer, name: &str) -> String {
+    let body = std::str::from_utf8(&answer.body).unwrap();
+    let start = format!("\"{name}\":\"");
+    let from = body.find(&start).unwrap() + start.len();
+    let length = body[from..].find('"').unwrap();
+    body[from..from + length].to_owned()
+}
+
+/// The value of the header `name` of `answer`, if it has one.
+fn header<'answer>(answer: &'answer Answer, name: &str) -> Option<&'answer str> {
+    answer
+        .headers
+        .iter()
+        .find(|(header_name, _)| header_name == name)
+        .map(|(_, value)| value.as_str())
+}
+
+#[test]
+fn con_29_3_con_29_5_the_origin_with_a_cookie_on_the_real_table() {
+    let cookie = ("Cookie", "ceyx_session=secret-cookie");
+    let act = ("Ceyx-Request", "act");
+    let other = answer(
+        "GET",
+        "/api/v1/folders",
+        &[act, cookie, ("Origin", "https://other.example")],
+    );
+    assert_eq!(member(&other, "code"), "CYX_HTTP_ORIGIN");
+    let cross = answer(
+        "GET",
+        "/api/v1/folders",
+        &[act, cookie, ("Sec-Fetch-Site", "cross-site")],
+    );
+    assert_eq!(member(&cross, "code"), "CYX_HTTP_ORIGIN");
+    let same = [
+        act,
+        cookie,
+        ("Sec-Fetch-Site", "same-origin"),
+        ("Origin", OWN_ORIGIN),
+    ];
+    let same = answer("GET", "/api/v1/folders", &same);
+    assert_eq!(member(&same, "code"), "CYX_NOT_YET_AVAILABLE");
+    let without_cookie = answer(
+        "GET",
+        "/api/v1/folders",
+        &[act, ("Origin", "https://other.example")],
+    );
+    assert_eq!(member(&without_cookie, "code"), "CYX_NOT_YET_AVAILABLE");
+}
+
+#[test]
+fn con_26_7_con_30_1_err_2_1_con_29_5_con_29_7_a_route_of_0_3_0() {
+    let answer = answer("GET", "/api/v1/folders", &[("Ceyx-Request", "act")]);
+    assert_eq!(answer.status, 501);
+    assert_eq!(
+        std::str::from_utf8(&answer.body).unwrap(),
+        concat!(
+            r#"{"available_in":"0.3.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
+            r#""contract":"ceyx.error","contract_version":"1.0.0","#,
+            r#""message":"This function is not available in this version.","#,
+            r#""request_id":"01938f2a-5b6c-7d8e-9f01-23456789abcd","source":"ceyx","status":501,"#,
+            r#""title":"This function is not available in this version.","#,
+            r#""type":"urn:ceyx:error:cyx_not_yet_available"}"#,
+        )
+    );
+    let names: Vec<&str> = answer
+        .headers
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Ceyx-Request-Id",
+            "Cache-Control",
+            "Ceyx-Contract-Version",
+            "Content-Type"
+        ]
+    );
+    assert_eq!(header(&answer, "Cache-Control"), Some("no-store"));
+    assert_eq!(
+        header(&answer, "Content-Type"),
+        Some("application/problem+json")
+    );
+}
+
+#[test]
+fn con_29_4_the_contract_version_on_the_real_table() {
+    let act = ("Ceyx-Request", "act");
+    for versions in [vec!["2"], vec!["01"], vec!["1", "1"]] {
+        let mut lines = vec![act];
+        lines.extend(
+            versions
+                .iter()
+                .map(|version| ("Ceyx-Contract-Version", *version)),
+        );
+        let refused = answer("GET", "/api/v1/folders", &lines);
+        assert_eq!(member(&refused, "code"), "CYX_HTTP_VERSION_UNSUPPORTED");
+        assert_eq!(refused.status, 400);
+        assert!(
+            std::str::from_utf8(&refused.body)
+                .unwrap()
+                .contains(r#""accepted":[1],"#)
+        );
+    }
+    let accepted = answer(
+        "GET",
+        "/api/v1/folders",
+        &[act, ("Ceyx-Contract-Version", "1")],
+    );
+    assert_eq!(member(&accepted, "code"), "CYX_NOT_YET_AVAILABLE");
+}
+
+#[test]
+fn con_26_7_the_program_door_comes_in_0_14_0() {
+    for (method, path) in [
+        ("GET", "/program/v1/folders"),
+        ("POST", "/program/v1/intents"),
+    ] {
+        let answer = answer(method, path, &[]);
+        assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE");
+        assert_eq!(member(&answer, "available_in"), "0.14.0");
+    }
+    let later = answer("POST", "/program/v1/host/x/relay", &[]);
+    assert_eq!(member(&later, "available_in"), "0.16.0");
+}
+
+#[test]
+fn con_26_7_con_29_4_public_links_screens_and_health() {
+    let public = answer(
+        "GET",
+        "/api/v1/public/dashboard",
+        &[("Ceyx-Request", "act")],
+    );
+    assert_eq!(member(&public, "available_in"), "0.15.0");
+    for path in ["/healthz", "/", "/some/screen"] {
+        let answer = answer("GET", path, &[]);
+        assert_eq!(member(&answer, "available_in"), "0.2.0", "{path}");
+        assert_eq!(header(&answer, "Ceyx-Contract-Version"), None, "{path}");
+    }
+}
+
+#[test]
+fn con_26_8_no_request_reaches_a_route_in_0_1_0() {
+    let table = route_table().unwrap();
+    for route in table.routes() {
+        let head = RequestHead {
+            method: route.method.as_str().to_owned(),
+            target: route
+                .pattern
+                .as_str()
+                .replace('…', "x")
+                .replace(['{', '}'], ""),
+            headers: vec![("Ceyx-Request".to_owned(), b"act".to_vec())],
+        };
+        assert!(check(&table, &head, OWN_ORIGIN, REQUEST_ID).is_err());
+    }
+}
