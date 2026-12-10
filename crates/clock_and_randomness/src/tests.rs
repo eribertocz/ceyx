@@ -269,3 +269,34 @@ async fn eng_4_2_system_clock_never_goes_back_and_sleeps() {
     clock.sleep(Duration::from_millis(1)).await;
     assert!(clock.monotonic().duration_since(first).is_some());
 }
+
+#[test]
+fn eng_4_2_wall_time_as_system_time() {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let after = WallTime::from_unix_nanoseconds(1_796_893_200_123_000_001).system_time();
+    assert_eq!(
+        after,
+        UNIX_EPOCH.checked_add(Duration::new(1_796_893_200, 123_000_001))
+    );
+    let before = WallTime::from_unix_nanoseconds(-1_500_000_000).system_time();
+    assert_eq!(
+        before,
+        UNIX_EPOCH.checked_sub(Duration::new(1, 500_000_000))
+    );
+    assert_eq!(
+        WallTime::from_unix_nanoseconds(0).system_time(),
+        Some::<SystemTime>(UNIX_EPOCH)
+    );
+}
+
+#[test]
+fn eng_4_2_wall_time_that_does_not_fit_has_no_system_time() {
+    assert_eq!(
+        WallTime::from_unix_nanoseconds(i128::MAX).system_time(),
+        None
+    );
+    assert_eq!(
+        WallTime::from_unix_nanoseconds(i128::MIN).system_time(),
+        None
+    );
+}

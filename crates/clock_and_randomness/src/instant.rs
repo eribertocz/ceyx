@@ -1,9 +1,10 @@
 //! The two kinds of instant the port gives: wall time and monotonic time (ENG-4.2).
 
 use std::ops::{Add, Sub};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 const NANOSECONDS_PER_MILLISECOND: i128 = 1_000_000;
+const NANOSECONDS_PER_SECOND: u128 = 1_000_000_000;
 
 /// An instant in UTC, held as whole nanoseconds since 1970-01-01T00:00:00Z.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -26,6 +27,22 @@ impl WallTime {
     #[must_use]
     pub const fn unix_milliseconds(self) -> i128 {
         self.0.div_euclid(NANOSECONDS_PER_MILLISECOND)
+    }
+
+    /// The instant as a `SystemTime`: the Unix epoch plus or minus the nanoseconds, or `None`
+    /// when it does not fit. It is how a library that takes a `SystemTime` gets the time of the
+    /// port (ENG-4.2).
+    #[must_use]
+    pub fn system_time(self) -> Option<SystemTime> {
+        let magnitude = self.0.unsigned_abs();
+        let seconds = u64::try_from(magnitude / NANOSECONDS_PER_SECOND).ok()?;
+        let subsecond = u32::try_from(magnitude % NANOSECONDS_PER_SECOND).ok()?;
+        let distance = Duration::new(seconds, subsecond);
+        if self.0 >= 0 {
+            SystemTime::UNIX_EPOCH.checked_add(distance)
+        } else {
+            SystemTime::UNIX_EPOCH.checked_sub(distance)
+        }
     }
 }
 
