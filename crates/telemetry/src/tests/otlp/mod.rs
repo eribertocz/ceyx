@@ -3,6 +3,8 @@
 
 mod batches;
 mod logs;
+mod metrics;
+mod metrics_export;
 mod traces;
 
 use std::collections::VecDeque;
@@ -111,6 +113,7 @@ impl Harness {
             OtlpDestinations {
                 logs: Some("https://collector.test".to_owned()),
                 traces: None,
+                metrics: None,
             },
             answers,
             Vec::new(),
@@ -123,10 +126,41 @@ impl Harness {
             OtlpDestinations {
                 logs: None,
                 traces: Some("https://collector.test".to_owned()),
+                metrics: None,
             },
             &[],
             random,
         )
+    }
+
+    /// An export of metrics only, to `https://collector.test`, whose sender answers `answers`.
+    fn metrics(answers: &[Answer]) -> Harness {
+        Harness::start(
+            OtlpDestinations {
+                logs: None,
+                traces: None,
+                metrics: Some("https://collector.test".to_owned()),
+            },
+            answers,
+            Vec::new(),
+        )
+    }
+
+    /// Lets the tasks run until they wait, advances the clock by `seconds` and lets them run
+    /// again.
+    async fn advance(&self, seconds: u64) {
+        settle().await;
+        self.clock.advance(Duration::from_secs(seconds));
+        settle().await;
+    }
+
+    /// The bodies of the calls to `/v1/metrics`, in order.
+    fn metrics_bodies(&self) -> Vec<Vec<u8>> {
+        self.calls()
+            .into_iter()
+            .filter(|(address, _)| address == "https://collector.test/v1/metrics")
+            .map(|(_, body)| body)
+            .collect()
     }
 
     /// Runs `emit` with the log lines of the export as subscriber.

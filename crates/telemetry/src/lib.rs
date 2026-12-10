@@ -12,7 +12,19 @@
 //! [`RequestTracer`] describe each request and its outbound calls (ADM-6.15). Each signal waits
 //! in its own queue and leaves in batches on the rhythm of the clock port (ADM-6.10, ADM-6.12).
 //! OTLP leaves only through the port [`OtlpSender`], which the door HTTP client implements:
-//! telemetry never reaches the network by itself. Metrics come next.
+//! telemetry never reaches the network by itself.
+//!
+//! [`OtlpExport::metrics`] gives the handle [`Metrics`], which records the metrics of 0.1.0
+//! (ADM-6.11): `ceyx_requests_total`, `ceyx_request_duration_seconds`,
+//! `ceyx_requests_in_progress`, `ceyx_storage_requests_total`,
+//! `ceyx_storage_request_duration_seconds`, `ceyx_storage_conflicts_total`,
+//! `ceyx_storage_void_steps_total`, `ceyx_feeds_round_age_seconds`, `ceyx_index_entries` and
+//! `ceyx_servers_alive`, and the export itself counts `ceyx_telemetry_dropped_total`. Their only
+//! labels are `door`, `route`, `outcome`, `operation` and `signal`, and no label holds a name
+//! (ADM-6.4). Each histogram in seconds has the buckets of ADM-6.14. Every 60 s on the clock
+//! port, and once more at stop after logs and traces, all of them leave in one call, as
+//! cumulative values (ADM-6.12). Each later metric of ADM-6.11 enters with the version in its
+//! column "From", and not before.
 
 mod adapter;
 mod export;
@@ -24,6 +36,8 @@ mod line;
 mod lock;
 mod log_records;
 mod members;
+mod metrics;
+mod metrics_pipeline;
 mod queue;
 mod request_tracer;
 mod sender;
@@ -34,6 +48,7 @@ mod trace_names;
 mod trace_pipeline;
 
 pub use export::{OtlpDestinations, OtlpExport, Signal};
+pub use metrics::{Metrics, StorageOperation};
 pub use request_tracer::{CallSpan, RequestSpan, RequestTracer};
 pub use sender::{OtlpSendFailure, OtlpSendFuture, OtlpSender};
 pub use sink::{LineSink, StandardOutput};
