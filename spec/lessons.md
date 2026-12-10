@@ -149,3 +149,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Pull request #57 | A fixture `.C.…` and a temporary `.c.…` were one file on macOS and Windows | Before publishing 18 |
 | 2026-12-10 | Pull request #58 | Row 6 of issue #49 answered `CYX_HTTP_ROUTE_NOT_FOUND` for a `GET` path that CON-27.3 makes a screen; the implementer followed the rule | Before publishing 2 |
 | 2026-12-10 | Pull request #57 | The review found three gaps of STO-4.9 and STO-4.11 (a create failing after the link, new directories not flushed, a name that is a directory) | Before publishing 3 |
+| 2026-12-10 | Issue #64 | STO-4.12 bounded every answer of a read by the caller's maximum, so a 404 with an XML error body was corrupt; found by the implementer of #52 | Before publishing 1 |
