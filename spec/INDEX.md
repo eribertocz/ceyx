@@ -125,7 +125,7 @@ Where every chapter and every rule lives.
 | CON-23 | `ceyx.design_tokens` | [`contracts/host.md`](contracts/host.md) | CON-23.1, CON-23.2, CON-23.3, CON-23.4 |
 | CON-24 | `ceyx.search_entry` | [`contracts/host.md`](contracts/host.md) | CON-24.1, CON-24.2, CON-24.3, CON-24.4 |
 | CON-25 | `ceyx.reference` | [`contracts/host.md`](contracts/host.md) | CON-25.1, CON-25.2, CON-25.3, CON-25.4, CON-25.5, CON-25.6 |
-| CON-26 | General | [`contracts/http.md`](contracts/http.md) | CON-26.1, CON-26.2, CON-26.3, CON-26.4, CON-26.5, CON-26.6, CON-26.7 |
+| CON-26 | General | [`contracts/http.md`](contracts/http.md) | CON-26.1, CON-26.2, CON-26.3, CON-26.4, CON-26.5, CON-26.6, CON-26.7, CON-26.8 |
 | CON-27 | Routes of the web door | [`contracts/http.md`](contracts/http.md) | CON-27.1, CON-27.2, CON-27.3 |
 | CON-28 | Routes of the program door | [`contracts/http.md`](contracts/http.md) | CON-28.1, CON-28.2, CON-28.3, CON-28.4, CON-28.5, CON-28.6 |
 | CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11 |

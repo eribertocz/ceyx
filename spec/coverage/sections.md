@@ -169,7 +169,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-36 | 0.9.0 |
 | CON-16.11 | 0.9.0 |
 | CON-16.18 | 0.9.0 |
-| CON-28 | 0.9.0 |
+| CON-28 | 0.14.0 |
 | CON-35 | 0.9.0 |
 | CHT-5 | 0.9.0 |
 | MDL | 0.9.0 |
