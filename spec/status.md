@@ -33,7 +33,7 @@ later issue touches a manifest, a lock file or a `lib.rs`. Crates are `crates/<m
 
 | Wave | # | Issue | Rules | Files | State |
 |---|---|---|---|---|---|
-| 1 | 1 | Workspace, toolchain and `justfile`: the 14 crates of 0.1.0 empty, every dependency declared and locked, lint and format configuration, the dependency-graph test | ENG-2.1, ENG-2.2, ENG-3.1 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `justfile`, `crates/*/Cargo.toml`, `crates/*/src/lib.rs`, the empty module files, `browser/package.json`, its lock file and `tsconfig.json`, `tests/` | #4, session started 2026-12-10 |
+| 1 | 1 | Workspace, toolchain and `justfile`: the 14 crates of 0.1.0 and the composition root `ceyx` empty, every dependency declared and locked, lint and format configuration, the dependency-graph test | ENG-2.1, ENG-2.2, ENG-3.1 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `justfile`, `crates/*/Cargo.toml`, `crates/*/src/lib.rs`, the empty module files, `browser/package.json`, its lock file and `tsconfig.json`, `tests/` | #4, session started 2026-12-10 |
 | 2 | 2 | CI workflows and the guard checks: format, lint, test, size, unsafe, dependencies, spec-structure, scope, co-author, issue-label, language | CIN-1, CIN-3 | `.github/workflows/`, `scripts/ci/` | Not created |
 | 2 | 3 | The error type and the registry | ERR-1, ERR-2, ERR-4, ERR-6, CON-13 | `crates/contracts/src/error/` | Not created |
 | 2 | 4 | Clock and randomness | ENG-4.2 | `crates/clock_and_randomness/src/` | Not created |

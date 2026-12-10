@@ -188,6 +188,10 @@ The number is the place of the module in the order of 8.7.
   frame → Filters, Pivot table, Maps, Grid, Receipt, Export → Engines → Chart format, Design
   layer → Server client, Texts, State, Contracts.
 - A new module enters with its number, through a specification pull request.
+- The executable `ceyx` is not a module. Its crate, `ceyx`, is the composition root: its
+  `main` reads the configuration, builds every module with its real ports (the real random source
+  of Crypto included, ENG-4.2) and starts the door the command asks for. It may use every module,
+  the three doors included, holds no other logic, and no module uses it.
 
 ## 8.8 Rules for the whole
 - The browser loads nothing from another origin. The exact content security policy is ADM-8.4:
