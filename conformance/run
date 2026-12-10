@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""The conformance runner (CFS-1, CIN-1.2).
+
+Validates every case under `conformance/cases/` before anything runs, then runs the cases
+one form of the command selects:
+
+    conformance/run --check                 validate only
+    conformance/run --smoke                 the cases of `conformance/smoke.txt`
+    conformance/run <rule identifier>       the cases whose `rules` contain it (CON-13.4)
+    conformance/run <case identifier>       that case (con_13_4_01)
+
+Exit status: 0 when every selected case passed (or none was selected), 1 when a case is
+invalid or failed, 2 for a wrong command or a missing `jsonschema`.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFORMANCE = ROOT / "conformance"
+CASES = CONFORMANCE / "cases"
+SCHEMA = CONFORMANCE / "case.schema.json"
+SMOKE = CONFORMANCE / "smoke.txt"
+ERROR_REGISTRY = ROOT / "spec" / "reference" / "error-codes.md"
+
+RULE_IDENTIFIER = re.compile(r"^[A-Z]{2,3}-[0-9]+(\.[0-9]+)?$")
+CASE_IDENTIFIER = re.compile(r"^[a-z]{2,3}(_[0-9]+){1,2}_[0-9]{2}$")
+REGISTRY_ROW = re.compile(r"^\| `(CYX_[A-Z0-9_]*[A-Z0-9])` \|")
+
+USAGE = "usage: conformance/run --check | --smoke | <rule identifier> | <case identifier>"
+MISSING_JSONSCHEMA = (
+    "jsonschema is not installed: python3 -m pip install --require-hashes --no-deps "
+    "-r conformance/requirements.txt"
+)
+
+# The runner of each `kind`, by name. Each is a function from a case to the list of its
+# failures; later issues add them (CFS-1.1).
+KIND_RUNNERS = {}
+
+
+class DuplicatePropertyError(ValueError):
+    """A JSON object repeats a property name."""
+
+
+class NonFiniteNumberError(ValueError):
+    """A JSON text holds NaN or an infinity, which JSON does not define."""
+
+
+def reject_duplicate_properties(pairs):
+    """Builds a JSON object, refusing one that repeats a property name."""
+    result = {}
+    for name, value in pairs:
+        if name in result:
+            raise DuplicatePropertyError(f"the property {name!r} is repeated")
+        result[name] = value
+    return result
+
+
+def reject_non_finite_number(constant):
+    """Refuses NaN, Infinity and -Infinity."""
+    raise NonFiniteNumberError(f"{constant} is not a JSON number")
+
+
+def parse_case(path):
+    """Reads a case file; returns the case and the list of its parse failures."""
+    try:
+        text = path.read_text(encoding="utf-8")
+        case = json.loads(
+            text,
+            object_pairs_hook=reject_duplicate_properties,
+            parse_constant=reject_non_finite_number,
+        )
+    except (OSError, UnicodeDecodeError, ValueError) as error:
+        return None, [f"not a valid JSON document: {error}"]
+    if not isinstance(case, dict):
+        return None, ["not a JSON object"]
+    return case, []
+
+
+def json_pointer(path):
+    """Writes the location of a schema error as a JSON pointer in URI fragment form."""
+    parts = (str(part).replace("~", "~0").replace("/", "~1") for part in path)
+    return "#" + "".join("/" + part for part in parts)
+
+
+def schema_failures(validator, case):
+    """Returns one failure per schema error of the case."""
+    errors = sorted(validator.iter_errors(case), key=lambda error: list(error.absolute_path))
+    return [f"{json_pointer(error.absolute_path)}: {error.message}" for error in errors]
+
+
+def first_rule(case):
+    """Returns the first rule of the case when it is a rule identifier, else None."""
+    rules = case.get("rules")
+    if not isinstance(rules, list) or not rules:
+        return None
+    rule = rules[0]
+    if isinstance(rule, str) and RULE_IDENTIFIER.match(rule):
+        return rule
+    return None
+
+
+def placement_failures(case, path):
+    """Checks the identifier against the file name, the first rule and the folder."""
+    failures = []
+    identifier = case.get("id")
+    if isinstance(identifier, str) and identifier != path.stem:
+        failures.append(f"the id {identifier!r} differs from the file name {path.stem!r}")
+    rule = first_rule(case)
+    if rule is None:
+        return failures
+    expected_start = re.sub(r"[-.]", "_", rule.lower()) + "_"
+    if isinstance(identifier, str) and not identifier.startswith(expected_start):
+        failures.append(f"the id {identifier!r} does not start with {expected_start!r}")
+    expected_folder = rule.split("-")[0].lower()
+    if path.parent.name != expected_folder:
+        failures.append(f"the case is not in the folder conformance/cases/{expected_folder}/")
+    return failures
+
+
+def registry_failures(case, error_codes):
+    """Checks that `then.error`, when given, is a code of the error registry."""
+    then = case.get("then")
+    if not isinstance(then, dict):
+        return []
+    code = then.get("error")
+    if not isinstance(code, str) or code in error_codes:
+        return []
+    return [f"the error {code!r} is not a code of spec/reference/error-codes.md"]
+
+
+def read_error_codes():
+    """Reads the codes of the error registry; an unreadable registry has no codes."""
+    try:
+        lines = ERROR_REGISTRY.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return frozenset()
+    matches = (REGISTRY_ROW.match(line) for line in lines)
+    return frozenset(match.group(1) for match in matches if match)
+
+
+def case_paths():
+    """Returns the path of every case file, sorted; a missing folder means no cases."""
+    if not CASES.is_dir():
+        return []
+    return sorted(path for path in CASES.glob("*/*.json") if path.is_file())
+
+
+def validate_cases(validator):
+    """Validates every case; returns the valid cases by id and the failure lines."""
+    error_codes = read_error_codes()
+    cases = {}
+    lines = []
+    for path in case_paths():
+        case, failures = parse_case(path)
+        if case is not None:
+            failures = (
+                schema_failures(validator, case)
+                + placement_failures(case, path)
+                + registry_failures(case, error_codes)
+            )
+        relative = path.relative_to(ROOT).as_posix()
+        lines.extend(f"FAIL {relative}: {failure}" for failure in failures)
+        if not failures:
+            cases[case["id"]] = case
+    return cases, lines
+
+
+def read_smoke_list():
+    """Returns the case identifiers of the smoke list, or None when it cannot be read."""
+    try:
+        lines = SMOKE.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    stripped = (line.strip() for line in lines)
+    return [line for line in stripped if line and not line.startswith("#")]
+
+
+def select_smoke(cases):
+    """Selects the cases of the smoke list; returns them and the failure lines."""
+    identifiers = read_smoke_list()
+    if identifiers is None:
+        return [], [f"FAIL {SMOKE.relative_to(ROOT).as_posix()}: cannot be read"]
+    missing = [identifier for identifier in identifiers if identifier not in cases]
+    failures = [f"FAIL {identifier}: listed in the smoke list, no case file" for identifier in missing]
+    selected = [cases[identifier] for identifier in identifiers if identifier in cases]
+    return selected, failures
+
+
+def select_by_identifier(cases, identifier):
+    """Selects the cases of a rule identifier, or the case of a case identifier."""
+    if RULE_IDENTIFIER.match(identifier):
+        return [case for case in cases.values() if identifier in case["rules"]]
+    return [cases[identifier]] if identifier in cases else []
+
+
+def run_cases(selected):
+    """Runs each selected case, in order of its id, with the runner of its kind."""
+    unique = {case["id"]: case for case in selected}
+    failed = False
+    for identifier in sorted(unique):
+        case = unique[identifier]
+        runner = KIND_RUNNERS.get(case["kind"])
+        failures = (
+            [f"no runner for kind {case['kind']} yet"] if runner is None else runner(case)
+        )
+        for failure in failures:
+            print(f"FAIL {identifier}: {failure}")
+        if not failures:
+            print(f"ok    {identifier}")
+        failed = failed or bool(failures)
+    return 1 if failed else 0
+
+
+def command_form(arguments):
+    """Returns the form of the command, or None when it is not one of the four."""
+    if len(arguments) != 1:
+        return None
+    argument = arguments[0]
+    if argument in ("--check", "--smoke"):
+        return argument
+    if RULE_IDENTIFIER.match(argument) or CASE_IDENTIFIER.match(argument):
+        return argument
+    return None
+
+
+def load_validator():
+    """Builds the validator of the case schema, or None when jsonschema is missing."""
+    try:
+        import jsonschema
+    except ImportError:
+        return None
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    return jsonschema.Draft202012Validator(schema)
+
+
+def main(arguments):
+    """Validates every case, then runs the cases the command selects."""
+    form = command_form(arguments)
+    if form is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    validator = load_validator()
+    if validator is None:
+        print(MISSING_JSONSCHEMA, file=sys.stderr)
+        return 2
+    cases, failures = validate_cases(validator)
+    if failures:
+        print("\n".join(failures))
+        return 1
+    if form == "--check":
+        print(f"ok    {len(cases)} cases valid")
+        return 0
+    if form == "--smoke":
+        selected, failures = select_smoke(cases)
+        if failures:
+            print("\n".join(failures))
+            return 1
+        return run_cases(selected)
+    selected = select_by_identifier(cases, form)
+    if not selected:
+        print(f"No conformance case for {form}.")
+        return 0
+    return run_cases(selected)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
