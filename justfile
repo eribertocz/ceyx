@@ -3,6 +3,9 @@
 
 set shell := ["bash", "-uc"]
 
+# Keeps the scripts and their tests from writing caches into the repository.
+export PYTHONDONTWRITEBYTECODE := "1"
+
 # Runs every check; fails when one of them fails.
 check:
     #!/usr/bin/env bash
