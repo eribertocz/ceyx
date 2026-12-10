@@ -88,29 +88,18 @@ impl OtlpExport {
         let mut tasks = Vec::new();
         let logs = match destinations.logs {
             Some(destination) => {
-                let address = signal_address(&destination, LOGS_PATH);
-                let exporter = LogsExporter::new(address, Arc::clone(&sender), &resource)?;
-                let queue = Arc::new(Queue::new());
-                let processor = QueueingLogProcessor(Arc::clone(&queue));
-                let provider = SdkLoggerProvider::builder()
-                    .with_resource(resource.clone())
-                    .with_log_processor(processor)
-                    .build();
-                let task = run(Arc::clone(&clock), period, Arc::clone(&queue), exporter);
-                tasks.push(tokio::spawn(task));
-                Some(LogsPart { queue, provider })
+                let (part, task) = start_logs(&clock, period, &sender, &destination, &resource)?;
+                tasks.push(task);
+                Some(part)
             }
             None => None,
         };
         let (traces_queue, tracer) = match destinations.traces {
             Some(destination) => {
-                let address = signal_address(&destination, TRACES_PATH);
-                let exporter = TracesExporter::new(address, sender, &resource)?;
-                let queue = Arc::new(Queue::new());
-                let tracer = traces_tracer(&clock, randomness, &queue, resource);
-                let task = run(Arc::clone(&clock), period, Arc::clone(&queue), exporter);
-                tasks.push(tokio::spawn(task));
-                (Some(queue), tracer)
+                let traces =
+                    start_traces(&clock, period, randomness, sender, &destination, resource)?;
+                tasks.push(traces.task);
+                (Some(traces.queue), traces.tracer)
             }
             None => (None, RequestTracer::disabled()),
         };
@@ -168,6 +157,65 @@ impl OtlpExport {
             }
         }
     }
+}
+
+/// Starts the export of logs to `destination`: its queue, its provider and its task.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when the exporter cannot be built.
+fn start_logs(
+    clock: &Arc<dyn Clock>,
+    period: Period,
+    sender: &Arc<dyn OtlpSender>,
+    destination: &str,
+    resource: &Resource,
+) -> Result<(LogsPart, JoinHandle<()>), Failure> {
+    let address = signal_address(destination, LOGS_PATH);
+    let exporter = LogsExporter::new(address, Arc::clone(sender), resource)?;
+    let queue = Arc::new(Queue::new());
+    let processor = QueueingLogProcessor(Arc::clone(&queue));
+    let provider = SdkLoggerProvider::builder()
+        .with_resource(resource.clone())
+        .with_log_processor(processor)
+        .build();
+    let task = run(Arc::clone(clock), period, Arc::clone(&queue), exporter);
+    Ok((LogsPart { queue, provider }, tokio::spawn(task)))
+}
+
+/// What the export of traces starts with.
+struct TracesStart {
+    /// The queue of traces.
+    queue: Arc<Queue<SpanData>>,
+    /// The tracer whose spans go to the queue.
+    tracer: RequestTracer,
+    /// The task of traces.
+    task: JoinHandle<()>,
+}
+
+/// Starts the export of traces to `destination`: its queue, its tracer and its task.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when the exporter cannot be built.
+fn start_traces(
+    clock: &Arc<dyn Clock>,
+    period: Period,
+    randomness: Arc<dyn Randomness>,
+    sender: Arc<dyn OtlpSender>,
+    destination: &str,
+    resource: Resource,
+) -> Result<TracesStart, Failure> {
+    let address = signal_address(destination, TRACES_PATH);
+    let exporter = TracesExporter::new(address, sender, &resource)?;
+    let queue = Arc::new(Queue::new());
+    let tracer = traces_tracer(clock, randomness, &queue, resource);
+    let task = run(Arc::clone(clock), period, Arc::clone(&queue), exporter);
+    Ok(TracesStart {
+        queue,
+        tracer,
+        task: tokio::spawn(task),
+    })
 }
 
 /// The tracer of requests whose spans go to `queue`: always sampled, with the identifiers of
