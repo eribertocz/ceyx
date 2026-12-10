@@ -1,1 +1,42 @@
 //! The contract documents and their strict reading and canonical writing (CON-1).
+//!
+//! This module does the part of strict reading that does not depend on any one contract's
+//! schema: the size and depth of a document (CON-1.13), JSON itself and repeated property names
+//! (CON-1.2, CON-1.12), `null` (CON-1.12), numbers (CON-1.9), NFC (CON-1.12), the envelope
+//! `contract` and `contract_version` (CON-1.2, CON-1.21), identifiers (CON-1.6) and findings
+//! with their place and order (CON-1.19). It also writes the canonical form (RFC 8785, CON-1.5)
+//! and the identity of a document.
+//!
+//! The schema part of strict reading (CON-1.2: an unknown field, a missing field, a value of
+//! the wrong type or outside a closed list; the references of CON-1.14; the limits of each
+//! field) is done by the readers generated from the schemas, which build on [`ReadDocument`],
+//! [`ReadDocument::position_of`], [`Findings`] and [`check_identifiers`].
+//!
+//! Two checks come from the caller (8.7), because their modules are above Contracts: whether
+//! a text is in NFC (Text, module 5) and SHA-256 (Crypto, module 7). The composition root
+//! passes them; this crate holds no NFC table and no hash.
+
+mod canonical;
+mod contract_name;
+mod finding;
+mod findings;
+mod identifier;
+mod limits;
+mod parse;
+mod pointer;
+mod read;
+mod shape;
+mod tree;
+
+pub use canonical::{DocumentIdentity, canonical_bytes};
+pub use contract_name::{ContractName, ContractVersion};
+pub use finding::{AcceptedValue, DocumentPosition, Finding, LimitBreach, LimitName};
+pub use findings::{Findings, Rejection};
+pub use identifier::{Identifier, check_identifiers};
+pub use limits::{DocumentLimits, MaxDepth, MaxDocumentBytes};
+pub use pointer::JsonPointer;
+pub use read::{ReadDocument, read_document};
+pub use tree::{Node, SafeInteger};
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,161 @@
+//! One finding of strict reading: a code of the registry, its place and what is accepted
+//! (CON-1.19, CON-13.9).
+
+use super::pointer::JsonPointer;
+use crate::error::ErrorCode;
+
+/// A value that would have been accepted: a string, an integer or a boolean (CON-13.9).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AcceptedValue {
+    /// A text.
+    Text(String),
+    /// An integer.
+    Integer(i64),
+    /// A boolean.
+    Boolean(bool),
+}
+
+/// The limits strict reading checks before a document is read further (CON-1.13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LimitName {
+    /// The size of the document, in bytes.
+    DocumentBytes,
+    /// The depth of nested objects and lists.
+    Depth,
+}
+
+/// The limit a document is over: its name and its value (CON-1.13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct LimitBreach {
+    /// The limit.
+    name: LimitName,
+    /// The value of the limit.
+    value: u64,
+}
+
+impl LimitBreach {
+    /// The breach of the limit `name`, whose value is `value`.
+    #[must_use]
+    pub const fn new(name: LimitName, value: u64) -> Self {
+        Self { name, value }
+    }
+
+    /// The limit.
+    #[must_use]
+    pub const fn name(self) -> LimitName {
+        self.name
+    }
+
+    /// The value of the limit.
+    #[must_use]
+    pub const fn value(self) -> u64 {
+        self.value
+    }
+}
+
+/// Where a place is in document order (CON-1.19). Opaque; only its order means something.
+///
+/// A value of the document has its rank in document order (the root is 0). A place that is
+/// not in the document comes just after the last value inside its nearest ancestor that is,
+/// and before any value that follows that ancestor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DocumentPosition {
+    /// The rank of the value, or of the last value inside the nearest ancestor.
+    rank: u64,
+    /// Whether the place is absent, and so just after `rank`.
+    after: bool,
+}
+
+impl DocumentPosition {
+    /// The position of the value of rank `rank`.
+    pub(super) const fn at(rank: u64) -> Self {
+        Self { rank, after: false }
+    }
+
+    /// The position just after the value of rank `rank`.
+    pub(super) const fn after(rank: u64) -> Self {
+        Self { rank, after: true }
+    }
+}
+
+/// One finding: a code of the registry, its place and position, the accepted values and,
+/// for a limit of the document, the limit (CON-1.19).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finding {
+    /// The code of the registry.
+    code: ErrorCode,
+    /// The place, as a JSON Pointer.
+    place: JsonPointer,
+    /// The position of the place in the document.
+    position: DocumentPosition,
+    /// The values that would have been accepted; empty when none are known.
+    accepted: Vec<AcceptedValue>,
+    /// The limit the document is over, for `CYX_CON_LIMIT` only.
+    limit: Option<LimitBreach>,
+}
+
+impl Finding {
+    /// The finding of `code` at `place`, with the values that would have been accepted.
+    #[must_use]
+    pub const fn new(
+        code: ErrorCode,
+        place: JsonPointer,
+        position: DocumentPosition,
+        accepted: Vec<AcceptedValue>,
+    ) -> Self {
+        Self {
+            code,
+            place,
+            position,
+            accepted,
+            limit: None,
+        }
+    }
+
+    /// The finding `CYX_CON_LIMIT` at `place` for `breach`; the accepted value is the value of
+    /// the limit, when it fits in an integer.
+    #[must_use]
+    pub fn over_limit(place: JsonPointer, position: DocumentPosition, breach: LimitBreach) -> Self {
+        let accepted = i64::try_from(breach.value())
+            .map(AcceptedValue::Integer)
+            .into_iter()
+            .collect();
+        Self {
+            code: ErrorCode::CON_LIMIT,
+            place,
+            position,
+            accepted,
+            limit: Some(breach),
+        }
+    }
+
+    /// The code of the registry.
+    #[must_use]
+    pub const fn code(&self) -> ErrorCode {
+        self.code
+    }
+
+    /// The place, as a JSON Pointer.
+    #[must_use]
+    pub const fn place(&self) -> &JsonPointer {
+        &self.place
+    }
+
+    /// The position of the place in the document.
+    #[must_use]
+    pub const fn position(&self) -> DocumentPosition {
+        self.position
+    }
+
+    /// The values that would have been accepted; empty when none are known.
+    #[must_use]
+    pub fn accepted(&self) -> &[AcceptedValue] {
+        &self.accepted
+    }
+
+    /// The limit the document is over, for `CYX_CON_LIMIT` only.
+    #[must_use]
+    pub const fn limit(&self) -> Option<LimitBreach> {
+        self.limit
+    }
+}
