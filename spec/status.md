@@ -48,7 +48,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 3 | 26 | Checks `doors` and `boundaries` (time and randomness) | ENG-1.2, ENG-4.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2 | #30 |
 | 4 | 26b | Check `names` | ENG-3.6 | `scripts/ci/`, `ci.yml`, `justfile` | 26, the English word list in the specification | — |
 | 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | #32 |
-| 4 | 6 | Crypto: SHA-256, AES-256-GCM sealing, the real randomness source (signatures and PBKDF2 enter with their users) | ENG-7.2, SGN-4.2 and STO-7.6 (sealing) | `crates/crypto/src/` | 4 | — |
+| 4 | 6 | Crypto: SHA-256, AES-256-GCM sealing, the real randomness source (signatures and PBKDF2 enter with their users) | ENG-7.2, SGN-4.2 and STO-7.6 (sealing) | `crates/crypto/src/` | 4 | #38 |
 | 4 | 7 | HTTP client with the time limits | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | — |
 | 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
 | 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request | CON-1.1 (these) | Their files | 10 | — |
