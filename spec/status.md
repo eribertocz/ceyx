@@ -19,7 +19,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 ## Where the work stands (2026-12-09)
 
 - The specification is complete and merged in `main` (pull request 1, 2026-12-09).
-- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, approved; wave 1 merged (#4), wave 2 running (#12 to #16).
+- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, approved; wave 1 merged (#4); wave 2 merged except CI (#13, pull request 23); wave 3 running (#24, #26, #27, #28; #30 starts when #13 is merged).
 - An end-to-end audit (D-35) and a cross-review by area (D-36) were made before the pull
   request.
 
@@ -41,12 +41,13 @@ are written while a wave runs and start the moment their dependencies merge.
 | 2 | 3 | The error registry and the typed failure | ERR-1, ERR-2, ERR-4, ERR-6.3, CON-13 | `crates/contracts/build.rs`, `crates/contracts/src/error/` | 1 | #14 |
 | 2 | 5 | Text: the NFC check | CON-1.12, CNV-4.4 | `crates/text/src/` | 1 | #15 |
 | 2 | 8 | Conformance: the case schema and the runner | CFS-1 | `conformance/`, `.github/workflows/conformance.yml` | 1 | #16 |
-| 3 | 4 | Clock and randomness | ENG-4.2 | `crates/clock_and_randomness/src/` | 1b, 3 | Written next |
-| 3 | 9 | Contracts: strict reading, canonical form, identity, identifiers, limits, findings | CON-1.2 to CON-1.19, CON-1.24, CON-1.25 | `crates/contracts/src/document/` | 3 | Written next |
-| 3 | 10 | Schemas 1: the common forms of CON-1.23 and `ceyx.error`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | Written next |
-| 3 | 11 | Configuration: the file, its schema, secrets, refusal to start | CFG-1, ADM-1.5, ADM-2 | `crates/configuration/src/` | 1b, 3 | Written next |
-| 3 | 26 | Checks `names`, `doors` and `boundaries` | ENG-1, ENG-3.6, ENG-4.2 (checks) | Their scripts under `scripts/ci/`, `.github/workflows/architecture.yml` | 2 | Written next |
-| 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | Their scripts under `scripts/ci/`, `.github/workflows/coverage.yml` | 2, 3, 8 | Written next |
+| 3 | 4 | Clock and randomness | ENG-4.2 | `crates/clock_and_randomness/src/` | 1b, 3 | #24 |
+| 3 | 9 | Contracts: strict reading, canonical form, identity, identifiers, size and depth, findings: the part that needs no schema | CON-1.2, CON-1.5, CON-1.6, CON-1.9, CON-1.12, CON-1.13, CON-1.18, CON-1.19, CON-1.21 | `crates/contracts/src/document/` | 3 | #27 |
+| 3 | 10 | Schemas 1: the common forms of CON-1.23 and `ceyx.error`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | #26 |
+| 3 | 11 | Configuration: the registry of keys, reading and checking, secrets, the effective configuration (the tables enter with their versions) | CFG-1.1 to CFG-1.4, CFG-1.6, ADM-1.5, ADM-2.1 | `crates/configuration/src/` | 1b, 3 | #28 |
+| 3 | 26 | Checks `doors` and `boundaries` (time and randomness) | ENG-1.2, ENG-4.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2 | #30 |
+| 4 | 26b | Check `names` | ENG-3.6 | `scripts/ci/`, `ci.yml`, `justfile` | 26, the English word list in the specification | — |
+| 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | Written next |
 | 4 | 6 | Crypto: hashes, HMAC, AES-256-GCM sealing, the real randomness source | ENG-7.2, SGN-4.2 (sealing) | `crates/crypto/src/` | 4 | — |
 | 4 | 7 | HTTP client with the time limits | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | — |
 | 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
@@ -55,7 +56,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 4 | 17 | Telemetry and health: logs, traces, metrics, nothing secret | ADM-6.1 to ADM-6.5, ERR-6.2 | `crates/telemetry/src/` | 4 | — |
 | 4 | 18 | HTTP binding: routes, headers, status codes, cursors | CON-26 to CON-31, CON-20.15, ERR-2.1 | `crates/http_server/src/`, `crates/web_door/src/` | 4, 9 | — |
 | 5 | 12 | Storage: local folder and S3 client, "create only if absent", the proof of the store | STO-1, STO-4 | `crates/storage/src/store/` | 6, 7, 11 | — |
-| 5 | 19 | Generated Rust and TypeScript types from the schemas | CON-1.11 | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | 13, 14, 15 | — |
+| 5 | 19 | Generated Rust and TypeScript types from the schemas, and the generated readers (the schema part of strict reading) | CON-1.11; CON-1.2, CON-1.4, CON-1.14, CON-1.24, CON-1.25 (schema part) | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | 13, 14, 15 | — |
 | 6 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | 12 | — |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16 | — |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16 | — |
@@ -66,6 +67,13 @@ are written while a wave runs and start the moment their dependencies merge.
 
 The contracts reader (9) needs the NFC check of Text, whose number is higher than Contracts: it
 receives the check as a function from its caller, and the composition root wires Text in.
+
+Open points of the specification author, each settled before the issue that needs it: the
+English word list of `names` (ENG-3.6) and the standard abbreviations of the glossary (26b);
+the table CFG-5 enters 0.1.0 with Storage (12), whose coverage today is 0.3.0; a follow-up of
+`ceyx.error` adds `limit` and `findings_omitted` (CON-13.9) once #26 is merged; the schema part
+of strict reading (unknown and missing fields, references, version steps, mixed versions: CON-1.2,
+CON-1.4, CON-1.14, CON-1.24, CON-1.25) is done by the generated readers (19).
 
 Work of the specification author before the schema issues 13 to 15 (wave 4): every field of
 every table of 11.2 to 11.10 gets a type of CON-1.23 and every `object` its fields, so that a schema

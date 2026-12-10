@@ -31,6 +31,12 @@ here never weakens the specification; it says how to apply it.
    table of tests with their inputs and expected results, the error codes and the commands, so
    that two implementers would deliver the same thing. The bar is the highest: tests first, no
    `#[allow]`, no shortcut, nothing left for the implementer to guess.
+10. **Each test row agrees with its criterion.** Every row of the test table is computed from
+    the criterion it tests, by hand, before publishing. Every function of time, size or count
+    has its edges written: zero, a tie, the largest value, overflow.
+11. **Observable decisions go to the specification the same day.** A decision an issue makes on
+    something observable (a place, an order, a refused value) is written in `spec/` in the spec
+    pull request of the wave, so the issue never stays the only source.
 9. **Dependencies of the plan, checked crate by crate.** Before a milestone's plan is presented,
    every issue is checked against what it uses: each crate it touches must already declare the
    crates it needs, and an issue never uses a type, a port or a door delivered by an issue of the
@@ -75,4 +81,6 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Pull request #6 | Opened from a question in the chat, unasked | Economy 3 |
 | 2026-12-10 | Plan of 0.1.0 | Issue #4 declared only some arrows between crates, so the HTTP client could not use the clock port or the error registry; and the clock, Crypto and the HTTP client were in the same wave as the error registry they need. Fixed by #12 and a plan of 9 waves | Before publishing 9 |
 | 2026-12-10 | Wave 2 | The issues of wave 2 were written only after wave 1 was merged, and no implementer worked meanwhile | Pipeline 1, 2 |
+| 2026-12-10 | Issue #24 | Criterion 1.4 said a late tick is not made up, row 6 of the tests expected three quick ticks; ties of `within` and a zero period were undefined. The implementer stopped (#25) | Before publishing 10 |
+| 2026-12-10 | Issues #27, #28 | Writing them found gaps of the specification: the place and order of findings, `-0`, depth, the name of a limit and the count of findings left out (CON-1), the form of a configuration finding, units and two key conflicts (CFG). Fixed in the spec pull request of wave 3 | Before publishing 11 |
 | 2026-12-10 | Issue #13 | `npm run typecheck` failed on `main` (no input for the compiler), so the `types` check could not pass; the implementer stopped. I had not run it before publishing | Before publishing 1 |

@@ -13,12 +13,19 @@ through the key named here; a limit not listed here is a constant of the specifi
 - **CFG-1.2.** Keys are lower case words joined by `_`, grouped in the tables of CFG-2 to
   CFG-9. A key or a table that is not in this chapter is refused with
   `CYX_ADM_CONFIG_INVALID` (ADM-2.1); so is a value of the wrong type or outside its bounds.
-  The message names the key and the bound, never the value of a secret.
+  The error names the key as a JSON Pointer in `location` (`/session/idle`, an item of a list
+  `/roles/authors/0`) and the bounds in `accepted` (both ends of a range, the words of a
+  choice, the longest length of a list); it never holds a value written in the file.
 - **CFG-1.3.** A key with a default may be left out; a key without one is required when its
-  table is used. Durations are written as an integer and a unit (`"30s"`, `"10m"`, `"2h"`,
-  `"30d"`); sizes as an integer and `KiB`, `MiB` or `GiB`. Bounds are inclusive.
+  table is used, that is when the file holds that table with at least one key. Durations are
+  written as an integer and one unit of `ms`, `s`, `m`, `h` and `d` (`"500ms"`, `"30s"`,
+  `"10m"`, `"2h"`, `"30d"`); sizes as an integer and `KiB`, `MiB` or `GiB`, as written. The
+  integer is `0` or has no leading zero; no sign, space, fraction or second unit (`"1h30m"` is
+  refused). Bounds are inclusive.
 - **CFG-1.4.** A secret is never a value of the file: the key holds `{ file = "<path>" }` or
-  `{ env = "<NAME>" }` (SGN-2.1). Keys that hold secrets are marked "secret" below.
+  `{ env = "<NAME>" }` (SGN-2.1), the name of the form `[A-Z_][A-Z0-9_]*`. Keys that hold
+  secrets are marked "secret" below. A secret is read after the file is checked; its value is
+  the bytes of the file or of the variable without one final line end (`\n` or `\r\n`).
 - **CFG-1.5.** The configuration is read once at start; a change takes effect on restart
   (ADM-2.4). Every server of one installation must have the same configuration, except
   `server.name`; a difference is shown in Health (ADM-2.4).
@@ -151,7 +158,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-8.5 | `maps.boundary_set_size`, `maps.boundary_set_shapes` | `50MiB`; 20 000 | `1MiB`–`500MiB`; 100–200 000 | MAP-4.6 |
 | CFG-8.6 | `maps.tile_index_memory` | `64MiB` | `8MiB`–`1GiB` | MAP-3.7 |
 | CFG-8.7 | `maps.live_per_page` | 8 | 1–16 | PRF-3.13 |
-| CFG-8.8 | `browser.results_memory`, `browser.results_memory_phone` | `150MB`; `50MB` | `50MB`–`1GB`; `20MB`–`300MB` | PRF-3.9 |
+| CFG-8.8 | `browser.results_memory`, `browser.results_memory_phone` | `150MiB`; `50MiB` | `50MiB`–`1GiB`; `20MiB`–`300MiB` | PRF-3.9 |
 | CFG-8.9 | `drawing.vector_marks`, `drawing.motion_chart`, `drawing.motion_page` | 2 000; 1 000; 3 000 | Each from a quarter to four times its default | PRF-3.28 to PRF-3.30 |
 | CFG-8.10 | `screen_mode.jitter` | `60s` | `0s`–`600s` | PRF-5.6 |
 
@@ -164,7 +171,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-9.3 | `brand.name`, `brand.logo_light`, `brand.logo_dark`, `brand.color`, `brand.typeface` | text; files; color; files | None (Ceyx's own look) | As ADM-10 and DSG-2.5 | ADM-10 |
 | CFG-9.4 | `links.allowed_hosts` | list of host names | Empty | At most 200 | ADM-2.2, CON-3.12 |
 | CFG-9.5 | `help.address` | https address | None (the Help entry is not shown) | — | NAV-1.5 |
-| CFG-9.6 | `modules` | list of manifest addresses | Empty | At most 20 | CON-20.4 |
+| CFG-9.6 | `modules.manifests` | list of manifest addresses | Empty | At most 20 | CON-20.4 |
 | CFG-9.7 | `modules.ready_wait`, `modules.statement_life`, `modules.search_wait` | durations | `5s`; `60s`; `800ms` | `1s`–`30s`; `10s`–`300s`; `200ms`–`5s` | CON-22.3, CON-22.4, CON-24.3 |
 | CFG-9.8 | `modules.request_body`, `modules.messages_per_second` | size; integer | `1MiB`; 50 | `64KiB`–`16MiB`; 5–500 | CON-22.10 |
 | CFG-9.9 | `public.link_requests`, `public.address_requests`, `public.queries` | integers per minute | 600; 60; 20 | 10–10 000; 5–1 000; 1–600 | CON-18.12 |
