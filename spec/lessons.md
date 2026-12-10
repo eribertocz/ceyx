@@ -74,6 +74,9 @@ here never weakens the specification; it says how to apply it.
 4. **Problems are solved at the root, never brought to the maintainer.** The maintainer gets
    only merge links. A denied command stops the work: it is fixed by changing the issue so the
    command is not needed, never by doing it another way (FLU-5.2).
+5. **A merge link only when it can be merged.** Before giving it: the pull request is open,
+   every check of its head has completed with success (none queued or running), and GitHub
+   reports it mergeable. Otherwise wait for the check suite to finish.
 
 ## Milestones
 
@@ -104,6 +107,7 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Plan of 0.1.0 | Issue #4 declared only some arrows between crates, so the HTTP client could not use the clock port or the error registry; and the clock, Crypto and the HTTP client were in the same wave as the error registry they need. Fixed by #12 and a plan of 9 waves | Before publishing 9 |
 | 2026-12-10 | Wave 2 | The issues of wave 2 were written only after wave 1 was merged, and no implementer worked meanwhile | Pipeline 1, 2 |
 | 2026-12-10 | Issue #24 | Criterion 1.4 said a late tick is not made up, row 6 of the tests expected three quick ticks; ties of `within` and a zero period were undefined. The implementer stopped (#25) | Before publishing 10 |
+| 2026-12-10 | Pull request #36 | I gave the merge link while its checks were still queued | Follow-up 5 |
 | 2026-12-10 | Issues #27, #28 | Writing them found gaps of the specification: the place and order of findings, `-0`, depth, the name of a limit and the count of findings left out (CON-1), the form of a configuration finding, units and two key conflicts (CFG). Fixed in the spec pull request of wave 3 | Before publishing 11 |
 | 2026-12-10 | Issues #27, #28 | "new files under `x/`" in Files: the `scope` check found no entry and failed on every file | Before publishing 12 |
 | 2026-12-10 | Pull request #34 | Spec #31 added two fields to `ceyx.error` while #26 implemented it; found only at review | Before publishing 13 |
