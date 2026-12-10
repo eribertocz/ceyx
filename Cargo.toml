@@ -27,7 +27,7 @@ ceyx-commands = { path = "crates/commands", version = "=0.1.0" }
 serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
 tracing = "0.1.44"
-uuid = { version = "1.29.3", features = ["v7", "serde"] }
+uuid = { version = "1.29.3", features = ["serde"] }
 serde_json = "1.0.157"
 toml = "1.2.3"
 opentelemetry = "0.33.1"
