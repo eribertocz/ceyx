@@ -212,8 +212,12 @@ them are listed in TST-1.7.
   maintainer, the requests to other modules and their answers, and the points "to verify"
   the next milestone must close.
 - **FLU-14.3.** To resume, the specification author reads `AGENTS.md`, `spec/README.md`,
-  `spec/status.md`, the roadmap, the coverage file of the milestone and the files that file
+  `spec/status.md`, `spec/lessons.md`, the roadmap, the coverage file of the milestone and the files that file
   names. It reads the decisions log only for a reason it cannot find in the rules.
+
+- **FLU-14.4.** [`spec/lessons.md`](../lessons.md) holds how the specification author works
+  and every lesson of the work: a defect of an issue or of the follow-up is written there the day
+  it is found, as a rule for the next issues.
 
 ## FLU-15 Files delivered before 0.1.0
 
