@@ -1,0 +1,53 @@
+//! The list of the outbound calls and their limits (PRF-4.6, PRF-4.7, PRF-4.13).
+
+use std::time::Duration;
+
+use crate::OutboundCall;
+
+#[test]
+fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1() {
+    assert_eq!(OutboundCall::ALL.len(), 4);
+    for (index, call) in OutboundCall::ALL.iter().enumerate() {
+        assert!(!OutboundCall::ALL[..index].contains(call));
+        let expected = match call {
+            OutboundCall::StorageRead
+            | OutboundCall::StorageCreate
+            | OutboundCall::StorageDelete => Duration::from_secs(5),
+            OutboundCall::StorageList => Duration::from_secs(10),
+        };
+        assert_eq!(call.time_limit(), expected);
+    }
+    assert_eq!(
+        OutboundCall::ALL,
+        [
+            OutboundCall::StorageRead,
+            OutboundCall::StorageCreate,
+            OutboundCall::StorageDelete,
+            OutboundCall::StorageList,
+        ]
+    );
+}
+
+#[test]
+fn prf_4_6_storage_read_create_and_delete_have_five_seconds() {
+    assert_eq!(
+        OutboundCall::StorageRead.time_limit(),
+        Duration::from_secs(5)
+    );
+    assert_eq!(
+        OutboundCall::StorageCreate.time_limit(),
+        Duration::from_secs(5)
+    );
+    assert_eq!(
+        OutboundCall::StorageDelete.time_limit(),
+        Duration::from_secs(5)
+    );
+}
+
+#[test]
+fn prf_4_7_storage_list_has_ten_seconds() {
+    assert_eq!(
+        OutboundCall::StorageList.time_limit(),
+        Duration::from_secs(10)
+    );
+}
