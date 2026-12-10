@@ -54,6 +54,14 @@ here never weakens the specification; it says how to apply it.
 15. **A field and its schema in one pull request.** A field of a contract and its schema change
     together: the `contracts` check compares the field tables with the schemas both ways, so
     `contracts/` is in the specification scope and no issue splits the two.
+16. **Only rules under "Rule IDs".** The section `## Rule IDs` holds only the bullets of the
+    rules the issue covers: the guard `rule-coverage-issue` counts every identifier written
+    there. A rule the issue leaves out is named under "Must not do".
+17. **An edited issue is approved again.** The guards read the approved revision (FLU-4.9):
+    after any edit of an approved issue, the label `approved` is removed and added again, and
+    the failed guard is re-run.
+18. **Fixtures distinct on every platform.** Test names, files and fixtures of an issue never
+    differ only in letter case: macOS and Windows ignore case, and two such files are one.
 
 ## Pipeline: never idle
 
@@ -88,6 +96,9 @@ here never weakens the specification; it says how to apply it.
 8. **A check that did not run is read before its log.** A job that fails in seconds is read
    through its annotations first: a refusal of the platform (billing, runners) is the
    maintainer's, and the job is re-run once they fix it.
+9. **Every commit carries the trailer, merges included.** A branch is brought up to date with
+   `git merge -m "<message with the trailer>"`, never `--no-edit`: the `co-author` check reads
+   every commit of the branch, and a pushed commit is never amended.
 
 ## Milestones
 
@@ -133,3 +144,8 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Merges of wave 3 | One message per merge notification; the maintainer had to ask twice | Follow-up 7 |
 | 2026-12-10 | Pull requests #44, #46, #47 | The macOS jobs were refused for the account's billing; read as a failure of the code at first | Follow-up 8 |
 | 2026-12-10 | Pull requests #44, #47 | Both regenerated the coverage files and conflicted with each other; fixed by merging #44 into #47 | Follow-up 6 |
+| 2026-12-10 | Pull requests #47, #53 | A merge of `main` made with `--no-edit` had no trailer; `co-author` failed and both were replaced by #55 | Follow-up 9 |
+| 2026-12-10 | Pull request #56 | Issue #32 named CON-13.6 in prose under "Rule IDs"; the guard failed, and failed again after the fix until `approved` was added again | Before publishing 16, 17 |
+| 2026-12-10 | Pull request #57 | A fixture `.C.…` and a temporary `.c.…` were one file on macOS and Windows | Before publishing 18 |
+| 2026-12-10 | Pull request #58 | Row 6 of issue #49 answered `CYX_HTTP_ROUTE_NOT_FOUND` for a `GET` path that CON-27.3 makes a screen; the implementer followed the rule | Before publishing 2 |
+| 2026-12-10 | Pull request #57 | The review found three gaps of STO-4.9 and STO-4.11 (a create failing after the link, new directories not flushed, a name that is a directory) | Before publishing 3 |

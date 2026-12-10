@@ -98,9 +98,10 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   (128 random bits, new for each act), the identity of the server, the instant, and the
   SHA-256 of all of it. A step whose checksum fails is `CYX_STO_CORRUPT`: it is never used and
   never skipped.
-- **STO-3.8.** **A "create" with no clear answer.** When a "create" times out, or the store
-  answers that a write is in course (STO-4.6), the writer first reads the step (PRF-5.3): when
-  absent, it sends the same bytes again. When the step exists, by that read or because the store
+- **STO-3.8.** **A "create" with no clear answer.** When a "create" times out, the store
+  answers that a write is in course (STO-4.6), or a local folder fails after the link
+  (STO-4.9), the writer first reads the step (PRF-5.3): when absent, it sends the same bytes
+  again. When the step exists, by that read or because the store
   answers "exists", its own write identifier means its act succeeded; another one means
   STO-3.3. A time-out is never answered as `conflict`.
 - **STO-3.9.** **No gaps.** A writer creates step n+1 only after it has read step n. A reader
@@ -186,10 +187,15 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 - **STO-4.8.** Lists use `ListObjectsV2` only, read page by page to the end with a reader for
   that one XML answer written inside the storage module. A list cut short is an error, never a
   shorter answer.
-- **STO-4.9.** On a local folder, "create" is: write the bytes under a temporary name, flush
-  them to disk, hard-link the temporary name to the final name (which fails if it exists), flush
-  the directory, remove the temporary name. Temporary names left by a stop are removed at
-  start. A file under a final name is therefore always whole.
+- **STO-4.9.** On a local folder, "create" is: make the directories of the name that are
+  missing, each flushed with its parent; write the bytes under a temporary name, flush them to
+  disk, hard-link the temporary name to the final name (which fails if it exists), flush the
+  directory, remove the temporary name. Temporary names left by a stop are removed at start. A
+  file under a final name is therefore always whole. When the link succeeded and a later step
+  fails, the create has no clear answer (STO-3.8); a failure before the link answers
+  `CYX_STO_UNAVAILABLE`. When `/proc/self/mountinfo` cannot be read, or the operating system
+  refuses the lock for a reason other than another holder, the folder is refused with
+  `CYX_STO_FOLDER_UNSUPPORTED`.
 - **STO-4.10.** A folder on a file system without hard links, or on a network share, is refused
   at start with `CYX_STO_FOLDER_UNSUPPORTED`. Before the lock, the folder is tried: a test object
   is created by the steps of STO-4.9 and linked once more under a second name; a failure refuses
@@ -207,7 +213,10 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   `.`, 32 lowercase hexadecimal characters of the randomness port, and `.tmp`; the lock of STO-4.3
   is an exclusive lock of the operating system on the file `.ceyx-lock` at the folder's root,
   held for the life of `ceyx serve`. Because no segment of a name starts with `.`, neither
-  collides with an object, and a list never shows them. On Windows the directory is not
+  collides with an object, and a list never shows them. No object name is another name followed
+  by `/` and more: a name is never the directory of another. On a local folder, a create or a
+  read whose name is a directory, or whose directories hold a file, is a defect of the caller
+  (`CYX_INTERNAL`). On Windows the directory is not
   flushed (step 4 of STO-4.9): the standard library cannot open a directory there, and NTFS
   journals the link.
 - **STO-4.12.** **Answers of the store.** On object storage: a read answered 404 is "absent"; a
