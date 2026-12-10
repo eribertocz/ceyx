@@ -43,7 +43,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 2 | 8 | Conformance: the case schema and the runner | CFS-1 | `conformance/`, `.github/workflows/conformance.yml` | 1 | #16 |
 | 3 | 4 | Clock and randomness | ENG-4.2 | `crates/clock_and_randomness/src/` | 1b, 3 | Written next |
 | 3 | 9 | Contracts: strict reading, canonical form, identity, identifiers, limits, findings | CON-1.2 to CON-1.19, CON-1.24, CON-1.25 | `crates/contracts/src/document/` | 3 | Written next |
-| 3 | 10 | Schemas 1: common forms, `ceyx.error`, `ceyx.capabilities`, `ceyx.event`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | Written next |
+| 3 | 10 | Schemas 1: the common forms of CON-1.23 and `ceyx.error`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | Written next |
 | 3 | 11 | Configuration: the file, its schema, secrets, refusal to start | CFG-1, ADM-1.5, ADM-2 | `crates/configuration/src/` | 1b, 3 | Written next |
 | 3 | 26 | Checks `names`, `doors` and `boundaries` | ENG-1, ENG-3.6, ENG-4.2 (checks) | Their scripts under `scripts/ci/`, `.github/workflows/architecture.yml` | 2 | Written next |
 | 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | Their scripts under `scripts/ci/`, `.github/workflows/coverage.yml` | 2, 3, 8 | Written next |
@@ -66,6 +66,10 @@ are written while a wave runs and start the moment their dependencies merge.
 
 The contracts reader (9) needs the NFC check of Text, whose number is higher than Contracts: it
 receives the check as a function from its caller, and the composition root wires Text in.
+
+Work of the specification author before the schema issues 13 to 15 (wave 4): every field of
+every table of 11.2 to 11.10 gets a type of CON-1.23 and every `object` its fields, so that a schema
+is written from its table without a choice; `ceyx.capabilities` and `ceyx.event` (issue 10) first.
 
 ## Waiting for the maintainer
 

@@ -107,8 +107,28 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   `Type`, `Required` and `Detail`. Types: `text(n)` (a string of at most `n` code points), `id`
   (CON-1.6), `identity` (CON-1.5), `integer a..b`, `boolean`, `decimal` (a decimal string,
   CON-1.9), `date`, `instant`, `language` (CON-1.12), `enum` (the closed list is written out in
-  the Detail), `object` and `list ≤ n` (at most `n` items), each with the rule or table that
-  gives its form. A field not in a table does not exist.
+  the Detail), `uuid`, `object` and `list ≤ n` (at most `n` items), each with the rule or table
+  that gives its form. A field not in a table does not exist. A field typed `string` or `array`
+  in a table is read as `text(10000)` and `list ≤ 10000` until its table gives a narrower type.
+  Each type has exactly this form in the schemas (`contracts/schemas/common.schema.json`
+  defines each once, and every schema refers to it); what a pattern cannot say is checked by
+  the reader:
+
+| Type | JSON Schema | Also checked by the reader |
+|---|---|---|
+| `text(n)` | string, `maxLength` n | NFC (CON-1.12) |
+| `id` | string, pattern `^[a-z][a-z0-9_]{1,63}$` | — |
+| `identity` | string, pattern `^sha256:[0-9a-f]{64}$` | — |
+| `uuid` | string, pattern `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` (version 7, lower case) | — |
+| `integer a..b` | integer, `minimum` a, `maximum` b, never beyond −(2^53 − 1) to 2^53 − 1 | — |
+| `boolean` | boolean | — |
+| `decimal` | string, pattern `^-?(0|[1-9][0-9]*)(\.[0-9]+)?$` | At most 38 digits in all (ENG-4.5); `-0` and a negative zero with decimals are refused |
+| `date` | string, pattern `^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$` | A real day of the Gregorian calendar |
+| `instant` | string, pattern `^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,9})?Z$` | A real day; no leap second |
+| `language` | string, pattern `^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$` (language, optional script, optional region) | — |
+| `enum` | `enum` with the closed list of the Detail | — |
+| `object` | object, `additionalProperties: false`, its fields given by its rule or table | — |
+| `list ≤ n` | array, `maxItems` n | — |
 - **CON-1.24.** Mixed versions. While servers of two versions of Ceyx are alive, each server
   writes the oldest `contract_version` every live server reads (the mechanism of chapter 13,
   STO-7), so that strict reading (CON-1.2) never rejects a document a neighbor wrote.
