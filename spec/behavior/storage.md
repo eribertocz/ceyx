@@ -323,7 +323,8 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   configurations differ (ADM-2.4).
 - **STO-7.6.** A session and a sign-in attempt are named by the SHA-256 of their identifier,
   never by the identifier, and each step is sealed as SGN-4.2 says, bound to its name, its
-  number and its key. A step that does not open ends the session.
+  number and its key. A sealed step is the 12 bytes of its nonce, then the ciphertext, then the
+  16-byte tag. A step that does not open, or shorter than 28 bytes, ends the session.
 - **STO-7.7.** **Sessions from memory.** A request on a session the server holds makes no
   storage request. The first request on a session a server does not hold costs at most 3 reads.
   A held session is read again when a feed record names it, and at least every 5 minutes. A

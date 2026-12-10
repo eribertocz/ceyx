@@ -143,7 +143,10 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 ## PRF-4 Timeouts of outbound calls
 
 - **PRF-4.1.** Every call the server makes to a neighbor has a time limit [Default], counted
-  through the clock port (ENG-4.2). The limits and what an expired one becomes are these:
+  through the clock port (ENG-4.2), from the start of the call to the last byte of its answer
+  unless its row says otherwise. Only the limit of connecting (PRF-4.2) is the connection timer
+  of `hyper`, which ENG-4.2 exempts; it counts within the limit of the call. The limits and
+  what an expired one becomes are these:
 
 | ID | Call | Time limit | Ends as |
 |---|---|---|---|
@@ -151,7 +154,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-4.3 | Accipiter: capabilities, opening a session, news, sending a batch until its answer starts | 5 s | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
 | PRF-4.4 | Accipiter: collecting one result | The time limit of the lane plus its longest wait in the queue, both read from the person's `accipiter.capabilities`, plus 5 s | `timeout`, `CYX_ADM_CALL_TIMEOUT` |
 | PRF-4.5 | Accipiter: no byte on an open answer | 30 s (below the 60 s of Accipiter LIM-7.3) | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
-| PRF-4.6 | Storage: a read or a create | 5 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
+| PRF-4.6 | Storage: a read, a create or a delete | 5 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
 | PRF-4.7 | Storage: a list | 10 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
 | PRF-4.8 | Accipiter's receipt keys | 5 s | `unavailable`, `CYX_RCT_KEYS_UNAVAILABLE` |
 | PRF-4.9 | The identity provider (SGN-2.2) | 5 s | `unavailable`, `CYX_SIGN_PROVIDER_UNAVAILABLE` |
@@ -161,7 +164,9 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 - **PRF-4.12.** A create in storage whose time limit expired may have succeeded: it is never
   reported as a conflict and is resolved as STO-3 says (the step is read again).
 - **PRF-4.13.** No call is made without a limit. A test lists the outbound calls of the HTTP
-  client door and fails when one has no row in PRF-4.1.
+  client door and fails when one has no row in PRF-4.1 or PRF-4.14.
+- **PRF-4.14.** Sending telemetry to an OTLP destination (ADM-6.8): 5 s; an expired call drops
+  what it carried (ADM-6.10).
 
 ## PRF-5 Retries
 
