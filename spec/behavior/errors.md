@@ -171,8 +171,9 @@ ERR).
 
 - **ERR-6.1.** The request identifier comes from the randomness and clock ports, is in
   every answer, and joins Ceyx's log with Accipiter's (ADM-6.2).
-- **ERR-6.2.** The internal detail (the neighbor's own message, the place in the code) goes
-  only to the technical log with that identifier, under the rules of ADM-6.3.
+- **ERR-6.2.** The internal detail (the place in the code, the neighbor's own code and status)
+  goes only to the technical log with that identifier, in the members of ADM-6.9, under the
+  rules of ADM-6.3. A neighbor's free text is never logged.
 - **ERR-6.3.** In the code every failure is a typed error with a code of the registry;
   nothing stops the process on purpose outside tests (ENG-3.1, ENG-3.2).
 
