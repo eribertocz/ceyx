@@ -62,6 +62,14 @@ here never weakens the specification; it says how to apply it.
    expected.
 3. When the maintainer merges what an implementer waits for, tell the session at once.
 
+## Milestones
+
+1. **A clean session per milestone.** When a milestone starts, the specification author first
+   writes in `status.md` and here everything needed to resume (FLU-14.3), opens the spec pull
+   request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
+   merged. The new session starts by reading `status.md` and this file; nothing lives only in
+   the chat.
+
 ## Economy
 
 1. Answer the maintainer in a few lines, in Spanish: what happened, what is needed from them,
@@ -84,5 +92,6 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Wave 2 | The issues of wave 2 were written only after wave 1 was merged, and no implementer worked meanwhile | Pipeline 1, 2 |
 | 2026-12-10 | Issue #24 | Criterion 1.4 said a late tick is not made up, row 6 of the tests expected three quick ticks; ties of `within` and a zero period were undefined. The implementer stopped (#25) | Before publishing 10 |
 | 2026-12-10 | Issues #27, #28 | Writing them found gaps of the specification: the place and order of findings, `-0`, depth, the name of a limit and the count of findings left out (CON-1), the form of a configuration finding, units and two key conflicts (CFG). Fixed in the spec pull request of wave 3 | Before publishing 11 |
+| 2026-12-10 | Milestone 0.1.0 | I never asked the maintainer to clear the session when the milestone started, so the session grew long and depended on the chat | Milestones 1 |
 | 2026-12-10 | Issue #26 | Criterion 4.6 needed release tags, but `git tag` is denied; the implementer stopped and waited 16 minutes, because I wrote issues and did not read the sessions' states | Before publishing 7; Follow-up 1 |
 | 2026-12-10 | Issue #13 | `npm run typecheck` failed on `main` (no input for the compiler), so the `types` check could not pass; the implementer stopped. I had not run it before publishing | Before publishing 1 |
