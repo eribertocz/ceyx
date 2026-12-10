@@ -7,7 +7,8 @@
 # none of it; an issue- branch changes only the paths of its issue's "Files", read from the
 # revision approved last. `co-author` (FLU-3.4): every commit names the AI. `issue-label`
 # (FLU-4.1): the issue has exactly one of `spec` and `impl`, matching the branch. `language`
-# (FLU-10.1): warns about text not in English and never fails.
+# (FLU-10.1): warns about text not in English and never fails. `rule-coverage-issue` (CIN-1.4):
+# every rule the issue names has a test or a case, and no rule loses its last test.
 #
 # Text of the pull request reaches the scripts only through the event file. Actions are pinned
 # by commit hash, with read permissions only (CIN-1.3); the only secret is the automatic token
@@ -83,3 +84,19 @@ jobs:
         with:
           python-version: "3.13"
       - run: python3 scripts/ci/check_language.py
+  rule-coverage-issue:
+    name: rule-coverage-issue
+    # CIN-1.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_rule_coverage.py --pull-request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

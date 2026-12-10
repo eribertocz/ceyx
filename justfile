@@ -31,6 +31,8 @@ check:
     run "dependency-graph"
     run "doors"
     run "boundaries"
+    run "rule-coverage"
+    run "error-registry"
     run "types"
     run "spec-structure"
     run "ci-scripts"
@@ -71,6 +73,18 @@ doors:
 # ENG-4.2: time and randomness only through the port Clock and randomness.
 boundaries:
     python3 scripts/ci/check_boundaries.py
+
+# TST-1.1, CFS-1.3: every test cites a rule, and every rule a test or a case cites exists.
+rule-coverage:
+    python3 scripts/ci/check_rule_coverage.py --tests
+
+# ERR-1.2: no code outside the registry, in the code, the contracts and the conformance suite.
+error-registry:
+    cargo test --locked -p ceyx-contracts --lib error::tests::
+
+# TST-1.1, CIN-4.2: every rule of a version's coverage scope has a test or a case (release gate).
+rule-coverage-version version:
+    python3 scripts/ci/check_rule_coverage.py --version {{version}}
 
 # ENG-3.11: TypeScript in strict mode.
 types:
