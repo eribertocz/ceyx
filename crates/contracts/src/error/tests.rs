@@ -96,14 +96,22 @@ fn source_files(folder: &Path, extensions: &[&str], found: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every token of the code base that is not a code of the registry, as `file: token`.
-fn undefined_codes_in_code_base() -> Vec<String> {
-    let root = repository_root();
+/// The files the check reads: the code of the server and the browser, and the JSON documents
+/// of the contracts and the conformance suite (ERR-1.2).
+fn scanned_files(root: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     source_files(&root.join("crates"), &[".rs"], &mut files);
     source_files(&root.join("browser/src"), &[".ts", ".svelte"], &mut files);
+    source_files(&root.join("contracts"), &[".json"], &mut files);
+    source_files(&root.join("conformance"), &[".json"], &mut files);
+    files
+}
+
+/// Every token of the code base that is not a code of the registry, as `file: token`.
+fn undefined_codes_in_code_base() -> Vec<String> {
+    let root = repository_root();
     let mut failures = Vec::new();
-    for file in files {
+    for file in scanned_files(&root) {
         let text = fs::read_to_string(&file).unwrap();
         for token in undefined_codes(&text) {
             let shown = file.strip_prefix(&root).unwrap_or(&file);
@@ -236,6 +244,22 @@ fn err_4_3_err_4_2_only_the_two_general_codes_lack_an_area() {
 fn err_1_1_err_4_1_con_13_1_nothing_outside_the_registry_in_the_code_base() {
     let failures = undefined_codes_in_code_base();
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+#[test]
+fn err_1_2_the_check_reads_the_json_of_contracts_and_conformance() {
+    let root = repository_root();
+    let files = scanned_files(&root);
+    let is_json_under = |folder: &str| {
+        files.iter().any(|file| {
+            file.starts_with(root.join(folder))
+                && file
+                    .extension()
+                    .is_some_and(|extension| extension == "json")
+        })
+    };
+    assert!(is_json_under("contracts"));
+    assert!(is_json_under("conformance"));
 }
 
 #[test]

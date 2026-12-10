@@ -25,6 +25,8 @@ CHECKS = {
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "doors": ["python3 scripts/ci/check_doors.py"],
     "boundaries": ["python3 scripts/ci/check_boundaries.py"],
+    "rule-coverage": ["python3 scripts/ci/check_rule_coverage.py --tests"],
+    "error-registry": ["cargo test --locked -p ceyx-contracts --lib error::tests::"],
     "types": [
         "node --version",
         "npm --prefix browser ci --no-audit --no-fund",
@@ -33,7 +35,16 @@ CHECKS = {
     "spec-structure": ["python3 scripts/build_index.py --check"],
     "ci-scripts": ["python3 -m unittest discover -s scripts/ci/tests -t ."],
 }
-GUARDS = ["scope", "co-author", "issue-label", "language"]
+GUARDS = {
+    "scope": "python3 scripts/ci/check_scope.py",
+    "co-author": "python3 scripts/ci/check_co_author.py",
+    "issue-label": "python3 scripts/ci/check_issue_label.py",
+    "language": "python3 scripts/ci/check_language.py",
+    "rule-coverage-issue": "python3 scripts/ci/check_rule_coverage.py --pull-request",
+}
+RECIPES = {
+    "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
+}
 
 
 def workflow(name):
@@ -145,10 +156,22 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("guards.yml"))
-        self.assertEqual(list(found), GUARDS)
-        for check in GUARDS:
-            script = "check_" + check.replace("-", "_") + ".py"
-            self.assertIn(f"python3 scripts/ci/{script}", run_blocks(found[check]))
+        self.assertEqual(list(found), list(GUARDS))
+        for check, command in GUARDS.items():
+            with self.subTest(check=check):
+                self.assertIn(command, run_blocks(found[check]))
+
+    def test_cin_1_4_rule_coverage_issue_reads_the_whole_history_with_the_token(self):
+        body = jobs(workflow("guards.yml"))["rule-coverage-issue"]
+        self.assertIn("          fetch-depth: 0\n", body)
+        self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
+
+    def test_tst_1_1_the_release_gate_recipe_checks_a_version(self):
+        found = recipes()
+        for recipe, commands in RECIPES.items():
+            with self.subTest(recipe=recipe):
+                self.assertEqual(found[recipe], commands)
+        self.assertNotIn("rule-coverage-version", "\n".join(found["check"]))
 
     def test_cin_3_7_red_main_opens_or_comments_an_issue(self):
         text = workflow("red-main.yml")
