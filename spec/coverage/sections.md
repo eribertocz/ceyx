@@ -38,6 +38,8 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-4.6 | 0.1.0 |
 | PRF-4.7 | 0.1.0 |
 | PRF-4.13 | 0.1.0 |
+| PRF-5.3 | 0.1.0 |
+| PRF-5.7 | 0.1.0 |
 | PRF-4.14 | 0.1.0 |
 | SGN-1 | 0.2.0 |
 | SGN-2 | 0.2.0 |
@@ -171,7 +173,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-36 | 0.9.0 |
 | CON-16.11 | 0.9.0 |
 | CON-16.18 | 0.9.0 |
-| CON-28 | 0.9.0 |
+| CON-28 | 0.14.0 |
 | CON-35 | 0.9.0 |
 | CHT-5 | 0.9.0 |
 | MDL | 0.9.0 |
@@ -242,10 +244,12 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-1 | 0.17.0 |
 | ADM-9 | 0.17.0 |
 | CFG-1 | 0.1.0 |
+| CFG-2.2 | 0.1.0 |
+| CFG-2.9 | 0.1.0 |
 | CFG-2 | 0.4.0 |
 | CFG-3 | 0.15.0 |
 | CFG-4 | 0.11.0 |
-| CFG-5 | 0.3.0 |
+| CFG-5 | 0.1.0 |
 | CFG-6 | 0.15.0 |
 | CFG-7 | 0.15.0 |
 | CFG-8 | 0.13.0 |

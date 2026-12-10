@@ -113,6 +113,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `location` | object | No | `pointer`: where in the document sent, as a JSON Pointer; for an edit, also `operation` (its position) |
 | `accepted` | list ≤ 100 | No | When known and not secret, the values or the limit that would have been accepted; each item a string, an integer or a boolean (CON-1.9, CON-1.12) |
 | `limit` | id | No | With `CYX_CON_LIMIT`: the identifier of the limit (CON-1.13) |
+| `available_in` | string | With `CYX_NOT_YET_AVAILABLE` | The version that brings the function, `MAJOR.MINOR.PATCH` (RDM-4.1, CON-26.7) |
 | `findings` | array of `ceyx.error` | No | When one document has several problems, all of them, in a fixed order (CON-1.19); at most 100 |
 | `findings_omitted` | integer 1 to 2^53 − 1 | No | With `findings`, when more than 100 were found: how many were left out (CON-1.19) |
 | `upstream` | object | With `source` not `ceyx` | Accipiter's `code`, `class`, `request_id`, `location` and `diagnostics` (Accipiter ERR-2.2, ERR-2.3), unchanged; `location` is given only after Delivery: a pointer into a query is translated by the planner to the panel field it came from, or left out |

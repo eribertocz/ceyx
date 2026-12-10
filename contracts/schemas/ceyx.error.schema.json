@@ -79,6 +79,11 @@
     "limit": {
       "$ref": "common.schema.json#/$defs/id"
     },
+    "available_in": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
     "accepted": {
       "type": "array",
       "maxItems": 100,
@@ -271,6 +276,30 @@
         "not": {
           "required": [
             "limit"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "const": "CYX_NOT_YET_AVAILABLE"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "available_in"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "available_in"
           ]
         }
       }

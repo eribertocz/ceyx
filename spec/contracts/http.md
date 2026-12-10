@@ -36,7 +36,18 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-26.6.** An act on a state (`on`, CON-16.9) is sent in the body, never as a
   precondition header; `try` (CON-17.4) is a boolean of the body.
 - **CON-26.7.** A route that depends on a later version answers `CYX_NOT_YET_AVAILABLE`
-  (RDM-4.1) and is still listed.
+  (RDM-4.1) and is still listed. The column "From" of CON-27.1 and CON-27.3 gives the version
+  of each route; a public route (CON-27.2) is from 0.15.0, a route of the program door
+  (CON-28) from 0.14.0, or from its own version when later. The error carries that version in
+  `available_in` (CON-13.9).
+- **CON-26.8.** A request is checked in this order, and the first check that fails answers:
+  1. the limits of CON-29.11;
+  2. under `/api`: the header of CON-29.1, then, with a cookie, the origin of CON-29.3;
+  3. the route (CON-26.5): the path, then the method;
+  4. under `/api` and `/program`: the contract version (CON-29.4);
+  5. the version of the route (CON-26.7);
+  6. the check of the route: the session (SGN-4), the link (CON-27.2), the token (CON-28) or
+     the check of CON-29.2; then the role, then the body (CON-26.3).
 
 ## CON-27 Routes of the web door
 
@@ -45,70 +56,70 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   needs; "—" means any signed-in person, on what is their own. Each identifier in braces is
   an `id` or an identity of the contracts:
 
-| Method and path | Body | Answer | Who |
-|---|---|---|---|
-| `GET /capabilities` | — | `ceyx.capabilities` | — |
-| `GET /me` | — | `ceyx.person` | — |
-| `PATCH /me` | `on` and the preferences, favorites or pinned items changed | `ceyx.person` | — |
-| `GET /me/sessions`; `DELETE /me/sessions/{session}` | — | The person's sessions (SGN-4.6); 204 | `own_activity` |
-| `GET /folders`; `GET /folders/{folder}` | — | List of `ceyx.folder` (CON-31); `ceyx.folder` | `view` |
-| `POST /folders` | `create_folder` (CON-17.10) | `ceyx.folder`, 201 | `folders` |
-| `POST /folders/{folder}/acts` | An act of CON-17.10, `on`, `try` | `ceyx.folder`, or the `try` answer | Per act |
-| `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`) | — | List of `ceyx.entry` | `view` |
-| `POST /search` | `text`, `kind`, `after` | List of `ceyx.entry` and of `ceyx.search_entry` (CON-16.5, CON-24) | `view` |
-| `POST /entries` | A way of CON-16.11 and its input | `ceyx.entry`, 201 | Per way |
-| `GET /entries/{entry}` | — | `ceyx.entry` | `view` |
-| `POST /entries/{entry}/acts` | An act of CON-16.12, `on`, `try` | `ceyx.entry`, or the `try` answer | Per act |
-| `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` |
-| `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` |
-| `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` |
-| `POST /entries/{entry}/edits` | `ceyx.edit` | The answer of CON-5 | `edit` |
-| `POST /entries/{entry}/images` | The bytes of one image (PNG, JPEG or WebP), within the limits of CON-3.13 | `{ "id": … }`, the `id` that `add_image` names (CON-5); checked by the door `images/` | `edit` |
-| `POST /entries/{entry}/check` | The identity to check | `ceyx.check_report` | `edit` |
-| `POST /intents` | `ceyx.intent` | `ceyx.panel` | `edit` |
-| `GET /entries/{entry}/versions/{version}/images/{image}` | — | The image (CON-34.5) | `view` |
-| `GET /entries/{entry}/views`; `POST /entries/{entry}/views` | —; `name` and a `ceyx.view_state` | The person's views; `ceyx.entry`, 201 | `personal_views` |
-| `POST /views/{view}/acts` | `rename`, `delete`, `set_start`, `save`; `on` | `ceyx.entry` | `personal_views` |
-| `POST /states`; `GET /states/{state}` | A `complete` `ceyx.view_state`; — | Its identifier; the state (CON-8.6) | `view` on its dashboard |
-| `POST /opens` | `dashboard`, `version`, `view`, `screen`, `as_of` | `ceyx.opening`, 201 | `view` |
-| `DELETE /opens/{open}` | — | 204 | Its owner |
-| `POST /opens/{open}/panels` | `ceyx.panel_request` | The framed answers (CON-32) | `view`; parts and view fields as `interact`, `explore`, `what_changed` allow |
-| `DELETE /opens/{open}/calls/{call}/asks/{ask}` | — | 204 always (CON-9.5) | Its owner |
-| `POST /opens/{open}/exports` | `ceyx.export_request` | A download address, or `export` and `state` (CON-11.8), 202 | `export` |
-| `GET /exports/{export}`; `DELETE /exports/{export}` | — | `state` and, when ready, a download address; 204 | Its owner |
-| `GET /opens/{open}/receipt`; `POST /receipts/verify`; `POST /receipts/compare` | As RCT-4 | As RCT-4 | `receipt` |
-| `GET /events` | — | The event stream (CON-33) | — |
-| `GET /model/…` and `POST /model/…` | CON-35 | CON-35 | `model_explorer`; with `edit` also from the editor |
-| `GET /activity` (`person`, `object`, `act`, `outcome`, `from`, `to`, `after`) | — | List of `ceyx.activity_record` | `activity`; one's own with `own_activity` |
-| `GET /links`; `POST /links`; `GET /links/{link}`; `POST /links/{link}/acts` | —; `create_link`; —; an act of CON-18.13 | `ceyx.public_link` (without hashes); on creation and renewal also the address, once | `public_links` |
-| `POST /downloads` | The route and body of a file route | A one-use address (CON-34.2) | As the file route |
-| `GET /maps/{resource}/…` | — | Map resources (MAP-3, CON-34.6) | `view` |
-| `POST /host/{module}/relay`; `POST /host/{module}/mount` | CON-22.8; the piece | The module's answer; a mount address (CON-20.11) | The module's permission (ROL-2.4) |
-| `GET /admin/…`, `POST /admin/…` | The areas of ADM-3: people, resources, modules, health | As ADM-3 | `people`, `resources`, `operate`, `library_admin` |
+| Method and path | Body | Answer | Who | From |
+|---|---|---|---|---|
+| `GET /capabilities` | — | `ceyx.capabilities` | — | 0.2.0 |
+| `GET /me` | — | `ceyx.person` | — | 0.2.0 |
+| `PATCH /me` | `on` and the preferences, favorites or pinned items changed | `ceyx.person` | — | 0.2.0 |
+| `GET /me/sessions`; `DELETE /me/sessions/{session}` | — | The person's sessions (SGN-4.6); 204 | `own_activity` | 0.2.0 |
+| `GET /folders`; `GET /folders/{folder}` | — | List of `ceyx.folder` (CON-31); `ceyx.folder` | `view` | 0.3.0 |
+| `POST /folders` | `create_folder` (CON-17.10) | `ceyx.folder`, 201 | `folders` | 0.3.0 |
+| `POST /folders/{folder}/acts` | An act of CON-17.10, `on`, `try` | `ceyx.folder`, or the `try` answer | Per act | 0.3.0 |
+| `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`) | — | List of `ceyx.entry` | `view` | 0.3.0 |
+| `POST /search` | `text`, `kind`, `after` | List of `ceyx.entry` and of `ceyx.search_entry` (CON-16.5, CON-24) | `view` | 0.3.0 |
+| `POST /entries` | A way of CON-16.11 and its input | `ceyx.entry`, 201 | Per way | 0.3.0 |
+| `GET /entries/{entry}` | — | `ceyx.entry` | `view` | 0.3.0 |
+| `POST /entries/{entry}/acts` | An act of CON-16.12, `on`, `try` | `ceyx.entry`, or the `try` answer | Per act | 0.3.0 |
+| `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` | 0.3.0 |
+| `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` | 0.3.0 |
+| `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` | 0.3.0 |
+| `POST /entries/{entry}/edits` | `ceyx.edit` | The answer of CON-5 | `edit` | 0.9.0 |
+| `POST /entries/{entry}/images` | The bytes of one image (PNG, JPEG or WebP), within the limits of CON-3.13 | `{ "id": … }`, the `id` that `add_image` names (CON-5); checked by the door `images/` | `edit` | 0.9.0 |
+| `POST /entries/{entry}/check` | The identity to check | `ceyx.check_report` | `edit` | 0.9.0 |
+| `POST /intents` | `ceyx.intent` | `ceyx.panel` | `edit` | 0.14.0 |
+| `GET /entries/{entry}/versions/{version}/images/{image}` | — | The image (CON-34.5) | `view` | 0.7.0 |
+| `GET /entries/{entry}/views`; `POST /entries/{entry}/views` | —; `name` and a `ceyx.view_state` | The person's views; `ceyx.entry`, 201 | `personal_views` | 0.8.0 |
+| `POST /views/{view}/acts` | `rename`, `delete`, `set_start`, `save`; `on` | `ceyx.entry` | `personal_views` | 0.8.0 |
+| `POST /states`; `GET /states/{state}` | A `complete` `ceyx.view_state`; — | Its identifier; the state (CON-8.6) | `view` on its dashboard | 0.6.0 |
+| `POST /opens` | `dashboard`, `version`, `view`, `screen`, `as_of` | `ceyx.opening`, 201 | `view` | 0.4.0 |
+| `DELETE /opens/{open}` | — | 204 | Its owner | 0.4.0 |
+| `POST /opens/{open}/panels` | `ceyx.panel_request` | The framed answers (CON-32) | `view`; parts and view fields as `interact`, `explore`, `what_changed` allow | 0.4.0 |
+| `DELETE /opens/{open}/calls/{call}/asks/{ask}` | — | 204 always (CON-9.5) | Its owner | 0.4.0 |
+| `POST /opens/{open}/exports` | `ceyx.export_request` | A download address, or `export` and `state` (CON-11.8), 202 | `export` | 0.7.0 |
+| `GET /exports/{export}`; `DELETE /exports/{export}` | — | `state` and, when ready, a download address; 204 | Its owner | 0.7.0 |
+| `GET /opens/{open}/receipt`; `POST /receipts/verify`; `POST /receipts/compare` | As RCT-4 | As RCT-4 | `receipt` | 0.4.0; the last two 0.7.0 |
+| `GET /events` | — | The event stream (CON-33) | — | 0.2.0 |
+| `GET /model/…` and `POST /model/…` | CON-35 | CON-35 | `model_explorer`; with `edit` also from the editor | 0.9.0 |
+| `GET /activity` (`person`, `object`, `act`, `outcome`, `from`, `to`, `after`) | — | List of `ceyx.activity_record` | `activity`; one's own with `own_activity` | 0.3.0 |
+| `GET /links`; `POST /links`; `GET /links/{link}`; `POST /links/{link}/acts` | —; `create_link`; —; an act of CON-18.13 | `ceyx.public_link` (without hashes); on creation and renewal also the address, once | `public_links` | 0.15.0 |
+| `POST /downloads` | The route and body of a file route | A one-use address (CON-34.2) | As the file route | 0.7.0 |
+| `GET /maps/{resource}/…` | — | Map resources (MAP-3, CON-34.6) | `view` | 0.13.0 |
+| `POST /host/{module}/relay`; `POST /host/{module}/mount` | CON-22.8; the piece | The module's answer; a mount address (CON-20.11) | The module's permission (ROL-2.4) | 0.16.0 |
+| `GET /admin/…`, `POST /admin/…` | The areas of ADM-3: people, resources, modules, health | As ADM-3 | `people`, `resources`, `operate`, `library_admin` | 0.3.0 |
 
 - **CON-27.2.** A public link uses the routes of this table marked here, under
   `/api/v1/public` instead of `/api/v1`: `GET /capabilities`; `POST /opens` (without
   `dashboard` and `version`: the link pins them); `DELETE /opens/{open}`;
   `POST /opens/{open}/panels`; the cancel route; the image route as `GET /images/{image}`;
   `GET /maps/{resource}/…`; `GET /opens/{open}/receipt`; and, with `allow_export`, the export
-  and download routes. Two more exist only there: `POST /public/enter` (body: `password`,
-  optional; answers the pinned dashboard after Delivery and sets the cookie of CON-18.9) and
-  `GET /public/dashboard`. Every request carries the link secret in the header `Ceyx-Link`
+  and download routes. Two more exist only there: `POST /api/v1/public/enter` (body:
+  `password`, optional; answers the pinned dashboard after Delivery and sets the cookie of
+  CON-18.9) and `GET /api/v1/public/dashboard`. Every request carries the link secret in the header `Ceyx-Link`
   (CON-29.10) and needs no session.
 - **CON-27.3.** Routes outside `/api`, each with its own check (CON-29.2):
 
-| Method and path | Serves |
-|---|---|
-| `GET /`, and every path of the application's screens (NAV-8) | The entry document of the browser application, the same for every path |
-| `GET /assets/{file}` | The hashed static files of every live version (ADM-8.7) |
-| `GET /public` | The entry document of a public page; the secret is in the fragment (CON-29.10) |
-| `GET /signin`, `GET /signin/return`, `POST /signout`, `POST /backchannel-logout` | Sign-in and sign-out (SGN-3, SGN-7) |
-| `GET /healthz`, `GET /readyz` | "Alive" and "ready" (ADM-6.1): the status code only |
-| `GET /.well-known/oauth-protected-resource` | The resource metadata of RFC 9728 for the program door (SGN-8) |
-| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set |
-| `GET /contracts/{version}/…`, `GET /tokens/{version}/…` | The schemas, examples and test kit (CON-1.20); the design tokens (CON-23) |
-| `GET /pieces/{mount}/…` | Piece files under a mount address (CON-20.11) |
-| `GET /downloads/{download}` | A one-use download (CON-34.2) |
+| Method and path | Serves | From |
+|---|---|---|
+| `GET /`, and every other `GET` path outside `/api`, `/program` and the paths of this table | The entry document of the browser application, the same for every path; the application says when a path names no screen (NAV-8) | 0.2.0 |
+| `GET /assets/{file}` | The hashed static files of every live version (ADM-8.7) | 0.2.0 |
+| `GET /public` | The entry document of a public page; the secret is in the fragment (CON-29.10) | 0.15.0 |
+| `GET /signin`, `GET /signin/return`, `POST /signout`, `POST /backchannel-logout` | Sign-in and sign-out (SGN-3, SGN-7) | 0.2.0 |
+| `GET /healthz`, `GET /readyz` | "Alive" and "ready" (ADM-6.1): the status code only | 0.2.0 |
+| `GET /.well-known/oauth-protected-resource` | The resource metadata of RFC 9728 for the program door (SGN-8) | 0.14.0 |
+| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set | 0.7.0 |
+| `GET /contracts/{version}/…`, `GET /tokens/{version}/…` | The schemas, examples and test kit (CON-1.20); the design tokens (CON-23) | 0.2.0 |
+| `GET /pieces/{mount}/…` | Piece files under a mount address (CON-20.11) | 0.16.0 |
+| `GET /downloads/{download}` | A one-use download (CON-34.2) | 0.7.0 |
 
 ## CON-28 Routes of the program door
 
@@ -161,7 +172,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   `Sec-Fetch-Site` is present and is neither `same-origin` nor `none`.
 - **CON-29.4.** The contract major version travels in `Ceyx-Contract-Version` (CON-1.17), an
   integer, on every request to `/api` and `/program`; the answer repeats it. Absent: the
-  newest the server supports is used. A major the server does not support answers
+  newest the server supports is used; an answer given before this check, or refusing it,
+  carries the newest. Any value but the decimal digits of a supported major is not supported. A major the server does not support answers
   `CYX_HTTP_VERSION_UNSUPPORTED`, with the supported ones in `accepted`.
 - **CON-29.5.** Every answer carries `Ceyx-Request-Id` (ERR-6.1), also when it fails. A
   caller may send `traceparent` (W3C Trace Context); Ceyx joins its trace and never trusts
@@ -173,7 +185,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-29.7.** Cache. Every answer of `/api`, `/program`, `/downloads` and `/pieces` carries
   `Cache-Control: no-store`. `GET /assets/{file}` and map resources named by their checksum
   carry `Cache-Control: public, max-age=31536000, immutable`. The entry documents carry
-  `Cache-Control: no-cache`. No other value is used.
+  `Cache-Control: no-cache`. An error answer, on any path, carries `no-store`. No other value
+  is used.
 - **CON-29.8.** Compression. Static files are compressed at build time (Brotli and gzip) and
   served by `Accept-Encoding`. A JSON answer of 1 KiB or more is compressed with gzip when
   the caller accepts it. Arrow frames, exports and event streams are never compressed by
@@ -187,7 +200,9 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   header `Ceyx-Link` on each request, so it is in no path, query string, log or `Referer`
   (PRI-15). The header is never logged (ADM-6.3).
 - **CON-29.11.** Limits (constants): a header line at most 8 KiB; all headers of a request
-  at most 32 KiB; a path at most 2 048 characters. Over them: 431 or 414 with no body.
+  at most 32 KiB; a path at most 2 048 characters. Over them: 431 or 414 with no body. The
+  path is checked first, then each line, then the total; a header line is its name, `: ` and
+  its value.
 
 ## CON-30 Status codes
 
