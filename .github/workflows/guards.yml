@@ -1,0 +1,85 @@
+# Guards of every pull request (CIN-1.4, CIN-3.5): the branch, its issue, the files it changes,
+# the commits and the language. Each job is one check, named as the check, running one script of
+# `scripts/ci/`.
+#
+# `scope` (FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9): the branch name; one issue named with
+# `Closes #<number>`; a spec/ branch changes only the specification scope and an issue- branch
+# none of it; an issue- branch changes only the paths of its issue's "Files", read from the
+# revision approved last. `co-author` (FLU-3.4): every commit names the AI. `issue-label`
+# (FLU-4.1): the issue has exactly one of `spec` and `impl`, matching the branch. `language`
+# (FLU-10.1): warns about text not in English and never fails.
+#
+# Text of the pull request reaches the scripts only through the event file. Actions are pinned
+# by commit hash, with read permissions only (CIN-1.3); the only secret is the automatic token
+# (CIN-3.4); nothing is retried (CIN-3.3).
+name: guards
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  scope:
+    name: scope
+    # FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_scope.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  co-author:
+    name: co-author
+    # FLU-3.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_co_author.py
+  issue-label:
+    name: issue-label
+    # FLU-4.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_issue_label.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  language:
+    name: language
+    # FLU-10.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_language.py

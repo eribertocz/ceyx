@@ -112,7 +112,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `request_id` | uuid | Yes | Identifier of this request in Ceyx (ERR-6.1), made by the randomness and clock ports; with it an administrator finds the technical detail |
 | `location` | object | No | `pointer`: where in the document sent, as a JSON Pointer; for an edit, also `operation` (its position) |
 | `accepted` | list ≤ 100 | No | When known and not secret, the values or the limit that would have been accepted; each item a string, an integer or a boolean (CON-1.9, CON-1.12) |
+| `limit` | id | No | With `CYX_CON_LIMIT`: the identifier of the limit (CON-1.13) |
 | `findings` | array of `ceyx.error` | No | When one document has several problems, all of them, in a fixed order (CON-1.19); at most 100 |
+| `findings_omitted` | integer 1 to 2^53 − 1 | No | With `findings`, when more than 100 were found: how many were left out (CON-1.19) |
 | `upstream` | object | With `source` not `ceyx` | Accipiter's `code`, `class`, `request_id`, `location` and `diagnostics` (Accipiter ERR-2.2, ERR-2.3), unchanged; `location` is given only after Delivery: a pointer into a query is translated by the planner to the panel field it came from, or left out |
 | `retry_after_seconds` | integer | In `too_many_requests` and `unavailable` | From 1. For an upstream error, Accipiter's own value |
 | `retried` | boolean | No | `true` when the server already retried the call (PRF-5.1); the browser then does not retry it by itself (PRF-5.5) |

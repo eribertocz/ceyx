@@ -17,7 +17,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   required field missing (`CYX_CON_FIELD_MISSING`) or a value of the wrong type or outside a
   closed list (`CYX_CON_VALUE_INVALID`) is rejected with a `ceyx.error` that says where
   (CON-1.19). Nothing is ignored silently: this is what makes the parity test (PRI-24) mean
-  something.
+  something. Reading stops at the first of these, each the only finding: a size over its limit,
+  a body that is not JSON, a depth over its limit, a root that is not an object
+  (`CYX_CON_VALUE_INVALID` at `""`). Otherwise every finding is collected. `contract` absent or
+  not a string is `CYX_CON_UNKNOWN_CONTRACT`; `contract_version` absent or not a string is
+  `CYX_CON_VERSION_UNSUPPORTED`; neither is given where the same field already has a finding
+  (`null`, for example).
 - **CON-1.3.** Versions. Within one major version only optional fields are added. Until Ceyx
   1.0.0 a contract MAY change between minor versions, listed in the release notes; at 1.0.0
   all are frozen.
@@ -45,7 +50,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - **CON-1.9.** Numbers. Numbers that are data travel as decimal strings, never as binary
   floating point (PRI-2); numbers that are layout (columns, rows, pixels, counts, seconds) are
   integers. A contract holds no JSON number that is not an integer and no integer outside
-  −(2^53 − 1) to 2^53 − 1 (`CYX_CON_NUMBER_INVALID`); property names are ASCII. The schema check
+  −(2^53 − 1) to 2^53 − 1 (`CYX_CON_NUMBER_INVALID`); `-0` is refused as well, as it has no
+  form of its own in RFC 8785; property names are ASCII. The schema check
   of CI proves both for every schema, so the Rust and the TypeScript writers of the canonical
   form (CON-1.5) cannot differ.
 - **CON-1.10.** The same contracts serve the browser, the program door and, when it exists,
@@ -69,7 +75,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   and the value of the limit in the error. The limits of a stored definition are constants of
   the contract version, the same in every installation (CON-2.9); they are listed in
   `ceyx.capabilities`. A limit an administrator may change is marked [Default] and has its key in CFG and is never a
-  limit of a stored definition.
+  limit of a stored definition. The size is checked on the bytes received, before they are
+  parsed (the canonical form is never longer than them); MB means 10^6 bytes and KB 10^3. The
+  depth counts nested objects and lists: the root object has depth 1. The error gives the
+  limit's value in `accepted` and its identifier in `limit` (CON-13.9): `document_bytes` and
+  `depth` for these two; every other limit gets its identifier in its contract's limits table
+  when that contract's schema is written.
 - **CON-1.14.** References are checked. A document that names a panel, a filter, a tab, a view
   or any other item of its own that does not exist is rejected
   (`CYX_CON_REFERENCE_UNRESOLVED`). A catalog item, a library panel, a map resource or another
@@ -92,7 +103,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - **CON-1.19.** Errors of a contract are precise: the code, the place as a JSON Pointer
   (RFC 6901) and, when it is known, the accepted values. One document may return several
   findings at once, at most 100, ordered by the position of the place in the document and then
-  by code; when there are more the answer says so with the count.
+  by code; when there are more the answer says so with the count (`findings_omitted`). A body
+  that is not JSON or is over its size has the place `""`. The position of a place is the order
+  in which its value begins in the document; a place that is not in it (a missing field) has the
+  pointer the field would have and comes just after the last value inside its nearest ancestor
+  present. Codes, then places, are compared in byte order; the same code at the same place is
+  given once.
 - **CON-1.20.** The schemas, examples and test kit are published under the project's licence (Apache-2.0, 9.1),
   at a fixed address per version, so that anyone can build on them.
 - **CON-1.21.** The table "Contracts Ceyx owns" is the closed list of the contracts Ceyx
@@ -240,3 +256,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 15 | A schema with a non-integer number type or a non-ASCII property name | The schema check of CI fails | CON-1.9 |
 | 16 | An author with a smaller catalog asks for the change summary of a version that added a panel on a metric outside it | The summary names no such metric and no such panel content | CON-1.25 |
 | 17 | Two servers alive, one of the next version | Both read every document the other writes | CON-1.24 |
+| 18 | A layout number written `-0` | `CYX_CON_NUMBER_INVALID` at its place | CON-1.9 |
+| 19 | A document with 150 values `null` | 100 findings in document order and `findings_omitted` 50 | CON-1.19 |
+| 20 | A body of 2 000 001 bytes of spaces around a small document, for a limit of 2 MB | `CYX_CON_LIMIT` at `""`, `limit` `document_bytes`, accepted `[2000000]`, before parsing | CON-1.13 |
+| 21 | A document without `contract` and `contract_version`, with a `null` at `/b` | `/b` `CYX_CON_VALUE_INVALID`, then `/contract` `CYX_CON_UNKNOWN_CONTRACT`, then `/contract_version` `CYX_CON_VERSION_UNSUPPORTED` | CON-1.2, CON-1.19 |
