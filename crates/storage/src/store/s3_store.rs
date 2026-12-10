@@ -16,7 +16,8 @@ use super::s3_request::UnsignedRequest;
 use super::static_keys::StaticKeys;
 use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
-/// The largest answer of a create or a delete, whose body is never read.
+/// The largest answer whose body is never kept: that of a create, a delete or the clock check,
+/// and of a read that finds no object (STO-4.12). A read accepts at least this much.
 pub(super) const SMALL_ANSWER_BYTES: u64 = 64 * 1024;
 
 /// The largest answer of a page of a list (STO-4.18).
@@ -150,18 +151,27 @@ impl S3Store {
         }
     }
 
-    /// The read of STO-4.12.
+    /// The read of STO-4.12: the answer may be as large as the larger of `maximum_bytes` and
+    /// 64 KiB, so that the error body of a 404 is read; an object larger than `maximum_bytes`
+    /// is `CYX_STO_CORRUPT`.
     async fn read_object(
         &self,
         name: &ObjectName,
         maximum_bytes: u64,
     ) -> Result<ReadOutcome, Failure> {
-        let request = self.read_request(name, maximum_bytes);
+        let request = self.read_request(name, maximum_bytes.max(SMALL_ANSWER_BYTES));
         match self
             .send_with_retries(OutboundCall::StorageRead, &request)
             .await?
         {
-            Ok(answer) if answer.status() == 200 => Ok(ReadOutcome::Found(answer.into_body())),
+            Ok(answer) if answer.status() == 200 => {
+                let body = answer.into_body();
+                if u64::try_from(body.len()).map_or(true, |length| length > maximum_bytes) {
+                    Err(corrupt())
+                } else {
+                    Ok(ReadOutcome::Found(body))
+                }
+            }
             Ok(answer) if answer.status() == NOT_FOUND => Ok(ReadOutcome::Absent),
             Err(OutboundFailure::AnswerTooLarge) => Err(corrupt()),
             _ => Err(unavailable()),

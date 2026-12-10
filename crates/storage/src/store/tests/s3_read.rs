@@ -141,3 +141,23 @@ async fn sto_4_12_a_delete_answered_500_three_times_is_unavailable() {
     let failure = delete.await.unwrap().err().unwrap();
     assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
 }
+
+#[tokio::test]
+async fn sto_4_12_a_404_with_an_error_body_is_absent_within_64_kib() {
+    let error_body = vec![b'x'; 300];
+    let too_large = vec![b'x'; 65_537];
+    let scripts = vec![
+        super::s3_neighbor::Script::Answer(404, Vec::new(), error_body),
+        super::s3_neighbor::Script::Answer(404, Vec::new(), too_large),
+    ];
+    let mut neighbor = Neighbor::start(scripts).await;
+    let rig = plain_rig(&neighbor);
+    let object = name("a");
+    assert_eq!(
+        rig.store.read(&object, 16).await.unwrap(),
+        ReadOutcome::Absent
+    );
+    let failure = rig.store.read(&object, 16).await.err().unwrap();
+    assert_eq!(code_and_wait(&failure), ("CYX_STO_CORRUPT", None));
+    assert_eq!(neighbor.received().len(), 2);
+}
