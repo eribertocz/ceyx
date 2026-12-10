@@ -11,9 +11,17 @@
     "code": "CYX_CON_NUMBER_INVALID",
     "pointer": "/retry_after_seconds"
   },
+  "limit_with_other_code.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/limit"
+  },
   "null_value.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/location"
+  },
+  "omitted_without_findings.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/findings"
   },
   "unknown_field.json": {
     "code": "CYX_CON_UNKNOWN_FIELD",

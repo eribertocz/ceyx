@@ -76,6 +76,9 @@
         }
       }
     },
+    "limit": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
     "accepted": {
       "type": "array",
       "maxItems": 100,
@@ -100,6 +103,11 @@
       "items": {
         "$ref": "#"
       }
+    },
+    "findings_omitted": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
     },
     "upstream": {
       "type": "object",
@@ -172,6 +180,11 @@
       "type": "boolean"
     }
   },
+  "dependentRequired": {
+    "findings_omitted": [
+      "findings"
+    ]
+  },
   "allOf": [
     {
       "if": {
@@ -239,6 +252,25 @@
         "not": {
           "required": [
             "retry_after_seconds"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "const": "CYX_CON_LIMIT"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "limit"
           ]
         }
       }
