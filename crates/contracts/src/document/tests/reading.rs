@@ -195,6 +195,18 @@ fn con_1_2_a_null_contract_gives_no_envelope_finding() {
 }
 
 #[test]
+fn con_1_2_each_envelope_field_is_skipped_only_where_it_has_a_finding() {
+    let findings = rejection(read(br#"{"contract":null}"#));
+    let expected = [
+        ("CYX_CON_VALUE_INVALID", "/contract"),
+        ("CYX_CON_VERSION_UNSUPPORTED", "/contract_version"),
+    ]
+    .map(|(code, place)| (code, place.to_owned()))
+    .to_vec();
+    assert_eq!(codes_and_places(&findings), expected);
+}
+
+#[test]
 fn con_1_19_findings_are_ordered_by_position_then_code() {
     let findings = rejection(read(br#"{"b":null,"a":1.5}"#));
     let expected = [

@@ -80,6 +80,17 @@ impl Refusal {
         self
     }
 
+    /// This refusal with `findings` after its own.
+    fn extend(mut self, findings: Vec<Finding>) -> Self {
+        self.more.extend(findings);
+        self
+    }
+
+    /// Every finding, in order.
+    fn into_findings(self) -> impl Iterator<Item = Finding> {
+        std::iter::once(*self.first).chain(self.more)
+    }
+
     /// Whether a finding is at `place` or inside it.
     fn touches(&self, place: &JsonPointer) -> bool {
         std::iter::once(&*self.first)
@@ -125,14 +136,12 @@ pub fn read_document(
         (Ok(_), Err(refusal)) => Err(refusal.into_rejection()),
         (Err(values), Ok(_)) => Err(values.into_rejection()),
         (Err(values), Err(envelope)) => {
-            let skip_envelope = values.touches(&root.property(CONTRACT))
-                || values.touches(&root.property(CONTRACT_VERSION));
-            let all = if skip_envelope {
-                values
-            } else {
-                values.join(envelope)
-            };
-            Err(all.into_rejection())
+            // Neither envelope finding is given where its field already has one (CON-1.2).
+            let kept = envelope
+                .into_findings()
+                .filter(|finding| !values.touches(finding.place()))
+                .collect();
+            Err(values.extend(kept).into_rejection())
         }
     }
 }
