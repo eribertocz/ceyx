@@ -167,7 +167,10 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   OTLP address; `observability.traces` and `observability.metrics` are absent [Default: nothing
   is sent] or an OTLP address. An OTLP address is `https` (`http` only in development mode,
   ADM-8.3); the server sends OTLP over HTTP with protobuf bodies to its paths `/v1/logs`,
-  `/v1/traces` and `/v1/metrics`, through the door HTTP client (PRF-4.14).
+  `/v1/traces` and `/v1/metrics`, through the door HTTP client (PRF-4.14): the address of a
+  path is the destination without its last `/`, if any, followed by the path. A call is a `POST`
+  with the one header `Content-Type: application/x-protobuf`; no environment variable changes
+  where, what or how it is sent.
 - **ADM-6.9.** **The log line.** On `stdout` each record is one line of JSON with these
   members, in this order, each only when it has a value: `time` (RFC 3339 in UTC with
   milliseconds, `2026-12-10T09:00:00.000Z`, from the clock port; left out
