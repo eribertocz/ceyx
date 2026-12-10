@@ -23,6 +23,8 @@ CHECKS = {
     "test": ["cargo test --locked --all-targets"],
     "dependencies": ["cargo deny --log-level error check"],
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
+    "doors": ["python3 scripts/ci/check_doors.py"],
+    "boundaries": ["python3 scripts/ci/check_boundaries.py"],
     "types": [
         "node --version",
         "npm --prefix browser ci --no-audit --no-fund",
