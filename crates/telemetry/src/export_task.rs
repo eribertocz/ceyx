@@ -51,7 +51,8 @@ pub(crate) async fn run<Item, Exporter>(
             Wake::Tick => send(&queue, &exporter, queue.take_batch()).await,
             Wake::BatchReady => {}
         }
-        while queue.waiting() >= BATCH {
+        // Once the export stops, what waits leaves in the one last call of the next turn.
+        while !queue.is_closed() && queue.waiting() >= BATCH {
             send(&queue, &exporter, queue.take_batch()).await;
         }
     }

@@ -27,6 +27,8 @@ enum Answer {
     Failure,
     /// A future that never ends.
     Never,
+    /// A status 200 once the test releases the call.
+    Held,
 }
 
 /// A sender that keeps each `(address, body)` and answers its script, then 200.
@@ -36,6 +38,8 @@ struct ScriptedSender {
     calls: Mutex<Vec<(String, Vec<u8>)>>,
     /// The answers not given yet.
     answers: Mutex<VecDeque<Answer>>,
+    /// Releases a held call.
+    release: Arc<tokio::sync::Notify>,
 }
 
 impl OtlpSender for ScriptedSender {
@@ -50,8 +54,13 @@ impl OtlpSender for ScriptedSender {
             .unwrap_or_else(PoisonError::into_inner)
             .pop_front()
             .unwrap_or(Answer::Status(200));
+        let release = Arc::clone(&self.release);
         Box::pin(async move {
             match answer {
+                Answer::Held => {
+                    release.notified().await;
+                    Ok(200)
+                }
                 Answer::Status(status) => Ok(status),
                 Answer::Failure => Err(OtlpSendFailure),
                 Answer::Never => std::future::pending().await,
@@ -131,6 +140,11 @@ impl Harness {
         settle().await;
         self.clock.advance(Duration::from_secs(5));
         settle().await;
+    }
+
+    /// Releases the call that is held.
+    fn release(&self) {
+        self.sender.release.notify_one();
     }
 
     /// The calls received so far.

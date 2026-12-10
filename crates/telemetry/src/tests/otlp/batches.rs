@@ -116,7 +116,7 @@ async fn adm_6_12_the_last_call_carries_everything_that_waits() {
 
 #[tokio::test]
 async fn adm_6_12_stop_lets_the_call_in_progress_finish_first() {
-    let harness = Harness::logs(&[Answer::Never]);
+    let harness = Harness::logs(&[Answer::Held]);
     emit_events(&harness, 512);
     settle().await;
     emit_events(&harness, 3);
@@ -129,4 +129,26 @@ async fn adm_6_12_stop_lets_the_call_in_progress_finish_first() {
     };
     assert!(!stopped);
     assert_eq!(harness.calls().len(), 1);
+    harness.release();
+    stop.await;
+    let calls = harness.calls();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(records(&calls[0].1), 512);
+    assert_eq!(records(&calls[1].1), 3);
+    assert_eq!(harness.export.dropped(Signal::Logs), 0);
+}
+
+#[tokio::test]
+async fn adm_6_12_a_stop_during_a_call_sends_everything_in_one_last_call() {
+    let harness = Harness::logs(&[Answer::Held]);
+    emit_events(&harness, 512);
+    settle().await;
+    emit_events(&harness, 1_300);
+    let stop = harness.export.stop();
+    harness.release();
+    stop.await;
+    let calls = harness.calls();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(records(&calls[0].1), 512);
+    assert_eq!(records(&calls[1].1), 1_300);
 }

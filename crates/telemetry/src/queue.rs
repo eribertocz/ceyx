@@ -90,6 +90,11 @@ impl<Item> Queue<Item> {
         self.stopping.notify_one();
     }
 
+    /// Whether the export stopped.
+    pub(crate) fn is_closed(&self) -> bool {
+        lock(&self.state).closed
+    }
+
     /// Adds `count` to the items dropped.
     pub(crate) fn count_dropped(&self, count: u64) {
         self.dropped.fetch_add(count, Ordering::Relaxed);
