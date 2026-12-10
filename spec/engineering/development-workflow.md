@@ -156,15 +156,40 @@ them are listed in TST-1.7.
 - **FLU-11.4.** Without an answer, the specification author does not decide in the
   maintainer's place: it goes on with what does not depend on it.
 
-## FLU-12 Follow-up by the specification author
+## FLU-12 Automatic follow-up by the specification author
 
-- **FLU-12.1.** The specification author subscribes to the repository's activity and acts
-  without being asked: answers questions in issues, reviews each pull request when it opens or
-  changes, starts one session per issue when its dependencies are merged, archives the session
-  when its pull request is merged, and keeps a short status for the maintainer. It prepares and
-  notifies; only the maintainer merges and tags.
+- **FLU-12.1.** The specification author follows the repository without being asked and acts
+  on each event as this table says. It prepares and notifies; only the maintainer merges and
+  tags (FLU-2.1).
+
+| Event | What the specification author does |
+|---|---|
+| An implementer asks or reports a blocker in its issue | Answers in the issue; for a specification defect, opens the specification pull request that corrects it |
+| A pull request is opened or updated | Subscribes to it and reviews it (FLU-6.1); a blocking finding is explained in the pull request |
+| CI of a pull request fails | Checks that the implementer reacts; a failure caused by the specification or a check is corrected through its own channel |
+| A pull request is ready: CI green, no blocking finding | Tells the maintainer in one short message, with the link and its recommendation |
+| The maintainer merges a pull request | Archives the session of its issue, updates `status.md`, and starts the sessions of the issues that depended on it |
+| Accipiter, Menura or Mergus publish something that affects Ceyx | Opens a `cross-module` issue with its analysis (FLU-8.3) |
+| Every gate of a version passes | Tells the maintainer the version is ready to tag, with the release notes |
+
 - **FLU-12.2.** While `main` is red (CIN-3.7) the specification author starts no new wave and
   gives the issue that repairs it to an implementer first.
+- **FLU-12.3.** How it hears of events. It subscribes to every open pull request with the
+  session tool `subscribe_pr_activity`, which delivers comments, reviews, CI results and the
+  merge into its session. That covers no issue: for issues, their comments, and as a safety
+  net, a scheduled task of its session sweeps the repository every hour (`create_trigger`) and
+  acts the same way. A sweep that finds nothing writes nothing.
+- **FLU-12.4.** One session per issue. The specification author starts one implementation
+  session for each approved issue whose dependencies are merged, with `create_session`, this
+  repository as `source_url`, and only the issue number and the instruction to follow
+  `AGENTS.md` as its prompt. The maintainer neither starts it nor talks with it. A session
+  that fails or stops is reported to its parent, which reads why and resumes or re-plans.
+- **FLU-12.5.** When the pull request of an issue is merged, or the issue is closed without
+  one, the specification author archives its session (`archive_session`). A session is never
+  reused for another issue.
+- **FLU-12.6.** If a tool of this follow-up is missing or denied, the specification author
+  does not look for another way: it tells the maintainer, with the exact steps to do it by
+  hand (FLU-5.3).
 
 ## FLU-13 Economy of implementation sessions
 

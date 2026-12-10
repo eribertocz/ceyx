@@ -8,7 +8,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - **CON-1.1.** A contract is a JSON document with a fixed form. It carries `contract` (its
   name) and `contract_version` (semantic version). Each contract has a JSON Schema and at least
   one valid example, published with every release of Ceyx. The schema is the authority: the
-  field tables of this chapter are generated from it and a test compares them. The schemas are
+  field tables of this chapter are compared with it by a test (CON-1.11). The schemas are
   written from these tables by the first issues of 0.1.0 (CON-1.23, FLU-15.2); until a schema
   exists, its table is the authority.
 - **CON-1.2.** Strict reading. A document that is not JSON, or has an unknown `contract`
@@ -50,9 +50,11 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   form (CON-1.5) cannot differ.
 - **CON-1.10.** The same contracts serve the browser, the program door and, when it exists,
   the MCP door: no door has a private form.
-- **CON-1.11.** One source. The JSON Schema (draft 2020-12) is written once; the Rust types of
-  the server, the TypeScript types of the browser, the field tables of this chapter and the
-  documentation of the program door are generated from it. A hand-written copy of a contract's
+- **CON-1.11.** One source. The JSON Schema (draft 2020-12) of each contract is written once,
+  in `contracts/schemas/<contract>.schema.json`, with its examples in `contracts/examples/`;
+  the Rust types of the server, the TypeScript types of the browser and the documentation of
+  the program door are generated from it, and the field tables of this chapter are compared
+  with it. A hand-written copy of a contract's
   form is not allowed, and CI fails when a generated file differs from the schema.
 - **CON-1.12.** Common forms, the same in every contract: names in `snake_case`; instants in
   RFC 3339, UTC; dates without time as `YYYY-MM-DD`; languages as BCP 47 tags; text in Unicode

@@ -212,7 +212,7 @@ Where every chapter and every rule lives.
 | FLU-9 | Repository configuration | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-9.1, FLU-9.2 |
 | FLU-10 | Language | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-10.1, FLU-10.2 |
 | FLU-11 | Who decides what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-11.1, FLU-11.2, FLU-11.3, FLU-11.4 |
-| FLU-12 | Follow-up by the specification author | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-12.1, FLU-12.2 |
+| FLU-12 | Automatic follow-up by the specification author | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-12.1, FLU-12.2, FLU-12.3, FLU-12.4, FLU-12.5, FLU-12.6 |
 | FLU-13 | Economy of implementation sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-13.1 |
 | FLU-14 | Each milestone starts from a clean session | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-14.1, FLU-14.2, FLU-14.3 |
 | FLU-15 | Files delivered before 0.1.0 | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-15.1, FLU-15.2 |
