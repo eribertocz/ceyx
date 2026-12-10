@@ -8,7 +8,9 @@ the feature `time` of `tokio`; and when a `.ts`, `.js` or `.svelte` file under `
 reads the time or makes randomness outside comments, while the Shell and the Server client
 have no folders.
 
-The folder of the port is the module of `architecture/order.toml` with its title.
+The folder of the port is the module of `architecture/order.toml` with its title. The real
+randomness source, `aws_lc_rs::rand`, is also allowed in the folder of the door Crypto, and
+`rand::` counts only as the crate `rand`, where no path (`::`) or longer name leads to it.
 
 Usage: python3 scripts/ci/check_boundaries.py
 """
@@ -36,7 +38,12 @@ SERVER_TOKENS = [
     "getrandom",
     "rand::",
     "thread_rng",
+    "aws_lc_rs::rand",
 ]
+# A token that names a whole crate, so it counts only where no path leads to it.
+CRATE_TOKENS = {"rand::"}
+# The real randomness source is allowed in one more module, by its title (ENG-4.2, ENG-7.2).
+TOKEN_ALSO_ALLOWED_IN = {"aws_lc_rs::rand": "Crypto"}
 BROWSER_TOKENS = [
     "Date.now",
     "new Date(",
@@ -54,6 +61,8 @@ BROWSER_PLACE = "outside the Shell and the Server client"
 def token_pattern(token):
     """Return a pattern that finds `token` only where it starts and ends a whole name."""
     start = r"(?<![A-Za-z0-9_])" if token[0].isalnum() else ""
+    if token in CRATE_TOKENS:
+        start += r"(?<!::)"
     end = r"(?![A-Za-z0-9_])" if token[-1].isalnum() or token[-1] == "_" else ""
     return re.compile(start + re.escape(token) + end)
 
@@ -64,14 +73,20 @@ BROWSER_PATTERNS = [(token, token_pattern(token)) for token in BROWSER_TOKENS]
 
 def find_problems(root):
     """Return one line per problem found in the repository at `root`."""
-    port_folder = f"crates/{port_module(root)}/"
+    folders = module_folders(root)
+    port_folder = folders.get(PORT_TITLE)
     problems = []
     for relative in files_under(root, "crates", [".rs"]):
-        if not relative.startswith(port_folder):
+        if not in_folder(relative, port_folder):
+            patterns = [
+                (token, pattern)
+                for token, pattern in SERVER_PATTERNS
+                if not in_folder(relative, folders.get(TOKEN_ALSO_ALLOWED_IN.get(token)))
+            ]
             code = code_only(read_text(root, relative))
-            problems += token_problems(relative, code, SERVER_PATTERNS, SERVER_PLACE)
+            problems += token_problems(relative, code, patterns, SERVER_PLACE)
     for relative in files_under(root, "crates", ["Cargo.toml"]):
-        if len(relative.split("/")) == 3 and not relative.startswith(port_folder):
+        if len(relative.split("/")) == 3 and not in_folder(relative, port_folder):
             problems += manifest_problems(relative, tomllib.loads(read_text(root, relative)))
     for relative in files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES):
         code = without_comments(read_text(root, relative))
@@ -79,13 +94,18 @@ def find_problems(root):
     return problems
 
 
-def port_module(root):
-    """Return the name of the server module titled Clock and randomness in the module order."""
+def in_folder(relative, folder):
+    """Tell whether the file at `relative` is under `folder`; never when there is no folder."""
+    return folder is not None and relative.startswith(folder)
+
+
+def module_folders(root):
+    """Return the folder `crates/<name>/` of every server module of the order, by its title."""
     order = tomllib.loads(read_text(root, "architecture/order.toml"))
-    for module in order.get("server", {}).get("modules", []):
-        if module.get("title") == PORT_TITLE:
-            return module["name"]
-    return None
+    return {
+        module["title"]: f"crates/{module['name']}/"
+        for module in order.get("server", {}).get("modules", [])
+    }
 
 
 def token_problems(relative, code, patterns, place):
