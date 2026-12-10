@@ -1,0 +1,16 @@
+{
+  "id": "con_13_4_01",
+  "rules": ["CON-13.4", "PRI-8"],
+  "title": "A dashboard of someone else answers like one that does not exist",
+  "kind": "server",
+  "given": {
+    "clock": "2027-01-11T09:00:00Z",
+    "people": ["reader_north", "author_south"],
+    "storage": {"from": "fixtures/library_two_folders"}
+  },
+  "when": [
+    {"request": {"door": "web", "as": "reader_north", "route": "entry_read",
+                 "document": {"entry": "0193e2a0-7c1e-7b7a-9f3e-5a1d2c3b4e5f"}}}
+  ],
+  "then": {"status": 404, "error": "CYX_LIB_NOT_FOUND"}
+}

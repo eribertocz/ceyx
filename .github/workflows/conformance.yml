@@ -1,0 +1,36 @@
+# Conformance (CFS-1, CIN-1.2): the tests of the runner, the validation of every case and the
+# fixed smoke list conformance/smoke.txt. The selection of the cases of the rules an issue
+# names comes with the check rule-coverage.
+name: conformance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    name: conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the runner's packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Tests of the runner
+        run: python -m unittest discover -s conformance/tests -t .
+      - name: Validate every case
+        run: conformance/run --check
+      - name: Smoke list
+        run: conformance/run --smoke

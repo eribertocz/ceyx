@@ -1,0 +1,4 @@
+# The fixed smoke list of the conformance suite (CIN-1.2): the cases every pull request
+# runs, besides the cases of the rules its issue names.
+# Format: one case identifier per line (for example con_13_4_01). Blank lines and lines
+# starting with # are ignored. Every listed identifier must have a case file.

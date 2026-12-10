@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/conformance/case.schema.json",
+  "title": "Conformance case",
+  "description": "One case of the conformance suite (CFS-1.1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "rules", "title", "kind", "given", "when", "then"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(_[0-9]+){1,2}_[0-9]{2}$"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2,3}-[0-9]+(\\.[0-9]+)?$"
+      }
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": ["server", "browser", "image"]
+    },
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+        },
+        "seed": true,
+        "people": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "model": {"type": "string"},
+        "storage": {"type": "object"},
+        "accipiter": true
+      }
+    },
+    "when": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/step"}
+    },
+    "then": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "document": {"type": "object"},
+        "error": {
+          "type": "string",
+          "pattern": "^CYX_[A-Z0-9_]*[A-Z0-9]$"
+        },
+        "image": {"type": "string"},
+        "storage": true,
+        "announced": {"type": "string"}
+      },
+      "not": {
+        "anyOf": [
+          {"required": ["document", "error"]},
+          {"required": ["document", "image"]},
+          {"required": ["error", "image"]}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "request": {"$ref": "#/$defs/request"},
+        "act": true
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["door", "as", "route"],
+      "properties": {
+        "door": {"enum": ["web", "program"]},
+        "as": {"type": "string"},
+        "route": {"type": "string"},
+        "document": {"type": "object"}
+      }
+    }
+  }
+}
