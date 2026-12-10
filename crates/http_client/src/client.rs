@@ -1,0 +1,116 @@
+//! The client: sends a request and reads its whole answer within the limit of its call.
+
+use std::future::poll_fn;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use ceyx_clock_and_randomness::{Clock, TimeLimitExpired, within};
+use ceyx_contracts::error::Failure;
+use hyper::Request;
+use hyper::body::{Body, Incoming};
+use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
+use hyper_util::client::legacy::Client;
+use hyper_util::client::legacy::connect::HttpConnector;
+use hyper_util::rt::TokioExecutor;
+
+use crate::answer::OutboundAnswer;
+use crate::body::RequestBody;
+use crate::call::OutboundCall;
+use crate::outcome::OutboundFailure;
+use crate::request::OutboundRequest;
+
+/// The limit of connecting to any neighbor (PRF-4.2): the connection timer of `hyper`, which
+/// ENG-4.2 exempts; it counts within the limit of the call.
+const CONNECT_LIMIT: Duration = Duration::from_secs(2);
+
+/// The client of every outbound HTTP call. It follows no redirect and retries nothing.
+#[derive(Clone)]
+pub struct HttpClient {
+    /// The clock the limits of the calls count on.
+    clock: Arc<dyn Clock>,
+    /// The client of `hyper`, over TLS with the system's roots or plain HTTP.
+    client: Client<HttpsConnector<HttpConnector>, RequestBody>,
+}
+
+impl HttpClient {
+    /// A client whose calls count their limits on `clock`.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_INTERNAL` when the system's roots cannot be loaded.
+    pub fn new(clock: Arc<dyn Clock>) -> Result<HttpClient, Failure> {
+        let mut http_connector = HttpConnector::new();
+        http_connector.enforce_http(false);
+        http_connector.set_connect_timeout(Some(CONNECT_LIMIT));
+        let connector = HttpsConnectorBuilder::new()
+            .with_provider_and_native_roots(rustls::crypto::aws_lc_rs::default_provider())
+            .map_err(|_| Failure::internal())?
+            .https_or_http()
+            .enable_all_versions()
+            .wrap_connector(http_connector);
+        let client = Client::builder(TokioExecutor::new()).build(connector);
+        Ok(HttpClient { clock, client })
+    }
+
+    /// Sends `request` as `call` and reads its whole answer, within the limit of `call`.
+    ///
+    /// # Errors
+    ///
+    /// The [`OutboundFailure`] that ended the call without an answer.
+    pub async fn send(
+        &self,
+        call: OutboundCall,
+        request: OutboundRequest,
+    ) -> Result<OutboundAnswer, OutboundFailure> {
+        let maximum_answer_bytes = request.maximum_answer_bytes();
+        let exchange = self.exchange(request.into_hyper(), maximum_answer_bytes);
+        match within(&*self.clock, call.time_limit(), exchange).await {
+            Ok(outcome) => outcome,
+            Err(TimeLimitExpired) => Err(OutboundFailure::TimedOut),
+        }
+    }
+
+    /// Sends `request` and reads its answer to the last byte.
+    async fn exchange(
+        &self,
+        request: Request<RequestBody>,
+        maximum_answer_bytes: u64,
+    ) -> Result<OutboundAnswer, OutboundFailure> {
+        let response = self.client.request(request).await.map_err(|error| {
+            if error.is_connect() {
+                OutboundFailure::Unreachable
+            } else {
+                OutboundFailure::Broken
+            }
+        })?;
+        let status = response.status().as_u16();
+        let headers = response
+            .headers()
+            .iter()
+            .map(|(name, value)| (name.as_str().to_owned(), value.as_bytes().to_vec()))
+            .collect();
+        let body = read_body(response.into_body(), maximum_answer_bytes).await?;
+        Ok(OutboundAnswer::new(status, headers, body))
+    }
+}
+
+/// Reads `body` frame by frame, data frames only, and stops as soon as it passes
+/// `maximum_answer_bytes`.
+async fn read_body(
+    mut body: Incoming,
+    maximum_answer_bytes: u64,
+) -> Result<Vec<u8>, OutboundFailure> {
+    let mut collected = Vec::new();
+    while let Some(frame) = poll_fn(|context| Pin::new(&mut body).poll_frame(context)).await {
+        let frame = frame.map_err(|_| OutboundFailure::Broken)?;
+        if let Ok(data) = frame.into_data() {
+            let total = collected.len().saturating_add(data.len());
+            if u64::try_from(total).unwrap_or(u64::MAX) > maximum_answer_bytes {
+                return Err(OutboundFailure::AnswerTooLarge);
+            }
+            collected.extend_from_slice(&data);
+        }
+    }
+    Ok(collected)
+}
