@@ -1,0 +1,66 @@
+//! The tree of a document that strict reading accepted: no `null` and no number that is not
+//! a safe integer (CON-1.9, CON-1.12).
+
+/// The largest integer a contract holds: 2^53 − 1 (CON-1.9).
+const LARGEST_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
+
+/// An integer from −(2^53 − 1) to 2^53 − 1 (CON-1.9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SafeInteger(i64);
+
+impl SafeInteger {
+    /// The integer `value`, or `None` outside −(2^53 − 1) to 2^53 − 1.
+    #[must_use]
+    pub const fn new(value: i64) -> Option<Self> {
+        if value >= -LARGEST_SAFE_INTEGER && value <= LARGEST_SAFE_INTEGER {
+            Some(Self(value))
+        } else {
+            None
+        }
+    }
+
+    /// The integer.
+    #[must_use]
+    pub const fn get(self) -> i64 {
+        self.0
+    }
+}
+
+/// One value of a document.
+///
+/// Two trees are equal when their scalars are equal, their lists hold equal items in the same
+/// order and their objects hold the same names with equal values, in any order: the order of
+/// a list is meaningful, the order of properties is not (CON-1.12).
+#[derive(Clone, Debug, Eq)]
+pub enum Node {
+    /// `true` or `false`.
+    Boolean(bool),
+    /// A safe integer.
+    Integer(SafeInteger),
+    /// A string.
+    Text(String),
+    /// A list, in its order.
+    List(Vec<Node>),
+    /// An object: its properties in document order, each name once.
+    Object(Vec<(String, Node)>),
+}
+
+impl PartialEq for Node {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Boolean(left), Self::Boolean(right)) => left == right,
+            (Self::Integer(left), Self::Integer(right)) => left == right,
+            (Self::Text(left), Self::Text(right)) => left == right,
+            (Self::List(left), Self::List(right)) => left == right,
+            (Self::Object(left), Self::Object(right)) => {
+                left.len() == right.len()
+                    && left.iter().all(|(name, value)| {
+                        right.iter().any(|(other_name, other_value)| {
+                            other_name == name && other_value == value
+                        })
+                    })
+            }
+            _ => false,
+        }
+    }
+}
