@@ -30,7 +30,7 @@
       "Bash(git push origin main)",
       "Bash(gh pr merge)",
       "Bash(gh pr review --approve)",
-      "Bash(gh api *merge*)",
+      "Bash(gh api *pulls/*/merge*)",
       "Bash(gh api *APPROVE*)",
       "Bash(gh api *ruleset*)",
       "Bash(gh api *protection*)",
