@@ -37,6 +37,8 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | ERR-6 | 0.1.0 |
 | PRF-4.6 | 0.1.0 |
 | PRF-4.7 | 0.1.0 |
+| PRF-4.13 | 0.1.0 |
+| PRF-4.14 | 0.1.0 |
 | SGN-1 | 0.2.0 |
 | SGN-2 | 0.2.0 |
 | SGN-3 | 0.2.0 |

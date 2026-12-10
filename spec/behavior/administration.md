@@ -163,6 +163,59 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   store again every minute and leaves the mode when the proof passes.
 - **ADM-6.7.** A server that cannot read storage at all is not read-only: it falls behind
   (STO-5.10) and reports not ready.
+- **ADM-6.8.** **Destinations (CFG-2.9).** `observability.logs` is `stdout` [Default] or an
+  OTLP address; `observability.traces` and `observability.metrics` are absent [Default: nothing
+  is sent] or an OTLP address. An OTLP address is `https` (`http` only in development mode,
+  ADM-8.3); the server sends OTLP over HTTP with protobuf bodies to its paths `/v1/logs`,
+  `/v1/traces` and `/v1/metrics`, through the door HTTP client (PRF-4.14).
+- **ADM-6.9.** **The log line.** On `stdout` each record is one line of JSON with these
+  members, in this order, each only when it has a value: `time` (RFC 3339 in UTC with
+  milliseconds, `2026-12-10T09:00:00.000Z`, from the clock port; left out
+  outside the years 1970 to 9999), `level` (`error`, `warning`
+  or `information`), `event` (the record's fixed name), `request_id`, `code` (a code of the
+  registry), `place` (the source file and line, `/` as separator), `neighbor_code` and
+  `neighbor_status` (what a neighbor answered, ERR-6.2). Nothing else is written: a field of
+  any other name is dropped, and a value outside its form is dropped with its field. The forms:
+  `event` and `neighbor_code` 1 to 64 of `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `.`, `-`, the first
+  a letter; `request_id` a UUID in lowercase; `code` a code of the registry; `place` 1 to 200 of
+  the same characters and `/`, `:`; `neighbor_status` an integer from 100 to 599. A record
+  without a valid `event` is not written. The same members go to an OTLP destination as the
+  attributes of a log record.
+- **ADM-6.10.** **Never blocking.** Telemetry never makes a request wait. What goes to an OTLP
+  destination waits in a queue of at most 2 048 items per signal [Default]; when the queue is
+  full or the destination does not answer, items are dropped and counted in
+  `ceyx_telemetry_dropped_total`.
+- **ADM-6.11.** **The metrics** of ADM-6.4 and PRF-6.14, with these names, types and labels.
+  `route` is the method and path of the route as CON-27 and CON-28 write them (`GET
+  /folders/{folder}`), `door` the door (`web`, `program`, `public`, `host`), `outcome` `ok` or
+  the class of the error (ERR-2). A metric of a function a version does not offer yet is not
+  published.
+
+| Metric | Type | Labels |
+|---|---|---|
+| `ceyx_requests_total` | counter | `door`, `route`, `outcome` |
+| `ceyx_request_duration_seconds` | histogram | `door`, `route` |
+| `ceyx_requests_in_progress` | gauge | none |
+| `ceyx_requests_refused_total` | counter | `class` (the order number of PRF-6.5, `1` to `6`) |
+| `ceyx_event_streams_open` | gauge | none |
+| `ceyx_person_queue_length` | histogram | none |
+| `ceyx_accipiter_queries_total` | counter | `outcome` |
+| `ceyx_accipiter_query_duration_seconds` | histogram | none |
+| `ceyx_accipiter_retries_total` | counter | `decision` (`made`, `refused`) |
+| `ceyx_receipts_refused_total` | counter | none |
+| `ceyx_sign_ins_total` | counter | `outcome` |
+| `ceyx_sessions_open` | gauge | none |
+| `ceyx_storage_requests_total` | counter | `operation` (`read`, `create`, `list`, `delete`), `outcome` |
+| `ceyx_storage_request_duration_seconds` | histogram | `operation` |
+| `ceyx_storage_conflicts_total` | counter | none |
+| `ceyx_storage_void_steps_total` | counter | none |
+| `ceyx_feeds_round_age_seconds` | gauge | none |
+| `ceyx_index_entries` | gauge | none |
+| `ceyx_servers_alive` | gauge | none |
+| `ceyx_exports_running` | gauge | none |
+| `ceyx_refusals_without_session_total` | counter | none |
+| `ceyx_telemetry_dropped_total` | counter | `signal` (`logs`, `traces`, `metrics`) |
+
 
 ## ADM-7 Commands
 
