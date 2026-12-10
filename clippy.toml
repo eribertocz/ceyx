@@ -1,0 +1,4 @@
+# ENG-3.2: `unwrap`, `expect` and `panic!` are refused outside tests only.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

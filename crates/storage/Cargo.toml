@@ -1,0 +1,22 @@
+[package]
+name = "ceyx-storage"
+description = "Storage (8.5, number 13): the only module that reads and writes storage."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-crypto.workspace = true
+ceyx-http-client.workspace = true
