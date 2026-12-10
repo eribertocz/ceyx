@@ -159,7 +159,16 @@ dependencies = [
 name = "ceyx-activity-log"
 version = "0.1.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-index",
  "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
  "serde",
  "tokio",
  "tracing",
@@ -170,6 +179,7 @@ dependencies = [
 name = "ceyx-clock-and-randomness"
 version = "0.1.0"
 dependencies = [
+ "ceyx-contracts",
  "serde",
  "tokio",
  "tracing",
@@ -204,6 +214,8 @@ dependencies = [
 name = "ceyx-configuration"
 version = "0.1.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-contracts",
  "serde",
  "tokio",
  "toml",
@@ -227,6 +239,11 @@ name = "ceyx-crypto"
 version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-telemetry",
+ "ceyx-text",
  "serde",
  "tokio",
  "tracing",
@@ -237,6 +254,12 @@ dependencies = [
 name = "ceyx-http-client"
 version = "0.1.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-telemetry",
+ "ceyx-text",
  "hyper",
  "hyper-rustls",
  "hyper-util",
@@ -252,8 +275,13 @@ name = "ceyx-http-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
  "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
  "ceyx-telemetry",
+ "ceyx-text",
  "flate2",
  "hyper",
  "hyper-util",
@@ -268,7 +296,15 @@ dependencies = [
 name = "ceyx-index"
 version = "0.1.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
  "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
  "serde",
  "tokio",
  "tracing",
@@ -279,7 +315,17 @@ dependencies = [
 name = "ceyx-maintenance"
 version = "0.1.0"
 dependencies = [
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-index",
  "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
  "serde",
  "tokio",
  "tracing",
@@ -295,6 +341,9 @@ dependencies = [
  "ceyx-contracts",
  "ceyx-crypto",
  "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-telemetry",
+ "ceyx-text",
  "serde",
  "tokio",
  "tracing",
@@ -305,6 +354,9 @@ dependencies = [
 name = "ceyx-telemetry"
 version = "0.1.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
  "opentelemetry",
  "opentelemetry-http",
  "opentelemetry-otlp",
@@ -319,6 +371,10 @@ dependencies = [
 name = "ceyx-text"
 version = "0.1.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-telemetry",
  "icu_collator",
  "icu_normalizer",
  "serde",
@@ -332,8 +388,17 @@ name = "ceyx-web-door"
 version = "0.1.0"
 dependencies = [
  "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
  "ceyx-http-server",
  "ceyx-index",
+ "ceyx-maintenance",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
  "serde",
  "tokio",
  "tracing",
