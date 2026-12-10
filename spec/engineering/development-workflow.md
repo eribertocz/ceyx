@@ -23,7 +23,8 @@ them are listed in TST-1.7.
 | Act | Maintainer | Specification author | Implementer |
 |---|---|---|---|
 | Decide product, scope, risk, cost | Yes | Recommends | No |
-| Approve a milestone, an issue, a reference image (FLU-6.5) | Yes | Presents | No |
+| Approve a milestone plan or an issue (D-37) | Merges the plan | Yes | No |
+| Approve a reference image (FLU-6.5) | Yes | Presents | No |
 | Write the specification | Approves | Yes | No |
 | Fix an error code, a contract field or a text a person reads | Approves | Yes | No (FLU-4.8) |
 | Write code and tests | No | No | Yes, one issue |
@@ -46,7 +47,8 @@ them are listed in TST-1.7.
 
 - **FLU-4.1.** Exactly one of the labels `spec` or `impl`.
 - **FLU-4.2.** An issue is created only when the rules it covers are merged in the
-  specification, and is given to an implementer only after the maintainer approved it.
+  specification, and is given to an implementer only after the specification author approved
+  it, within the plan of its milestone merged by the maintainer (D-37).
 - **FLU-4.3.** An issue fits one session: small enough to be read, built and tested without
   exploring. A larger piece of work is several issues.
 - **FLU-4.4.** **No two open issues touch the same file.** The paths under "Files" of the
@@ -71,9 +73,9 @@ them are listed in TST-1.7.
   a code, a field or a text the specification does not give opens a `spec-defect` issue and
   waits (FLU-7.2); it never adds one.
 - **FLU-4.9.** The parts "Read" and "Files" of an issue are fixed when the maintainer approves
-  it: the maintainer sets the label `approved`, which only the maintainer may set, and CI reads
-  those parts from the revision of the issue that was current at that moment (CIN-3.5). A later
-  edit of them counts only after the maintainer sets the label again.
+  it: the specification author sets the label `approved`, which no implementer may set, and CI
+  reads those parts from the revision of the issue that was current at that moment (CIN-3.5). A
+  later edit of them counts only after the label is set again.
 
 ## FLU-5 Separation between sessions
 
@@ -148,7 +150,7 @@ them are listed in TST-1.7.
 
 - **FLU-11.1.** Technical decisions are the specification author's, each with its reason.
 - **FLU-11.2.** The maintainer is consulted on product, scope, risk and cost, and on every
-  change to something the maintainer approved before: a milestone, an issue, a reference image,
+  change to something the maintainer approved before: the plan of a milestone, a reference image,
   a merged rule that changes what a person sees or does, a budget of PRF-1, an approved
   dependency.
 - **FLU-11.3.** Always with a recommendation: the problem in one sentence, the options with

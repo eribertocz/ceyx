@@ -12,7 +12,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   risk and cost, always with options and a recommendation (FLU-11).
 - No pull request unless the maintainer asks. Requests to other modules are files the
   maintainer sends.
-- Every milestone and every issue is presented to the maintainer before work starts (D-8). Quality is
+- The maintainer approves by merging the specification and each milestone's plan; issues are then
+  created, approved and followed by the specification author without asking again (D-37). Quality is
   never traded for speed (D-7); every part is always complete.
 
 ## Where the work stands (2026-12-09)
