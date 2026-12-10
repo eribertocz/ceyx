@@ -152,3 +152,68 @@ async fn adm_6_15_a_disabled_tracer_sends_nothing() {
     harness.advance_five_seconds().await;
     assert!(harness.calls().is_empty());
 }
+
+/// The bytes of a protobuf field of `tag` holding `value` as a length-delimited run.
+fn field(tag: u8, value: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![tag, u8::try_from(value.len()).expect("short")];
+    bytes.extend_from_slice(value);
+    bytes
+}
+
+#[tokio::test]
+async fn adm_6_15_kinds_parent_and_status_on_the_wire() {
+    let harness = Harness::traces(random_for_two_spans());
+    let request =
+        harness
+            .export
+            .request_tracer()
+            .start_request("GET /folders/{folder}", REQUEST, Door::Web);
+    request.start_call(CallName::StorageRead).end(Outcome::Ok);
+    request.end(Outcome::Error(ErrorClass::NotFound));
+    harness.advance_five_seconds().await;
+    let calls = harness.calls();
+    assert_eq!(calls.len(), 1);
+    let body = &calls[0].1;
+    let trace: Vec<u8> = (0x01..=0x10).collect();
+    let request_span: Vec<u8> = (0x21..=0x28).collect();
+    let call_span: Vec<u8> = (0x31..=0x38).collect();
+    // The call span: field 1 trace id, field 2 its span id, field 4 the request's span id.
+    let mut call_identifiers = field(0x0a, &trace);
+    call_identifiers.extend(field(0x12, &call_span));
+    call_identifiers.extend(field(0x22, &request_span));
+    assert!(holds(body, &call_identifiers));
+    // The request span has no parent: field 2 is followed by field 5, its name.
+    let mut request_identifiers = field(0x0a, &trace);
+    request_identifiers.extend(field(0x12, &request_span));
+    request_identifiers.push(0x2a);
+    assert!(holds(body, &request_identifiers));
+    // Field 6, the kind, follows the name: 2 is `Server`, 3 is `Client`.
+    let mut request_kind = field(0x2a, b"GET /folders/{folder}");
+    request_kind.extend([0x30, 0x02]);
+    assert!(holds(body, &request_kind));
+    let mut call_kind = field(0x2a, b"storage read");
+    call_kind.extend([0x30, 0x03]);
+    assert!(holds(body, &call_kind));
+    // Field 15, the status: code 2 (error) with no description, on the request span only; the
+    // call span's status is unset (an empty status).
+    assert_eq!(super::count(body, &[0x7a, 0x02, 0x18, 0x02]), 1);
+    assert!(!holds(body, &[0x7a, 0x02, 0x18, 0x01]));
+    let error_status = body
+        .windows(4)
+        .position(|window| window == [0x7a, 0x02, 0x18, 0x02])
+        .expect("status");
+    let request_name = body
+        .windows(21)
+        .position(|window| window == b"GET /folders/{folder}")
+        .expect("name");
+    let call_name = body
+        .windows(12)
+        .position(|window| window == b"storage read")
+        .expect("name");
+    // The status lies inside the request span: after its name, and before the call span when
+    // that span comes next.
+    assert!(error_status > request_name);
+    if call_name > request_name {
+        assert!(error_status < call_name);
+    }
+}
