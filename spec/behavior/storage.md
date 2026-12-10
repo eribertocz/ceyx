@@ -225,8 +225,9 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   read accepts at most the size its caller states; a larger object is `CYX_STO_CORRUPT`. That
   maximum bounds an object found (`2xx`); the body of any other answer is read up to the larger
   of that maximum and 64 KiB and never kept, and an answer whose body passes that larger bound,
-  whatever its status, is `CYX_STO_CORRUPT`. Each
-  object is sent with `Content-Type: application/octet-stream`, and nothing of its body is
+  whatever its status, is `CYX_STO_CORRUPT`. A create or a delete reads the body of its answer
+  up to 64 KiB; a larger one is a failure of the call: "unclear" for a create,
+  `CYX_STO_UNAVAILABLE` for a delete. Each object is sent with `Content-Type: application/octet-stream`, and nothing of its body is
   logged (ADM-6.3).
 - **STO-4.13.** **Signature.** Every request is signed with Signature Version 4 for the service
   `s3` and the configured region (CFG-5.3), as the AWS documentation states it. The signed
@@ -261,7 +262,8 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   other is `CYX_STO_UNAVAILABLE`. It reads `IsTruncated`, `NextContinuationToken` and the `Key`
   of each `Contents`; every other element is skipped with what it holds. A key outside the
   prefix, or whose rest is not a name of STO-4.11, is left out of the list. A page that says it
-  is truncated and gives no token is `CYX_STO_UNAVAILABLE`.
+  is truncated and gives no token, or gives a token already given in the same list, is
+  `CYX_STO_UNAVAILABLE`.
 
 ## STO-5 Lists and search without a database
 
