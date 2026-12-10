@@ -2,6 +2,7 @@
 
 mod fields_and_secrets;
 mod line_members;
+mod otlp;
 mod place_and_spans;
 mod time_member;
 

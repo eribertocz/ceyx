@@ -5,7 +5,7 @@ use std::sync::Arc;
 use ceyx_clock_and_randomness::{ManualClock, WallTime};
 use tracing::info_span;
 
-use crate::line::place_of;
+use crate::members::place_of;
 use crate::{LogLines, StandardOutput};
 
 #[test]

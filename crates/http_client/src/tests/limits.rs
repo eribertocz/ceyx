@@ -5,14 +5,15 @@ use std::time::Duration;
 use crate::OutboundCall;
 
 #[test]
-fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1() {
-    assert_eq!(OutboundCall::ALL.len(), 4);
+fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14() {
+    assert_eq!(OutboundCall::ALL.len(), 5);
     for (index, call) in OutboundCall::ALL.iter().enumerate() {
         assert!(!OutboundCall::ALL[..index].contains(call));
         let expected = match call {
             OutboundCall::StorageRead
             | OutboundCall::StorageCreate
-            | OutboundCall::StorageDelete => Duration::from_secs(5),
+            | OutboundCall::StorageDelete
+            | OutboundCall::TelemetryExport => Duration::from_secs(5),
             OutboundCall::StorageList => Duration::from_secs(10),
         };
         assert_eq!(call.time_limit(), expected);
@@ -24,6 +25,7 @@ fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1() {
             OutboundCall::StorageCreate,
             OutboundCall::StorageDelete,
             OutboundCall::StorageList,
+            OutboundCall::TelemetryExport,
         ]
     );
 }
@@ -49,5 +51,13 @@ fn prf_4_7_storage_list_has_ten_seconds() {
     assert_eq!(
         OutboundCall::StorageList.time_limit(),
         Duration::from_secs(10)
+    );
+}
+
+#[test]
+fn prf_4_14_telemetry_export_has_five_seconds() {
+    assert_eq!(
+        OutboundCall::TelemetryExport.time_limit(),
+        Duration::from_secs(5)
     );
 }
