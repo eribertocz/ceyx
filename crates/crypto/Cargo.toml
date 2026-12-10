@@ -11,6 +11,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-telemetry.workspace = true
+ceyx-text.workspace = true
 serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true

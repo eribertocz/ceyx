@@ -11,6 +11,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+ceyx-contracts.workspace = true
 serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
