@@ -234,6 +234,22 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   `CYX_STO_UNAVAILABLE`, 2 for `CYX_STO_INDEX_BEHIND`, and 60 for the codes that stop a start:
   `CYX_STO_NOT_SUPPORTED`, `CYX_STO_FOLDER_IN_USE`, `CYX_STO_FOLDER_UNSUPPORTED` and
   `CYX_STO_CLOCK_SKEW`.
+- **STO-4.17.** **Addresses and static keys.** The key of an object is the prefix of CFG-5.2
+  followed by `/` and its name, or its name alone without a prefix. Path style addresses it as
+  `<endpoint>/<bucket>/<key>`, virtual-host style as `<scheme>://<bucket>.<host of the
+  endpoint>/<key>`. The source `environment` of CFG-5.5 reads `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY` and, when it is set, `AWS_SESSION_TOKEN`; the source `{ file = … }`
+  reads a file of two lines, the key identifier and then the secret key, each without spaces,
+  one final line end allowed. A key missing or empty is `CYX_STO_UNAVAILABLE` at start. The keys
+  are read once, at start, and never logged (ADM-6.3).
+- **STO-4.18.** **The answer of a list.** A page is asked with `list-type=2`, `prefix` (the key
+  of the prefix asked) and, after the first, `continuation-token`. Its answer is read by the XML
+  reader of technology 9.3.2: at most 4 MiB, at most 8 levels deep, no document type
+  declaration, no entity but the five predefined ones and numeric character references; any
+  other is `CYX_STO_UNAVAILABLE`. It reads `IsTruncated`, `NextContinuationToken` and the `Key`
+  of each `Contents`; every other element is skipped with what it holds. A key outside the
+  prefix, or whose rest is not a name of STO-4.11, is left out of the list. A page that says it
+  is truncated and gives no token is `CYX_STO_UNAVAILABLE`.
 
 ## STO-5 Lists and search without a database
 
