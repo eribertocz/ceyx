@@ -2,3 +2,6 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
+# ENG-3.5: a function has at most 50 lines; `lint` refuses a longer one. An exception is only an
+# entry of `size-exceptions.toml`, which the check `size` enforces.
+too-many-lines-threshold = 50

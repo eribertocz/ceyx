@@ -98,7 +98,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 
 | ID | What | Computer | Phone | Over the bound |
 |---|---|---|---|---|
-| PRF-3.9 | Results kept in memory | 150 MB [Default] | 50 MB [Default] | The result shown least recently is released first; the results of a session that ended are released at once |
+| PRF-3.9 | Results kept in memory | 150 MiB [Default] | 50 MiB [Default] | The result shown least recently is released first; the results of a session that ended are released at once |
 | PRF-3.10 | Cells of one pivot block | 20 000 | 20 000 | The block asks fewer rows, to fit |
 | PRF-3.11 | Pivot cells kept | 1 200 000 | 400 000 | The blocks shown least recently are released |
 | PRF-3.12 | One stream the browser must hold whole before its verdict | 64 MB | 16 MB | The panel shows its table in pages instead and says why (`fallback`) |

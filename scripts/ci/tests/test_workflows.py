@@ -1,0 +1,165 @@
+"""Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7).
+
+The workflows are read as text with the standard library: every job, every action, every
+permission and every secret.
+"""
+import re
+import unittest
+
+from scripts.ci.tests.support import SCRIPTS
+
+ROOT = SCRIPTS.parent.parent
+WORKFLOWS = ROOT / ".github" / "workflows"
+APPROVED_ACTIONS = {
+    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+    "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0",
+    "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+}
+CHECKS = {
+    "format": ["cargo fmt --check"],
+    "lint": ["cargo clippy --all-targets --locked -- -D warnings"],
+    "unsafe": ["python3 scripts/ci/check_unsafe.py"],
+    "size": ["python3 scripts/ci/check_size.py"],
+    "test": ["cargo test --locked --all-targets"],
+    "dependencies": ["cargo deny --log-level error check"],
+    "dependency-graph": ["cargo test --locked -p ceyx-commands --test dependency_graph"],
+    "types": [
+        "node --version",
+        "npm --prefix browser ci --no-audit --no-fund",
+        "npm --prefix browser run typecheck",
+    ],
+    "spec-structure": ["python3 scripts/build_index.py --check"],
+    "ci-scripts": ["python3 -m unittest discover -s scripts/ci/tests -t ."],
+}
+GUARDS = ["scope", "co-author", "issue-label", "language"]
+
+
+def workflow(name):
+    return (WORKFLOWS / name).read_text(encoding="utf-8")
+
+
+def jobs(text):
+    """Return each job of a workflow, by its key, with the lines of its body."""
+    body = text.split("\njobs:\n", 1)[1]
+    found = {}
+    for block in re.split(r"\n(?=  [a-z][a-z0-9-]*:\n)", "\n" + body):
+        header = re.match(r"\n?  ([a-z][a-z0-9-]*):\n", block)
+        if header:
+            found[header.group(1)] = block[header.end():]
+    return found
+
+
+def run_blocks(text):
+    """Return the text of every `run:` of a workflow, one-line or block."""
+    blocks = []
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        match = re.match(r"^(\s*)(?:- )?run: ?(.*)$", line)
+        if not match:
+            continue
+        if match.group(2) not in ("|", ">"):
+            blocks.append(match.group(2))
+            continue
+        indent = len(match.group(1))
+        following = []
+        for next_line in lines[index + 1:]:
+            if next_line.strip() and len(next_line) - len(next_line.lstrip()) <= indent + 2:
+                break
+            following.append(next_line)
+        blocks.append("\n".join(following))
+    return blocks
+
+
+def recipes():
+    """Return each recipe of the justfile, by name, with its command lines."""
+    found = {}
+    current = None
+    for line in (ROOT / "justfile").read_text(encoding="utf-8").split("\n"):
+        header = re.match(r"^([a-z][a-z0-9-]*)( [a-z]+)*:$", line)
+        if header:
+            current = header.group(1)
+            found[current] = []
+        elif current and line.startswith("    "):
+            found[current].append(line.strip())
+        elif line.strip() and not line.startswith(" "):
+            current = None
+    return found
+
+
+class WorkflowsTest(unittest.TestCase):
+    def test_cin_1_3_every_action_is_pinned_by_hash_and_approved(self):
+        for name in ("ci.yml", "guards.yml", "red-main.yml"):
+            for used in re.findall(r"uses: (.*)", workflow(name)):
+                with self.subTest(workflow=name, action=used):
+                    self.assertIn(used.strip(), APPROVED_ACTIONS)
+
+    def test_cin_1_3_least_permissions_and_no_persisted_credentials(self):
+        self.assertIn("\npermissions:\n  contents: read\n", workflow("ci.yml"))
+        guards = workflow("guards.yml")
+        self.assertIn("\npermissions:\n  contents: read\n  issues: read\n"
+                      "  pull-requests: read\n", guards)
+        for name in ("ci.yml", "guards.yml"):
+            text = workflow(name)
+            self.assertEqual(text.count("uses: actions/checkout@"),
+                             text.count("persist-credentials: false"))
+
+    def test_cin_1_3_every_job_has_a_runner_and_a_time_limit(self):
+        for name in ("ci.yml", "guards.yml", "red-main.yml"):
+            for job, body in jobs(workflow(name)).items():
+                with self.subTest(workflow=name, job=job):
+                    self.assertRegex(body, r"\n    timeout-minutes: \d+\n")
+                    if job != "platforms":
+                        self.assertIn("    runs-on: ubuntu-24.04\n", body)
+
+    def test_cin_3_4_no_secret_but_the_automatic_token(self):
+        for name in ("ci.yml", "guards.yml", "red-main.yml"):
+            text = workflow(name)
+            for secret in re.findall(r"secrets\.([A-Za-z_]+)", text):
+                self.assertEqual(secret, "GITHUB_TOKEN")
+            for block in run_blocks(text):
+                self.assertNotIn("${{", block)
+
+    def test_cin_1_4_ci_has_one_job_per_check_running_its_recipe(self):
+        found = jobs(workflow("ci.yml"))
+        self.assertEqual(list(found), list(CHECKS) + ["platforms"])
+        for check in CHECKS:
+            with self.subTest(check=check):
+                self.assertIn(f"    name: {check}\n", found[check])
+                self.assertIn(f"just {check}", run_blocks(found[check]))
+        platforms = found["platforms"]
+        for runner in ("macos-15-intel", "macos-15", "windows-2025"):
+            self.assertIn(runner, platforms)
+        self.assertIn("cargo build --locked", platforms)
+        self.assertIn("cargo test --locked --all-targets", platforms)
+
+    def test_cin_1_4_cin_1_5_justfile_recipes_run_exactly_the_commands(self):
+        found = recipes()
+        for check, commands in CHECKS.items():
+            with self.subTest(check=check):
+                self.assertEqual(found[check], commands)
+        check_lines = "\n".join(found["check"])
+        positions = [check_lines.index(f'run "{check}"') for check in CHECKS]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_cin_1_4_guards_have_one_job_per_check(self):
+        found = jobs(workflow("guards.yml"))
+        self.assertEqual(list(found), GUARDS)
+        for check in GUARDS:
+            script = "check_" + check.replace("-", "_") + ".py"
+            self.assertIn(f"python3 scripts/ci/{script}", run_blocks(found[check]))
+
+    def test_cin_3_7_red_main_opens_or_comments_an_issue(self):
+        text = workflow("red-main.yml")
+        self.assertIn("workflow_run:\n    workflows: [ci]\n    types: [completed]", text)
+        for condition in ("github.event.workflow_run.event == 'push'",
+                          "github.event.workflow_run.head_branch == 'main'",
+                          "github.event.workflow_run.conclusion == 'failure'"):
+            self.assertIn(condition, text)
+        self.assertIn("    permissions:\n      issues: write\n      actions: read\n", text)
+        self.assertNotIn("actions/checkout", text)
+        self.assertIn("main is red", text)
+        self.assertIn("name: ci\n", workflow("ci.yml"))
+
+
+if __name__ == "__main__":
+    unittest.main()
