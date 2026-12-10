@@ -1,0 +1,13 @@
+[package]
+name = "ceyx-configuration"
+description = "Configuration (8.5, number 3): reads and checks the configuration."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+toml.workspace = true

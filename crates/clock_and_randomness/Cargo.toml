@@ -1,0 +1,10 @@
+[package]
+name = "ceyx-clock-and-randomness"
+description = "Clock and randomness (8.5, number 2): the only source of wall time, monotonic time, waiting and random bytes for Ceyx's own code (ENG-4.2)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

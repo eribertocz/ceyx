@@ -1,0 +1,15 @@
+[package]
+name = "ceyx-web-door"
+description = "Web door (8.5, number 33): the routes for the browser, the browser application and the health checks."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ceyx-http-server.workspace = true
+ceyx-index.workspace = true
+ceyx-activity-log.workspace = true

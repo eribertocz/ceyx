@@ -1,0 +1,13 @@
+[package]
+name = "ceyx-contracts"
+description = "Contracts (8.5, number 1): the types generated from the contract schemas, their strict reading and canonical writing, and the error registry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true

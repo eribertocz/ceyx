@@ -1,0 +1,13 @@
+[package]
+name = "ceyx-maintenance"
+description = "Maintenance (8.5, number 32): the work one server does at a time."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ceyx-storage.workspace = true

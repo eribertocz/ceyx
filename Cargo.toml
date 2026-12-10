@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.0"
+publish = false
+
+[workspace.dependencies]
+ceyx-contracts = { path = "crates/contracts", version = "=0.1.0" }
+ceyx-clock-and-randomness = { path = "crates/clock_and_randomness", version = "=0.1.0" }
+ceyx-configuration = { path = "crates/configuration", version = "=0.1.0" }
+ceyx-telemetry = { path = "crates/telemetry", version = "=0.1.0" }
+ceyx-text = { path = "crates/text", version = "=0.1.0" }
+ceyx-crypto = { path = "crates/crypto", version = "=0.1.0" }
+ceyx-http-client = { path = "crates/http_client", version = "=0.1.0" }
+ceyx-http-server = { path = "crates/http_server", version = "=0.1.0" }
+ceyx-storage = { path = "crates/storage", version = "=0.1.0" }
+ceyx-index = { path = "crates/index", version = "=0.1.0" }
+ceyx-activity-log = { path = "crates/activity_log", version = "=0.1.0" }
+ceyx-maintenance = { path = "crates/maintenance", version = "=0.1.0" }
+ceyx-web-door = { path = "crates/web_door", version = "=0.1.0" }
+serde_json = "1.0.157"
+toml = "1.2.3"
+opentelemetry = "0.33.1"
+opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "logs"] }
+opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["http-proto", "trace", "metrics", "logs"] }
+opentelemetry-http = { version = "0.33.1", default-features = false }
+icu_normalizer = "2.4.0"
+icu_collator = "2.4.1"
+aws-lc-rs = "1.19.0"
+hyper = "1.13.1"
+hyper-util = "0.1.22"
+hyper-rustls = { version = "0.27.10", default-features = false, features = ["aws-lc-rs", "http1", "http2", "native-tokio", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "tokio"] }
+flate2 = "1.1.11"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

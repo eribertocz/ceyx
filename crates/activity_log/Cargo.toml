@@ -1,0 +1,13 @@
+[package]
+name = "ceyx-activity-log"
+description = "Activity log (8.5, number 16): what happened in Ceyx."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ceyx-storage.workspace = true
