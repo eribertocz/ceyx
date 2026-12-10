@@ -203,9 +203,7 @@ dependencies = [
  "ceyx-telemetry",
  "ceyx-text",
  "serde",
- "serde_json",
  "tokio",
- "toml",
  "tracing",
  "uuid",
 ]

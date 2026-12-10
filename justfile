@@ -60,7 +60,7 @@ dependencies:
 
 # ENG-2.1: the order of the modules.
 dependency-graph:
-    cargo test --locked -p ceyx-commands --test dependency_graph
+    python3 scripts/ci/check_dependency_graph.py
 
 # ENG-3.11: TypeScript in strict mode.
 types:

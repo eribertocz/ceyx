@@ -22,7 +22,7 @@ CHECKS = {
     "size": ["python3 scripts/ci/check_size.py"],
     "test": ["cargo test --locked --all-targets"],
     "dependencies": ["cargo deny --log-level error check"],
-    "dependency-graph": ["cargo test --locked -p ceyx-commands --test dependency_graph"],
+    "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "types": [
         "node --version",
         "npm --prefix browser ci --no-audit --no-fund",
