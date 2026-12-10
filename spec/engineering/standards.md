@@ -62,9 +62,11 @@ the checks are those of CIN-1.4.
   interval, time limit) and random bytes; a test implementation makes all four controllable.
   Every timer, time limit, random delay, identifier and nonce that Ceyx's own code needs comes
   from it: `tokio` timers and the generation of `uuid` version 7 are used only inside the port.
-  Exempt, by name, are the internals of two libraries, which Ceyx's code cannot reach: `rustls`
+  Exempt, by name, are the internals of three libraries, which Ceyx's code cannot reach: `rustls`
   with `aws-lc-rs` (certificate times, the randomness of TLS and of the keys and nonces the
-  door Crypto asks it to make) and `hyper` (its connection timers). The browser logic takes time
+  door Crypto asks it to make), `hyper` (its connection timers) and `opentelemetry_sdk` (the
+  start and end times it writes on the points of a metric). The times of a log record and of a
+  span, and the identifiers of traces and spans, come from the port. The browser logic takes time
   and randomness as arguments; only the Shell and the Server client read them. Checked by
   `boundaries`.
 - **ENG-4.3.** No output depends on the order of an unordered collection. Every list that
