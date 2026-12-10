@@ -55,7 +55,8 @@ here never weakens the specification; it says how to apply it.
 ## Follow-up
 
 1. Subscribe to every pull request the moment it is known, and read every session's state at
-   least every 10 minutes while it runs (FLU-12.3). A blocked session is answered in its issue
+   least every 10 minutes while it runs (FLU-12.3), and before writing anything long: a blocked
+   implementer comes before a new issue. A blocked session is answered in its issue
    and with a message to the session, in the same turn.
 2. Review a pull request in one pass, all findings in one comment, each with the exact change
    expected.
@@ -83,4 +84,5 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Wave 2 | The issues of wave 2 were written only after wave 1 was merged, and no implementer worked meanwhile | Pipeline 1, 2 |
 | 2026-12-10 | Issue #24 | Criterion 1.4 said a late tick is not made up, row 6 of the tests expected three quick ticks; ties of `within` and a zero period were undefined. The implementer stopped (#25) | Before publishing 10 |
 | 2026-12-10 | Issues #27, #28 | Writing them found gaps of the specification: the place and order of findings, `-0`, depth, the name of a limit and the count of findings left out (CON-1), the form of a configuration finding, units and two key conflicts (CFG). Fixed in the spec pull request of wave 3 | Before publishing 11 |
+| 2026-12-10 | Issue #26 | Criterion 4.6 needed release tags, but `git tag` is denied; the implementer stopped and waited 16 minutes, because I wrote issues and did not read the sessions' states | Before publishing 7; Follow-up 1 |
 | 2026-12-10 | Issue #13 | `npm run typecheck` failed on `main` (no input for the compiler), so the `types` check could not pass; the implementer stopped. I had not run it before publishing | Before publishing 1 |

@@ -70,7 +70,8 @@ receives the check as a function from its caller, and the composition root wires
 
 Open points of the specification author, each settled before the issue that needs it: the
 English word list of `names` (ENG-3.6) and the standard abbreviations of the glossary (26b);
-the principles part of TST-1.7 ("a principle cites no rule"): the column "Comes from" of
+how the check `contracts` reads the examples of the last release (CON-1.15) without the denied
+`git tag`, before the first release; the principles part of TST-1.7 ("a principle cites no rule"): the column "Comes from" of
 chapter 5 cites chapters and scenarios;
 the table CFG-5 enters 0.1.0 with Storage (12), whose coverage today is 0.3.0; a follow-up of
 `ceyx.error` adds `limit` and `findings_omitted` (CON-13.9) once #26 is merged; the schema part
