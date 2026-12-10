@@ -161,3 +161,11 @@ async fn sto_4_12_a_404_with_an_error_body_is_absent_within_64_kib() {
     assert_eq!(code_and_wait(&failure), ("CYX_STO_CORRUPT", None));
     assert_eq!(neighbor.received().len(), 2);
 }
+
+#[tokio::test]
+async fn sto_4_12_a_delete_whose_answer_passes_64_kib_is_unavailable() {
+    let neighbor = Neighbor::start(vec![found(&vec![b'x'; 65_537])]).await;
+    let rig = plain_rig(&neighbor);
+    let failure = rig.store.delete(&name("a")).await.err().unwrap();
+    assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
+}
