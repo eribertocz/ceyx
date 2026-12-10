@@ -11,6 +11,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
 ceyx-http-server.workspace = true
 ceyx-index.workspace = true
 ceyx-activity-log.workspace = true
