@@ -297,7 +297,7 @@ Where every chapter and every rule lives.
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 |
-| STO-4 | What Ceyx needs from the store | [`behavior/storage.md`](behavior/storage.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15 |
+| STO-4 | What Ceyx needs from the store | [`behavior/storage.md`](behavior/storage.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15, STO-4.16 |
 | STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
 | STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8 |

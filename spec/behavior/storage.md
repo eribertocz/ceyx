@@ -230,6 +230,10 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 - **STO-4.15.** **The proof object** of STO-4.2 is named `proof/` followed by the 32 lowercase
   hexadecimal characters of a new identifier of the port; the name never written is the same
   followed by `-absent`. Its body is the 16 bytes of the identifier.
+- **STO-4.16.** **The wait of the storage codes** (ERR-2.2): `retry_after_seconds` is 5 for
+  `CYX_STO_UNAVAILABLE`, 2 for `CYX_STO_INDEX_BEHIND`, and 60 for the codes that stop a start:
+  `CYX_STO_NOT_SUPPORTED`, `CYX_STO_FOLDER_IN_USE`, `CYX_STO_FOLDER_UNSUPPORTED` and
+  `CYX_STO_CLOCK_SKEW`.
 
 ## STO-5 Lists and search without a database
 
