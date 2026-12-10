@@ -109,9 +109,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `class` | enum | Yes | One of CON-13.3 |
 | `source` | enum | Yes | `ceyx`, `accipiter` or `menura` |
 | `message` | string | Yes | The fixed English text of the code |
-| `request_id` | string | Yes | Identifier of this request in Ceyx (ERR-6.1); with it an administrator finds the technical detail |
+| `request_id` | uuid | Yes | Identifier of this request in Ceyx (ERR-6.1), made by the randomness and clock ports; with it an administrator finds the technical detail |
 | `location` | object | No | `pointer`: where in the document sent, as a JSON Pointer; for an edit, also `operation` (its position) |
-| `accepted` | array | No | When known and not secret, the values or the limit that would have been accepted |
+| `accepted` | list ≤ 100 | No | When known and not secret, the values or the limit that would have been accepted; each item a string, an integer or a boolean (CON-1.9, CON-1.12) |
 | `findings` | array of `ceyx.error` | No | When one document has several problems, all of them, in a fixed order (CON-1.19); at most 100 |
 | `upstream` | object | With `source` not `ceyx` | Accipiter's `code`, `class`, `request_id`, `location` and `diagnostics` (Accipiter ERR-2.2, ERR-2.3), unchanged; `location` is given only after Delivery: a pointer into a query is translated by the planner to the panel field it came from, or left out |
 | `retry_after_seconds` | integer | In `too_many_requests` and `unavailable` | From 1. For an upstream error, Accipiter's own value |
