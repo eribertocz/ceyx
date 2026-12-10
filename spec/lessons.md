@@ -51,6 +51,9 @@ here never weakens the specification; it says how to apply it.
    every issue is checked against what it uses: each crate it touches must already declare the
    crates it needs, and an issue never uses a type, a port or a door delivered by an issue of the
    same wave.
+15. **A field and its schema in one pull request.** A field of a contract and its schema change
+    together: the `contracts` check compares the field tables with the schemas both ways, so
+    `contracts/` is in the specification scope and no issue splits the two.
 
 ## Pipeline: never idle
 
@@ -77,6 +80,14 @@ here never weakens the specification; it says how to apply it.
 5. **A merge link only when it can be merged.** Before giving it: the pull request is open,
    every check of its head has completed with success (none queued or running), and GitHub
    reports it mergeable. Otherwise wait for the check suite to finish.
+6. **Every open branch together.** Before the links are given, every open branch (code and
+   specification) is merged onto `main` in a scratch copy and `just check` runs on the result;
+   two branches that conflict are fixed by merging one into the other before the links.
+7. **One message per batch.** Merge links and merge news go to the maintainer in one message for
+   everything that is ready, never one message per notification.
+8. **A check that did not run is read before its log.** A job that fails in seconds is read
+   through its annotations first: a refusal of the platform (billing, runners) is the
+   maintainer's, and the job is re-run once they fix it.
 
 ## Milestones
 
@@ -116,3 +127,9 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Milestone 0.1.0 | I never asked the maintainer to clear the session when the milestone started, so the session grew long and depended on the chat | Milestones 1 |
 | 2026-12-10 | Issue #26 | Criterion 4.6 needed release tags, but `git tag` is denied; the implementer stopped and waited 16 minutes, because I wrote issues and did not read the sessions' states | Before publishing 7; Follow-up 1 |
 | 2026-12-10 | Issue #13 | `npm run typecheck` failed on `main` (no input for the compiler), so the `types` check could not pass; the implementer stopped. I had not run it before publishing | Before publishing 1 |
+| 2026-12-10 | Pull requests #46, #41 | The `boundaries` check of #30 flagged `aws_lc_rs::rand` in Crypto; found only by merging every open branch together | Follow-up 6 |
+| 2026-12-10 | Pull request #47 | The field `available_in` was in the table of CON-13.9 but no issue could change the schema in the same pull request; the `contracts` check failed. Fixed by adding `contracts/` to the specification scope, with the maintainer's approval | Before publishing 15 |
+| 2026-12-10 | Status of #44 | HMAC was called unused, though the S3 client signs with Signature Version 4 | Before publishing 9 |
+| 2026-12-10 | Merges of wave 3 | One message per merge notification; the maintainer had to ask twice | Follow-up 7 |
+| 2026-12-10 | Pull requests #44, #46, #47 | The macOS jobs were refused for the account's billing; read as a failure of the code at first | Follow-up 8 |
+| 2026-12-10 | Pull requests #44, #47 | Both regenerated the coverage files and conflicted with each other; fixed by merging #44 into #47 | Follow-up 6 |
