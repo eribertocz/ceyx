@@ -71,7 +71,7 @@ fn sto_4_9_only_the_form_of_a_temporary_name_is_removed() {
         ".c.0123456789abcdef0123456789abcde.tmp",
         ".c.0123456789ABCDEF0123456789abcdef.tmp",
         "..0123456789abcdef0123456789abcdef.tmp",
-        ".C.0123456789abcdef0123456789abcdef.tmp",
+        ".Q.0123456789abcdef0123456789abcdef.tmp",
         ".c.0123456789abcdef0123456789abcdef.tmpx",
         "c.0123456789abcdef0123456789abcdef.tmp",
     ];
