@@ -75,3 +75,6 @@ server_doors_independent = ["web_door", "program_door", "commands"]
 server_only_accipiter = "accipiter_client"
 server_only_storage = "storage"
 browser_only_server = "server_client"
+# The crate `ceyx` builds the executable: the composition root of 8.7, which is not a module, may
+# use every module, and is used by none.
+composition_root = "ceyx"
