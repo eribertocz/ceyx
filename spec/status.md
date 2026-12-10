@@ -17,8 +17,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 ## Where the work stands (2026-12-09)
 
-- The specification is complete in `spec/` on the branch `claude/practical-ritchie-rgg0yq`.
-  It is not merged: no pull request has been opened yet.
+- The specification is complete and merged in `main` (pull request 1, 2026-12-09).
 - Roadmap approved (D-30). No milestone has started. No issue exists.
 - An end-to-end audit (D-35) and a cross-review by area (D-36) were made before the pull
   request.
@@ -27,10 +26,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 | What | State |
 |---|---|
-| JSON Schemas and examples of every contract of chapter 11 (`spec/contracts/schemas`, `examples`), and `ceyx.config.schema.json` (CFG-1.1) | Not started |
-| Repository files of chapter 23 (`AGENTS.md`, `.claude/`, `.github/`, `justfile`, approved dependency lists, `size-exceptions.toml`) and the files of FLU-15.1 | Not started |
-| Pull request of the specification, when the maintainer asks | Not opened |
-| Plan of 0.1.0: issues in waves with disjoint files (FLU-4.4, FLU-4.5), presented to the maintainer | Not started |
+| The files of FLU-15.1 | In review: branch `spec/repository-files` |
+| Plan of 0.1.0: issues in waves with disjoint files (FLU-4.4, FLU-4.5), presented to the maintainer. Its first issues build what FLU-15.2 lists: workflows, `justfile`, the checks of CIN-1.4, the conformance case schema, and the contract schemas with `ceyx.config.schema.json` | Not started |
 
 ## Waiting for the maintainer
 

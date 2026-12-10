@@ -1,0 +1,21 @@
+# Specification scope (FLU-5.1). Read by the `scope` check (CIN-1.4).
+# A specification branch (`spec/<topic>`) changes only these paths; an implementation branch
+# (`issue-<number>-<short-name>`) never changes them.
+# One entry per line. An entry ending with "/" covers a directory and everything below it;
+# any other entry covers exactly one file. Blank lines and lines starting with "#" are ignored.
+spec/
+drafts/
+AGENTS.md
+CLAUDE.md
+.claude/
+.github/CODEOWNERS
+.github/ISSUE_TEMPLATE/
+.github/PULL_REQUEST_TEMPLATE.md
+.github/specification-scope.txt
+scripts/build_index.py
+deny.toml
+browser-dependencies.toml
+names-allowed.txt
+texts-same.txt
+architecture/order.toml
+size-exceptions.toml

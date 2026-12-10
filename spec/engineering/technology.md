@@ -39,12 +39,12 @@ uses it.
 
 | Library | Door (module of 8.5 or 8.6) |
 |---|---|
-| `axum`, `hyper` as a server, `flate2` | HTTP server |
-| `hyper` as a client, `rustls` | HTTP client |
+| `axum`, `hyper` and `hyper-util` as a server, `tokio-rustls`, `flate2` | HTTP server |
+| `hyper` and `hyper-util` as a client, `hyper-rustls`, `rustls` | HTTP client |
 | `aws-lc-rs` | Crypto |
 | `serde_json` | Contracts |
 | `toml` | Configuration |
-| `opentelemetry` | Telemetry |
+| `opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp`, `opentelemetry-http` | Telemetry |
 | `icu_normalizer`, `icu_collator` | Text (`text/`) |
 | `jiff` | Dates |
 | `arrow` | Arrow |
@@ -68,10 +68,10 @@ A library that another library uses inside itself (for example `aws-lc-rs` insid
 | For | Choice | Maintained by | Verified |
 |---|---|---|---|
 | Language | Rust, edition 2024; one executable for Linux x86-64, macOS x86-64, macOS ARM64, Windows x86-64 | Rust project | Same as Accipiter TEC-1 |
-| Async runtime, HTTP | `tokio`, `axum`, `hyper` | Tokio and Hyperium projects | Accipiter TEC-3 |
+| Async runtime, HTTP | `tokio`, `axum`, `hyper`, with `hyper-util`; TLS glue `hyper-rustls` and `tokio-rustls` | Tokio and Hyperium projects | Accipiter TEC-3 |
 | TLS and cryptography | `rustls` with `aws-lc-rs`, the only cryptographic library, behind the door Crypto | rustls organization; AWS | Accipiter TEC-3 |
 | Serialization, configuration | `serde`, `serde_json`, `toml` | Ecosystem maintainers | Accipiter TEC-3 |
-| Observability | `tracing`, `opentelemetry` | Tokio project; CNCF | Accipiter TEC-3 |
+| Observability | `tracing`, `opentelemetry` with `opentelemetry_sdk`, `opentelemetry-otlp` and `opentelemetry-http` | Tokio project; CNCF | Accipiter TEC-3 |
 | Identifiers | `uuid` version 7 | uuid-rs | Accipiter TEC-3 |
 | Storage (S3-compatible object storage or local folder) | Written inside Ceyx: a small S3 client (create "only if absent", read, list, delete) over the door HTTP client, with Signature Version 4 through the door Crypto; the local folder is plain files. Its details are in 9.3.2 | Ceyx | No dependency: `object_store` 0.14.2 always brings `chrono` and `humantime` as its own direct dependencies, both declared unmaintained (dependency list read on crates.io, 2026-12-09); in Ceyx `chrono` comes only through `arrow` and `parquet`, and no code of Ceyx uses it. The same decision as Accipiter (TEC-4). Tested against the examples of the AWS documentation and a real S3-compatible server |
 | Reading results (receipt check, context calculations, export) | `arrow`, behind the door Arrow | Apache Arrow project | Accipiter TEC-3 |
@@ -137,7 +137,7 @@ checked that way in 0.1.0, before any code depends on it.
 |---|---|---|---|
 | Language | TypeScript, strict mode | Microsoft | — |
 | Framework | Svelte 5, runes mode forced by the compiler (`runes: true`), without SvelteKit | Svelte core team, funded by Vercel | 5.60.2 (2026-12-04), MIT |
-| Build | Vite 8 | Vite team (VoidZero) | 8.4.1 (2026-12-02), MIT |
+| Build | Vite 8, with `@sveltejs/vite-plugin-svelte` | Vite team (VoidZero); Svelte team | 8.4.1 (2026-12-02), MIT; the plugin's version fixed when it enters the approved list (9.1) |
 | Base components (menus, dialogs, date pickers, combo boxes, tooltips) | Ark UI, inside the door `ui/` | Chakra Systems Inc.; behavior in Zag.js, shared by four frameworks | `@ark-ui/svelte` 5.25.2 (2026-11-23), MIT |
 | Fallback for base components | Zag.js directly, inside the same door | Chakra Systems Inc. | `@zag-js/svelte` 1.49.0 (2026-11-22), MIT |
 | Table logic; long lists | TanStack Table v9 and TanStack Virtual (framework-agnostic cores) | TanStack | `@tanstack/table-core` 9.3.1 (2026-10-12); `@tanstack/virtual-core` 3.19.17 (2026-12-03); MIT |
@@ -150,7 +150,7 @@ checked that way in 0.1.0, before any code depends on it.
 | Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing); a click or tap alternative to every drag (move and size buttons on the selected chart), as WCAG 2.2 success criterion 2.5.7 asks separately from keyboard use. A test of keyboard, single-pointer and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
 | Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
 | Interface texts in Spanish and English | Written inside Ceyx: one catalog per language in the message format of ENG-3.17, checked by `texts` (CIN-1.4) | Ceyx | No dependency |
-| Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
+| Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core, through `@axe-core/playwright`, for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
 
 Reasons for Svelte 5:
 1. The lightest and fastest of the mainstream frameworks: it compiles to small, direct code.
@@ -199,7 +199,7 @@ PRF-3. Values "calculated in Ceyx" (PRI-2) are exported as EXP-2.1 says.
 | Dates in the browser | Only display, with the browser's own `Intl.DateTimeFormat` in the session's time zone; the browser never computes dates and never derives a period: the periods of an axis come from the server (CHT-4) | Browser vendors | No dependency. `Temporal` is not used until every target browser ships it |
 | Animation | Svelte's own transitions and CSS; the chart engine animates with D3; reduced motion as DSG-7.3 says | Svelte; D3 | No dependency |
 | Typing and pasting text in the editor (SC-7) | The stored form of a text block is the structured blocks and runs of CON-3.3; a string is never read as markup (CON-1.7). Markdown is read only in the editor, by `mdast-util-from-markdown` behind the door `markdown/`, to turn typed or pasted text into that form: only heading, paragraph, list, strong, emphasis and link nodes are kept, and every other node becomes its literal text. The server accepts only the structured form and never parses Markdown | unified collective | 2.1.0 (2026-10-03), MIT |
-| Code checks | TypeScript strict and `svelte-check`; ESLint with `eslint-plugin-svelte`, including the door rule of 9.2; Prettier with `prettier-plugin-svelte` | TypeScript team (Microsoft); Svelte team; ESLint and Prettier projects | `svelte-check` 4.7.9; ESLint 10.16.0; Prettier 3.10.2; all 2026-11 or later |
+| Code checks | TypeScript strict and `svelte-check`; ESLint with `eslint-plugin-svelte` and `typescript-eslint`, including the door rule of 9.2; Prettier with `prettier-plugin-svelte` | TypeScript team (Microsoft); Svelte team; ESLint and Prettier projects | `svelte-check` 4.7.9; ESLint 10.16.0; Prettier 3.10.2; all 2026-11 or later |
 
 Not in 1.0:
 - A diagram of where a number comes from (lineage). In 1.0 the receipt shows it as text:

@@ -1,0 +1,77 @@
+# The order of the modules (ENG-2.2): equal to the tables of 8.5 and 8.6 of
+# spec/architecture/architecture.md. A module uses only modules with a lower number (8.7).
+# Read by the `dependency-graph` check, which fails when this file and those tables differ.
+# This file belongs to the maintainer (FLU-9.1); a module enters through a specification pull request.
+
+[server]
+modules = [
+    { number = 1, name = "contracts", title = "Contracts" },
+    { number = 2, name = "clock_and_randomness", title = "Clock and randomness" },
+    { number = 3, name = "configuration", title = "Configuration" },
+    { number = 4, name = "telemetry", title = "Telemetry" },
+    { number = 5, name = "text", title = "Text" },
+    { number = 6, name = "dates", title = "Dates" },
+    { number = 7, name = "crypto", title = "Crypto" },
+    { number = 8, name = "arrow", title = "Arrow" },
+    { number = 9, name = "images", title = "Images" },
+    { number = 10, name = "archive", title = "Archive" },
+    { number = 11, name = "http_client", title = "HTTP client" },
+    { number = 12, name = "http_server", title = "HTTP server" },
+    { number = 13, name = "storage", title = "Storage" },
+    { number = 14, name = "accipiter_client", title = "Accipiter client" },
+    { number = 15, name = "index", title = "Index" },
+    { number = 16, name = "activity_log", title = "Activity log" },
+    { number = 17, name = "roles", title = "Roles" },
+    { number = 18, name = "sign_in", title = "Sign-in" },
+    { number = 19, name = "limits", title = "Limits" },
+    { number = 20, name = "delivery", title = "Delivery" },
+    { number = 21, name = "events", title = "Events" },
+    { number = 22, name = "library", title = "Library" },
+    { number = 23, name = "map_resources", title = "Map resources" },
+    { number = 24, name = "planner", title = "Planner" },
+    { number = 25, name = "receipt_check", title = "Receipt check" },
+    { number = 26, name = "context_calculations", title = "Context calculations" },
+    { number = 27, name = "public_links", title = "Public links" },
+    { number = 28, name = "edits", title = "Edits" },
+    { number = 29, name = "viewing", title = "Viewing" },
+    { number = 30, name = "export", title = "Export" },
+    { number = 31, name = "host", title = "Host" },
+    { number = 32, name = "maintenance", title = "Maintenance" },
+    { number = 33, name = "web_door", title = "Web door" },
+    { number = 34, name = "program_door", title = "Program door" },
+    { number = 35, name = "commands", title = "Commands" },
+]
+
+[browser]
+modules = [
+    { number = 1, name = "contracts", title = "Contracts" },
+    { number = 2, name = "state", title = "State" },
+    { number = 3, name = "texts", title = "Texts" },
+    { number = 4, name = "design_layer", title = "Design layer" },
+    { number = 5, name = "server_client", title = "Server client" },
+    { number = 6, name = "chart_format", title = "Chart format" },
+    { number = 7, name = "background_work", title = "Background work" },
+    { number = 8, name = "base_components", title = "Base components" },
+    { number = 9, name = "engines", title = "Engines" },
+    { number = 10, name = "receipt", title = "Receipt" },
+    { number = 11, name = "export", title = "Export" },
+    { number = 12, name = "filters", title = "Filters" },
+    { number = 13, name = "pivot_table", title = "Pivot table" },
+    { number = 14, name = "maps", title = "Maps" },
+    { number = 15, name = "grid", title = "Grid" },
+    { number = 16, name = "dashboard", title = "Dashboard" },
+    { number = 17, name = "editor", title = "Editor" },
+    { number = 18, name = "administration", title = "Administration" },
+    { number = 19, name = "host_frame", title = "Host frame" },
+    { number = 20, name = "router", title = "Router" },
+    { number = 21, name = "shell", title = "Shell" },
+]
+
+# The three further limits of 8.7.
+[limits]
+# On the server, the three doors never use each other.
+server_doors_independent = ["web_door", "program_door", "commands"]
+# Only these modules know these neighbors.
+server_only_accipiter = "accipiter_client"
+server_only_storage = "storage"
+browser_only_server = "server_client"

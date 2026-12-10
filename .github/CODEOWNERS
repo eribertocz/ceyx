@@ -1,0 +1,20 @@
+# Owners of every path. Changes to these paths require the maintainer's approval (FLU-9.1).
+*                               @eribertocz
+/spec/                          @eribertocz
+/.github/                       @eribertocz
+/scripts/                       @eribertocz
+/AGENTS.md                      @eribertocz
+/CLAUDE.md                      @eribertocz
+/.claude/                       @eribertocz
+/deny.toml                      @eribertocz
+/browser-dependencies.toml      @eribertocz
+/clippy.toml                    @eribertocz
+/rustfmt.toml                   @eribertocz
+/eslint.config.js               @eribertocz
+/.prettierrc.json               @eribertocz
+/names-allowed.txt              @eribertocz
+/texts-same.txt                 @eribertocz
+/architecture/order.toml        @eribertocz
+/size-exceptions.toml           @eribertocz
+/perf/reference-machine.toml    @eribertocz
+/perf/counts/                   @eribertocz

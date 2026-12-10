@@ -1,0 +1,299 @@
+# Approved dependencies of the browser application and its tools (ENG-7.1, technology 9.2, 9.4
+# and 9.8), checked by the `dependencies` check (CIN-1.4) against `package.json` and its lock
+# file. This file belongs to the maintainer (FLU-9.1): a package enters only with its door in
+# 9.2, in the same specification pull request.
+#
+# Every package that `package.json` declares, in `dependencies` or `devDependencies`, must be
+# named here, with `kind` equal to where it is declared. `door` is the module of 8.6 that alone
+# may import it ("tool" for build and test tools, which no module of the application imports).
+# `version` is the version verified in chapter 9; "fixed on entry" means it is fixed when the
+# first issue that uses the package adds it (9.1). Licences allowed: MIT, Apache-2.0, ISC,
+# BSD-2-Clause, BSD-3-Clause; MPL-2.0 only for a test tool (9.1, item 2); OFL-1.1 for typefaces.
+
+[[package]]
+name = "svelte"
+kind = "dependencies"
+door = "base_components"
+version = "5.60.2"
+licence = "MIT"
+use = "The framework, runes mode only; imported only by component files and ui/ (9.2)"
+
+[[package]]
+name = "@ark-ui/svelte"
+kind = "dependencies"
+door = "base_components"
+version = "5.25.2"
+licence = "MIT"
+use = "Base components (9.4)"
+
+[[package]]
+name = "@zag-js/svelte"
+kind = "dependencies"
+door = "base_components"
+version = "1.49.0"
+licence = "MIT"
+use = "Fallback of the base components (9.4)"
+
+[[package]]
+name = "@tanstack/table-core"
+kind = "dependencies"
+door = "base_components"
+version = "9.3.1"
+licence = "MIT"
+use = "Table logic (9.4)"
+
+[[package]]
+name = "@tanstack/virtual-core"
+kind = "dependencies"
+door = "base_components"
+version = "3.19.17"
+licence = "MIT"
+use = "Long lists (9.4)"
+
+[[package]]
+name = "@atlaskit/pragmatic-drag-and-drop"
+kind = "dependencies"
+door = "base_components"
+version = "4.0.0"
+licence = "Apache-2.0"
+use = "Drag and drop, core package (9.4)"
+
+[[package]]
+name = "lucide"
+kind = "devDependencies"
+door = "tool"
+version = "1.88.0"
+licence = "ISC"
+use = "Icons copied as SVG files into icons/ at build time; no runtime package (9.8)"
+
+[[package]]
+name = "d3-array"
+kind = "dependencies"
+door = "engines"
+version = "fixed on entry"
+licence = "ISC"
+use = "Own chart engine (9.4)"
+
+[[package]]
+name = "d3-scale"
+kind = "dependencies"
+door = "engines"
+version = "4.0.3"
+licence = "ISC"
+use = "Own chart engine: scales (9.4)"
+
+[[package]]
+name = "d3-shape"
+kind = "dependencies"
+door = "engines"
+version = "fixed on entry"
+licence = "ISC"
+use = "Own chart engine: shapes (9.4)"
+
+[[package]]
+name = "d3-hierarchy"
+kind = "dependencies"
+door = "engines"
+version = "fixed on entry"
+licence = "ISC"
+use = "Own chart engine: layouts (9.4)"
+
+[[package]]
+name = "d3-format"
+kind = "dependencies"
+door = "engines"
+version = "fixed on entry"
+licence = "ISC"
+use = "Own chart engine: axis formats (9.4)"
+
+[[package]]
+name = "d3-interpolate"
+kind = "dependencies"
+door = "engines"
+version = "fixed on entry"
+licence = "ISC"
+use = "Own chart engine: animation with D3 (9.8)"
+
+[[package]]
+name = "echarts"
+kind = "dependencies"
+door = "engines"
+version = "6.1.0"
+licence = "Apache-2.0"
+use = "Specialized charts, tree-shaken (9.4)"
+
+[[package]]
+name = "maplibre-gl"
+kind = "dependencies"
+door = "maps"
+version = "6.21.0"
+licence = "BSD-3-Clause"
+use = "Maps, in its build for a strict content security policy (9.4)"
+
+[[package]]
+name = "pmtiles"
+kind = "dependencies"
+door = "maps"
+version = "4.5.0"
+licence = "BSD-3-Clause"
+use = "Map tiles in one file (9.4)"
+
+[[package]]
+name = "@deck.gl/core"
+kind = "dependencies"
+door = "maps"
+version = "9.4.2"
+licence = "MIT"
+use = "Very many points or lines (9.4)"
+
+[[package]]
+name = "@deck.gl/layers"
+kind = "dependencies"
+door = "maps"
+version = "9.4.2"
+licence = "MIT"
+use = "Very many points or lines (9.4)"
+
+[[package]]
+name = "@deck.gl/mapbox"
+kind = "dependencies"
+door = "maps"
+version = "9.4.2"
+licence = "MIT"
+use = "deck.gl drawn over MapLibre, interleaved mode (9.4)"
+
+[[package]]
+name = "apache-arrow"
+kind = "dependencies"
+door = "background_work"
+version = "21.2.0"
+licence = "Apache-2.0"
+use = "Decoding results in workers (9.4)"
+
+[[package]]
+name = "gridstack"
+kind = "dependencies"
+door = "grid"
+version = "14.1.1"
+licence = "MIT"
+use = "Dashboard grid (9.4)"
+
+[[package]]
+name = "mdast-util-from-markdown"
+kind = "dependencies"
+door = "editor"
+version = "2.1.0"
+licence = "MIT"
+use = "Typed or pasted text into the structured form, in markdown/ (9.8)"
+
+[[package]]
+name = "@fontsource/inter"
+kind = "dependencies"
+door = "design_layer"
+version = "5.3.1"
+licence = "OFL-1.1"
+use = "The interface typeface, self-hosted (9.8); the other typefaces of DSG-4.8 enter with their versions"
+
+[[package]]
+name = "typescript"
+kind = "devDependencies"
+door = "tool"
+version = "fixed on entry"
+licence = "Apache-2.0"
+use = "Strict mode (9.4)"
+
+[[package]]
+name = "vite"
+kind = "devDependencies"
+door = "tool"
+version = "8.4.1"
+licence = "MIT"
+use = "Build (9.4)"
+
+[[package]]
+name = "@sveltejs/vite-plugin-svelte"
+kind = "devDependencies"
+door = "tool"
+version = "fixed on entry"
+licence = "MIT"
+use = "Build of Svelte components with Vite (9.4)"
+
+[[package]]
+name = "svelte-check"
+kind = "devDependencies"
+door = "tool"
+version = "4.7.9"
+licence = "MIT"
+use = "Code checks (9.8)"
+
+[[package]]
+name = "eslint"
+kind = "devDependencies"
+door = "tool"
+version = "10.16.0"
+licence = "MIT"
+use = "Code checks, the door rule of 9.2 included (9.8)"
+
+[[package]]
+name = "eslint-plugin-svelte"
+kind = "devDependencies"
+door = "tool"
+version = "fixed on entry"
+licence = "MIT"
+use = "Code checks (9.8)"
+
+[[package]]
+name = "typescript-eslint"
+kind = "devDependencies"
+door = "tool"
+version = "fixed on entry"
+licence = "MIT"
+use = "Code checks of TypeScript (9.8)"
+
+[[package]]
+name = "prettier"
+kind = "devDependencies"
+door = "tool"
+version = "3.10.2"
+licence = "MIT"
+use = "Format (9.8)"
+
+[[package]]
+name = "prettier-plugin-svelte"
+kind = "devDependencies"
+door = "tool"
+version = "fixed on entry"
+licence = "MIT"
+use = "Format of Svelte files (9.8)"
+
+[[package]]
+name = "vitest"
+kind = "devDependencies"
+door = "tool"
+version = "5.1.2"
+licence = "MIT"
+use = "Unit tests (9.4)"
+
+[[package]]
+name = "@playwright/test"
+kind = "devDependencies"
+door = "tool"
+version = "1.65.2"
+licence = "Apache-2.0"
+use = "Image, keyboard and interaction tests (9.4)"
+
+[[package]]
+name = "axe-core"
+kind = "devDependencies"
+door = "tool"
+version = "4.14.1"
+licence = "MPL-2.0"
+use = "Automatic accessibility checks, test only (9.4)"
+
+[[package]]
+name = "@axe-core/playwright"
+kind = "devDependencies"
+door = "tool"
+version = "fixed on entry"
+licence = "MPL-2.0"
+use = "axe-core in Playwright tests, test only (9.4)"
