@@ -68,7 +68,7 @@ A library that another library uses inside itself (for example `aws-lc-rs` insid
 | For | Choice | Maintained by | Verified |
 |---|---|---|---|
 | Language | Rust, edition 2024; one executable for Linux x86-64, macOS x86-64, macOS ARM64, Windows x86-64 | Rust project | Same as Accipiter TEC-1 |
-| Async runtime, HTTP | `tokio`, `axum`, `hyper`, with `hyper-util`; TLS glue `hyper-rustls` and `tokio-rustls` | Tokio and Hyperium projects | Accipiter TEC-3 |
+| Web server | `axum`, the web framework that routes every request of the doors (CON-27, CON-28), on `hyper` (HTTP/1.1 and HTTP/2) and the `tokio` runtime, with `hyper-util`; TLS by `rustls` through `tokio-rustls` and `hyper-rustls`. It is inside the executable `ceyx`: no separate web server (nginx, Apache) and no Node.js server is installed or needed; a proxy in front is optional (ADM-8.3) | Tokio and Hyperium projects | Accipiter TEC-3 |
 | TLS and cryptography | `rustls` with `aws-lc-rs`, the only cryptographic library, behind the door Crypto | rustls organization; AWS | Accipiter TEC-3 |
 | Serialization, configuration | `serde`, `serde_json`, `toml` | Ecosystem maintainers | Accipiter TEC-3 |
 | Observability | `tracing`, `opentelemetry` with `opentelemetry_sdk`, `opentelemetry-otlp` and `opentelemetry-http` | Tokio project; CNCF | Accipiter TEC-3 |
