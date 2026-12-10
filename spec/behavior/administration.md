@@ -179,8 +179,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   `event` and `neighbor_code` 1 to 64 of `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `.`, `-`, the first
   a letter; `request_id` a UUID in lowercase; `code` a code of the registry; `place` 1 to 200 of
   the same characters and `/`, `:`; `neighbor_status` an integer from 100 to 599. A record
-  without a valid `event` is not written. The same members go to an OTLP destination as the
-  attributes of a log record.
+  without a valid `event` is not written. To an OTLP destination the same record goes as a log
+  record: its attributes are the members other than `time` and `level`, with the same names and
+  values; its time and observed time are the `time` of the line (none when it is left out); its
+  severity is 17 and `ERROR` for `error`, 13 and `WARN` for `warning`, 9 and `INFO` for
+  `information`; it has no body. The scope of every log record, span and metric is `ceyx`.
 - **ADM-6.10.** **Never blocking.** Telemetry never makes a request wait. What goes to an OTLP
   destination waits in a queue of at most 2 048 items per signal [Default]; when the queue is
   full or the destination does not answer, items are dropped and counted in
