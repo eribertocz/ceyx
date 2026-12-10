@@ -11,6 +11,7 @@
 mod fields;
 mod form;
 mod line;
+mod members;
 mod sink;
 mod subscriber;
 mod time;

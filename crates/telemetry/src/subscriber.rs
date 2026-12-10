@@ -8,7 +8,8 @@ use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Metadata, Subscriber};
 
 use crate::fields::EventFields;
-use crate::line::{LineParts, build_line, place_of};
+use crate::line::build_line;
+use crate::members::{checked_members, place_of};
 use crate::sink::LineSink;
 use crate::time::format_time;
 
@@ -67,14 +68,11 @@ impl Subscriber for LogLines {
         };
         let mut fields = EventFields::default();
         event.record(&mut fields);
-        let parts = LineParts {
-            time: format_time(self.clock.wall_time()),
-            level,
-            fields,
-            place: place_of(metadata.file(), metadata.line()),
-        };
-        if let Some(line) = build_line(parts) {
-            self.sink.write_line(&line);
+        let place = place_of(metadata.file(), metadata.line());
+        if let Some(members) = checked_members(fields, place) {
+            let time = format_time(self.clock.wall_time());
+            self.sink
+                .write_line(&build_line(time.as_deref(), level, &members));
         }
     }
 
