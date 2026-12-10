@@ -41,7 +41,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 2 | 3 | The error registry and the typed failure | ERR-1, ERR-2, ERR-4, ERR-6.3, CON-13 | `crates/contracts/build.rs`, `crates/contracts/src/error/` | 1 | #14 |
 | 2 | 5 | Text: the NFC check | CON-1.12, CNV-4.4 | `crates/text/src/` | 1 | #15 |
 | 2 | 8 | Conformance: the case schema and the runner | CFS-1 | `conformance/`, `.github/workflows/conformance.yml` | 1 | #16 |
-| 3 | 4 | Clock and randomness | ENG-4.2, ERR-6.1 | `crates/clock_and_randomness/src/` | 1b, 3 | Written next |
+| 3 | 4 | Clock and randomness | ENG-4.2 | `crates/clock_and_randomness/src/` | 1b, 3 | Written next |
 | 3 | 9 | Contracts: strict reading, canonical form, identity, identifiers, limits, findings | CON-1.2 to CON-1.19, CON-1.24, CON-1.25 | `crates/contracts/src/document/` | 3 | Written next |
 | 3 | 10 | Schemas 1: common forms, `ceyx.error`, `ceyx.capabilities`, `ceyx.event`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | Written next |
 | 3 | 11 | Configuration: the file, its schema, secrets, refusal to start | CFG-1, ADM-1.5, ADM-2 | `crates/configuration/src/` | 1b, 3 | Written next |
