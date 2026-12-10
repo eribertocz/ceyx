@@ -1,0 +1,57 @@
+//! The member `time` of a log line: RFC 3339 in UTC with milliseconds (ADM-6.9).
+
+use ceyx_clock_and_randomness::WallTime;
+
+/// The last millisecond of the year 9999 (9999-12-31T23:59:59.999Z).
+const LAST_MILLISECOND: i128 = 253_402_300_799_999;
+/// Milliseconds in a second.
+const MILLISECONDS_PER_SECOND: u64 = 1_000;
+/// Seconds in a minute.
+const SECONDS_PER_MINUTE: u64 = 60;
+/// Minutes in an hour.
+const MINUTES_PER_HOUR: u64 = 60;
+/// Seconds in a day.
+const SECONDS_PER_DAY: u64 = 86_400;
+/// The days from 0000-03-01 to 1970-01-01.
+const DAYS_FROM_MARCH_ZERO_TO_1970: u64 = 719_468;
+/// The days of a 400-year era of the Gregorian calendar.
+const DAYS_PER_ERA: u64 = 146_097;
+
+/// `wall_time` as `YYYY-MM-DDTHH:MM:SS.mmmZ`, or `None` outside the years 1970 to 9999.
+pub(crate) fn format_time(wall_time: WallTime) -> Option<String> {
+    let milliseconds = wall_time.unix_milliseconds();
+    if !(0..=LAST_MILLISECOND).contains(&milliseconds) {
+        return None;
+    }
+    let milliseconds = u64::try_from(milliseconds).ok()?;
+    let millisecond = milliseconds % MILLISECONDS_PER_SECOND;
+    let seconds = milliseconds / MILLISECONDS_PER_SECOND;
+    let (year, month, day) = civil_from_days(seconds / SECONDS_PER_DAY);
+    let second_of_day = seconds % SECONDS_PER_DAY;
+    let second = second_of_day % SECONDS_PER_MINUTE;
+    let minute = second_of_day / SECONDS_PER_MINUTE % MINUTES_PER_HOUR;
+    let hour = second_of_day / SECONDS_PER_MINUTE / MINUTES_PER_HOUR;
+    Some(format!(
+        "{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{millisecond:03}Z"
+    ))
+}
+
+/// The year, month and day of the proleptic Gregorian calendar `days` after 1970-01-01: the
+/// inverse of "days from civil", for days on or after 1970-01-01.
+fn civil_from_days(days: u64) -> (u64, u64, u64) {
+    let shifted = days + DAYS_FROM_MARCH_ZERO_TO_1970;
+    let era = shifted / DAYS_PER_ERA;
+    let day_of_era = shifted % DAYS_PER_ERA;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_from_march = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_from_march + 2) / 5 + 1;
+    let month = if month_from_march < 10 {
+        month_from_march + 3
+    } else {
+        month_from_march - 9
+    };
+    let year = year_of_era + era * 400 + u64::from(month <= 2);
+    (year, month, day)
+}
