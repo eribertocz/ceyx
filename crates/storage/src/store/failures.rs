@@ -38,3 +38,8 @@ pub(super) fn folder_in_use() -> Failure {
 pub(super) fn folder_unsupported() -> Failure {
     with_wait(RetryAfterErrorCode::STO_FOLDER_UNSUPPORTED, START_STOP_WAIT)
 }
+
+/// `CYX_STO_CLOCK_SKEW`: the clock differs from the store's by more than 5 seconds.
+pub(super) fn clock_skew() -> Failure {
+    with_wait(RetryAfterErrorCode::STO_CLOCK_SKEW, START_STOP_WAIT)
+}

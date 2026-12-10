@@ -1,19 +1,31 @@
 //! The store (STO-1, STO-4): the four operations of storage on one trait, [`ObjectStore`].
 //!
-//! The local folder, [`LocalFolder`], implements it here. Object storage comes next on the same
-//! trait: the S3 client, with its credentials and the clock part of the proof (STO-4.5). Both
-//! use the same layout, names only (STO-1.6): the object `a/b/c` is the key `a/b/c` of a bucket
-//! or the file `c` in the directories `a/b` of a folder. [`prove_store`] proves a store at
-//! start (STO-4.2).
+//! Two stores implement it: the local folder, [`LocalFolder`], and S3-compatible object
+//! storage, [`S3Store`], with its [`S3Location`] and [`StaticKeys`]. The S3 client is written
+//! here (technology 9.3.2): its signature (STO-4.13), its retries (PRF-5.7), its reader of the
+//! XML of a list (STO-4.18) and the clock part of the proof ([`S3Store::check_clock`],
+//! STO-4.5). Both use the same layout, names only (STO-1.6): the object `a/b/c` is the key
+//! `a/b/c` of a bucket, after its prefix, or the file `c` in the directories `a/b` of a folder.
+//! [`prove_store`] proves a store at start (STO-4.2).
 
 mod failures;
 mod folder;
 mod folder_files;
 mod folder_start;
+mod list_page;
 mod name;
 mod network_share;
 mod proof;
+mod retry_budget;
+mod s3_clock;
+mod s3_location;
+mod s3_request;
+mod s3_store;
+mod s3_time;
+mod signature;
+mod static_keys;
 mod temporary_name;
+mod xml_reader;
 
 use std::future::Future;
 use std::pin::Pin;
@@ -23,6 +35,9 @@ use ceyx_contracts::error::Failure;
 pub use folder::{FolderUse, LocalFolder};
 pub use name::ObjectName;
 pub use proof::prove_store;
+pub use s3_location::{Addressing, S3Location};
+pub use s3_store::S3Store;
+pub use static_keys::StaticKeys;
 
 /// The answer of a create (STO-4.1, STO-4.12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
