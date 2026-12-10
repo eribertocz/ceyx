@@ -23,6 +23,7 @@ ceyx-index = { path = "crates/index", version = "=0.1.0" }
 ceyx-activity-log = { path = "crates/activity_log", version = "=0.1.0" }
 ceyx-maintenance = { path = "crates/maintenance", version = "=0.1.0" }
 ceyx-web-door = { path = "crates/web_door", version = "=0.1.0" }
+ceyx-commands = { path = "crates/commands", version = "=0.1.0" }
 serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
 tracing = "0.1.44"

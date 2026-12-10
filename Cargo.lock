@@ -132,6 +132,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx"
+version = "0.1.0"
+dependencies = [
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-commands",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-index",
+ "ceyx-maintenance",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "ceyx-web-door",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "ceyx-activity-log"
 version = "0.1.0"
 dependencies = [

@@ -27,6 +27,7 @@ struct Order {
     server_doors_independent: Vec<String>,
     server_only: Vec<String>,
     browser_only: Vec<String>,
+    composition_root: String,
 }
 
 /// The arrows between the crates of the workspace, by module name.
@@ -101,6 +102,7 @@ fn read_order() -> Result<Order, String> {
             string_field(&limits, "server_only_storage")?,
         ],
         browser_only: vec![string_field(&limits, "browser_only_server")?],
+        composition_root: string_field(&limits, "composition_root")?,
     })
 }
 
@@ -206,13 +208,26 @@ fn graph_violations(order: &Order, graph: &Graph) -> Vec<String> {
         .iter()
         .map(|module| (module.name.as_str(), module.number))
         .collect();
+    let root = order.composition_root.as_str();
     let mut violations = Vec::new();
     for (from, arrows) in graph {
+        if arrows.contains(root) {
+            violations.push(format!("`{from}` uses the composition root `{root}`"));
+        }
+        if from == root {
+            violations.extend(
+                arrows
+                    .iter()
+                    .filter(|to| to.as_str() != root && !numbers.contains_key(to.as_str()))
+                    .map(|to| format!("crate `{to}` has no number")),
+            );
+            continue;
+        }
         let Some(from_number) = numbers.get(from.as_str()) else {
             violations.push(format!("crate `{from}` has no number"));
             continue;
         };
-        for to in arrows {
+        for to in arrows.iter().filter(|to| to.as_str() != root) {
             match numbers.get(to.as_str()) {
                 None => violations.push(format!("crate `{to}` has no number")),
                 Some(to_number) if to_number >= from_number => violations.push(format!(
@@ -293,12 +308,13 @@ fn sample_order() -> Order {
         server_doors_independent: vec!["web_door".to_owned(), "commands".to_owned()],
         server_only: vec!["storage".to_owned()],
         browser_only: vec!["server_client".to_owned()],
+        composition_root: "ceyx".to_owned(),
     }
 }
 
 fn sample_graph(arrows: &[(&str, &str)]) -> Graph {
     let mut graph = Graph::new();
-    for name in ["contracts", "storage", "web_door", "commands"] {
+    for name in ["contracts", "storage", "web_door", "commands", "ceyx"] {
         graph.insert(name.to_owned(), BTreeSet::new());
     }
     for (from, to) in arrows {
@@ -357,6 +373,30 @@ fn eng_2_1_a_door_that_uses_another_door_fails() {
     let graph = sample_graph(&[("commands", "web_door")]);
     let violations = graph_violations(&sample_order(), &graph);
     assert_eq!(violations, vec!["door `commands` uses door `web_door`"]);
+}
+
+#[test]
+fn eng_2_1_the_composition_root_may_use_every_module() {
+    let graph = sample_graph(&[
+        ("ceyx", "contracts"),
+        ("ceyx", "storage"),
+        ("ceyx", "web_door"),
+        ("ceyx", "commands"),
+    ]);
+    assert!(graph_violations(&sample_order(), &graph).is_empty());
+}
+
+#[test]
+fn eng_2_1_a_crate_that_uses_the_composition_root_fails() {
+    let graph = sample_graph(&[("commands", "ceyx"), ("ceyx", "unnumbered")]);
+    let violations = graph_violations(&sample_order(), &graph);
+    assert_eq!(
+        violations,
+        vec![
+            "crate `unnumbered` has no number",
+            "`commands` uses the composition root `ceyx`",
+        ]
+    );
 }
 
 #[test]

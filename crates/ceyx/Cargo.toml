@@ -1,0 +1,35 @@
+[package]
+name = "ceyx"
+description = "The executable `ceyx`: the composition root of 8.7, which builds every module and starts the door the command asks for."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "ceyx"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-telemetry.workspace = true
+ceyx-text.workspace = true
+ceyx-crypto.workspace = true
+ceyx-http-client.workspace = true
+ceyx-http-server.workspace = true
+ceyx-storage.workspace = true
+ceyx-index.workspace = true
+ceyx-activity-log.workspace = true
+ceyx-maintenance.workspace = true
+ceyx-web-door.workspace = true
+ceyx-commands.workspace = true
