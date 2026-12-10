@@ -53,6 +53,23 @@ class BoundariesCheckTest(unittest.TestCase):
         self.repository.write("crates/index/src/lib.rs", "\n".join(lines) + "\n")
         self.assertEqual(len(self.problems()), len(lines))
 
+    def test_eng_4_2_aws_lc_rs_randomness_in_crypto_passes(self):
+        self.repository.write("crates/crypto/src/x.rs",
+                              "use aws_lc_rs::rand::{SecureRandom, SystemRandom};\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_4_2_aws_lc_rs_randomness_outside_crypto_fails(self):
+        self.repository.write("crates/storage/src/x.rs",
+                              "fn f() {\n    let r = aws_lc_rs::rand::SystemRandom::new();\n}\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/storage/src/x.rs:2: aws_lc_rs::rand outside Clock and randomness"])
+
+    def test_eng_4_2_rand_crate_counts_and_longer_names_do_not(self):
+        self.repository.write("crates/storage/src/x.rs",
+                              "fn f() {\n    let b = rand::random::<u8>();\n    my_rand::x();\n}\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: crates/storage/src/x.rs:2: rand:: outside Clock and randomness"])
+
     def test_eng_4_2_uuid_feature_outside_the_port_fails(self):
         self.repository.write("crates/index/Cargo.toml",
                               '[package]\nname = "ceyx-index"\n\n[dependencies]\n'
