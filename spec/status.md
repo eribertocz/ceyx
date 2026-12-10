@@ -19,45 +19,53 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 ## Where the work stands (2026-12-09)
 
 - The specification is complete and merged in `main` (pull request 1, 2026-12-09).
-- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, waiting for approval.
+- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, approved; wave 1 merged (#4), wave 2 running (#12 to #16).
 - An end-to-end audit (D-35) and a cross-review by area (D-36) were made before the pull
   request.
 
-## Plan of 0.1.0 (presented to the maintainer, 2026-12-10)
+## Plan of 0.1.0 (presented 2026-12-10; revised 2026-12-10, see `lessons.md`)
 
 Each issue is one session; the issues of a wave touch disjoint files and run at once (FLU-4.4,
-FLU-4.5). Issue 1 creates every crate of 0.1.0 with every dependency it needs, declares each
-module of the plan in its own empty file, and creates the browser package with its tools, so no
-later issue touches a manifest, a lock file or a `lib.rs`. Crates are `crates/<module>` with the names of
-`architecture/order.toml`.
+FLU-4.5). Issues 1 and 1b create every crate of 0.1.0, declare every dependency (each crate on
+every lower crate of 0.1.0, except `commands` on `web_door`), declare each module of the plan in
+its own empty file, and create the browser package with its tools, so no later issue touches a
+manifest, a lock file or a `lib.rs` (a crate's own `lib.rs` is touched only by the one issue of
+that crate). No issue uses what an issue of its own wave delivers. The issues of the next wave
+are written while a wave runs and start the moment their dependencies merge.
 
-| Wave | # | Issue | Rules | Files | State |
-|---|---|---|---|---|---|
-| 1 | 1 | Workspace, toolchain and `justfile`: the 14 crates of 0.1.0 and the composition root `ceyx` empty, every dependency declared and locked, lint and format configuration, the dependency-graph test | ENG-2.1, ENG-2.2, ENG-3.1 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `justfile`, `crates/*/Cargo.toml`, `crates/*/src/lib.rs`, the empty module files, `browser/package.json`, its lock file and `tsconfig.json`, `tests/` | #4, session started 2026-12-10 |
-| 2 | 2 | CI workflows and the guard checks: format, lint, test, size, unsafe, dependencies, spec-structure, scope, co-author, issue-label, language | CIN-1, CIN-3 | `.github/workflows/`, `scripts/ci/` | Not created |
-| 2 | 3 | The error type and the registry | ERR-1, ERR-2, ERR-4, ERR-6, CON-13 | `crates/contracts/src/error/` | Not created |
-| 2 | 4 | Clock and randomness | ENG-4.2 | `crates/clock_and_randomness/src/` | Not created |
-| 2 | 5 | Text: the NFC check | CON-1.12 (text) | `crates/text/src/` | Not created |
-| 2 | 6 | Crypto: hashes, HMAC, AES-256-GCM sealing | ENG-7.2 | `crates/crypto/src/` | Not created |
-| 2 | 7 | HTTP client with the time limits | PRF-4.6, PRF-4.7 | `crates/http_client/src/` | Not created |
-| 2 | 8 | Conformance: the case schema and the runner | CFS-1 | `conformance/` | Not created |
-| 3 | 9 | Contracts: strict reading, canonical form, identity, identifiers, limits, findings | CON-1.2 to CON-1.19, CON-1.24, CON-1.25 | `crates/contracts/src/document/` | Not created |
-| 3 | 10 | Schemas 1: common forms, `ceyx.error`, `ceyx.capabilities`, `ceyx.event`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/` | Not created |
-| 3 | 11 | Configuration: the file, `ceyx.config.schema.json`, secrets, refusal to start | CFG-1, ADM-1.5, ADM-2 | `crates/configuration/src/` | Not created |
-| 3 | 12 | Storage: local folder and S3 client, "create only if absent", the proof of the store | STO-1, STO-4 | `crates/storage/src/store/` | Not created |
-| 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` | CON-1.1 (these) | `contracts/schemas/` and `contracts/examples/` of these | Not created |
-| 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request | CON-1.1 (these) | Their files | Not created |
-| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts | CON-1.1 (these) | Their files | Not created |
-| 4 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | Not created |
-| 4 | 17 | Telemetry and health: logs, traces, metrics, nothing secret | ADM-6.1 to ADM-6.5, ERR-6 | `crates/telemetry/src/` | Not created |
-| 4 | 18 | HTTP binding: routes, headers, status codes, cursors | CON-26 to CON-31, CON-20.15 | `crates/http_server/src/`, `crates/web_door/src/` | Not created |
-| 5 | 19 | Generated Rust and TypeScript types from the schemas | CON-1.11 | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | Not created |
-| 5 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | Not created |
-| 5 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | Not created |
-| 5 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | Not created |
-| 6 | 23 | Cleaning and protection | STO-9, STO-10 | `crates/maintenance/src/` | Not created |
-| 6 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | Not created |
-| 7 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | Not created |
+| Wave | # | Issue | Rules | Files | Depends on | State |
+|---|---|---|---|---|---|---|
+| 1 | 1 | Workspace, toolchain, `justfile`, the dependency-graph test | ENG-2.1, ENG-2.2, ENG-3.1 | Manifests, lock files, `crates/*/src/lib.rs`, empty module files, `browser/` package | — | #4, merged |
+| 2 | 1b | The dependencies between the crates of 0.1.0 | ENG-2.1 | `crates/*/Cargo.toml`, `Cargo.lock` | 1 | #12 |
+| 2 | 2 | CI: workflows and the checks format, lint, unsafe, size, test, dependencies, dependency-graph, types, spec-structure, platforms, scope, co-author, issue-label, language, red-main | CIN-1, CIN-3 | `.github/workflows/ci.yml`, `guards.yml`, `red-main.yml`, `scripts/ci/`, `justfile`, `clippy.toml` | 1 | #13 |
+| 2 | 3 | The error registry and the typed failure | ERR-1, ERR-2, ERR-4, ERR-6.3, CON-13 | `crates/contracts/build.rs`, `crates/contracts/src/error/` | 1 | #14 |
+| 2 | 5 | Text: the NFC check | CON-1.12, CNV-4.4 | `crates/text/src/` | 1 | #15 |
+| 2 | 8 | Conformance: the case schema and the runner | CFS-1 | `conformance/`, `.github/workflows/conformance.yml` | 1 | #16 |
+| 3 | 4 | Clock and randomness | ENG-4.2, ERR-6.1 | `crates/clock_and_randomness/src/` | 1b, 3 | Written next |
+| 3 | 9 | Contracts: strict reading, canonical form, identity, identifiers, limits, findings | CON-1.2 to CON-1.19, CON-1.24, CON-1.25 | `crates/contracts/src/document/` | 3 | Written next |
+| 3 | 10 | Schemas 1: common forms, `ceyx.error`, `ceyx.capabilities`, `ceyx.event`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | Written next |
+| 3 | 11 | Configuration: the file, its schema, secrets, refusal to start | CFG-1, ADM-1.5, ADM-2 | `crates/configuration/src/` | 1b, 3 | Written next |
+| 3 | 26 | Checks `names`, `doors` and `boundaries` | ENG-1, ENG-3.6, ENG-4.2 (checks) | Their scripts under `scripts/ci/`, `.github/workflows/architecture.yml` | 2 | Written next |
+| 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | Their scripts under `scripts/ci/`, `.github/workflows/coverage.yml` | 2, 3, 8 | Written next |
+| 4 | 6 | Crypto: hashes, HMAC, AES-256-GCM sealing, the real randomness source | ENG-7.2, SGN-4.2 (sealing) | `crates/crypto/src/` | 4 | — |
+| 4 | 7 | HTTP client with the time limits | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | — |
+| 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
+| 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request | CON-1.1 (these) | Their files | 10 | — |
+| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts | CON-1.1 (these) | Their files | 10 | — |
+| 4 | 17 | Telemetry and health: logs, traces, metrics, nothing secret | ADM-6.1 to ADM-6.5, ERR-6.2 | `crates/telemetry/src/` | 4 | — |
+| 4 | 18 | HTTP binding: routes, headers, status codes, cursors | CON-26 to CON-31, CON-20.15, ERR-2.1 | `crates/http_server/src/`, `crates/web_door/src/` | 4, 9 | — |
+| 5 | 12 | Storage: local folder and S3 client, "create only if absent", the proof of the store | STO-1, STO-4 | `crates/storage/src/store/` | 6, 7, 11 | — |
+| 5 | 19 | Generated Rust and TypeScript types from the schemas | CON-1.11 | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | 13, 14, 15 | — |
+| 6 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | 12 | — |
+| 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16 | — |
+| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16 | — |
+| 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16 | — |
+| 8 | 23 | Cleaning and protection | STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
+| 8 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | 20, 21, 22 | — |
+| 9 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | 23, 24 | — |
+
+The contracts reader (9) needs the NFC check of Text, whose number is higher than Contracts: it
+receives the check as a function from its caller, and the composition root wires Text in.
 
 ## Waiting for the maintainer
 

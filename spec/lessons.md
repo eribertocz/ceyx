@@ -27,6 +27,25 @@ here never weakens the specification; it says how to apply it.
    `.claude/settings.json`, reads included. Tell the implementer, in the issue, how to read a
    pull request without a denied pattern (for example `--jq '.state'`, never `.merged`).
 
+8. **The exact contract of the work.** The issue gives the public names and signatures, the
+   table of tests with their inputs and expected results, the error codes and the commands, so
+   that two implementers would deliver the same thing. The bar is the highest: tests first, no
+   `#[allow]`, no shortcut, nothing left for the implementer to guess.
+9. **Dependencies of the plan, checked crate by crate.** Before a milestone's plan is presented,
+   every issue is checked against what it uses: each crate it touches must already declare the
+   crates it needs, and an issue never uses a type, a port or a door delivered by an issue of the
+   same wave.
+
+## Pipeline: never idle
+
+1. While a wave is implemented, the issues of the next wave are written, run on a scratch copy
+   and checked with the list above. They are published, approved and started the moment the
+   issues they depend on are merged, in the same turn.
+2. Every issue that can run is running. Waves are as wide as the files allow (FLU-4.4, FLU-4.5):
+   an issue waits only for an issue it truly depends on.
+3. A defect of the plan found during a wave is fixed by an issue in that same wave when it can
+   run alongside, and written in the log the same day.
+
 ## Follow-up
 
 1. Subscribe to every pull request the moment it is known, and read every session's state at
@@ -54,3 +73,5 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Issue #4 | The settings pattern `gh api *merge*` denied a read (`.merged`), and the implementer stopped. Narrowing a deny rule is the maintainer's decision; the specification author may not change it | Before publishing 7 |
 | 2026-12-10 | Pull request #8 | Opened before the first 10-minute check; the maintainer saw it first | Follow-up 1 |
 | 2026-12-10 | Pull request #6 | Opened from a question in the chat, unasked | Economy 3 |
+| 2026-12-10 | Plan of 0.1.0 | Issue #4 declared only some arrows between crates, so the HTTP client could not use the clock port or the error registry; and the clock, Crypto and the HTTP client were in the same wave as the error registry they need. Fixed by #12 and a plan of 9 waves | Before publishing 9 |
+| 2026-12-10 | Wave 2 | The issues of wave 2 were written only after wave 1 was merged, and no implementer worked meanwhile | Pipeline 1, 2 |
