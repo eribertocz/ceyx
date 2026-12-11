@@ -218,10 +218,12 @@ lives outside them.
 
 | Field | Type | Required | Detail |
 |---|---|---|---|
+| `contract` | enum | Yes | `ceyx.intent` |
+| `contract_version` | text(32) | Yes | `1.0.0` |
 | `purpose` | enum | Yes | CON-4.1 |
 | `metrics` | list 1..4 | Yes | Catalog items (CON-3.2) |
-| `by` | list ≤ 3 | No | Fields, each with an optional `date_level` (CON-3.16); for `map`, also `boundary_set` and `property` (CON-3.17) |
-| `split_by` | list ≤ 1 | No | One field |
+| `by` | list ≤ 3 | No | Each an object: `field` (a catalog item, CON-3.2, required), `date_level` (CON-3.16) and, for `map`, `boundary_set` and `property` (text(200) each, both or neither; CON-3.17) |
+| `split_by` | list ≤ 1 | No | One object: `field` (a catalog item, required) and `date_level` |
 | `date_range` | object | No | CON-3.18 |
 | `comparison` | enum | No | `previous_period`, `same_period_last_year` |
 | `top` | integer 1..500 | No | Top N by the first metric |

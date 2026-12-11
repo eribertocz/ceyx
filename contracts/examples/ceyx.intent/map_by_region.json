@@ -1,0 +1,26 @@
+{
+  "contract": "ceyx.intent",
+  "contract_version": "1.0.0",
+  "purpose": "map",
+  "metrics": [
+    {
+      "reference": "sales.net_amount"
+    }
+  ],
+  "by": [
+    {
+      "field": {
+        "reference": "customers.region_code"
+      },
+      "boundary_set": "regions_of_spain",
+      "property": "code"
+    }
+  ],
+  "date_range": {
+    "field": {
+      "reference": "sales.order_date"
+    },
+    "from": "2026-01-01",
+    "to": "2026-06-30"
+  }
+}
