@@ -233,7 +233,7 @@ impl Checker<'_> {
         at_root: bool,
     ) {
         let properties = properties_of(node);
-        self.fields(schema, properties, place, at_root);
+        self.fields(schema, properties, (place, field), at_root);
         let count = u64::try_from(properties.len()).unwrap_or(u64::MAX);
         let too_few = schema.min_properties.is_some_and(|minimum| count < minimum);
         let too_many = schema.max_properties.is_some_and(|maximum| count > maximum);
@@ -258,13 +258,14 @@ impl Checker<'_> {
         }
     }
 
-    /// The fields of an object: each named one with its schema, each other one unknown where
-    /// `additionalProperties` is `false`.
+    /// The fields of an object at `place`, the value of `field`: each named one with its
+    /// schema, each other one unknown where `additionalProperties` is `false`, or an entry of a
+    /// map where it is a schema.
     fn fields(
         &mut self,
         schema: &Schema,
         properties: &[(String, Node)],
-        place: &JsonPointer,
+        (place, field): (&JsonPointer, &str),
         at_root: bool,
     ) {
         for (name, child) in properties {
@@ -281,8 +282,32 @@ impl Checker<'_> {
                     let code = schema.code.unwrap_or(ErrorCode::CON_UNKNOWN_FIELD);
                     self.add(code, &child_place, Vec::new());
                 }
-                None => {}
+                None => {
+                    if let Some(entry_schema) = schema.entries {
+                        let named = (name.as_str(), child);
+                        self.entry((entry_schema, schema.names), named, &child_place, field);
+                    }
+                }
             }
+        }
+    }
+
+    /// The entry `name` of a map at `place`, the value of `field`, with the schemas of its
+    /// value and of its name: `CYX_CON_VALUE_INVALID` when its name breaks the `pattern` of
+    /// `propertyNames`, and nothing inside it checked; otherwise its value checked by
+    /// `entry_schema`. The field of an entry is the map, as the field of an item is the list.
+    fn entry(
+        &mut self,
+        (entry_schema, names): (&'static Schema, Option<&'static Schema>),
+        (name, value): (&str, &Node),
+        place: &JsonPointer,
+        field: &str,
+    ) {
+        let pattern = names.and_then(|names| names.pattern);
+        if pattern.is_none_or(|matches| matches(name)) {
+            self.value(entry_schema, value, place, field, false);
+        } else {
+            self.add(ErrorCode::CON_VALUE_INVALID, place, Vec::new());
         }
     }
 

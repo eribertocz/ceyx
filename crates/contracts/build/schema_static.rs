@@ -101,8 +101,8 @@ impl Statics<'_> {
         )
     }
 
-    /// The fields of the keywords of an object: `properties`, `additionalProperties`,
-    /// `required`, `dependentRequired` and the conditions.
+    /// The fields of the keywords of an object: `properties`, `additionalProperties` (with the
+    /// `propertyNames` of a map), `required`, `dependentRequired` and the conditions.
     fn object_fields(&self, object: &Map<String, Value>) -> Vec<String> {
         let mut fields = Vec::new();
         if let Some(properties) = object.get("properties").and_then(Value::as_object) {
@@ -112,8 +112,15 @@ impl Statics<'_> {
                 .collect();
             fields.push(format!("properties: &[{}]", entries.join(", ")));
         }
-        if object.get("additionalProperties") == Some(&Value::Bool(false)) {
-            fields.push("closed: true".to_owned());
+        match object.get("additionalProperties") {
+            Some(Value::Bool(false)) => fields.push("closed: true".to_owned()),
+            Some(entries @ Value::Object(_)) => {
+                fields.push(format!("entries: Some({})", self.reference(entries)));
+                if let Some(names) = object.get("propertyNames") {
+                    fields.push(format!("names: Some({})", self.reference(names)));
+                }
+            }
+            _ => {}
         }
         if let Some(required) = object.get("required") {
             fields.push(format!("required: {}", texts(&strings(required))));

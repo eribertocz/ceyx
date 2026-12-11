@@ -1,12 +1,12 @@
 //! The forms of the wider table of CON-1.26, through the readers generated from the test
 //! schemas of `build/test_schemas/`: a tagged choice, `minItems`, `minProperties`,
-//! `maxProperties`, a boolean `const`, a `$ref` to another contract and `x-ceyx-code`.
+//! `maxProperties`, a boolean `const`, a `$ref` to another contract, `x-ceyx-code` and a map.
 
 use super::{codes_and_places, read};
 use crate::document::{AcceptedValue, Finding, Findings, ReadDocument, Rejection, canonical_bytes};
 use crate::generated::samples::{
-    SampleTaggedChoiceItem, read_sample_codes, read_sample_minimums, read_sample_tagged_choice,
-    write_sample_tagged_choice,
+    SampleMapsDocument, SampleTaggedChoiceItem, read_sample_codes, read_sample_maps,
+    read_sample_minimums, read_sample_tagged_choice, write_sample_maps, write_sample_tagged_choice,
 };
 
 /// The tree of `{<rest>}` with the envelope of `ceyx.error`, which the readers of the test
@@ -132,4 +132,89 @@ fn con_1_26_a_code_of_the_schema_replaces_the_code_of_its_keywords() {
     let slots = &found.as_slice()[2];
     assert!(slots.limit().is_none());
     assert_eq!(slots.accepted(), [AcceptedValue::Integer(2)]);
+}
+
+/// The result of `rest` read with the test schema `maps`.
+fn read_maps(rest: &str) -> Result<SampleMapsDocument, Rejection> {
+    let document = tree(rest);
+    read_sample_maps(document.tree(), &|place| document.position_of(place))
+}
+
+/// The codes and places of the findings of `rest` read with the test schema `maps`.
+fn map_findings(rest: &str) -> Vec<(&'static str, String)> {
+    codes_and_places(&findings(read_maps(rest)))
+}
+
+#[test]
+fn con_1_26_an_entry_that_breaks_the_schema_of_its_map_gives_its_finding() {
+    let expected = [("CYX_CON_VALUE_INVALID", "/counts/beta".to_owned())];
+    assert_eq!(map_findings(r#""counts":{"alpha":4,"beta":12}"#), expected);
+}
+
+#[test]
+fn con_1_26_an_entry_missing_a_required_field_gives_its_finding() {
+    let expected = [("CYX_CON_FIELD_MISSING", "/parts/alpha/shown".to_owned())];
+    assert_eq!(map_findings(r#""parts":{"alpha":{}}"#), expected);
+}
+
+#[test]
+fn con_1_26_an_entry_with_an_unknown_field_gives_its_finding() {
+    let expected = [("CYX_CON_UNKNOWN_FIELD", "/parts/alpha/extra".to_owned())];
+    let rest = r#""parts":{"alpha":{"shown":true,"extra":1}}"#;
+    assert_eq!(map_findings(rest), expected);
+}
+
+#[test]
+fn con_1_26_a_name_that_is_not_an_identifier_hides_its_entry() {
+    let expected = [("CYX_CON_VALUE_INVALID", "/counts/Bad Name".to_owned())];
+    assert_eq!(map_findings(r#""counts":{"Bad Name":"x"}"#), expected);
+    let expected = [("CYX_CON_VALUE_INVALID", "/parts/Bad Name".to_owned())];
+    assert_eq!(map_findings(r#""parts":{"Bad Name":{}}"#), expected);
+}
+
+#[test]
+fn con_1_26_a_name_is_escaped_in_the_place_of_its_finding() {
+    let expected = [("CYX_CON_VALUE_INVALID", "/counts/a~1b".to_owned())];
+    assert_eq!(map_findings(r#""counts":{"a/b":1}"#), expected);
+}
+
+#[test]
+fn con_1_18_a_map_is_written_with_its_names_in_canonical_order() {
+    let read = read_maps(r#""counts":{"gamma":1,"alpha":2}"#).unwrap();
+    let first = canonical_bytes(&write_sample_maps(&read));
+    let text = String::from_utf8(first.clone()).unwrap();
+    assert!(text.contains(r#""counts":{"alpha":2,"gamma":1}"#), "{text}");
+    let inner = &text[1..text.len() - 1];
+    let again = read_maps(inner).unwrap();
+    assert_eq!(canonical_bytes(&write_sample_maps(&again)), first);
+}
+
+#[test]
+fn con_1_26_too_many_entries_give_the_finding_of_max_properties() {
+    let expected = [("CYX_CON_VALUE_INVALID", "/counts".to_owned())];
+    let rest = r#""counts":{"a1":1,"a2":1,"a3":1,"a4":1}"#;
+    assert_eq!(map_findings(rest), expected);
+}
+
+#[test]
+fn con_1_26_a_valid_map_is_read_into_its_entries_in_order() {
+    let rest = r#""counts":{},"parts":{"zeta":{"shown":false},"alpha":{"shown":true}}"#;
+    let read = read_maps(rest).unwrap();
+    assert_eq!(read.counts.map(|counts| counts.len()), Some(0));
+    let parts = read.parts.unwrap();
+    let entries: Vec<(&str, bool)> = parts
+        .iter()
+        .map(|(name, part)| (name.as_str(), part.shown))
+        .collect();
+    assert_eq!(entries, [("alpha", true), ("zeta", false)]);
+}
+
+#[test]
+fn con_1_13_a_limit_inside_a_map_entry_is_named_after_the_map() {
+    let found = findings(read_maps(r#""labels":{"alpha":"abcd"}"#));
+    let expected = [("CYX_CON_LIMIT", "/labels/alpha".to_owned())];
+    assert_eq!(codes_and_places(&found), expected);
+    let finding = &found.as_slice()[0];
+    assert_eq!(finding.limit().unwrap().name().as_str(), "labels_length");
+    assert_eq!(finding.accepted(), [AcceptedValue::Integer(3)]);
 }

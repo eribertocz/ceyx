@@ -83,7 +83,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   limit's value in `accepted` and its identifier in `limit` (CON-13.9): `document_bytes` and
   `depth` for these two. Every other limit is a `maxLength` or a `maxItems` of a schema
   (CON-1.26): its identifier is the name of its field followed by `_length` for a text and by
-  `_items` for a list; the field of an item of a list is the list. These two are found with
+  `_items` for a list; the field of an item of a list is the list, and the field of an entry of a map (CON-1.26) is the map. These two are found with
   the other findings of the schema, not before them.
 - **CON-1.14.** References are checked. A document that names a panel, a filter, a tab, a view
   or any other item of its own that does not exist is rejected
@@ -345,3 +345,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 28 | A map with the name `Bad Name` | `CYX_CON_VALUE_INVALID` at `/<map>/Bad Name`; nothing inside that entry is checked | CON-1.26 |
 | 29 | A map read with its names out of order, then written | The names in the order of CON-1.5 | CON-1.5, CON-1.26 |
 | 30 | A schema with `propertyNames` of another form, or without an `additionalProperties` schema beside it; an `additionalProperties` schema without `propertyNames`, or beside `properties`; a schema with `x-ceyx-code` beside an `additionalProperties` schema and no `enum`, `const` or `maxItems` | The build fails, naming the file and the keyword | CON-1.26 |
+| 31 | A map `labels` whose entries are texts of at most 3 code points, with the entry `alpha` of 4 | `CYX_CON_LIMIT` at `/labels/alpha`, `limit` `labels_length`, accepted `[3]` | CON-1.13, CON-1.26 |

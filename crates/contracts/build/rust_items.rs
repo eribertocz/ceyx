@@ -1,9 +1,9 @@
-//! Writes the Rust items of the generated contracts: structs, enums, lists and newtypes, each
+//! Writes the Rust items of the generated contracts: structs, enums, lists, maps and newtypes, each
 //! with its documentation, its reader and its writer.
 
 use std::fmt::Write as _;
 
-use super::rust_types::{NODE, Pass, Rust};
+use super::rust_types::{NODE, Pass, Rust, map_type};
 
 /// The words Rust reserves, written `r#<word>` as field names.
 const KEYWORDS: [&str; 38] = [
@@ -151,6 +151,24 @@ impl Items {
             item_type = item.name,
             reader = item.reader.as_value(),
             writer = item.writer,
+        );
+        self.push(&source);
+    }
+
+    /// Writes the reader and writer of the map `name` of `entry`.
+    pub fn map(&mut self, name: &str, documentation: &str, entry: &Rust) {
+        let snake = snake_case(name);
+        let write = match entry.pass {
+            Pass::Value => format!("|value| {}(*value)", entry.writer),
+            Pass::Reference => entry.writer.clone(),
+            Pass::Dereference(dereference) => {
+                format!("|value| {}({dereference}(value))", entry.writer)
+            }
+        };
+        let source = format!(
+            "/// Reads {documentation}.\nfn read_{snake}(node: &{NODE}) -> Option<{map}> {{\n    convert::read_map(node, {reader})\n}}\n\n/// Writes {documentation}.\nfn write_{snake}(entries: &{map}) -> {NODE} {{\n    convert::map_node(entries, {write})\n}}\n",
+            map = map_type(&entry.name),
+            reader = entry.reader.as_value(),
         );
         self.push(&source);
     }

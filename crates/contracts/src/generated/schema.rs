@@ -104,6 +104,12 @@ pub(super) struct Schema {
     pub(super) properties: &'static [(&'static str, &'static Schema)],
     /// `additionalProperties: false`.
     pub(super) closed: bool,
+    /// `additionalProperties` as a schema, beside `propertyNames` `id`: the object is a map,
+    /// each name an identifier and each entry of this schema.
+    pub(super) entries: Option<&'static Schema>,
+    /// `propertyNames`: the schema of the name of each entry of a map, the common form `id`,
+    /// whose `pattern` each name matches.
+    pub(super) names: Option<&'static Schema>,
     /// `required`.
     pub(super) required: &'static [&'static str],
     /// `dependentRequired`: a field and the fields it needs.
@@ -133,6 +139,8 @@ impl Schema {
         items: None,
         properties: &[],
         closed: false,
+        entries: None,
+        names: None,
         required: &[],
         dependent_required: &[],
         conditions: &[],
