@@ -1,6 +1,7 @@
 //! One finding of strict reading: a code of the registry, its place and what is accepted
 //! (CON-1.19, CON-13.9).
 
+use super::identifier::Identifier;
 use super::pointer::JsonPointer;
 use crate::error::ErrorCode;
 
@@ -15,17 +16,33 @@ pub enum AcceptedValue {
     Boolean(bool),
 }
 
-/// The limits strict reading checks before a document is read further (CON-1.13).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// The limit a document is over (CON-1.13): one of the two checked before a document is read
+/// further, or a `maxLength` or `maxItems` of a schema (CON-1.26).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum LimitName {
     /// The size of the document, in bytes.
     DocumentBytes,
     /// The depth of nested objects and lists.
     Depth,
+    /// The length of a text or the number of items of a list: the name of its field followed
+    /// by `_length` or `_items`; the field of an item of a list is the list.
+    Field(Identifier),
+}
+
+impl LimitName {
+    /// The identifier of the limit (CON-13.9): `document_bytes`, `depth` or that of the field.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::DocumentBytes => "document_bytes",
+            Self::Depth => "depth",
+            Self::Field(identifier) => identifier.as_str(),
+        }
+    }
 }
 
 /// The limit a document is over: its name and its value (CON-1.13).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct LimitBreach {
     /// The limit.
     name: LimitName,
@@ -42,13 +59,13 @@ impl LimitBreach {
 
     /// The limit.
     #[must_use]
-    pub const fn name(self) -> LimitName {
-        self.name
+    pub const fn name(&self) -> &LimitName {
+        &self.name
     }
 
     /// The value of the limit.
     #[must_use]
-    pub const fn value(self) -> u64 {
+    pub const fn value(&self) -> u64 {
         self.value
     }
 }
@@ -155,7 +172,7 @@ impl Finding {
 
     /// The limit the document is over, for `CYX_CON_LIMIT` only.
     #[must_use]
-    pub const fn limit(&self) -> Option<LimitBreach> {
-        self.limit
+    pub const fn limit(&self) -> Option<&LimitBreach> {
+        self.limit.as_ref()
     }
 }

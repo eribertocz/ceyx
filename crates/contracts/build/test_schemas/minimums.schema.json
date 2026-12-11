@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "list": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "pair": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1
+    }
+  }
+}

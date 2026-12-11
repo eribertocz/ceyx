@@ -10,7 +10,8 @@
 //! The schema part of strict reading (CON-1.2: an unknown field, a missing field, a value of
 //! the wrong type or outside a closed list; the references of CON-1.14; the limits of each
 //! field) is done by the readers generated from the schemas, which build on [`ReadDocument`],
-//! [`ReadDocument::position_of`], [`Findings`] and [`check_identifiers`].
+//! [`ReadDocument::position_of`], [`Findings`], [`check_identifiers`] and the functions of
+//! [`patterns`].
 //!
 //! Two checks come from the caller (8.7), because their modules are above Contracts: whether
 //! a text is in NFC (Text, module 5) and SHA-256 (Crypto, module 7). The composition root
@@ -23,6 +24,7 @@ mod findings;
 mod identifier;
 mod limits;
 mod parse;
+pub mod patterns;
 mod pointer;
 mod read;
 mod shape;
@@ -37,6 +39,12 @@ pub use limits::{DocumentLimits, MaxDepth, MaxDocumentBytes};
 pub use pointer::JsonPointer;
 pub use read::{ReadDocument, read_document};
 pub use tree::{Node, SafeInteger};
+
+/// The rejection of `first` and `more`, sorted and capped (CON-1.19): how the readers generated
+/// from the schemas answer their findings.
+pub(crate) fn rejection_of(first: Finding, more: Vec<Finding>) -> Rejection {
+    Rejection::of(first, more)
+}
 
 #[cfg(test)]
 mod tests;

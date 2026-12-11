@@ -1,0 +1,289 @@
+//! The readers and writers generated from the schemas: the examples, the test kits and the
+//! findings of each keyword (CON-1.13, CON-1.16, CON-1.18, CON-1.26).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+use super::{codes_and_places, every_text_is_nfc, limits, version};
+use crate::document::{
+    AcceptedValue, ContractName, Finding, LimitName, Node, ReadDocument, Rejection,
+    canonical_bytes, read_document,
+};
+use crate::generated::{read_error, read_step, write_error, write_step};
+
+/// The folder `contracts/<part>` of the repository.
+fn contracts_folder(part: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../contracts")
+        .join(part)
+}
+
+/// The JSON files of `folder`, in byte order of their names, as (name, bytes).
+fn files_of(folder: &Path) -> Vec<(String, Vec<u8>)> {
+    let mut files: Vec<(String, Vec<u8>)> = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
+        .map(|path| {
+            let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+            (name, fs::read(&path).unwrap())
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+/// Reads `bytes` as a document of `contract` without its schema.
+fn read_envelope(bytes: &[u8], contract: ContractName) -> Result<ReadDocument, Rejection> {
+    read_document(
+        bytes,
+        contract,
+        &[version("1.0.0")],
+        limits(5_000_000, 32),
+        &every_text_is_nfc,
+    )
+}
+
+/// Reads `bytes` as `contract`, with strict reading and then the generated reader, and writes
+/// the document again.
+fn read_and_write(bytes: &[u8], contract: ContractName) -> Result<(ReadDocument, Node), Rejection> {
+    let document = read_envelope(bytes, contract)?;
+    let written = match contract {
+        ContractName::Error => write_error(&read_error(&document)?),
+        ContractName::Step => write_step(&read_step(&document)?),
+        other => panic!("no generated reader for {}", other.as_str()),
+    };
+    Ok((document, written))
+}
+
+/// The findings of `bytes` read as `contract`, which the test knows to be refused.
+fn findings_of(bytes: &[u8], contract: ContractName) -> Vec<Finding> {
+    match read_and_write(bytes, contract) {
+        Ok(_) => panic!("the document was accepted"),
+        Err(rejection) => rejection.findings().as_slice().to_vec(),
+    }
+}
+
+/// The findings of `text` read as `contract`, as (code, place).
+fn codes_of(text: &str, contract: ContractName) -> Vec<(&'static str, String)> {
+    match read_and_write(text.as_bytes(), contract) {
+        Ok(_) => Vec::new(),
+        Err(rejection) => codes_and_places(rejection.findings()),
+    }
+}
+
+/// The example `name` of `ceyx.<contract>` as a JSON value.
+fn example(contract: &str, name: &str) -> Value {
+    let path = contracts_folder("examples").join(contract).join(name);
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+}
+
+/// The `ceyx.error` example `internal.json` with `field` set to `value`.
+fn error_with(field: &str, value: Value) -> String {
+    let mut document = example("ceyx.error", "internal.json");
+    document[field] = value;
+    document.to_string()
+}
+
+/// The `ceyx.step` example `void_of_a_claim.json`, changed by `change`.
+fn step_with(change: impl FnOnce(&mut serde_json::Map<String, Value>)) -> String {
+    let mut document = example("ceyx.step", "void_of_a_claim.json");
+    change(document.as_object_mut().unwrap());
+    document.to_string()
+}
+
+#[test]
+fn con_1_18_every_example_is_read_and_written_to_the_same_canonical_bytes() {
+    let mut read_count = 0;
+    let mut folders: Vec<PathBuf> = fs::read_dir(contracts_folder("examples"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    folders.sort();
+    for folder in folders {
+        let name = folder.file_name().unwrap().to_str().unwrap().to_owned();
+        let contract = ContractName::from_name(&name).unwrap();
+        for (file, bytes) in files_of(&folder) {
+            let result = read_and_write(&bytes, contract);
+            let (document, written) = result.unwrap_or_else(|rejection| {
+                panic!(
+                    "{name}/{file}: {:?}",
+                    codes_and_places(rejection.findings())
+                )
+            });
+            assert_eq!(
+                canonical_bytes(&written),
+                canonical_bytes(document.tree()),
+                "{name}/{file}"
+            );
+            read_count += 1;
+        }
+    }
+    assert!(read_count >= 7, "{read_count}");
+}
+
+/// Checks the first finding of every invalid file of the test kit of `contract`: its place
+/// always, and its code when `with_code`.
+fn check_test_kit(contract: ContractName, with_code: bool) {
+    let folder = contracts_folder("test-kit").join(contract.as_str());
+    let expected: Value =
+        serde_json::from_slice(&fs::read(folder.join("expected.json")).unwrap()).unwrap();
+    let files: Vec<(String, Vec<u8>)> = files_of(&folder)
+        .into_iter()
+        .filter(|(name, _)| name != "expected.json")
+        .collect();
+    assert_eq!(files.len(), expected.as_object().unwrap().len());
+    for (name, bytes) in files {
+        let findings = findings_of(&bytes, contract);
+        let first = &findings[0];
+        let wanted = &expected[name.as_str()];
+        assert_eq!(first.place().as_str(), wanted["pointer"], "{name}");
+        if with_code {
+            assert_eq!(first.code().as_str(), wanted["code"], "{name}");
+        }
+    }
+}
+
+#[test]
+fn con_1_16_every_invalid_file_of_the_error_test_kit_gives_its_code_and_place() {
+    check_test_kit(ContractName::Error, true);
+}
+
+#[test]
+fn con_1_16_every_invalid_file_of_the_step_test_kit_gives_its_place() {
+    check_test_kit(ContractName::Step, false);
+}
+
+#[test]
+fn con_1_13_con_1_26_a_message_over_its_length_is_the_limit_of_its_field() {
+    let text = error_with("message", Value::String("m".repeat(10_001)));
+    let findings = findings_of(text.as_bytes(), ContractName::Error);
+    assert_eq!(findings.len(), 1);
+    let finding = &findings[0];
+    assert_eq!(finding.code().as_str(), "CYX_CON_LIMIT");
+    assert_eq!(finding.place().as_str(), "/message");
+    assert_eq!(finding.accepted(), [AcceptedValue::Integer(10_000)]);
+    let breach = finding.limit().unwrap();
+    assert_eq!(breach.name().as_str(), "message_length");
+    assert!(matches!(breach.name(), LimitName::Field(_)));
+    assert_eq!(breach.value(), 10_000);
+}
+
+#[test]
+fn con_1_13_a_message_at_its_length_counts_code_points_not_bytes() {
+    let message = format!("{}{}", "\u{1f600}".repeat(5_000), "a".repeat(5_000));
+    assert_eq!(message.chars().count(), 10_000);
+    assert!(message.len() > 10_000);
+    let text = error_with("message", Value::String(message));
+    assert_eq!(codes_of(&text, ContractName::Error), []);
+}
+
+#[test]
+fn con_1_13_an_item_of_a_list_over_its_length_is_the_limit_of_the_list() {
+    let accepted = Value::Array(vec![Value::String("a".repeat(10_001))]);
+    let text = error_with("accepted", accepted);
+    let findings = findings_of(text.as_bytes(), ContractName::Error);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].place().as_str(), "/accepted/0");
+    let breach = findings[0].limit().unwrap();
+    assert_eq!(breach.name().as_str(), "accepted_length");
+}
+
+#[test]
+fn con_1_26_a_value_of_the_wrong_type_is_one_finding() {
+    let text = error_with("retry_after_seconds", Value::String("5".to_owned()));
+    let expected = [("CYX_CON_VALUE_INVALID", "/retry_after_seconds".to_owned())];
+    assert_eq!(codes_of(&text, ContractName::Error), expected);
+}
+
+#[test]
+fn con_1_26_a_null_stops_strict_reading_before_the_schema() {
+    let mut document = example("ceyx.error", "internal.json");
+    document["retry_after_seconds"] = Value::String("5".to_owned());
+    document["location"] = Value::Null;
+    let text = document.to_string();
+    let rejection = read_envelope(text.as_bytes(), ContractName::Error).unwrap_err();
+    let expected = [("CYX_CON_VALUE_INVALID", "/location".to_owned())];
+    assert_eq!(codes_and_places(rejection.findings()), expected);
+}
+
+#[test]
+fn con_1_26_a_void_step_with_a_body_and_no_settles() {
+    let text = step_with(|step| {
+        step.remove("settles");
+        let body = r#"{"contract":"ceyx.person","contract_version":"1.0.0"}"#;
+        step.insert("body".to_owned(), serde_json::from_str(body).unwrap());
+    });
+    let expected = [
+        ("CYX_CON_VALUE_INVALID", "/body".to_owned()),
+        ("CYX_CON_FIELD_MISSING", "/settles".to_owned()),
+    ];
+    assert_eq!(codes_of(&text, ContractName::Step), expected);
+}
+
+#[test]
+fn con_1_26_an_unknown_field_inside_settles_and_a_number_of_zero() {
+    let text = step_with(|step| {
+        step.insert("number".to_owned(), Value::from(0));
+        let settles = step.get_mut("settles").unwrap().as_object_mut().unwrap();
+        settles.insert(
+            "extra".to_owned(),
+            serde_json::from_str("{\"x\":1}").unwrap(),
+        );
+    });
+    let expected = [
+        ("CYX_CON_VALUE_INVALID", "/number".to_owned()),
+        ("CYX_CON_UNKNOWN_FIELD", "/settles/extra".to_owned()),
+    ];
+    assert_eq!(codes_of(&text, ContractName::Step), expected);
+}
+
+#[test]
+fn con_1_26_a_limit_that_is_not_an_identifier_is_an_invalid_identifier() {
+    let mut document = example("ceyx.error", "limit_with_location.json");
+    document["limit"] = Value::String("9x".to_owned());
+    let expected = [("CYX_CON_ID_INVALID", "/limit".to_owned())];
+    assert_eq!(
+        codes_of(&document.to_string(), ContractName::Error),
+        expected
+    );
+}
+
+#[test]
+fn con_1_26_a_kind_outside_the_list_gives_the_accepted_values_in_order() {
+    let text = step_with(|step| {
+        step.insert("kind".to_owned(), Value::String("other".to_owned()));
+    });
+    let findings = findings_of(text.as_bytes(), ContractName::Step);
+    let kind = findings
+        .iter()
+        .find(|finding| finding.place().as_str() == "/kind")
+        .unwrap();
+    assert_eq!(kind.code().as_str(), "CYX_CON_VALUE_INVALID");
+    let accepted = ["state", "change", "void"]
+        .map(|value| AcceptedValue::Text(value.to_owned()))
+        .to_vec();
+    assert_eq!(kind.accepted(), accepted);
+}
+
+#[test]
+fn con_1_26_a_text_over_its_length_that_breaks_its_pattern_has_both_findings() {
+    let mut document = example("ceyx.error", "findings.json");
+    document["findings"][0]["contract_version"] = Value::String("9".repeat(10_001));
+    let expected = [
+        ("CYX_CON_LIMIT", "/findings/0/contract_version".to_owned()),
+        (
+            "CYX_CON_VALUE_INVALID",
+            "/findings/0/contract_version".to_owned(),
+        ),
+    ];
+    assert_eq!(
+        codes_of(&document.to_string(), ContractName::Error),
+        expected
+    );
+}

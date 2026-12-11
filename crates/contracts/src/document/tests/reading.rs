@@ -20,7 +20,8 @@ fn con_1_13_a_document_over_the_size_limit_is_refused_before_it_is_read() {
     assert_eq!(finding.place().as_str(), "");
     assert_eq!(finding.accepted(), [AcceptedValue::Integer(10)]);
     let breach = finding.limit().unwrap();
-    assert_eq!(breach.name(), LimitName::DocumentBytes);
+    assert_eq!(breach.name(), &LimitName::DocumentBytes);
+    assert_eq!(breach.name().as_str(), "document_bytes");
     assert_eq!(breach.value(), 10);
     let at_the_limit = rejection(read_limited(bytes, limits(11, 100)));
     assert!(
@@ -76,7 +77,8 @@ fn con_1_13_the_first_list_over_the_depth_is_refused() {
     assert_eq!(finding.place().as_str(), "/a/0");
     assert_eq!(finding.accepted(), [AcceptedValue::Integer(2)]);
     let breach = finding.limit().unwrap();
-    assert_eq!((breach.name(), breach.value()), (LimitName::Depth, 2));
+    assert_eq!((breach.name(), breach.value()), (&LimitName::Depth, 2));
+    assert_eq!(breach.name().as_str(), "depth");
     assert!(read_limited(body.as_bytes(), limits(1_048_576, 3)).is_ok());
 }
 

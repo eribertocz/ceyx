@@ -1,0 +1,50 @@
+{
+  "title": "A tagged choice between a link and a body",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["item"],
+  "properties": {
+    "item": {
+      "type": "object",
+      "if": {
+        "required": ["link"]
+      },
+      "then": {
+        "$ref": "#/$defs/link"
+      },
+      "else": {
+        "$ref": "#/$defs/body"
+      }
+    }
+  },
+  "$defs": {
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["link"],
+      "properties": {
+        "link": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "enabled": {
+          "const": true
+        }
+      }
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "error": {
+          "$ref": "ceyx.error.schema.json"
+        }
+      }
+    }
+  }
+}
