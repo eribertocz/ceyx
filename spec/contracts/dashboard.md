@@ -181,7 +181,7 @@ lives outside them.
 | Levels of `structure`; nodes of `structure` | 3; 200 |
 | Filters; choices; named views | 50; 20; 20 |
 | Items per place; places filled per panel; notes per panel | 20; 12; 50 |
-| Values of one filter in a view | 1 000 |
+| Values of one filter in a view; code points of one value in a view | 1 000; 500 |
 | Length of a name, title or label; of a description; of a text block | 200; 2 000; 10 000 code points |
 | Images per dashboard; bytes of one image; bytes of all; pixels of one | 50; 2 MB; 16 MB; 4 096 × 4 096 |
 
