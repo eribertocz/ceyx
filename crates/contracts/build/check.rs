@@ -8,6 +8,8 @@ use serde_json::{Map, Value};
 
 #[path = "check_tables.rs"]
 mod tables;
+#[path = "check_text.rs"]
+mod text;
 
 pub use tables::PATTERNS;
 use tables::{Place, TYPES, combinations, dependencies_valid, names_of, required_keywords};
@@ -80,7 +82,7 @@ pub fn check_schema(file_name: &str, text: &str, known: &Known) -> Result<Value,
     if !common && !known.contracts.iter().any(|name| name == contract) {
         return Err(refuse("", "the file names no contract of `ContractName`"));
     }
-    check_text(text, common, known)
+    check_text(text, (common, (!common).then_some(contract)), known)
 }
 
 /// The schema of a test schema, which names no contract, whose text is `text`, or why it is
@@ -90,16 +92,24 @@ pub fn check_schema(file_name: &str, text: &str, known: &Known) -> Result<Value,
 ///
 /// As [`check_schema`], but for the name of the file.
 pub fn check_sample(text: &str, known: &Known) -> Result<Value, Refusal> {
-    check_text(text, false, known)
+    check_text(text, (false, None), known)
 }
 
-/// The schema whose text is `text`, or why it is refused; `common` tells that it is the file of
-/// the common forms.
-fn check_text(text: &str, common: bool, known: &Known) -> Result<Value, Refusal> {
+/// The schema whose text is `text`, or why it is refused; `file` tells whether it is the file
+/// of the common forms, and names its contract when it is the file of one.
+fn check_text(text: &str, file: (bool, Option<&str>), known: &Known) -> Result<Value, Refusal> {
     let schema: Value = serde_json::from_str(text)
         .map_err(|error| refuse("", &format!("the schema is not valid JSON: {error}")))?;
+    if let Some(pointer) = text::repeated_name(text) {
+        return Err(refuse(
+            &pointer,
+            "a property name is repeated in its object",
+        ));
+    }
+    let (common, own) = file;
     let checker = Checker {
         common,
+        own,
         known,
         root: &schema,
     };
@@ -111,6 +121,8 @@ fn check_text(text: &str, common: bool, known: &Known) -> Result<Value, Refusal>
 struct Checker<'known> {
     /// Whether the file is `common.schema.json`.
     common: bool,
+    /// The contract of the file, which names itself only by `#`.
+    own: Option<&'known str>,
     /// What the schema may name outside itself.
     known: &'known Known,
     /// The whole schema, whose `$defs` a `$ref` may name.
@@ -219,7 +231,8 @@ impl Checker<'_> {
         }
         let contract = target.strip_suffix(SCHEMA_SUFFIX)?;
         let exists = self.known.schemas.iter().any(|name| name == contract);
-        (!self.common && exists).then_some("object")
+        let other = self.own != Some(contract);
+        (!self.common && exists && other).then_some("object")
     }
 
     /// Checks the keyword `keyword` of value `inner`, at `at`, in a schema at `place` whose
@@ -235,7 +248,7 @@ impl Checker<'_> {
         let accepted = match keyword {
             "$schema" | "$id" | "title" => inner.is_string(),
             "const" => inner.is_string() || inner.is_boolean(),
-            "$defs" => return self.each_schema(inner, at, Place::Form, &[]),
+            "$defs" if inner.is_object() => return self.each_schema(inner, at, Place::Form, &[]),
             "type" => inner.as_str().is_some_and(|name| TYPES.contains(&name)),
             "properties" => return self.properties(inner, at, place, fields),
             "additionalProperties" => inner == &Value::Bool(false),
@@ -253,8 +266,10 @@ impl Checker<'_> {
             "pattern" => inner
                 .as_str()
                 .is_some_and(|text| PATTERNS.iter().any(|(pattern, _)| *pattern == text)),
-            "oneOf" => return self.one_of(inner, at),
-            "allOf" => return self.each_schema(inner, at, Place::Condition, fields),
+            "oneOf" if inner.is_array() => return self.one_of(inner, at),
+            "allOf" if inner.is_array() => {
+                return self.each_schema(inner, at, Place::Condition, fields);
+            }
             "if" => return self.schema(inner, at, Place::When, fields),
             "then" | "else" => return self.schema(inner, at, Place::Branch, fields),
             "not" => return self.schema(inner, at, Place::Negation, fields),

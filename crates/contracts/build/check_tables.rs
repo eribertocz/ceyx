@@ -39,8 +39,7 @@ pub const PATTERNS: [(&str, &str); 10] = [
 pub const TYPES: [&str; 5] = ["object", "string", "integer", "boolean", "array"];
 
 /// The keywords of a schema of a value, wherever it is.
-const VALUE_KEYWORDS: [&str; 24] = [
-    "title",
+const VALUE_KEYWORDS: [&str; 23] = [
     "type",
     "properties",
     "additionalProperties",
@@ -94,7 +93,8 @@ impl Place {
     pub fn allows(self, keyword: &str) -> bool {
         match self {
             Self::Root => {
-                VALUE_KEYWORDS.contains(&keyword) || matches!(keyword, "$schema" | "$id" | "$defs")
+                VALUE_KEYWORDS.contains(&keyword)
+                    || matches!(keyword, "$schema" | "$id" | "$defs" | "title")
             }
             Self::Form | Self::Inner => VALUE_KEYWORDS.contains(&keyword),
             Self::Condition => matches!(keyword, "if" | "then" | "else"),
@@ -142,15 +142,25 @@ pub fn required_keywords(
             Some("a property of `if` holds `const` or `enum`")
         }
         Place::Negation if !has("required") => Some("`not` holds `required`"),
+        Place::When | Place::Branch if object.is_empty() => {
+            Some("`if`, `then` and `else` are not empty")
+        }
         _ => None,
     };
     lacking.map_or(Ok(()), |reason| Err(refuse(pointer, reason)))
 }
 
-/// Refuses keywords written without what they go with: `minProperties` and `maxProperties`
+/// Refuses keywords written without what they go with, or beside what they do not: `oneOf`
+/// beside any other keyword, `minProperties` and `maxProperties`
 /// outside an object schema, `x-ceyx-code` without `enum`, `const`, `additionalProperties` or
 /// `maxItems`.
 pub fn combinations(object: &Map<String, Value>, pointer: &str) -> Result<(), Refusal> {
+    if object.contains_key("oneOf") && object.len() > 1 {
+        return Err(refuse(
+            &child(pointer, "oneOf"),
+            "`oneOf` is alone, with no other keyword",
+        ));
+    }
     let is_object = object.get("type").and_then(Value::as_str) == Some("object");
     for keyword in ["minProperties", "maxProperties"] {
         if object.contains_key(keyword) && !is_object {

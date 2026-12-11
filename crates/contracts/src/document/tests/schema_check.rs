@@ -250,3 +250,73 @@ fn con_1_26_every_test_schema_is_accepted() {
     }
     assert!(count >= 3);
 }
+
+#[test]
+fn con_1_26_one_of_and_all_of_are_lists_and_defs_an_object() {
+    let one_of =
+        property_refused_at(r#"{"type":"array","items":{"oneOf":{"x":{"type":"string"}}}}"#);
+    assert_eq!(one_of, "/properties/a/items/oneOf");
+    let all_of = r#"{"type":"object","properties":{"a":{"type":"string"}},"allOf":{"x":{"if":{"required":["a"]},"then":{"required":["a"]}}}}"#;
+    assert_eq!(refused_at("ceyx.error.schema.json", all_of), "/allOf");
+    assert_eq!(
+        sample_refused_at(r#"{"$defs":[{"type":"string"}]}"#),
+        "/$defs"
+    );
+}
+
+#[test]
+fn con_1_26_one_of_stands_alone() {
+    let beside = r#"{"maxLength":3,"oneOf":[{"type":"string"},{"type":"integer"}]}"#;
+    assert_eq!(property_refused_at(beside), "/properties/a/oneOf");
+}
+
+#[test]
+fn con_1_26_a_schema_that_repeats_a_property_name_is_refused() {
+    assert_eq!(
+        sample_refused_at(r#"{"type":"object","type":"string"}"#),
+        "/type"
+    );
+    let nested = r#"{"type":"object","properties":{"a":{"type":"string","type":"integer"}}}"#;
+    assert_eq!(sample_refused_at(nested), "/properties/a/type");
+    let field = r#"{"type":"object","properties":{"a":{"type":"string"},"a":{"type":"string"}}}"#;
+    assert_eq!(sample_refused_at(field), "/properties/a");
+    let in_list = r#"{"type":"object","properties":{"a":{"enum":["x"]}},"allOf":[{"if":{"required":["a"],"required":["a"]},"then":{"required":["a"]}}]}"#;
+    assert_eq!(sample_refused_at(in_list), "/allOf/0/if/required");
+    let escaped =
+        r#"{"type":"object","properties":{"a/b":{"type":"string"},"a\/b":{"type":"string"}}}"#;
+    assert_eq!(sample_refused_at(escaped), "/properties/a~1b");
+}
+
+#[test]
+fn con_1_26_an_empty_if_then_or_else_is_refused() {
+    let wrap = |all_of: &str| {
+        format!(
+            r#"{{"type":"object","properties":{{"a":{{"type":"string"}}}},"allOf":[{all_of}]}}"#
+        )
+    };
+    let cases = [
+        (r#"{"if":{},"then":{"required":["a"]}}"#, "/allOf/0/if"),
+        (r#"{"if":{"required":["a"]},"then":{}}"#, "/allOf/0/then"),
+        (r#"{"if":{"required":["a"]},"else":{}}"#, "/allOf/0/else"),
+    ];
+    for (all_of, pointer) in cases {
+        assert_eq!(sample_refused_at(&wrap(all_of)), pointer, "{all_of}");
+    }
+}
+
+#[test]
+fn con_1_26_a_title_is_only_at_the_root() {
+    let at = property_refused_at(r#"{"title":"inner","type":"string"}"#);
+    assert_eq!(at, "/properties/a/title");
+    assert!(check_sample(r#"{"title":"root","type":"object"}"#, &known()).is_ok());
+}
+
+#[test]
+fn con_1_26_a_contract_names_itself_only_by_its_root() {
+    let at = property_refused_at(r#"{"$ref":"ceyx.error.schema.json"}"#);
+    assert_eq!(at, "/properties/a/$ref");
+    let other = property_refused_at(r#"{"$ref":"ceyx.step.schema.json","type":"object"}"#);
+    assert_eq!(other, "/properties/a/$ref");
+    let schema = r#"{"type":"object","additionalProperties":false,"properties":{"a":{"$ref":"ceyx.step.schema.json"}}}"#;
+    assert!(check_schema("ceyx.error.schema.json", schema, &known()).is_ok());
+}
