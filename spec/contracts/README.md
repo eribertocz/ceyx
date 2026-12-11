@@ -164,7 +164,11 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   that uses a keyword, a form of a keyword or a `pattern` outside the tables below fails the
   build, with the file and the JSON Pointer of the keyword; so does a schema two parts of which
   would give the generated code the same name (a `$defs` entry `drill` and a map field `drill`
-  at the root give one name to two types), with the file and both JSON Pointers. The reader runs on a document the
+  at the root give one name to two types), with the file and both JSON Pointers. A field whose
+  name is a word the Rust Reference lists as a strict or reserved keyword of edition 2024 (`do`,
+  `type`, `yield`) is accepted; the generated code writes it as a raw identifier (`r#do`). A
+  field named `crate`, `self` or `super`, which cannot be a raw identifier, fails the build,
+  with the file and the JSON Pointer of the field. The reader runs on a document the
   part of strict reading without a schema accepted (8.7: size, JSON, depth, `null`, numbers,
   NFC, envelope); its findings follow CON-1.19. `contract` and `contract_version` at the root
   are left to the envelope check. A value of the wrong `type` gives one finding and none of
@@ -352,3 +356,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 31 | A map `labels` whose entries are texts of at most 3 code points, with the entry `alpha` of 4 | `CYX_CON_LIMIT` at `/labels/alpha`, `limit` `labels_length`, accepted `[3]` | CON-1.13, CON-1.26 |
 | 32 | A schema whose `$defs` entry and a field of another shape take the same generated name | The build fails, naming the file and both JSON Pointers | CON-1.26 |
 | 33 | A field of form `draft_id` holding `t_summary`, `$1`, `$9999`; holding `$0`, `$10000`, `$01`, `T1` and the integer 1 | The first three accepted; each of the others `CYX_CON_ID_INVALID` at the field | CON-1.23, CON-1.26 |
+| 34 | A schema with fields `do`, `yield` and `type`; another with a field `self` | The first builds and reads and writes the three fields by their names; the second fails the build, naming the file and the field | CON-1.26 |

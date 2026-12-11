@@ -7,7 +7,10 @@ pub(super) mod check;
 use std::fs;
 use std::path::Path;
 
-use check::{COMMON_FILE, IDENTIFIER_FAILURE_FORMS, Known, check_sample, check_schema, form_types};
+use check::{
+    COMMON_FILE, IDENTIFIER_FAILURE_FORMS, Known, RAW_IDENTIFIER_KEYWORDS, check_sample,
+    check_schema, form_types,
+};
 
 use crate::document::ContractName;
 use crate::error::{ErrorClass, ErrorCode};
@@ -459,8 +462,59 @@ fn con_1_26_only_id_and_draft_id_give_the_identifier_failure() {
     for form in common["$defs"].as_object().unwrap().keys() {
         assert_eq!(
             IDENTIFIER_FAILURE_FORMS.contains(&form.as_str()),
-            form == "id",
+            form == "id" || form == "draft_id",
             "{form}"
         );
+    }
+}
+
+/// The line of the build for the refusal of the test schema `schema` read as the file `file`.
+fn refusal_line(file: &str, schema: &str) -> String {
+    match check_sample(schema, &known()) {
+        Ok(_) => panic!("accepted: {schema}"),
+        Err(refusal) => format!("{file}: {}: {}", refusal.pointer, refusal.reason),
+    }
+}
+
+#[test]
+fn con_1_26_a_field_named_crate_self_or_super_is_refused() {
+    let file = "sample.schema.json";
+    let cases = [
+        (
+            r#"{"type":"object","properties":{"self":{"type":"string"}}}"#,
+            "/properties/self",
+            "self",
+        ),
+        (
+            r##"{"type":"object","properties":{"part":{"$ref":"#/$defs/part"}},"$defs":{"part":{"type":"object","properties":{"super":{"type":"string"}}}}}"##,
+            "/$defs/part/properties/super",
+            "super",
+        ),
+        (
+            r#"{"type":"object","properties":{"a":{"type":"object","properties":{"crate":{"type":"integer"}}}}}"#,
+            "/properties/a/properties/crate",
+            "crate",
+        ),
+    ];
+    for (schema, pointer, name) in cases {
+        let expected =
+            format!("{file}: {pointer}: the field name `{name}` cannot be a Rust identifier");
+        assert_eq!(refusal_line(file, schema), expected);
+    }
+}
+
+#[test]
+fn con_1_26_the_raw_identifiers_are_the_keywords_of_edition_2024() {
+    let expected = [
+        "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "do",
+        "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in",
+        "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref",
+        "return", "static", "struct", "trait", "true", "try", "type", "typeof", "unsafe",
+        "unsized", "use", "virtual", "where", "while", "yield",
+    ];
+    assert_eq!(expected.len(), 48);
+    assert_eq!(RAW_IDENTIFIER_KEYWORDS, expected);
+    for refused in ["crate", "self", "super"] {
+        assert!(!RAW_IDENTIFIER_KEYWORDS.contains(&refused), "{refused}");
     }
 }

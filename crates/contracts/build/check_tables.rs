@@ -43,6 +43,31 @@ pub const PATTERNS: [(&str, &str); 11] = [
 /// `CYX_CON_ID_INVALID` whatever the value (CON-1.26): `id` and `draft_id`.
 pub const IDENTIFIER_FAILURE_FORMS: [&str; 2] = ["id", "draft_id"];
 
+/// The strict and reserved keywords of the Rust Reference for edition 2024 that a raw
+/// identifier may write: a field so named is written `r#<word>` (CON-1.26).
+pub const RAW_IDENTIFIER_KEYWORDS: [&str; 48] = [
+    "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "do", "dyn",
+    "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let",
+    "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref", "return",
+    "static", "struct", "trait", "true", "try", "type", "typeof", "unsafe", "unsized", "use",
+    "virtual", "where", "while", "yield",
+];
+
+/// The keywords no raw identifier may write, which a field name cannot be (CON-1.26).
+const REFUSED_FIELD_NAMES: [&str; 4] = ["crate", "self", "super", "Self"];
+
+/// Refuses the field `name`, whose schema is at `pointer`, when it cannot be a Rust
+/// identifier (CON-1.26).
+pub fn field_name(name: &str, pointer: &str) -> Result<(), Refusal> {
+    if REFUSED_FIELD_NAMES.contains(&name) {
+        return Err(refuse(
+            pointer,
+            &format!("the field name `{name}` cannot be a Rust identifier"),
+        ));
+    }
+    Ok(())
+}
+
 /// The one `$ref` `propertyNames` may hold: the common form `id`.
 const IDENTIFIER_REFERENCE: &str = "common.schema.json#/$defs/id";
 
