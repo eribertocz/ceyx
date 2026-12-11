@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.step.schema.json",
+  "title": "ceyx.step (CON-37)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "sequence",
+    "number",
+    "kind",
+    "write_id",
+    "server",
+    "at",
+    "checksum"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.step"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "sequence": {
+      "type": "string",
+      "maxLength": 489
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999999999999
+    },
+    "kind": {
+      "enum": [
+        "state",
+        "change",
+        "void"
+      ]
+    },
+    "write_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "server": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "at": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "contract",
+        "contract_version"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 10000
+        }
+      }
+    },
+    "settles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "number"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "string",
+          "maxLength": 489
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999999999
+        }
+      }
+    },
+    "record_id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "number"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "string",
+          "maxLength": 489
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999999999
+        }
+      }
+    },
+    "checksum": {
+      "$ref": "common.schema.json#/$defs/identity"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "void"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "settles"
+        ],
+        "not": {
+          "required": [
+            "body"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "body"
+        ],
+        "not": {
+          "required": [
+            "settles"
+          ]
+        }
+      }
+    }
+  ]
+}

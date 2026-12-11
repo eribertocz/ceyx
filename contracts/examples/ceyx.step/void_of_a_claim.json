@@ -1,0 +1,16 @@
+{
+  "contract": "ceyx.step",
+  "contract_version": "1.0.0",
+  "sequence": "items/77b1",
+  "number": 3,
+  "kind": "void",
+  "write_id": "01938f2a-5b6c-7d8e-9f01-23456789abce",
+  "server": "01938f2a-0000-7000-8000-000000000002",
+  "at": "2026-12-10T09:00:12.500Z",
+  "settles": {
+    "sequence": "claims/5d2e",
+    "number": 4
+  },
+  "record_id": "01938f2a-5b6c-7d8e-9f01-000000000007",
+  "checksum": "sha256:5a4274fab8f46b7d59a865ad645c7a6521168e8b53cc71992286fb0c08b6a795"
+}
