@@ -61,12 +61,14 @@ are written while a wave runs and start the moment their dependencies merge.
 | 6 | 12a | Storage: the local folder after review: directories flushed, unclear after the link, names that are directories | STO-3.8, STO-4.9, STO-4.11 | `crates/storage/src/store/` (three files) | 12 | #60 |
 | 6 | 12b | Storage: the S3 client, Signature Version 4 (HMAC in Crypto), the list reader, the clock of the store, retries | STO-4.5, STO-4.6, STO-4.8, STO-4.12 to STO-4.14, STO-4.17, STO-4.18, PRF-4.12, PRF-5.3, PRF-5.4, PRF-5.7 | `crates/storage/src/store/`, `crates/crypto/src/` | 6, 7, 12 | #52 |
 | 7 | 12c | Storage: the credential sources web identity and instance role, and their renewal; the JSON object reader of Contracts; the key of the token service | STO-4.7, STO-4.19 to STO-4.21, PRF-4.15, PRF-4.16, CFG-5.14 | `crates/storage/src/store/`, `crates/contracts/src/document/` (one new file and its export), `crates/configuration/src/` (one key) | 12b, 19 (same files of Contracts) | — |
-| 5 | 19 | Generated Rust and TypeScript types from the schemas, and the generated readers (the schema part of strict reading) | CON-1.11; CON-1.2, CON-1.4, CON-1.14, CON-1.24, CON-1.25 (schema part) | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | 13, 14, 15 | — |
-| 6 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | 12b | — |
+| 5 | 19 | The generated Rust types, readers and writers of the contracts (the schema part of strict reading), from the schemas there are; each later schema is generated the same way | CON-1.11 (Rust), CON-1.13 (limits of a schema), CON-1.16, CON-1.26 | `crates/contracts/build.rs` and its modules, `crates/contracts/Cargo.toml`, `crates/contracts/src/generated/`, `crates/contracts/src/document/contract_name.rs` | 10 | #68 |
+| 6 | 19b | The generated TypeScript types and reader of the browser | CON-1.11 (TypeScript), CON-1.26 | `browser/src/contracts/`, `browser/scripts/` | 19 | — |
+| 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps | STO-3.1 to STO-3.11, CON-37 | `crates/storage/src/sequence/` | 12a, 12b, 19 | — |
+| 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | — |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16 | — |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16 | — |
 | 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16 | — |
-| 8 | 23 | Cleaning and protection | STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
+| 8 | 23 | Cleaning and protection, with what is stored and kept | STO-2, STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
 | 8 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | 20, 21, 22 | — |
 | 9 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | 23, 24 | — |
 

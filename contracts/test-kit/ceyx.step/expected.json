@@ -1,0 +1,26 @@
+{
+  "kind_outside_list.json": {
+    "code": "CYX_STO_CORRUPT",
+    "pointer": "/kind"
+  },
+  "number_zero.json": {
+    "code": "CYX_STO_CORRUPT",
+    "pointer": "/number"
+  },
+  "state_without_body.json": {
+    "code": "CYX_STO_CORRUPT",
+    "pointer": "/body"
+  },
+  "unknown_field.json": {
+    "code": "CYX_STO_CORRUPT",
+    "pointer": "/extra"
+  },
+  "void_with_body.json": {
+    "code": "CYX_STO_CORRUPT",
+    "pointer": "/body"
+  },
+  "void_without_settles.json": {
+    "code": "CYX_STO_CORRUPT",
+    "pointer": "/settles"
+  }
+}

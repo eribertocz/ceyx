@@ -79,8 +79,10 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   parsed (the canonical form is never longer than them); MB means 10^6 bytes and KB 10^3. The
   depth counts nested objects and lists: the root object has depth 1. The error gives the
   limit's value in `accepted` and its identifier in `limit` (CON-13.9): `document_bytes` and
-  `depth` for these two; every other limit gets its identifier in its contract's limits table
-  when that contract's schema is written.
+  `depth` for these two. Every other limit is a `maxLength` or a `maxItems` of a schema
+  (CON-1.26): its identifier is the name of its field followed by `_length` for a text and by
+  `_items` for a list; the field of an item of a list is the list. These two are found with
+  the other findings of the schema, not before them.
 - **CON-1.14.** References are checked. A document that names a panel, a filter, a tab, a view
   or any other item of its own that does not exist is rejected
   (`CYX_CON_REFERENCE_UNRESOLVED`). A catalog item, a library panel, a map resource or another
@@ -153,6 +155,61 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   change summaries and conflicts, check reports, history, proposals, events and the report of
   an import. No derived document names a catalog item outside the catalog of the person who
   receives it (PRI-8). The rules for edits are CON-5.17.
+- **CON-1.26.** The generated reader. The build script of Contracts generates, from every
+  schema of `contracts/schemas/`, the Rust type of the contract, its reader (the schema part of
+  strict reading, CON-1.2) and its writer; nothing generated is committed (ENG-8.1). A schema
+  that uses a keyword, a form of a keyword or a `pattern` outside the tables below fails the
+  build, with the file and the JSON Pointer of the keyword. The reader runs on a document the
+  part of strict reading without a schema accepted (8.7: size, JSON, depth, `null`, numbers,
+  NFC, envelope); its findings follow CON-1.19. `contract` and `contract_version` at the root
+  are left to the envelope check. A value of the wrong `type` gives one finding and none of
+  its inner keywords is checked; every other keyword of a value is checked. A field present
+  that a `properties` does not name, where `additionalProperties` is `false`, is unknown and
+  nothing inside it is checked; where `additionalProperties` is absent, it is kept as it is and
+  not checked.
+
+| Keyword | Accepted form | Finding when it fails |
+|---|---|---|
+| `$schema`, `$id`, `title` | At the root of a schema | None |
+| `$defs` | Only in `common.schema.json` | None |
+| `$ref` | Only `common.schema.json#/$defs/<name>`, or `#` for a document of the same contract inside it, alone with no other keyword | That form's finding: `id` gives `CYX_CON_ID_INVALID`; the others as `type` and `pattern` |
+| `type` | One of `object`, `string`, `integer`, `boolean`, `array` | `CYX_CON_VALUE_INVALID` |
+| `properties`, `additionalProperties` | `additionalProperties` only `false` | `CYX_CON_UNKNOWN_FIELD` at the field |
+| `required` | A list of names of `properties` | `CYX_CON_FIELD_MISSING` at the place the field would have |
+| `const`, `enum` | Strings only | `CYX_CON_VALUE_INVALID`, the accepted values in their order |
+| `minLength`, `minimum`, `maximum` | Integers | `CYX_CON_VALUE_INVALID` |
+| `maxLength`, `maxItems` | Integers; length in code points (CON-1.13) | `CYX_CON_LIMIT`, `limit` as CON-1.13, the limit in `accepted` |
+| `items` | One schema | The item's own findings |
+| `pattern` | Only those of the table of patterns | `CYX_CON_VALUE_INVALID` |
+| `oneOf` | Schemas each of a different `type` | `CYX_CON_VALUE_INVALID` when the value has none of the types; otherwise the findings of the schema of its type |
+| `allOf` | Only of schemas holding `if` with `then`, `else` or both | The findings of each |
+| `if` | `required` and `properties` whose schemas hold only `const` or `enum` | None: it holds when every field it requires is present and every field it names that is present has one of its values |
+| `then`, `else` | `required`, `not`, or `properties` whose schemas hold only `pattern` | Those of `required` and `pattern`, and of `not` |
+| `not` | Only `{"required": [<one field>]}` | `CYX_CON_VALUE_INVALID` at that field, when it is present |
+| `dependentRequired` | Field to the fields it needs | `CYX_CON_FIELD_MISSING` at each needed field absent |
+
+  The table of patterns, each matched by a function of Contracts written for it (no regular
+  expression engine):
+
+| Pattern | Form |
+|---|---|
+| `^[a-z][a-z0-9_]{1,63}$` | `id` (CON-1.6) |
+| `^sha256:[0-9a-f]{64}$` | `identity` (CON-1.5) |
+| `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` | `uuid`, version 7 |
+| `^-?(0\|[1-9][0-9]*)(\.[0-9]+)?$` | `decimal` (CON-1.9) |
+| `^[0-9]{4}-(0[1-9]\|1[0-2])-(0[1-9]\|[12][0-9]\|3[01])$` | `date` |
+| `^[0-9]{4}-(0[1-9]\|1[0-2])-(0[1-9]\|[12][0-9]\|3[01])T([01][0-9]\|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,9})?Z$` | `instant` |
+| `^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}\|[0-9]{3}))?$` | `language` |
+| `^1\.[0-9]+\.[0-9]+$` | A contract version of major 1 |
+| `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` | A version `MAJOR.MINOR.PATCH` |
+| `^CYX_[A-Z0-9_]*[A-Z0-9]$` | An error code of Ceyx |
+
+  A pattern is written in a schema with JSON escapes: `\\.` in the file is `\.` in the table.
+  The type of a contract holds every field of its schema; a closed list is an enum (ENG-3.8);
+  an object whose schema has no `additionalProperties` keeps, besides its named fields, the
+  whole object as read. The writer gives the canonical form (CON-1.5) of the type. The
+  TypeScript types of the browser are generated from the same schemas by the build of the
+  browser application, with the same reader.
 
 ## Contracts Ceyx owns
 
@@ -177,6 +234,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
+| Storage | `ceyx.step` (11.11) | One step of a sequence: its place, its writer and act, its body or what it settles, its checksum | Server, commands | Server, commands | Yes |
 | Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
 | Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |
 | Host | `ceyx.design_tokens` | The design of 10.1 as design tokens, in the W3C Design Tokens format | Ceyx | Modules | Published with each release |
@@ -260,3 +318,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 19 | A document with 150 values `null` | 100 findings in document order and `findings_omitted` 50 | CON-1.19 |
 | 20 | A body of 2 000 001 bytes of spaces around a small document, for a limit of 2 MB | `CYX_CON_LIMIT` at `""`, `limit` `document_bytes`, accepted `[2000000]`, before parsing | CON-1.13 |
 | 21 | A document without `contract` and `contract_version`, with a `null` at `/b` | `/b` `CYX_CON_VALUE_INVALID`, then `/contract` `CYX_CON_UNKNOWN_CONTRACT`, then `/contract_version` `CYX_CON_VERSION_UNSUPPORTED` | CON-1.2, CON-1.19 |
+| 22 | Every file of every test kit, read by the generated reader | The place of `expected.json` as the first finding, and its code; `ceyx.step` gives `CYX_STO_CORRUPT` instead through its own reader (CON-37.5) | CON-1.16, CON-1.26 |
+| 23 | A schema with `"format"`, or with a `pattern` outside the table of patterns | The build fails, naming the file and the keyword | CON-1.26 |
+| 24 | A `ceyx.error` whose `message` has 10 001 code points | `CYX_CON_LIMIT` at `/message`, `limit` `message_length`, accepted `[10000]` | CON-1.13, CON-1.26 |
+| 25 | A `ceyx.error` with `retry_after_seconds` `"5"` (a string) and a `null` elsewhere | Only `CYX_CON_VALUE_INVALID` at the `null`: the schema part does not run | CON-1.26 |

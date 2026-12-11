@@ -1,0 +1,15 @@
+{
+  "contract": "ceyx.step",
+  "contract_version": "1.0.0",
+  "sequence": "items/0f3a",
+  "number": 8,
+  "kind": "void",
+  "write_id": "01938f2a-5b6c-7d8e-9f01-23456789abcd",
+  "server": "01938f2a-0000-7000-8000-000000000001",
+  "at": "2026-12-10T09:00:00.000Z",
+  "settles": {
+    "sequence": "items/0f3a",
+    "number": 8
+  },
+  "checksum": "sha256:5eebb27113f2b31cc590861a5648afc761278fd215f73329a84535019c5434a4"
+}
