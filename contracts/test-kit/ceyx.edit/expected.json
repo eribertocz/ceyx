@@ -7,6 +7,10 @@
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/operations/0/container"
   },
+  "add_panel_source_without_its_field.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/operations/0/intent"
+  },
   "add_panel_with_body_and_intent.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/operations/1/intent"
