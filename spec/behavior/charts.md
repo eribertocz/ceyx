@@ -94,15 +94,15 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
   | `flow` | Amounts moving from a source to a destination | `value` (1; M); `from` (1; F); `to` (1; F) | ECharts |
   | `radar` | Up to 8 metrics of at most 8 members, same unit | `values` (3–8; M); `member` (0–1; F) | ECharts |
   | `table` | Rows as given, without a columns area | `columns` (0–20; F or D); `values` (0–20; M); at least one item | Own |
-  | `pivot` | The pivot table (chapter 15, TBL-1) | `rows` (0–20; F or D); `columns` (0–20; F or D); `values` (1–20; M) | Own |
+  | `pivot` | The pivot table (chapter 15, TBL-1) | `rows` (0–8; F or D); `columns` (0–4; F or D); `values` (1–20; M) | Own |
   | `breakdown_tree` | A drill seen as a tree (TBL-9.17) | `value` (1; M); `levels` (1–20; F) | Own |
 
 ## CHT-3 What each place accepts
 
 - **CHT-3.1.** A place states the kind (metric, field, date field), how many, and
   conditions (CHT-2.5, CHT-3.2). Capabilities list them (CON-12); the editor and the check use
-  that list. An item of another kind, or more items than the place holds, is refused with
-  `CYX_CHT_PLACE_INVALID`.
+  that list. An item of another kind is refused with `CYX_CHT_PLACE_INVALID`; more items than
+  the place holds is `CYX_CON_PLACE_UNKNOWN` (CON-38.2); fewer is reported by the check.
 - **CHT-3.2.** Conditions used by the catalog, with their constants:
   1. "same unit": the metrics share a scale (`bar`, `line`, `radar`). Different units block
      publishing (`CYX_CHECK_UNITS_DIFFER`); while the catalog gives no unit (RDM-5.2) the
@@ -264,7 +264,8 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
      author. Nothing is cut, in silence or otherwise (PRI-1).
 - **CHT-6.2.** The limits per type. "Shown" values are defaults of the design (CON-2.3) that
   the author may change up to "most"; the two marked constant are fixed by CHT-3.2. "Most"
-  values are [Default]: the administrator may change them.
+  values are constants of the contract version (CON-38.5) that the administrator may lower
+  [Default].
 
   | Type | Shown when the author sets nothing | Most [Default] |
   |---|---|---|
@@ -298,7 +299,7 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
 
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
-| `CYX_CHT_PLACE_INVALID` | A place holds an item of a kind it does not accept, or more items than it holds | `invalid_document` | This place does not accept this item. | CHT-3.1 |
+| `CYX_CHT_PLACE_INVALID` | A place holds an item of a kind it does not accept | `invalid_document` | This place does not accept this item. | CHT-3.1 |
 | `CYX_CHT_COMPARISON_NO_RANGE` | A comparison with another period is asked with no date range in force on the time dimension | `invalid_document` | The comparison needs a date range. | CHT-4.8 |
 
 ## Test cases

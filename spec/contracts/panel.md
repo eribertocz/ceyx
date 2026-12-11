@@ -66,12 +66,12 @@ unchanged.
 | Data | `reference_values` | list ≤ 10 | No | Each `id`, `label` text(200) and either `metric` (CON-3.2) with `per_category` (boolean: asked with the "by" field and drawn as a mark per category, or without it and drawn as one line) or `constant` (CON-3.10) |
 | Data | `paths` | list ≤ 20 | No | The author's answer when the model offers more than one path between two datasets: `from`, `to` (datasets) and `path` (its name in the catalog) |
 | Data | `reader_may` | object | No | CON-3.22 |
-| Look | `options` | object | No | The options of the type, as capabilities list them (legend, axes, labels, size mode, scale, classes of a map, widths of columns); only what differs from the default (CON-2.2) |
-| Look | `hide_order` | list ≤ 12 | No | The parts that hide first when the panel is small, in order (LAY-1.4, KPI-1.12) |
+| Look | `options` | object | No | The options of the type (CON-38.1 to CON-38.8), as capabilities list them; only what differs from the default (CON-2.2) |
+| Look | `hide_order` | list ≤ 13 | No | The parts that hide first when the panel is small, in order (CON-38.9) |
 | Look | `empty_text` | text(200) | No | The author's sentence for "no results" (10.5), instead of the standard one |
 | Look | `format_rules` | list ≤ 10 | No | Each: `on` (enum `value`, `percent_of_target`, `change`), `item`, `from` and `to` (decimals; `from` included, `to` excluded; one may be absent), `status` (enum `good`, `warning`, `bad`, `neutral`), `slot` (CON-3.4, optional), `icon` (a name of the icon set, optional), `text` text(200, optional), and `unit` as in CON-3.10 when `on` is `value`. A rule is evaluated on the exact value, never on the rounded one |
 | Behavior | `cross_filter` | object | No | `sends`, `receives`: booleans (10.9) |
-| Behavior | `drill` | object | No | `path` (list ≤ 10 of fields, each with optional `date_level`), `opens` (enum `in_place`, `beside`, `detail_tab`, `dashboard`; the target of the last two is in `interactions`, CON-2.18), `one_click` (boolean), `filters_dashboard` (boolean) (TBL-9, TBL-10) |
+| Behavior | `drill` | object | No | `path` (list ≤ 10 of fields, each with optional `date_level`), `opens` (enum `in_place`, `beside`, `tree`, `detail_tab`, `dashboard`; the target of the last two is in `interactions`, CON-2.18), `one_click` (boolean), `filters_dashboard` (boolean) (TBL-9, TBL-10) |
 | Behavior | `detail_window` | object | No | `values` (list ≤ 3 of metrics) and `panel` (one panel body of type `line`, `area` or `bar`, without `behavior`) (10.8) |
 | Notes | `notes` | list ≤ 50 | No | Each: `id`, `anchor` (one of `date`; `from` and `to`; or `point`, a list of field and typed value) and `text` text(500) |
 | Notes | `accepted_findings` | list ≤ 20 | No | Findings of this panel the author accepted (CON-6.5): `code`, `reason` text(500) |
@@ -129,14 +129,17 @@ unchanged.
   the model has them (RDM-5.13).
 - **CON-3.17.** A `map` panel holds `layers`, at most three (MAP-2.1). A layer has `id`, `type`
   (enum `map_regions`, `map_points`, `map_density`, `map_flows`), its own `places` (those of
-  MAP-2), `visible` (boolean, default `true`) and, for `map_regions`: `boundary_set` (the name
-  of a boundary set of the installation), `property` (the property of the set the field is
-  matched to, MAP-4.2) and `classes`: `method` (enum `round`, `rank`, `typed`), `count`
-  (integer 2..9, default 5) and, for `typed`, `breaks` (decimals, ascending) (MAP-5.2); for
-  `map_density`, `source` (enum `points`, `cells`; MAP-5.5); for `map_flows`, each end is a
-  latitude and longitude pair or a region with `boundary_set` and `property`. The panel's
-  options are `projection` (enum `equal_area`, `mercator`, `globe`; MAP-3.5) and `start`
-  (`center` as latitude and longitude, `zoom`) (MAP-2.4).
+  MAP-2), `visible` (boolean, default `true`) and `filters` (list ≤ 20, CON-3.6: its own
+  filters, applied with those of the panel and of the dashboard). For `map_regions` and for
+  `map_flows` between regions: `boundary_set` (the name of a boundary set of the
+  installation) and `property` (the property of the set the field is matched to, MAP-4.2);
+  for `map_flows` both ends use them. For `map_regions` also: `level_sets` (list ≤ 3, one per
+  item of the place `levels` in its order, each `boundary_set` and `property`) and `classes`:
+  `method` (enum `round`, `rank`, `typed`, default `round`), `count` (integer 2..9, default 5)
+  and, for `typed`, `breaks` (decimals, ascending) (MAP-5.2). The source of a `map_density`
+  (MAP-5.5) is not written: it is `cells` when the layer has the place `cell`, and `points`
+  otherwise. The places of a `map_flows` end are `from_latitude` and `from_longitude`, or
+  `from_region`, and the same with `to_`. The panel's options are those of CON-38.8.
 - **CON-3.18.** A date range names `field` and either `from` and `to` (dates) or `relative`:
   `unit` (a date level of CON-3.16), `count` (integer 1..1 000) and `include_current`
   (boolean). A fixed range is closed on dates. On an instant field it runs from 00:00 of the
@@ -162,14 +165,12 @@ unchanged.
   `direction` (enum `up_is_good`, `down_is_good`, `neutral`). Comparison and target are data
   of the panel, never places: this is their one representation for every type.
 - **CON-3.21.** The KPI card (10.3) in this contract: type `kpi`; places `value` (one metric,
-  or several for a KPI grid, with the option `trend_scale`: `shared` or `own`), `trend_by` (one
+  or several for a KPI grid), `trend_by` (one
   date), `secondary` (at most three metrics), `ranking_by` (one field: the first three members
   by the value, asked with order and limit) and `repeat_by` (one field: one card per member,
   by the rules of small multiples, CHT-2.1); comparisons and target in `comparisons`; status
-  in `format_rules`; the author's note in `notes`. Its options: `trend_periods` (integer 2..60,
-  default 12; KPI-1.20), `on_click` (enum `drill`, `open`, `table`, `menu`, default `menu`;
-  with `open`, the target in `interactions`; KPI-1.17) and `hide_order` (the order of
-  KPI-1.12 in which optional parts hide, a permutation of its list; default that list).
+  in `format_rules`; the author's note in `notes`. Its options are those of CON-38.6 and its
+  `hide_order` that of CON-38.9.
 - **CON-3.22.** `reader_may` says what a reader may change beyond the standard exploration
   (DSH-10): `move_fields` (boolean: move fields between the areas of a pivot table, TBL-1.7),
   `add_fields` (list ≤ 50 of fields the reader may add) and `break_down_by` (list ≤ 50 of

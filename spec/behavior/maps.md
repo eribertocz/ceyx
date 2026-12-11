@@ -26,19 +26,19 @@ PRI-1, PRI-2 and 6.3 (no third-party service).
   cell), never from the browser (MAP-1.2). Until the model gives it, many points are shown
   as points or as density from points (MAP-5.5).
 - **MAP-2.3.** A map is one panel of type `map` (CHT-1.1). Its field `layers` (CON-3) is a
-  list; each layer has a `type` of this table, its own places, and its own filters, order and
-  options. Places are written as in CHT-2.5.
+  list; each layer has a `type` of this table, its own places, and its own filters and fields
+  (CON-3.17). Places are written as in CHT-2.5.
 
   | Layer type | Shows | Places |
   |---|---|---|
-  | `map_regions` | Regions colored by a value | `value` (1; M); `region` (1; F, with `boundary_set` and `property`, MAP-4.2); `levels` (0–3; F, each with its boundary set, for drill) |
+  | `map_regions` | Regions colored by a value | `value` (1; M); `region` (1; F, matched by the layer's `boundary_set` and `property`, MAP-4.2); `levels` (0–3; F, each matched by its entry of `level_sets`, for drill) |
   | `map_points` | A point or a bubble per place | `latitude` (1; F); `longitude` (1; F); `size` (0–1; M); `color_by` (0–1; M or F); `detail` (0–3; M or F) |
   | `map_density` | Where points concentrate, as intensity of color (MAP-5.5) | `latitude` (1; F) and `longitude` (1; F), or `cell` (1; F of a grid of the model); `weight` (0–1; M) |
-  | `map_flows` | Arcs between an origin and a destination, width by value | `value` (1; M); `from` and `to`: each a pair `latitude`, `longitude` (F), or a `region` (F with `boundary_set` and `property`) |
+  | `map_flows` | Arcs between an origin and a destination, width by value | `value` (1; M); each end either `from_latitude` and `from_longitude` (1 F each), or `from_region` (1 F); the same with `to_` (CON-3.17) |
 
-- **MAP-2.4.** Options of a `map` panel, all in the definition: `projection` (MAP-3.5), the
-  starting center and zoom, and per layer the classes (MAP-5.2) and the source of a density
-  (MAP-5.5). Latitude and longitude are fields the author chooses; the model does not mark
+- **MAP-2.4.** Options of a `map` panel, all in the definition: `projection` (MAP-3.5) and the
+  starting center and zoom (`start`, CON-38.8); per layer the classes (MAP-5.2). The source of a
+  density (MAP-5.5) follows from its places (CON-3.17). Latitude and longitude are fields the author chooses; the model does not mark
   them yet (RDM-5.9).
 
 ## MAP-3 Base map
@@ -84,7 +84,7 @@ PRI-1, PRI-2 and 6.3 (no third-party service).
   shape and the set it sits inside (country, then region, then district), which gives the
   levels of a drill.
 - **MAP-4.2.** The author matches a field to a boundary set and to one of its properties
-  (`boundary_set` and `property` on the item of the place `region`). Matching is exact, after
+  (`boundary_set` and `property` of the layer, CON-3.17). Matching is exact, after
   Unicode NFC and Unicode simple case folding on both sides, the same in every language, with
   diacritics kept (CNV-4). Codes are preferred to names: the editor offers the code property
   first.

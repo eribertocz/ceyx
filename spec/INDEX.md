@@ -40,6 +40,7 @@ Where every chapter and every rule lives.
 | 11.7 | Host: pieces of other modules | [`contracts/host.md`](contracts/host.md) |
 | 11.8 | The HTTP binding of the web door and the program door | [`contracts/http.md`](contracts/http.md) |
 | 11.9 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) |
+| 11.10 | Panel (continued): the options of each type | [`contracts/panel-options.md`](contracts/panel-options.md) |
 | 11.10 | Panel | [`contracts/panel.md`](contracts/panel.md) |
 | 11.11 | Storage: the step | [`contracts/storage.md`](contracts/storage.md) |
 | 12 | Sign-in | [`behavior/sign-in.md`](behavior/sign-in.md) |
@@ -139,6 +140,7 @@ Where every chapter and every rule lives.
 | CON-35 | The model through Ceyx | [`contracts/http.md`](contracts/http.md) | CON-35.1, CON-35.2, CON-35.3, CON-35.4 |
 | CON-36 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) | CON-36.1, CON-36.2, CON-36.3, CON-36.4, CON-36.5, CON-36.6, CON-36.7 |
 | CON-37 | `ceyx.step` | [`contracts/storage.md`](contracts/storage.md) | CON-37.1, CON-37.2, CON-37.3, CON-37.4, CON-37.5, CON-37.6 |
+| CON-38 | Options of each panel type | [`contracts/panel-options.md`](contracts/panel-options.md) | CON-38.1, CON-38.2, CON-38.3, CON-38.4, CON-38.5, CON-38.6, CON-38.7, CON-38.8, CON-38.9 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |

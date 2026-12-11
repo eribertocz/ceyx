@@ -205,7 +205,7 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   applies to all, as one step of undo.
 - **EDT-8.4.** Properties has three groups, always in this order: **Data** (places, unplaced items,
   panel filters, order, limit, comparison, calculations, reference values, parts of a whole),
-  **Look** (titles, legend, axes, labels, format rules, size mode, what hides first when small) and
+  **Look** (titles, labels, format rules, the options of the type (CON-38.1), what hides first when small) and
   **Behavior** (cross-filter sent and received, drill path, detail window, condition, notes).
 
 ## EDT-9 Structure, tabs and tab groups

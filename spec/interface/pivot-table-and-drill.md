@@ -306,17 +306,17 @@ The base rules of drill are TBL-10.
 | Change of the reader | Rule | Author's field (CON-3) | Kept in (CON-8.2) |
 |---|---|---|---|
 | Nodes and levels open, rows and columns | TBL-1.3, TBL-4.7 | — | `panels`: `expanded` |
-| Fields moved between areas; a field added | TBL-1.7 | `reader_fields`: allowed, and the approved fields | `panels`: `fields` |
-| Form of the rows (compact, by columns) | TBL-1.2 | `row_form` (the start) | `panels`: `row_form` |
+| Fields moved between areas; a field added | TBL-1.7 | `reader_may` (CON-3.22) | `panels`: `areas` |
+| Form of the rows (compact, by columns) | TBL-1.2 | `row_form` (the start, CON-38.7) | `panels`: `row_form` |
 | Order, one or several keys | TBL-4.3, TBL-4.8 | `order` (the start) | `panels`: `order` |
 | Rows and columns swapped | TBL-4.5 | — | `panels`: `swapped` |
-| Frozen columns and total row | TBL-4.1 | `frozen` (the start) | `panels`: `frozen` |
+| Frozen columns and total row | TBL-4.1 | `frozen` (the start, CON-38.7) | `panels`: `frozen` |
 | Pinned rows | TBL-4.4 | — | `panels`: `pinned` |
 | Keep only, exclude, hidden columns | TBL-4.6, TBL-4.10 | — | `panels`: `hidden` |
-| Column widths, order of metrics | TBL-4.10 | `widths`, order of the values | `panels`: `widths`, `metric_order` |
+| Column widths, order of metrics | TBL-4.10 | `column_widths`, `metric_order` (CON-38.7) | `panels`: `column_widths`, `metric_order` |
 | "Top N" per level | TBL-4.9 | `limit` (the start) | `panels`: `limit` |
 | Drill path, with "break down by" | TBL-9.3, TBL-10.10 | `drill`: path, approved fields | `drill`: the steps |
-| How a drill is open (in place, beside, tree) | TBL-9.1, TBL-9.17 | `drill`: the start | `drill`: `open_as` |
+| How a drill is open (in place, beside, tree) | TBL-9.1, TBL-9.17 | `drill`: `opens` | `drill`: `open` |
 | Order, "top N", form and scale per level | TBL-9.6 | — | `drill`: per step |
 | Compare with a sibling | TBL-9.13 | — | `drill`: `compare_with` |
 | Flat reading mode; "Cards" view; selection of cells for copy | TBL-6.11, TBL-8.3, TBL-6.1 | — | Not kept |
