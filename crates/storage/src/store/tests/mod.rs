@@ -5,6 +5,13 @@ mod folder_start;
 mod name;
 mod network_share;
 mod proof;
+mod s3_clock;
+mod s3_create;
+mod s3_list;
+mod s3_location;
+mod s3_neighbor;
+mod s3_read;
+mod s3_signature;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

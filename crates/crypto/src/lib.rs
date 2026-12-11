@@ -4,6 +4,8 @@
 //! hash, encryption and random byte comes from it. The door offers:
 //!
 //! - [`sha256`], the SHA-256 of bytes;
+//! - [`hmac_sha256`], the HMAC-SHA256 of a message under a key, for the signature of storage
+//!   requests (STO-4.13);
 //! - [`SystemRandomness`], the only real source of random bytes behind the port
 //!   [`Randomness`](ceyx_clock_and_randomness::Randomness) (ENG-4.2);
 //! - [`seal`] and [`open`] with a [`SealingKey`], the AES-256-GCM sealing of a stored step, with
@@ -13,10 +15,12 @@
 //! data (ENG-3.10).
 
 mod digest;
+mod hmac;
 mod sealing;
 mod system_randomness;
 
 pub use digest::sha256;
+pub use hmac::hmac_sha256;
 pub use sealing::{NotOpened, SealingKey, open, seal};
 pub use system_randomness::SystemRandomness;
 
