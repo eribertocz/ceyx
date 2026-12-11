@@ -331,7 +331,7 @@ the measurement (STO-8 to STO-12).
 | 1a | Content of SHA-256 `ab…` written, then the same bytes again | The object `content/ab…/0`; the second "create" answered "exists" is a success | STO-3.1 |
 | 2 | Two servers publish the same draft at once | One succeeds, one `CYX_STO_CONFLICT` | STO-3.3 |
 | 3 | A server stops between content and step | The content is unused and later removed; nothing visible | STO-3.4, STO-9.1 |
-| 4 | A sequence of 5 000 steps, known at step 4 998 and not known at all | Three reads; one list and one read | STO-3.5 |
+| 4 | A sequence of 5 000 steps, known at step 4 998 and not known at all | Three reads; one list and two reads | STO-3.5 |
 | 4a | Beside the steps of `items/a`: the objects `items/a/000000000/1`, `items/a/notes` and a sequence `items/a2`; a sequence name of 490 characters, and one named `content/x` | The three objects are not steps of `items/a`; each of the two names is `CYX_INTERNAL` | STO-3.5 |
 | 4b | A sequence whose steps 1 to 3 are void; one whose step 4 holds a state and steps 5 and 6 are void; the same with step 5 deleted | No state; step 4; `CYX_STO_CORRUPT` | STO-3.2 |
 | 5 | A store that lists in any order, and one whose lists are 60 seconds late | Same results | STO-3.6, STO-4.1 |
