@@ -213,3 +213,22 @@ pub fn write_sample(
     );
     Ok(source)
 }
+
+/// The source of the public `read_and_write`, which chooses the reader and the writer of a
+/// document by its contract (CON-1.18, CON-1.26): one arm for each of `contracts`, in their
+/// order, and `None` for a contract without a schema.
+pub fn write_dispatch(contracts: &[&str]) -> String {
+    let mut source = format!(
+        "/// Reads `document` with the schema of its contract and writes it again (CON-1.18): `None` when\n/// its contract has no schema.\n#[must_use]\npub fn read_and_write(document: &{PATH_DOCUMENT}::ReadDocument) -> Option<Result<{PATH_DOCUMENT}::Node, {PATH_DOCUMENT}::Rejection>> {{\n    match document.contract().as_str() {{\n"
+    );
+    for contract in contracts {
+        let short = contract.strip_prefix(CONTRACT_PREFIX).unwrap_or(contract);
+        let snake = snake_case(&pascal_case(short));
+        let _ = writeln!(
+            source,
+            "        \"{contract}\" => Some(read_{snake}(document).map(|read| write_{snake}(&read))),"
+        );
+    }
+    source.push_str("        _ => None,\n    }\n}\n");
+    source
+}
