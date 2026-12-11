@@ -41,6 +41,8 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-5.3 | 0.1.0 |
 | PRF-5.7 | 0.1.0 |
 | PRF-4.14 | 0.1.0 |
+| PRF-4.15 | 0.1.0 |
+| PRF-4.16 | 0.1.0 |
 | SGN-1 | 0.2.0 |
 | SGN-2 | 0.2.0 |
 | SGN-3 | 0.2.0 |

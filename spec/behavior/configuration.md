@@ -104,6 +104,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-5.11 | `storage.removal_wait` | duration | `24h` | `1h`–`30d` | STO-9.3, STO-9.7 |
 | CFG-5.12 | `storage.verify_every` | duration | `30d` | `1d`–`90d` | STO-11.6 |
 | CFG-5.13 | `storage.draft_snapshot_edits` | integer | 50 | 10–1 000 | STO-6.1 |
+| CFG-5.14 | `storage.token_service` | address | `https://sts.<region>.amazonaws.com`, with the region of CFG-5.3 | `https` only | STO-4.20 |
 
 ## CFG-6 Keeping times
 

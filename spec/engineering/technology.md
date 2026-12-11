@@ -64,6 +64,11 @@ uses it.
 | `mdast-util-from-markdown` | Editor (`markdown/`) |
 | Typeface files | Design layer (`design/`) |
 
+Contracts reads JSON for the other modules in two ways only: a contract (CON-1), and a JSON
+object that is not a contract, whose members a caller picks by name and whose other members are
+ignored, for the answer of the role endpoint (STO-4.21). The size, the depth and the repeated
+names are bounded as in strict reading (CON-1.2, CON-1.13).
+
 A library that another library uses inside itself (for example `aws-lc-rs` inside `rustls`,
 `flate2` inside `zip`) is not an import of Ceyx and needs no door for that use.
 

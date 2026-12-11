@@ -164,9 +164,13 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 - **PRF-4.12.** A create in storage whose time limit expired may have succeeded: it is never
   reported as a conflict and is resolved as STO-3 says (the step is read again).
 - **PRF-4.13.** No call is made without a limit. A test lists the outbound calls of the HTTP
-  client door and fails when one has no row in PRF-4.1 or PRF-4.14.
+  client door and fails when one has no row in PRF-4.1, PRF-4.14, PRF-4.15 or PRF-4.16.
 - **PRF-4.14.** Sending telemetry to an OTLP destination (ADM-6.8): 5 s; an expired call drops
   what it carried (ADM-6.10).
+- **PRF-4.15.** Storage: the token service of a web identity (STO-4.20): 5 s; an expired call
+  is a failed attempt (STO-4.19).
+- **PRF-4.16.** Storage: each call to the role endpoint of a container or an instance
+  (STO-4.21): 2 s; an expired call is a failed attempt (STO-4.19).
 
 ## PRF-5 Retries
 

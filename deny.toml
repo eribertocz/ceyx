@@ -69,7 +69,7 @@ allow-git = []
 # - tokio: foundation (9.2): tasks, channels and locks; its timers only in Clock and randomness (ENG-4.2)
 # - tracing: foundation (9.2): spans and events; the exporter only in Telemetry
 # - uuid: foundation (9.2): the identifier type, version 7; a new one only from Clock and randomness
-# - serde_json: Contracts: reading and writing the contracts (CON-1)
+# - serde_json: Contracts: reading and writing the contracts (CON-1), and reading the JSON answer of the role endpoint (STO-4.21)
 # - toml: Configuration: the configuration file (CFG-1)
 # - opentelemetry: Telemetry: logs, traces and metrics (8.8)
 # - opentelemetry_sdk: Telemetry: providers and batch processors
