@@ -140,6 +140,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | NAV-8 | 0.6.0 |
 | CON-2 | 0.6.0 |
 | CON-3 | 0.6.0 |
+| CON-38 | 0.6.0 |
 | CON-8 | 0.6.0 |
 | PRF-5.6 | 0.6.0 |
 | PRF-7.4 | 0.6.0 |
