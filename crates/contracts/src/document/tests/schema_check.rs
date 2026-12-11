@@ -7,7 +7,7 @@ pub(super) mod check;
 use std::fs;
 use std::path::Path;
 
-use check::{COMMON_FILE, Known, check_sample, check_schema, form_types};
+use check::{COMMON_FILE, IDENTIFIER_FAILURE_FORMS, Known, check_sample, check_schema, form_types};
 
 use crate::document::ContractName;
 use crate::error::{ErrorClass, ErrorCode};
@@ -429,4 +429,38 @@ fn con_1_26_a_map_schema_is_accepted() {
     let closed =
         r#"{"type":"object","additionalProperties":false,"x-ceyx-code":"CYX_CON_PLACE_UNKNOWN"}"#;
     assert!(check_sample(closed, &known()).is_ok());
+}
+
+/// The pattern of the form `draft_id` (CON-1.23), as JSON gives it.
+const DRAFT_IDENTIFIER_PATTERN: &str = r"^(\\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$";
+
+#[test]
+fn con_1_26_the_pattern_of_draft_id_is_in_the_table() {
+    let property = |pattern: &str| format!(r#"{{"type":"string","pattern":"{pattern}"}}"#);
+    let schema = format!(
+        r#"{{"type":"object","additionalProperties":false,"properties":{{"a":{}}}}}"#,
+        property(DRAFT_IDENTIFIER_PATTERN)
+    );
+    if let Err(refusal) = check_schema("ceyx.error.schema.json", &schema, &known()) {
+        panic!("{}: {}", refusal.pointer, refusal.reason);
+    }
+    let changed = DRAFT_IDENTIFIER_PATTERN.replace("{0,3}", "{0,4}");
+    assert_eq!(
+        property_refused_at(&property(&changed)),
+        "/properties/a/pattern"
+    );
+}
+
+#[test]
+fn con_1_26_only_id_and_draft_id_give_the_identifier_failure() {
+    assert_eq!(IDENTIFIER_FAILURE_FORMS, ["id", "draft_id"]);
+    let text = fs::read_to_string(schemas_folder().join(COMMON_FILE)).unwrap();
+    let common: serde_json::Value = serde_json::from_str(&text).unwrap();
+    for form in common["$defs"].as_object().unwrap().keys() {
+        assert_eq!(
+            IDENTIFIER_FAILURE_FORMS.contains(&form.as_str()),
+            form == "id",
+            "{form}"
+        );
+    }
 }

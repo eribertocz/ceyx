@@ -10,6 +10,16 @@ pub fn is_identifier(text: &str) -> bool {
     Identifier::parse(text).is_some()
 }
 
+/// Whether `text` matches `^(\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$`, the form `draft_id`
+/// (CON-1.23): an `id`, or the placeholder `$n` of an edit (CON-5.19), n from 1 to 9 999.
+#[must_use]
+pub fn is_draft_identifier(text: &str) -> bool {
+    text.strip_prefix('$').map_or_else(
+        || is_identifier(text),
+        |number| (1..=4).contains(&number.len()) && is_whole_number(number) && number != "0",
+    )
+}
+
 /// Whether `text` matches `^sha256:[0-9a-f]{64}$`, the form `identity` (CON-1.5).
 #[must_use]
 pub fn is_identity(text: &str) -> bool {

@@ -7,8 +7,12 @@ use super::{Refusal, child, refuse};
 
 /// The table of patterns of CON-1.26, as JSON gives them, each with the function of
 /// `crate::document::patterns` that matches it.
-pub const PATTERNS: [(&str, &str); 10] = [
+pub const PATTERNS: [(&str, &str); 11] = [
     ("^[a-z][a-z0-9_]{1,63}$", "is_identifier"),
+    (
+        "^(\\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$",
+        "is_draft_identifier",
+    ),
     ("^sha256:[0-9a-f]{64}$", "is_identity"),
     (
         "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -34,6 +38,10 @@ pub const PATTERNS: [(&str, &str); 10] = [
     ),
     ("^CYX_[A-Z0-9_]*[A-Z0-9]$", "is_error_code"),
 ];
+
+/// The common forms whose findings of a wrong `type` or a broken `pattern` are
+/// `CYX_CON_ID_INVALID` whatever the value (CON-1.26): `id` and `draft_id`.
+pub const IDENTIFIER_FAILURE_FORMS: [&str; 2] = ["id", "draft_id"];
 
 /// The one `$ref` `propertyNames` may hold: the common form `id`.
 const IDENTIFIER_REFERENCE: &str = "common.schema.json#/$defs/id";

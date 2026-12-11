@@ -11,7 +11,7 @@ mod tables;
 #[path = "check_text.rs"]
 mod text;
 
-pub use tables::PATTERNS;
+pub use tables::{IDENTIFIER_FAILURE_FORMS, PATTERNS};
 use tables::{
     Place, TYPES, combinations, dependencies_valid, is_identifier_names, names_of,
     required_keywords,
