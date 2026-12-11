@@ -231,7 +231,7 @@ Every code Ceyx can answer (ERR-1.2), with its fixed English message and the rul
 | `CYX_VIEW_PART_INVALID` | `invalid_document` | A part the panel type does not have, or wrong parameters | This part cannot be asked of this panel. | CON-9.9 | [`contracts/viewing.md`](../contracts/viewing.md) |
 | `CYX_VIEW_QUEUE_FULL` | `too_many_requests` | The person's queue of queries is full | Too many queries are waiting. Try again later. | CON-9.13 | [`contracts/viewing.md`](../contracts/viewing.md) |
 | `CYX_VIEW_SELECTION_TOO_LARGE` | `limit` | A selection with more members than the limit | The selection has too many members. | CON-8.18 | [`contracts/viewing.md`](../contracts/viewing.md) |
-| `CYX_VIEW_STATE_INVALID` | `invalid_document` | A view state breaks its form, or holds a field its place forbids | The view state is not valid. | CON-8.15 | [`contracts/viewing.md`](../contracts/viewing.md) |
+| `CYX_VIEW_STATE_INVALID` | `invalid_document` | A personal view holds a field its place forbids | The view state is not valid. | CON-8.15 | [`contracts/viewing.md`](../contracts/viewing.md) |
 | `CYX_VIEW_STORED_NOT_FOUND` | `not_found` | A stored state is unknown, expired, or of a dashboard the caller may not view | This saved state was not found. | CON-8.6 | [`contracts/viewing.md`](../contracts/viewing.md) |
 | `CYX_VIEW_TOO_LARGE` | `limit` | A view state over a limit | The view state exceeds a limit. | CON-8.18 | [`contracts/viewing.md`](../contracts/viewing.md) |
 | `CYX_VIEW_TOO_MANY_ASKS` | `limit` | More asks per call, or calls per opening, than the limit | Too many asks at once. | CON-9.16 | [`contracts/viewing.md`](../contracts/viewing.md) |
