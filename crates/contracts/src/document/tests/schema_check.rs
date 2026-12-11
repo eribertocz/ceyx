@@ -33,7 +33,7 @@ fn known() -> Known {
             .iter()
             .map(|contract| contract.as_str().to_owned())
             .collect(),
-        schemas: vec!["ceyx.error".to_owned(), "ceyx.step".to_owned()],
+        schemas: contract_schemas(),
         forms: form_types(&common),
         codes: ErrorCode::ALL
             .iter()
@@ -41,6 +41,18 @@ fn known() -> Known {
             .map(|code| code.as_str().to_owned())
             .collect(),
     }
+}
+
+/// The contracts that have a schema file in `contracts/schemas/`, sorted.
+fn contract_schemas() -> Vec<String> {
+    let mut contracts: Vec<String> = fs::read_dir(schemas_folder())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_str().unwrap().to_owned())
+        .filter(|name| name != COMMON_FILE)
+        .filter_map(|name| name.strip_suffix(".schema.json").map(str::to_owned))
+        .collect();
+    contracts.sort();
+    contracts
 }
 
 /// The pointer of the refusal of the test schema `schema`.
