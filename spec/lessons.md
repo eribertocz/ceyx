@@ -99,6 +99,9 @@ here never weakens the specification; it says how to apply it.
 9. **Every commit carries the trailer, merges included.** A branch is brought up to date with
    `git merge -m "<message with the trailer>"`, never `--no-edit`: the `co-author` check reads
    every commit of the branch, and a pushed commit is never amended.
+10. **No byte cache in a commit.** Every Python command of a specification branch runs with
+    `PYTHONDONTWRITEBYTECODE=1`, and a commit adds named paths, never `git add -A`; `git status`
+    is read before each commit.
 
 ## Milestones
 
@@ -150,3 +153,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Pull request #58 | Row 6 of issue #49 answered `CYX_HTTP_ROUTE_NOT_FOUND` for a `GET` path that CON-27.3 makes a screen; the implementer followed the rule | Before publishing 2 |
 | 2026-12-10 | Pull request #57 | The review found three gaps of STO-4.9 and STO-4.11 (a create failing after the link, new directories not flushed, a name that is a directory) | Before publishing 3 |
 | 2026-12-10 | Issue #64 | STO-4.12 bounded every answer of a read by the caller's maximum, so a 404 with an XML error body was corrupt; found by the implementer of #52 | Before publishing 1 |
+| 2026-12-11 | Pull requests #66, #69 | `check_contracts.py` ran without `PYTHONDONTWRITEBYTECODE=1` and `git add -A` committed its `__pycache__`; `scope` failed | Follow-up 10 |
