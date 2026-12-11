@@ -8,10 +8,13 @@ use crate::document::{
 use crate::error::ErrorCode;
 
 #[test]
-fn con_1_21_the_closed_list_has_the_24_contracts_of_the_table() {
-    assert_eq!(ContractName::ALL.len(), 24);
+fn con_1_21_the_closed_list_has_the_25_contracts_of_the_table() {
+    assert_eq!(ContractName::ALL.len(), 25);
     assert_eq!(ContractName::ALL[0].as_str(), "ceyx.dashboard");
-    assert_eq!(ContractName::ALL[23].as_str(), "ceyx.reference");
+    assert_eq!(ContractName::ALL[18].as_str(), "ceyx.person");
+    assert_eq!(ContractName::ALL[19].as_str(), "ceyx.step");
+    assert_eq!(ContractName::ALL[20].as_str(), "ceyx.ui_manifest");
+    assert_eq!(ContractName::ALL[24].as_str(), "ceyx.reference");
     for name in ContractName::ALL {
         assert_eq!(ContractName::from_name(name.as_str()), Some(name));
     }

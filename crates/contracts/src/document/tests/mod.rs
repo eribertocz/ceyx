@@ -1,7 +1,10 @@
 //! The tests of strict reading, findings, identifiers and the canonical form (CON-1).
 
+mod generated;
 mod names;
+mod patterns;
 mod reading;
+mod schema_check;
 mod writing;
 
 use super::{

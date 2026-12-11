@@ -2,6 +2,21 @@
 //! table with one row per code, in the order of the file, and one constant per code on the
 //! type of its kind. Writes `$OUT_DIR/error_codes.rs`; a row it cannot read fails the build,
 //! naming the line.
+//!
+//! Then generates the contracts from `contracts/schemas/` (CON-1.11, CON-1.26), in the modules
+//! of `build/`: writes `$OUT_DIR/contracts.rs`; a schema outside the closed subset of JSON
+//! Schema fails the build, naming the file and the keyword.
+
+#[path = "build/check.rs"]
+mod check;
+#[path = "build/contracts.rs"]
+mod contracts;
+#[path = "build/rust_items.rs"]
+mod rust_items;
+#[path = "build/rust_types.rs"]
+mod rust_types;
+#[path = "build/schema_static.rs"]
+mod schema_static;
 
 use std::env;
 use std::fmt::Write as _;
@@ -97,13 +112,24 @@ struct Row {
 }
 
 fn main() -> ExitCode {
-    match generate() {
+    if let Err(failure) = generate() {
+        eprintln!("error registry: {failure}");
+        return ExitCode::FAILURE;
+    }
+    match generate_contracts() {
         Ok(()) => ExitCode::SUCCESS,
-        Err(failure) => {
-            eprintln!("error registry: {failure}");
+        Err(line) => {
+            eprintln!("{line}");
             ExitCode::FAILURE
         }
     }
+}
+
+/// Generates the contracts from their schemas, into `$OUT_DIR/contracts.rs`.
+fn generate_contracts() -> Result<(), String> {
+    let manifest = env::var("CARGO_MANIFEST_DIR").map_err(|error| error.to_string())?;
+    let output = env::var("OUT_DIR").map_err(|error| error.to_string())?;
+    contracts::generate(&PathBuf::from(manifest), &PathBuf::from(output))
 }
 
 /// Reads the registry and writes the generated source.
