@@ -2,8 +2,6 @@
 //! generated code one name fail the build, with the file and both JSON Pointers. The generator
 //! is the files the build script runs, with no I/O.
 
-#[path = "../../../build/check.rs"]
-mod check;
 #[path = "../../../build/contracts.rs"]
 #[expect(
     dead_code,
@@ -42,6 +40,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
+use super::schema_check::check;
 use check::{COMMON_FILE, Known, SCHEMA_SUFFIX, check_sample, check_schema, form_types};
 use contracts::refused;
 use source::{write_contract, write_sample};
