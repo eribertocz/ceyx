@@ -76,9 +76,11 @@ the measurement (STO-8 to STO-12).
 ## STO-3 Objects, steps and how an act is decided
 
 - **STO-3.1.** **Content** is named by its identity: the SHA-256 of its canonical bytes
-  (CON-1.5), followed by a generation number, 0 unless STO-9.6 raised it. Writing the same
-  content twice is one object. A content object is verified against its name when read; a
-  mismatch is `CYX_STO_CORRUPT`, never served.
+  (CON-1.5), followed by a generation number, 0 unless STO-9.6 raised it. Its object is named
+  `content/`, the 64 lowercase hexadecimal digits of the SHA-256, `/` and the generation in
+  decimal without leading zeros, 0 to 999 999. Writing the same content twice is one object:
+  a "create" answered "exists" is a success. A content object is verified against its name
+  when read; a mismatch is `CYX_STO_CORRUPT`, never served.
 - **STO-3.2.** **A sequence** is what changes: the state of an entry, the edits of a draft,
   a folder's grants, a session. Each step is an object whose name ends in its number,
   written with "create". The state is the step with the highest number that is not void
@@ -90,10 +92,15 @@ the measurement (STO-8 to STO-12).
 - **STO-3.4.** Content is always written before the step that names it, so a step never
   names something missing.
 - **STO-3.5.** A step is named `<sequence>/<block>/<number>`: the number in 12 digits, the block
-  the number divided by 1 000 in 9 digits. The first step of a sequence is 1. A server that knows step n of a sequence finds its
-  end by reading n+1, n+2 and so on until one is absent. A server that knows no step lists the
-  blocks and the last block, then reads forward the same way. So the answer never rests on a
-  list, and a known sequence costs one read to confirm.
+  the number divided by 1 000 in 9 digits. The first step of a sequence is 1. A sequence name
+  has the form of an object name (STO-4.11) and at most 489 characters; it is never `content`
+  or `proof`, never starts with `content/` or `proof/`, and is never another sequence name
+  followed by `/` and more. A name under `<sequence>/` that is not of the form of a step is
+  not a step of it. A server that knows step n of a sequence finds its end by reading n+1,
+  n+2 and so on until one is absent. A server that knows no step lists the names under
+  `<sequence>/`, takes the highest step number listed (0 when none), then reads forward the
+  same way. So the answer never rests on a list, and a known sequence costs one read to
+  confirm.
 - **STO-3.6.** Ceyx never relies on the order in which storage lists names: it sorts what it
   receives.
 - **STO-3.7.** Every step is a `ceyx.step` (CON-37). It holds, besides its body: its sequence,
@@ -105,7 +112,10 @@ the measurement (STO-8 to STO-12).
   (STO-4.9), the writer first reads the step (PRF-5.3): when absent, it sends the same bytes
   again. When the step exists, by that read or because the store
   answers "exists", its own write identifier means its act succeeded; another one means
-  STO-3.3. A time-out is never answered as `conflict`.
+  STO-3.3. A time-out is never answered as `conflict`. The writer sends the same bytes again
+  at most twice for one act; when the third answer is still unclear, or the read fails, the
+  act ends with `CYX_STO_UNAVAILABLE` and its outcome is not known: a later reader of the
+  sequence finds it done or not done, never half done (STO-1.4).
 - **STO-3.9.** **No gaps.** A writer creates step n+1 only after it has read step n. A reader
   advances only through contiguous numbers: it never uses step n+1 before it holds step n.
 - **STO-3.10.** A step holds the whole state of its sequence, except in three sequences of
@@ -315,9 +325,11 @@ the measurement (STO-8 to STO-12).
 | # | Case | Expected | Rule |
 |---|---|---|---|
 | 1 | The same content saved twice | One object | STO-3.1 |
+| 1a | Content of SHA-256 `ab…` written, then the same bytes again | The object `content/ab…/0`; the second "create" answered "exists" is a success | STO-3.1 |
 | 2 | Two servers publish the same draft at once | One succeeds, one `CYX_STO_CONFLICT` | STO-3.3 |
 | 3 | A server stops between content and step | The content is unused and later removed; nothing visible | STO-3.4, STO-9.1 |
-| 4 | A sequence of 5 000 steps, known at step 4 998 and not known at all | Three reads; two lists and two reads | STO-3.5 |
+| 4 | A sequence of 5 000 steps, known at step 4 998 and not known at all | Three reads; one list and one read | STO-3.5 |
+| 4a | Beside the steps of `items/a`: the objects `items/a/000000000/1`, `items/a/notes` and a sequence `items/a2`; a sequence name of 490 characters, and one named `content/x` | The three objects are not steps of `items/a`; each of the two names is `CYX_INTERNAL` | STO-3.5 |
 | 5 | A store that lists in any order, and one whose lists are 60 seconds late | Same results | STO-3.6, STO-4.1 |
 | 6 | A store where the second "create" succeeds | Ceyx does not start: `CYX_STO_NOT_SUPPORTED` | STO-4.2 |
 | 7 | A rename on server A | Listed on B within 5 seconds; on A at once | STO-5.3 |
@@ -326,6 +338,7 @@ the measurement (STO-8 to STO-12).
 | 10 | A draft of 120 edits read by a new server | Same identity as on the editing server | STO-6.2 |
 | 11 | A content object altered in the store; a step with one byte changed | `CYX_STO_CORRUPT`; not served | STO-3.1, STO-3.7 |
 | 12 | A "create" that succeeds and times out, sent again | The act succeeds once; no `conflict` | STO-3.8 |
+| 12a | Three "create" answers in a row "unclear", each read after them absent | The same bytes sent three times; the act ends with `CYX_STO_UNAVAILABLE` | STO-3.8 |
 | 13 | A "create" answered 409 | Sent again; decided as case 12 | STO-4.6 |
 | 14 | Step 9 of a feed readable before step 8 | No reader uses 9 before 8 | STO-3.9 |
 | 15 | A writer held 30 seconds between announcement and step | It abandons; the others write a void step; its late "create" fails | STO-3.16, STO-5.8, STO-3.11 |

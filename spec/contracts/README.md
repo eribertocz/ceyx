@@ -68,7 +68,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   the order of a list is meaningful and kept; a property name appears once in an object. The
   server does not normalize text: a string that is not NFC is rejected
   (`CYX_CON_TEXT_NOT_NORMALIZED`), so that the bytes a client signs or compares are the bytes
-  stored.
+  stored. Ceyx writes an instant with exactly three digits of fraction, its milliseconds
+  rounded toward the past (`2026-12-10T09:00:12.500Z`), so the same instant always gives the
+  same bytes; it reads any instant the form of CON-1.11 accepts.
 - **CON-1.13.** Limits. Every contract ends with a table of its limits: maximum size, depth,
   number of items per list and length of each text (length counts Unicode code points). A
   document over a limit is rejected before it is read further (`CYX_CON_LIMIT`), with the name
@@ -335,3 +337,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 23 | A schema with `"format"`, or with a `pattern` outside the table of patterns | The build fails, naming the file and the keyword | CON-1.26 |
 | 24 | A `ceyx.error` whose `message` has 10 001 code points | `CYX_CON_LIMIT` at `/message`, `limit` `message_length`, accepted `[10000]` | CON-1.13, CON-1.26 |
 | 25 | A `ceyx.error` with `retry_after_seconds` `"5"` (a string) and a `null` elsewhere | Only `CYX_CON_VALUE_INVALID` at the `null`: the schema part does not run | CON-1.26 |
+| 26 | The instants 09:00:12.5004 and 09:00:12.9999999 of one day, written | `…T09:00:12.500Z` and `…T09:00:12.999Z`; `…T09:00:12Z` and `…T09:00:12.123456789Z` are both read | CON-1.12 |
