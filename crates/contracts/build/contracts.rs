@@ -1,8 +1,9 @@
 //! Generates the contracts from `contracts/schemas/` (CON-1.11, CON-1.26): reads every schema in
 //! byte order of the file names, checks it against the closed subset of JSON Schema, and writes
-//! `$OUT_DIR/contracts.rs` with the type, the reader and the writer of each contract. The test
-//! schemas of `build/test_schemas/` are generated the same way into
-//! `$OUT_DIR/test_contracts.rs`. A schema the check refuses fails the build with
+//! `$OUT_DIR/contracts.rs` with the type, the reader and the writer of each contract, then
+//! `read_and_write`, which chooses them by the contract of a document. The test schemas of
+//! `build/test_schemas/` are generated the same way into `$OUT_DIR/test_contracts.rs`, with no
+//! `read_and_write`. A schema the check refuses fails the build with
 //! `<file>: <JSON Pointer>: <what is refused>`.
 
 use std::fs;
@@ -15,7 +16,8 @@ use super::check::{
 };
 use super::references::CONTRACT_PREFIX;
 use super::source::{
-    limit_identifiers, write_contract, write_form_statics, write_newtypes, write_sample,
+    limit_identifiers, write_contract, write_dispatch, write_form_statics, write_newtypes,
+    write_sample,
 };
 
 /// The folder of the schemas, from the folder of this crate.
@@ -56,17 +58,10 @@ pub fn generate(manifest: &Path, output: &Path, codes: Vec<String>) -> Result<()
         let schema = checked(file, &read(&folder.join(file))?, &known)?;
         contracts.push((file.clone(), schema));
     }
-    let source = write_all(&contracts, &forms, |file, schema| {
-        write_contract(
-            file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file),
-            schema,
-            &forms,
-        )
-    })?;
     write(
         output,
         "contracts.rs",
-        &format!("{}{source}", write_newtypes(&forms)),
+        &write_contracts(&contracts, &forms)?,
     )?;
     let test_folder = manifest.join(TEST_SCHEMAS_PATH);
     let mut samples = Vec::new();
@@ -83,6 +78,30 @@ pub fn generate(manifest: &Path, output: &Path, codes: Vec<String>) -> Result<()
         )
     })?;
     write(output, "test_contracts.rs", &source)
+}
+
+/// The source of `contracts.rs`: the newtypes of the common forms `forms`, the type, reader and
+/// writer of each of `contracts`, then `read_and_write`, which chooses them by contract.
+fn write_contracts(
+    contracts: &[(String, Value)],
+    forms: &Map<String, Value>,
+) -> Result<String, String> {
+    let source = write_all(contracts, forms, |file, schema| {
+        write_contract(
+            file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file),
+            schema,
+            forms,
+        )
+    })?;
+    let names: Vec<&str> = contracts
+        .iter()
+        .map(|(file, _)| file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file))
+        .collect();
+    Ok(format!(
+        "{}{source}{}",
+        write_newtypes(forms),
+        write_dispatch(&names)
+    ))
 }
 
 /// The names of the schema files of `folder`, written `path`, in byte order, each announced to

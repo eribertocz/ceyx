@@ -5,7 +5,9 @@
 //!
 //! A reader, such as `read_step`, runs on a document [`read_document`] accepted and answers the
 //! typed contract or every finding of the schema (CON-1.19). A writer, such as `write_step`,
-//! gives the tree whose canonical form is the document (CON-1.5, CON-1.18).
+//! gives the tree whose canonical form is the document (CON-1.5, CON-1.18). `read_and_write`
+//! chooses the reader and the writer by the contract of the document, and answers `None` for a
+//! contract without a schema (CON-1.26).
 //!
 //! [`read_document`]: crate::document::read_document
 
