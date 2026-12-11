@@ -15,8 +15,8 @@ onward).
   on; the empty state is the author's dashboard. It is used only in the address of the live
   view. `complete` names every filter and every choice of the dashboard with its value, and
   the version it was made on (`made_on`); it is used by a personal view, a stored state
-  (CON-8.6), the address "these exact figures" (CON-8.14) and inside a definition. The same
-  choices always give the same bytes (CON-1.5).
+  (CON-8.6) and the address "these exact figures" (CON-8.14). Inside a definition a state has
+  the form of CON-8.15. The same choices always give the same bytes (CON-1.5).
 - **CON-8.3.** A reader can set only what this contract names, each from closed lists. There
   is no field for a query, an expression or a free panel: exploring never widens what the
   dashboard may ask. A field or a type a reader picks comes from the lists the author approved
@@ -53,8 +53,8 @@ onward).
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.view_state` |
 | `form` | enum | Yes | `differences` or `complete` (CON-8.2) |
-| `dashboard` | id | Yes, except inside a definition | The dashboard it belongs to |
-| `made_on` | identity | With `complete`, except inside a definition | The version it was made on |
+| `dashboard` | id | Yes | The dashboard it belongs to |
+| `made_on` | identity | With `complete` | The version it was made on |
 | `tab` | object | No | `id` of the open tab; for a detail tab also `received`: the filters and the drill path passed to it (TBL-10) |
 | `as_of` | object | No | "See as of" (DSH-7.7): `instant`, and `reference_time` when the address pins "today" (CON-8.14). Absent means the current data |
 | `filters` | map by filter `id` | No | One value form of CON-8.10 per filter |
@@ -116,10 +116,12 @@ onward).
   the current data and resolves relative dates on each opening. "These exact figures" is a
   `complete` state with `as_of.instant` and `as_of.reference_time` taken from the opening
   (CON-9.12); PRI-13 applies to it while Accipiter can still read that data.
-- **CON-8.15.** Inside a definition (`default_view`, `views`) a view state is `complete` and
-  may not hold `dashboard`, `made_on`, `as_of` or `full_screen`; a personal view (CON-16.19)
-  may not hold `as_of` or `full_screen` (NAV-11.1); a document that does is
-  rejected with `CYX_VIEW_STATE_INVALID`.
+- **CON-8.15.** Inside a definition (`default_view`, `views`) a view state is not a document:
+  it holds only `tab`, `filters`, `choices` and `panels`, with no envelope and no `form`, and
+  is read against the empty state (CON-2.20). A filter it does not name is `all`; a choice it
+  does not name is at its `default`. Another field is a field the dashboard schema does not
+  have (`CYX_CON_UNKNOWN_FIELD`). A personal view (CON-16.19) may not hold `as_of` or
+  `full_screen` (NAV-11.1); a document that does is rejected with `CYX_VIEW_STATE_INVALID`.
 - **CON-8.16.** Opening a `complete` state on a newer version than `made_on`: every value it
   holds applies, also where the author changed a default; a filter or a choice the newer
   version added takes that version's default, and the reader is told which were added.
@@ -270,7 +272,7 @@ onward).
 | 9 | A range brushed on a date axis; a box on a map | Stored as `range` and as `area`; the other panels are filtered by them | CON-8.11 |
 | 10 | Compare mode with North and South | Two selections with `group` `a` and `b` | CON-8.11 |
 | 11 | A selection of 1 001 members | `CYX_VIEW_SELECTION_TOO_LARGE`, limit in `accepted` | CON-8.18 |
-| 12 | `default_view` holding `as_of` | Rejected, `CYX_VIEW_STATE_INVALID` | CON-8.15 |
+| 12 | `default_view` holding `as_of`; a personal view holding `full_screen` | `CYX_CON_UNKNOWN_FIELD` at `/default_view/as_of`; the personal view is rejected with `CYX_VIEW_STATE_INVALID` | CON-2.20, CON-8.15 |
 | 13 | A state that changes a locked filter | `CYX_VIEW_NOT_ALLOWED` | CON-8.17 |
 | 14 | "These exact figures" copied today and opened tomorrow | Same figures; relative dates resolved against the pinned `reference_time` | CON-8.14 |
 | 15 | An `open` of person A used with the session of person B, and a random one | Same `CYX_VIEW_OPEN_NOT_FOUND` | CON-9.10 |
