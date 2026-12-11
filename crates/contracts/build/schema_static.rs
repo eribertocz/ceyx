@@ -3,7 +3,7 @@
 
 use serde_json::{Map, Value};
 
-use super::check::PATTERNS;
+use super::check::{IDENTIFIER_FAILURE_FORMS, PATTERNS};
 use super::references::{FORM_PREFIX, Target, contract_static, entry_static};
 
 /// The path of the functions of the table of patterns.
@@ -11,10 +11,6 @@ const PATTERNS_PATH: &str = "crate::document::patterns";
 
 /// The common form `id` (CON-1.6), whose Rust type is `Identifier`.
 pub const IDENTIFIER_FORM: &str = "id";
-
-/// The common forms whose findings of a wrong `type` or a broken `pattern` are
-/// `CYX_CON_ID_INVALID` whatever the value (CON-1.26): `id` and `draft_id`.
-const IDENTIFIER_FAILURE_FORMS: [&str; 2] = [IDENTIFIER_FORM, "draft_id"];
 
 /// The prefix every code of the registry starts with, left out of the name of its constant.
 const CODE_PREFIX: &str = "CYX_";
@@ -201,8 +197,8 @@ impl Statics<'_> {
 }
 
 /// Whether the findings of a wrong `type` or a broken `pattern` of the common form `form` are
-/// `CYX_CON_ID_INVALID` (CON-1.26), as for `id` and `draft_id`.
-pub fn gives_identifier_failure(form: &str) -> bool {
+/// `CYX_CON_ID_INVALID` (CON-1.26): those of `IDENTIFIER_FAILURE_FORMS`.
+fn gives_identifier_failure(form: &str) -> bool {
     IDENTIFIER_FAILURE_FORMS.contains(&form)
 }
 

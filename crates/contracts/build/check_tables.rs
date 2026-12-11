@@ -39,6 +39,10 @@ pub const PATTERNS: [(&str, &str); 11] = [
     ("^CYX_[A-Z0-9_]*[A-Z0-9]$", "is_error_code"),
 ];
 
+/// The common forms whose findings of a wrong `type` or a broken `pattern` are
+/// `CYX_CON_ID_INVALID` whatever the value (CON-1.26): `id` and `draft_id`.
+pub const IDENTIFIER_FAILURE_FORMS: [&str; 2] = ["id", "draft_id"];
+
 /// The one `$ref` `propertyNames` may hold: the common form `id`.
 const IDENTIFIER_REFERENCE: &str = "common.schema.json#/$defs/id";
 
