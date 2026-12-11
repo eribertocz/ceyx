@@ -151,6 +151,9 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   edit creates, counted in the order of `created` (CON-5.5), so that a later operation can use
   an item before it has an identifier. `$n` is accepted wherever an `id` of the draft is; an
   `n` the earlier operations do not reach is refused (`CYX_EDIT_PLACEHOLDER_UNKNOWN`).
+  Every field of CON-5.13 that names an item of the draft has the form `draft_id` (CON-1.23):
+  `$` and n written without leading zero, 1 to 9 999. A field that gives the `id` of a new
+  item is an `id`, never a placeholder.
 - **CON-5.20.** Limits of an edit, constants: 500 operations; 4 MB; depth 28; the texts of the
   table of CON-5.13; and, after each operation, the limits of CON-2.24.
 
@@ -244,12 +247,16 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 | `contract`, `contract_version` | text | Yes | `ceyx.change_summary` |
 | `from`, `to` | identity | Yes | The two versions |
 | `base` | identity | No | Only when comparing three versions (CON-7.4) |
-| `changes` | list ≤ 5 000 | Yes | Each: `kind` (enum `added`, `removed`, `changed`, `moved`, `renamed`), `item` (`type` of item, `id`, `name`), `fields` (list of JSON Pointer, `before`, `after`) and `effect` (enum `figures`, `look`, `structure`, `behavior`) |
-| `counts` | object | Yes | Number of changes per `kind` and per `effect` |
-| `conflicts` | list ≤ 5 000 | No | Only with `base`: `item`, `fields` with `theirs` and `mine` |
+| `changes` | list ≤ 5 000 | Yes | Each: `kind` (enum `added`, `removed`, `changed`, `moved`, `renamed`), `item`, `fields` and `effect` (enum `figures`, `look`, `structure`, `behavior`); all required but `fields`, absent when Delivery hides them (CON-7.5) |
+| `counts` | object | Yes | `by_kind` (one integer 0..5 000 per `kind`) and `by_effect` (one per `effect`), every member written |
+| `conflicts` | list ≤ 5 000 | No | Only with `base`: `item` (required) and `fields`, each `pointer`, `theirs` and `mine` |
+
+  An `item` is `type` (required; enum `dashboard` for its own name, description and language, `tab`, `tab_group`, `panel`, `filter`, `choice`, `view`, `structure`, `look`, `navigation`, `interactions`, `default_view`, `screen_mode`: the items of CON-5.16), `id` (for the items that have one) and `name` (text(200), for the items that have one). A field of `fields` is `pointer` (required; the JSON Pointer of the field in the newer version, or in the older one for a removed field; text(2000)), `before` and `after` (absent where the field did not exist). A value (`before`, `after`, `theirs`, `mine`) is an object with exactly one of `value`, the value as the definition holds it, and `identity` with `length` (CON-7.8). The schema is `contracts/schemas/ceyx.change_summary.schema.json`.
 
 - **CON-7.8.** Limits of a summary, constants: 5 000 changes; a `before` or `after` value
-  longer than 2 000 code points is given by its identity and length, not in full.
+  longer than 2 000 code points is given by its identity and length, not in full: its length
+  is that of its canonical form (CON-1.5) in code points, and its identity that of those
+  bytes (CON-1.5).
 
 ## Example (shortened)
 
@@ -324,3 +331,5 @@ The codes of 11.1, 11.2 and 11.10 apply to the document and to the result. These
 | 27 | A title changed; a filter added to a panel | `effect` `look`; `effect` `figures`, decided by comparing the planned queries | CON-7.3 |
 | 28 | The same two versions compared twice | The same bytes | CON-7.6 |
 | 29 | A summary for a person whose catalog lacks a changed panel's metric | The panel is listed as changed, with no field and no value | CON-7.5 |
+| 30 | A summary with `conflicts` and no `base`; a value given with both `value` and `identity` | `CYX_CON_FIELD_MISSING` at `/base`; `CYX_CON_VALUE_INVALID` at its `identity` | CON-7.7 |
+| 31 | A block of text of 2 480 code points changed | `before` holds `identity` and `length` 2 480, not the text | CON-7.8 |

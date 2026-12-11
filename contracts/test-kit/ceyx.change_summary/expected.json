@@ -1,0 +1,42 @@
+{
+  "conflict_field_with_before.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/conflicts/0/fields/0/before"
+  },
+  "conflicts_without_base.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/base"
+  },
+  "counts_without_renamed.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/counts/by_kind/renamed"
+  },
+  "identity_without_length.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/changes/4/fields/0/before/length"
+  },
+  "item_type_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/0/item/type"
+  },
+  "kind_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/0/kind"
+  },
+  "length_of_2000.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/4/fields/0/before/length"
+  },
+  "side_with_value_and_identity.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/4/fields/0/before/identity"
+  },
+  "value_null.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/3/fields/0/before/value"
+  },
+  "without_effect.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/changes/0/effect"
+  }
+}

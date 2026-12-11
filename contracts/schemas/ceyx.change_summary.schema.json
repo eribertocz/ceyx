@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.change_summary.schema.json",
+  "title": "`ceyx.change_summary` (CON-7)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "from",
+    "to",
+    "changes",
+    "counts"
+  ],
+  "$defs": {
+    "value": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/value"
+          }
+        }
+      ]
+    },
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/value"
+        },
+        "identity": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 2001
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "identity"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "identity"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "identity"
+            ]
+          },
+          "then": {
+            "required": [
+              "length"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "length"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "tab",
+            "tab_group",
+            "panel",
+            "filter",
+            "choice",
+            "view",
+            "structure",
+            "look",
+            "navigation",
+            "interactions",
+            "default_view",
+            "screen_mode"
+          ]
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pointer"
+      ],
+      "properties": {
+        "pointer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "before": {
+          "$ref": "#/$defs/side"
+        },
+        "after": {
+          "$ref": "#/$defs/side"
+        }
+      }
+    },
+    "conflict_field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pointer"
+      ],
+      "properties": {
+        "pointer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "theirs": {
+          "$ref": "#/$defs/side"
+        },
+        "mine": {
+          "$ref": "#/$defs/side"
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.change_summary"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "from": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "to": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "base": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "changes": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "item",
+          "effect"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "moved",
+              "renamed"
+            ]
+          },
+          "item": {
+            "$ref": "#/$defs/item"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/field"
+            }
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "figures",
+              "look",
+              "structure",
+              "behavior"
+            ]
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by_kind",
+        "by_effect"
+      ],
+      "properties": {
+        "by_kind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "added",
+            "removed",
+            "changed",
+            "moved",
+            "renamed"
+          ],
+          "properties": {
+            "added": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "removed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "changed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "moved": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "renamed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            }
+          }
+        },
+        "by_effect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "figures",
+            "look",
+            "structure",
+            "behavior"
+          ],
+          "properties": {
+            "figures": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "look": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "structure": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "behavior": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            }
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/$defs/item"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/conflict_field"
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "conflicts"
+        ]
+      },
+      "then": {
+        "required": [
+          "base"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "contract": "ceyx.change_summary",
+  "contract_version": "1.0.0",
+  "from": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+  "to": "sha256:2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+  "changes": [
+    {
+      "kind": "changed",
+      "item": {
+        "type": "panel",
+        "id": "p_region",
+        "name": "Sales by region"
+      },
+      "fields": [
+        {
+          "pointer": "/panels/1/data/filters",
+          "before": {
+            "value": []
+          },
+          "after": {
+            "value": [
+              {
+                "field": {
+                  "reference": "sales.channel"
+                },
+                "operator": "none_of",
+                "values": [
+                  "internal"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "effect": "figures"
+    },
+    {
+      "kind": "moved",
+      "item": {
+        "type": "panel",
+        "id": "p_map",
+        "name": "Stores on the map"
+      },
+      "fields": [
+        {
+          "pointer": "/tabs/2/placements/0",
+          "before": {
+            "value": {
+              "panel": "p_map",
+              "column": 1,
+              "row": 1
+            }
+          },
+          "after": {
+            "value": {
+              "panel": "p_map",
+              "column": 13,
+              "row": 1
+            }
+          }
+        },
+        {
+          "pointer": "/panels/2/title",
+          "before": {
+            "value": "Stores"
+          },
+          "after": {
+            "value": "Stores on the map"
+          }
+        }
+      ],
+      "effect": "structure"
+    },
+    {
+      "kind": "changed",
+      "item": {
+        "type": "panel",
+        "id": "p_notes"
+      },
+      "effect": "look"
+    },
+    {
+      "kind": "changed",
+      "item": {
+        "type": "look"
+      },
+      "fields": [
+        {
+          "pointer": "/look/theme",
+          "before": {
+            "value": "reader"
+          },
+          "after": {
+            "value": "dark"
+          }
+        }
+      ],
+      "effect": "look"
+    },
+    {
+      "kind": "changed",
+      "item": {
+        "type": "panel",
+        "id": "p_text",
+        "name": "About"
+      },
+      "fields": [
+        {
+          "pointer": "/panels/4/blocks",
+          "before": {
+            "identity": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"
+          },
+          "after": {
+            "value": []
+          }
+        }
+      ],
+      "effect": "look"
+    },
+    {
+      "kind": "removed",
+      "item": {
+        "type": "filter",
+        "id": "f_channel",
+        "name": "Channel"
+      },
+      "effect": "figures"
+    }
+  ],
+  "counts": {
+    "by_kind": {
+      "added": 0,
+      "removed": 1,
+      "changed": 4,
+      "moved": 1,
+      "renamed": 0
+    },
+    "by_effect": {
+      "figures": 2,
+      "look": 3,
+      "structure": 1,
+      "behavior": 0
+    }
+  }
+}

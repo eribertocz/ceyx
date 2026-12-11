@@ -1,0 +1,67 @@
+{
+  "contract": "ceyx.change_summary",
+  "contract_version": "1.0.0",
+  "from": "sha256:2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+  "to": "sha256:3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+  "base": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+  "changes": [
+    {
+      "kind": "renamed",
+      "item": {
+        "type": "tab",
+        "id": "t_regions",
+        "name": "Regions and cities"
+      },
+      "fields": [
+        {
+          "pointer": "/tabs/1/name",
+          "before": {
+            "value": "Regions"
+          },
+          "after": {
+            "value": "Regions and cities"
+          }
+        }
+      ],
+      "effect": "structure"
+    }
+  ],
+  "counts": {
+    "by_kind": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0,
+      "moved": 0,
+      "renamed": 1
+    },
+    "by_effect": {
+      "figures": 0,
+      "look": 0,
+      "structure": 1,
+      "behavior": 0
+    }
+  },
+  "conflicts": [
+    {
+      "item": {
+        "type": "tab",
+        "id": "t_regions",
+        "name": "Regions and cities"
+      },
+      "fields": [
+        {
+          "pointer": "/tabs/1/name",
+          "theirs": {
+            "value": "Regions by city"
+          },
+          "mine": {
+            "value": "Regions and cities"
+          },
+          "before": {
+            "value": "x"
+          }
+        }
+      ]
+    }
+  ]
+}
