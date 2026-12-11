@@ -29,8 +29,13 @@ const TEST_SCHEMAS_PATH: &str = "build/test_schemas";
 /// The file of the closed list of contract names (CON-1.21).
 const CONTRACT_NAMES_PATH: &str = "src/document/contract_name.rs";
 
+/// The `cfg` set when a schema of `contracts/schemas/` holds a map, which the map helpers of
+/// the generated reader and writer follow (CON-1.26).
+pub const MAPS_CFG: &str = "ceyx_contract_maps";
+
 /// Reads the schemas from the crate at `manifest` and writes `contracts.rs` and
-/// `test_contracts.rs` in `output`; `codes` are the codes of class `invalid_document`.
+/// `test_contracts.rs` in `output`; `codes` are the codes of class `invalid_document`. Sets the
+/// `cfg` [`MAPS_CFG`] when a schema of `contracts/schemas/` holds a map.
 ///
 /// # Errors
 ///
@@ -57,6 +62,9 @@ pub fn generate(manifest: &Path, output: &Path, codes: Vec<String>) -> Result<()
     for file in files.iter().filter(|file| *file != COMMON_FILE) {
         let schema = checked(file, &read(&folder.join(file))?, &known)?;
         contracts.push((file.clone(), schema));
+    }
+    if holds_map(&common) || contracts.iter().any(|(_, schema)| holds_map(schema)) {
+        println!("cargo::rustc-cfg={MAPS_CFG}");
     }
     write(
         output,
@@ -136,6 +144,21 @@ fn write_all(
         source.push_str(&write_one(file, schema).map_err(|reason| format!("{file}: : {reason}"))?);
     }
     Ok(source)
+}
+
+/// Whether `schema` holds a map: a schema, at any depth, whose `additionalProperties` is a
+/// schema object (CON-1.26).
+fn holds_map(schema: &Value) -> bool {
+    match schema {
+        Value::Object(object) => {
+            object
+                .get("additionalProperties")
+                .is_some_and(Value::is_object)
+                || object.values().any(holds_map)
+        }
+        Value::Array(items) => items.iter().any(holds_map),
+        _ => false,
+    }
 }
 
 /// Writes `source` in the file `name` of `output`.
