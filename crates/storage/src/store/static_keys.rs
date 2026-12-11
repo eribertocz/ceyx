@@ -5,6 +5,7 @@ use std::fmt;
 use ceyx_contracts::error::Failure;
 
 use super::failures::unavailable;
+use super::signing_keys::SigningKeys;
 
 /// The variable of the key identifier.
 const KEY_IDENTIFIER_VARIABLE: &str = "AWS_ACCESS_KEY_ID";
@@ -64,19 +65,18 @@ impl StaticKeys {
             session_token: None,
         })
     }
+}
 
-    /// The key identifier.
-    pub(super) fn key_identifier(&self) -> &str {
+impl SigningKeys for StaticKeys {
+    fn key_identifier(&self) -> &str {
         &self.key_identifier
     }
 
-    /// The secret key.
-    pub(super) fn secret_key(&self) -> &str {
+    fn secret_key(&self) -> &str {
         &self.secret_key
     }
 
-    /// The session token, when there is one.
-    pub(super) fn session_token(&self) -> Option<&str> {
+    fn session_token(&self) -> Option<&str> {
         self.session_token.as_deref()
     }
 }
@@ -89,8 +89,9 @@ impl fmt::Debug for StaticKeys {
 }
 
 /// `value` when it is not empty and every character is visible ASCII, without spaces: a value
-/// that can be sent in a header.
-fn checked(value: String) -> Result<String, Failure> {
+/// that can be sent in a header. The values of a temporary set are checked the same way
+/// (STO-4.19).
+pub(super) fn checked(value: String) -> Result<String, Failure> {
     if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_graphic()) {
         Ok(value)
     } else {

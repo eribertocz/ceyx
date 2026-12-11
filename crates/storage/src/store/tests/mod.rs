@@ -1,10 +1,14 @@
 //! The tests of the store (STO-1, STO-4), one file per part.
 
+mod credential_values;
+mod credentials_rig;
 mod folder;
 mod folder_start;
+mod instance_role;
 mod name;
 mod network_share;
 mod proof;
+mod renewal;
 mod s3_clock;
 mod s3_create;
 mod s3_list;
@@ -12,6 +16,7 @@ mod s3_location;
 mod s3_neighbor;
 mod s3_read;
 mod s3_signature;
+mod web_identity;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

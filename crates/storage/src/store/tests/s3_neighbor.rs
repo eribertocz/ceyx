@@ -13,7 +13,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
-use crate::store::{Addressing, ObjectStore, S3Location, S3Store, StaticKeys};
+use crate::store::{Addressing, CredentialSource, ObjectStore, S3Location, S3Store, StaticKeys};
 
 /// 2026-12-10T09:00:00Z, in nanoseconds.
 pub(super) const START: i128 = 1_796_893_200_000_000_000;
@@ -244,6 +244,16 @@ pub(super) fn keys_with(token: Option<&'static str>) -> StaticKeys {
 /// A store on `neighbor`, path style, bucket `ceyx`, prefix `site`, whose randomness gives
 /// `random`, whose clock starts at `start` (nanoseconds since 1970).
 pub(super) fn rig(neighbor: &Neighbor, keys: StaticKeys, random: Vec<u8>, start: i128) -> Rig {
+    rig_with_source(neighbor, CredentialSource::StaticKeys(keys), random, start)
+}
+
+/// A store on `neighbor` as [`rig`] makes it, with the credentials of `source`.
+pub(super) fn rig_with_source(
+    neighbor: &Neighbor,
+    source: CredentialSource,
+    random: Vec<u8>,
+    start: i128,
+) -> Rig {
     let clock = ManualClock::new(WallTime::from_unix_nanoseconds(start));
     let (sender, sleeps) = unbounded_channel();
     let telling: Arc<dyn Clock> = Arc::new(TellingClock {
@@ -260,7 +270,7 @@ pub(super) fn rig(neighbor: &Neighbor, keys: StaticKeys, random: Vec<u8>, start:
     )
     .unwrap();
     let randomness: Arc<dyn Randomness> = Arc::new(ScriptedRandomness::new(random));
-    let store = S3Store::new(location, keys, http, telling, randomness);
+    let store = S3Store::new(location, source, http, telling, randomness);
     Rig {
         store: Arc::new(store),
         clock,
