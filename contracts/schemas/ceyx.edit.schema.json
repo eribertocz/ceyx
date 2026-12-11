@@ -287,30 +287,6 @@
         }
       }
     },
-    "body_or_library": {
-      "type": "object",
-      "allOf": [
-        {
-          "if": {
-            "required": [
-              "body"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "library"
-              ]
-            }
-          },
-          "else": {
-            "required": [
-              "library"
-            ]
-          }
-        }
-      ]
-    },
     "catalog_item": {
       "type": "object",
       "additionalProperties": false,
@@ -997,7 +973,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "do"
+        "do",
+        "source"
       ],
       "properties": {
         "do": {
@@ -1011,6 +988,14 @@
         },
         "part": {
           "$ref": "common.schema.json#/$defs/id"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "body",
+            "intent",
+            "library"
+          ]
         },
         "body": {
           "$ref": "ceyx.panel.schema.json"
@@ -1096,8 +1081,30 @@
         },
         {
           "if": {
+            "properties": {
+              "source": {
+                "const": "body"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
             "required": [
               "body"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "body"
+              }
+            },
+            "required": [
+              "source"
             ]
           },
           "then": {
@@ -1110,8 +1117,13 @@
         },
         {
           "if": {
+            "properties": {
+              "source": {
+                "const": "body"
+              }
+            },
             "required": [
-              "body"
+              "source"
             ]
           },
           "then": {
@@ -1124,8 +1136,49 @@
         },
         {
           "if": {
+            "properties": {
+              "source": {
+                "const": "intent"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
             "required": [
               "intent"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "intent"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "body"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "intent"
+              }
+            },
+            "required": [
+              "source"
             ]
           },
           "then": {
@@ -1134,9 +1187,61 @@
                 "library"
               ]
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "library"
+              }
+            },
+            "required": [
+              "source"
+            ]
           },
-          "else": {
-            "$ref": "#/$defs/body_or_library"
+          "then": {
+            "required": [
+              "library"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "library"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "body"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "library"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "intent"
+              ]
+            }
           }
         },
         {

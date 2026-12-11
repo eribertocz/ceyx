@@ -17,6 +17,7 @@
     },
     {
       "do": "add_panel",
+      "source": "body",
       "tab": "t_store_list",
       "body": {
         "contract": "ceyx.panel",

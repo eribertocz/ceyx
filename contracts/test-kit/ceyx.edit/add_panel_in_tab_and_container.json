@@ -8,6 +8,7 @@
   "operations": [
     {
       "do": "add_panel",
+      "source": "intent",
       "tab": "t_summary",
       "intent": {
         "contract": "ceyx.intent",

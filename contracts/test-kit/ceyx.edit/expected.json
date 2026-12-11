@@ -13,7 +13,7 @@
   },
   "add_panel_without_source.json": {
     "code": "CYX_CON_FIELD_MISSING",
-    "pointer": "/operations/0/body"
+    "pointer": "/operations/0/source"
   },
   "cross_filter_both_forms.json": {
     "code": "CYX_CON_VALUE_INVALID",
