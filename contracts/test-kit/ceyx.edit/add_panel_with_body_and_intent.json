@@ -244,8 +244,7 @@
     },
     {
       "do": "set_condition",
-      "tab": "t_store_list",
-      "visible_when": []
+      "tab": "t_store_list"
     },
     {
       "do": "hide_on_screen",
