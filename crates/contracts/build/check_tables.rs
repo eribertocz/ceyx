@@ -35,14 +35,18 @@ pub const PATTERNS: [(&str, &str); 10] = [
     ("^CYX_[A-Z0-9_]*[A-Z0-9]$", "is_error_code"),
 ];
 
+/// The one `$ref` `propertyNames` may hold: the common form `id`.
+const IDENTIFIER_REFERENCE: &str = "common.schema.json#/$defs/id";
+
 /// The values of `type`.
 pub const TYPES: [&str; 5] = ["object", "string", "integer", "boolean", "array"];
 
 /// The keywords of a schema of a value, wherever it is.
-const VALUE_KEYWORDS: [&str; 23] = [
+const VALUE_KEYWORDS: [&str; 24] = [
     "type",
     "properties",
     "additionalProperties",
+    "propertyNames",
     "required",
     "const",
     "enum",
@@ -152,9 +156,10 @@ pub fn required_keywords(
 
 /// Refuses keywords written without what they go with, or beside what they do not: `oneOf`
 /// beside any other keyword, `minProperties` and `maxProperties`
-/// outside an object schema, `x-ceyx-code` without `enum`, `const`, `additionalProperties` or
-/// `maxItems`.
+/// outside an object schema, a map that is not whole, `x-ceyx-code` without `enum`, `const`,
+/// `additionalProperties` `false` or `maxItems`.
 pub fn combinations(object: &Map<String, Value>, pointer: &str) -> Result<(), Refusal> {
+    map_form(object, pointer)?;
     if object.contains_key("oneOf") && object.len() > 1 {
         return Err(refuse(
             &child(pointer, "oneOf"),
@@ -167,13 +172,49 @@ pub fn combinations(object: &Map<String, Value>, pointer: &str) -> Result<(), Re
             return Err(refuse(&child(pointer, keyword), "only on an object schema"));
         }
     }
-    let carries = ["enum", "const", "additionalProperties", "maxItems"]
-        .iter()
-        .any(|keyword| object.contains_key(*keyword));
+    let closed = object.get("additionalProperties") == Some(&Value::Bool(false));
+    let carries = closed
+        || ["enum", "const", "maxItems"]
+            .iter()
+            .any(|keyword| object.contains_key(*keyword));
     if object.contains_key("x-ceyx-code") && !carries {
         return Err(refuse(
             &child(pointer, "x-ceyx-code"),
-            "`x-ceyx-code` goes with `enum`, `const`, `additionalProperties` or `maxItems`",
+            "`x-ceyx-code` goes with `enum`, `const`, `additionalProperties` `false` or `maxItems`",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether `inner` is the one accepted form of `propertyNames`: a `$ref` alone to the common
+/// form `id`.
+pub fn is_identifier_names(inner: &Value) -> bool {
+    inner.as_object().is_some_and(|names| {
+        names.len() == 1 && names.get("$ref").and_then(Value::as_str) == Some(IDENTIFIER_REFERENCE)
+    })
+}
+
+/// Refuses a map that is not whole: `propertyNames` without an `additionalProperties` schema
+/// beside it, or an `additionalProperties` schema without `propertyNames`, outside an object
+/// schema or beside a keyword that names fields.
+fn map_form(object: &Map<String, Value>, pointer: &str) -> Result<(), Refusal> {
+    let entries = object
+        .get("additionalProperties")
+        .is_some_and(Value::is_object);
+    if object.contains_key("propertyNames") && !entries {
+        return Err(refuse(
+            &child(pointer, "propertyNames"),
+            "`propertyNames` goes with an `additionalProperties` schema",
+        ));
+    }
+    let is_object = object.get("type").and_then(Value::as_str) == Some("object");
+    let beside = ["properties", "required", "dependentRequired", "allOf"]
+        .iter()
+        .any(|keyword| object.contains_key(*keyword));
+    if entries && (!object.contains_key("propertyNames") || !is_object || beside) {
+        return Err(refuse(
+            &child(pointer, "additionalProperties"),
+            "an `additionalProperties` schema is a map: in an object schema with `propertyNames` and without `properties`, `required`, `dependentRequired` or `allOf`",
         ));
     }
     Ok(())

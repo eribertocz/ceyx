@@ -1,6 +1,8 @@
 //! The conversions the generated readers and writers share: a node to a value of a generated
 //! type and back. A reader runs only on a tree its schema accepted.
 
+use std::collections::BTreeMap;
+
 use crate::document::{Identifier, Node, SafeInteger};
 
 /// A present field whose value could not be converted.
@@ -78,6 +80,42 @@ pub(super) fn read_list<T>(node: &Node, read: impl Fn(&Node) -> Option<T>) -> Op
         Node::List(items) => items.iter().map(read).collect(),
         _ => None,
     }
+}
+
+/// The entries of the map `node`, each name an identifier and each value converted by `read`.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no schema of `contracts/schemas/` holds a map yet; the test schema `maps` does (CON-1.26)"
+    )
+)]
+pub(super) fn read_map<T>(
+    node: &Node,
+    read: impl Fn(&Node) -> Option<T>,
+) -> Option<BTreeMap<Identifier, T>> {
+    object(node)?
+        .iter()
+        .map(|(name, value)| Some((Identifier::parse(name)?, read(value)?)))
+        .collect()
+}
+
+/// The object of the map `entries`, each value written by `write`, its names in the order of
+/// the identifiers, which is that of CON-1.5.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "no schema of `contracts/schemas/` holds a map yet; the test schema `maps` does (CON-1.26)"
+    )
+)]
+pub(super) fn map_node<T>(entries: &BTreeMap<Identifier, T>, write: impl Fn(&T) -> Node) -> Node {
+    Node::Object(
+        entries
+            .iter()
+            .map(|(name, value)| (name.as_str().to_owned(), write(value)))
+            .collect(),
+    )
 }
 
 /// The node of the text `text`.

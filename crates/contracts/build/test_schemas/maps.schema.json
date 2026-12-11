@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "counts": {
+      "type": "object",
+      "maxProperties": 3,
+      "propertyNames": {"$ref": "common.schema.json#/$defs/id"},
+      "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 9}
+    },
+    "parts": {
+      "type": "object",
+      "propertyNames": {"$ref": "common.schema.json#/$defs/id"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["shown"],
+        "properties": {"shown": {"type": "boolean"}}
+      }
+    }
+  }
+}

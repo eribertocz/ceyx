@@ -1,5 +1,5 @@
-//! Gives each schema of a contract its Rust type (CON-1.11, CON-1.26): a struct per object, an
-//! enum per `const`, `enum` or `oneOf`, a newtype per common form, and the reader and writer of
+//! Gives each schema of a contract its Rust type (CON-1.11, CON-1.26): a struct per object, a
+//! map per object of entries, an enum per `const`, `enum` or `oneOf`, a newtype per common form, and the reader and writer of
 //! each. The items themselves are written by `rust_items`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -199,6 +199,13 @@ impl<'schemas> Contract<'schemas> {
             ));
         }
         match object.get("type").and_then(Value::as_str) {
+            Some("object")
+                if object
+                    .get("additionalProperties")
+                    .is_some_and(Value::is_object) =>
+            {
+                self.map(&object["additionalProperties"], name, pointer)
+            }
             Some("object") => self.structure(&object, name, name, pointer),
             Some("array") => self.list(&object, name, pointer),
             Some("string") => Ok(text()),
@@ -251,6 +258,18 @@ impl<'schemas> Contract<'schemas> {
         Ok(rust)
     }
 
+    /// The map whose entries are of the schema `entries`, named `<name>Entry`: a `BTreeMap`
+    /// by identifier, never a struct.
+    fn map(&mut self, entries: &Value, name: &str, pointer: &str) -> Result<Rust, String> {
+        let at = format!("{pointer}/additionalProperties");
+        let entry = self.type_of(entries, &format!("{name}Entry"), &at, true)?;
+        let documentation = format!("the map `{}` at `{pointer}`", self.name);
+        self.items.map(name, &documentation, &entry);
+        let mut rust = Rust::generated(name, Pass::Reference);
+        rust.name = map_type(&entry.name);
+        Ok(rust)
+    }
+
     /// The struct of the object schema `object`, named `name`, whose inner types are named
     /// after `prefix`.
     pub fn structure(
@@ -297,6 +316,11 @@ impl<'schemas> Contract<'schemas> {
         self.items.structure(name, &documentation, &fields, kept);
         Ok(Rust::generated(name, Pass::Reference))
     }
+}
+
+/// The type of a map whose entries are of the type `entry`.
+pub fn map_type(entry: &str) -> String {
+    format!("std::collections::BTreeMap<crate::document::Identifier, {entry}>")
 }
 
 /// The type `String`.
