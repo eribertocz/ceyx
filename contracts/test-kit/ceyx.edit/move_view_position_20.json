@@ -1,0 +1,251 @@
+{
+  "contract": "ceyx.edit",
+  "contract_version": "1.0.0",
+  "dashboard": "d_sales_overview",
+  "base": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+  "if_changed": "apply_if_untouched",
+  "key": "layout-2026-06-30",
+  "note": "New tab for stores, with a pivot table.",
+  "restore_point": "Before the stores tab",
+  "operations": [
+    {
+      "do": "add_tab",
+      "id": "t_store_list",
+      "name": "Store list",
+      "into": "g_regions",
+      "position": 2
+    },
+    {
+      "do": "add_panel",
+      "source": "body",
+      "tab": "t_store_list",
+      "body": {
+        "contract": "ceyx.panel",
+        "contract_version": "1.0.0",
+        "id": "p_pivot",
+        "type": "pivot",
+        "title": "Sales by region and quarter",
+        "data": {
+          "places": {
+            "rows": [
+              {
+                "field": {
+                  "reference": "stores.region"
+                }
+              },
+              {
+                "field": {
+                  "reference": "stores.city"
+                }
+              }
+            ],
+            "columns": [
+              {
+                "field": {
+                  "reference": "sales.order_date"
+                },
+                "date_level": "quarter"
+              }
+            ],
+            "values": [
+              {
+                "metric": {
+                  "reference": "sales.net_amount"
+                }
+              },
+              {
+                "metric": {
+                  "reference": "sales.order_count"
+                }
+              }
+            ]
+          },
+          "calculations": [
+            {
+              "id": "k_share",
+              "kind": "percent_of",
+              "of": {
+                "place": "values"
+              },
+              "against": {
+                "place": "values",
+                "position": 1
+              },
+              "label": "Amount per order"
+            },
+            {
+              "id": "k_rank",
+              "kind": "rank",
+              "of": {
+                "place": "values"
+              },
+              "within_parent": true
+            }
+          ],
+          "reader_may": {
+            "move_fields": true,
+            "add_fields": [
+              {
+                "reference": "sales.channel"
+              }
+            ]
+          }
+        },
+        "look": {
+          "options": {
+            "row_form": "by_columns",
+            "subtotals": [
+              "above",
+              "hidden"
+            ],
+            "column_totals": false,
+            "no_value": "empty",
+            "cell_marks": [
+              {
+                "item": {
+                  "place": "values"
+                },
+                "mark": "bar"
+              },
+              {
+                "item": {
+                  "id": "k_share"
+                },
+                "mark": "trend",
+                "date": {
+                  "reference": "sales.order_date"
+                },
+                "periods": 8
+              }
+            ],
+            "column_widths": [
+              {
+                "item": {
+                  "place": "rows"
+                },
+                "width": 180
+              }
+            ]
+          }
+        }
+      },
+      "id": "p_store_pivot",
+      "column": 1,
+      "row": 1,
+      "columns": 24,
+      "rows": 12
+    },
+    {
+      "do": "set_panel_type",
+      "panel": "p_region",
+      "type": "line"
+    },
+    {
+      "do": "place_panel",
+      "panel": "p_map",
+      "columns": 12,
+      "locked": true
+    },
+    {
+      "do": "set_text",
+      "panel": "p_region",
+      "title": "Sales by region and month"
+    },
+    {
+      "do": "set_option",
+      "panel": "p_region",
+      "option": "legend",
+      "value": "bottom"
+    },
+    {
+      "do": "add_filter",
+      "label": "Store",
+      "fields": [
+        {
+          "reference": "stores.name"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "tab",
+        "target": "t_store_list"
+      },
+      "sits": {
+        "place": "bar"
+      },
+      "position": 1
+    },
+    {
+      "do": "set_scope",
+      "filter": "f_city",
+      "level": "tab_group",
+      "target": "g_regions"
+    },
+    {
+      "do": "add_choice",
+      "kind": "date_level",
+      "label": "Grain",
+      "options": [
+        {
+          "date_level": "month"
+        },
+        {
+          "date_level": "quarter"
+        }
+      ],
+      "default": 0,
+      "targets": [
+        {
+          "panel": "p_region",
+          "place": "x",
+          "position": 0
+        }
+      ],
+      "sits": {
+        "place": "bar"
+      }
+    },
+    {
+      "do": "set_cross_filter",
+      "from": "p_region",
+      "to": "p_map",
+      "on": false
+    },
+    {
+      "do": "set_condition",
+      "tab": "t_store_list"
+    },
+    {
+      "do": "hide_on_screen",
+      "tab": "t_summary",
+      "screen": "phone",
+      "panel": "p_margin",
+      "hidden": true
+    },
+    {
+      "do": "rename",
+      "item": "g_regions",
+      "name": "Regions and stores"
+    },
+    {
+      "do": "move_view",
+      "view": "v_north",
+      "position": 20
+    },
+    {
+      "do": "accept_finding",
+      "item": "p_map",
+      "code": "CYX_CHECK_PANEL_TOO_SMALL",
+      "reason": "The map is read on a large screen."
+    },
+    {
+      "do": "replace_item",
+      "from": {
+        "reference": "sales.net_amount"
+      },
+      "to": {
+        "reference": "sales.gross_amount"
+      }
+    }
+  ]
+}
