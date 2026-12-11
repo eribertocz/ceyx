@@ -1,0 +1,37 @@
+{
+  "contract": "ceyx.panel",
+  "contract_version": "1.0.0",
+  "id": "p_intro",
+  "type": "text",
+  "blocks": [
+    { "type": "heading", "level": 2, "runs": [{ "text": "How to read this dashboard" }] },
+    {
+      "type": "paragraph",
+      "runs": [
+        { "text": "Sales this year are " },
+        {
+          "value": {
+            "metric": { "reference": "sales.net_amount" },
+            "date_range": {
+              "field": { "reference": "sales.order_date" },
+              "relative": { "unit": "year", "count": 1, "include_current": true }
+            },
+            "short": "millions",
+            "decimals": 1
+          }
+        },
+        { "text": ". The figures follow the " },
+        { "text": "sales guide", "italic": true, "link": { "address": "https://docs.example.com/sales-guide" } },
+        { "text": "." }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        { "runs": [{ "text": "Choose a region", "bold": true }] },
+        { "runs": [{ "text": "Open the detail of a store" }] }
+      ]
+    }
+  ]
+}

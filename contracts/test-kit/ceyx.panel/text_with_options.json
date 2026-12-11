@@ -1,0 +1,1 @@
+{"contract": "ceyx.panel", "contract_version": "1.0.0", "id": "p_intro", "type": "text", "blocks": [{"type": "paragraph", "runs": [{"text": "Hello"}]}], "look": {"options": {"layout": "stacked"}}}

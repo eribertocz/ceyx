@@ -1,0 +1,47 @@
+{
+  "contract": "ceyx.panel",
+  "contract_version": "1.0.0",
+  "id": "p_region",
+  "type": "bar",
+  "title": "Sales by region",
+  "description": "Net sales of each region, split by channel.",
+  "data": {
+    "places": {
+      "value": [{ "metric": { "reference": "sales.net_amount", "id": "m_net_amount" } }],
+      "by": [{ "field": { "reference": "stores.region" } }],
+      "split_by": [{ "field": { "reference": "sales.channel" }, "label": "Channel" }]
+    },
+    "parts_of_whole": true,
+    "filters": [
+      {
+        "field": { "reference": "sales.channel" },
+        "operator": "none_of",
+        "values": ["internal"]
+      }
+    ],
+    "date_range": {
+      "field": { "reference": "sales.order_date" },
+      "relative": { "unit": "month", "count": 3, "include_current": false }
+    },
+    "order": [{ "by": { "place": "value" }, "direction": "descending" }],
+    "limit": { "count": 10, "by": { "place": "value" } }
+  },
+  "look": {
+    "options": { "layout": "stacked", "orientation": "horizontal", "shown": 20 },
+    "empty_text": "No sales in these months."
+  },
+  "behavior": {
+    "cross_filter": { "receives": false },
+    "drill": {
+      "path": [{ "field": { "reference": "stores.city" } }],
+      "opens": "beside"
+    }
+  },
+  "notes": [
+    {
+      "id": "n_reopening",
+      "anchor": { "point": [{ "field": { "reference": "stores.region" }, "value": "North" }] },
+      "text": "Two stores reopened in the North."
+    }
+  ]
+}

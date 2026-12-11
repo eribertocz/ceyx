@@ -1,0 +1,1 @@
+{"contract": "ceyx.intent", "contract_version": "1.0.0", "purpose": "trend", "metrics": [{"reference": "a"}], "date_range": {"field": {"reference": "d"}, "from": "2026-01-01", "relative": {"unit": "day", "count": 7, "include_current": false}}}

@@ -1,0 +1,97 @@
+{
+  "contract": "ceyx.panel",
+  "contract_version": "1.0.0",
+  "id": "p_map",
+  "type": "map",
+  "title": "Sales by province and stores",
+  "data": {
+    "layers": [
+      {
+        "id": "l_provinces",
+        "type": "map_regions",
+        "places": {
+          "value": [
+            {
+              "metric": {
+                "reference": "sales.net_amount"
+              }
+            }
+          ],
+          "region": [
+            {
+              "field": {
+                "reference": "stores.province_code"
+              }
+            }
+          ]
+        },
+        "boundary_set": "provinces_of_spain",
+        "property": "code",
+        "classes": {
+          "method": "typed",
+          "count": 4,
+          "breaks": [
+            "1000",
+            "5000",
+            "20000"
+          ]
+        }
+      },
+      {
+        "id": "l_stores",
+        "type": "map_points",
+        "places": {
+          "latitude": [
+            {
+              "field": {
+                "reference": "stores.latitude"
+              }
+            }
+          ],
+          "longitude": [
+            {
+              "field": {
+                "reference": "stores.longitude"
+              }
+            }
+          ],
+          "size": [
+            {
+              "metric": {
+                "reference": "sales.net_amount"
+              }
+            }
+          ]
+        },
+        "visible": false,
+        "filters": [
+          {
+            "field": {
+              "reference": "stores.is_open"
+            },
+            "operator": "is",
+            "values": [
+              true
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "look": {
+    "options": {
+      "projection": "mercator",
+      "start": {
+        "latitude": "40.4",
+        "longitude": "-3.7",
+        "zoom": 5
+      }
+    }
+  },
+  "accepted_findings": [
+    {
+      "code": "CYX_CHECK_MAP_AMOUNT",
+      "reason": "The amount is what the sales team reads, not a rate."
+    }
+  ]
+}

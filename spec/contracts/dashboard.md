@@ -109,8 +109,9 @@ lives outside them.
 | placement: `locked` | boolean | No | Default `false` |
 | placement: `visible_when` | list | No | CON-2.7 |
 
-- **CON-2.15.** An item of `panels` is either a `ceyx.panel` body (CON-3), or a link to a
-  library panel: `id`, `library` (the `ceyx.reference` of the entry), `version` (identity),
+- **CON-2.15.** An item of `panels` is either a `ceyx.panel` document (CON-3, with its
+  `contract` and `contract_version`, CON-3.24), or a link to a library panel: `id`, `library`
+  (the reference of the entry, CON-25.1), `version` (identity),
   `linked` (always `true`: a copy is a body) and `title` (optional, CON-3.8). A container is a
   panel (CON-3.15) that holds the placements of its own panels; a panel is placed either in a
   tab or in one container.
@@ -146,7 +147,7 @@ lives outside them.
 | `cross_filter_mode` | enum | No | The mode readers start in (SEL-3): `filter` (default), `highlight`, `compare` |
 | `cross_filter` | list ≤ 1 000 | No | Relations that differ from the default (10.9): `from` and `to` (panel `id`s) and `on` (boolean) |
 | `drill_sets` | list ≤ 50 | No | Each a list of 2 to 60 panel `id`s that drill together (TBL-9.4) |
-| `drill_targets` | list ≤ 1 000 | No | For a panel whose drill opens `detail_tab` or `dashboard` (CON-3.9): `panel`, and `tab` (a detail tab) or `dashboard` (a `ceyx.reference`) |
+| `drill_targets` | list ≤ 1 000 | No | For a panel whose drill opens `detail_tab` or `dashboard` (CON-3.9): `panel`, and `tab` (a detail tab) or `dashboard` (a reference, CON-25.1) |
 | `button_targets` | list ≤ 1 000 | No | For a button (CON-3.14): `panel`, and what its action needs of this dashboard: `tab`, `view` (the `id` of a view of CON-2.19), `set_filters` (as `filters` of `ceyx.view_state`) or `clear_filters` (filter `id`s) |
 | `apply_button` | boolean | No | Filter changes wait for "Apply" (DSH-2.23); default `false` |
 | `linked_scales` | list ≤ 50 | No | Each a list of 2 to 60 panel `id`s of one tab that share the value scale (VIS-2.10) |
@@ -218,10 +219,12 @@ lives outside them.
 
 | Field | Type | Required | Detail |
 |---|---|---|---|
+| `contract` | enum | Yes | `ceyx.intent` |
+| `contract_version` | text(32) | Yes | `1.0.0` |
 | `purpose` | enum | Yes | CON-4.1 |
 | `metrics` | list 1..4 | Yes | Catalog items (CON-3.2) |
-| `by` | list ≤ 3 | No | Fields, each with an optional `date_level` (CON-3.16); for `map`, also `boundary_set` and `property` (CON-3.17) |
-| `split_by` | list ≤ 1 | No | One field |
+| `by` | list ≤ 3 | No | Each an object: `field` (a catalog item, CON-3.2, required), `date_level` (CON-3.16) and, for `map`, `boundary_set` and `property` (text(200) each, both or neither; CON-3.17) |
+| `split_by` | list ≤ 1 | No | One object: `field` (a catalog item, required) and `date_level` |
 | `date_range` | object | No | CON-3.18 |
 | `comparison` | enum | No | `previous_period`, `same_period_last_year` |
 | `top` | integer 1..500 | No | Top N by the first metric |
@@ -279,6 +282,8 @@ lives outside them.
     "placements": [{ "panel": "p_region", "column": 1, "row": 1, "columns": 12, "rows": 20 }]
   }],
   "panels": [{
+    "contract": "ceyx.panel",
+    "contract_version": "1.0.0",
     "id": "p_region",
     "type": "bar",
     "title": "Sales by region",
