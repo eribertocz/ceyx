@@ -64,8 +64,9 @@ here never weakens the specification; it says how to apply it.
     differ only in letter case: macOS and Windows ignore case, and two such files are one.
 19. **A new schema runs against the code first.** Before a schema, an example or a test-kit
     file goes into a specification pull request, the specification author builds Contracts
-    and runs its tests on a scratch copy with it. A test or a generator that does not take the
-    new file as it is waits for an implementation issue that fixes it, merged first.
+    and runs `just check` (not only its tests: `lint` too) on a scratch copy with it. A test,
+    a lint expectation or a generator that does not take the new file as it is waits for an
+    implementation issue that fixes it, merged first.
 
 ## Pipeline: never idle
 
@@ -160,3 +161,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-11 | Pull requests #66, #69 | `check_contracts.py` ran without `PYTHONDONTWRITEBYTECODE=1` and `git add -A` committed its `__pycache__`; `scope` failed | Follow-up 10 |
 | 2026-12-11 | Branch `spec/intent-schema` | The first new schema after #68 would have made `main` red: the tests chose each reader by hand, and the generator types only scalar forms of `common.schema.json` | Before publishing 19 |
 | 2026-12-11 | Issue #76, pull request #77 | The table of "Rule IDs" named CON-37.5 in a detail; `rule-coverage-issue` counted it and failed | Before publishing 16 (already written: read the section once more before publishing) |
+| 2026-12-11 | Branch `spec/dashboard-schema` | Only `cargo test` was run against the first schema with a map; `lint` failed on the `expect(dead_code)` of the map helpers of #83. Issue #85 | Before publishing 19 |

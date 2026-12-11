@@ -1,0 +1,497 @@
+{
+  "contract": "ceyx.dashboard",
+  "contract_version": "1.0.0",
+  "id": "d_7k2m",
+  "name": "Sales 2026",
+  "language": "es",
+  "design_defaults": 1,
+  "structure": [
+    {
+      "tab": "t_summary"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "t_summary",
+      "name": "Summary",
+      "placements": [
+        {
+          "panel": "p_00",
+          "column": 1,
+          "columns": 1,
+          "row": 1,
+          "rows": 1
+        },
+        {
+          "panel": "p_01",
+          "column": 1,
+          "columns": 1,
+          "row": 2,
+          "rows": 1
+        },
+        {
+          "panel": "p_02",
+          "column": 1,
+          "columns": 1,
+          "row": 3,
+          "rows": 1
+        },
+        {
+          "panel": "p_03",
+          "column": 1,
+          "columns": 1,
+          "row": 4,
+          "rows": 1
+        },
+        {
+          "panel": "p_04",
+          "column": 1,
+          "columns": 1,
+          "row": 5,
+          "rows": 1
+        },
+        {
+          "panel": "p_05",
+          "column": 1,
+          "columns": 1,
+          "row": 6,
+          "rows": 1
+        },
+        {
+          "panel": "p_06",
+          "column": 1,
+          "columns": 1,
+          "row": 7,
+          "rows": 1
+        },
+        {
+          "panel": "p_07",
+          "column": 1,
+          "columns": 1,
+          "row": 8,
+          "rows": 1
+        },
+        {
+          "panel": "p_08",
+          "column": 1,
+          "columns": 1,
+          "row": 9,
+          "rows": 1
+        },
+        {
+          "panel": "p_09",
+          "column": 1,
+          "columns": 1,
+          "row": 10,
+          "rows": 1
+        },
+        {
+          "panel": "p_10",
+          "column": 1,
+          "columns": 1,
+          "row": 11,
+          "rows": 1
+        },
+        {
+          "panel": "p_11",
+          "column": 1,
+          "columns": 1,
+          "row": 12,
+          "rows": 1
+        },
+        {
+          "panel": "p_12",
+          "column": 1,
+          "columns": 1,
+          "row": 13,
+          "rows": 1
+        },
+        {
+          "panel": "p_13",
+          "column": 1,
+          "columns": 1,
+          "row": 14,
+          "rows": 1
+        },
+        {
+          "panel": "p_14",
+          "column": 1,
+          "columns": 1,
+          "row": 15,
+          "rows": 1
+        },
+        {
+          "panel": "p_15",
+          "column": 1,
+          "columns": 1,
+          "row": 16,
+          "rows": 1
+        },
+        {
+          "panel": "p_16",
+          "column": 1,
+          "columns": 1,
+          "row": 17,
+          "rows": 1
+        },
+        {
+          "panel": "p_17",
+          "column": 1,
+          "columns": 1,
+          "row": 18,
+          "rows": 1
+        },
+        {
+          "panel": "p_18",
+          "column": 1,
+          "columns": 1,
+          "row": 19,
+          "rows": 1
+        },
+        {
+          "panel": "p_19",
+          "column": 1,
+          "columns": 1,
+          "row": 20,
+          "rows": 1
+        },
+        {
+          "panel": "p_20",
+          "column": 1,
+          "columns": 1,
+          "row": 21,
+          "rows": 1
+        },
+        {
+          "panel": "p_21",
+          "column": 1,
+          "columns": 1,
+          "row": 22,
+          "rows": 1
+        },
+        {
+          "panel": "p_22",
+          "column": 1,
+          "columns": 1,
+          "row": 23,
+          "rows": 1
+        },
+        {
+          "panel": "p_23",
+          "column": 1,
+          "columns": 1,
+          "row": 24,
+          "rows": 1
+        },
+        {
+          "panel": "p_24",
+          "column": 1,
+          "columns": 1,
+          "row": 25,
+          "rows": 1
+        },
+        {
+          "panel": "p_25",
+          "column": 1,
+          "columns": 1,
+          "row": 26,
+          "rows": 1
+        },
+        {
+          "panel": "p_26",
+          "column": 1,
+          "columns": 1,
+          "row": 27,
+          "rows": 1
+        },
+        {
+          "panel": "p_27",
+          "column": 1,
+          "columns": 1,
+          "row": 28,
+          "rows": 1
+        },
+        {
+          "panel": "p_28",
+          "column": 1,
+          "columns": 1,
+          "row": 29,
+          "rows": 1
+        },
+        {
+          "panel": "p_29",
+          "column": 1,
+          "columns": 1,
+          "row": 30,
+          "rows": 1
+        },
+        {
+          "panel": "p_30",
+          "column": 1,
+          "columns": 1,
+          "row": 31,
+          "rows": 1
+        },
+        {
+          "panel": "p_31",
+          "column": 1,
+          "columns": 1,
+          "row": 32,
+          "rows": 1
+        },
+        {
+          "panel": "p_32",
+          "column": 1,
+          "columns": 1,
+          "row": 33,
+          "rows": 1
+        },
+        {
+          "panel": "p_33",
+          "column": 1,
+          "columns": 1,
+          "row": 34,
+          "rows": 1
+        },
+        {
+          "panel": "p_34",
+          "column": 1,
+          "columns": 1,
+          "row": 35,
+          "rows": 1
+        },
+        {
+          "panel": "p_35",
+          "column": 1,
+          "columns": 1,
+          "row": 36,
+          "rows": 1
+        },
+        {
+          "panel": "p_36",
+          "column": 1,
+          "columns": 1,
+          "row": 37,
+          "rows": 1
+        },
+        {
+          "panel": "p_37",
+          "column": 1,
+          "columns": 1,
+          "row": 38,
+          "rows": 1
+        },
+        {
+          "panel": "p_38",
+          "column": 1,
+          "columns": 1,
+          "row": 39,
+          "rows": 1
+        },
+        {
+          "panel": "p_39",
+          "column": 1,
+          "columns": 1,
+          "row": 40,
+          "rows": 1
+        },
+        {
+          "panel": "p_40",
+          "column": 1,
+          "columns": 1,
+          "row": 41,
+          "rows": 1
+        },
+        {
+          "panel": "p_41",
+          "column": 1,
+          "columns": 1,
+          "row": 42,
+          "rows": 1
+        },
+        {
+          "panel": "p_42",
+          "column": 1,
+          "columns": 1,
+          "row": 43,
+          "rows": 1
+        },
+        {
+          "panel": "p_43",
+          "column": 1,
+          "columns": 1,
+          "row": 44,
+          "rows": 1
+        },
+        {
+          "panel": "p_44",
+          "column": 1,
+          "columns": 1,
+          "row": 45,
+          "rows": 1
+        },
+        {
+          "panel": "p_45",
+          "column": 1,
+          "columns": 1,
+          "row": 46,
+          "rows": 1
+        },
+        {
+          "panel": "p_46",
+          "column": 1,
+          "columns": 1,
+          "row": 47,
+          "rows": 1
+        },
+        {
+          "panel": "p_47",
+          "column": 1,
+          "columns": 1,
+          "row": 48,
+          "rows": 1
+        },
+        {
+          "panel": "p_48",
+          "column": 1,
+          "columns": 1,
+          "row": 49,
+          "rows": 1
+        },
+        {
+          "panel": "p_49",
+          "column": 1,
+          "columns": 1,
+          "row": 50,
+          "rows": 1
+        },
+        {
+          "panel": "p_50",
+          "column": 1,
+          "columns": 1,
+          "row": 51,
+          "rows": 1
+        },
+        {
+          "panel": "p_51",
+          "column": 1,
+          "columns": 1,
+          "row": 52,
+          "rows": 1
+        },
+        {
+          "panel": "p_52",
+          "column": 1,
+          "columns": 1,
+          "row": 53,
+          "rows": 1
+        },
+        {
+          "panel": "p_53",
+          "column": 1,
+          "columns": 1,
+          "row": 54,
+          "rows": 1
+        },
+        {
+          "panel": "p_54",
+          "column": 1,
+          "columns": 1,
+          "row": 55,
+          "rows": 1
+        },
+        {
+          "panel": "p_55",
+          "column": 1,
+          "columns": 1,
+          "row": 56,
+          "rows": 1
+        },
+        {
+          "panel": "p_56",
+          "column": 1,
+          "columns": 1,
+          "row": 57,
+          "rows": 1
+        },
+        {
+          "panel": "p_57",
+          "column": 1,
+          "columns": 1,
+          "row": 58,
+          "rows": 1
+        },
+        {
+          "panel": "p_58",
+          "column": 1,
+          "columns": 1,
+          "row": 59,
+          "rows": 1
+        },
+        {
+          "panel": "p_59",
+          "column": 1,
+          "columns": 1,
+          "row": 60,
+          "rows": 1
+        },
+        {
+          "panel": "p_60",
+          "column": 1,
+          "columns": 1,
+          "row": 61,
+          "rows": 1
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_region",
+      "type": "bar",
+      "title": "Sales by region",
+      "data": {
+        "places": {
+          "value": [
+            {
+              "metric": {
+                "reference": "SALES"
+              }
+            }
+          ],
+          "by": [
+            {
+              "field": {
+                "reference": "STORE.REGION"
+              }
+            }
+          ]
+        },
+        "order": [
+          {
+            "by": {
+              "place": "value"
+            },
+            "direction": "descending"
+          }
+        ]
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_region",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    }
+  ]
+}

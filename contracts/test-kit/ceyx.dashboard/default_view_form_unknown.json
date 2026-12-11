@@ -1,0 +1,86 @@
+{
+  "contract": "ceyx.dashboard",
+  "contract_version": "1.0.0",
+  "id": "d_7k2m",
+  "name": "Sales 2026",
+  "language": "es",
+  "design_defaults": 1,
+  "structure": [
+    {
+      "tab": "t_summary"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "t_summary",
+      "name": "Summary",
+      "placements": [
+        {
+          "panel": "p_region",
+          "column": 1,
+          "row": 1,
+          "columns": 12,
+          "rows": 20
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_region",
+      "type": "bar",
+      "title": "Sales by region",
+      "data": {
+        "places": {
+          "value": [
+            {
+              "metric": {
+                "reference": "SALES"
+              }
+            }
+          ],
+          "by": [
+            {
+              "field": {
+                "reference": "STORE.REGION"
+              }
+            }
+          ]
+        },
+        "order": [
+          {
+            "by": {
+              "place": "value"
+            },
+            "direction": "descending"
+          }
+        ]
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_region",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    }
+  ],
+  "default_view": {
+    "filters": {
+      "f_region": {
+        "form": "between",
+        "from": "A",
+        "to": "M"
+      }
+    }
+  }
+}

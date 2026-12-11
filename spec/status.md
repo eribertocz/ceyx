@@ -50,7 +50,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | #32 |
 | 4 | 6 | Crypto: SHA-256, AES-256-GCM sealing, the real randomness source (HMAC enters with the S3 client of Storage, which signs with Signature Version 4; signatures and PBKDF2 with their users) | ENG-7.2, SGN-4.2 and STO-7.6 (sealing) | `crates/crypto/src/` | 4 | #38 |
 | 4 | 7 | HTTP client with the time limits of storage (the other calls enter with their users) | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | #40 |
-| 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` (specification work: `contracts/` is in the specification scope) | CON-1.1 (these) | Their files in `contracts/` | 10, 19c, 19d | — |
+| 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` (specification work: `contracts/` is in the specification scope) | CON-1.1 (these) | Their files in `contracts/` | 10, 19c, 19d, 19e | — |
 | 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10, 19d | — |
 | 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
 | 4 | 17 | Telemetry: the log line, the technical log, nothing secret | ADM-6.3, ADM-6.9, ERR-6.2 | `crates/telemetry/src/` | 4 | #43 |
@@ -62,14 +62,15 @@ are written while a wave runs and start the moment their dependencies merge.
 | 6 | 12b | Storage: the S3 client, Signature Version 4 (HMAC in Crypto), the list reader, the clock of the store, retries | STO-4.5, STO-4.6, STO-4.8, STO-4.12 to STO-4.14, STO-4.17, STO-4.18, PRF-4.12, PRF-5.3, PRF-5.4, PRF-5.7 | `crates/storage/src/store/`, `crates/crypto/src/` | 6, 7, 12 | #52 |
 | 7 | 12c | Storage: the credential sources web identity and instance role, and their renewal; the JSON object reader of Contracts; the address of the token service, a parameter of the store until the keys of CFG-5 are registered | STO-4.7, STO-4.19 to STO-4.21, PRF-4.15, PRF-4.16, CFG-5.14 | `crates/storage/src/store/`, `crates/http_client/src/call.rs`, `crates/contracts/src/document/` (one new file, `read.rs`, `mod.rs`) | 12b, 19 (same files of Contracts) | #70 |
 | 5 | 19 | The generated Rust types, readers and writers of the contracts (the schema part of strict reading), from the schemas there are; each later schema is generated the same way | CON-1.11 (Rust), CON-1.13 (limits of a schema), CON-1.16, CON-1.26 | `crates/contracts/build.rs` and its modules, `crates/contracts/Cargo.toml`, `crates/contracts/src/generated/`, `crates/contracts/src/document/contract_name.rs` | 10 | #68 |
-| 5 | 19d | Maps in the generated reader: `additionalProperties` as a schema and `propertyNames`, for the maps by `id` of `ceyx.view_state` and of `default_view` | CON-1.26 | `crates/contracts/build/` and its test schemas, the tests of `crates/contracts/src/document/tests/` | 19 | #82 |
+| 5 | 19d | Maps in the generated reader: `additionalProperties` as a schema and `propertyNames`, for the maps by `id` of `ceyx.view_state` and of `default_view` | CON-1.26 | `crates/contracts/build/` and its test schemas, the tests of `crates/contracts/src/document/tests/` | 19 | #82, merged |
+| 5 | 19e | The map helpers of the generated code follow the schemas: no unfulfilled lint expectation with or without a schema holding a map | CON-1.26 | `crates/contracts/build.rs`, `crates/contracts/build/contracts.rs`, `crates/contracts/src/generated/convert.rs` | 19d | #85, merged |
 | 6 | 19b | The generated TypeScript types and reader of the browser | CON-1.11 (TypeScript), CON-1.26 | `browser/src/contracts/`, `browser/scripts/` | 19 | — |
 | 6 | 19c | One generated reader and writer chosen by contract, used by the tests of every example and test kit, so a new schema needs no code | CON-1.16, CON-1.18, CON-1.26 | `crates/contracts/build/`, `crates/contracts/src/generated/mod.rs`, `crates/contracts/src/document/tests/generated.rs` | 19 | #76 |
 | 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps; the written instant | STO-3.1 to STO-3.11, CON-37, CON-1.12 | `crates/storage/src/sequence/`, `crates/clock_and_randomness/src/instant.rs` | 12a, 12b, 19 | #74 |
 | 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | — |
-| 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16 | — |
-| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16 | — |
-| 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16 | — |
+| 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16, 15 | — |
+| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | — |
+| 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16, 15 | — |
 | 8 | 23 | Cleaning and protection, with what is stored and kept | STO-2, STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
 | 8 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | 20, 21, 22 | — |
 | 9 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | 23, 24 | — |

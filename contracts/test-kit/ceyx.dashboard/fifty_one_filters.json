@@ -1,0 +1,677 @@
+{
+  "contract": "ceyx.dashboard",
+  "contract_version": "1.0.0",
+  "id": "d_7k2m",
+  "name": "Sales 2026",
+  "language": "es",
+  "design_defaults": 1,
+  "structure": [
+    {
+      "tab": "t_summary"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "t_summary",
+      "name": "Summary",
+      "placements": [
+        {
+          "panel": "p_region",
+          "column": 1,
+          "row": 1,
+          "columns": 12,
+          "rows": 20
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_region",
+      "type": "bar",
+      "title": "Sales by region",
+      "data": {
+        "places": {
+          "value": [
+            {
+              "metric": {
+                "reference": "SALES"
+              }
+            }
+          ],
+          "by": [
+            {
+              "field": {
+                "reference": "STORE.REGION"
+              }
+            }
+          ]
+        },
+        "order": [
+          {
+            "by": {
+              "place": "value"
+            },
+            "direction": "descending"
+          }
+        ]
+      }
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_00",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_01",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_02",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_03",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_04",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_05",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_06",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_07",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_08",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_09",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_10",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_11",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_12",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_13",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_14",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_15",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_16",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_17",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_18",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_19",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_20",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_21",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_22",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_23",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_24",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_25",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_26",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_27",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_28",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_29",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_30",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_31",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_32",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_33",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_34",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_35",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_36",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_37",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_38",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_39",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_40",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_41",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_42",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_43",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_44",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_45",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_46",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_47",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_48",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_49",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    },
+    {
+      "id": "f_50",
+      "fields": [
+        {
+          "reference": "STORE.REGION"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      }
+    }
+  ]
+}
