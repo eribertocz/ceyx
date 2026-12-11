@@ -430,3 +430,23 @@ fn con_1_26_a_map_schema_is_accepted() {
         r#"{"type":"object","additionalProperties":false,"x-ceyx-code":"CYX_CON_PLACE_UNKNOWN"}"#;
     assert!(check_sample(closed, &known()).is_ok());
 }
+
+/// The pattern of the form `draft_id` (CON-1.23), as JSON gives it.
+const DRAFT_IDENTIFIER_PATTERN: &str = r"^(\\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$";
+
+#[test]
+fn con_1_26_the_pattern_of_draft_id_is_in_the_table() {
+    let property = |pattern: &str| format!(r#"{{"type":"string","pattern":"{pattern}"}}"#);
+    let schema = format!(
+        r#"{{"type":"object","additionalProperties":false,"properties":{{"a":{}}}}}"#,
+        property(DRAFT_IDENTIFIER_PATTERN)
+    );
+    if let Err(refusal) = check_schema("ceyx.error.schema.json", &schema, &known()) {
+        panic!("{}: {}", refusal.pointer, refusal.reason);
+    }
+    let changed = DRAFT_IDENTIFIER_PATTERN.replace("{0,3}", "{0,4}");
+    assert_eq!(
+        property_refused_at(&property(&changed)),
+        "/properties/a/pattern"
+    );
+}

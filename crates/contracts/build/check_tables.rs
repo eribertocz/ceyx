@@ -7,8 +7,12 @@ use super::{Refusal, child, refuse};
 
 /// The table of patterns of CON-1.26, as JSON gives them, each with the function of
 /// `crate::document::patterns` that matches it.
-pub const PATTERNS: [(&str, &str); 10] = [
+pub const PATTERNS: [(&str, &str); 11] = [
     ("^[a-z][a-z0-9_]{1,63}$", "is_identifier"),
+    (
+        "^(\\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$",
+        "is_draft_identifier",
+    ),
     ("^sha256:[0-9a-f]{64}$", "is_identity"),
     (
         "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
