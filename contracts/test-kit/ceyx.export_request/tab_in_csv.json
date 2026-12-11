@@ -1,0 +1,128 @@
+{
+  "contract": "ceyx.export_request",
+  "contract_version": "1.0.0",
+  "open": "Q2hhbmdlIGl0IG9mdGVu",
+  "dashboard": "d_sales_overview",
+  "version": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+  "view": {
+    "state": {
+      "contract": "ceyx.view_state",
+      "contract_version": "1.0.0",
+      "form": "differences",
+      "dashboard": "d_sales_overview",
+      "tab": {
+        "id": "t_regions"
+      },
+      "filters": {
+        "f_region": {
+          "form": "values",
+          "values": [
+            "North",
+            "South"
+          ]
+        },
+        "f_period": {
+          "form": "relative",
+          "unit": "month",
+          "count": 6,
+          "include_current": false
+        }
+      },
+      "choices": {
+        "c_metric": 1
+      },
+      "selections": [
+        {
+          "kind": "members",
+          "panel": "p_region",
+          "mode": "compare",
+          "group": "a",
+          "field": {
+            "reference": "stores.region"
+          },
+          "values": [
+            "North"
+          ]
+        },
+        {
+          "kind": "members",
+          "panel": "p_region",
+          "mode": "compare",
+          "group": "b",
+          "field": {
+            "reference": "stores.region"
+          },
+          "values": [
+            "South"
+          ]
+        }
+      ],
+      "drill": {
+        "p_region": {
+          "path": [
+            {
+              "field": {
+                "reference": "stores.region"
+              },
+              "member": "North"
+            }
+          ],
+          "open": "beside",
+          "break_down_by": [
+            {
+              "step": 0,
+              "field": {
+                "reference": "stores.city"
+              }
+            }
+          ],
+          "levels": [
+            {
+              "step": 0,
+              "order": {
+                "by": {
+                  "place": "value"
+                },
+                "direction": "descending"
+              },
+              "top": 10
+            }
+          ],
+          "sibling": "South"
+        }
+      },
+      "panels": {
+        "p_pivot": {
+          "expanded": {
+            "levels": {
+              "rows": 1,
+              "columns": 0
+            },
+            "nodes": [
+              {
+                "on": "rows",
+                "path": [
+                  "North"
+                ]
+              }
+            ]
+          },
+          "row_form": "compact"
+        },
+        "p_region": {
+          "as_table": true
+        }
+      }
+    }
+  },
+  "screen": "computer",
+  "what": {
+    "tab": "t_regions"
+  },
+  "format": "csv",
+  "options": {
+    "calculated": false,
+    "byte_order_mark": true,
+    "separator": "semicolon"
+  }
+}

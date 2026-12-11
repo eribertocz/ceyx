@@ -135,24 +135,25 @@ The answer to a panel request and the request for an export. This file continues
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.export_request` |
-| `open`, `dashboard`, `version`, `view`, `screen` | as CON-9.8 | Yes | — |
-| `what` | object | Yes | `panel` (an `id`), or `tab` (an `id`; `xlsx` only: one sheet per panel with data) |
-| `format` | enum | Yes | `csv`, `xlsx` or `parquet`; the ones allowed are in capabilities |
+| `open`, `dashboard`, `version` or `draft`, `view`, `screen` | as CON-9.8 | Yes | — |
+| `what` | object | Yes | Exactly one of `panel` (an `id`) and `tab` (an `id`; `xlsx` only: one sheet per panel with data; in another format `CYX_EXP_FORMAT` at `tab`) |
+| `format` | enum | Yes | `csv`, `xlsx` or `parquet` (another is `CYX_EXP_FORMAT`); the ones allowed are in capabilities |
 | `options` | object | No | CON-11.7 |
 | `compare_to` | object | No | As CON-9.8: the file then has the columns of now, of then and their differences (CHG-1.9) |
 | `key` | string | No | 1 to 64 characters. The same `key` from the same caller within 24 hours answers the first export again instead of starting another |
 
-- **CON-11.7.** The options. A value the format does not take is refused with
-  `CYX_EXP_FORMAT`:
+- **CON-11.7.** The options. An option the format does not take is refused with
+  `CYX_EXP_FORMAT` at that option; a value out of its range has its finding of CON-1. The
+  schema is `contracts/schemas/ceyx.export_request.schema.json`, one form per `format`:
 
 | Option | Type | Default | Formats | Detail |
 |---|---|---|---|---|
 | `structure` | `kept` or `flat` | `kept` in `xlsx`, `flat` elsewhere | `xlsx` | A pivot table with its headers and totals, or one row per combination (PVT-7) |
-| `level` | integer from 1 | As on screen | all | How deep a pivot table or a drill is written (PVT-7.2) |
+| `level` | integer 1 to 12 | As on screen | all | How deep a pivot table or a drill is written (PVT-7.2) |
 | `all_categories` | boolean | `true` | all | `true`: every member, without the display cap of CHT-6. `false`: only the members on screen. The author's `limit` is part of the question and always applies (EXP-2.2) |
 | `calculated` | boolean | `true` | all | Whether columns calculated in Ceyx are written. With `false` and one query, the file is the unchanged result (CON-11.4) |
 | `names` | language tag | The person's language | all | Language of column names |
-| `formats` | locale | The person's `formats` (DSG-4.5) | `xlsx` | Number and date formats of the cells. CSV and Parquet are never localized |
+| `formats` | locale, a language tag (CON-1.12) | The person's `formats` (DSG-4.5) | `xlsx` | Number and date formats of the cells. CSV and Parquet are never localized |
 | `byte_order_mark` | boolean | `false` | `csv` | Writes U+FEFF first (EXP-3) |
 | `separator` | `comma` or `semicolon` | `comma` | `csv` | `semicolon` also writes a decimal comma; the choice is recorded in the receipt file |
 
@@ -201,6 +202,7 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
 | 20 | An Excel export over the cap of EXP-4 | Refused with the limit; CSV and Parquet offered; no file on disk at any moment | CON-11.5 |
 | 21 | An export with "What changed" open | Columns of now, then and differences; receipts of both | CON-11.6 |
 | 22 | A long export collected by another person, and after 24 hours | Same `CYX_EXP_EXPIRED` | CON-11.8 |
+| 23 | A tab asked in CSV; `separator` in `xlsx`; format `pdf` | `CYX_EXP_FORMAT` at `/what/tab`, at `/options/separator` and at `/format` | CON-11.6, CON-11.7 |
 
 ## Verification
 
