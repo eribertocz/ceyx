@@ -57,7 +57,7 @@ impl ReadDocument {
 }
 
 /// Findings of a document that is refused: at least one.
-struct Refusal {
+pub(super) struct Refusal {
     /// The first finding, boxed to keep the refusal small.
     first: Box<Finding>,
     /// The others.
@@ -99,7 +99,7 @@ impl Refusal {
     }
 
     /// The rejection of these findings, sorted and capped (CON-1.19).
-    fn into_rejection(self) -> Rejection {
+    pub(super) fn into_rejection(self) -> Rejection {
         Rejection::of(*self.first, self.more)
     }
 }
@@ -149,7 +149,7 @@ pub fn read_document(
 /// The raw tree of `bytes`, after the steps that stop at their first finding: the size, JSON
 /// and its depth (CON-1.2, CON-1.12, CON-1.13). Whether the root is an object is checked by
 /// the caller.
-fn read_object(bytes: &[u8], limits: DocumentLimits) -> Result<Raw, Rejection> {
+pub(super) fn read_object(bytes: &[u8], limits: DocumentLimits) -> Result<Raw, Rejection> {
     let start = DocumentPosition::at(0);
     let maximum_bytes = limits.bytes.get();
     if u64::try_from(bytes.len()).map_or(true, |length| length > maximum_bytes) {
@@ -167,7 +167,7 @@ fn read_object(bytes: &[u8], limits: DocumentLimits) -> Result<Raw, Rejection> {
 }
 
 /// The rejection of the one finding `code` at the root of the document.
-fn stop(code: ErrorCode) -> Rejection {
+pub(super) fn stop(code: ErrorCode) -> Rejection {
     let finding = Finding::new(
         code,
         JsonPointer::root(),
@@ -179,7 +179,11 @@ fn stop(code: ErrorCode) -> Rejection {
 
 /// The tree of `raw` at `place`, or the findings of its values: `null`, numbers that are not
 /// safe integers and texts not in NFC (CON-1.9, CON-1.12).
-fn convert(raw: Raw, place: &JsonPointer, is_nfc: &dyn Fn(&str) -> bool) -> Result<Node, Refusal> {
+pub(super) fn convert(
+    raw: Raw,
+    place: &JsonPointer,
+    is_nfc: &dyn Fn(&str) -> bool,
+) -> Result<Node, Refusal> {
     let position = DocumentPosition::at(raw.rank);
     let refuse = |code| {
         Err(Refusal::one(Finding::new(
