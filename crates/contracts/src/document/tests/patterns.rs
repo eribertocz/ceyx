@@ -1,8 +1,8 @@
 //! The functions of the table of patterns of CON-1.26, each against every part of its pattern.
 
 use crate::document::patterns::{
-    is_contract_version_of_major_1, is_date, is_decimal, is_error_code, is_identifier, is_identity,
-    is_instant, is_language, is_uuid_version_7, is_version,
+    is_contract_version_of_major_1, is_date, is_decimal, is_draft_identifier, is_error_code,
+    is_identifier, is_identity, is_instant, is_language, is_uuid_version_7, is_version,
 };
 
 /// Checks that `matches` accepts every text of `valid` and refuses every text of `invalid`.
@@ -24,6 +24,27 @@ fn con_1_26_the_identifier_pattern() {
         &["ab", "a1", "a_", "p_1", &longest],
         &[
             "", "a", "1a", "_a", "Ab", "aB", "a-b", "a b", "a\n", &too_long,
+        ],
+    );
+}
+
+#[test]
+fn con_1_26_draft_identifier_has_the_pattern_of_con_1_23_an_id_or_a_placeholder() {
+    check(
+        is_draft_identifier,
+        &["t_summary", "$1", "$9", "$10", "$9999", "ab"],
+        &[
+            "$0",
+            "$01",
+            "$10000",
+            "$",
+            "$a",
+            "T1",
+            "1",
+            "a",
+            "$1 ",
+            "t-summary",
+            "",
         ],
     );
 }

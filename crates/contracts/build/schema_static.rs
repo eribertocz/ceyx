@@ -3,13 +3,13 @@
 
 use serde_json::{Map, Value};
 
-use super::check::PATTERNS;
+use super::check::{IDENTIFIER_FAILURE_FORMS, PATTERNS};
 use super::references::{FORM_PREFIX, Target, contract_static, entry_static};
 
 /// The path of the functions of the table of patterns.
 const PATTERNS_PATH: &str = "crate::document::patterns";
 
-/// The common form whose findings are `CYX_CON_ID_INVALID` (CON-1.6).
+/// The common form `id` (CON-1.6), whose Rust type is `Identifier`.
 pub const IDENTIFIER_FORM: &str = "id";
 
 /// The prefix every code of the registry starts with, left out of the name of its constant.
@@ -46,7 +46,12 @@ impl Statics<'_> {
     pub fn write_form(&self, form: &str, schema: &Value) -> String {
         let documentation = format!("The schema of the common form `{form}`.");
         let name = entry_static(FORM_PREFIX, form);
-        self.write(&name, &documentation, schema, form == IDENTIFIER_FORM)
+        self.write(
+            &name,
+            &documentation,
+            schema,
+            gives_identifier_failure(form),
+        )
     }
 
     /// A reference to the schema `schema`: the static of what its `$ref` names, or a literal.
@@ -189,6 +194,12 @@ impl Statics<'_> {
             patterns.join(", ")
         )
     }
+}
+
+/// Whether the findings of a wrong `type` or a broken `pattern` of the common form `form` are
+/// `CYX_CON_ID_INVALID` (CON-1.26): those of `IDENTIFIER_FAILURE_FORMS`.
+fn gives_identifier_failure(form: &str) -> bool {
+    IDENTIFIER_FAILURE_FORMS.contains(&form)
 }
 
 /// The objects of `object` that hold an `if`: those of its `allOf`, then itself.
