@@ -171,20 +171,21 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Keyword | Accepted form | Finding when it fails |
 |---|---|---|
 | `$schema`, `$id`, `title` | At the root of a schema | None |
-| `$defs` | Only in `common.schema.json` | None |
-| `$ref` | Only `common.schema.json#/$defs/<name>`, or `#` for a document of the same contract inside it, alone with no other keyword | That form's finding: `id` gives `CYX_CON_ID_INVALID`; the others as `type` and `pattern` |
+| `$defs` | At the root of a schema | None |
+| `$ref` | Alone with no other keyword, one of: `common.schema.json#/$defs/<name>`; `#/$defs/<name>` of the same schema; `#`, a document of the same contract inside it; `<contract>.schema.json`, a whole document of another contract of "Contracts Ceyx owns" inside it, its `contract` and `contract_version` checked as fields | That form's finding: `id` gives `CYX_CON_ID_INVALID`; the others the findings of the schema named |
 | `type` | One of `object`, `string`, `integer`, `boolean`, `array` | `CYX_CON_VALUE_INVALID` |
 | `properties`, `additionalProperties` | `additionalProperties` only `false` | `CYX_CON_UNKNOWN_FIELD` at the field |
 | `required` | A list of names of `properties` | `CYX_CON_FIELD_MISSING` at the place the field would have |
-| `const`, `enum` | Strings only | `CYX_CON_VALUE_INVALID`, the accepted values in their order |
-| `minLength`, `minimum`, `maximum` | Integers | `CYX_CON_VALUE_INVALID` |
+| `const`, `enum` | Strings; a `const` may also be `true` or `false` | `CYX_CON_VALUE_INVALID`, the accepted values in their order |
+| `minLength`, `minimum`, `maximum`, `minItems` | Integers | `CYX_CON_VALUE_INVALID` |
+| `minProperties`, `maxProperties` | Integers, on an object schema | `CYX_CON_VALUE_INVALID` at the object |
 | `maxLength`, `maxItems` | Integers; length in code points (CON-1.13) | `CYX_CON_LIMIT`, `limit` as CON-1.13, the limit in `accepted` |
 | `items` | One schema | The item's own findings |
 | `pattern` | Only those of the table of patterns | `CYX_CON_VALUE_INVALID` |
 | `oneOf` | Schemas each of a different `type` | `CYX_CON_VALUE_INVALID` when the value has none of the types; otherwise the findings of the schema of its type |
 | `allOf` | Only of schemas holding `if` with `then`, `else` or both | The findings of each |
-| `if` | `required` and `properties` whose schemas hold only `const` or `enum` | None: it holds when every field it requires is present and every field it names that is present has one of its values |
-| `then`, `else` | `required`, `not`, or `properties` whose schemas hold only `pattern` | Those of `required` and `pattern`, and of `not` |
+| `if` | `required`, `properties` whose schemas hold only `const` or `enum`, or both | None: it holds when every field it requires is present and every field it names that is present has one of its values |
+| `then`, `else` | `required`, `not`, or `properties` whose schemas hold only `pattern`; or a `$ref` alone, which applies the whole schema it names to the value | Those of `required` and `pattern`, and of `not`; for a `$ref`, those of the schema named |
 | `not` | Only `{"required": [<one field>]}` | `CYX_CON_VALUE_INVALID` at that field, when it is present |
 | `dependentRequired` | Field to the fields it needs | `CYX_CON_FIELD_MISSING` at each needed field absent |
 
@@ -205,6 +206,10 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `^CYX_[A-Z0-9_]*[A-Z0-9]$` | An error code of Ceyx |
 
   A pattern is written in a schema with JSON escapes: `\\.` in the file is `\.` in the table.
+  A tagged choice between two forms of an object (a panel body or a link, CON-2.15) is an `if`
+  on the field that tells them apart, with a `$ref` in `then` and in `else`: its findings are
+  those of the form chosen, at their own places. A schema that names a missing schema or
+  `$defs` entry fails the build.
   The type of a contract holds every field of its schema; a closed list is an enum (ENG-3.8);
   an object whose schema has no `additionalProperties` keeps, besides its named fields, the
   whole object as read. The writer gives the canonical form (CON-1.5) of the type. The
