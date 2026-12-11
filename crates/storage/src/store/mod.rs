@@ -31,6 +31,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use ceyx_contracts::error::Failure;
+pub(crate) use failures::{corrupt, unavailable};
 
 pub use folder::{FolderUse, LocalFolder};
 pub use name::ObjectName;
