@@ -53,7 +53,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   −(2^53 − 1) to 2^53 − 1 (`CYX_CON_NUMBER_INVALID`); `-0` is refused as well, as it has no
   form of its own in RFC 8785; property names are ASCII. The schema check
   of CI proves both for every schema, so the Rust and the TypeScript writers of the canonical
-  form (CON-1.5) cannot differ.
+  form (CON-1.5) cannot differ. The values of Accipiter of CON-1.27 are the only exception.
 - **CON-1.10.** The same contracts serve the browser, the program door and, when it exists,
   the MCP door: no door has a private form.
 - **CON-1.11.** One source. The JSON Schema (draft 2020-12) of each contract is written once,
@@ -64,7 +64,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   form is not allowed, and CI fails when a generated file differs from the schema.
 - **CON-1.12.** Common forms, the same in every contract: names in `snake_case`; instants in
   RFC 3339, UTC; dates without time as `YYYY-MM-DD`; languages as BCP 47 tags; text in Unicode
-  NFC; an absent field means "not set" and `null` is never written (`CYX_CON_VALUE_INVALID`);
+  NFC; an absent field means "not set" and `null` is never written (`CYX_CON_VALUE_INVALID`),
+  except in the values of Accipiter (CON-1.27);
   the order of a list is meaningful and kept; a property name appears once in an object. The
   server does not normalize text: a string that is not NFC is rejected
   (`CYX_CON_TEXT_NOT_NORMALIZED`), so that the bytes a client signs or compares are the bytes
@@ -201,6 +202,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `x-ceyx-code` | A code of the registry of class `invalid_document`, in a schema that also holds `enum`, `const`, `additionalProperties` `false` or `maxItems` | None of its own: the findings of those keywords of the same schema (not of the schemas inside it) take this code instead of theirs, at the same places; a `maxItems` finding then carries no `limit` |
 | `not` | Only `{"required": [<one field>]}` | `CYX_CON_VALUE_INVALID` at that field, when it is present |
 | `dependentRequired` | Field to the fields it needs | `CYX_CON_FIELD_MISSING` at each needed field absent |
+| `x-ceyx-values` | Only `"accipiter"`, alone in a schema, at the places of CON-1.27 | Those of CON-1.27 |
 
   `x-ceyx-code` is how a contract gives the code its own chapter names: an unknown panel `type`
   is `CYX_CON_TYPE_UNKNOWN`, and a place or an option a type does not have, or more items than
@@ -236,6 +238,24 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   whole object as read. The writer gives the canonical form (CON-1.5) of the type. The
   TypeScript types of the browser are generated from the same schemas by the build of the
   browser application, with the same reader.
+- **CON-1.27.** Values of Accipiter. The cells of `rows` and the `value` of each member of
+  `members` in `ceyx.panel_result` are values of the model exactly as Accipiter writes them in
+  `json` (Accipiter `contracts/result.md`, the table of the types in JSON), never converted
+  (CON-10.7). They are the only places of a contract of Ceyx where `null`, a number that is
+  not an integer, a number written with an exponent, the strings `"NaN"`, `"Infinity"` and
+  `"-Infinity"` of a `float`, and the object of an `interval` appear. Inside them CON-1.9 and
+  the `null` of CON-1.12 do not apply; every other rule of reading does (size, depth, NFC,
+  CON-1.13). A number is kept as the characters Accipiter wrote and written back unchanged,
+  so its bytes never depend on how a platform prints a binary number (ENG-4.1); Ceyx never
+  computes with a `float` (CON-10.6). Each value is checked against its column, in the order
+  of CON-1.19: a row whose length differs from that of `columns`, or a value whose form is
+  not that of the column's `type` in Accipiter's table, gives `CYX_CON_VALUE_INVALID` at that
+  row or value; `null` is accepted only in a column whose `nullable` is `true`. The column of
+  a member is the only item of `columns`. A schema marks these places with
+  `"x-ceyx-values": "accipiter"` (CON-1.26): the part of strict reading without a schema
+  skips the checks of `null` and of numbers only there, the generated type keeps each value
+  with its form and its exact characters, and the generated writer writes them back as read.
+  The check against the columns is that of the contract's reader, after the schema part.
 
 ## Contracts Ceyx owns
 
@@ -357,3 +377,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 32 | A schema whose `$defs` entry and a field of another shape take the same generated name | The build fails, naming the file and both JSON Pointers | CON-1.26 |
 | 33 | A field of form `draft_id` holding `t_summary`, `$1`, `$9999`; holding `$0`, `$10000`, `$01`, `T1` and the integer 1 | The first three accepted; each of the others `CYX_CON_ID_INVALID` at the field | CON-1.23, CON-1.26 |
 | 34 | A schema with fields `do`, `yield` and `type`; another with a field `self` | The first builds and reads and writes the three fields by their names; the second fails the build, naming the file and the field | CON-1.26 |
+| 35 | A `ceyx.panel_result` whose `rows` hold `null` in a nullable column, `12.5` and `1e-7` in a `float` column, `"NaN"`, and an interval `{"months":1,"days":0,"nanoseconds":"0"}` | Accepted; written again with the same bytes for those values | CON-1.27 |
+| 36 | The same with `null` in a column whose `nullable` is `false`; with `"12.50"` in a `float` column; with a row of 3 values for 4 columns | `CYX_CON_VALUE_INVALID` at that value; at that value; at that row | CON-1.27 |
+| 37 | `null` or `12.5` in any other field of `ceyx.panel_result` or of any other contract | `CYX_CON_VALUE_INVALID`; `CYX_CON_NUMBER_INVALID` | CON-1.9, CON-1.12, CON-1.27 |
+| 38 | A schema with `x-ceyx-values` beside another keyword, or with another value | The build fails, naming the file and the keyword | CON-1.26, CON-1.27 |
