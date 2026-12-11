@@ -161,7 +161,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   schema of `contracts/schemas/`, the Rust type of the contract, its reader (the schema part of
   strict reading, CON-1.2) and its writer; nothing generated is committed (ENG-8.1). A schema
   that uses a keyword, a form of a keyword or a `pattern` outside the tables below fails the
-  build, with the file and the JSON Pointer of the keyword. The reader runs on a document the
+  build, with the file and the JSON Pointer of the keyword; so does a schema two parts of which
+  would give the generated code the same name (a `$defs` entry `drill` and a map field `drill`
+  at the root give one name to two types), with the file and both JSON Pointers. The reader runs on a document the
   part of strict reading without a schema accepted (8.7: size, JSON, depth, `null`, numbers,
   NFC, envelope); its findings follow CON-1.19. `contract` and `contract_version` at the root
   are left to the envelope check. A value of the wrong `type` gives one finding and none of
@@ -346,3 +348,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 29 | A map read with its names out of order, then written | The names in the order of CON-1.5 | CON-1.5, CON-1.26 |
 | 30 | A schema with `propertyNames` of another form, or without an `additionalProperties` schema beside it; an `additionalProperties` schema without `propertyNames`, or beside `properties`; a schema with `x-ceyx-code` beside an `additionalProperties` schema and no `enum`, `const` or `maxItems` | The build fails, naming the file and the keyword | CON-1.26 |
 | 31 | A map `labels` whose entries are texts of at most 3 code points, with the entry `alpha` of 4 | `CYX_CON_LIMIT` at `/labels/alpha`, `limit` `labels_length`, accepted `[3]` | CON-1.13, CON-1.26 |
+| 32 | A schema whose `$defs` entry and a field of another shape take the same generated name | The build fails, naming the file and both JSON Pointers | CON-1.26 |

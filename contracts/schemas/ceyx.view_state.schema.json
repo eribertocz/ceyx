@@ -1,0 +1,1380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.view_state.schema.json",
+  "title": "`ceyx.view_state` (CON-8)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "form",
+    "dashboard"
+  ],
+  "$defs": {
+    "catalog_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "item_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/place_name"
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 19
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "place"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "place"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "position"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "place_name": {
+      "type": "string",
+      "enum": [
+        "value",
+        "secondary",
+        "trend_by",
+        "ranking_by",
+        "repeat_by",
+        "by",
+        "split_by",
+        "small_multiples",
+        "bars",
+        "line",
+        "x",
+        "y",
+        "size",
+        "member",
+        "color_by",
+        "steps",
+        "date",
+        "rows",
+        "columns",
+        "levels",
+        "stages",
+        "from",
+        "to",
+        "values",
+        "region",
+        "latitude",
+        "longitude",
+        "detail",
+        "cell",
+        "weight",
+        "from_latitude",
+        "from_longitude",
+        "from_region",
+        "to_latitude",
+        "to_longitude",
+        "to_region"
+      ]
+    },
+    "date_level": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ]
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "ascending",
+        "descending"
+      ]
+    },
+    "column_width": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "width"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 1200
+        }
+      }
+    },
+    "form_all": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form"
+      ],
+      "properties": {
+        "form": {
+          "const": "all"
+        }
+      }
+    },
+    "form_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "values"
+      ],
+      "properties": {
+        "form": {
+          "const": "values"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "form_all_except": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "values"
+      ],
+      "properties": {
+        "form": {
+          "const": "all_except"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "form_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "form": {
+          "const": "range"
+        },
+        "from": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "to": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "form_at_least": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "from"
+      ],
+      "properties": {
+        "form": {
+          "const": "at_least"
+        },
+        "from": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "form_at_most": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "to"
+      ],
+      "properties": {
+        "form": {
+          "const": "at_most"
+        },
+        "to": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "form_relative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "unit",
+        "count",
+        "include_current"
+      ],
+      "properties": {
+        "form": {
+          "const": "relative"
+        },
+        "unit": {
+          "$ref": "#/$defs/date_level"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "include_current": {
+          "type": "boolean"
+        }
+      }
+    },
+    "form_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "value"
+      ],
+      "properties": {
+        "form": {
+          "const": "value"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "filter_value": {
+      "type": "object",
+      "required": [
+        "form"
+      ],
+      "properties": {
+        "form": {
+          "type": "string",
+          "enum": [
+            "all",
+            "values",
+            "all_except",
+            "range",
+            "at_least",
+            "at_most",
+            "relative",
+            "value"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "all"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_all"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "values"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_values"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "all_except"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_all_except"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "range"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_range"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "at_least"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_at_least"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "at_most"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_at_most"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "relative"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_relative"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "value"
+              }
+            },
+            "required": [
+              "form"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/form_value"
+          }
+        }
+      ]
+    },
+    "selection_members": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "panel",
+        "mode",
+        "field"
+      ],
+      "properties": {
+        "kind": {
+          "const": "members"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "filter",
+            "highlight",
+            "compare"
+          ]
+        },
+        "group": {
+          "type": "string",
+          "enum": [
+            "a",
+            "b"
+          ]
+        },
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "all_except": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "compare"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "group"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "group"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "values"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "all_except"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "all_except"
+            ]
+          }
+        }
+      ]
+    },
+    "selection_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "panel",
+        "mode",
+        "field",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "kind": {
+          "const": "range"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "filter",
+            "highlight",
+            "compare"
+          ]
+        },
+        "group": {
+          "type": "string",
+          "enum": [
+            "a",
+            "b"
+          ]
+        },
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "from": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "to": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "compare"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "group"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "group"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "selection_area": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "panel",
+        "mode",
+        "fields"
+      ],
+      "properties": {
+        "kind": {
+          "const": "area"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "filter",
+            "highlight",
+            "compare"
+          ]
+        },
+        "group": {
+          "type": "string",
+          "enum": [
+            "a",
+            "b"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "field": {
+                "$ref": "#/$defs/catalog_item"
+              },
+              "from": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "to": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "compare"
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "group"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "group"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "selection": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "members",
+            "range",
+            "area"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "members"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/selection_members"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "range"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/selection_range"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "area"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/selection_area"
+          }
+        }
+      ]
+    },
+    "panel_drill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "member"
+            ],
+            "properties": {
+              "field": {
+                "$ref": "#/$defs/catalog_item"
+              },
+              "member": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "open": {
+          "type": "string",
+          "enum": [
+            "in_place",
+            "beside",
+            "tree"
+          ]
+        },
+        "break_down_by": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "step",
+              "field"
+            ],
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              },
+              "field": {
+                "$ref": "#/$defs/catalog_item"
+              }
+            }
+          }
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "step"
+            ],
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 11
+              },
+              "order": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "by",
+                  "direction"
+                ],
+                "properties": {
+                  "by": {
+                    "$ref": "#/$defs/item_reference"
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/direction"
+                  }
+                }
+              },
+              "top": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50000
+              }
+            }
+          }
+        },
+        "sibling": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "panel_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "as_table": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by",
+            "direction"
+          ],
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/item_reference"
+            },
+            "direction": {
+              "$ref": "#/$defs/direction"
+            }
+          }
+        },
+        "date_level": {
+          "$ref": "#/$defs/date_level"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "line",
+            "area",
+            "combined",
+            "pie",
+            "scatter",
+            "waterfall",
+            "bullet",
+            "slope",
+            "rank_over_time",
+            "heatmap",
+            "calendar",
+            "treemap",
+            "funnel",
+            "flow",
+            "radar",
+            "kpi",
+            "table",
+            "pivot",
+            "breakdown_tree",
+            "map"
+          ]
+        },
+        "breakdown": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "expanded": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "levels": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "rows": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "columns": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                }
+              }
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "on",
+                  "path"
+                ],
+                "properties": {
+                  "on": {
+                    "type": "string",
+                    "enum": [
+                      "rows",
+                      "columns"
+                    ]
+                  },
+                  "path": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "swapped": {
+          "type": "boolean"
+        },
+        "areas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rows",
+            "columns",
+            "values"
+          ],
+          "properties": {
+            "rows": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/catalog_item"
+              }
+            },
+            "columns": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/catalog_item"
+              }
+            },
+            "values": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/catalog_item"
+              }
+            }
+          }
+        },
+        "row_form": {
+          "type": "string",
+          "enum": [
+            "compact",
+            "by_columns",
+            "cards"
+          ]
+        },
+        "hidden": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/item_reference"
+          }
+        },
+        "frozen": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/item_reference"
+          }
+        },
+        "metric_order": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/item_reference"
+          }
+        },
+        "column_widths": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "#/$defs/column_width"
+          }
+        },
+        "range": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "to": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        },
+        "map": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "latitude",
+            "longitude",
+            "zoom"
+          ],
+          "properties": {
+            "latitude": {
+              "$ref": "common.schema.json#/$defs/decimal"
+            },
+            "longitude": {
+              "$ref": "common.schema.json#/$defs/decimal"
+            },
+            "zoom": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 22
+            }
+          }
+        },
+        "hidden_layers": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        }
+      }
+    },
+    "tab": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "received": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "filters": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "value"
+                ],
+                "properties": {
+                  "field": {
+                    "$ref": "#/$defs/catalog_item"
+                  },
+                  "value": {
+                    "$ref": "#/$defs/filter_value"
+                  }
+                }
+              }
+            },
+            "path": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "member"
+                ],
+                "properties": {
+                  "field": {
+                    "$ref": "#/$defs/catalog_item"
+                  },
+                  "member": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.view_state"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "form": {
+      "type": "string",
+      "enum": [
+        "differences",
+        "complete"
+      ]
+    },
+    "dashboard": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "made_on": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "tab": {
+      "$ref": "#/$defs/tab"
+    },
+    "as_of": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instant"
+      ],
+      "properties": {
+        "instant": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "reference_time": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      }
+    },
+    "filters": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/filter_value"
+      }
+    },
+    "choices": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 19
+      }
+    },
+    "selections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/selection"
+      }
+    },
+    "drill": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/panel_drill"
+      }
+    },
+    "panels": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/panel_change"
+      }
+    },
+    "full_screen": {
+      "$ref": "common.schema.json#/$defs/id"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "form": {
+            "const": "complete"
+          }
+        },
+        "required": [
+          "form"
+        ]
+      },
+      "then": {
+        "required": [
+          "made_on"
+        ]
+      }
+    }
+  ]
+}

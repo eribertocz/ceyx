@@ -1,0 +1,107 @@
+{
+  "contract": "ceyx.view_state",
+  "contract_version": "1.0.0",
+  "form": "complete",
+  "dashboard": "d_sales_overview",
+  "made_on": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+  "tab": {
+    "id": "t_store_detail",
+    "received": {
+      "filters": [
+        {
+          "field": {
+            "reference": "stores.region"
+          },
+          "value": {
+            "form": "values",
+            "values": [
+              "North"
+            ]
+          }
+        }
+      ],
+      "path": [
+        {
+          "field": {
+            "reference": "stores.region"
+          },
+          "member": "North"
+        },
+        {
+          "field": {
+            "reference": "stores.city"
+          },
+          "member": "Lyon"
+        }
+      ]
+    }
+  },
+  "as_of": {
+    "instant": "2026-06-30T18:00:00Z",
+    "reference_time": "2026-06-30T18:00:00Z"
+  },
+  "filters": {
+    "f_region": {
+      "form": "all"
+    },
+    "f_city": {
+      "form": "all_except",
+      "values": [
+        "Paris"
+      ]
+    },
+    "f_period": {
+      "form": "range",
+      "from": "2026-01-01",
+      "to": "2026-06-30"
+    },
+    "f_rate": {
+      "form": "value",
+      "value": "0.2"
+    }
+  },
+  "choices": {
+    "c_metric": 0,
+    "c_grain": 2,
+    "c_type": 0
+  },
+  "selections": [
+    {
+      "kind": "range",
+      "panel": "p_region",
+      "mode": "filter",
+      "field": {
+        "reference": "sales.order_date"
+      },
+      "from": "2026-03-01",
+      "to": "2026-03-31"
+    },
+    {
+      "kind": "area",
+      "panel": "p_map",
+      "mode": "highlight",
+      "fields": [
+        {
+          "field": {
+            "reference": "stores.latitude"
+          },
+          "from": "45.1",
+          "to": "46.0"
+        }
+      ]
+    }
+  ],
+  "panels": {
+    "p_map": {
+      "map": {
+        "latitude": "45.76",
+        "longitude": "4.84",
+        "zoom": 9
+      },
+      "hidden_layers": [
+        "l_density"
+      ]
+    }
+  },
+  "full_screen": "p_map"
+}

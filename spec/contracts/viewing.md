@@ -55,7 +55,7 @@ onward).
 | `form` | enum | Yes | `differences` or `complete` (CON-8.2) |
 | `dashboard` | id | Yes | The dashboard it belongs to |
 | `made_on` | identity | With `complete` | The version it was made on |
-| `tab` | object | No | `id` of the open tab; for a detail tab also `received`: the filters and the drill path passed to it (TBL-10) |
+| `tab` | object | No | `id` of the open tab; for a detail tab also `received`: what the drill or the button that opened it passed (TBL-10.9), an object with `filters` (a list ≤ 50, each `field`, a field of CON-3.2, and `value`, a value form of CON-8.10, both required) and `path` (1 to 12 steps, each `field` and `member` as in CON-8.12) |
 | `as_of` | object | No | "See as of" (DSH-7.7): `instant`, and `reference_time` when the address pins "today" (CON-8.14). Absent means the current data |
 | `filters` | map by filter `id` | No | One value form of CON-8.10 per filter |
 | `choices` | map by choice `id` | No | The position of the option taken in the choice's `options`, integer 0..19 (CON-2.17, EDT-12) |
@@ -63,6 +63,10 @@ onward).
 | `drill` | map by panel `id` | No | CON-8.12 |
 | `panels` | map by panel `id` | No | CON-8.13 |
 | `full_screen` | id | No | The panel shown full screen |
+
+  Its schema is `contracts/schemas/ceyx.view_state.schema.json`. A finding of the schema
+  carries its code of CON-1 (`CYX_CON_…`), as every contract; `CYX_VIEW_STATE_INVALID` is only
+  for what CON-8.15 forbids in a personal view, and the limits of CON-8.18 are not in the schema.
 
 - **CON-8.10.** The value forms of a filter, one per filter, each an object whose `form` is one
   of the table; every value is typed as the catalog types the field (CON-3.6): a text of at
@@ -82,19 +86,28 @@ onward).
 
 - **CON-8.11.** A selection has `panel` (where it was made), `mode` (`filter`, `highlight`,
   `compare`; SEL-3), `group` (`a` or `b`; required in `compare`, absent otherwise: Compare
-  keeps two groups side by side) and exactly one of:
+  keeps two groups side by side) and `kind`, one of the table, with the fields of that kind and
+  no other; all are required but where the table says otherwise:
 
 | Kind | Fields | Detail |
 |---|---|---|
-| `members` | `field`; `values` or `all_except` (1 to 1 000 typed values, SEL-1.7) | Marks or cells chosen. A freehand area is stored as the members inside it |
+| `members` | `field`; exactly one of `values` and `all_except` (each 1 to 1 000 typed values, SEL-1.7) | Marks or cells chosen. A freehand area is stored as the members inside it |
 | `range` | `field`; `from`, `to` | A range brushed on an axis of dates or numbers (SEL-1.2) |
-| `area` | `fields` (two fields); `from` and `to` for each | A box on two axes; on a map, latitude and longitude ("Filter to this area", MAP-7) |
+| `area` | `fields`: a list of exactly two, each `field`, `from` and `to` | A box on two axes; on a map, latitude and longitude ("Filter to this area", MAP-7) |
 
-- **CON-8.12.** The drill of a panel holds: `path` (1 to 12 steps, each `field` and `member`),
-  `open` (`in_place`, `beside`, `tree`; the author's `detail_tab` and `dashboard` targets are
-  reached through `tab.received`, never set here), `break_down_by` (per step, a field of the
-  author's approved list, TBL-9.3), `levels` (per step: `order` and `top`, TBL-9.6) and
-  `sibling` (the member compared beside the last step, TBL-9.13).
+- **CON-8.12.** The drill of a panel, an object with `path` required and the other fields
+  optional:
+
+| Field | Type | Detail |
+|---|---|---|
+| `path` | list, 1 to 12 | The steps taken from the top, each `field` (CON-3.2) and `member` (a typed value of CON-8.10), both required |
+| `open` | enum | `in_place`, `beside` or `tree` (TBL-9.1, TBL-9.17). Absent: the panel's `drill.opens`. The author's `detail_tab` and `dashboard` targets are reached through `tab.received`, never set here |
+| `break_down_by` | list | The steps whose field the reader chose (TBL-9.3), each `step` (integer 0..11, the position in `path`) and `field` (a field of the author's approved list), both required; a step not named follows the author's path |
+| `levels` | list | What the reader set on a level (TBL-9.6), each `step` (integer 0..11) required, `order` (as CON-8.13) and `top` (integer 1..50 000, checked against the type of the panel as its `limit`, CON-3) |
+| `sibling` | typed value | The member compared beside the last step (TBL-9.13) |
+
+  A `step` beyond the last position of `path`, or named twice in one list, is
+  `CYX_CON_REFERENCE_UNRESOLVED` at that `step`.
 - **CON-8.13.** What a reader may change in a panel without editing. Each field is offered
   only where the panel type has it and the author did not turn it off:
 
@@ -137,6 +150,12 @@ onward).
   values per filter or selection; 20 selections; 12 drill steps per panel; 500 expanded
   nodes per panel; 500 characters per text value. Over a limit: `CYX_VIEW_TOO_LARGE`, or
   `CYX_VIEW_SELECTION_TOO_LARGE` for a selection (SEL-1.7), with the limit in `accepted`.
+  The reader of view states checks them, never the schema (CON-8.9): the size and the depth
+  before the document is parsed, with `limit` `document_bytes` and `depth`; the others once
+  the schema accepted the document, the first broken in the order of its canonical form, with
+  `limit` `values_items` (a filter's or a selection's values), `selections_items`,
+  `path_items` (a drill or `tab.received`), `nodes_items` or `text_length`. Inside a
+  definition (CON-8.15) the limits of the dashboard apply instead (CON-2.24).
 
 ## CON-9 `ceyx.panel_request` and `ceyx.opening`
 
@@ -250,7 +269,7 @@ onward).
 
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
-| `CYX_VIEW_STATE_INVALID` | A view state breaks its form, or holds a field its place forbids | `invalid_document` | The view state is not valid. | CON-8.15 |
+| `CYX_VIEW_STATE_INVALID` | A personal view holds a field its place forbids | `invalid_document` | The view state is not valid. | CON-8.15 |
 | `CYX_VIEW_NOT_ALLOWED` | A state sets a locked filter, clears a required one, or sets what a public link may not | `not_allowed` | This view sets something that is not allowed here. | CON-8.8, CON-8.17 |
 | `CYX_VIEW_TOO_LARGE` | A view state over a limit | `limit` | The view state exceeds a limit. | CON-8.18 |
 | `CYX_VIEW_SELECTION_TOO_LARGE` | A selection with more members than the limit | `limit` | The selection has too many members. | CON-8.18 |
@@ -298,6 +317,11 @@ onward).
 | 30 | `choices` giving a choice the position 20 | `CYX_CON_VALUE_INVALID` at that choice | CON-8.9 |
 | 31 | `panels` of a pivot table with `expanded.levels.rows` 2 and one node of `rows` closed at level 1 | Every row node of levels 1 and 2 open but that one | CON-8.13 |
 | 32 | `default_view` whose `tab` names a detail tab, or holds `received` | `CYX_CON_REFERENCE_UNRESOLVED` at `/default_view/tab/id`; `CYX_CON_UNKNOWN_FIELD` at `/default_view/tab/received` | CON-8.15 |
+| 33 | A `compare` selection without `group`; a `filter` selection with `group` | `CYX_CON_FIELD_MISSING` at its `group`; `CYX_CON_VALUE_INVALID` at the `group` of the second | CON-8.11 |
+| 34 | A `members` selection with both `values` and `all_except`; an `area` with one field | `CYX_CON_VALUE_INVALID` at its `all_except`; `CYX_CON_VALUE_INVALID` at `fields` | CON-8.11 |
+| 35 | A drill of 13 steps; a filter of 1 001 values; a text value of 501 characters | `CYX_VIEW_TOO_LARGE` with `limit` `path_items`, `values_items` and `text_length`, the limit in `accepted` | CON-8.18 |
+| 36 | A drill whose `break_down_by` names step 3 of a path of 2 steps | `CYX_CON_REFERENCE_UNRESOLVED` at that `step` | CON-8.12 |
+| 37 | `tab.received` with a filter and a path of 2 steps, opened on the detail tab | The detail tab is filtered by both | CON-8.9, TBL-10.9 |
 
 ## Verification
 

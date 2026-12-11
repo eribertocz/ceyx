@@ -1,0 +1,74 @@
+{
+  "area_with_one_field.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/selections/1/fields"
+  },
+  "as_of_without_instant.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/as_of/instant"
+  },
+  "at_least_with_to.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/filters/f_region/to"
+  },
+  "choice_position_20.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/choices/c_metric"
+  },
+  "compare_without_group.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/selections/0/group"
+  },
+  "complete_without_made_on.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/made_on"
+  },
+  "drill_open_in_detail_tab.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/drill/p_region/open"
+  },
+  "drill_step_12.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/drill/p_region/break_down_by/0/step"
+  },
+  "drill_without_path.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/drill/p_region/path"
+  },
+  "filter_name_not_identifier.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/filters/Region"
+  },
+  "filter_with_group.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/selections/0/group"
+  },
+  "form_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/form"
+  },
+  "level_top_zero.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/drill/p_region/levels/0/top"
+  },
+  "members_with_values_and_all_except.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/selections/0/all_except"
+  },
+  "panel_type_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/panels/p_region/type"
+  },
+  "received_filter_without_value.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/tab/received/filters/0/value"
+  },
+  "selection_kind_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/selections/0/kind"
+  },
+  "unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/query"
+  }
+}
