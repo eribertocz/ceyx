@@ -33,8 +33,9 @@ the measurement (STO-8 to STO-12).
 ## STO-2 What is stored
 
 - **STO-2.1.** This table is the complete list of what Ceyx stores, with the time each thing is
-  kept. After that time it is removed as STO-9 says. "Old steps" are the steps before the last
-  one of a sequence whose steps hold the whole state (STO-3.10).
+  kept. After that time it is removed as STO-9 says. "Old steps" are, in a sequence whose
+  steps hold the whole state (STO-3.10), the steps before the one that holds the state
+  (STO-3.2): the void steps after it are kept with it.
 
 | What | Form | Kept until |
 |---|---|---|
@@ -84,7 +85,9 @@ the measurement (STO-8 to STO-12).
 - **STO-3.2.** **A sequence** is what changes: the state of an entry, the edits of a draft,
   a folder's grants, a session. Each step is an object whose name ends in its number,
   written with "create". The state is the step with the highest number that is not void
-  (STO-3.11).
+  (STO-3.11). A reader finds it by reading back from the last step over the void steps; a
+  sequence whose steps from 1 are all void has no state, and a step absent on the way is
+  `CYX_STO_CORRUPT`.
 - **STO-3.3.** Two servers that write the same step at once: one "create" succeeds. The other
   reads the step, finds another writer (STO-3.8), and its act answers `conflict` (CON-16.9,
   CON-5.6) or is tried again on the new state when the act allows it. This is the only way
@@ -330,6 +333,7 @@ the measurement (STO-8 to STO-12).
 | 3 | A server stops between content and step | The content is unused and later removed; nothing visible | STO-3.4, STO-9.1 |
 | 4 | A sequence of 5 000 steps, known at step 4 998 and not known at all | Three reads; one list and one read | STO-3.5 |
 | 4a | Beside the steps of `items/a`: the objects `items/a/000000000/1`, `items/a/notes` and a sequence `items/a2`; a sequence name of 490 characters, and one named `content/x` | The three objects are not steps of `items/a`; each of the two names is `CYX_INTERNAL` | STO-3.5 |
+| 4b | A sequence whose steps 1 to 3 are void; one whose step 4 holds a state and steps 5 and 6 are void; the same with step 5 deleted | No state; step 4; `CYX_STO_CORRUPT` | STO-3.2 |
 | 5 | A store that lists in any order, and one whose lists are 60 seconds late | Same results | STO-3.6, STO-4.1 |
 | 6 | A store where the second "create" succeeds | Ceyx does not start: `CYX_STO_NOT_SUPPORTED` | STO-4.2 |
 | 7 | A rename on server A | Listed on B within 5 seconds; on A at once | STO-5.3 |
