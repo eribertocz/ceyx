@@ -121,6 +121,7 @@ struct Row {
 }
 
 fn main() -> ExitCode {
+    println!("cargo::rustc-check-cfg=cfg({})", contracts::MAPS_CFG);
     let codes = match generate() {
         Ok(codes) => codes,
         Err(failure) => {
