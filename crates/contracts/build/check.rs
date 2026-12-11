@@ -12,7 +12,10 @@ mod tables;
 mod text;
 
 pub use tables::PATTERNS;
-use tables::{Place, TYPES, combinations, dependencies_valid, names_of, required_keywords};
+use tables::{
+    Place, TYPES, combinations, dependencies_valid, is_identifier_names, names_of,
+    required_keywords,
+};
 
 /// The file of the common forms (CON-1.23).
 pub const COMMON_FILE: &str = "common.schema.json";
@@ -251,7 +254,11 @@ impl Checker<'_> {
             "$defs" if inner.is_object() => return self.each_schema(inner, at, Place::Form, &[]),
             "type" => inner.as_str().is_some_and(|name| TYPES.contains(&name)),
             "properties" => return self.properties(inner, at, place, fields),
+            "additionalProperties" if inner.is_object() => {
+                return self.schema(inner, at, Place::Inner, &[]);
+            }
             "additionalProperties" => inner == &Value::Bool(false),
+            "propertyNames" => is_identifier_names(inner),
             "required" => names_of(inner, fields, place == Place::Negation),
             "enum" => inner
                 .as_array()

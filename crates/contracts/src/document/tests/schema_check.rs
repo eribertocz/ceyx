@@ -33,7 +33,7 @@ fn known() -> Known {
             .iter()
             .map(|contract| contract.as_str().to_owned())
             .collect(),
-        schemas: vec!["ceyx.error".to_owned(), "ceyx.step".to_owned()],
+        schemas: contract_schemas(),
         forms: form_types(&common),
         codes: ErrorCode::ALL
             .iter()
@@ -41,6 +41,18 @@ fn known() -> Known {
             .map(|code| code.as_str().to_owned())
             .collect(),
     }
+}
+
+/// The contracts that have a schema file in `contracts/schemas/`, sorted.
+fn contract_schemas() -> Vec<String> {
+    let mut contracts: Vec<String> = fs::read_dir(schemas_folder())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_str().unwrap().to_owned())
+        .filter(|name| name != COMMON_FILE)
+        .filter_map(|name| name.strip_suffix(".schema.json").map(str::to_owned))
+        .collect();
+    contracts.sort();
+    contracts
 }
 
 /// The pointer of the refusal of the test schema `schema`.
@@ -195,9 +207,16 @@ fn con_1_26_every_schema_of_the_repository_is_accepted() {
 fn con_1_26_a_reference_to_a_missing_entry_or_schema_is_refused() {
     let missing_entry = r##"{"type":"object","properties":{"a":{"$ref":"#/$defs/missing"}},"$defs":{"present":{"type":"string"}}}"##;
     assert_eq!(sample_refused_at(missing_entry), "/properties/a/$ref");
-    let missing_contract =
-        r#"{"type":"object","properties":{"a":{"$ref":"ceyx.dashboard.schema.json"}}}"#;
-    assert_eq!(sample_refused_at(missing_contract), "/properties/a/$ref");
+    let schemas = contract_schemas();
+    let without_schema = ContractName::ALL
+        .iter()
+        .map(|contract| contract.as_str())
+        .find(|name| !schemas.iter().any(|schema| schema == name))
+        .unwrap();
+    let missing_contract = format!(
+        r#"{{"type":"object","properties":{{"a":{{"$ref":"{without_schema}.schema.json"}}}}}}"#
+    );
+    assert_eq!(sample_refused_at(&missing_contract), "/properties/a/$ref");
     let nested = r##"{"$defs":{"a":{"type":"array","items":{"$ref":"#/$defs/b"}}}}"##;
     assert_eq!(sample_refused_at(nested), "/$defs/a/items/$ref");
 }
@@ -248,7 +267,7 @@ fn con_1_26_every_test_schema_is_accepted() {
         }
         count += 1;
     }
-    assert!(count >= 3);
+    assert!(count >= 4);
 }
 
 #[test]
@@ -319,4 +338,95 @@ fn con_1_26_a_contract_names_itself_only_by_its_root() {
     assert_eq!(other, "/properties/a/$ref");
     let schema = r#"{"type":"object","additionalProperties":false,"properties":{"a":{"$ref":"ceyx.step.schema.json"}}}"#;
     assert!(check_schema("ceyx.error.schema.json", schema, &known()).is_ok());
+}
+
+/// The object schema of a map whose keywords are `keywords`, each a JSON member.
+fn map_schema(keywords: &str) -> String {
+    format!(r#"{{"type":"object",{keywords}}}"#)
+}
+
+/// The `propertyNames` of a map.
+const NAMES: &str = r#""propertyNames":{"$ref":"common.schema.json#/$defs/id"}"#;
+
+/// The `additionalProperties` schema of a map.
+const ENTRIES: &str = r#""additionalProperties":{"type":"integer"}"#;
+
+#[test]
+fn con_1_26_property_names_of_another_form_or_alone_is_refused() {
+    let cases = [
+        (
+            map_schema(&format!(
+                r#""propertyNames":{{"$ref":"common.schema.json#/$defs/uuid"}},{ENTRIES}"#
+            )),
+            "/propertyNames",
+        ),
+        (
+            map_schema(&format!(
+                r#""propertyNames":{{"$ref":"common.schema.json#/$defs/id","maxLength":3}},{ENTRIES}"#
+            )),
+            "/propertyNames",
+        ),
+        (map_schema(NAMES), "/propertyNames"),
+        (
+            map_schema(&format!(r#"{NAMES},"additionalProperties":false"#)),
+            "/propertyNames",
+        ),
+    ];
+    for (schema, pointer) in cases {
+        assert_eq!(sample_refused_at(&schema), pointer, "{schema}");
+    }
+}
+
+#[test]
+fn con_1_26_an_entry_schema_outside_a_whole_map_is_refused() {
+    let cases = [
+        (map_schema(ENTRIES), "/additionalProperties"),
+        (
+            map_schema(&format!(
+                r#"{NAMES},{ENTRIES},"properties":{{"a":{{"type":"string"}}}}"#
+            )),
+            "/additionalProperties",
+        ),
+        (
+            map_schema(&format!(r#"{NAMES},{ENTRIES},"required":[]"#)),
+            "/additionalProperties",
+        ),
+        (
+            map_schema(&format!(r#"{NAMES},{ENTRIES},"dependentRequired":{{}}"#)),
+            "/additionalProperties",
+        ),
+        (
+            map_schema(&format!(
+                r#"{NAMES},{ENTRIES},"allOf":[{{"if":{{"required":[]}},"then":{{"required":[]}}}}]"#
+            )),
+            "/additionalProperties",
+        ),
+        (
+            map_schema(&format!(
+                r#"{NAMES},{ENTRIES},"x-ceyx-code":"CYX_CON_PLACE_UNKNOWN""#
+            )),
+            "/x-ceyx-code",
+        ),
+        (
+            map_schema(&format!(r#"{NAMES},"additionalProperties":true"#)),
+            "/additionalProperties",
+        ),
+    ];
+    for (schema, pointer) in cases {
+        assert_eq!(sample_refused_at(&schema), pointer, "{schema}");
+    }
+}
+
+#[test]
+fn con_1_26_a_map_schema_is_accepted() {
+    let text = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("build/test_schemas/maps.schema.json"),
+    )
+    .unwrap();
+    if let Err(refusal) = check_sample(&text, &known()) {
+        panic!("{}: {}", refusal.pointer, refusal.reason);
+    }
+    let closed =
+        r#"{"type":"object","additionalProperties":false,"x-ceyx-code":"CYX_CON_PLACE_UNKNOWN"}"#;
+    assert!(check_sample(closed, &known()).is_ok());
 }
