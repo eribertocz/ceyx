@@ -41,14 +41,14 @@ The answer to a panel request and the request for an export. This file continues
 | `contract`, `contract_version` | string | Yes | `ceyx.panel_result` |
 | `ask`, `panel` (or `filter`), `part`, `sequence` | as asked | Yes | What it answers |
 | `state` | enum | Yes | CON-10.8 |
-| `columns` | array | With rows | Each: `name`; `item` (the item of the panel it answers: place and position); `type` (logical type as Accipiter gives it, with `scale` for decimals); `label` (as the receipt gives it); `unit` (from the catalog, absent when the model gives none). The model gives no format: decimals shown come from `scale` and DSG-4.5 |
-| `rows` | array of arrays, or Arrow | With rows | The values exactly as Accipiter writes them (decimals as strings); never rounded, converted or reordered by the server |
+| `columns` | array | With rows | Each: `name`; `item` (the item of the panel it answers: place and position); `type`, `nullable` and the parameters of the type (`bits`, `signed`, `precision`, `scale`, `with_time_zone`, `element`), unchanged from the column of Accipiter's result (Accipiter `contracts/result.md`); `label` (as the receipt gives it); `unit` (from the catalog, absent when the model gives none). The model gives no format: decimals shown come from `scale` and DSG-4.5 |
+| `rows` | array of arrays, or Arrow | With rows | The values exactly as Accipiter writes them (decimals as strings, CON-1.27); never rounded, converted or reordered by the server |
 | `calculated` | array | No | CON-10.11 |
 | `receipts` | array | Yes, except `waiting_for_filter`, `not_current`, `error` | One per query that fed the answer: `role` (`values`, `totals`, `comparison`, `reference`, `series_limit`, `axis_periods`, `headers`, `count`, `members`, `has_data`, `then`), `receipt` (the signed receipt as Accipiter gave it) and `id` (the `Accipiter-Request-Id` of the response that delivered the result) |
 | `data_as_of`, `confidence`, `notices` | instant; enum; array | With receipts | Taken from the receipts: the oldest `data_as_of`, the weakest `confidence`, the union of `notices` (`live_tables`, `past_session`…), unchanged from Accipiter's values |
 | `partial` | array | With `partial` | Which of the panel's queries have not answered or failed: `role` and a `ceyx.error`. Every query that did answer is complete: `partial` never means rows cut by a limit (PRI-1) |
 | `more` | object | For `headers`, `block`, `members` | `remain` (boolean), `after` (the cursor of the next answer, CON-31; absent for `members`), and `total` only when a query delivered it |
-| `members` | array | For `members` | Each: `value` (typed), `label`, `has_data` (only when asked) |
+| `members` | array | For `members` | Each: `value` (a value of Accipiter, CON-1.27, of the only column of `columns`), `label`, `has_data` (only when asked) |
 | `waiting_for` | array of ids | With `waiting_for_filter` | CON-10.4 |
 | `not_current` | object | With `not_current` | `reason`: `publication_gone`, `model_changed` or `past_only` (CON-10.9) |
 | `error` | `ceyx.error` | With `error` | — |

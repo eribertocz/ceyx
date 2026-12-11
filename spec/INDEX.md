@@ -103,7 +103,7 @@ Where every chapter and every rule lives.
 | CNV-2 | Technical identifiers | [`README.md`](README.md) | CNV-2.1, CNV-2.2, CNV-2.3 |
 | CNV-3 | Marks | [`README.md`](README.md) | The section is the rule |
 | CNV-4 | Matching and ordering of text | [`README.md`](README.md) | CNV-4.1, CNV-4.2, CNV-4.3, CNV-4.4 |
-| CON-1 | What a contract is | [`contracts/README.md`](contracts/README.md) | CON-1.1, CON-1.2, CON-1.3, CON-1.4, CON-1.5, CON-1.6, CON-1.7, CON-1.8, CON-1.9, CON-1.10, CON-1.11, CON-1.12, CON-1.13, CON-1.14, CON-1.15, CON-1.16, CON-1.17, CON-1.18, CON-1.19, CON-1.20, CON-1.21, CON-1.22, CON-1.23, CON-1.24, CON-1.25, CON-1.26 |
+| CON-1 | What a contract is | [`contracts/README.md`](contracts/README.md) | CON-1.1, CON-1.2, CON-1.3, CON-1.4, CON-1.5, CON-1.6, CON-1.7, CON-1.8, CON-1.9, CON-1.10, CON-1.11, CON-1.12, CON-1.13, CON-1.14, CON-1.15, CON-1.16, CON-1.17, CON-1.18, CON-1.19, CON-1.20, CON-1.21, CON-1.22, CON-1.23, CON-1.24, CON-1.25, CON-1.26, CON-1.27 |
 | CON-2 | `ceyx.dashboard` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-2.1, CON-2.2, CON-2.3, CON-2.4, CON-2.5, CON-2.6, CON-2.7, CON-2.8, CON-2.9, CON-2.10, CON-2.11, CON-2.12, CON-2.13, CON-2.14, CON-2.15, CON-2.16, CON-2.17, CON-2.18, CON-2.19, CON-2.20, CON-2.21, CON-2.22, CON-2.23, CON-2.24, CON-2.25 |
 | CON-3 | `ceyx.panel` | [`contracts/panel.md`](contracts/panel.md) | CON-3.1, CON-3.2, CON-3.3, CON-3.4, CON-3.5, CON-3.6, CON-3.7, CON-3.8, CON-3.9, CON-3.10, CON-3.11, CON-3.12, CON-3.13, CON-3.14, CON-3.15, CON-3.16, CON-3.17, CON-3.18, CON-3.19, CON-3.20, CON-3.21, CON-3.22, CON-3.23, CON-3.24 |
 | CON-4 | `ceyx.intent` | [`contracts/dashboard.md`](contracts/dashboard.md) | CON-4.1, CON-4.2, CON-4.3, CON-4.4, CON-4.5, CON-4.6, CON-4.7, CON-4.8, CON-4.9 |
