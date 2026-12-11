@@ -1,0 +1,1 @@
+{"contract": "ceyx.panel", "contract_version": "1.0.0", "id": "p_sales", "type": "kpi", "data": {"places": {"value": [{"metric": {"reference": "sales.net_amount"}}]}}, "look": {"hide_order": ["note", "ranking", "secondary", "description", "marks", "status_text", "comparison_3", "comparison_2", "trend", "icon", "target_bar", "comparison_1"]}}

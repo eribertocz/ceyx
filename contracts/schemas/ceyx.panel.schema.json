@@ -1,0 +1,8195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.panel.schema.json",
+  "title": "ceyx.panel (CON-3, CON-38)",
+  "type": "object",
+  "required": [
+    "contract",
+    "contract_version",
+    "id",
+    "type"
+  ],
+  "$defs": {
+    "date_level": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ]
+    },
+    "short": {
+      "type": "string",
+      "enum": [
+        "thousands",
+        "millions"
+      ]
+    },
+    "place_name": {
+      "type": "string",
+      "enum": [
+        "value",
+        "secondary",
+        "trend_by",
+        "ranking_by",
+        "repeat_by",
+        "by",
+        "split_by",
+        "small_multiples",
+        "bars",
+        "line",
+        "x",
+        "y",
+        "size",
+        "member",
+        "color_by",
+        "steps",
+        "date",
+        "rows",
+        "columns",
+        "levels",
+        "stages",
+        "from",
+        "to",
+        "values",
+        "region",
+        "latitude",
+        "longitude",
+        "detail",
+        "cell",
+        "weight",
+        "from_latitude",
+        "from_longitude",
+        "from_region",
+        "to_latitude",
+        "to_longitude",
+        "to_region"
+      ]
+    },
+    "operator": {
+      "type": "string",
+      "enum": [
+        "is",
+        "is_not",
+        "one_of",
+        "none_of",
+        "between",
+        "greater_than",
+        "at_least",
+        "less_than",
+        "at_most",
+        "contains",
+        "starts_with",
+        "ends_with",
+        "is_empty",
+        "is_not_empty"
+      ]
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "ascending",
+        "descending"
+      ]
+    },
+    "catalog_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "item_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/place_name"
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 19
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "place"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "place"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "position"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "empty_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepts"
+      ],
+      "properties": {
+        "accepts": {
+          "type": "string",
+          "enum": [
+            "metric",
+            "field",
+            "date"
+          ]
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "place_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "empty": {
+          "$ref": "#/$defs/empty_item"
+        },
+        "date_level": {
+          "$ref": "#/$defs/date_level"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "short": {
+          "$ref": "#/$defs/short"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "metric"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "empty"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "metric"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "empty"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "field"
+            ]
+          },
+          "else": {
+            "$ref": "#/$defs/place_item_without_field"
+          }
+        }
+      ]
+    },
+    "place_item_without_field": {
+      "type": "object",
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "empty": {
+          "$ref": "#/$defs/empty_item"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "empty"
+            ]
+          },
+          "else": {
+            "required": [
+              "metric"
+            ]
+          }
+        }
+      ]
+    },
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "operator"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "operator": {
+          "$ref": "#/$defs/operator"
+        },
+        "values": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "date_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "relative": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unit",
+            "count",
+            "include_current"
+          ],
+          "properties": {
+            "unit": {
+              "$ref": "#/$defs/date_level"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "include_current": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "relative"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "from"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "from",
+              "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "relative"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "to"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "for"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "for": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    },
+    "calculation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "of"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "difference",
+            "percent_difference",
+            "percent_of",
+            "rank"
+          ]
+        },
+        "of": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "against": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "smallest_first": {
+          "type": "boolean"
+        },
+        "within_parent": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "rank"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "against"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "against"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "difference",
+                  "percent_difference",
+                  "percent_of"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "smallest_first"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "difference",
+                  "percent_difference",
+                  "percent_of"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "within_parent"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "previous_period",
+            "same_period_last_year",
+            "target",
+            "metric"
+          ]
+        },
+        "metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "constant": {
+          "$ref": "#/$defs/constant"
+        },
+        "context_metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "show": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "value",
+              "difference",
+              "percent_difference",
+              "percent_of"
+            ]
+          }
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up_is_good",
+            "down_is_good",
+            "neutral"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "previous_period",
+                  "same_period_last_year"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "metric"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "previous_period",
+                  "same_period_last_year",
+                  "metric"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "constant"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "target",
+                  "metric"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "context_metric"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "metric"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "metric"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "target"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/target_comparison"
+          }
+        }
+      ]
+    },
+    "target_comparison": {
+      "type": "object",
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "constant": {
+          "$ref": "#/$defs/constant"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "constant"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "metric"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "metric"
+            ]
+          }
+        }
+      ]
+    },
+    "order_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "direction"
+      ],
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "direction": {
+          "$ref": "#/$defs/direction"
+        }
+      }
+    },
+    "reference_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "per_category": {
+          "type": "boolean"
+        },
+        "constant": {
+          "$ref": "#/$defs/constant"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "constant"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "metric"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "metric"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "constant"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "per_category"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "path": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "path"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "reader_may": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "move_fields": {
+          "type": "boolean"
+        },
+        "add_fields": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/catalog_item"
+          }
+        },
+        "break_down_by": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/catalog_item"
+          }
+        }
+      }
+    },
+    "format_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "item",
+        "status"
+      ],
+      "properties": {
+        "on": {
+          "type": "string",
+          "enum": [
+            "value",
+            "percent_of_target",
+            "change"
+          ]
+        },
+        "item": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "good",
+            "warning",
+            "bad",
+            "neutral"
+          ]
+        },
+        "slot": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "icon": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "from"
+            ]
+          },
+          "else": {
+            "required": [
+              "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "on": {
+                "enum": [
+                  "percent_of_target",
+                  "change"
+                ]
+              }
+            },
+            "required": [
+              "on"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "unit"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "cross_filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sends": {
+          "type": "boolean"
+        },
+        "receives": {
+          "type": "boolean"
+        }
+      }
+    },
+    "drill_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "date_level": {
+          "$ref": "#/$defs/date_level"
+        }
+      }
+    },
+    "drill": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/drill_step"
+          }
+        },
+        "opens": {
+          "type": "string",
+          "enum": [
+            "in_place",
+            "beside",
+            "tree",
+            "detail_tab",
+            "dashboard"
+          ]
+        },
+        "one_click": {
+          "type": "boolean"
+        },
+        "filters_dashboard": {
+          "type": "boolean"
+        }
+      }
+    },
+    "detail_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "values": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/catalog_item"
+          }
+        },
+        "panel": {
+          "$ref": "#/$defs/detail_panel"
+        }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cross_filter": {
+          "$ref": "#/$defs/cross_filter"
+        },
+        "drill": {
+          "$ref": "#/$defs/drill"
+        },
+        "detail_window": {
+          "$ref": "#/$defs/detail_window"
+        }
+      }
+    },
+    "note_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "value"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "note_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "to": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "point": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/note_point"
+          }
+        }
+      },
+      "dependentRequired": {
+        "from": [
+          "to"
+        ],
+        "to": [
+          "from"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "date"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "from"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "date"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "to"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "date"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "point"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "point"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "from"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "point"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "to"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "date"
+            ]
+          },
+          "else": {
+            "$ref": "#/$defs/note_anchor_without_date"
+          }
+        }
+      ]
+    },
+    "note_anchor_without_date": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "point": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/note_point"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "point"
+            ]
+          },
+          "else": {
+            "required": [
+              "from"
+            ]
+          }
+        }
+      ]
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "anchor",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "anchor": {
+          "$ref": "#/$defs/note_anchor"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "accepted_finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "reason"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^CYX_[A-Z0-9_]*[A-Z0-9]$"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 320
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "reference"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "address"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "address"
+            ]
+          }
+        }
+      ]
+    },
+    "live_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric"
+      ],
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "short": {
+          "$ref": "#/$defs/short"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "link": {
+          "$ref": "#/$defs/link"
+        },
+        "value": {
+          "$ref": "#/$defs/live_value"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "text"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bold"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "italic"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "link"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "list_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runs"
+      ],
+      "properties": {
+        "runs": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/run"
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "heading",
+            "paragraph",
+            "list"
+          ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4
+        },
+        "runs": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/run"
+          }
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/list_entry"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "heading"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "level",
+              "runs"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "level"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "heading",
+                  "paragraph"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "items"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "heading",
+                  "paragraph"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "ordered"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "runs"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "paragraph"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "runs"
+            ]
+          }
+        }
+      ]
+    },
+    "condition_test": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "filter_has_value": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "filter_has_no_value": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "filter_has_one_value": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "choice_is": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "choice",
+            "option"
+          ],
+          "properties": {
+            "choice": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "option": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 19
+            }
+          }
+        },
+        "screen_is": {
+          "type": "string",
+          "enum": [
+            "computer",
+            "tablet",
+            "phone"
+          ]
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "panel",
+        "column",
+        "columns",
+        "row",
+        "rows"
+      ],
+      "properties": {
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "height": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "fixed",
+                "automatic",
+                "fill"
+              ]
+            },
+            "maximum_rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "maximum_rows"
+                ]
+              },
+              "then": {
+                "required": [
+                  "mode"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "fixed",
+                      "fill"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "maximum_rows"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visible_when": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/condition_test"
+          }
+        }
+      }
+    },
+    "container_part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "placements": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/placement"
+          }
+        }
+      }
+    },
+    "boundary_match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boundary_set",
+        "property"
+      ],
+      "properties": {
+        "boundary_set": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "property": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "classes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "round",
+            "rank",
+            "typed"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 9
+        },
+        "breaks": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "common.schema.json#/$defs/decimal"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "typed"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "required": [
+              "breaks"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "breaks"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "layer": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "type": "string",
+          "x-ceyx-code": "CYX_CON_TYPE_UNKNOWN",
+          "enum": [
+            "map_regions",
+            "map_points",
+            "map_density",
+            "map_flows"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "map_regions"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/map_regions_layer"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "map_points"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/map_points_layer"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "map_density"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/map_density_layer"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "map_flows"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/map_flows_layer"
+          }
+        }
+      ]
+    },
+    "map_regions_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "region": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "levels": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "map_regions_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "map_regions"
+        },
+        "places": {
+          "$ref": "#/$defs/map_regions_places"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "boundary_set": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "property": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "level_sets": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/boundary_match"
+          }
+        },
+        "classes": {
+          "$ref": "#/$defs/classes"
+        }
+      },
+      "dependentRequired": {
+        "boundary_set": [
+          "property"
+        ],
+        "property": [
+          "boundary_set"
+        ]
+      }
+    },
+    "map_points_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "latitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "longitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "size": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "color_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "detail": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "map_points_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "map_points"
+        },
+        "places": {
+          "$ref": "#/$defs/map_points_places"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        }
+      }
+    },
+    "map_density_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "latitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "longitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "cell": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "weight": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "map_density_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "map_density"
+        },
+        "places": {
+          "$ref": "#/$defs/map_density_places"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        }
+      }
+    },
+    "map_flows_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "from_latitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "from_longitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "from_region": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "to_latitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "to_longitude": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "to_region": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "map_flows_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "map_flows"
+        },
+        "places": {
+          "$ref": "#/$defs/map_flows_places"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "boundary_set": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "property": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "dependentRequired": {
+        "boundary_set": [
+          "property"
+        ],
+        "property": [
+          "boundary_set"
+        ]
+      }
+    },
+    "cell_mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "mark"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "mark": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "color_scale",
+            "variance_bar",
+            "trend"
+          ]
+        },
+        "date": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "periods": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 60
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "const": "trend"
+              }
+            },
+            "required": [
+              "mark"
+            ]
+          },
+          "then": {
+            "required": [
+              "date"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "date"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mark": {
+                "enum": [
+                  "bar",
+                  "color_scale",
+                  "variance_bar"
+                ]
+              }
+            },
+            "required": [
+              "mark"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "periods"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "column_width": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item",
+        "width"
+      ],
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 1200
+        }
+      }
+    },
+    "map_start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latitude",
+        "longitude",
+        "zoom"
+      ],
+      "properties": {
+        "latitude": {
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "longitude": {
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "zoom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 22
+        }
+      }
+    },
+    "kpi_part": {
+      "type": "string",
+      "enum": [
+        "note",
+        "ranking",
+        "secondary",
+        "description",
+        "marks",
+        "status_text",
+        "comparison_3",
+        "comparison_2",
+        "trend",
+        "icon",
+        "target_bar",
+        "comparison_1",
+        "title"
+      ]
+    },
+    "chart_part": {
+      "type": "string",
+      "enum": [
+        "value_labels",
+        "axis_titles",
+        "tick_labels",
+        "axes"
+      ]
+    },
+    "limit_6": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limit_50": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limit_100": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limit_500": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limit_10000": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limit_50000": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "by": {
+          "$ref": "#/$defs/item_reference"
+        },
+        "other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "content_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {}
+    },
+    "bar_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "split_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "bar_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/bar_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_500"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "bar_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "grouped",
+                "stacked",
+                "full"
+              ]
+            },
+            "orientation": {
+              "type": "string",
+              "enum": [
+                "vertical",
+                "horizontal"
+              ]
+            },
+            "shown": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "scroll": {
+              "type": "boolean"
+            },
+            "cut_axis": {
+              "type": "boolean"
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "bar_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "bar"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/bar_data"
+        },
+        "look": {
+          "$ref": "#/$defs/bar_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "line_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "split_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "line_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/line_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_10000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "line_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "scale": {
+              "type": "string",
+              "enum": [
+                "linear",
+                "logarithmic"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "line_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "line"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/line_data"
+        },
+        "look": {
+          "$ref": "#/$defs/line_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "area_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "split_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "area_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/area_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_10000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "area_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "stacked",
+                "full"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "area_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "area"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/area_data"
+        },
+        "look": {
+          "$ref": "#/$defs/area_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "combined_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "bars": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "line": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "combined_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/combined_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "combined_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "combined_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "combined"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/combined_data"
+        },
+        "look": {
+          "$ref": "#/$defs/combined_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "pie_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "pie_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/pie_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_6"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "pie_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "pie",
+                "ring"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "pie_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "pie"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/pie_data"
+        },
+        "look": {
+          "$ref": "#/$defs/pie_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "scatter_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "x": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "y": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "size": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "member": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "color_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "scatter_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/scatter_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "scatter_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "scale": {
+              "type": "string",
+              "enum": [
+                "linear",
+                "logarithmic"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "scatter_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "scatter"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/scatter_data"
+        },
+        "look": {
+          "$ref": "#/$defs/scatter_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "waterfall_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "waterfall_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/waterfall_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "waterfall_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "waterfall_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "waterfall"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/waterfall_data"
+        },
+        "look": {
+          "$ref": "#/$defs/waterfall_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "bullet_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "bullet_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/bullet_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "bullet_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "bullet_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "bullet"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/bullet_data"
+        },
+        "look": {
+          "$ref": "#/$defs/bullet_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "slope_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "date": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "slope_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/slope_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "slope_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "slope_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "slope"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/slope_data"
+        },
+        "look": {
+          "$ref": "#/$defs/slope_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "rank_over_time_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "date": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "small_multiples": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "rank_over_time_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/rank_over_time_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "rank_over_time_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_multiples": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "rank_over_time_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "rank_over_time"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/rank_over_time_data"
+        },
+        "look": {
+          "$ref": "#/$defs/rank_over_time_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "heatmap_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "heatmap_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/heatmap_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_100"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "heatmap_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "shown_columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "heatmap_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "heatmap"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/heatmap_data"
+        },
+        "look": {
+          "$ref": "#/$defs/heatmap_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "calendar_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "date": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "calendar_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/calendar_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "calendar_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "calendar_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "calendar"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/calendar_data"
+        },
+        "look": {
+          "$ref": "#/$defs/calendar_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "treemap_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "levels": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "treemap_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/treemap_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_500"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "treemap_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "treemap_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "treemap"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/treemap_data"
+        },
+        "look": {
+          "$ref": "#/$defs/treemap_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "funnel_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "funnel_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/funnel_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "funnel_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "funnel_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "funnel"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/funnel_data"
+        },
+        "look": {
+          "$ref": "#/$defs/funnel_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "flow_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "from": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "to": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "flow_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/flow_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "flow_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            },
+            "shown_from": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "shown_to": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "flow_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "flow"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/flow_data"
+        },
+        "look": {
+          "$ref": "#/$defs/flow_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "radar_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "values": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "member": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "radar_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/radar_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "radar_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "value_labels": {
+              "type": "string",
+              "enum": [
+                "selective",
+                "all"
+              ]
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/chart_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "radar_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "radar"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/radar_data"
+        },
+        "look": {
+          "$ref": "#/$defs/radar_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "kpi_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "secondary": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "trend_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "ranking_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "repeat_by": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "kpi_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/kpi_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "kpi_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "trend_periods": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 60
+            },
+            "trend_style": {
+              "type": "string",
+              "enum": [
+                "line",
+                "area",
+                "bars"
+              ]
+            },
+            "trend_scale": {
+              "type": "string",
+              "enum": [
+                "shared",
+                "own"
+              ]
+            },
+            "on_click": {
+              "type": "string",
+              "enum": [
+                "drill",
+                "open",
+                "table",
+                "menu"
+              ]
+            },
+            "show_data_as_of": {
+              "type": "boolean"
+            }
+          }
+        },
+        "hide_order": {
+          "type": "array",
+          "minItems": 13,
+          "maxItems": 13,
+          "items": {
+            "$ref": "#/$defs/kpi_part"
+          },
+          "x-ceyx-code": "CYX_CON_VALUE_INVALID"
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "kpi_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "kpi"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/kpi_data"
+        },
+        "look": {
+          "$ref": "#/$defs/kpi_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "table_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "values": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "table_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/table_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "table_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "row_form": {
+              "type": "string",
+              "enum": [
+                "compact",
+                "by_columns"
+              ]
+            },
+            "frozen": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "$ref": "#/$defs/item_reference"
+              }
+            },
+            "column_widths": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "$ref": "#/$defs/column_width"
+              }
+            },
+            "metric_order": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/item_reference"
+              }
+            },
+            "row_totals": {
+              "type": "boolean"
+            },
+            "rows_without_data": {
+              "type": "boolean"
+            },
+            "no_value": {
+              "type": "string",
+              "enum": [
+                "empty",
+                "dash"
+              ]
+            },
+            "cell_marks": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/cell_mark"
+              }
+            }
+          }
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "table_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "table"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/table_data"
+        },
+        "look": {
+          "$ref": "#/$defs/table_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "pivot_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "values": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "pivot_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/pivot_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "pivot_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "row_form": {
+              "type": "string",
+              "enum": [
+                "compact",
+                "by_columns"
+              ]
+            },
+            "frozen": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "$ref": "#/$defs/item_reference"
+              }
+            },
+            "column_widths": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "$ref": "#/$defs/column_width"
+              }
+            },
+            "metric_order": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/item_reference"
+              }
+            },
+            "row_totals": {
+              "type": "boolean"
+            },
+            "rows_without_data": {
+              "type": "boolean"
+            },
+            "no_value": {
+              "type": "string",
+              "enum": [
+                "empty",
+                "dash"
+              ]
+            },
+            "cell_marks": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "$ref": "#/$defs/cell_mark"
+              }
+            },
+            "metric_level": {
+              "type": "string",
+              "enum": [
+                "first",
+                "last"
+              ]
+            },
+            "subtotals": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "above",
+                  "below",
+                  "hidden"
+                ]
+              }
+            },
+            "column_totals": {
+              "type": "boolean"
+            }
+          }
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "pivot_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "pivot"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/pivot_data"
+        },
+        "look": {
+          "$ref": "#/$defs/pivot_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "breakdown_tree_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {
+        "value": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "levels": {
+          "type": "array",
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        }
+      }
+    },
+    "breakdown_tree_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/breakdown_tree_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "breakdown_tree_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {}
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "breakdown_tree_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "breakdown_tree"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/breakdown_tree_data"
+        },
+        "look": {
+          "$ref": "#/$defs/breakdown_tree_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "map_places": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+      "properties": {}
+    },
+    "map_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "$ref": "#/$defs/map_places"
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/place_item"
+          }
+        },
+        "layers": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/layer"
+          }
+        },
+        "parts_of_whole": {
+          "type": "boolean"
+        },
+        "calculations": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/calculation"
+          }
+        },
+        "comparisons": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/comparison"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "date_range": {
+          "$ref": "#/$defs/date_range"
+        },
+        "order": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/order_entry"
+          }
+        },
+        "limit": {
+          "$ref": "#/$defs/limit_50000"
+        },
+        "reference_values": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/reference_value"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "reader_may": {
+          "$ref": "#/$defs/reader_may"
+        }
+      }
+    },
+    "map_look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_CON_PLACE_UNKNOWN",
+          "properties": {
+            "projection": {
+              "type": "string",
+              "enum": [
+                "equal_area",
+                "mercator",
+                "globe"
+              ]
+            },
+            "start": {
+              "$ref": "#/$defs/map_start"
+            }
+          }
+        },
+        "empty_text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "format_rules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/format_rule"
+          }
+        }
+      }
+    },
+    "map_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "map"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/map_data"
+        },
+        "look": {
+          "$ref": "#/$defs/map_look"
+        },
+        "behavior": {
+          "$ref": "#/$defs/behavior"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "detail_panel": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "line",
+            "area",
+            "bar"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "line"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/detail_line_panel"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "area"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/detail_area_panel"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "bar"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/detail_bar_panel"
+          }
+        }
+      ]
+    },
+    "detail_line_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "line"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/line_data"
+        },
+        "look": {
+          "$ref": "#/$defs/line_look"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "detail_area_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "area"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/area_data"
+        },
+        "look": {
+          "$ref": "#/$defs/area_look"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "detail_bar_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "bar"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "data": {
+          "$ref": "#/$defs/bar_data"
+        },
+        "look": {
+          "$ref": "#/$defs/bar_look"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "text_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type",
+        "blocks"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "text"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "blocks": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "image_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type",
+        "image"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "image"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "image": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "decorative": {
+          "type": "boolean"
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decorative": {
+                "const": true
+              }
+            },
+            "required": [
+              "decorative"
+            ]
+          },
+          "else": {
+            "required": [
+              "description"
+            ]
+          }
+        }
+      ]
+    },
+    "button_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type",
+        "text",
+        "action"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "button"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "go_to_tab",
+            "apply_view",
+            "set_filters",
+            "clear_filters",
+            "open_detail_tab",
+            "open_receipt",
+            "export",
+            "open_link"
+          ]
+        },
+        "link": {
+          "$ref": "#/$defs/link"
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "open_link"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "link"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "link"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "controls_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "controls"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "placeholder_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "placeholder"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "purposes": {
+          "type": "array",
+          "maxItems": 9,
+          "items": {
+            "type": "string",
+            "enum": [
+              "figure",
+              "trend",
+              "comparison",
+              "breakdown",
+              "share",
+              "ranking",
+              "relationship",
+              "table",
+              "map"
+            ]
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "container_plain_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "container_plain"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "placements": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/placement"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "container_section_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "container_section"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "placements": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/placement"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "container_tabs_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type",
+        "parts"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "container_tabs"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "parts": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/container_part"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    },
+    "container_accordion_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "id",
+        "type",
+        "parts"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.panel"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "const": "container_accordion"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "parts": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/container_part"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/content_look"
+        },
+        "accepted_findings": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/accepted_finding"
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.panel"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "type": {
+      "type": "string",
+      "x-ceyx-code": "CYX_CON_TYPE_UNKNOWN",
+      "enum": [
+        "bar",
+        "line",
+        "area",
+        "combined",
+        "pie",
+        "scatter",
+        "waterfall",
+        "bullet",
+        "slope",
+        "rank_over_time",
+        "heatmap",
+        "calendar",
+        "treemap",
+        "funnel",
+        "flow",
+        "radar",
+        "kpi",
+        "table",
+        "pivot",
+        "breakdown_tree",
+        "map",
+        "text",
+        "image",
+        "button",
+        "controls",
+        "placeholder",
+        "container_plain",
+        "container_section",
+        "container_tabs",
+        "container_accordion"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bar"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/bar_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "line"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/line_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "area"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/area_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combined"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/combined_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "pie"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/pie_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "scatter"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/scatter_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "waterfall"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/waterfall_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bullet"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/bullet_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "slope"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/slope_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "rank_over_time"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/rank_over_time_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "heatmap"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/heatmap_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "calendar"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/calendar_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "treemap"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/treemap_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "funnel"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/funnel_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "flow"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/flow_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "radar"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/radar_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "kpi"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/kpi_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "table"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/table_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "pivot"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/pivot_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "breakdown_tree"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/breakdown_tree_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "map"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/map_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "text"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/text_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "image"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/image_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "button"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/button_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "controls"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/controls_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "placeholder"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/placeholder_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "container_plain"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/container_plain_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "container_section"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/container_section_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "container_tabs"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/container_tabs_panel"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "container_accordion"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/container_accordion_panel"
+      }
+    }
+  ]
+}

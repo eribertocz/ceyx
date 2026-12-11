@@ -1,0 +1,1 @@
+{"contract": "ceyx.panel", "contract_version": "1.0.0", "id": "p_map", "type": "map", "data": {"layers": [{"id": "l_regions", "type": "map_regions", "places": {"value": [{"metric": {"reference": "sales.net_amount"}}], "region": [{"field": {"reference": "stores.province_code"}}]}, "boundary_set": "provinces_of_spain", "property": "code", "classes": {"count": 12}}]}}

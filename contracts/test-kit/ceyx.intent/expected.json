@@ -1,0 +1,10 @@
+{
+  "boundary_set_without_property.json": {"code": "CYX_CON_FIELD_MISSING", "pointer": "/by/0/property"},
+  "five_metrics.json": {"code": "CYX_CON_LIMIT", "pointer": "/metrics"},
+  "no_metric.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/metrics"},
+  "purpose_outside_list.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/purpose"},
+  "range_fixed_and_relative.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/date_range/from"},
+  "range_without_dates.json": {"code": "CYX_CON_FIELD_MISSING", "pointer": "/date_range/from"},
+  "top_over_most.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/top"},
+  "unknown_field.json": {"code": "CYX_CON_UNKNOWN_FIELD", "pointer": "/color"}
+}

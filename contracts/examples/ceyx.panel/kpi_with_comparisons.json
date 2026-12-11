@@ -1,0 +1,119 @@
+{
+  "contract": "ceyx.panel",
+  "contract_version": "1.0.0",
+  "id": "p_revenue",
+  "type": "kpi",
+  "title": "Revenue",
+  "data": {
+    "places": {
+      "value": [
+        {
+          "metric": {
+            "reference": "sales.net_amount"
+          },
+          "short": "millions",
+          "decimals": 1
+        }
+      ],
+      "trend_by": [
+        {
+          "field": {
+            "reference": "sales.order_date"
+          },
+          "date_level": "month"
+        }
+      ],
+      "secondary": [
+        {
+          "metric": {
+            "reference": "sales.order_count"
+          }
+        }
+      ]
+    },
+    "comparisons": [
+      {
+        "id": "c_last_year",
+        "kind": "same_period_last_year",
+        "show": [
+          "value",
+          "percent_difference"
+        ],
+        "direction": "up_is_good"
+      },
+      {
+        "id": "c_target",
+        "kind": "target",
+        "constant": {
+          "value": "1250000.00",
+          "for": {
+            "reference": "sales.net_amount"
+          },
+          "unit": "EUR"
+        },
+        "show": [
+          "percent_of"
+        ],
+        "direction": "up_is_good"
+      }
+    ],
+    "date_range": {
+      "field": {
+        "reference": "sales.order_date"
+      },
+      "from": "2026-01-01",
+      "to": "2026-06-30"
+    }
+  },
+  "look": {
+    "options": {
+      "trend_periods": 6,
+      "trend_style": "bars",
+      "show_data_as_of": true
+    },
+    "hide_order": [
+      "ranking",
+      "note",
+      "secondary",
+      "description",
+      "marks",
+      "status_text",
+      "comparison_3",
+      "comparison_2",
+      "trend",
+      "icon",
+      "target_bar",
+      "comparison_1",
+      "title"
+    ],
+    "format_rules": [
+      {
+        "on": "percent_of_target",
+        "item": {
+          "id": "c_target"
+        },
+        "from": "100",
+        "status": "good",
+        "text": "On target"
+      },
+      {
+        "on": "percent_of_target",
+        "item": {
+          "id": "c_target"
+        },
+        "from": "90",
+        "to": "100",
+        "status": "warning"
+      },
+      {
+        "on": "percent_of_target",
+        "item": {
+          "id": "c_target"
+        },
+        "to": "90",
+        "status": "bad",
+        "icon": "alert"
+      }
+    ]
+  }
+}

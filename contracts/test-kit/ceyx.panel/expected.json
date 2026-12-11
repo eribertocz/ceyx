@@ -1,0 +1,20 @@
+{
+  "bar_hide_order_unknown_part.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/look/hide_order/3"},
+  "bar_shown_over_most.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/look/options/shown"},
+  "bar_shown_zero.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/look/options/shown"},
+  "bar_with_five_metrics.json": {"code": "CYX_CON_PLACE_UNKNOWN", "pointer": "/data/places/value"},
+  "bar_with_place_rows.json": {"code": "CYX_CON_PLACE_UNKNOWN", "pointer": "/data/places/rows"},
+  "body_with_placements.json": {"code": "CYX_CON_UNKNOWN_FIELD", "pointer": "/placements"},
+  "id_not_identifier.json": {"code": "CYX_CON_ID_INVALID", "pointer": "/id"},
+  "item_with_metric_and_field.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/data/places/value/0/metric"},
+  "kpi_hide_order_without_title.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/look/hide_order"},
+  "kpi_with_four_comparisons.json": {"code": "CYX_CON_LIMIT", "pointer": "/data/comparisons"},
+  "layer_type_unknown.json": {"code": "CYX_CON_TYPE_UNKNOWN", "pointer": "/data/layers/0/type"},
+  "link_with_address_and_reference.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/blocks/0/runs/0/link/address"},
+  "map_with_four_layers.json": {"code": "CYX_CON_LIMIT", "pointer": "/data/layers"},
+  "pie_with_option_scale.json": {"code": "CYX_CON_PLACE_UNKNOWN", "pointer": "/look/options/scale"},
+  "region_layer_with_twelve_classes.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/data/layers/0/classes/count"},
+  "text_with_options.json": {"code": "CYX_CON_PLACE_UNKNOWN", "pointer": "/look/options"},
+  "type_unknown.json": {"code": "CYX_CON_TYPE_UNKNOWN", "pointer": "/type"},
+  "unknown_field.json": {"code": "CYX_CON_UNKNOWN_FIELD", "pointer": "/color"}
+}

@@ -89,7 +89,8 @@ It is kept apart from `panel.md` to stay within the size of a file.
 
 - **CON-38.9.** **`hide_order`.** The parts of a panel that may hide when it is small (LAY-1.4),
   in the order in which they go, the first first. It is a permutation of the whole list of its
-  type: a part named twice, or one missing, is `CYX_CON_VALUE_INVALID`.
+  type: a part named twice, or one missing, is `CYX_CON_VALUE_INVALID`. The schema refuses a
+  list of another length; the reader of the panel refuses a part named twice.
   - `kpi` (KPI-1.12): `note`, `ranking`, `secondary`, `description`, `marks`, `status_text`,
     `comparison_3`, `comparison_2`, `trend`, `icon`, `target_bar`, `comparison_1`, `title`.
     Default: this order.
@@ -105,10 +106,10 @@ It is kept apart from `panel.md` to stay within the size of a file.
 | 1 | A `bar` panel with `options` `{"layout": "stacked", "shown": 20}` and `parts_of_whole` `true` | Accepted | CON-38.1, CON-38.4 |
 | 2 | A `pie` panel with the option `scale` | `CYX_CON_PLACE_UNKNOWN` at `/look/options/scale` | CON-38.1 |
 | 3 | A `bar` panel with `shown` 501, and one with `shown` 0 | `CYX_CON_VALUE_INVALID`, each | CON-38.4 |
-| 4 | A `bar` panel with five metrics in `value` | `CYX_CON_PLACE_UNKNOWN` at `/places/value` | CON-38.2 |
+| 4 | A `bar` panel with five metrics in `value` | `CYX_CON_PLACE_UNKNOWN` at `/data/places/value` | CON-38.2 |
 | 5 | A `bar` panel with no item in `by` | Accepted; the check reports it | CON-38.2 |
 | 6 | A `kpi` panel whose `hide_order` lacks `title`, and one that names `trend` twice | `CYX_CON_VALUE_INVALID`, each | CON-38.9 |
 | 7 | A `text` panel with `options` | `CYX_CON_PLACE_UNKNOWN` at `/look/options` | CON-38.1 |
 | 8 | A `pivot` panel with `subtotals` `["above", "hidden"]` and three levels of rows | Level 1 above, level 2 hidden, level 3 below | CON-38.7 |
-| 9 | A `map` panel with `start` without `zoom` | `CYX_CON_VALUE_INVALID` | CON-38.8 |
+| 9 | A `map` panel with `start` without `zoom` | `CYX_CON_FIELD_MISSING` at `/look/options/start/zoom` | CON-38.8 |
 | 10 | A `table` panel with `cell_marks` `variance_bar` on a metric of `values` | `CYX_CON_VALUE_INVALID` | CON-38.7 |
