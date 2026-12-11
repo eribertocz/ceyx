@@ -245,16 +245,17 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   not an integer, a number written with an exponent, the strings `"NaN"`, `"Infinity"` and
   `"-Infinity"` of a `float`, and the object of an `interval` appear. Inside them CON-1.9 and
   the `null` of CON-1.12 do not apply; every other rule of reading does (size, depth, NFC,
-  CON-1.13). A number is kept as the characters Accipiter wrote and written back unchanged,
-  so its bytes never depend on how a platform prints a binary number (ENG-4.1); Ceyx never
-  computes with a `float` (CON-10.6). Each value is checked against its column, in the order
+  CON-1.13). A number is read as an IEEE 754 binary64 value and written in the form of
+  RFC 8785 (section 3.2.2.3), which is the form Accipiter writes, so the same value gives the
+  same characters on every platform, in Rust and in TypeScript (ENG-4.1); `-0` is written `0`
+  as RFC 8785 says. Ceyx never computes with a `float` (CON-10.6). Each value is checked against its column, in the order
   of CON-1.19: a row whose length differs from that of `columns`, or a value whose form is
   not that of the column's `type` in Accipiter's table, gives `CYX_CON_VALUE_INVALID` at that
   row or value; `null` is accepted only in a column whose `nullable` is `true`. The column of
   a member is the only item of `columns`. A schema marks these places with
   `"x-ceyx-values": "accipiter"` (CON-1.26): the part of strict reading without a schema
   skips the checks of `null` and of numbers only there, the generated type keeps each value
-  with its form and its exact characters, and the generated writer writes them back as read.
+  with its form, and the generated writer writes it as this rule says.
   The check against the columns is that of the contract's reader, after the schema part.
 
 ## Contracts Ceyx owns
@@ -377,7 +378,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 32 | A schema whose `$defs` entry and a field of another shape take the same generated name | The build fails, naming the file and both JSON Pointers | CON-1.26 |
 | 33 | A field of form `draft_id` holding `t_summary`, `$1`, `$9999`; holding `$0`, `$10000`, `$01`, `T1` and the integer 1 | The first three accepted; each of the others `CYX_CON_ID_INVALID` at the field | CON-1.23, CON-1.26 |
 | 34 | A schema with fields `do`, `yield` and `type`; another with a field `self` | The first builds and reads and writes the three fields by their names; the second fails the build, naming the file and the field | CON-1.26 |
-| 35 | A `ceyx.panel_result` whose `rows` hold `null` in a nullable column, `12.5` and `1e-7` in a `float` column, `"NaN"`, and an interval `{"months":1,"days":0,"nanoseconds":"0"}` | Accepted; written again with the same bytes for those values | CON-1.27 |
+| 35 | A `ceyx.panel_result` whose `rows` hold `null` in a nullable column, `12.5` and `1e-7` in a `float` column, `"NaN"`, and an interval `{"months":1,"days":0,"nanoseconds":"0"}` | Accepted; written again with the same bytes for those values, on every platform | CON-1.27 |
 | 36 | The same with `null` in a column whose `nullable` is `false`; with `"12.50"` in a `float` column; with a row of 3 values for 4 columns | `CYX_CON_VALUE_INVALID` at that value; at that value; at that row | CON-1.27 |
 | 37 | `null` or `12.5` in any other field of `ceyx.panel_result` or of any other contract | `CYX_CON_VALUE_INVALID`; `CYX_CON_NUMBER_INVALID` | CON-1.9, CON-1.12, CON-1.27 |
 | 38 | A schema with `x-ceyx-values` beside another keyword, or with another value | The build fails, naming the file and the keyword | CON-1.26, CON-1.27 |
+| 39 | A `float` cell read as `1e21`, `0.000001`, `1E-7`, `-0` and `100.0` | Written `1e+21`, `0.000001`, `1e-7`, `0` and `100` | CON-1.27 |
