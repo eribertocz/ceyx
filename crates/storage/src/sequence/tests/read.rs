@@ -166,3 +166,24 @@ async fn con_37_3_a_step_that_is_not_there_is_absent() {
     let read = read_step(&store, &sequence("items/a"), number(1)).await;
     assert_eq!(read.unwrap(), StepRead::Absent);
 }
+
+#[tokio::test]
+async fn con_37_1_the_object_of_a_written_step_holds_exactly_its_canonical_bytes() {
+    let folder = TestFolder::new(5);
+    let store = folder.store();
+    let ports = Ports::new(1);
+    let items = sequence("items/a");
+    let outcome = ports
+        .writer(&store)
+        .write(&items, None, super::state("1"))
+        .await;
+    let mine = written(outcome.unwrap());
+    let object = items.step_object(number(1)).unwrap();
+    let ReadOutcome::Found(raw) = store.read(&object, 5_000_000).await.unwrap() else {
+        panic!("absent");
+    };
+    let canonical = canonical_bytes(&write_step(mine.document()));
+    assert_eq!(raw, canonical);
+    assert_eq!(raw.first(), Some(&b'{'));
+    assert_eq!(raw.last(), Some(&b'}'));
+}

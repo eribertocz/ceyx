@@ -10,7 +10,8 @@ use super::{
     Ports, TestFolder, body, code, number, randomness, sequence, state, void, write_steps, written,
 };
 use crate::sequence::{
-    NewStep, StepHolding, StepRead, WriteOutcome, read_content, read_step, write_content,
+    NewStep, StepHolding, StepRead, WriteOutcome, end_of, read_content, read_step, state_of,
+    write_content,
 };
 use crate::store::ReadOutcome;
 
@@ -272,4 +273,29 @@ async fn sto_3_10_the_caller_chooses_a_state_or_a_change() {
         panic!("absent");
     };
     assert_eq!(first.document().kind, StepKind::Change);
+}
+
+#[tokio::test]
+async fn sto_3_10_a_change_written_is_read_with_its_kind_and_body_and_is_the_state() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let edits = sequence("drafts/b");
+    let step = change("one edit");
+    let StepHolding::Change(given) = step.holding.clone() else {
+        panic!("not a change");
+    };
+    let mine = written(
+        ports
+            .writer(&store)
+            .write(&edits, None, step)
+            .await
+            .unwrap(),
+    );
+    let StepRead::Found(read) = read_step(&store, &edits, number(1)).await.unwrap() else {
+        panic!("absent");
+    };
+    assert_eq!(read.document().kind, StepKind::Change);
+    assert_eq!(read.document().body.as_ref(), Some(&given));
+    let end = end_of(&store, &edits).await.unwrap();
+    assert_eq!(state_of(&store, end).await.unwrap(), Some(mine));
 }
