@@ -1,0 +1,235 @@
+{
+  "contract": "ceyx.panel_request",
+  "contract_version": "1.0.0",
+  "open": "Q2hhbmdlIGl0IG9mdGVu",
+  "dashboard": "d_sales_overview",
+  "version": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+  "view": {
+    "state": {
+      "contract": "ceyx.view_state",
+      "contract_version": "1.0.0",
+      "form": "differences",
+      "dashboard": "d_sales_overview",
+      "tab": {
+        "id": "t_regions"
+      },
+      "filters": {
+        "f_region": {
+          "form": "values",
+          "values": [
+            "North",
+            "South"
+          ]
+        },
+        "f_period": {
+          "form": "relative",
+          "unit": "month",
+          "count": 6,
+          "include_current": false
+        }
+      },
+      "choices": {
+        "c_metric": 1
+      },
+      "selections": [
+        {
+          "kind": "members",
+          "panel": "p_region",
+          "mode": "compare",
+          "group": "a",
+          "field": {
+            "reference": "stores.region"
+          },
+          "values": [
+            "North"
+          ]
+        },
+        {
+          "kind": "members",
+          "panel": "p_region",
+          "mode": "compare",
+          "group": "b",
+          "field": {
+            "reference": "stores.region"
+          },
+          "values": [
+            "South"
+          ]
+        }
+      ],
+      "drill": {
+        "p_region": {
+          "path": [
+            {
+              "field": {
+                "reference": "stores.region"
+              },
+              "member": "North"
+            }
+          ],
+          "open": "beside",
+          "break_down_by": [
+            {
+              "step": 0,
+              "field": {
+                "reference": "stores.city"
+              }
+            }
+          ],
+          "levels": [
+            {
+              "step": 0,
+              "order": {
+                "by": {
+                  "place": "value"
+                },
+                "direction": "descending"
+              },
+              "top": 10
+            }
+          ],
+          "sibling": "South"
+        }
+      },
+      "panels": {
+        "p_pivot": {
+          "expanded": {
+            "levels": {
+              "rows": 1,
+              "columns": 0
+            },
+            "nodes": [
+              {
+                "on": "rows",
+                "path": [
+                  "North"
+                ]
+              }
+            ]
+          },
+          "row_form": "compact"
+        },
+        "p_region": {
+          "as_table": true
+        }
+      }
+    }
+  },
+  "screen": "computer",
+  "asks": [
+    {
+      "ask": "a1",
+      "part": "values",
+      "panel": "p_region",
+      "sequence": 0
+    },
+    {
+      "ask": "a2",
+      "part": "totals",
+      "panel": "p_pivot",
+      "sequence": 0,
+      "params": {
+        "of": "grand"
+      }
+    },
+    {
+      "ask": "a3",
+      "part": "headers",
+      "panel": "p_pivot",
+      "sequence": 0,
+      "params": {
+        "axis": "rows",
+        "under": [
+          {
+            "field": {
+              "reference": "stores.region"
+            },
+            "member": "North"
+          }
+        ]
+      }
+    },
+    {
+      "ask": "a4",
+      "part": "block",
+      "panel": "p_pivot",
+      "sequence": 1,
+      "params": {
+        "rows": {
+          "count": 200
+        },
+        "columns": {
+          "count": 100
+        }
+      }
+    },
+    {
+      "ask": "a5",
+      "part": "level",
+      "panel": "p_region",
+      "sequence": 2,
+      "params": {
+        "path": [
+          {
+            "field": {
+              "reference": "stores.region"
+            },
+            "member": "North"
+          }
+        ],
+        "break_down_by": {
+          "reference": "stores.city"
+        }
+      }
+    },
+    {
+      "ask": "a6",
+      "part": "count",
+      "panel": "p_region",
+      "sequence": 3,
+      "params": {
+        "path": [
+          {
+            "field": {
+              "reference": "stores.region"
+            },
+            "member": "South"
+          }
+        ]
+      }
+    },
+    {
+      "ask": "a7",
+      "part": "members",
+      "filter": "f_city",
+      "sequence": 0,
+      "params": {
+        "search": "ly",
+        "with_data": true
+      }
+    },
+    {
+      "ask": "a8",
+      "part": "detail_window",
+      "panel": "p_region",
+      "sequence": 4,
+      "params": {
+        "mark": [
+          {
+            "field": {
+              "reference": "stores.region"
+            },
+            "member": "North"
+          },
+          {
+            "field": {
+              "reference": "sales.channel"
+            },
+            "member": "web"
+          }
+        ]
+      },
+      "prefetch": true
+    }
+  ]
+}

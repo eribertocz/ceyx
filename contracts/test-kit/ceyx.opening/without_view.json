@@ -1,0 +1,24 @@
+{
+  "contract": "ceyx.opening",
+  "contract_version": "1.0.0",
+  "open": "Q2hhbmdlIGl0IG9mdGVu12",
+  "dashboard": "d_sales_overview",
+  "version": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+  "session": {
+    "kind": "current",
+    "reference_time": "2026-06-30T16:00:00.123456Z",
+    "time_zone": "Europe/Paris",
+    "published_at": "2026-06-30T05:00:00Z",
+    "publication": "m_2026_06_30_0500",
+    "has_live_tables": false,
+    "ends_at": "2026-06-30T20:00:00Z",
+    "expiry_shortened": false
+  },
+  "dropped": [
+    {
+      "kind": "filter",
+      "id": "f_channel"
+    }
+  ],
+  "previous_visit": "2026-06-29T08:12:00Z"
+}

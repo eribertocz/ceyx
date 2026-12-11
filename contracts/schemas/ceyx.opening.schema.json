@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.opening.schema.json",
+  "title": "`ceyx.opening` (CON-9)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "open",
+    "dashboard",
+    "version",
+    "session",
+    "view"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.opening"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "open": {
+      "type": "string",
+      "minLength": 22,
+      "maxLength": 22
+    },
+    "dashboard": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reference_time",
+        "time_zone",
+        "published_at",
+        "publication",
+        "has_live_tables",
+        "ends_at",
+        "expiry_shortened"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "current",
+            "past"
+          ]
+        },
+        "reference_time": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "published_at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "publication": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "has_live_tables": {
+          "type": "boolean"
+        },
+        "ends_at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "expiry_shortened": {
+          "type": "boolean"
+        }
+      }
+    },
+    "view": {
+      "$ref": "ceyx.view_state.schema.json"
+    },
+    "dropped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tab",
+              "filter",
+              "choice",
+              "panel"
+            ]
+          },
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        }
+      }
+    },
+    "previous_visit": {
+      "$ref": "common.schema.json#/$defs/instant"
+    }
+  }
+}
