@@ -2,8 +2,10 @@
 
 How Ceyx keeps what it stores (8.1, PRI-14) on object storage or a local folder, with several
 servers and no database, and how lists and search answer within the times of STO-12. It answers
-8.10. This file holds the model (STO-1 to STO-7); [`storage-upkeep.md`](storage-upkeep.md) holds
-the activity log, removing, protection, copies and the measurement (STO-8 to STO-12).
+8.10. This file holds the model (STO-1 to STO-3, STO-5 to STO-7) and the test cases of STO-1 to
+STO-7; [`storage-store.md`](storage-store.md) holds the store and its clients (STO-4);
+[`storage-upkeep.md`](storage-upkeep.md) holds the activity log, removing, protection, copies and
+the measurement (STO-8 to STO-12).
 
 ## STO-1 Principles
 
@@ -153,116 +155,6 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 - **STO-3.16.** The writer sends the "create" of step 4, and any repeat of it (STO-3.8), only
   within 10 seconds of its announcement. After that it abandons the act, writes "done" with
   outcome `abandoned`, and starts once more from step 1; a second failure answers
-  `CYX_STO_UNAVAILABLE`.
-
-## STO-4 What Ceyx needs from the store
-
-- **STO-4.1.** A "create" that fails when the object exists, and a read by name that shows a
-  write as soon as it has answered and answers "absent" for a name never written. Object stores
-  without both are not supported. A list need not be current: Ceyx lists only to start without
-  a snapshot (STO-5.16), to clean (STO-9), to check and to copy (STO-11), and each of those
-  confirms by reading (STO-3.5).
-- **STO-4.2.** At start, and every hour, Ceyx proves it: it creates a test object twice (the
-  second must answer "exists"), reads it, reads a name never written (must be absent), and
-  measures the clock (STO-4.5). If the proof fails at start, Ceyx does not start
-  (`CYX_STO_NOT_SUPPORTED`). If it fails later, the server goes read-only (ADM-6.6).
-- **STO-4.3.** A local folder serves one `ceyx serve` (8.9). It takes a lock on the folder and a
-  second one is refused with `CYX_STO_FOLDER_IN_USE`. The other commands (ADM-7.1) may run
-  beside it: they read, and write, as any server does.
-- **STO-4.4.** The stores tested in CI are named in the installation guide (ADM-9.1); another
-  store is the installer's risk until it passes STO-4.2 and STO-12.
-- **STO-4.5.** **Clocks.** Ceyx compares its clock with the `Date` header of the store's answers
-  at start, in every proof and in `ceyx check`. Above 5 seconds of difference it does not start,
-  or goes read-only, with `CYX_STO_CLOCK_SKEW`. Health shows the difference. A local folder
-  needs no such check.
-- **STO-4.6.** On object storage, "create" is a PUT with the header `If-None-Match: *`. Status
-  412 means "exists". Status 409, a 5xx and a time-out have no clear answer (STO-3.8). Time-outs
-  are those of PRF-4; repeats follow PRF-5, with a growing pause and a random part taken from
-  the ports.
-- **STO-4.7.** The storage client reads its credentials from one of three sources, named in the
-  configuration (ADM-2.2): static keys from a file or the environment; a web identity token
-  file; the role endpoint of the instance or the container. Temporary credentials are renewed
-  before they expire. The configuration also names the endpoint, the region, and path-style or
-  virtual-host addressing. A credential that cannot be obtained is `CYX_STO_UNAVAILABLE`.
-- **STO-4.8.** Lists use `ListObjectsV2` only, read page by page to the end with a reader for
-  that one XML answer written inside the storage module. A list cut short is an error, never a
-  shorter answer.
-- **STO-4.9.** On a local folder, "create" is: make the directories of the name that are
-  missing, each flushed with its parent; write the bytes under a temporary name, flush them to
-  disk, hard-link the temporary name to the final name (which fails if it exists), flush the
-  directory, remove the temporary name. Temporary names left by a stop are removed at start. A
-  file under a final name is therefore always whole. When the link succeeded and a later step
-  fails, the create has no clear answer (STO-3.8); a failure before the link answers
-  `CYX_STO_UNAVAILABLE`. When `/proc/self/mountinfo` cannot be read, or the operating system
-  refuses the lock for a reason other than another holder, the folder is refused with
-  `CYX_STO_FOLDER_UNSUPPORTED`.
-- **STO-4.10.** A folder on a file system without hard links, or on a network share, is refused
-  at start with `CYX_STO_FOLDER_UNSUPPORTED`. Before the lock, the folder is tried: a test object
-  is created by the steps of STO-4.9 and linked once more under a second name; a failure refuses
-  the folder. A network share is told by what the platform gives without a library beyond the
-  standard one: on Linux, the type of the mount that holds the folder, read from
-  `/proc/self/mountinfo`, is one of `nfs`, `nfs4`, `cifs`, `smb3`, `smbfs`, `9p`, `afs`, `ceph`,
-  `glusterfs`, `lustre` or `fuse.sshfs`; on Windows, the canonical path of the folder is a UNC
-  path (`\\?\UNC\`). macOS gives no such answer without a library: there the installation guide
-  (ADM-9.1) asks for a local disk, and only the trial applies.
-- **STO-4.11.** **Names.** An object name is 1 to 512 characters of `a`–`z`, `0`–`9`, `-`, `_`,
-  `.` and `/`, in segments separated by `/`: no segment is empty, and none starts with `.`. A
-  name outside that form is a defect of the caller (`CYX_INTERNAL`). On a local folder, the
-  object `a/b/c` is the file `c` in the directories `a/b` under the folder, made when needed;
-  the temporary name of STO-4.9 is, in the same directory, `.` followed by the last segment,
-  `.`, 32 lowercase hexadecimal characters of the randomness port, and `.tmp`; the lock of STO-4.3
-  is an exclusive lock of the operating system on the file `.ceyx-lock` at the folder's root,
-  held for the life of `ceyx serve`. Because no segment of a name starts with `.`, neither
-  collides with an object, and a list never shows them. No object name is another name followed
-  by `/` and more: a name is never the directory of another. On a local folder, a create or a
-  read whose name is a directory, or whose directories hold a file, is a defect of the caller
-  (`CYX_INTERNAL`). On Windows the directory is not
-  flushed (step 4 of STO-4.9): the standard library cannot open a directory there, and NTFS
-  journals the link.
-- **STO-4.12.** **Answers of the store.** On object storage: a read answered 404 is "absent"; a
-  create answered 412 is "exists"; 409, a 5xx, a failure or an expired limit of a create is
-  "unclear" (STO-3.8); any other status outside `2xx` of any call is `CYX_STO_UNAVAILABLE`. A
-  read accepts at most the size its caller states; a larger object is `CYX_STO_CORRUPT`. That
-  maximum bounds an object found (`2xx`); the body of any other answer is read up to the larger
-  of that maximum and 64 KiB and never kept, and an answer whose body passes that larger bound,
-  whatever its status, is `CYX_STO_CORRUPT`. A create or a delete reads the body of its answer
-  up to 64 KiB; a larger one is a failure of the call: "unclear" for a create,
-  `CYX_STO_UNAVAILABLE` for a delete. Each object is sent with `Content-Type: application/octet-stream`, and nothing of its body is
-  logged (ADM-6.3).
-- **STO-4.13.** **Signature.** Every request is signed with Signature Version 4 for the service
-  `s3` and the configured region (CFG-5.3), as the AWS documentation states it. The signed
-  headers are `host`, `x-amz-content-sha256` (the SHA-256 of the body in lowercase
-  hexadecimal; that of no bytes for a request without a body), `x-amz-date`, and, when present,
-  `if-none-match`, `range` and `x-amz-security-token`. The time of `x-amz-date` comes from the
-  clock port. HMAC-SHA256 and SHA-256 come from the door Crypto.
-- **STO-4.14.** **The clock of the store.** The `Date` header of an answer is read in the form
-  IMF-fixdate of RFC 9110 (`Sun, 06 Nov 1994 08:49:37 GMT`), and only in it. The difference of
-  STO-4.5 is the absolute difference between that instant and the clock port's at the end of
-  the call, less the duration of the call on the monotonic clock. An answer of the proof
-  without a readable `Date` fails the proof (`CYX_STO_NOT_SUPPORTED`).
-- **STO-4.15.** **The proof object** of STO-4.2 is named `proof/` followed by the 32 lowercase
-  hexadecimal characters of a new identifier of the port; the name never written is the same
-  followed by `-absent`. Its body is the 16 bytes of the identifier.
-- **STO-4.16.** **The wait of the storage codes** (ERR-2.2): `retry_after_seconds` is 5 for
-  `CYX_STO_UNAVAILABLE`, 2 for `CYX_STO_INDEX_BEHIND`, and 60 for the codes that stop a start:
-  `CYX_STO_NOT_SUPPORTED`, `CYX_STO_FOLDER_IN_USE`, `CYX_STO_FOLDER_UNSUPPORTED` and
-  `CYX_STO_CLOCK_SKEW`.
-- **STO-4.17.** **Addresses and static keys.** The key of an object is the prefix of CFG-5.2
-  followed by `/` and its name, or its name alone without a prefix. Path style addresses it as
-  `<endpoint>/<bucket>/<key>`, virtual-host style as `<scheme>://<bucket>.<host of the
-  endpoint>/<key>`. The source `environment` of CFG-5.5 reads `AWS_ACCESS_KEY_ID`,
-  `AWS_SECRET_ACCESS_KEY` and, when it is set, `AWS_SESSION_TOKEN`; the source `{ file = … }`
-  reads a file of two lines, the key identifier and then the secret key, each without spaces,
-  one final line end allowed. A key missing or empty is `CYX_STO_UNAVAILABLE` at start. The keys
-  are read once, at start, and never logged (ADM-6.3).
-- **STO-4.18.** **The answer of a list.** A page is asked with `list-type=2`, `prefix` (the key
-  of the prefix asked) and, after the first, `continuation-token`. Its answer is read by the XML
-  reader of technology 9.3.2: at most 4 MiB, at most 8 levels deep, no document type
-  declaration, no entity but the five predefined ones and numeric character references; any
-  other is `CYX_STO_UNAVAILABLE`. It reads `IsTruncated`, `NextContinuationToken` and the `Key`
-  of each `Contents`; every other element is skipped with what it holds. A key outside the
-  prefix, or whose rest is not a name of STO-4.11, is left out of the list. A page that says it
-  is truncated and gives no token, or gives a token already given in the same list, is
   `CYX_STO_UNAVAILABLE`.
 
 ## STO-5 Lists and search without a database
@@ -445,6 +337,12 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 | 21 | A second `ceyx serve` on a local folder; `ceyx backup` beside the first | `CYX_STO_FOLDER_IN_USE`; the backup runs | STO-4.3 |
 | 22 | A clock 6 seconds from the store's | Does not start: `CYX_STO_CLOCK_SKEW` | STO-4.5 |
 | 23 | Each of the three credential sources; an expired temporary credential | Works; renewed before use | STO-4.7 |
+| 23a | Web identity: the token file replaced between two attempts | The second attempt sends the new token | STO-4.20 |
+| 23b | A set that expires in 4 minutes; the token service down | Requests go on with the set; one attempt every 10 seconds; after the expiry, `CYX_STO_UNAVAILABLE` | STO-4.19 |
+| 23c | Ten requests at once with no set held | One attempt; the ten wait for it | STO-4.19 |
+| 23d | `AWS_CONTAINER_CREDENTIALS_FULL_URI` at `http://192.0.2.1/creds` | A failed attempt, no call made | STO-4.21 |
+| 23e | The instance metadata service answers the token `PUT` with 403 | A failed attempt; no `GET` made | STO-4.21 |
+| 23f | A token service answer of 70 KiB, or without `SessionToken` | A failed attempt | STO-4.19, STO-4.20 |
 | 24 | A list of 2 500 names; a second page that fails | All names; an error | STO-4.8 |
 | 25 | The process killed at each point of a local "create" | The final name holds the whole file or nothing | STO-4.9 |
 | 26 | A folder on a network share | `CYX_STO_FOLDER_UNSUPPORTED` | STO-4.10 |

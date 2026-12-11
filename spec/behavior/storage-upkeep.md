@@ -1,7 +1,8 @@
 # 13. Storage (continued): activity log, removing, copies and measurement
 
 The second half of the storage chapter. The model (objects, steps, feeds, index, drafts,
-sessions) is in [`storage.md`](storage.md), STO-1 to STO-7. This file says how the activity log
+sessions) is in [`storage.md`](storage.md) and the store in [`storage-store.md`](storage-store.md),
+STO-1 to STO-7. This file says how the activity log
 is stored, how anything is removed, how the store is protected, copied, upgraded and repaired,
 and the measurement that proves the design.
 
