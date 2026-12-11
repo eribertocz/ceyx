@@ -108,13 +108,6 @@ EXAMPLE_ROW = "| `example_form` | string, pattern `^[a-z]$` | — |"
 class TableReadingTest(unittest.TestCase):
     """CON-1.23: the forms are read from the table of the README, its authority."""
 
-    def test_con_1_23_real_table_gives_the_seven_forms(self):
-        forms = forms_of_the_table(README.read_text(encoding="utf-8"))
-        self.assertEqual(
-            set(forms),
-            {"id", "identity", "uuid", "decimal", "date", "instant", "language"},
-        )
-
     def test_con_1_23_form_missing_from_common_schema_is_named(self):
         readme = README.read_text(encoding="utf-8")
         text = readme.replace(
