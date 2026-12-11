@@ -1,0 +1,851 @@
+{
+  "contract": "ceyx.dashboard",
+  "contract_version": "1.0.0",
+  "id": "d_sales_overview",
+  "kind": "dashboard",
+  "name": "Sales overview",
+  "description": "Revenue, regions and stores of the first half of 2026.",
+  "language": "en",
+  "design_defaults": 1,
+  "look": {
+    "theme": "reader",
+    "density": "compact",
+    "width": {
+      "mode": "centered",
+      "maximum": 1440
+    },
+    "member_colors": [
+      {
+        "field": {
+          "reference": "stores.region"
+        },
+        "member": "North",
+        "slot": "category_1"
+      }
+    ]
+  },
+  "navigation": {
+    "layout": "side_bar",
+    "reader_may_change": false
+  },
+  "structure": [
+    {
+      "tab": "t_summary"
+    },
+    {
+      "tab_group": {
+        "id": "g_regions",
+        "name": "Regions",
+        "icon": "map",
+        "own_tab": "t_regions",
+        "children": [
+          {
+            "tab": "t_regions"
+          },
+          {
+            "tab": "t_stores"
+          }
+        ]
+      }
+    }
+  ],
+  "tabs": [
+    {
+      "id": "t_summary",
+      "name": "Summary",
+      "description": "The figures of the half year.",
+      "fit_to_screen": true,
+      "placements": [
+        {
+          "panel": "p_revenue",
+          "column": 1,
+          "columns": 6,
+          "row": 1,
+          "rows": 8,
+          "locked": true
+        },
+        {
+          "panel": "p_region",
+          "column": 7,
+          "columns": 18,
+          "row": 1,
+          "rows": 16,
+          "height": {
+            "mode": "automatic",
+            "maximum_rows": 30
+          }
+        }
+      ],
+      "screens": {
+        "phone": {
+          "order": [
+            "p_revenue",
+            "p_region"
+          ]
+        },
+        "tablet": {
+          "hidden": [
+            "p_region"
+          ]
+        }
+      }
+    },
+    {
+      "id": "t_regions",
+      "name": "Regions",
+      "placements": [
+        {
+          "panel": "p_map",
+          "column": 1,
+          "columns": 24,
+          "row": 1,
+          "rows": 24,
+          "visible_when": [
+            {
+              "screen_is": "computer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_stores",
+      "name": "Stores",
+      "placements": [
+        {
+          "panel": "p_pivot",
+          "column": 1,
+          "columns": 24,
+          "row": 1,
+          "rows": 30,
+          "height": {
+            "mode": "fill"
+          }
+        },
+        {
+          "panel": "p_margin",
+          "column": 1,
+          "columns": 12,
+          "row": 31,
+          "rows": 10
+        }
+      ],
+      "visible_when": [
+        {
+          "filter_has_value": "f_region"
+        },
+        {
+          "choice_is": {
+            "choice": "c_metric",
+            "option": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "t_store_detail",
+      "name": "Store detail",
+      "detail": {
+        "receives": [
+          {
+            "reference": "stores.city"
+          }
+        ]
+      }
+    }
+  ],
+  "panels": [
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_revenue",
+      "type": "kpi",
+      "title": "Revenue",
+      "data": {
+        "places": {
+          "value": [
+            {
+              "metric": {
+                "reference": "sales.net_amount"
+              },
+              "short": "millions",
+              "decimals": 1
+            }
+          ],
+          "trend_by": [
+            {
+              "field": {
+                "reference": "sales.order_date"
+              },
+              "date_level": "month"
+            }
+          ],
+          "secondary": [
+            {
+              "metric": {
+                "reference": "sales.order_count"
+              }
+            }
+          ]
+        },
+        "comparisons": [
+          {
+            "id": "c_last_year",
+            "kind": "same_period_last_year",
+            "show": [
+              "value",
+              "percent_difference"
+            ],
+            "direction": "up_is_good"
+          },
+          {
+            "id": "c_target",
+            "kind": "target",
+            "constant": {
+              "value": "1250000.00",
+              "for": {
+                "reference": "sales.net_amount"
+              },
+              "unit": "EUR"
+            },
+            "show": [
+              "percent_of"
+            ],
+            "direction": "up_is_good"
+          }
+        ],
+        "date_range": {
+          "field": {
+            "reference": "sales.order_date"
+          },
+          "from": "2026-01-01",
+          "to": "2026-06-30"
+        }
+      },
+      "look": {
+        "options": {
+          "trend_periods": 6,
+          "trend_style": "bars",
+          "show_data_as_of": true
+        },
+        "hide_order": [
+          "ranking",
+          "note",
+          "secondary",
+          "description",
+          "marks",
+          "status_text",
+          "comparison_3",
+          "comparison_2",
+          "trend",
+          "icon",
+          "target_bar",
+          "comparison_1",
+          "title"
+        ],
+        "format_rules": [
+          {
+            "on": "percent_of_target",
+            "item": {
+              "id": "c_target"
+            },
+            "from": "100",
+            "status": "good",
+            "text": "On target"
+          },
+          {
+            "on": "percent_of_target",
+            "item": {
+              "id": "c_target"
+            },
+            "from": "90",
+            "to": "100",
+            "status": "warning"
+          },
+          {
+            "on": "percent_of_target",
+            "item": {
+              "id": "c_target"
+            },
+            "to": "90",
+            "status": "bad",
+            "icon": "alert"
+          }
+        ]
+      }
+    },
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_region",
+      "type": "bar",
+      "title": "Sales by region",
+      "description": "Net sales of each region, split by channel.",
+      "data": {
+        "places": {
+          "value": [
+            {
+              "metric": {
+                "reference": "sales.net_amount",
+                "id": "m_net_amount"
+              }
+            }
+          ],
+          "by": [
+            {
+              "field": {
+                "reference": "stores.region"
+              }
+            }
+          ],
+          "split_by": [
+            {
+              "field": {
+                "reference": "sales.channel"
+              },
+              "label": "Channel"
+            }
+          ]
+        },
+        "parts_of_whole": true,
+        "filters": [
+          {
+            "field": {
+              "reference": "sales.channel"
+            },
+            "operator": "none_of",
+            "values": [
+              "internal"
+            ]
+          }
+        ],
+        "date_range": {
+          "field": {
+            "reference": "sales.order_date"
+          },
+          "relative": {
+            "unit": "month",
+            "count": 3,
+            "include_current": false
+          }
+        },
+        "order": [
+          {
+            "by": {
+              "place": "value"
+            },
+            "direction": "descending"
+          }
+        ],
+        "limit": {
+          "count": 10,
+          "by": {
+            "place": "value"
+          }
+        }
+      },
+      "look": {
+        "options": {
+          "layout": "stacked",
+          "orientation": "horizontal",
+          "shown": 20
+        },
+        "empty_text": "No sales in these months."
+      },
+      "behavior": {
+        "cross_filter": {
+          "receives": false
+        },
+        "drill": {
+          "path": [
+            {
+              "field": {
+                "reference": "stores.city"
+              }
+            }
+          ],
+          "opens": "beside"
+        }
+      },
+      "notes": [
+        {
+          "id": "n_reopening",
+          "anchor": {
+            "point": [
+              {
+                "field": {
+                  "reference": "stores.region"
+                },
+                "value": "North"
+              }
+            ]
+          },
+          "text": "Two stores reopened in the North."
+        }
+      ]
+    },
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_map",
+      "type": "map",
+      "title": "Sales by province and stores",
+      "data": {
+        "layers": [
+          {
+            "id": "l_provinces",
+            "type": "map_regions",
+            "places": {
+              "value": [
+                {
+                  "metric": {
+                    "reference": "sales.net_amount"
+                  }
+                }
+              ],
+              "region": [
+                {
+                  "field": {
+                    "reference": "stores.province_code"
+                  }
+                }
+              ]
+            },
+            "boundary_set": "provinces_of_spain",
+            "property": "code",
+            "classes": {
+              "method": "typed",
+              "count": 4,
+              "breaks": [
+                "1000",
+                "5000",
+                "20000"
+              ]
+            }
+          },
+          {
+            "id": "l_stores",
+            "type": "map_points",
+            "places": {
+              "latitude": [
+                {
+                  "field": {
+                    "reference": "stores.latitude"
+                  }
+                }
+              ],
+              "longitude": [
+                {
+                  "field": {
+                    "reference": "stores.longitude"
+                  }
+                }
+              ],
+              "size": [
+                {
+                  "metric": {
+                    "reference": "sales.net_amount"
+                  }
+                }
+              ]
+            },
+            "visible": false,
+            "filters": [
+              {
+                "field": {
+                  "reference": "stores.is_open"
+                },
+                "operator": "is",
+                "values": [
+                  true
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "look": {
+        "options": {
+          "projection": "mercator",
+          "start": {
+            "latitude": "40.4",
+            "longitude": "-3.7",
+            "zoom": 5
+          }
+        }
+      },
+      "accepted_findings": [
+        {
+          "code": "CYX_CHECK_MAP_AMOUNT",
+          "reason": "The amount is what the sales team reads, not a rate."
+        }
+      ]
+    },
+    {
+      "contract": "ceyx.panel",
+      "contract_version": "1.0.0",
+      "id": "p_pivot",
+      "type": "pivot",
+      "title": "Sales by region and quarter",
+      "data": {
+        "places": {
+          "rows": [
+            {
+              "field": {
+                "reference": "stores.region"
+              }
+            },
+            {
+              "field": {
+                "reference": "stores.city"
+              }
+            }
+          ],
+          "columns": [
+            {
+              "field": {
+                "reference": "sales.order_date"
+              },
+              "date_level": "quarter"
+            }
+          ],
+          "values": [
+            {
+              "metric": {
+                "reference": "sales.net_amount"
+              }
+            },
+            {
+              "metric": {
+                "reference": "sales.order_count"
+              }
+            }
+          ]
+        },
+        "calculations": [
+          {
+            "id": "k_share",
+            "kind": "percent_of",
+            "of": {
+              "place": "values"
+            },
+            "against": {
+              "place": "values",
+              "position": 1
+            },
+            "label": "Amount per order"
+          },
+          {
+            "id": "k_rank",
+            "kind": "rank",
+            "of": {
+              "place": "values"
+            },
+            "within_parent": true
+          }
+        ],
+        "reader_may": {
+          "move_fields": true,
+          "add_fields": [
+            {
+              "reference": "sales.channel"
+            }
+          ]
+        }
+      },
+      "look": {
+        "options": {
+          "row_form": "by_columns",
+          "subtotals": [
+            "above",
+            "hidden"
+          ],
+          "column_totals": false,
+          "no_value": "empty",
+          "cell_marks": [
+            {
+              "item": {
+                "place": "values"
+              },
+              "mark": "bar"
+            },
+            {
+              "item": {
+                "id": "k_share"
+              },
+              "mark": "trend",
+              "date": {
+                "reference": "sales.order_date"
+              },
+              "periods": 8
+            }
+          ],
+          "column_widths": [
+            {
+              "item": {
+                "place": "rows"
+              },
+              "width": 180
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "p_margin",
+      "library": "/library/finance/margin",
+      "version": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "linked": true,
+      "title": "Margin"
+    }
+  ],
+  "filters": [
+    {
+      "id": "f_region",
+      "label": "Region",
+      "fields": [
+        {
+          "reference": "stores.region"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "dashboard"
+      },
+      "all_except": false,
+      "sits": {
+        "place": "bar"
+      }
+    },
+    {
+      "id": "f_city",
+      "fields": [
+        {
+          "reference": "stores.city"
+        }
+      ],
+      "control": "list",
+      "scope": {
+        "level": "tab_group",
+        "target": "g_regions",
+        "add": [
+          "p_revenue"
+        ]
+      },
+      "parent": "f_region",
+      "multiple": false
+    },
+    {
+      "id": "f_period",
+      "label": "Period",
+      "fields": [
+        {
+          "reference": "sales.order_date"
+        }
+      ],
+      "control": "dates",
+      "scope": {
+        "level": "dashboard"
+      },
+      "required": true,
+      "locked": true
+    },
+    {
+      "id": "f_rate",
+      "label": "Exchange rate",
+      "parameter": {
+        "reference": "sales.exchange_rate"
+      },
+      "control": "parameter",
+      "scope": {
+        "level": "tab",
+        "target": "t_stores",
+        "remove": [
+          "p_margin"
+        ]
+      }
+    }
+  ],
+  "choices": [
+    {
+      "id": "c_metric",
+      "label": "Measure",
+      "kind": "metric",
+      "options": [
+        {
+          "item": {
+            "reference": "sales.net_amount"
+          }
+        },
+        {
+          "item": {
+            "reference": "sales.order_count"
+          },
+          "label": "Orders"
+        }
+      ],
+      "default": 0,
+      "targets": [
+        {
+          "panel": "p_region",
+          "place": "value",
+          "position": 0
+        }
+      ],
+      "sits": {
+        "place": "bar"
+      }
+    },
+    {
+      "id": "c_grain",
+      "label": "Grain",
+      "kind": "date_level",
+      "options": [
+        {
+          "date_level": "month"
+        },
+        {
+          "date_level": "quarter"
+        }
+      ],
+      "default": 1,
+      "targets": [
+        {
+          "panel": "p_pivot",
+          "place": "columns",
+          "position": 0
+        }
+      ]
+    },
+    {
+      "id": "c_type",
+      "label": "Chart",
+      "kind": "panel_type",
+      "options": [
+        {
+          "panel_type": "bar"
+        },
+        {
+          "panel_type": "line"
+        }
+      ],
+      "default": 0,
+      "targets": [
+        {
+          "panel": "p_region"
+        }
+      ]
+    }
+  ],
+  "interactions": {
+    "cross_filter_mode": "highlight",
+    "cross_filter": [
+      {
+        "from": "p_map",
+        "to": "p_revenue",
+        "on": false
+      }
+    ],
+    "drill_sets": [
+      [
+        "p_region",
+        "p_pivot"
+      ]
+    ],
+    "drill_targets": [
+      {
+        "panel": "p_pivot",
+        "tab": "t_store_detail"
+      },
+      {
+        "panel": "p_region",
+        "dashboard": "/library/sales/stores"
+      }
+    ],
+    "apply_button": true
+  },
+  "views": [
+    {
+      "id": "v_north",
+      "name": "North only",
+      "state": {
+        "filters": {
+          "f_region": {
+            "form": "values",
+            "values": [
+              "North"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "default_view": {
+    "tab": {
+      "id": "t_summary"
+    },
+    "filters": {
+      "f_period": {
+        "form": "relative",
+        "unit": "month",
+        "count": 6,
+        "include_current": false
+      },
+      "f_rate": {
+        "form": "value",
+        "value": "1.08"
+      }
+    },
+    "choices": {
+      "c_grain": 0
+    },
+    "panels": {
+      "p_pivot": {
+        "expanded": {
+          "levels": {
+            "rows": 1
+          },
+          "nodes": [
+            {
+              "on": "rows",
+              "path": [
+                "North"
+              ]
+            }
+          ]
+        },
+        "order": {
+          "by": {
+            "place": "values"
+          },
+          "direction": "descending"
+        }
+      },
+      "p_map": {
+        "map": {
+          "latitude": "40.4168",
+          "longitude": "-3.7038",
+          "zoom": 5
+        }
+      }
+    }
+  },
+  "screen_mode": {
+    "seconds_per_tab": 45,
+    "tabs": [
+      "t_summary",
+      "t_regions"
+    ],
+    "refresh": {
+      "mode": "interval",
+      "seconds": 300
+    }
+  },
+  "accepted_findings": [
+    {
+      "item": "t_stores",
+      "code": "CYX_CHECK_TAB_PANELS",
+      "reason": "The store table needs the whole width."
+    }
+  ]
+}

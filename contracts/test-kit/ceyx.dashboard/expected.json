@@ -1,0 +1,98 @@
+{
+  "choice_kind_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/choices/0/kind"
+  },
+  "choice_of_types_target_with_place.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/choices/0/targets/0/place"
+  },
+  "condition_value_above.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/tabs/0/visible_when/0/value_above"
+  },
+  "default_view_choice_position_20.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/default_view/choices/c_metric"
+  },
+  "default_view_filter_name_not_identifier.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/default_view/filters/Region"
+  },
+  "default_view_form_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/default_view/filters/f_region/form"
+  },
+  "default_view_range_without_to.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/default_view/filters/f_region/to"
+  },
+  "default_view_with_as_of.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/default_view/as_of"
+  },
+  "design_defaults_zero.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/design_defaults"
+  },
+  "drill_target_tab_and_dashboard.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/interactions/drill_targets/0/dashboard"
+  },
+  "fifty_one_filters.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/filters"
+  },
+  "filter_scope_tab_without_target.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/filters/0/scope/target"
+  },
+  "filter_sits_in_panel_without_panel.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/filters/0/sits/panel"
+  },
+  "filter_with_fields_and_parameter.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/filters/0/parameter"
+  },
+  "image_svg.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/images/0/media_type"
+  },
+  "linked_panel_not_linked.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/panels/0/linked"
+  },
+  "node_with_tab_and_group.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/structure/0"
+  },
+  "placement_at_column_25.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/tabs/0/placements/0/column"
+  },
+  "refresh_every_30_seconds.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/screen_mode/refresh/seconds"
+  },
+  "refresh_off_with_seconds.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/screen_mode/refresh/seconds"
+  },
+  "tab_group_without_children.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/structure/0/tab_group/children"
+  },
+  "tab_with_61_placements.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/tabs/0/placements"
+  },
+  "unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/theme_color"
+  },
+  "width_full_with_maximum.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/look/width/maximum"
+  }
+}

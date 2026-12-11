@@ -70,7 +70,7 @@ lives outside them.
 | `views` | list ≤ 20 | No | CON-2.19 |
 | `default_view` | object | No | CON-2.20 |
 | `screen_mode` | object | No | CON-2.21 |
-| `images` | list ≤ 50 | No | The image files of the dashboard, each `id`, `hash` (identity of the stored bytes), `media_type`, `width`, `height` (CON-3.13) |
+| `images` | list ≤ 50 | No | The image files of the dashboard, each `id`, `hash` (identity of the stored bytes), `media_type` (`image/png`, `image/jpeg`, `image/webp`), `width` and `height` (integers 1..4 096), all required (CON-3.13) |
 | `accepted_findings` | list ≤ 200 | No | Findings accepted for an item that is not a panel (CON-6.5): `item` (id; absent for the dashboard), `code`, `reason` text(500) |
 
 - **CON-2.12.** `look` holds only what differs from the defaults:
@@ -81,13 +81,13 @@ lives outside them.
 | `density` | enum | No | `comfortable` (default), `compact`. A default only: the person's density wins (DSG-1.8) |
 | `palette` | text(64) | No | The name of one palette of the design system, as `ceyx.capabilities` lists them |
 | `typeface` | text(64) | No | One name of the content set of DSG-4.8, as `ceyx.capabilities` lists them |
-| `width` | object | No | `mode`: enum `full` (default), `centered`; with `centered`, `maximum`: integer, pixels, within the bounds of LAY-1.2 |
-| `member_colors` | list ≤ 200 | No | Color follows the member (DSG-3.7): `field` (CON-3.2), `member` (a typed value, CON-3.6) and `slot` (a slot of the palette, CON-3.4) |
+| `width` | object | No | `mode`: enum `full` (default), `centered`; with `centered`, `maximum`: integer, pixels, 960..2 560 (LAY-1.2), absent with `full` |
+| `member_colors` | list ≤ 200 | No | Color follows the member (DSG-3.7): `field` (CON-3.2), `member` (a typed value, CON-3.6: a text of at most 2 000 code points or a boolean) and `slot` (a slot of the palette, CON-3.4) |
 
 - **CON-2.13.** `structure` is the tree of the navigation. A node is an object with exactly one
   of `tab` (the `id` of a tab) or `tab_group` (`id`, `name` text(200), `icon` (a name of the
   icon set in `ceyx.capabilities`, optional), `own_tab` (the `id` of the tab shown when the tab
-  group itself is chosen, optional) and `children`, a list of nodes). The tree has at most
+  group itself is chosen, optional) and `children`, a list of nodes, required). The tree has at most
   three levels (NAV-3). A tab appears at most once; a tab that appears nowhere must be a
   detail tab.
 - **CON-2.14.** A tab and its placements:
@@ -130,14 +130,16 @@ lives outside them.
 | `multiple` | boolean | No | Default `true` for `list` |
 | `all_except` | boolean | No | Whether "all except" is offered; default `true` |
 | `parent` | id | No | The filter that narrows its values (cascade). Cycles are rejected (`CYX_CON_FILTER_CYCLE`) |
-| `sits` | object | No | `bar` (default) or `panel`: the `id` of a `controls` panel (CON-3.15) |
+| `sits` | object | No | Where the control sits: `place`, enum `bar` or `panel`; with `panel`, `panel`, the `id` of a `controls` panel (CON-3.15). Absent: the bar |
 
 - **CON-2.17.** A choice for the reader (10.8): `id`; `label` text(200); `kind`, enum `metric`,
-  `field`, `date_level`, `panel_type`; `options`, a list of 2 to 20 (catalog items for `metric`
-  and `field`, values of CON-3.16 for `date_level`, panel types for `panel_type`), each with an
-  optional `label`; `default`, the position of one option; `targets`, a list ≤ 200, each a
+  `field`, `date_level`, `panel_type`; `options`, a list of 2 to 20, each an object with an
+  optional `label` and, by `kind`, `item` (a catalog item, CON-3.2, for `metric` and `field`),
+  `date_level` (a value of CON-3.16) or `panel_type` (a type of CON-3.1 from `bar` to `map`);
+  `default`, the position of one option (integer 0..19); `targets`, a list ≤ 200, each a
   `panel` and, for `metric`, `field` and `date_level`, the item it replaces or changes (`place`
-  and `position`, CON-3.9); and `sits`, as for a filter. The order of `choices` is the order
+  and `position`, both required, CON-3.9), for `panel_type` the `panel` alone; and `sits`, as for
+  a filter. `id`, `label`, `kind`, `options` and `default` are required. The order of `choices` is the order
   shown.
 - **CON-2.18.** `interactions` holds what joins one panel to another panel, a tab or another
   dashboard, so that a panel body never does (CON-3.5):
@@ -147,8 +149,8 @@ lives outside them.
 | `cross_filter_mode` | enum | No | The mode readers start in (SEL-3): `filter` (default), `highlight`, `compare` |
 | `cross_filter` | list ≤ 1 000 | No | Relations that differ from the default (10.9): `from` and `to` (panel `id`s) and `on` (boolean) |
 | `drill_sets` | list ≤ 50 | No | Each a list of 2 to 60 panel `id`s that drill together (TBL-9.4) |
-| `drill_targets` | list ≤ 1 000 | No | For a panel whose drill opens `detail_tab` or `dashboard` (CON-3.9): `panel`, and `tab` (a detail tab) or `dashboard` (a reference, CON-25.1) |
-| `button_targets` | list ≤ 1 000 | No | For a button (CON-3.14): `panel`, and what its action needs of this dashboard: `tab`, `view` (the `id` of a view of CON-2.19), `set_filters` (as `filters` of `ceyx.view_state`) or `clear_filters` (filter `id`s) |
+| `drill_targets` | list ≤ 1 000 | No | For a panel whose drill opens `detail_tab` or `dashboard` (CON-3.9): `panel`, and exactly one of `tab` (a detail tab) or `dashboard` (a reference, CON-25.1, text(320)) |
+| `button_targets` | list ≤ 1 000 | No | For a button (CON-3.14): `panel`, and what its action needs of this dashboard: `tab`, `view` (the `id` of a view of CON-2.19), `set_filters` (a map by filter `id` of the value forms of CON-8.10, at most 50) or `clear_filters` (at most 50 filter `id`s) |
 | `apply_button` | boolean | No | Filter changes wait for "Apply" (DSH-2.23); default `false` |
 | `linked_scales` | list ≤ 50 | No | Each a list of 2 to 60 panel `id`s of one tab that share the value scale (VIS-2.10) |
 
@@ -344,3 +346,4 @@ The codes of 11.1 apply to every field. These are added:
 | 21 | Intent `ranking` without `top` | `bar`, horizontal, `limit` 10 by the metric, no "Other" | CON-4.7, CON-4.8 |
 | 22 | A pattern with three placeholders and three intents sent with `set_panel` | Each panel takes the placement of its placeholder | CON-4.5 |
 | 23 | Completion of any intent | No request to Accipiter other than the catalog | CON-4.2 |
+| 24 | Every file of `contracts/test-kit/ceyx.dashboard/`, read by the generated reader | The code and place of its `expected.json` | CON-2.11 to CON-2.21, CON-8.10, CON-8.13, CON-8.15 |
