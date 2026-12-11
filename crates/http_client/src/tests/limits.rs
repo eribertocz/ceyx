@@ -1,20 +1,22 @@
-//! The list of the outbound calls and their limits (PRF-4.6, PRF-4.7, PRF-4.13).
+//! The list of the outbound calls and their limits (PRF-4.6, PRF-4.7, PRF-4.13, PRF-4.15, PRF-4.16).
 
 use std::time::Duration;
 
 use crate::OutboundCall;
 
 #[test]
-fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14() {
-    assert_eq!(OutboundCall::ALL.len(), 5);
+fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14_to_prf_4_16() {
+    assert_eq!(OutboundCall::ALL.len(), 7);
     for (index, call) in OutboundCall::ALL.iter().enumerate() {
         assert!(!OutboundCall::ALL[..index].contains(call));
         let expected = match call {
             OutboundCall::StorageRead
             | OutboundCall::StorageCreate
             | OutboundCall::StorageDelete
+            | OutboundCall::StorageTokenService
             | OutboundCall::TelemetryExport => Duration::from_secs(5),
             OutboundCall::StorageList => Duration::from_secs(10),
+            OutboundCall::StorageRoleEndpoint => Duration::from_secs(2),
         };
         assert_eq!(call.time_limit(), expected);
     }
@@ -25,6 +27,8 @@ fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14() {
             OutboundCall::StorageCreate,
             OutboundCall::StorageDelete,
             OutboundCall::StorageList,
+            OutboundCall::StorageTokenService,
+            OutboundCall::StorageRoleEndpoint,
             OutboundCall::TelemetryExport,
         ]
     );
@@ -59,5 +63,21 @@ fn prf_4_14_telemetry_export_has_five_seconds() {
     assert_eq!(
         OutboundCall::TelemetryExport.time_limit(),
         Duration::from_secs(5)
+    );
+}
+
+#[test]
+fn prf_4_15_the_token_service_has_five_seconds() {
+    assert_eq!(
+        OutboundCall::StorageTokenService.time_limit(),
+        Duration::from_secs(5)
+    );
+}
+
+#[test]
+fn prf_4_16_each_call_to_the_role_endpoint_has_two_seconds() {
+    assert_eq!(
+        OutboundCall::StorageRoleEndpoint.time_limit(),
+        Duration::from_secs(2)
     );
 }

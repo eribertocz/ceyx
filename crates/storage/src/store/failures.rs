@@ -15,12 +15,12 @@ fn with_wait(code: RetryAfterErrorCode, seconds: u32) -> Failure {
 }
 
 /// `CYX_STO_UNAVAILABLE`: the store cannot be reached.
-pub(super) fn unavailable() -> Failure {
+pub(crate) fn unavailable() -> Failure {
     with_wait(RetryAfterErrorCode::STO_UNAVAILABLE, UNAVAILABLE_WAIT)
 }
 
 /// `CYX_STO_CORRUPT`: a stored object is damaged, or larger than its read allows.
-pub(super) fn corrupt() -> Failure {
+pub(crate) fn corrupt() -> Failure {
     Failure::new(ErrorCode::STO_CORRUPT)
 }
 

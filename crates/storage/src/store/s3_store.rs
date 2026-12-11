@@ -1,5 +1,5 @@
-//! The S3 store (STO-4.6, STO-4.8, STO-4.12, PRF-5.3, PRF-5.7): the four operations of storage
-//! over S3-compatible object storage, through the door HTTP client.
+//! The S3 store (STO-4.6, STO-4.8, STO-4.12, STO-4.19, PRF-5.3, PRF-5.7): the four operations
+//! of storage over S3-compatible object storage, through the door HTTP client.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -9,12 +9,13 @@ use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_contracts::error::Failure;
 use ceyx_http_client::{HttpClient, Method, OutboundAnswer, OutboundCall, OutboundFailure};
 
+use super::credential_source::CredentialSource;
 use super::failures::{corrupt, unavailable};
+use super::held_credentials::{HeldCredentials, TemporarySource};
 use super::list_page::read_list_page;
 use super::retry_budget::{RetryBudget, pause};
 use super::s3_location::S3Location;
 use super::s3_request::UnsignedRequest;
-use super::static_keys::StaticKeys;
 use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
 /// The largest answer whose body is never kept: that of a create, a delete or the clock check,
@@ -42,12 +43,20 @@ const TOO_MANY_REQUESTS: u16 = 429;
 /// How a call ended: an answer, or a failure without one.
 pub(super) type Reply = Result<OutboundAnswer, OutboundFailure>;
 
-/// A store on S3-compatible object storage, with static keys.
+/// What the store signs with.
+enum Credentials {
+    /// Static keys, read once (STO-4.17).
+    Static(super::static_keys::StaticKeys),
+    /// The temporary set held, renewed before it expires (STO-4.19).
+    Temporary(HeldCredentials),
+}
+
+/// A store on S3-compatible object storage.
 pub struct S3Store {
     /// Where its objects are.
     location: S3Location,
-    /// The keys it signs with.
-    keys: StaticKeys,
+    /// What it signs with.
+    credentials: Credentials,
     /// The door of outbound calls.
     http: Arc<HttpClient>,
     /// The clock of the signatures, the pauses and the budget.
@@ -59,22 +68,48 @@ pub struct S3Store {
 }
 
 impl S3Store {
-    /// The store of `location`, signing with `keys`, calling through `http`.
+    /// The store of `location`, signing with the credentials of `source`, calling through
+    /// `http`. With a source of temporary credentials, the composition root then calls
+    /// [`S3Store::obtain_first_credentials`] before the proof (STO-4.19).
     #[must_use]
     pub fn new(
         location: S3Location,
-        keys: StaticKeys,
+        source: CredentialSource,
         http: Arc<HttpClient>,
         clock: Arc<dyn Clock>,
         randomness: Arc<dyn Randomness>,
     ) -> Self {
+        let credentials = match source {
+            CredentialSource::StaticKeys(keys) => Credentials::Static(keys),
+            CredentialSource::WebIdentity(source) => {
+                Credentials::Temporary(HeldCredentials::new(TemporarySource::WebIdentity(source)))
+            }
+            CredentialSource::InstanceRole(source) => {
+                Credentials::Temporary(HeldCredentials::new(TemporarySource::InstanceRole(source)))
+            }
+        };
         Self {
             location,
-            keys,
+            credentials,
             http,
             clock,
             randomness,
             budget: RetryBudget::default(),
+        }
+    }
+
+    /// Obtains the first temporary set, at start and before the proof (STO-4.19). Static keys
+    /// need no attempt.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_STO_UNAVAILABLE` when the attempt fails: the server does not start.
+    pub async fn obtain_first_credentials(&self) -> Result<(), Failure> {
+        match &self.credentials {
+            Credentials::Static(_) => Ok(()),
+            Credentials::Temporary(held) => {
+                held.current(&*self.clock, &self.http).await.map(|_| ())
+            }
         }
     }
 
@@ -87,17 +122,27 @@ impl S3Store {
         )
     }
 
-    /// Signs `request` now and sends it once as `call`. The budget is the caller's.
+    /// Signs `request` now, with the keys or the set held at this moment, and sends it once as
+    /// `call`. The budget is the caller's.
     ///
     /// # Errors
     ///
-    /// `CYX_INTERNAL` when the request cannot be signed.
+    /// `CYX_STO_UNAVAILABLE` when no unexpired set is held (STO-4.19); `CYX_INTERNAL` when the
+    /// request cannot be signed.
     pub(super) async fn send_once(
         &self,
         call: OutboundCall,
         request: &UnsignedRequest,
     ) -> Result<Reply, Failure> {
-        let signed = request.signed(self.clock.wall_time(), &self.location, &self.keys)?;
+        let signed = match &self.credentials {
+            Credentials::Static(keys) => {
+                request.signed(self.clock.wall_time(), &self.location, keys)?
+            }
+            Credentials::Temporary(held) => {
+                let set = held.current(&*self.clock, &self.http).await?;
+                request.signed(self.clock.wall_time(), &self.location, &*set)?
+            }
+        };
         Ok(self.http.send(call, signed).await)
     }
 

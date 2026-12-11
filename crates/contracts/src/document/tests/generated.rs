@@ -11,7 +11,7 @@ use crate::document::{
     AcceptedValue, ContractName, Finding, LimitName, Node, ReadDocument, Rejection,
     canonical_bytes, read_document,
 };
-use crate::generated::{read_error, read_step, write_error, write_step};
+use crate::generated::read_and_write;
 
 /// The folder `contracts/<part>` of the repository.
 fn contracts_folder(part: &str) -> PathBuf {
@@ -49,21 +49,22 @@ fn read_envelope(bytes: &[u8], contract: ContractName) -> Result<ReadDocument, R
     )
 }
 
-/// Reads `bytes` as `contract`, with strict reading and then the generated reader, and writes
-/// the document again.
-fn read_and_write(bytes: &[u8], contract: ContractName) -> Result<(ReadDocument, Node), Rejection> {
+/// Reads `bytes` as `contract`, with strict reading and then the generated reader chosen by its
+/// contract, and writes the document again; a contract without a generated reader fails the
+/// test, naming the contract.
+fn read_and_write_bytes(
+    bytes: &[u8],
+    contract: ContractName,
+) -> Result<(ReadDocument, Node), Rejection> {
     let document = read_envelope(bytes, contract)?;
-    let written = match contract {
-        ContractName::Error => write_error(&read_error(&document)?),
-        ContractName::Step => write_step(&read_step(&document)?),
-        other => panic!("no generated reader for {}", other.as_str()),
-    };
+    let written = read_and_write(&document)
+        .unwrap_or_else(|| panic!("no generated reader for {}", contract.as_str()))?;
     Ok((document, written))
 }
 
 /// The findings of `bytes` read as `contract`, which the test knows to be refused.
 fn findings_of(bytes: &[u8], contract: ContractName) -> Vec<Finding> {
-    match read_and_write(bytes, contract) {
+    match read_and_write_bytes(bytes, contract) {
         Ok(_) => panic!("the document was accepted"),
         Err(rejection) => rejection.findings().as_slice().to_vec(),
     }
@@ -71,7 +72,7 @@ fn findings_of(bytes: &[u8], contract: ContractName) -> Vec<Finding> {
 
 /// The findings of `text` read as `contract`, as (code, place).
 fn codes_of(text: &str, contract: ContractName) -> Vec<(&'static str, String)> {
-    match read_and_write(text.as_bytes(), contract) {
+    match read_and_write_bytes(text.as_bytes(), contract) {
         Ok(_) => Vec::new(),
         Err(rejection) => codes_and_places(rejection.findings()),
     }
@@ -100,16 +101,11 @@ fn step_with(change: impl FnOnce(&mut serde_json::Map<String, Value>)) -> String
 #[test]
 fn con_1_18_every_example_is_read_and_written_to_the_same_canonical_bytes() {
     let mut read_count = 0;
-    let mut folders: Vec<PathBuf> = fs::read_dir(contracts_folder("examples"))
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .collect();
-    folders.sort();
-    for folder in folders {
-        let name = folder.file_name().unwrap().to_str().unwrap().to_owned();
-        let contract = ContractName::from_name(&name).unwrap();
+    for folder in folders_of("examples") {
+        let contract = contract_of(&folder);
+        let name = contract.as_str();
         for (file, bytes) in files_of(&folder) {
-            let result = read_and_write(&bytes, contract);
+            let result = read_and_write_bytes(&bytes, contract);
             let (document, written) = result.unwrap_or_else(|rejection| {
                 panic!(
                     "{name}/{file}: {:?}",
@@ -127,36 +123,74 @@ fn con_1_18_every_example_is_read_and_written_to_the_same_canonical_bytes() {
     assert!(read_count >= 7, "{read_count}");
 }
 
-/// Checks the first finding of every invalid file of the test kit of `contract`: its place
-/// always, and its code when `with_code`.
-fn check_test_kit(contract: ContractName, with_code: bool) {
-    let folder = contracts_folder("test-kit").join(contract.as_str());
-    let expected: Value =
-        serde_json::from_slice(&fs::read(folder.join("expected.json")).unwrap()).unwrap();
-    let files: Vec<(String, Vec<u8>)> = files_of(&folder)
-        .into_iter()
-        .filter(|(name, _)| name != "expected.json")
+/// The folders of `contracts/<part>`, sorted.
+fn folders_of(part: &str) -> Vec<PathBuf> {
+    let mut folders: Vec<PathBuf> = fs::read_dir(contracts_folder(part))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.is_dir())
         .collect();
-    assert_eq!(files.len(), expected.as_object().unwrap().len());
-    for (name, bytes) in files {
-        let findings = findings_of(&bytes, contract);
-        let first = &findings[0];
-        let wanted = &expected[name.as_str()];
-        assert_eq!(first.place().as_str(), wanted["pointer"], "{name}");
-        if with_code {
-            assert_eq!(first.code().as_str(), wanted["code"], "{name}");
+    folders.sort();
+    folders
+}
+
+/// The contract named by the last part of `folder`.
+fn contract_of(folder: &Path) -> ContractName {
+    let name = folder.file_name().unwrap().to_str().unwrap();
+    ContractName::from_name(name).unwrap()
+}
+
+#[test]
+fn con_1_16_every_invalid_file_of_every_test_kit_gives_its_place_and_code() {
+    let mut kit_count = 0;
+    for folder in folders_of("test-kit") {
+        let contract = contract_of(&folder);
+        let expected: Value =
+            serde_json::from_slice(&fs::read(folder.join("expected.json")).unwrap()).unwrap();
+        let files: Vec<(String, Vec<u8>)> = files_of(&folder)
+            .into_iter()
+            .filter(|(name, _)| name != "expected.json")
+            .collect();
+        assert_eq!(files.len(), expected.as_object().unwrap().len());
+        for (name, bytes) in files {
+            let findings = findings_of(&bytes, contract);
+            let first = &findings[0];
+            let wanted = &expected[name.as_str()];
+            let label = format!("{}/{name}", contract.as_str());
+            assert_eq!(first.place().as_str(), wanted["pointer"], "{label}");
+            if contract != ContractName::Step {
+                assert_eq!(first.code().as_str(), wanted["code"], "{label}");
+            }
         }
+        kit_count += 1;
+    }
+    assert!(kit_count >= 2, "{kit_count}");
+}
+
+#[test]
+fn con_1_26_every_schema_has_a_reader_and_writer() {
+    let mut schemas: Vec<String> = fs::read_dir(contracts_folder("schemas"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name != "common.schema.json")
+        .collect();
+    schemas.sort();
+    assert!(!schemas.is_empty());
+    for schema in schemas {
+        let name = schema.strip_suffix(".schema.json").unwrap();
+        let contract = ContractName::from_name(name).unwrap();
+        let folder = contracts_folder("examples").join(name);
+        let (_, bytes) = files_of(&folder).into_iter().next().unwrap();
+        let document = read_envelope(&bytes, contract).unwrap();
+        assert!(matches!(read_and_write(&document), Some(Ok(_))), "{name}");
     }
 }
 
 #[test]
-fn con_1_16_every_invalid_file_of_the_error_test_kit_gives_its_code_and_place() {
-    check_test_kit(ContractName::Error, true);
-}
-
-#[test]
-fn con_1_16_every_invalid_file_of_the_step_test_kit_gives_its_place() {
-    check_test_kit(ContractName::Step, false);
+fn con_1_26_a_contract_without_a_schema_has_no_reader() {
+    let bytes = br#"{"contract": "ceyx.capabilities", "contract_version": "1.0.0"}"#;
+    let document = read_envelope(bytes, ContractName::Capabilities).unwrap();
+    assert!(read_and_write(&document).is_none());
 }
 
 #[test]

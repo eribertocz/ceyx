@@ -7,6 +7,9 @@
 //! with their place and order (CON-1.19). It also writes the canonical form (RFC 8785, CON-1.5)
 //! and the identity of a document.
 //!
+//! It also reads a JSON object that is not a contract, [`read_json_object`], for a caller that
+//! picks its members by name (technology 9.2).
+//!
 //! The schema part of strict reading (CON-1.2: an unknown field, a missing field, a value of
 //! the wrong type or outside a closed list; the references of CON-1.14; the limits of each
 //! field) is done by the readers generated from the schemas, which build on [`ReadDocument`],
@@ -22,6 +25,7 @@ mod contract_name;
 mod finding;
 mod findings;
 mod identifier;
+mod json_object;
 mod limits;
 mod parse;
 pub mod patterns;
@@ -35,6 +39,7 @@ pub use contract_name::{ContractName, ContractVersion};
 pub use finding::{AcceptedValue, DocumentPosition, Finding, LimitBreach, LimitName};
 pub use findings::{Findings, Rejection};
 pub use identifier::{Identifier, check_identifiers};
+pub use json_object::read_json_object;
 pub use limits::{DocumentLimits, MaxDepth, MaxDocumentBytes};
 pub use pointer::JsonPointer;
 pub use read::{ReadDocument, read_document};

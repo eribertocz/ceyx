@@ -6,7 +6,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_crypto::{hmac_sha256, sha256};
 
 use super::s3_time::amz_date;
-use super::static_keys::StaticKeys;
+use super::signing_keys::SigningKeys;
 
 /// The algorithm of the signature.
 const ALGORITHM: &str = "AWS4-HMAC-SHA256";
@@ -49,7 +49,7 @@ pub(super) fn authorization(
     parts: &SignedParts<'_>,
     time: WallTime,
     region: &str,
-    keys: &StaticKeys,
+    keys: &dyn SigningKeys,
 ) -> Result<String, Failure> {
     let stamp = amz_date(time).ok_or_else(Failure::internal)?;
     let date = stamp.get(..DATE_LENGTH).ok_or_else(Failure::internal)?;
@@ -125,8 +125,9 @@ pub(super) fn canonical_query(parameters: &[(String, String)]) -> String {
 }
 
 /// `text` with every byte outside `A`–`Z`, `a`–`z`, `0`–`9`, `-`, `_`, `.` and `~` written as
-/// `%XX` in uppercase.
-fn encoded(text: &str) -> String {
+/// `%XX` in uppercase: the encoding of RFC 3986 that the signature and the body of the token
+/// service use (STO-4.20).
+pub(super) fn encoded(text: &str) -> String {
     let mut written = String::with_capacity(text.len());
     for byte in text.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {

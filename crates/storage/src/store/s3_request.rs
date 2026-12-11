@@ -8,7 +8,7 @@ use ceyx_http_client::{Method, OutboundRequest};
 use super::s3_location::{S3Location, Target};
 use super::s3_time::amz_date;
 use super::signature::{SignedParts, authorization, canonical_query, hex};
-use super::static_keys::StaticKeys;
+use super::signing_keys::SigningKeys;
 
 /// A request before it is signed; it is signed again for each retry.
 pub(super) struct UnsignedRequest {
@@ -53,7 +53,7 @@ impl UnsignedRequest {
         &self,
         time: WallTime,
         location: &S3Location,
-        keys: &StaticKeys,
+        keys: &dyn SigningKeys,
     ) -> Result<OutboundRequest, Failure> {
         let body_hash = hex(&sha256(&self.body));
         let mut headers = vec![
