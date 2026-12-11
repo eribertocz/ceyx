@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
+use super::check::Refusal;
+use super::names::{Generated, Names};
 use super::references::{CONTRACT_PREFIX, Target};
 use super::rust_items::{Field, Items, pascal_case, snake_case};
 use super::schema_static::{IDENTIFIER_FORM, conditions_of, strings};
@@ -111,6 +113,8 @@ pub struct Contract<'schemas> {
     pub in_progress: BTreeSet<String>,
     /// The items written so far.
     pub items: Items,
+    /// The generated names kept so far, with their parts.
+    pub names: Names,
 }
 
 impl<'schemas> Contract<'schemas> {
@@ -133,6 +137,7 @@ impl<'schemas> Contract<'schemas> {
             entries: BTreeMap::new(),
             in_progress: BTreeSet::new(),
             items: Items::default(),
+            names: Names::default(),
         }
     }
 
@@ -155,8 +160,8 @@ impl<'schemas> Contract<'schemas> {
     ///
     /// # Errors
     ///
-    /// A common form the generator cannot type.
-    pub fn write_root(&mut self) -> Result<(), String> {
+    /// A common form the generator cannot type, or a generated name already kept (CON-1.26).
+    pub fn write_root(&mut self) -> Result<(), Refusal> {
         let object = self.root.as_object().cloned().unwrap_or_default();
         let name = self.root_type.clone();
         let base = self.base.clone();
@@ -172,7 +177,7 @@ impl<'schemas> Contract<'schemas> {
         name: &str,
         pointer: &str,
         in_list: bool,
-    ) -> Result<Rust, String> {
+    ) -> Result<Rust, Refusal> {
         let object = schema.as_object().cloned().unwrap_or_default();
         if let Some(target) = object.get("$ref").and_then(Value::as_str) {
             return self.reference(target, in_list);
@@ -189,6 +194,7 @@ impl<'schemas> Contract<'schemas> {
             _ => Vec::new(),
         };
         if !closed.is_empty() {
+            self.names.claim(name, pointer, Generated::Type)?;
             let documentation = self.documentation(schema, pointer);
             self.items.enumeration(name, &documentation, &closed);
             return Ok(Rust::of(
@@ -222,7 +228,7 @@ impl<'schemas> Contract<'schemas> {
 
     /// The type of `$ref` to `target`: a common form, an entry of `$defs`, the contract itself
     /// or another contract, boxed outside a list.
-    pub fn reference(&mut self, target: &str, in_list: bool) -> Result<Rust, String> {
+    pub fn reference(&mut self, target: &str, in_list: bool) -> Result<Rust, Refusal> {
         let root_type = match Target::of(target) {
             Target::Form(form) => return form_type(form, &self.forms[form]),
             Target::Local(entry) => return self.entry(entry, in_list),
@@ -238,7 +244,7 @@ impl<'schemas> Contract<'schemas> {
 
     /// The type of the entry `entry` of `$defs`, written once; an entry that names itself
     /// is boxed there, outside a list.
-    fn entry(&mut self, entry: &str, in_list: bool) -> Result<Rust, String> {
+    fn entry(&mut self, entry: &str, in_list: bool) -> Result<Rust, Refusal> {
         if let Some(rust) = self.entries.get(entry) {
             let recursive = self.in_progress.contains(entry) && !in_list;
             return Ok(if recursive {
@@ -266,7 +272,7 @@ impl<'schemas> Contract<'schemas> {
         name: &str,
         prefix: &str,
         pointer: &str,
-    ) -> Result<Rust, String> {
+    ) -> Result<Rust, Refusal> {
         if let Some(choice) = self.choice(object, name, pointer)? {
             return Ok(choice);
         }
@@ -300,6 +306,8 @@ impl<'schemas> Contract<'schemas> {
             })
         });
         let kept = !object.contains_key("additionalProperties") || branch_reference;
+        self.names
+            .claim(name, pointer, Generated::TypeAndFunctions)?;
         let documentation = self.documentation(&Value::Object(object.clone()), pointer);
         self.items.structure(name, &documentation, &fields, kept);
         Ok(Rust::generated(name, Pass::Reference))
@@ -357,7 +365,7 @@ fn integer() -> Rust {
 /// # Errors
 ///
 /// A form that is neither a string nor an integer.
-pub fn form_type(form: &str, schema: &Value) -> Result<Rust, String> {
+pub fn form_type(form: &str, schema: &Value) -> Result<Rust, Refusal> {
     if form == IDENTIFIER_FORM {
         return Ok(Rust::of(
             "crate::document::Identifier",
@@ -377,8 +385,9 @@ pub fn form_type(form: &str, schema: &Value) -> Result<Rust, String> {
                 Pass::Reference,
             ))
         }
-        _ => Err(format!(
-            "the common form `{form}` is neither a string nor an integer"
-        )),
+        _ => Err(Refusal {
+            pointer: String::new(),
+            reason: format!("the common form `{form}` is neither a string nor an integer"),
+        }),
     }
 }

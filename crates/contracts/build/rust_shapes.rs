@@ -3,6 +3,8 @@
 
 use serde_json::{Map, Value};
 
+use super::check::Refusal;
+use super::names::Generated;
 use super::references::{Target, upper_name};
 use super::rust_items::{Variant, pascal_case, snake_case};
 use super::rust_types::{Contract, Pass, Rust, map_type};
@@ -13,13 +15,13 @@ impl Contract<'_> {
     ///
     /// # Errors
     ///
-    /// A common form the generator cannot type.
+    /// A common form the generator cannot type, or a generated name already kept (CON-1.26).
     pub fn list(
         &mut self,
         object: &Map<String, Value>,
         name: &str,
         pointer: &str,
-    ) -> Result<Rust, String> {
+    ) -> Result<Rust, Refusal> {
         let item_schema = object
             .get("items")
             .cloned()
@@ -30,6 +32,7 @@ impl Contract<'_> {
             &format!("{pointer}/items"),
             true,
         )?;
+        self.names.claim(name, pointer, Generated::Functions)?;
         let documentation = format!("the list `{}` at `{pointer}`", self.name);
         self.items.list(name, &documentation, &item);
         let mut rust = Rust::generated(name, Pass::Dereference("Vec::as_slice"));
@@ -42,10 +45,11 @@ impl Contract<'_> {
     ///
     /// # Errors
     ///
-    /// A common form the generator cannot type.
-    pub fn map(&mut self, entries: &Value, name: &str, pointer: &str) -> Result<Rust, String> {
+    /// A common form the generator cannot type, or a generated name already kept (CON-1.26).
+    pub fn map(&mut self, entries: &Value, name: &str, pointer: &str) -> Result<Rust, Refusal> {
         let at = format!("{pointer}/additionalProperties");
         let entry = self.type_of(entries, &format!("{name}Entry"), &at, true)?;
+        self.names.claim(name, pointer, Generated::Functions)?;
         let documentation = format!("the map `{}` at `{pointer}`", self.name);
         self.items.map(name, &documentation, &entry);
         let mut rust = Rust::generated(name, Pass::Reference);
@@ -57,14 +61,14 @@ impl Contract<'_> {
     ///
     /// # Errors
     ///
-    /// A common form the generator cannot type.
+    /// A common form the generator cannot type, or a generated name already kept (CON-1.26).
     pub fn one_of(
         &mut self,
         schema: &Value,
         alternatives: &[Value],
         name: &str,
         pointer: &str,
-    ) -> Result<Rust, String> {
+    ) -> Result<Rust, Refusal> {
         let mut variants = Vec::new();
         for (index, alternative) in alternatives.iter().enumerate() {
             let value_type = self.type_name(alternative).unwrap_or_default();
@@ -77,6 +81,8 @@ impl Contract<'_> {
                 rust,
             });
         }
+        self.names
+            .claim(name, pointer, Generated::TypeAndFunctions)?;
         let documentation = self.documentation(schema, pointer);
         self.items.one_of(name, &documentation, &variants);
         Ok(Rust::generated(name, Pass::Reference))
@@ -101,13 +107,13 @@ impl Contract<'_> {
     ///
     /// # Errors
     ///
-    /// A common form the generator cannot type.
+    /// A common form the generator cannot type, or a generated name already kept (CON-1.26).
     pub fn choice(
         &mut self,
         object: &Map<String, Value>,
         name: &str,
         pointer: &str,
-    ) -> Result<Option<Rust>, String> {
+    ) -> Result<Option<Rust>, Refusal> {
         let conditions = conditions_of(object);
         let ([condition], false) = (conditions.as_slice(), object.contains_key("properties"))
         else {
@@ -131,6 +137,8 @@ impl Contract<'_> {
                 rust: self.reference(target, false)?,
             });
         }
+        self.names
+            .claim(name, pointer, Generated::TypeAndFunctions)?;
         let condition_static = format!("{}_CHOICE", upper_name(&snake_case(name)));
         let statics = Statics {
             own: &self.statics.0,

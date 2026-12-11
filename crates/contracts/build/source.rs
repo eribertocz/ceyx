@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 
-use super::check::{COMMON_FILE, FORM_REFERENCE, LOCAL_REFERENCE};
+use super::check::{COMMON_FILE, FORM_REFERENCE, LOCAL_REFERENCE, Refusal};
 use super::references::{
     CONTRACT_PREFIX, FORM_PREFIX, collect_targets, contract_static, entry_static, reached_entries,
     upper_name,
@@ -140,7 +140,7 @@ fn write_schema(
     upper: &str,
     schema: &Value,
     forms: &Map<String, Value>,
-) -> Result<Written, String> {
+) -> Result<Written, Refusal> {
     let own = format!("{upper}_SCHEMA");
     let prefix = format!("{upper}_DEF");
     let statics = Statics {
@@ -170,12 +170,13 @@ fn write_schema(
 ///
 /// # Errors
 ///
-/// A common form the generator cannot type.
+/// A common form the generator cannot type, or two parts of the schema that would give the
+/// generated code one name (CON-1.26): the second part, and the first in its reason.
 pub fn write_contract(
     contract: &str,
     schema: &Value,
     forms: &Map<String, Value>,
-) -> Result<String, String> {
+) -> Result<String, Refusal> {
     let short = contract.strip_prefix(CONTRACT_PREFIX).unwrap_or(contract);
     let base = pascal_case(short);
     let snake = snake_case(&base);
@@ -199,12 +200,13 @@ pub fn write_contract(
 ///
 /// # Errors
 ///
-/// A common form the generator cannot type.
+/// A common form the generator cannot type, or two parts of the schema that would give the
+/// generated code one name (CON-1.26): the second part, and the first in its reason.
 pub fn write_sample(
     name: &str,
     schema: &Value,
     forms: &Map<String, Value>,
-) -> Result<String, String> {
+) -> Result<String, Refusal> {
     let base = format!("Sample{}", pascal_case(name));
     let snake = snake_case(&base);
     let upper = upper_name(&snake);
