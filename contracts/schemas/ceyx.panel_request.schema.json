@@ -1,0 +1,774 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.panel_request.schema.json",
+  "title": "`ceyx.panel_request` (CON-9)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "open",
+    "dashboard",
+    "view",
+    "screen",
+    "asks"
+  ],
+  "$defs": {
+    "catalog_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "member"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/catalog_item"
+        },
+        "member": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "ask_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "values"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+          "properties": {}
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "required": [
+        "of"
+      ],
+      "properties": {
+        "of": {
+          "type": "string",
+          "enum": [
+            "grand",
+            "rows",
+            "columns"
+          ]
+        }
+      }
+    },
+    "ask_totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence",
+        "params"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "totals"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_totals"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_headers": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "required": [
+        "axis"
+      ],
+      "properties": {
+        "axis": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns"
+          ]
+        },
+        "under": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "after": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    },
+    "ask_headers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence",
+        "params"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "headers"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_headers"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "required": [
+        "rows",
+        "columns"
+      ],
+      "properties": {
+        "rows": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "after": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "after": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      }
+    },
+    "ask_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence",
+        "params"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "block"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_block"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_level": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "break_down_by": {
+          "$ref": "#/$defs/catalog_item"
+        }
+      }
+    },
+    "ask_level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence",
+        "params"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "level"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_level"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_count": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "ask_count": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence",
+        "params"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "count"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_count"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_members": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "properties": {
+        "search": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "with_data": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ask_members": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "filter",
+        "sequence"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "members"
+        },
+        "filter": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_members"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "params_detail_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_VIEW_PART_INVALID",
+      "required": [
+        "mark"
+      ],
+      "properties": {
+        "mark": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "ask_detail_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ask",
+        "part",
+        "panel",
+        "sequence",
+        "params"
+      ],
+      "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "part": {
+          "const": "detail_window"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "params": {
+          "$ref": "#/$defs/params_detail_window"
+        },
+        "prefetch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ask": {
+      "type": "object",
+      "required": [
+        "part"
+      ],
+      "properties": {
+        "part": {
+          "type": "string",
+          "enum": [
+            "values",
+            "totals",
+            "headers",
+            "block",
+            "level",
+            "count",
+            "members",
+            "detail_window"
+          ],
+          "x-ceyx-code": "CYX_VIEW_PART_INVALID"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "values"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_values"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "totals"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_totals"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "headers"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_headers"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "block"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_block"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "level"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_level"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "count"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_count"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "members"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_members"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "part": {
+                "const": "detail_window"
+              }
+            },
+            "required": [
+              "part"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ask_detail_window"
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.panel_request"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "open": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "dashboard": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "draft": {
+      "const": true
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "$ref": "ceyx.view_state.schema.json"
+        },
+        "stored": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "stored"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "stored"
+            ]
+          }
+        }
+      ]
+    },
+    "screen": {
+      "type": "string",
+      "enum": [
+        "computer",
+        "tablet",
+        "phone"
+      ]
+    },
+    "asks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ask"
+      }
+    },
+    "compare_to": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "previous_visit": {
+          "const": true
+        },
+        "instant": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "previous_visit"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "instant"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "instant"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "version"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "draft"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "draft"
+        ]
+      }
+    }
+  ]
+}

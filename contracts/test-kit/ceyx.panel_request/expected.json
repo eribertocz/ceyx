@@ -1,0 +1,66 @@
+{
+  "ask_of_65_characters.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/asks/0/ask"
+  },
+  "block_rows_count_201.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/asks/3/params/rows/count"
+  },
+  "compare_to_both.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/compare_to/instant"
+  },
+  "level_with_empty_path.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/asks/4/params/path"
+  },
+  "members_with_panel.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/asks/6/panel"
+  },
+  "neither_version_nor_draft.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/draft"
+  },
+  "no_asks.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/asks"
+  },
+  "part_unknown.json": {
+    "code": "CYX_VIEW_PART_INVALID",
+    "pointer": "/asks/0/part"
+  },
+  "screen_watch.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/screen"
+  },
+  "sequence_negative.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/asks/0/sequence"
+  },
+  "totals_with_axis.json": {
+    "code": "CYX_VIEW_PART_INVALID",
+    "pointer": "/asks/1/params/axis"
+  },
+  "totals_without_params.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/asks/1/params"
+  },
+  "values_with_a_parameter.json": {
+    "code": "CYX_VIEW_PART_INVALID",
+    "pointer": "/asks/0/params/of"
+  },
+  "version_and_draft.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/draft"
+  },
+  "view_state_and_stored.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/view/stored"
+  },
+  "view_state_not_complete_envelope.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/view/state/contract"
+  }
+}

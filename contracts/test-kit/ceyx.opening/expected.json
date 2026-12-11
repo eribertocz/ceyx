@@ -1,0 +1,30 @@
+{
+  "dropped_kind_selection.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/dropped/0/kind"
+  },
+  "open_of_21_characters.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/open"
+  },
+  "reference_time_with_offset.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/session/reference_time"
+  },
+  "session_kind_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/session/kind"
+  },
+  "session_without_ends_at.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/session/ends_at"
+  },
+  "view_of_another_contract.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/view/contract"
+  },
+  "without_view.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/view"
+  }
+}

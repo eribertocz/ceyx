@@ -1,0 +1,550 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.export_request.schema.json",
+  "title": "`ceyx.export_request` (CON-11)",
+  "type": "object",
+  "required": [
+    "contract",
+    "contract_version",
+    "format"
+  ],
+  "$defs": {
+    "compare_to": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "previous_visit": {
+          "const": true
+        },
+        "instant": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "previous_visit"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "instant"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "instant"
+            ]
+          }
+        }
+      ]
+    },
+    "export_csv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "open",
+        "dashboard",
+        "view",
+        "screen",
+        "what",
+        "format"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.export_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "open": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dashboard": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "draft": {
+          "const": true
+        },
+        "view": {
+          "$ref": "#/$defs/view"
+        },
+        "screen": {
+          "type": "string",
+          "enum": [
+            "computer",
+            "tablet",
+            "phone"
+          ]
+        },
+        "what": {
+          "$ref": "#/$defs/what_csv"
+        },
+        "format": {
+          "const": "csv"
+        },
+        "options": {
+          "$ref": "#/$defs/options_csv"
+        },
+        "compare_to": {
+          "$ref": "#/$defs/compare_to"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "version"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "draft"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "draft"
+            ]
+          }
+        }
+      ]
+    },
+    "export_parquet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "open",
+        "dashboard",
+        "view",
+        "screen",
+        "what",
+        "format"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.export_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "open": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dashboard": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "draft": {
+          "const": true
+        },
+        "view": {
+          "$ref": "#/$defs/view"
+        },
+        "screen": {
+          "type": "string",
+          "enum": [
+            "computer",
+            "tablet",
+            "phone"
+          ]
+        },
+        "what": {
+          "$ref": "#/$defs/what_parquet"
+        },
+        "format": {
+          "const": "parquet"
+        },
+        "options": {
+          "$ref": "#/$defs/options_parquet"
+        },
+        "compare_to": {
+          "$ref": "#/$defs/compare_to"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "version"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "draft"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "draft"
+            ]
+          }
+        }
+      ]
+    },
+    "export_xlsx": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "open",
+        "dashboard",
+        "view",
+        "screen",
+        "what",
+        "format"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.export_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "open": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dashboard": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "draft": {
+          "const": true
+        },
+        "view": {
+          "$ref": "#/$defs/view"
+        },
+        "screen": {
+          "type": "string",
+          "enum": [
+            "computer",
+            "tablet",
+            "phone"
+          ]
+        },
+        "what": {
+          "$ref": "#/$defs/what_xlsx"
+        },
+        "format": {
+          "const": "xlsx"
+        },
+        "options": {
+          "$ref": "#/$defs/options_xlsx"
+        },
+        "compare_to": {
+          "$ref": "#/$defs/compare_to"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "version"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "draft"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "draft"
+            ]
+          }
+        }
+      ]
+    },
+    "options_csv": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_EXP_FORMAT",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "all_categories": {
+          "type": "boolean"
+        },
+        "calculated": {
+          "type": "boolean"
+        },
+        "names": {
+          "$ref": "common.schema.json#/$defs/language"
+        },
+        "byte_order_mark": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "string",
+          "enum": [
+            "comma",
+            "semicolon"
+          ]
+        }
+      }
+    },
+    "options_parquet": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_EXP_FORMAT",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "all_categories": {
+          "type": "boolean"
+        },
+        "calculated": {
+          "type": "boolean"
+        },
+        "names": {
+          "$ref": "common.schema.json#/$defs/language"
+        }
+      }
+    },
+    "options_xlsx": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_EXP_FORMAT",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "all_categories": {
+          "type": "boolean"
+        },
+        "calculated": {
+          "type": "boolean"
+        },
+        "names": {
+          "$ref": "common.schema.json#/$defs/language"
+        },
+        "structure": {
+          "type": "string",
+          "enum": [
+            "kept",
+            "flat"
+          ]
+        },
+        "formats": {
+          "$ref": "common.schema.json#/$defs/language"
+        }
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "$ref": "ceyx.view_state.schema.json"
+        },
+        "stored": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "stored"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "stored"
+            ]
+          }
+        }
+      ]
+    },
+    "what_csv": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_EXP_FORMAT",
+      "required": [
+        "panel"
+      ],
+      "properties": {
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    },
+    "what_parquet": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-ceyx-code": "CYX_EXP_FORMAT",
+      "required": [
+        "panel"
+      ],
+      "properties": {
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    },
+    "what_xlsx": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "tab": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "panel"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "tab"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "tab"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.export_request"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "csv",
+        "xlsx",
+        "parquet"
+      ],
+      "x-ceyx-code": "CYX_EXP_FORMAT"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "csv"
+          }
+        },
+        "required": [
+          "format"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/export_csv"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "xlsx"
+          }
+        },
+        "required": [
+          "format"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/export_xlsx"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "parquet"
+          }
+        },
+        "required": [
+          "format"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/export_parquet"
+      }
+    }
+  ]
+}

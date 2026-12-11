@@ -194,26 +194,31 @@ onward).
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.panel_request` |
-| `open` | string | Yes | The opening (CON-9.10) |
-| `dashboard`, `version` | id; identity or `draft` | Yes | A published version, or the person's draft (`edit`, ROL-2.5) |
-| `view` | object | Yes | A `ceyx.view_state`, or `stored` with the identifier of a stored one |
+| `open` | string | Yes | The opening (CON-9.10), 1 to 64 characters; one the server does not find is `CYX_VIEW_OPEN_NOT_FOUND` |
+| `dashboard` | id | Yes | The dashboard |
+| `version`, `draft` | identity; `true` | Exactly one | A published version, or `draft` `true` for the person's draft (`edit`, ROL-2.5) |
+| `view` | object | Yes | Exactly one of `state`, a whole `ceyx.view_state` document, and `stored`, the identifier of a stored one (CON-8.6, 1 to 64 characters; one the server does not find is `CYX_VIEW_STORED_NOT_FOUND`) |
 | `screen` | enum | Yes | `computer`, `tablet` or `phone` (LAY-1.11): decides conditions (CON-2.7) and the bounds of PRF-3 |
-| `asks` | array, 1 to 120 | Yes | Each: `ask` (text of 1 to 64 characters, unique in the call), `panel` (or `filter` for `members`), `part`, `sequence` (integer from 0), `params` (CON-9.9), `prefetch` (boolean, default `false`) |
-| `compare_to` | object | No | "What changed" (CHG): `previous_visit` (`true`) or `instant`. Each ask is then answered with its pair (CON-10.12). Needs `what_changed` (ROL-2.5) |
+| `asks` | array, at least 1 | Yes | Each: `ask` (text of 1 to 64 characters, unique in the call), `part`, `panel` (`filter` instead for `members`), `sequence` (integer 0 to 2^53 − 1), `params` (CON-9.9), `prefetch` (boolean, default `false`); all required but `params` where CON-9.9 names none and `prefetch` |
+| `compare_to` | object | No | "What changed" (CHG): exactly one of `previous_visit` (`true`) and `instant`. Each ask is then answered with its pair (CON-10.12). Needs `what_changed` (ROL-2.5) |
 
-- **CON-9.9.** The parameters of each part. A parameter the part does not name, or a part the
-  panel type does not have, is refused with `CYX_VIEW_PART_INVALID`:
+- **CON-9.9.** The parameters of each part, in `params`. A part outside the table, a parameter
+  the part does not name, or a part the panel type does not have, is refused with
+  `CYX_VIEW_PART_INVALID` (the schema gives that code to the first two); a parameter missing
+  or out of its range has its finding of CON-1. A path is a list of at least one step, each
+  `field` (CON-3.2) and `member` (a typed value of CON-8.10), from the outermost field; a
+  cursor is a text of at most 512 characters (CON-31.4):
 
 | Part | `params` | Detail |
 |---|---|---|
-| `values` | — | The marks of a chart, a KPI card with its comparisons, a table without pages; every query CHT-4 lists for the panel |
-| `totals` | `of`: `grand`, `rows`, `columns` | Each total is its own query (PRI-2) |
-| `headers` | `axis` (`rows` or `columns`), `under` (path, absent at the top), `after` (cursor) | At most 200 members per answer |
-| `block` | `rows`: `after` (cursor of the row headers) and `count` (1 to 200); `columns`: `after` and `count` (1 to 100) | At most 20 000 cells (PRF-3); rows are reduced to fit |
-| `level` | `path`; `break_down_by` (optional) | The children of the last step |
-| `count` | `path` | Asked when the action menu or the detail window opens, once per mark and visit, never on pointer over |
-| `members` | `search` (text of at most 200 characters), `with_data` (boolean) | CON-9.14 |
-| `detail_window` | `mark`: path of the members that name the mark | — |
+| `values` | None: `params` absent or empty | The marks of a chart, a KPI card with its comparisons, a table without pages; every query CHT-4 lists for the panel |
+| `totals` | `of` (required): `grand`, `rows`, `columns` | Each total is its own query (PRI-2) |
+| `headers` | `axis` (required: `rows` or `columns`), `under` (path, absent at the top), `after` (cursor, absent for the first answer) | At most 200 members per answer |
+| `block` | `rows` and `columns`, both required objects: `rows` holds `after` (cursor of the row headers, absent from the first) and `count` (required, 1 to 200); `columns` holds `after` and `count` (required, 1 to 100) | At most 20 000 cells (PRF-3); rows are reduced to fit |
+| `level` | `path` (required); `break_down_by` (a field, CON-3.2) | The children of the last step |
+| `count` | `path` (required) | Asked when the action menu or the detail window opens, once per mark and visit, never on pointer over |
+| `members` | `search` (text of at most 200 characters), `with_data` (boolean); both optional | CON-9.14 |
+| `detail_window` | `mark` (required): the path of the members that name the mark | — |
 
 - **CON-9.10.** An opening. Before asking, the caller opens the dashboard (CON-27); the server
   opens or joins the Accipiter session behind it and answers a `ceyx.opening`. Its `open` is
@@ -230,11 +235,11 @@ onward).
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.opening` |
-| `open` | string | Yes | 22 characters of base64url |
+| `open` | string | Yes | 22 characters of base64url (128 bits, no padding) |
 | `dashboard`, `version` | id; identity | Yes | What was opened, after Delivery |
-| `session` | object | Yes | From Accipiter's description of the session (Accipiter SES-5.1): `kind` (`current`, `past`), `reference_time`, `time_zone`, `published_at`, `publication` (the `manifest_id`, an opaque text), `has_live_tables`, `ends_at`, `expiry_shortened` |
-| `view` | object | Yes | The view state applied, in `complete` form |
-| `dropped` | array | No | The parts of the view asked that this version does not have (CON-8.4): kind and `id` |
+| `session` | object | Yes | From Accipiter's description of the session (Accipiter SES-5.1), all required: `kind` (`current`, `past`); `reference_time` (an instant, Accipiter's value with its offset converted to UTC, its fraction kept); `time_zone` (its IANA name, 1 to 64 characters); `published_at` (instant); `publication` (the `manifest_id`, an opaque text of 1 to 200 characters); `has_live_tables` (boolean); `ends_at` (its `expires_at`, instant); `expiry_shortened` (boolean) |
+| `view` | object | Yes | The view state applied, a whole `ceyx.view_state` in `complete` form |
+| `dropped` | array | No | The parts of the view asked that this version does not have (CON-8.4), each `kind` (`tab`, `filter`, `choice`, `panel`; a panel also for its `panels`, `drill`, `selections` and `full_screen`) and `id`, both required, in the order of the canonical form of the state asked |
 | `previous_visit` | instant | No | The person's visit before this one (CON-19.7); absent on a first visit and for the public |
 
 - **CON-9.13.** The queue per person. The server reads the person's limits from
@@ -263,7 +268,11 @@ onward).
   (CON-10.9): the server never answers an opening with data of another moment.
 - **CON-9.16.** Limits of a panel request (constants): 256 KiB; 120 asks per call; at most 4
   calls in progress per opening, a fifth is refused with `CYX_VIEW_TOO_MANY_ASKS`; a repeated
-  `ask` in one call is `CYX_VIEW_ASK_REPEATED`.
+  `ask` in one call is `CYX_VIEW_ASK_REPEATED`. The server checks the number of asks and
+  their repetition once the schema (`contracts/schemas/ceyx.panel_request.schema.json`)
+  accepted the request, never the schema: over 120 is `CYX_VIEW_TOO_MANY_ASKS` with the limit
+  in `accepted`. A `state` inside the request follows CON-8.18. The schema of `ceyx.opening`
+  is `contracts/schemas/ceyx.opening.schema.json`.
 
 ## Errors
 
@@ -322,6 +331,10 @@ onward).
 | 35 | A drill of 13 steps; a filter of 1 001 values; a text value of 501 characters | `CYX_VIEW_TOO_LARGE` with `limit` `path_items`, `values_items` and `text_length`, the limit in `accepted` | CON-8.18 |
 | 36 | A drill whose `break_down_by` names step 3 of a path of 2 steps | `CYX_CON_REFERENCE_UNRESOLVED` at that `step` | CON-8.12 |
 | 37 | `tab.received` with a filter and a path of 2 steps, opened on the detail tab | The detail tab is filtered by both | CON-8.9, TBL-10.9 |
+| 38 | A request with both `version` and `draft`; one with neither | `CYX_CON_VALUE_INVALID` at `/draft`; `CYX_CON_FIELD_MISSING` at `/draft` | CON-9.8 |
+| 39 | An ask of part `values` with `params` `{"of": "grand"}`; an ask of part `series` | `CYX_VIEW_PART_INVALID` at `/asks/0/params/of`; `CYX_VIEW_PART_INVALID` at its `part` | CON-9.9 |
+| 40 | 121 asks; two asks named `a1` | `CYX_VIEW_TOO_MANY_ASKS`, 120 in `accepted`; `CYX_VIEW_ASK_REPEATED` | CON-9.16 |
+| 41 | Accipiter describes the session with `reference_time` `2026-06-30T18:00:00.123456+02:00` | The opening has `2026-06-30T16:00:00.123456Z` and `time_zone` as Accipiter gave it | CON-9.12 |
 
 ## Verification
 

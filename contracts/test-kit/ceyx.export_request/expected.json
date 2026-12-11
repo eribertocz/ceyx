@@ -1,0 +1,42 @@
+{
+  "format_pdf.json": {
+    "code": "CYX_EXP_FORMAT",
+    "pointer": "/format"
+  },
+  "formats_in_csv.json": {
+    "code": "CYX_EXP_FORMAT",
+    "pointer": "/options/formats"
+  },
+  "key_of_65_characters.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/key"
+  },
+  "level_zero.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/options/level"
+  },
+  "panel_and_tab_in_xlsx.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/what/tab"
+  },
+  "separator_in_xlsx.json": {
+    "code": "CYX_EXP_FORMAT",
+    "pointer": "/options/separator"
+  },
+  "tab_in_csv.json": {
+    "code": "CYX_EXP_FORMAT",
+    "pointer": "/what/tab"
+  },
+  "unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/sql"
+  },
+  "version_and_draft.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/draft"
+  },
+  "without_what.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/what"
+  }
+}

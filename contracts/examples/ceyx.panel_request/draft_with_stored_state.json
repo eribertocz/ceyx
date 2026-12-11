@@ -1,0 +1,22 @@
+{
+  "contract": "ceyx.panel_request",
+  "contract_version": "1.0.0",
+  "open": "Q2hhbmdlIGl0IG9mdGVu",
+  "dashboard": "d_sales_overview",
+  "draft": true,
+  "view": {
+    "stored": "P5Rn0r7mA1xq9cWvKzE2dH8sLbT4uY6iO3pJfGhNwXk"
+  },
+  "screen": "phone",
+  "asks": [
+    {
+      "ask": "kpi",
+      "part": "values",
+      "panel": "p_revenue",
+      "sequence": 7
+    }
+  ],
+  "compare_to": {
+    "previous_visit": true
+  }
+}
