@@ -139,7 +139,6 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 |---|---|---|
 | `text(n)` | string, `maxLength` n | NFC (CON-1.12) |
 | `id` | string, pattern `^[a-z][a-z0-9_]{1,63}$` | — |
-| `draft_id` | string, pattern `^(\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$`: an `id`, or the placeholder `$n` of an edit (CON-5.19), n from 1 to 9 999 | That `$n` names an item the edit created before it (`CYX_EDIT_PLACEHOLDER_UNKNOWN`) |
 | `identity` | string, pattern `^sha256:[0-9a-f]{64}$` | — |
 | `uuid` | string, pattern `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` (version 7, lower case) | — |
 | `integer a..b` | integer, `minimum` a, `maximum` b, never beyond −(2^53 − 1) to 2^53 − 1 | — |
