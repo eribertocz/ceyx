@@ -1,7 +1,7 @@
 //! The file work of the operations of a local folder (STO-4.9, STO-4.11, STO-4.12). Every
 //! function blocks: the folder calls them inside `spawn_blocking`.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -25,24 +25,114 @@ fn is_missing(error: &io::Error) -> bool {
     matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
 }
 
+/// The directories of the object `name` under `root`, from the root down, and the last segment
+/// of the name.
+fn directories_of<'name>(root: &Path, name: &'name ObjectName) -> (Vec<PathBuf>, &'name str) {
+    let (directories, file_name) = match name.as_str().rsplit_once('/') {
+        Some((directories, file_name)) => (Some(directories), file_name),
+        None => (None, name.as_str()),
+    };
+    let mut paths = Vec::new();
+    let mut path = root.to_path_buf();
+    for segment in directories
+        .into_iter()
+        .flat_map(|directories| directories.split('/'))
+    {
+        path = path.join(segment);
+        paths.push(path.clone());
+    }
+    (paths, file_name)
+}
+
+/// The metadata of `path` itself, never of what a link points to; `None` when it does not
+/// exist. Called only once every directory above `path` is known to be one.
+///
+/// # Errors
+///
+/// `CYX_STO_UNAVAILABLE` when the metadata cannot be read.
+fn metadata_of(path: &Path) -> Result<Option<Metadata>, Failure> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) => Ok(Some(metadata)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+        Err(_) => Err(unavailable()),
+    }
+}
+
+/// Makes each missing directory of `directories`, from the root down, and flushes its parent
+/// right after (STO-4.9). A directory that exists is left as it is.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when one of them is a file (STO-4.11); `CYX_STO_UNAVAILABLE` when one cannot
+/// be read, made or flushed.
+fn make_directories(root: &Path, directories: &[PathBuf]) -> Result<(), Failure> {
+    let mut parent = root;
+    for directory in directories {
+        match metadata_of(directory)? {
+            Some(metadata) if metadata.is_dir() => {}
+            Some(_) => return Err(Failure::internal()),
+            None => fs::create_dir(directory)
+                .and_then(|()| sync_directory(parent))
+                .map_err(|_| unavailable())?,
+        }
+        parent = directory;
+    }
+    Ok(())
+}
+
 /// Creates the object `name` under `root` with `body` (STO-4.9).
 ///
 /// # Errors
 ///
-/// `CYX_INTERNAL` when the randomness fails; `CYX_STO_UNAVAILABLE` on any other failure.
+/// `CYX_INTERNAL` when the randomness fails, when the name is a directory or when one of its
+/// directories is a file (STO-4.11); `CYX_STO_UNAVAILABLE` on a failure before the link.
 pub(super) fn create_object(
     root: &Path,
     name: &ObjectName,
     body: &[u8],
     randomness: &dyn Randomness,
 ) -> Result<CreateOutcome, Failure> {
-    let (directory, file_name) = match name.as_str().rsplit_once('/') {
-        Some((directories, file_name)) => (under(root, directories), file_name),
-        None => (root.to_path_buf(), name.as_str()),
-    };
+    let (directories, file_name) = directories_of(root, name);
     let random = random_hexadecimal(randomness)?;
-    fs::create_dir_all(&directory).map_err(|_| unavailable())?;
-    write_once(&directory, file_name, body, &random).map_err(|_| unavailable())
+    make_directories(root, &directories)?;
+    let directory = directories.last().map_or(root, PathBuf::as_path);
+    if metadata_of(&directory.join(file_name))?.is_some_and(|metadata| metadata.is_dir()) {
+        return Err(Failure::internal());
+    }
+    write_once(directory, file_name, body, &random).map_err(|_| unavailable())
+}
+
+/// What the steps of a create did, up to the first that failed (STO-4.9).
+enum CreateSteps {
+    /// Writing or flushing the temporary file failed; the link was not tried.
+    TemporaryFailed(io::Error),
+    /// The link failed: the final name exists, or another reason.
+    LinkFailed(io::Error),
+    /// The link succeeded; then the directory was flushed, or not.
+    Linked {
+        /// The flush of the directory.
+        flushed: io::Result<()>,
+    },
+}
+
+/// The answer of a create from its `steps` and the removal of its temporary name, `removed`
+/// (STO-3.8, STO-4.9). A failed removal changes the answer only after a successful link.
+///
+/// # Errors
+///
+/// The error of the temporary file, or of a link that failed for a reason other than an
+/// existing final name.
+fn create_answer(steps: CreateSteps, removed: io::Result<()>) -> io::Result<CreateOutcome> {
+    match steps {
+        CreateSteps::LinkFailed(error) if error.kind() == ErrorKind::AlreadyExists => {
+            Ok(CreateOutcome::Exists)
+        }
+        CreateSteps::TemporaryFailed(error) | CreateSteps::LinkFailed(error) => Err(error),
+        CreateSteps::Linked { flushed } => match flushed.and(removed) {
+            Ok(()) => Ok(CreateOutcome::Created),
+            Err(_) => Ok(CreateOutcome::Unclear),
+        },
+    }
 }
 
 /// Writes `body` as the file `file_name` of `directory` by the steps of STO-4.9, through the
@@ -50,7 +140,8 @@ pub(super) fn create_object(
 ///
 /// # Errors
 ///
-/// The first error of a step; a final name that exists is not one: it answers `Exists`.
+/// A failure before the link; a final name that exists is not one: it answers `Exists`, and a
+/// failure after the link answers `Unclear`.
 pub(super) fn write_once(
     directory: &Path,
     file_name: &str,
@@ -58,17 +149,16 @@ pub(super) fn write_once(
     random: &str,
 ) -> io::Result<CreateOutcome> {
     let temporary = directory.join(temporary_name(file_name, random));
-    let outcome = write_temporary(&temporary, body).and_then(|()| {
-        match fs::hard_link(&temporary, directory.join(file_name)) {
-            Ok(()) => sync_directory(directory).map(|()| CreateOutcome::Created),
-            Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(CreateOutcome::Exists),
-            Err(error) => Err(error),
-        }
-    });
-    let removed = fs::remove_file(&temporary);
-    let outcome = outcome?;
-    removed?;
-    Ok(outcome)
+    let steps = match write_temporary(&temporary, body) {
+        Err(error) => CreateSteps::TemporaryFailed(error),
+        Ok(()) => match fs::hard_link(&temporary, directory.join(file_name)) {
+            Err(error) => CreateSteps::LinkFailed(error),
+            Ok(()) => CreateSteps::Linked {
+                flushed: sync_directory(directory),
+            },
+        },
+    };
+    create_answer(steps, fs::remove_file(&temporary))
 }
 
 /// Writes `body` to the new file `path` and flushes it to disk.
@@ -91,21 +181,31 @@ fn sync_directory(directory: &Path) -> io::Result<()> {
 ///
 /// # Errors
 ///
-/// `CYX_STO_CORRUPT` when the object is larger than `maximum_bytes`; `CYX_STO_UNAVAILABLE` on
-/// any other failure.
+/// `CYX_STO_CORRUPT` when the object is larger than `maximum_bytes`; `CYX_INTERNAL` when the
+/// name is a directory or when one of its directories is a file (STO-4.11);
+/// `CYX_STO_UNAVAILABLE` on any other failure.
 pub(super) fn read_object(
     root: &Path,
     name: &ObjectName,
     maximum_bytes: u64,
 ) -> Result<ReadOutcome, Failure> {
-    let path = under(root, name.as_str());
-    let metadata = match fs::metadata(&path) {
-        Ok(metadata) => metadata,
-        Err(error) if is_missing(&error) => return Ok(ReadOutcome::Absent),
-        Err(_) => return Err(unavailable()),
+    let (directories, file_name) = directories_of(root, name);
+    for directory in &directories {
+        match metadata_of(directory)? {
+            Some(metadata) if metadata.is_dir() => {}
+            Some(_) => return Err(Failure::internal()),
+            None => return Ok(ReadOutcome::Absent),
+        }
+    }
+    let path = directories
+        .last()
+        .map_or(root, PathBuf::as_path)
+        .join(file_name);
+    let Some(metadata) = metadata_of(&path)? else {
+        return Ok(ReadOutcome::Absent);
     };
     if metadata.is_dir() {
-        return Ok(ReadOutcome::Absent);
+        return Err(Failure::internal());
     }
     if metadata.len() > maximum_bytes {
         return Err(corrupt());
@@ -175,4 +275,59 @@ pub(super) fn list_objects(root: &Path, prefix: &str) -> Result<Vec<ObjectName>,
     }
     names.sort();
     Ok(names)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{self, ErrorKind};
+
+    use super::{CreateSteps, create_answer};
+    use crate::store::CreateOutcome;
+
+    /// A failure of input or output of `kind`.
+    fn failed(kind: ErrorKind) -> io::Error {
+        io::Error::from(kind)
+    }
+
+    #[test]
+    fn sto_3_8_sto_4_9_the_answer_of_a_create_follows_its_steps() {
+        let temporary = create_answer(
+            CreateSteps::TemporaryFailed(failed(ErrorKind::Other)),
+            Ok(()),
+        );
+        assert_eq!(temporary.unwrap_err().kind(), ErrorKind::Other);
+        let exists = create_answer(
+            CreateSteps::LinkFailed(failed(ErrorKind::AlreadyExists)),
+            Ok(()),
+        );
+        assert_eq!(exists.unwrap(), CreateOutcome::Exists);
+        let link = create_answer(
+            CreateSteps::LinkFailed(failed(ErrorKind::PermissionDenied)),
+            Ok(()),
+        );
+        assert_eq!(link.unwrap_err().kind(), ErrorKind::PermissionDenied);
+        let created = create_answer(CreateSteps::Linked { flushed: Ok(()) }, Ok(()));
+        assert_eq!(created.unwrap(), CreateOutcome::Created);
+        let not_flushed = create_answer(
+            CreateSteps::Linked {
+                flushed: Err(failed(ErrorKind::Other)),
+            },
+            Ok(()),
+        );
+        assert_eq!(not_flushed.unwrap(), CreateOutcome::Unclear);
+        let not_removed = create_answer(
+            CreateSteps::Linked { flushed: Ok(()) },
+            Err(failed(ErrorKind::Other)),
+        );
+        assert_eq!(not_removed.unwrap(), CreateOutcome::Unclear);
+    }
+
+    #[test]
+    fn sto_3_8_a_link_that_found_the_name_answers_exists_even_when_the_removal_fails() {
+        let answer = create_answer(
+            CreateSteps::LinkFailed(failed(ErrorKind::AlreadyExists)),
+            Err(failed(ErrorKind::Other)),
+        );
+        assert_eq!(answer.unwrap(), CreateOutcome::Exists);
+    }
 }

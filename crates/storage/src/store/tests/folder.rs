@@ -1,4 +1,4 @@
-//! The operations of the local folder (STO-1.1, STO-1.6, STO-4.1, STO-4.9, STO-4.12).
+//! The operations of the local folder (STO-1.1, STO-1.6, STO-4.1, STO-4.9, STO-4.11, STO-4.12).
 
 use super::{TestFolder, code_and_wait, name, open};
 use crate::store::{CreateOutcome, FolderUse, ObjectName, ObjectStore, ReadOutcome};
@@ -46,7 +46,7 @@ async fn sto_4_1_a_name_never_written_is_absent() {
     let folder = TestFolder::new(5);
     let store = open(folder.path(), FolderUse::Command);
     store.create(&name("a/b"), vec![1]).await.unwrap();
-    for text in ["never", "a", "a/b/c", "z/y"] {
+    for text in ["never", "z/y", "a/c"] {
         let read = store.read(&name(text), 16).await.unwrap();
         assert_eq!(read, ReadOutcome::Absent, "{text}");
     }
@@ -90,4 +90,78 @@ async fn sto_1_1_a_delete_of_an_absent_name_succeeds() {
     store.delete(&object).await.unwrap();
     assert_eq!(store.read(&object, 16).await.unwrap(), ReadOutcome::Absent);
     store.delete(&name("never/written")).await.unwrap();
+}
+
+#[tokio::test]
+async fn sto_4_9_a_create_makes_each_missing_directory_of_its_name() {
+    let folder = TestFolder::new(30);
+    let store = open(folder.path(), FolderUse::Command);
+    let object = name("a/b/c");
+    let created = store.create(&object, vec![4, 5]).await.unwrap();
+    assert_eq!(created, CreateOutcome::Created);
+    assert!(folder.path().join("a").is_dir());
+    assert!(folder.path().join("a").join("b").is_dir());
+    let read = store.read(&object, 16).await.unwrap();
+    assert_eq!(read, ReadOutcome::Found(vec![4, 5]));
+}
+
+#[tokio::test]
+async fn sto_4_9_a_create_beside_an_object_keeps_its_directories_and_the_object() {
+    let folder = TestFolder::new(31);
+    let store = open(folder.path(), FolderUse::Command);
+    store.create(&name("a/b/c"), vec![1]).await.unwrap();
+    let created = store.create(&name("a/b/d"), vec![2]).await.unwrap();
+    assert_eq!(created, CreateOutcome::Created);
+    assert_eq!(folder.files(), ["a/b/c", "a/b/d"]);
+    let first = store.read(&name("a/b/c"), 16).await.unwrap();
+    assert_eq!(first, ReadOutcome::Found(vec![1]));
+}
+
+#[tokio::test]
+async fn sto_4_11_a_create_under_an_object_is_internal_and_keeps_the_object() {
+    let folder = TestFolder::new(32);
+    let store = open(folder.path(), FolderUse::Command);
+    store.create(&name("a"), vec![1, 2]).await.unwrap();
+    let failure = store.create(&name("a/b"), vec![3]).await.unwrap_err();
+    assert_eq!(code_and_wait(&failure), ("CYX_INTERNAL", None));
+    assert_eq!(std::fs::read(folder.path().join("a")).unwrap(), [1, 2]);
+    assert_eq!(folder.files(), ["a"]);
+}
+
+#[tokio::test]
+async fn sto_4_11_a_create_of_a_directory_is_internal_and_keeps_the_object_inside() {
+    let folder = TestFolder::new(33);
+    let store = open(folder.path(), FolderUse::Command);
+    store.create(&name("a/b"), vec![1, 2]).await.unwrap();
+    let failure = store.create(&name("a"), vec![3]).await.unwrap_err();
+    assert_eq!(code_and_wait(&failure), ("CYX_INTERNAL", None));
+    let file = folder.path().join("a").join("b");
+    assert_eq!(std::fs::read(file).unwrap(), [1, 2]);
+    assert_eq!(folder.files(), ["a/b"]);
+}
+
+#[tokio::test]
+async fn sto_4_11_a_read_of_a_directory_is_internal() {
+    let folder = TestFolder::new(34);
+    let store = open(folder.path(), FolderUse::Command);
+    store.create(&name("a/b"), vec![1]).await.unwrap();
+    let failure = store.read(&name("a"), 16).await.unwrap_err();
+    assert_eq!(code_and_wait(&failure), ("CYX_INTERNAL", None));
+}
+
+#[tokio::test]
+async fn sto_4_11_a_read_under_an_object_is_internal() {
+    let folder = TestFolder::new(35);
+    let store = open(folder.path(), FolderUse::Command);
+    store.create(&name("a"), vec![1]).await.unwrap();
+    let failure = store.read(&name("a/b"), 16).await.unwrap_err();
+    assert_eq!(code_and_wait(&failure), ("CYX_INTERNAL", None));
+}
+
+#[tokio::test]
+async fn sto_4_1_a_read_whose_directories_are_missing_is_absent() {
+    let folder = TestFolder::new(36);
+    let store = open(folder.path(), FolderUse::Command);
+    let read = store.read(&name("x/y"), 16).await.unwrap();
+    assert_eq!(read, ReadOutcome::Absent);
 }

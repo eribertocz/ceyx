@@ -46,7 +46,8 @@ pub enum CreateOutcome {
     Created,
     /// The object existed; it was not changed.
     Exists,
-    /// The store gave no clear answer (STO-3.8). A local folder never answers it.
+    /// The store gave no clear answer (STO-3.8). A local folder answers it only when a step after
+    /// the link fails (STO-4.9).
     Unclear,
 }
 
