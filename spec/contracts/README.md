@@ -167,8 +167,10 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   are left to the envelope check. A value of the wrong `type` gives one finding and none of
   its inner keywords is checked; every other keyword of a value is checked. A field present
   that a `properties` does not name, where `additionalProperties` is `false`, is unknown and
-  nothing inside it is checked; where `additionalProperties` is absent, it is kept as it is and
-  not checked.
+  nothing inside it is checked; where `additionalProperties` is a schema, the object is a map
+  and each field an entry, checked by `propertyNames` and then by that schema; where `additionalProperties` is absent,
+  it is kept as it is and not checked. A map is written, as every object, with its names in
+  the order of CON-1.5.
 
 | Keyword | Accepted form | Finding when it fails |
 |---|---|---|
@@ -176,7 +178,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `$defs` | An object of schemas, at the root of a schema | None |
 | `$ref` | Alone with no other keyword, one of: `common.schema.json#/$defs/<name>`; `#/$defs/<name>` of the same schema; `#`, a document of the same contract inside it; `<contract>.schema.json`, a whole document of another contract of "Contracts Ceyx owns" inside it, its `contract` and `contract_version` checked as fields | That form's finding: `id` gives `CYX_CON_ID_INVALID`; the others the findings of the schema named |
 | `type` | One of `object`, `string`, `integer`, `boolean`, `array` | `CYX_CON_VALUE_INVALID` |
-| `properties`, `additionalProperties` | `additionalProperties` only `false` | `CYX_CON_UNKNOWN_FIELD` at the field |
+| `properties`, `additionalProperties` | `additionalProperties` `false`, or one schema: a map, the schema of each of its fields, in an object schema that holds `propertyNames` and no `properties`, `required`, `dependentRequired` or `allOf` | `false`: `CYX_CON_UNKNOWN_FIELD` at the field; a schema: the field's own findings |
+| `propertyNames` | Only `{"$ref": "common.schema.json#/$defs/id"}`, beside an `additionalProperties` schema | `CYX_CON_VALUE_INVALID` at the field whose name is not an `id`; nothing inside it is checked |
 | `required` | A list of names of `properties` | `CYX_CON_FIELD_MISSING` at the place the field would have |
 | `const`, `enum` | Strings; a `const` may also be `true` or `false` | `CYX_CON_VALUE_INVALID`, the accepted values in their order |
 | `minLength`, `minimum`, `maximum`, `minItems` | Integers | `CYX_CON_VALUE_INVALID` |
@@ -188,7 +191,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `allOf` | A list of schemas, each holding `if` with `then`, `else` or both | The findings of each |
 | `if` | Not empty: `required`, `properties` whose schemas hold only `const` or `enum`, or both | None: it holds when every field it requires is present and every field it names that is present has one of its values |
 | `then`, `else` | Not empty: `required`, `not`, or `properties` whose schemas hold only `pattern`; or a `$ref` alone, which applies the whole schema it names to the value | Those of `required` and `pattern`, and of `not`; for a `$ref`, those of the schema named |
-| `x-ceyx-code` | A code of the registry of class `invalid_document`, in a schema that also holds `enum`, `const`, `additionalProperties` or `maxItems` | None of its own: the findings of those keywords of the same schema (not of the schemas inside it) take this code instead of theirs, at the same places; a `maxItems` finding then carries no `limit` |
+| `x-ceyx-code` | A code of the registry of class `invalid_document`, in a schema that also holds `enum`, `const`, `additionalProperties` `false` or `maxItems` | None of its own: the findings of those keywords of the same schema (not of the schemas inside it) take this code instead of theirs, at the same places; a `maxItems` finding then carries no `limit` |
 | `not` | Only `{"required": [<one field>]}` | `CYX_CON_VALUE_INVALID` at that field, when it is present |
 | `dependentRequired` | Field to the fields it needs | `CYX_CON_FIELD_MISSING` at each needed field absent |
 
@@ -338,3 +341,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 24 | A `ceyx.error` whose `message` has 10 001 code points | `CYX_CON_LIMIT` at `/message`, `limit` `message_length`, accepted `[10000]` | CON-1.13, CON-1.26 |
 | 25 | A `ceyx.error` with `retry_after_seconds` `"5"` (a string) and a `null` elsewhere | Only `CYX_CON_VALUE_INVALID` at the `null`: the schema part does not run | CON-1.26 |
 | 26 | The instants 09:00:12.5004 and 09:00:12.9999999 of one day, written | `…T09:00:12.500Z` and `…T09:00:12.999Z`; `…T09:00:12Z` and `…T09:00:12.123456789Z` are both read | CON-1.12 |
+| 27 | A map (`additionalProperties` a schema) with an entry whose value breaks that schema | The entry's own finding, at `/<map>/<name>` or inside it | CON-1.26 |
+| 28 | A map with the name `Bad Name` | `CYX_CON_VALUE_INVALID` at `/<map>/Bad Name`; nothing inside that entry is checked | CON-1.26 |
+| 29 | A map read with its names out of order, then written | The names in the order of CON-1.5 | CON-1.5, CON-1.26 |
+| 30 | A schema with `propertyNames` of another form, or without an `additionalProperties` schema beside it; an `additionalProperties` schema without `propertyNames`, or beside `properties`; a schema with `x-ceyx-code` beside an `additionalProperties` schema and no `enum`, `const` or `maxItems` | The build fails, naming the file and the keyword | CON-1.26 |

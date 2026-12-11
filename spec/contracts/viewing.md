@@ -15,8 +15,8 @@ onward).
   on; the empty state is the author's dashboard. It is used only in the address of the live
   view. `complete` names every filter and every choice of the dashboard with its value, and
   the version it was made on (`made_on`); it is used by a personal view, a stored state
-  (CON-8.6), the address "these exact figures" (CON-8.14) and inside a definition. The same
-  choices always give the same bytes (CON-1.5).
+  (CON-8.6) and the address "these exact figures" (CON-8.14). Inside a definition a state has
+  the form of CON-8.15. The same choices always give the same bytes (CON-1.5).
 - **CON-8.3.** A reader can set only what this contract names, each from closed lists. There
   is no field for a query, an expression or a free panel: exploring never widens what the
   dashboard may ask. A field or a type a reader picks comes from the lists the author approved
@@ -53,27 +53,31 @@ onward).
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.view_state` |
 | `form` | enum | Yes | `differences` or `complete` (CON-8.2) |
-| `dashboard` | id | Yes, except inside a definition | The dashboard it belongs to |
-| `made_on` | identity | With `complete`, except inside a definition | The version it was made on |
+| `dashboard` | id | Yes | The dashboard it belongs to |
+| `made_on` | identity | With `complete` | The version it was made on |
 | `tab` | object | No | `id` of the open tab; for a detail tab also `received`: the filters and the drill path passed to it (TBL-10) |
 | `as_of` | object | No | "See as of" (DSH-7.7): `instant`, and `reference_time` when the address pins "today" (CON-8.14). Absent means the current data |
 | `filters` | map by filter `id` | No | One value form of CON-8.10 per filter |
-| `choices` | map by choice `id` | No | The `id` of the option taken (EDT-12) |
+| `choices` | map by choice `id` | No | The position of the option taken in the choice's `options`, integer 0..19 (CON-2.17, EDT-12) |
 | `selections` | array | No | Each a selection of CON-8.11 |
 | `drill` | map by panel `id` | No | CON-8.12 |
 | `panels` | map by panel `id` | No | CON-8.13 |
 | `full_screen` | id | No | The panel shown full screen |
 
-- **CON-8.10.** The value forms of a filter, one per filter; every value is typed as the
-  catalog types the field (CON-3.6):
+- **CON-8.10.** The value forms of a filter, one per filter, each an object whose `form` is one
+  of the table; every value is typed as the catalog types the field (CON-3.6): a text of at
+  most 500 characters or a boolean, its form checked by the reader against the field's type
+  (`CYX_CON_OPERATOR_TYPE`). A field the form does not name is unknown (`CYX_CON_UNKNOWN_FIELD`):
 
 | Form | Fields | Means |
 |---|---|---|
 | `all` | — | No condition. A filter with no value chosen is always "All", never "nothing" |
 | `values` | `values`: 1 to 1 000 typed values | The members chosen |
 | `all_except` | `values`: 1 to 1 000 typed values | Everything but these; rows with no value are kept |
-| `range` | `from`, `to` (at least one) | Closed on numbers and dates; on an instant field, from 00:00 of the first day to 00:00 after the last, in the time zone of the session |
-| `relative` | `unit`, `count`, `include_current`, as the panel's `date_range` (CON-3) | Resolved by the planner against the reference time of the session (CON-9.7) |
+| `range` | `from`, `to`: typed values | Closed on numbers and dates; on an instant field, from 00:00 of the first day to 00:00 after the last, in the time zone of the session |
+| `at_least` | `from`: a typed value | As `range` with no upper end |
+| `at_most` | `to`: a typed value | As `range` with no lower end |
+| `relative` | `unit` (`day`, `week`, `month`, `quarter`, `year`), `count` (integer 1..1 000), `include_current` (boolean), all three required, as the panel's `date_range` (CON-3) | Resolved by the planner against the reference time of the session (CON-9.7) |
 | `value` | `value`: one typed value | A `yes_no` control or a model parameter |
 
 - **CON-8.11.** A selection has `panel` (where it was made), `mode` (`filter`, `highlight`,
@@ -97,29 +101,32 @@ onward).
 | Field | Type | Detail |
 |---|---|---|
 | `as_table` | boolean | The chart seen as its table (DSH-5.2) |
-| `order` | object | `by` (an item of the panel, never a column calculated in Ceyx) and `direction` (`ascending`, `descending`); asked again of Accipiter, never sorted in the browser |
+| `order` | object | `by` (an item of the panel as CON-3.9 names it, never a column calculated in Ceyx) and `direction` (`ascending`, `descending`), both required; asked again of Accipiter, never sorted in the browser |
 | `date_level` | enum | `day`, `week`, `month`, `quarter`, `year` (the grains of Menura QRY-4.1) |
-| `type` | enum | Another panel type that accepts the same places (CHT-2) |
-| `breakdown` | field | "Break down by": one field of the approved list, or of the catalog with `explore` |
-| `expanded` | array of paths | Opened nodes of a pivot table; at most 500 |
+| `type` | enum | Another panel type that accepts the same places (CHT-2): one of the types of CON-3.1 from `bar` to `map` |
+| `breakdown` | field | "Break down by": one field (CON-3.2) of the approved list, or of the catalog with `explore` |
+| `expanded` | object | What is open in a pivot table (TBL-1.3): `levels`, an object with `rows` (integer 0..8) and `columns` (integer 0..4), every node down to that level open; and `nodes`, a list ≤ 500, each `on` (`rows` or `columns`) and `path` (1 to 8 typed values, the members from the outermost field), a node whose state differs from `levels` |
 | `swapped` | boolean | Rows and columns exchanged |
-| `areas` | object | Pivot fields moved between `rows`, `columns`, `values` and fields added from the approved list (TBL-1.7) |
+| `areas` | object | The pivot areas after the reader moved or added fields from the approved list (TBL-1.7): `rows` (≤ 8), `columns` (≤ 4) and `values` (≤ 20), each a list of fields (CON-3.2), all three written when any changed |
 | `row_form` | enum | `compact` or `by_columns` (TBL-1.2); `cards` (TBL-8.3) |
-| `hidden`, `frozen` | arrays of items | Hidden items; frozen columns (TBL-4.1) |
-| `metric_order` | array of items | Order of the metrics (TBL-4.10) |
-| `column_widths` | map item → integer | Pixels at the standard density, 40 to 1 200 (TBL-4.10) |
-| `range` | object | The range looked at closer on an axis: `from`, `to` |
-| `map` | object | `center` (latitude, longitude as decimal strings), `zoom`, `bearing` (MAP-7) |
-| `hidden_layers` | array of layer ids | Layers of a map the reader turned off (MAP-2.1) |
+| `hidden`, `frozen` | lists ≤ 40 of items | Hidden items; frozen columns (TBL-4.1); items as CON-3.9 names them |
+| `metric_order` | list ≤ 20 of items | Order of the metrics (TBL-4.10) |
+| `column_widths` | list ≤ 40 | Each `item` and `width`, pixels at the standard density, 40 to 1 200 (TBL-4.10), as the panel's `column_widths` |
+| `range` | object | The range looked at closer on an axis: `from` and `to`, typed values, both required |
+| `map` | object | The reader's position (MAP-7.4): `latitude`, `longitude` (decimal strings) and `zoom` (integer 0..22), all required, as the panel's `start` |
+| `hidden_layers` | list ≤ 3 of layer ids | Layers of a map the reader turned off (MAP-2.1) |
 
 - **CON-8.14.** Two addresses. "Live view" is the `differences` form without `as_of`: it shows
   the current data and resolves relative dates on each opening. "These exact figures" is a
   `complete` state with `as_of.instant` and `as_of.reference_time` taken from the opening
   (CON-9.12); PRI-13 applies to it while Accipiter can still read that data.
-- **CON-8.15.** Inside a definition (`default_view`, `views`) a view state is `complete` and
-  may not hold `dashboard`, `made_on`, `as_of` or `full_screen`; a personal view (CON-16.19)
-  may not hold `as_of` or `full_screen` (NAV-11.1); a document that does is
-  rejected with `CYX_VIEW_STATE_INVALID`.
+- **CON-8.15.** Inside a definition (`default_view`, `views`) a view state is not a document:
+  it holds only `tab`, `filters`, `choices` and `panels`, with no envelope and no `form`, and
+  is read against the empty state (CON-2.20). Its `tab` holds only `id`, a tab that is not a
+  detail tab (else `CYX_CON_REFERENCE_UNRESOLVED`, CON-2.22). A filter it does not name is `all`; a choice it does not name is at its
+  `default`; a panel it does not name is as the author made it. Another field is a field the dashboard schema does not
+  have (`CYX_CON_UNKNOWN_FIELD`). A personal view (CON-16.19) may not hold `as_of` or
+  `full_screen` (NAV-11.1); a document that does is rejected with `CYX_VIEW_STATE_INVALID`.
 - **CON-8.16.** Opening a `complete` state on a newer version than `made_on`: every value it
   holds applies, also where the author changed a default; a filter or a choice the newer
   version added takes that version's default, and the reader is told which were added.
@@ -270,7 +277,7 @@ onward).
 | 9 | A range brushed on a date axis; a box on a map | Stored as `range` and as `area`; the other panels are filtered by them | CON-8.11 |
 | 10 | Compare mode with North and South | Two selections with `group` `a` and `b` | CON-8.11 |
 | 11 | A selection of 1 001 members | `CYX_VIEW_SELECTION_TOO_LARGE`, limit in `accepted` | CON-8.18 |
-| 12 | `default_view` holding `as_of` | Rejected, `CYX_VIEW_STATE_INVALID` | CON-8.15 |
+| 12 | `default_view` holding `as_of`; a personal view holding `full_screen` | `CYX_CON_UNKNOWN_FIELD` at `/default_view/as_of`; the personal view is rejected with `CYX_VIEW_STATE_INVALID` | CON-2.20, CON-8.15 |
 | 13 | A state that changes a locked filter | `CYX_VIEW_NOT_ALLOWED` | CON-8.17 |
 | 14 | "These exact figures" copied today and opened tomorrow | Same figures; relative dates resolved against the pinned `reference_time` | CON-8.14 |
 | 15 | An `open` of person A used with the session of person B, and a random one | Same `CYX_VIEW_OPEN_NOT_FOUND` | CON-9.10 |
@@ -287,6 +294,10 @@ onward).
 | 26 | Two asks of one panel, `sequence` 4 then 5, answered in reverse order | The answer 4 is discarded | CON-9.4 |
 | 27 | A person types 8 characters in a filter search within one second | At most 4 calls leave the browser; the last carries the whole text | CON-9.13 |
 | 28 | 501 queries waiting for one person | The last ask answers `CYX_VIEW_QUEUE_FULL` with `retry_after_seconds` | CON-9.13 |
+| 29 | A filter of form `range` with `from` only; one of form `at_least` with `to` | `CYX_CON_FIELD_MISSING` at its `to`; `CYX_CON_UNKNOWN_FIELD` at the `to` of the second | CON-8.10 |
+| 30 | `choices` giving a choice the position 20 | `CYX_CON_VALUE_INVALID` at that choice | CON-8.9 |
+| 31 | `panels` of a pivot table with `expanded.levels.rows` 2 and one node of `rows` closed at level 1 | Every row node of levels 1 and 2 open but that one | CON-8.13 |
+| 32 | `default_view` whose `tab` names a detail tab, or holds `received` | `CYX_CON_REFERENCE_UNRESOLVED` at `/default_view/tab/id`; `CYX_CON_UNKNOWN_FIELD` at `/default_view/tab/received` | CON-8.15 |
 
 ## Verification
 

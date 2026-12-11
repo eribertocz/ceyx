@@ -160,8 +160,8 @@ lives outside them.
   to. It has the form of a `ceyx.view_state` (CON-8) restricted to `tab`, `filters`, `choices`
   and `panels`, and is complete in itself: it is read against the empty state (the first tab
   of `structure`, no filter value, each choice at its `default`, nothing changed in a panel),
-  never against another view. It may not hold `dashboard`, `as_of`, `full_screen`,
-  `selections` or `drill`; the schema does not have them.
+  never against another view (CON-8.15). It may not hold `dashboard`, `as_of`, `full_screen`,
+  `selections`, `drill`, an envelope or `form`; the schema does not have them.
 - **CON-2.21.** `screen_mode`: `seconds_per_tab` (integer 5..3 600, default 30); `tabs` (the
   tabs shown, in order; absent: every tab of `structure`); `refresh`, an object with `mode`
   (enum `on_new_data` (default: it updates when the "new data" notice would show, DSH-7),
@@ -182,7 +182,7 @@ lives outside them.
 | Levels of `structure`; nodes of `structure` | 3; 200 |
 | Filters; choices; named views | 50; 20; 20 |
 | Items per place; places filled per panel; notes per panel | 20; 12; 50 |
-| Values of one filter in a view | 1 000 |
+| Values of one filter in a view; code points of one value in a view | 1 000; 500 |
 | Length of a name, title or label; of a description; of a text block | 200; 2 000; 10 000 code points |
 | Images per dashboard; bytes of one image; bytes of all; pixels of one | 50; 2 MB; 16 MB; 4 096 × 4 096 |
 
