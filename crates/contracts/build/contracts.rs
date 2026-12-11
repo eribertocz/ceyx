@@ -133,7 +133,7 @@ fn schema_files(folder: &Path, path: &str) -> Result<Vec<String>, String> {
 fn write_all(
     schemas: &[(String, Value)],
     forms: &Map<String, Value>,
-    write_one: impl Fn(&str, &Value) -> Result<String, String>,
+    write_one: impl Fn(&str, &Value) -> Result<String, Refusal>,
 ) -> Result<String, String> {
     let values: Vec<&Value> = schemas.iter().map(|(_, schema)| schema).collect();
     let mut source = write_form_statics(forms, &values);
@@ -141,7 +141,7 @@ fn write_all(
         limit_identifiers(schema, "", "").map_err(|pointer| {
             format!("{file}: {pointer}: the name of the limit of this field is not an identifier (CON-1.6, CON-1.13)")
         })?;
-        source.push_str(&write_one(file, schema).map_err(|reason| format!("{file}: : {reason}"))?);
+        source.push_str(&write_one(file, schema).map_err(|refusal| refused(file, &refusal))?);
     }
     Ok(source)
 }
@@ -176,8 +176,8 @@ fn checked(file: &str, text: &str, known: &Known) -> Result<Value, String> {
     check_schema(file, text, known).map_err(|refusal| refused(file, &refusal))
 }
 
-/// The line of the refusal `refusal` of the file `file`.
-fn refused(file: &str, refusal: &Refusal) -> String {
+/// The line of the refusal `refusal` of the file `file`: `<file>: <JSON Pointer>: <reason>`.
+pub fn refused(file: &str, refusal: &Refusal) -> String {
     format!("{file}: {}: {}", refusal.pointer, refusal.reason)
 }
 

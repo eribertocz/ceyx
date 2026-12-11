@@ -2,7 +2,7 @@
 //! schema of `contracts/schemas/`. The check is the file the build script runs, with no I/O.
 
 #[path = "../../../build/check.rs"]
-mod check;
+pub(super) mod check;
 
 use std::fs;
 use std::path::Path;

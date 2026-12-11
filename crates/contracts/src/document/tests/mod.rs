@@ -1,6 +1,7 @@
 //! The tests of strict reading, findings, identifiers and the canonical form (CON-1).
 
 mod generated;
+mod generated_names;
 mod json_object;
 mod names;
 mod patterns;

@@ -11,6 +11,8 @@
 mod check;
 #[path = "build/contracts.rs"]
 mod contracts;
+#[path = "build/names.rs"]
+mod names;
 #[path = "build/references.rs"]
 mod references;
 #[path = "build/rust_items.rs"]
