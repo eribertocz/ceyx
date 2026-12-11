@@ -1,22 +1,30 @@
 //! The store (STO-1, STO-4): the four operations of storage on one trait, [`ObjectStore`].
 //!
 //! Two stores implement it: the local folder, [`LocalFolder`], and S3-compatible object
-//! storage, [`S3Store`], with its [`S3Location`] and [`StaticKeys`]. The S3 client is written
+//! storage, [`S3Store`], with its [`S3Location`] and a [`CredentialSource`]: [`StaticKeys`], a
+//! [`WebIdentity`] at a [`TokenServiceAddress`], or an [`InstanceRole`], whose temporary sets
+//! it renews before they expire (STO-4.7, STO-4.19). The S3 client is written
 //! here (technology 9.3.2): its signature (STO-4.13), its retries (PRF-5.7), its reader of the
 //! XML of a list (STO-4.18) and the clock part of the proof ([`S3Store::check_clock`],
 //! STO-4.5). Both use the same layout, names only (STO-1.6): the object `a/b/c` is the key
 //! `a/b/c` of a bucket, after its prefix, or the file `c` in the directories `a/b` of a folder.
 //! [`prove_store`] proves a store at start (STO-4.2).
 
+mod credential_source;
 mod failures;
 mod folder;
 mod folder_files;
 mod folder_start;
+mod held_credentials;
+mod instance_metadata;
+mod instance_role;
 mod list_page;
 mod name;
 mod network_share;
 mod proof;
 mod retry_budget;
+mod role_address;
+mod role_answer;
 mod s3_clock;
 mod s3_location;
 mod s3_request;
@@ -26,6 +34,11 @@ mod signature;
 mod signing_keys;
 mod static_keys;
 mod temporary_name;
+mod temporary_set;
+mod token_file;
+mod token_service;
+mod web_identity;
+mod web_identity_answer;
 mod xml_reader;
 
 use std::future::Future;
@@ -33,12 +46,16 @@ use std::pin::Pin;
 
 use ceyx_contracts::error::Failure;
 
+pub use credential_source::CredentialSource;
 pub use folder::{FolderUse, LocalFolder};
+pub use instance_role::InstanceRole;
 pub use name::ObjectName;
 pub use proof::prove_store;
 pub use s3_location::{Addressing, S3Location};
 pub use s3_store::S3Store;
 pub use static_keys::StaticKeys;
+pub use token_service::TokenServiceAddress;
+pub use web_identity::WebIdentity;
 
 /// The answer of a create (STO-4.1, STO-4.12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

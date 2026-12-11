@@ -1,5 +1,6 @@
-//! The times of the S3 client: the `x-amz-date` of a request (STO-4.13) and the `Date` of an
-//! answer in IMF-fixdate (STO-4.14), both in UTC on the proleptic Gregorian calendar.
+//! The times of the S3 client: the `x-amz-date` of a request (STO-4.13), the `Date` of an
+//! answer in IMF-fixdate (STO-4.14) and the expiry of a temporary set (STO-4.19), all in UTC
+//! on the proleptic Gregorian calendar.
 
 use ceyx_clock_and_randomness::WallTime;
 
@@ -99,6 +100,55 @@ pub(super) fn parse_imf_fixdate(text: &[u8]) -> Option<WallTime> {
     let seconds = days * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second;
     Some(WallTime::from_unix_nanoseconds(
         i128::from(seconds) * NANOSECONDS_PER_SECOND,
+    ))
+}
+
+/// The length of an expiry without its fraction: `2026-12-11T10:00:00`.
+const EXPIRY_SECONDS_LENGTH: usize = 19;
+
+/// The most digits of the fraction of a second of an expiry.
+const LONGEST_FRACTION: usize = 9;
+
+/// The instant of `text` when it is exactly `YYYY-MM-DDTHH:MM:SS`, then an optional fraction of
+/// 1 to 9 digits after `.`, then `Z`, and names a day that exists (STO-4.19); `None` otherwise,
+/// an offset other than `Z` included.
+pub(super) fn parse_expiry(text: &[u8]) -> Option<WallTime> {
+    let (whole, rest) = text.split_at_checked(EXPIRY_SECONDS_LENGTH)?;
+    if [whole[4], whole[7], whole[10], whole[13], whole[16]] != *b"--T::" {
+        return None;
+    }
+    let fraction = match rest {
+        b"Z" => &[][..],
+        [b'.', fraction_digits @ .., b'Z']
+            if (1..=LONGEST_FRACTION).contains(&fraction_digits.len()) =>
+        {
+            fraction_digits
+        }
+        _ => return None,
+    };
+    let day = CalendarDay {
+        year: digits(&whole[..4])?,
+        month: digits(&whole[5..7])?,
+        of_month: digits(&whole[8..10])?,
+    };
+    let (hour, minute, second) = (
+        digits(&whole[11..13])?,
+        digits(&whole[14..16])?,
+        digits(&whole[17..19])?,
+    );
+    if !(1..=12).contains(&day.month)
+        || !(1..=days_in_month(day)).contains(&day.of_month)
+        || hour > 23
+        || minute > 59
+        || second > 60
+    {
+        return None;
+    }
+    let padding = u32::try_from(LONGEST_FRACTION - fraction.len()).ok()?;
+    let nanoseconds = digits(fraction)? * 10_i64.pow(padding);
+    let seconds = days_of(day) * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second;
+    Some(WallTime::from_unix_nanoseconds(
+        i128::from(seconds) * NANOSECONDS_PER_SECOND + i128::from(nanoseconds),
     ))
 }
 
