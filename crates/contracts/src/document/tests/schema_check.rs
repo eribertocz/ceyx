@@ -207,9 +207,16 @@ fn con_1_26_every_schema_of_the_repository_is_accepted() {
 fn con_1_26_a_reference_to_a_missing_entry_or_schema_is_refused() {
     let missing_entry = r##"{"type":"object","properties":{"a":{"$ref":"#/$defs/missing"}},"$defs":{"present":{"type":"string"}}}"##;
     assert_eq!(sample_refused_at(missing_entry), "/properties/a/$ref");
-    let missing_contract =
-        r#"{"type":"object","properties":{"a":{"$ref":"ceyx.dashboard.schema.json"}}}"#;
-    assert_eq!(sample_refused_at(missing_contract), "/properties/a/$ref");
+    let schemas = contract_schemas();
+    let without_schema = ContractName::ALL
+        .iter()
+        .map(|contract| contract.as_str())
+        .find(|name| !schemas.iter().any(|schema| schema == name))
+        .unwrap();
+    let missing_contract = format!(
+        r#"{{"type":"object","properties":{{"a":{{"$ref":"{without_schema}.schema.json"}}}}}}"#
+    );
+    assert_eq!(sample_refused_at(&missing_contract), "/properties/a/$ref");
     let nested = r##"{"$defs":{"a":{"type":"array","items":{"$ref":"#/$defs/b"}}}}"##;
     assert_eq!(sample_refused_at(nested), "/$defs/a/items/$ref");
 }
