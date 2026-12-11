@@ -14,3 +14,12 @@ mod convert;
 mod schema;
 
 include!(concat!(env!("OUT_DIR"), "/contracts.rs"));
+
+/// The readers and writers generated from the test schemas of `build/test_schemas/`, for the
+/// tests of the generated readers only.
+#[cfg(test)]
+pub mod samples {
+    use super::*;
+
+    include!(concat!(env!("OUT_DIR"), "/test_contracts.rs"));
+}

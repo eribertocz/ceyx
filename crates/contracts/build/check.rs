@@ -10,9 +10,9 @@ use serde_json::{Map, Value};
 mod tables;
 
 pub use tables::PATTERNS;
-use tables::{Place, TYPES};
+use tables::{Place, TYPES, combinations, dependencies_valid, names_of, required_keywords};
 
-/// The file of the common forms (CON-1.23), which alone holds `$defs`.
+/// The file of the common forms (CON-1.23).
 pub const COMMON_FILE: &str = "common.schema.json";
 
 /// The end of the name of every schema file; the rest is the name of its contract.
@@ -21,12 +21,19 @@ pub const SCHEMA_SUFFIX: &str = ".schema.json";
 /// The start of a `$ref` to a common form; the rest is the name of the form.
 pub const FORM_REFERENCE: &str = "common.schema.json#/$defs/";
 
+/// The start of a `$ref` to an entry of the `$defs` of the same schema.
+pub const LOCAL_REFERENCE: &str = "#/$defs/";
+
 /// What a schema may name outside itself.
 pub struct Known {
     /// The names of `ContractName`, such as `ceyx.step`.
     pub contracts: Vec<String>,
+    /// The contracts that have a schema file, which a `$ref` may name.
+    pub schemas: Vec<String>,
     /// The common forms, each with its `type`.
     pub forms: BTreeMap<String, String>,
+    /// The codes of the registry of class `invalid_document`, which `x-ceyx-code` may give.
+    pub codes: Vec<String>,
 }
 
 /// Why a schema is refused: the JSON Pointer of the keyword and what is refused.
@@ -73,9 +80,29 @@ pub fn check_schema(file_name: &str, text: &str, known: &Known) -> Result<Value,
     if !common && !known.contracts.iter().any(|name| name == contract) {
         return Err(refuse("", "the file names no contract of `ContractName`"));
     }
+    check_text(text, common, known)
+}
+
+/// The schema of a test schema, which names no contract, whose text is `text`, or why it is
+/// refused (CON-1.26).
+///
+/// # Errors
+///
+/// As [`check_schema`], but for the name of the file.
+pub fn check_sample(text: &str, known: &Known) -> Result<Value, Refusal> {
+    check_text(text, false, known)
+}
+
+/// The schema whose text is `text`, or why it is refused; `common` tells that it is the file of
+/// the common forms.
+fn check_text(text: &str, common: bool, known: &Known) -> Result<Value, Refusal> {
     let schema: Value = serde_json::from_str(text)
         .map_err(|error| refuse("", &format!("the schema is not valid JSON: {error}")))?;
-    let checker = Checker { common, known };
+    let checker = Checker {
+        common,
+        known,
+        root: &schema,
+    };
     checker.schema(&schema, "", Place::Root, &[])?;
     Ok(schema)
 }
@@ -86,6 +113,8 @@ struct Checker<'known> {
     common: bool,
     /// What the schema may name outside itself.
     known: &'known Known,
+    /// The whole schema, whose `$defs` a `$ref` may name.
+    root: &'known Value,
 }
 
 impl Checker<'_> {
@@ -105,17 +134,13 @@ impl Checker<'_> {
             return self.reference(reference, object, pointer, place);
         }
         let fields: Vec<String> = if place.is_value() {
-            object
-                .get("properties")
-                .and_then(Value::as_object)
-                .map(|properties| properties.keys().cloned().collect())
-                .unwrap_or_default()
+            self.fields_of(object)
         } else {
             outer.to_vec()
         };
         for (keyword, inner) in object {
             let at = child(pointer, keyword);
-            if !place.allows(keyword, self.common) {
+            if !place.allows(keyword) {
                 return Err(refuse(
                     &at,
                     "a keyword the table of CON-1.26 does not accept here",
@@ -123,10 +148,35 @@ impl Checker<'_> {
             }
             self.keyword(keyword, inner, &at, place, &fields)?;
         }
-        required_keywords(object, pointer, place)
+        required_keywords(object, pointer, place)?;
+        combinations(object, pointer)
     }
 
-    /// Checks a `$ref`: alone, to `#` in a contract or to a common form.
+    /// The fields of the object schema `object`: its `properties`, and those of the `$defs`
+    /// entries its `then` and `else` name, the forms of a tagged choice.
+    fn fields_of(&self, object: &Map<String, Value>) -> Vec<String> {
+        let mut schemas = vec![object];
+        let conditions = object
+            .get("allOf")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object)
+            .chain(std::iter::once(object))
+            .flat_map(|condition| [condition.get("then"), condition.get("else")])
+            .flatten()
+            .filter_map(|branch| branch["$ref"].as_str()?.strip_prefix(LOCAL_REFERENCE))
+            .filter_map(|entry| self.root.get("$defs")?.get(entry)?.as_object());
+        schemas.extend(conditions);
+        schemas
+            .into_iter()
+            .filter_map(|schema| schema.get("properties").and_then(Value::as_object))
+            .flat_map(|properties| properties.keys().cloned())
+            .collect()
+    }
+
+    /// Checks a `$ref`: alone, to a schema that exists: a common form, an entry of `$defs`, `#`
+    /// in a contract, or another contract.
     fn reference(
         &self,
         reference: &Value,
@@ -138,21 +188,38 @@ impl Checker<'_> {
         if object.len() != 1 {
             return Err(refuse(&at, "`$ref` is alone, with no other keyword"));
         }
-        if place != Place::Inner {
-            return Err(refuse(
-                &at,
-                "`$ref` is only the schema of a value inside another",
-            ));
+        if !place.allows_reference() {
+            return Err(refuse(&at, "`$ref` is not accepted here"));
         }
-        let target = reference.as_str().unwrap_or_default();
-        let to_form = target
-            .strip_prefix(FORM_REFERENCE)
-            .is_some_and(|form| self.known.forms.contains_key(form));
-        if to_form || (target == "#" && !self.common) {
+        if self
+            .target_type(reference.as_str().unwrap_or_default())
+            .is_some()
+        {
             Ok(())
         } else {
-            Err(refuse(&at, "`$ref` names a common form or `#`"))
+            Err(refuse(
+                &at,
+                "`$ref` names a schema or a `$defs` entry that does not exist",
+            ))
         }
+    }
+
+    /// The `type` of the schema `target` names, or `None` when it names none that exists; a
+    /// schema without `type` has the empty type.
+    fn target_type(&self, target: &str) -> Option<&str> {
+        if let Some(form) = target.strip_prefix(FORM_REFERENCE) {
+            return self.known.forms.get(form).map(String::as_str);
+        }
+        if let Some(name) = target.strip_prefix(LOCAL_REFERENCE) {
+            let entry = self.root.get("$defs")?.get(name)?;
+            return Some(entry["type"].as_str().unwrap_or_default());
+        }
+        if target == "#" {
+            return (!self.common).then_some("object");
+        }
+        let contract = target.strip_suffix(SCHEMA_SUFFIX)?;
+        let exists = self.known.schemas.iter().any(|name| name == contract);
+        (!self.common && exists).then_some("object")
     }
 
     /// Checks the keyword `keyword` of value `inner`, at `at`, in a schema at `place` whose
@@ -166,7 +233,8 @@ impl Checker<'_> {
         fields: &[String],
     ) -> Result<(), Refusal> {
         let accepted = match keyword {
-            "$schema" | "$id" | "title" | "const" => inner.is_string(),
+            "$schema" | "$id" | "title" => inner.is_string(),
+            "const" => inner.is_string() || inner.is_boolean(),
             "$defs" => return self.each_schema(inner, at, Place::Form, &[]),
             "type" => inner.as_str().is_some_and(|name| TYPES.contains(&name)),
             "properties" => return self.properties(inner, at, place, fields),
@@ -175,7 +243,11 @@ impl Checker<'_> {
             "enum" => inner
                 .as_array()
                 .is_some_and(|values| !values.is_empty() && values.iter().all(Value::is_string)),
-            "minLength" | "maxLength" | "maxItems" => inner.is_u64(),
+            "minLength" | "maxLength" | "maxItems" | "minItems" | "minProperties"
+            | "maxProperties" => inner.is_u64(),
+            "x-ceyx-code" => inner
+                .as_str()
+                .is_some_and(|code| self.known.codes.iter().any(|known| known == code)),
             "minimum" | "maximum" => inner.is_i64(),
             "items" => return self.schema(inner, at, Place::Inner, &[]),
             "pattern" => inner
@@ -270,65 +342,11 @@ impl Checker<'_> {
         Ok(())
     }
 
-    /// The `type` of `schema`, its own or that of the form or contract its `$ref` names.
+    /// The `type` of `schema`, its own or that of the schema its `$ref` names.
     fn type_of<'value>(&'value self, schema: &'value Value) -> Option<&'value str> {
         match schema["$ref"].as_str() {
-            Some("#") => Some("object"),
-            Some(reference) => {
-                let form = reference.strip_prefix(FORM_REFERENCE)?;
-                self.known.forms.get(form).map(String::as_str)
-            }
+            Some(target) => self.target_type(target).filter(|name| !name.is_empty()),
             None => schema["type"].as_str(),
         }
     }
-}
-
-/// Refuses an object that lacks what its place needs: a `then` or an `else` without `if`, an
-/// item of `allOf` without `if` or without `then` and `else`, a property of an `if` without
-/// `const` or `enum`, a `not` without `required`.
-fn required_keywords(
-    object: &Map<String, Value>,
-    pointer: &str,
-    place: Place,
-) -> Result<(), Refusal> {
-    let has = |keyword: &str| object.contains_key(keyword);
-    for keyword in ["then", "else"] {
-        if has(keyword) && !has("if") {
-            return Err(refuse(
-                &child(pointer, keyword),
-                "`then` and `else` go with `if`",
-            ));
-        }
-    }
-    let lacking = match place {
-        Place::Condition if !has("if") || !(has("then") || has("else")) => {
-            Some("an item of `allOf` holds `if` with `then`, `else` or both")
-        }
-        Place::WhenProperty if !(has("const") || has("enum")) => {
-            Some("a property of `if` holds `const` or `enum`")
-        }
-        Place::Negation if !has("required") => Some("`not` holds `required`"),
-        _ => None,
-    };
-    lacking.map_or(Ok(()), |reason| Err(refuse(pointer, reason)))
-}
-
-/// Whether `inner` is a list of names of `fields`, of exactly one name when `one`.
-fn names_of(inner: &Value, fields: &[String], one: bool) -> bool {
-    inner.as_array().is_some_and(|names| {
-        (!one || names.len() == 1)
-            && names.iter().all(|name| {
-                name.as_str()
-                    .is_some_and(|name| fields.iter().any(|field| field == name))
-            })
-    })
-}
-
-/// Whether `inner` maps names of `fields` to lists of names of `fields`.
-fn dependencies_valid(inner: &Value, fields: &[String]) -> bool {
-    inner.as_object().is_some_and(|dependencies| {
-        dependencies
-            .iter()
-            .all(|(name, needed)| fields.contains(name) && names_of(needed, fields, false))
-    })
 }

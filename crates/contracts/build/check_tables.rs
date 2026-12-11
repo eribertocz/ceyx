@@ -1,5 +1,9 @@
-//! The tables of the check of CON-1.26: the patterns, the types, the keywords and where each
-//! keyword may be written.
+//! The tables of the check of CON-1.26: the patterns, the types, the keywords, where each
+//! keyword may be written and what it goes with.
+
+use serde_json::{Map, Value};
+
+use super::{Refusal, child, refuse};
 
 /// The table of patterns of CON-1.26, as JSON gives them, each with the function of
 /// `crate::document::patterns` that matches it.
@@ -35,7 +39,7 @@ pub const PATTERNS: [(&str, &str); 10] = [
 pub const TYPES: [&str; 5] = ["object", "string", "integer", "boolean", "array"];
 
 /// The keywords of a schema of a value, wherever it is.
-const VALUE_KEYWORDS: [&str; 20] = [
+const VALUE_KEYWORDS: [&str; 24] = [
     "title",
     "type",
     "properties",
@@ -56,6 +60,10 @@ const VALUE_KEYWORDS: [&str; 20] = [
     "then",
     "else",
     "dependentRequired",
+    "minItems",
+    "minProperties",
+    "maxProperties",
+    "x-ceyx-code",
 ];
 
 /// Where a schema object is, which decides the keywords it may hold.
@@ -73,7 +81,7 @@ pub enum Place {
     When,
     /// A property of an `if`.
     WhenProperty,
-    /// A `then` or an `else`.
+    /// A `then` or an `else`: its keywords, or a `$ref` alone.
     Branch,
     /// A property of a `then` or an `else`.
     BranchProperty,
@@ -82,13 +90,11 @@ pub enum Place {
 }
 
 impl Place {
-    /// Whether `keyword` may be written here; `common` tells that the file is the common one.
-    pub fn allows(self, keyword: &str, common: bool) -> bool {
+    /// Whether `keyword` may be written here.
+    pub fn allows(self, keyword: &str) -> bool {
         match self {
             Self::Root => {
-                VALUE_KEYWORDS.contains(&keyword)
-                    || matches!(keyword, "$schema" | "$id")
-                    || (common && keyword == "$defs")
+                VALUE_KEYWORDS.contains(&keyword) || matches!(keyword, "$schema" | "$id" | "$defs")
             }
             Self::Form | Self::Inner => VALUE_KEYWORDS.contains(&keyword),
             Self::Condition => matches!(keyword, "if" | "then" | "else"),
@@ -100,8 +106,85 @@ impl Place {
         }
     }
 
+    /// Whether a `$ref` may stand alone here.
+    pub fn allows_reference(self) -> bool {
+        matches!(self, Self::Form | Self::Inner | Self::Branch)
+    }
+
     /// Whether this is the schema of a value, whose `required` names its own properties.
     pub fn is_value(self) -> bool {
         matches!(self, Self::Root | Self::Form | Self::Inner)
     }
+}
+
+/// Refuses an object that lacks what its place needs: a `then` or an `else` without `if`, an
+/// item of `allOf` without `if` or without `then` and `else`, a property of an `if` without
+/// `const` or `enum`, a `not` without `required`.
+pub fn required_keywords(
+    object: &Map<String, Value>,
+    pointer: &str,
+    place: Place,
+) -> Result<(), Refusal> {
+    let has = |keyword: &str| object.contains_key(keyword);
+    for keyword in ["then", "else"] {
+        if has(keyword) && !has("if") {
+            return Err(refuse(
+                &child(pointer, keyword),
+                "`then` and `else` go with `if`",
+            ));
+        }
+    }
+    let lacking = match place {
+        Place::Condition if !has("if") || !(has("then") || has("else")) => {
+            Some("an item of `allOf` holds `if` with `then`, `else` or both")
+        }
+        Place::WhenProperty if !(has("const") || has("enum")) => {
+            Some("a property of `if` holds `const` or `enum`")
+        }
+        Place::Negation if !has("required") => Some("`not` holds `required`"),
+        _ => None,
+    };
+    lacking.map_or(Ok(()), |reason| Err(refuse(pointer, reason)))
+}
+
+/// Refuses keywords written without what they go with: `minProperties` and `maxProperties`
+/// outside an object schema, `x-ceyx-code` without `enum`, `const`, `additionalProperties` or
+/// `maxItems`.
+pub fn combinations(object: &Map<String, Value>, pointer: &str) -> Result<(), Refusal> {
+    let is_object = object.get("type").and_then(Value::as_str) == Some("object");
+    for keyword in ["minProperties", "maxProperties"] {
+        if object.contains_key(keyword) && !is_object {
+            return Err(refuse(&child(pointer, keyword), "only on an object schema"));
+        }
+    }
+    let carries = ["enum", "const", "additionalProperties", "maxItems"]
+        .iter()
+        .any(|keyword| object.contains_key(*keyword));
+    if object.contains_key("x-ceyx-code") && !carries {
+        return Err(refuse(
+            &child(pointer, "x-ceyx-code"),
+            "`x-ceyx-code` goes with `enum`, `const`, `additionalProperties` or `maxItems`",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether `inner` is a list of names of `fields`, of exactly one name when `one`.
+pub fn names_of(inner: &Value, fields: &[String], one: bool) -> bool {
+    inner.as_array().is_some_and(|names| {
+        (!one || names.len() == 1)
+            && names.iter().all(|name| {
+                name.as_str()
+                    .is_some_and(|name| fields.iter().any(|field| field == name))
+            })
+    })
+}
+
+/// Whether `inner` maps names of `fields` to lists of names of `fields`.
+pub fn dependencies_valid(inner: &Value, fields: &[String]) -> bool {
+    inner.as_object().is_some_and(|dependencies| {
+        dependencies
+            .iter()
+            .all(|(name, needed)| fields.contains(name) && names_of(needed, fields, false))
+    })
 }

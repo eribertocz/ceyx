@@ -172,6 +172,48 @@ impl Items {
         self.push(&one_of_reader(name, variants));
         self.push(&one_of_writer(name, variants));
     }
+
+    /// Writes the enum `name` of a tagged choice between two `variants`, the first when the
+    /// condition `condition`, a static name and its source, holds; and its reader and writer.
+    pub fn choice(
+        &mut self,
+        name: &str,
+        documentation: &str,
+        condition: (&str, &str),
+        variants: &[Variant],
+    ) {
+        let snake = snake_case(name);
+        let mut source = format!(
+            "#[doc = {documentation:?}]\n#[derive(Clone, Debug, PartialEq, Eq)]\npub enum {name} {{\n"
+        );
+        for variant in variants {
+            let _ = writeln!(
+                source,
+                "    #[doc = {:?}]\n    {}({}),",
+                variant.documentation, variant.name, variant.rust.name
+            );
+        }
+        let (condition_name, condition_source) = condition;
+        let calls: Vec<String> = variants
+            .iter()
+            .map(|variant| {
+                format!(
+                    "{}.map({name}::{})",
+                    variant.rust.reader.call("node"),
+                    variant.name
+                )
+            })
+            .collect();
+        let [then, otherwise] = calls.as_slice() else {
+            return;
+        };
+        let _ = write!(
+            source,
+            "}}\n\n/// The condition that chooses the form of a `{name}`.\nstatic {condition_name}: schema::Condition = {condition_source};\n\n/// Reads a `{name}`.\nfn read_{snake}(node: &{NODE}) -> Option<{name}> {{\n    if check::holds(&{condition_name}, node) {{\n        {then}\n    }} else {{\n        {otherwise}\n    }}\n}}\n"
+        );
+        self.push(&source);
+        self.push(&one_of_writer(name, variants));
+    }
 }
 
 /// The reader of the enum `name` of a `oneOf` of `variants`.

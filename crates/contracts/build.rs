@@ -11,12 +11,18 @@
 mod check;
 #[path = "build/contracts.rs"]
 mod contracts;
+#[path = "build/references.rs"]
+mod references;
 #[path = "build/rust_items.rs"]
 mod rust_items;
+#[path = "build/rust_shapes.rs"]
+mod rust_shapes;
 #[path = "build/rust_types.rs"]
 mod rust_types;
 #[path = "build/schema_static.rs"]
 mod schema_static;
+#[path = "build/source.rs"]
+mod source;
 
 use std::env;
 use std::fmt::Write as _;
@@ -57,6 +63,9 @@ const SEVERITIES: [(&str, &str); 3] = [
     ("finding: warning", "Warning"),
     ("finding: advice", "Advice"),
 ];
+
+/// The class of the codes `x-ceyx-code` may give (CON-1.26), as the Rust path of its variant.
+const INVALID_DOCUMENT: &str = "ErrorClass::InvalidDocument";
 
 /// The classes whose codes always carry a wait (ERR-2.2).
 const RETRY_AFTER_CLASSES: [&str; 2] = ["too_many_requests", "unavailable"];
@@ -112,11 +121,14 @@ struct Row {
 }
 
 fn main() -> ExitCode {
-    if let Err(failure) = generate() {
-        eprintln!("error registry: {failure}");
-        return ExitCode::FAILURE;
-    }
-    match generate_contracts() {
+    let codes = match generate() {
+        Ok(codes) => codes,
+        Err(failure) => {
+            eprintln!("error registry: {failure}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match generate_contracts(codes) {
         Ok(()) => ExitCode::SUCCESS,
         Err(line) => {
             eprintln!("{line}");
@@ -125,15 +137,17 @@ fn main() -> ExitCode {
     }
 }
 
-/// Generates the contracts from their schemas, into `$OUT_DIR/contracts.rs`.
-fn generate_contracts() -> Result<(), String> {
+/// Generates the contracts from their schemas, into `$OUT_DIR/contracts.rs`; `codes` are the
+/// codes of class `invalid_document`, which `x-ceyx-code` may give.
+fn generate_contracts(codes: Vec<String>) -> Result<(), String> {
     let manifest = env::var("CARGO_MANIFEST_DIR").map_err(|error| error.to_string())?;
     let output = env::var("OUT_DIR").map_err(|error| error.to_string())?;
-    contracts::generate(&PathBuf::from(manifest), &PathBuf::from(output))
+    contracts::generate(&PathBuf::from(manifest), &PathBuf::from(output), codes)
 }
 
-/// Reads the registry and writes the generated source.
-fn generate() -> Result<(), String> {
+/// Reads the registry and writes the generated source; answers the codes of class
+/// `invalid_document`.
+fn generate() -> Result<Vec<String>, String> {
     let manifest = env::var("CARGO_MANIFEST_DIR").map_err(|error| error.to_string())?;
     let output = env::var("OUT_DIR").map_err(|error| error.to_string())?;
     let path = PathBuf::from(manifest).join(REGISTRY_PATH);
@@ -142,7 +156,12 @@ fn generate() -> Result<(), String> {
     let rows = read_rows(&text)?;
     let source = write_source(&rows).map_err(|error| error.to_string())?;
     let target = PathBuf::from(output).join("error_codes.rs");
-    fs::write(&target, source).map_err(|error| format!("{}: {error}", target.display()))
+    fs::write(&target, source).map_err(|error| format!("{}: {error}", target.display()))?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| row.kind_value == INVALID_DOCUMENT)
+        .map(|row| row.code)
+        .collect())
 }
 
 /// Reads every row of the registry, refusing a malformed row or a code given twice.

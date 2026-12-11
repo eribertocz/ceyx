@@ -7,9 +7,10 @@ mod check;
 use std::fs;
 use std::path::Path;
 
-use check::{COMMON_FILE, Known, check_schema, form_types};
+use check::{COMMON_FILE, Known, check_sample, check_schema, form_types};
 
 use crate::document::ContractName;
+use crate::error::{ErrorClass, ErrorCode};
 
 /// The folder of the schemas.
 fn schemas_folder() -> std::path::PathBuf {
@@ -21,7 +22,9 @@ fn known() -> Known {
     let text = fs::read_to_string(schemas_folder().join(COMMON_FILE)).unwrap();
     let empty = Known {
         contracts: Vec::new(),
+        schemas: Vec::new(),
         forms: std::collections::BTreeMap::new(),
+        codes: Vec::new(),
     };
     let common = check_schema(COMMON_FILE, &text, &empty)
         .unwrap_or_else(|refusal| panic!("{}: {}", refusal.pointer, refusal.reason));
@@ -30,7 +33,24 @@ fn known() -> Known {
             .iter()
             .map(|contract| contract.as_str().to_owned())
             .collect(),
+        schemas: vec!["ceyx.error".to_owned(), "ceyx.step".to_owned()],
         forms: form_types(&common),
+        codes: ErrorCode::ALL
+            .iter()
+            .filter(|code| code.class() == ErrorClass::InvalidDocument)
+            .map(|code| code.as_str().to_owned())
+            .collect(),
+    }
+}
+
+/// The pointer of the refusal of the test schema `schema`.
+fn sample_refused_at(schema: &str) -> String {
+    match check_sample(schema, &known()) {
+        Ok(_) => panic!("accepted: {schema}"),
+        Err(refusal) => {
+            assert!(!refusal.reason.is_empty());
+            refusal.pointer
+        }
     }
 }
 
@@ -169,4 +189,64 @@ fn con_1_26_every_schema_of_the_repository_is_accepted() {
             panic!("{name}: {}: {}", refusal.pointer, refusal.reason);
         }
     }
+}
+
+#[test]
+fn con_1_26_a_reference_to_a_missing_entry_or_schema_is_refused() {
+    let missing_entry = r##"{"type":"object","properties":{"a":{"$ref":"#/$defs/missing"}},"$defs":{"present":{"type":"string"}}}"##;
+    assert_eq!(sample_refused_at(missing_entry), "/properties/a/$ref");
+    let missing_contract =
+        r#"{"type":"object","properties":{"a":{"$ref":"ceyx.dashboard.schema.json"}}}"#;
+    assert_eq!(sample_refused_at(missing_contract), "/properties/a/$ref");
+    let nested = r##"{"$defs":{"a":{"type":"array","items":{"$ref":"#/$defs/b"}}}}"##;
+    assert_eq!(sample_refused_at(nested), "/$defs/a/items/$ref");
+}
+
+#[test]
+fn con_1_26_a_code_outside_the_registry_or_its_class_is_refused() {
+    let with_code = |code: &str| {
+        format!(
+            r#"{{"type":"object","properties":{{"a":{{"enum":["x"],"x-ceyx-code":"{code}"}}}}}}"#
+        )
+    };
+    let not_a_code = with_code(concat!("CYX", "_NOT_A_CODE"));
+    assert_eq!(sample_refused_at(&not_a_code), "/properties/a/x-ceyx-code");
+    let other_class = with_code(ErrorCode::INTERNAL.as_str());
+    assert_eq!(sample_refused_at(&other_class), "/properties/a/x-ceyx-code");
+    let alone = r#"{"type":"object","properties":{"a":{"type":"string","x-ceyx-code":"CYX_CON_TYPE_UNKNOWN"}}}"#;
+    assert_eq!(sample_refused_at(alone), "/properties/a/x-ceyx-code");
+}
+
+#[test]
+fn con_1_26_the_forms_of_the_wider_table_are_accepted_or_refused_by_their_column() {
+    let on_a_list = r#"{"type":"array","maxProperties":1}"#;
+    assert_eq!(sample_refused_at(on_a_list), "/maxProperties");
+    let enum_of_booleans = r#"{"enum":[true]}"#;
+    assert_eq!(sample_refused_at(enum_of_booleans), "/enum");
+    let accepted = [
+        r#"{"const":true}"#,
+        r#"{"type":"array","minItems":1}"#,
+        r#"{"type":"object","minProperties":1,"maxProperties":2}"#,
+        r#"{"type":"object","properties":{"a":{"$ref":"ceyx.error.schema.json"}}}"#,
+        r##"{"type":"object","if":{"required":["a"]},"then":{"$ref":"#/$defs/a"},"else":{"$ref":"#/$defs/b"},"$defs":{"a":{"type":"object","properties":{"a":{"type":"string"}}},"b":{"type":"object"}}}"##,
+    ];
+    for schema in accepted {
+        if let Err(refusal) = check_sample(schema, &known()) {
+            panic!("{schema}: {}: {}", refusal.pointer, refusal.reason);
+        }
+    }
+}
+
+#[test]
+fn con_1_26_every_test_schema_is_accepted() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("build/test_schemas");
+    let mut count = 0;
+    for entry in fs::read_dir(folder).unwrap() {
+        let text = fs::read_to_string(entry.unwrap().path()).unwrap();
+        if let Err(refusal) = check_sample(&text, &known()) {
+            panic!("{}: {}", refusal.pointer, refusal.reason);
+        }
+        count += 1;
+    }
+    assert!(count >= 3);
 }

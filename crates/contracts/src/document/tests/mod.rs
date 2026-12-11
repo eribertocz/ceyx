@@ -4,6 +4,7 @@ mod generated;
 mod names;
 mod patterns;
 mod reading;
+mod samples;
 mod schema_check;
 mod writing;
 

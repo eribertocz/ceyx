@@ -33,21 +33,53 @@ impl ValueType {
     }
 }
 
+/// The values of a `const` or an `enum`: texts, or the one boolean of a `const`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Closed {
+    /// The texts, in their order.
+    pub(super) texts: &'static [&'static str],
+    /// The boolean of a `const` `true` or `false`.
+    pub(super) boolean: Option<bool>,
+}
+
+impl Closed {
+    /// No value: the keyword is absent.
+    pub(super) const NONE: Self = Self {
+        texts: &[],
+        boolean: None,
+    };
+
+    /// Whether there is no value.
+    pub(super) const fn is_empty(self) -> bool {
+        self.texts.is_empty() && self.boolean.is_none()
+    }
+
+    /// Whether `node` is one of the values.
+    pub(super) fn matches(self, node: &Node) -> bool {
+        match node {
+            Node::Text(text) => self.texts.contains(&text.as_str()),
+            Node::Boolean(value) => self.boolean == Some(*value),
+            _ => false,
+        }
+    }
+}
+
 /// The function of the table of patterns that matches one pattern.
 pub(super) type Pattern = fn(&str) -> bool;
 
 /// One schema: the keywords it holds. An absent keyword is `None` or empty.
 #[derive(Debug)]
 pub(super) struct Schema {
-    /// `$ref` to `#`: the schema of the contract itself.
-    pub(super) contract_root: bool,
     /// `type`.
     pub(super) value_type: Option<ValueType>,
     /// The code of a wrong `type` or a broken `pattern`: `CYX_CON_ID_INVALID` for the form
     /// `id`, `CYX_CON_VALUE_INVALID` otherwise.
     pub(super) failure: ErrorCode,
-    /// `const` or `enum`: the accepted texts, in their order.
-    pub(super) accepted: &'static [&'static str],
+    /// `x-ceyx-code`: the code the findings of `enum`, `const`, `additionalProperties` and
+    /// `maxItems` take instead of theirs.
+    pub(super) code: Option<ErrorCode>,
+    /// `const` or `enum`: the accepted values, in their order.
+    pub(super) accepted: Closed,
     /// `minLength`.
     pub(super) min_length: Option<u64>,
     /// `maxLength`.
@@ -58,8 +90,14 @@ pub(super) struct Schema {
     pub(super) minimum: Option<i64>,
     /// `maximum`.
     pub(super) maximum: Option<i64>,
+    /// `minItems`.
+    pub(super) min_items: Option<u64>,
     /// `maxItems`.
     pub(super) max_items: Option<u64>,
+    /// `minProperties`.
+    pub(super) min_properties: Option<u64>,
+    /// `maxProperties`.
+    pub(super) max_properties: Option<u64>,
     /// `items`.
     pub(super) items: Option<&'static Schema>,
     /// `properties`, by name.
@@ -79,16 +117,19 @@ pub(super) struct Schema {
 impl Schema {
     /// The schema without any keyword, to complete the others.
     pub(super) const EMPTY: Self = Self {
-        contract_root: false,
         value_type: None,
         failure: ErrorCode::CON_VALUE_INVALID,
-        accepted: &[],
+        code: None,
+        accepted: Closed::NONE,
         min_length: None,
         max_length: None,
         pattern: None,
         minimum: None,
         maximum: None,
+        min_items: None,
         max_items: None,
+        min_properties: None,
+        max_properties: None,
         items: None,
         properties: &[],
         closed: false,
@@ -96,12 +137,6 @@ impl Schema {
         dependent_required: &[],
         conditions: &[],
         one_of: &[],
-    };
-
-    /// The schema `{"$ref": "#"}`.
-    pub(super) const CONTRACT_ROOT: Self = Self {
-        contract_root: true,
-        ..Self::EMPTY
     };
 }
 
@@ -111,7 +146,7 @@ pub(super) struct Condition {
     /// The `required` of `if`.
     pub(super) when_present: &'static [&'static str],
     /// The `properties` of `if`: a field and the values of its `const` or `enum`.
-    pub(super) when_values: &'static [(&'static str, &'static [&'static str])],
+    pub(super) when_values: &'static [(&'static str, Closed)],
     /// `then`.
     pub(super) then: Option<Branch>,
     /// `else`.
@@ -121,6 +156,8 @@ pub(super) struct Condition {
 /// A `then` or an `else`.
 #[derive(Debug)]
 pub(super) struct Branch {
+    /// A `$ref` alone: the schema it names, applied to the same value.
+    pub(super) schema: Option<&'static Schema>,
     /// `required`.
     pub(super) required: &'static [&'static str],
     /// The field of `not: {"required": [field]}`.
