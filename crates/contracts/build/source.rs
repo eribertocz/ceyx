@@ -77,7 +77,8 @@ fn form_condition(schema: &Value) -> String {
 }
 
 /// Checks that every `maxLength` and `maxItems` of `schema`, at `pointer`, inside the field
-/// `field`, names its limit with an identifier: `<field>_length` or `<field>_items`.
+/// `field`, names its limit with an identifier: `<field>_length` or `<field>_items`. The field
+/// of an item is its list, and the field of an entry is its map (CON-1.13).
 ///
 /// # Errors
 ///
@@ -93,6 +94,12 @@ pub fn limit_identifiers(schema: &Value, field: &str, pointer: &str) -> Result<(
     }
     if let Some(items) = schema.get("items") {
         limit_identifiers(items, field, &format!("{pointer}/items"))?;
+    }
+    if let Some(entries) = schema
+        .get("additionalProperties")
+        .filter(|entries| entries.is_object())
+    {
+        limit_identifiers(entries, field, &format!("{pointer}/additionalProperties"))?;
     }
     for (index, alternative) in schema["oneOf"].as_array().into_iter().flatten().enumerate() {
         limit_identifiers(alternative, field, &format!("{pointer}/oneOf/{index}"))?;
