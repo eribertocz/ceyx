@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "do": {
+      "type": "string"
+    },
+    "yield": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "boolean"
+    }
+  }
+}

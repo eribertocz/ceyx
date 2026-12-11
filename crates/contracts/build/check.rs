@@ -11,9 +11,9 @@ mod tables;
 #[path = "check_text.rs"]
 mod text;
 
-pub use tables::{IDENTIFIER_FAILURE_FORMS, PATTERNS};
+pub use tables::{IDENTIFIER_FAILURE_FORMS, PATTERNS, RAW_IDENTIFIER_KEYWORDS};
 use tables::{
-    Place, TYPES, combinations, dependencies_valid, is_identifier_names, names_of,
+    Place, TYPES, combinations, dependencies_valid, field_name, is_identifier_names, names_of,
     required_keywords,
 };
 
@@ -293,7 +293,8 @@ impl Checker<'_> {
         }
     }
 
-    /// Checks `properties`: each a schema of the kind its place gives.
+    /// Checks `properties`: each a schema of the kind its place gives, and each field of a value
+    /// a name a Rust identifier can write.
     fn properties(
         &self,
         inner: &Value,
@@ -310,6 +311,9 @@ impl Checker<'_> {
             .as_object()
             .ok_or_else(|| refuse(at, "`properties` is an object"))?;
         for (name, schema) in properties {
+            if kind == Place::Inner {
+                field_name(name, &child(at, name))?;
+            }
             if kind != Place::Inner && !fields.contains(name) {
                 return Err(refuse(
                     &child(at, name),
