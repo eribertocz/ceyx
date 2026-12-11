@@ -1,5 +1,5 @@
 //! The limit of a call counts on the given clock, to the last byte of the answer (PRF-4.6,
-//! PRF-4.7).
+//! PRF-4.7, PRF-4.15, PRF-4.16), and every call has its row (PRF-4.13).
 
 use std::time::Duration;
 
@@ -62,4 +62,48 @@ async fn prf_4_6_the_limit_counts_to_the_last_byte_of_the_answer() {
     )
     .await;
     assert_eq!(outcome.err(), Some(OutboundFailure::TimedOut));
+}
+
+#[tokio::test]
+async fn prf_4_15_the_token_service_without_answer_ends_at_five_seconds() {
+    let outcome = expire(
+        OutboundCall::StorageTokenService,
+        Behavior::Silence,
+        Duration::from_millis(4_999),
+        Duration::from_millis(1),
+    )
+    .await;
+    assert_eq!(outcome.err(), Some(OutboundFailure::TimedOut));
+}
+
+#[tokio::test]
+async fn prf_4_16_the_role_endpoint_without_answer_ends_at_two_seconds() {
+    let outcome = expire(
+        OutboundCall::StorageRoleEndpoint,
+        Behavior::Silence,
+        Duration::from_millis(1_999),
+        Duration::from_millis(1),
+    )
+    .await;
+    assert_eq!(outcome.err(), Some(OutboundFailure::TimedOut));
+}
+
+#[test]
+fn prf_4_13_the_two_calls_of_temporary_credentials_have_their_rows() {
+    assert_eq!(OutboundCall::ALL.len(), 7);
+    assert_eq!(
+        OutboundCall::ALL[4..6],
+        [
+            OutboundCall::StorageTokenService,
+            OutboundCall::StorageRoleEndpoint
+        ]
+    );
+    assert_eq!(
+        OutboundCall::StorageTokenService.time_limit(),
+        Duration::from_secs(5)
+    );
+    assert_eq!(
+        OutboundCall::StorageRoleEndpoint.time_limit(),
+        Duration::from_secs(2)
+    );
 }
