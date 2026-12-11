@@ -186,8 +186,14 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `allOf` | Only of schemas holding `if` with `then`, `else` or both | The findings of each |
 | `if` | `required`, `properties` whose schemas hold only `const` or `enum`, or both | None: it holds when every field it requires is present and every field it names that is present has one of its values |
 | `then`, `else` | `required`, `not`, or `properties` whose schemas hold only `pattern`; or a `$ref` alone, which applies the whole schema it names to the value | Those of `required` and `pattern`, and of `not`; for a `$ref`, those of the schema named |
+| `x-ceyx-code` | A code of the registry of class `invalid_document`, in a schema that also holds `enum`, `const`, `additionalProperties` or `maxItems` | None of its own: the findings of those keywords of the same schema (not of the schemas inside it) take this code instead of theirs, at the same places; a `maxItems` finding then carries no `limit` |
 | `not` | Only `{"required": [<one field>]}` | `CYX_CON_VALUE_INVALID` at that field, when it is present |
 | `dependentRequired` | Field to the fields it needs | `CYX_CON_FIELD_MISSING` at each needed field absent |
+
+  `x-ceyx-code` is how a contract gives the code its own chapter names: an unknown panel `type`
+  is `CYX_CON_TYPE_UNKNOWN`, and a place or an option a type does not have, or more items than
+  a place accepts, is `CYX_CON_PLACE_UNKNOWN` (CON-3.1). The build refuses an
+  `x-ceyx-code` that is not in the registry.
 
   The table of patterns, each matched by a function of Contracts written for it (no regular
   expression engine):
