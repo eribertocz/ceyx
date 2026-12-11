@@ -3,10 +3,13 @@
 //! `maxProperties`, a boolean `const`, a `$ref` to another contract, `x-ceyx-code` and a map.
 
 use super::{codes_and_places, read};
-use crate::document::{AcceptedValue, Finding, Findings, ReadDocument, Rejection, canonical_bytes};
+use crate::document::{
+    AcceptedValue, Finding, Findings, ReadDocument, Rejection, SafeInteger, canonical_bytes,
+};
 use crate::generated::samples::{
-    SampleMapsDocument, SampleTaggedChoiceItem, read_sample_codes, read_sample_maps,
-    read_sample_minimums, read_sample_tagged_choice, write_sample_maps, write_sample_tagged_choice,
+    SampleMapsDocument, SampleTaggedChoiceItem, read_sample_codes, read_sample_keywords,
+    read_sample_maps, read_sample_minimums, read_sample_tagged_choice, write_sample_keywords,
+    write_sample_maps, write_sample_tagged_choice,
 };
 
 /// The tree of `{<rest>}` with the envelope of `ceyx.error`, which the readers of the test
@@ -217,4 +220,31 @@ fn con_1_13_a_limit_inside_a_map_entry_is_named_after_the_map() {
     let finding = &found.as_slice()[0];
     assert_eq!(finding.limit().unwrap().name().as_str(), "labels_length");
     assert_eq!(finding.accepted(), [AcceptedValue::Integer(3)]);
+}
+
+#[test]
+fn con_1_26_fields_named_with_keywords_are_read_as_raw_identifiers() {
+    let document = tree(r#""do":"go","yield":3,"type":true"#);
+    let read = read_sample_keywords(document.tree(), &|place| document.position_of(place)).unwrap();
+    assert_eq!(read.r#do.as_deref(), Some("go"));
+    assert_eq!(read.r#yield.map(SafeInteger::get), Some(3));
+    assert_eq!(read.r#type, Some(true));
+}
+
+#[test]
+fn con_1_5_con_1_26_fields_named_with_keywords_are_written_by_their_names() {
+    let document = tree(r#""do":"go","yield":3,"type":true"#);
+    let read = read_sample_keywords(document.tree(), &|place| document.position_of(place)).unwrap();
+    let written = String::from_utf8(canonical_bytes(&write_sample_keywords(&read))).unwrap();
+    assert_eq!(written, r#"{"do":"go","type":true,"yield":3}"#);
+}
+
+#[test]
+fn con_1_26_a_field_named_with_a_keyword_gives_its_finding_at_its_name() {
+    let document = tree(r#""do":1"#);
+    let found = findings(read_sample_keywords(document.tree(), &|place| {
+        document.position_of(place)
+    }));
+    let expected = [("CYX_CON_VALUE_INVALID", "/do".to_owned())];
+    assert_eq!(codes_and_places(&found), expected);
 }

@@ -3,15 +3,8 @@
 
 use std::fmt::Write as _;
 
+use super::check::RAW_IDENTIFIER_KEYWORDS;
 use super::rust_types::{NODE, Pass, Rust, map_type};
-
-/// The words Rust reserves, written `r#<word>` as field names.
-const KEYWORDS: [&str; 38] = [
-    "as", "async", "await", "box", "break", "const", "continue", "crate", "dyn", "else", "enum",
-    "extern", "false", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "match", "mod",
-    "move", "mut", "priv", "pub", "ref", "return", "static", "struct", "trait", "true", "try",
-    "type", "unsafe", "use", "where",
-];
 
 /// The variants of the tree, to complete the arms of a `oneOf`.
 const NODE_VARIANTS: [&str; 5] = ["Object", "Text", "Integer", "Boolean", "List"];
@@ -45,9 +38,9 @@ pub struct Items {
     pub source: String,
 }
 
-/// The Rust name of the field `name`.
+/// The Rust name of the field `name`: a raw identifier when it is a keyword (CON-1.26).
 fn field_name(name: &str) -> String {
-    if KEYWORDS.contains(&name) {
+    if RAW_IDENTIFIER_KEYWORDS.contains(&name) {
         format!("r#{name}")
     } else {
         name.to_owned()
