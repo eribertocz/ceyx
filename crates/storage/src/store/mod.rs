@@ -23,6 +23,7 @@ mod s3_request;
 mod s3_store;
 mod s3_time;
 mod signature;
+mod signing_keys;
 mod static_keys;
 mod temporary_name;
 mod xml_reader;
