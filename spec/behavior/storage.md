@@ -88,16 +88,16 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
 - **STO-3.4.** Content is always written before the step that names it, so a step never
   names something missing.
 - **STO-3.5.** A step is named `<sequence>/<block>/<number>`: the number in 12 digits, the block
-  the number divided by 1 000 in 9 digits. A server that knows step n of a sequence finds its
+  the number divided by 1 000 in 9 digits. The first step of a sequence is 1. A server that knows step n of a sequence finds its
   end by reading n+1, n+2 and so on until one is absent. A server that knows no step lists the
   blocks and the last block, then reads forward the same way. So the answer never rests on a
   list, and a known sequence costs one read to confirm.
 - **STO-3.6.** Ceyx never relies on the order in which storage lists names: it sorts what it
   receives.
-- **STO-3.7.** Every step holds, besides its body: its sequence, its number, a write identifier
-  (128 random bits, new for each act), the identity of the server, the instant, and the
-  SHA-256 of all of it. A step whose checksum fails is `CYX_STO_CORRUPT`: it is never used and
-  never skipped.
+- **STO-3.7.** Every step is a `ceyx.step` (CON-37). It holds, besides its body: its sequence,
+  its number, a write identifier (a uuid, new for each act), the feed identity of the server,
+  the instant, and the SHA-256 of all of it. A step whose checksum fails is `CYX_STO_CORRUPT`:
+  it is never used and never skipped.
 - **STO-3.8.** **A "create" with no clear answer.** When a "create" times out, the store
   answers that a write is in course (STO-4.6), or a local folder fails after the link
   (STO-4.9), the writer first reads the step (PRF-5.3): when absent, it sends the same bytes
@@ -271,8 +271,8 @@ the activity log, removing, protection, copies and the measurement (STO-8 to STO
   answer (an entry created, renamed, moved, published, sent to the Trash bin or recovered; the
   folder tree; grants; a public link; a session created or ended; a manifest; a resource) is
   announced in a feed before it is done. Each server has its own feed, a sequence only it
-  writes, named by an identity it takes from the randomness port at each start, so servers never
-  compete to write a feed. An announcement names the item and the number of the step the act is
+  writes, named by an identity, a uuid it takes from the clock and randomness ports at each
+  start, so servers never compete to write a feed. An announcement names the item and the number of the step the act is
   about to create. The "create" of that step then decides the act (STO-3.15).
 - **STO-5.2.** **The index.** Each server keeps in memory an index built from the feeds: per
   item its name, folder, tags, state and last step, the catalog items it uses and its texts for

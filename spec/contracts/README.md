@@ -177,6 +177,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
+| Storage | `ceyx.step` (11.11) | One step of a sequence: its place, its writer and act, its body or what it settles, its checksum | Server, commands | Server, commands | Yes |
 | Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
 | Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |
 | Host | `ceyx.design_tokens` | The design of 10.1 as design tokens, in the W3C Design Tokens format | Ceyx | Modules | Published with each release |

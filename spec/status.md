@@ -62,7 +62,8 @@ are written while a wave runs and start the moment their dependencies merge.
 | 6 | 12b | Storage: the S3 client, Signature Version 4 (HMAC in Crypto), the list reader, the clock of the store, retries | STO-4.5, STO-4.6, STO-4.8, STO-4.12 to STO-4.14, STO-4.17, STO-4.18, PRF-4.12, PRF-5.3, PRF-5.4, PRF-5.7 | `crates/storage/src/store/`, `crates/crypto/src/` | 6, 7, 12 | #52 |
 | 7 | 12c | Storage: the credential sources web identity and instance role, and their renewal | STO-4.7 | `crates/storage/src/store/` | 12b; the time limits of the token service and the role endpoint in PRF-4 | — |
 | 5 | 19 | Generated Rust and TypeScript types from the schemas, and the generated readers (the schema part of strict reading) | CON-1.11; CON-1.2, CON-1.4, CON-1.14, CON-1.24, CON-1.25 (schema part) | `crates/contracts/src/generated/`, `browser/src/contracts/`, `scripts/generate/` | 13, 14, 15 | — |
-| 6 | 16 | Storage: objects, steps, sequences and how an act is decided | STO-2, STO-3 | `crates/storage/src/sequence/` | 12b | — |
+| 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps | STO-2, STO-3.1 to STO-3.11, CON-37 | `crates/storage/src/sequence/` | 12a, 12b | — |
+| 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | — |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16 | — |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16 | — |
 | 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16 | — |
