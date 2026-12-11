@@ -159,3 +159,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-10 | Issue #64 | STO-4.12 bounded every answer of a read by the caller's maximum, so a 404 with an XML error body was corrupt; found by the implementer of #52 | Before publishing 1 |
 | 2026-12-11 | Pull requests #66, #69 | `check_contracts.py` ran without `PYTHONDONTWRITEBYTECODE=1` and `git add -A` committed its `__pycache__`; `scope` failed | Follow-up 10 |
 | 2026-12-11 | Branch `spec/intent-schema` | The first new schema after #68 would have made `main` red: the tests chose each reader by hand, and the generator types only scalar forms of `common.schema.json` | Before publishing 19 |
+| 2026-12-11 | Issue #76, pull request #77 | The table of "Rule IDs" named CON-37.5 in a detail; `rule-coverage-issue` counted it and failed | Before publishing 16 (already written: read the section once more before publishing) |
