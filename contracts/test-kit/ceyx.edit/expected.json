@@ -1,0 +1,62 @@
+{
+  "add_panel_column_without_rows.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/operations/1/rows"
+  },
+  "add_panel_in_tab_and_container.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations/0/container"
+  },
+  "add_panel_with_body_and_intent.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations/1/intent"
+  },
+  "add_panel_without_source.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/operations/0/body"
+  },
+  "cross_filter_both_forms.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations/9/from"
+  },
+  "key_of_65_characters.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/key"
+  },
+  "mode_publish.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/mode"
+  },
+  "move_view_position_20.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations/13/position"
+  },
+  "no_operations.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations"
+  },
+  "operation_publish.json": {
+    "code": "CYX_EDIT_OPERATION_UNKNOWN",
+    "pointer": "/operations/2/do"
+  },
+  "placeholder_as_new_id.json": {
+    "code": "CYX_CON_ID_INVALID",
+    "pointer": "/operations/0/id"
+  },
+  "placeholder_zero.json": {
+    "code": "CYX_CON_ID_INVALID",
+    "pointer": "/operations/1/add/0"
+  },
+  "screen_computer.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations/11/screen"
+  },
+  "set_scope_unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/operations/1/scope"
+  },
+  "set_text_without_text.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/operations/4"
+  }
+}

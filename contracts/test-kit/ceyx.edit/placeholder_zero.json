@@ -1,0 +1,52 @@
+{
+  "contract": "ceyx.edit",
+  "contract_version": "1.0.0",
+  "dashboard": "d_sales_overview",
+  "base": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+  "program": "assistant",
+  "mode": "propose",
+  "operations": [
+    {
+      "do": "add_panel",
+      "tab": "t_summary",
+      "intent": {
+        "contract": "ceyx.intent",
+        "contract_version": "1.0.0",
+        "purpose": "trend",
+        "metrics": [
+          {
+            "reference": "sales.net_amount",
+            "id": "m_net_amount"
+          }
+        ],
+        "by": [
+          {
+            "field": {
+              "reference": "sales.order_date"
+            },
+            "date_level": "month"
+          }
+        ],
+        "date_range": {
+          "field": {
+            "reference": "sales.order_date"
+          },
+          "relative": {
+            "unit": "month",
+            "count": 12,
+            "include_current": true
+          }
+        },
+        "comparison": "same_period_last_year",
+        "title": "Net sales by month"
+      }
+    },
+    {
+      "do": "set_scope",
+      "filter": "f_region",
+      "add": [
+        "$0"
+      ]
+    }
+  ]
+}
