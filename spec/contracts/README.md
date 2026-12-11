@@ -138,6 +138,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 |---|---|---|
 | `text(n)` | string, `maxLength` n | NFC (CON-1.12) |
 | `id` | string, pattern `^[a-z][a-z0-9_]{1,63}$` | — |
+| `draft_id` | string, pattern `^(\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$`: an `id`, or the placeholder `$n` of an edit (CON-5.19), n from 1 to 9 999 | That `$n` names an item the edit created before it (`CYX_EDIT_PLACEHOLDER_UNKNOWN`) |
 | `identity` | string, pattern `^sha256:[0-9a-f]{64}$` | — |
 | `uuid` | string, pattern `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` (version 7, lower case) | — |
 | `integer a..b` | integer, `minimum` a, `maximum` b, never beyond −(2^53 − 1) to 2^53 − 1 | — |
@@ -208,6 +209,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Pattern | Form |
 |---|---|
 | `^[a-z][a-z0-9_]{1,63}$` | `id` (CON-1.6) |
+| `^(\$[1-9][0-9]{0,3}\|[a-z][a-z0-9_]{1,63})$` | `draft_id` (CON-5.19) |
 | `^sha256:[0-9a-f]{64}$` | `identity` (CON-1.5) |
 | `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$` | `uuid`, version 7 |
 | `^-?(0\|[1-9][0-9]*)(\.[0-9]+)?$` | `decimal` (CON-1.9) |
@@ -219,7 +221,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `^CYX_[A-Z0-9_]*[A-Z0-9]$` | An error code of Ceyx |
 
   A pattern is written in a schema with JSON escapes: `\\.` in the file is `\.` in the table.
-  A schema file that repeats a property name fails the build. A `$ref` to `id` gives
+  A schema file that repeats a property name fails the build. A `$ref` to `id` or to `draft_id` gives
   `CYX_CON_ID_INVALID` whatever the value: a value that is not a string included.
   A tagged choice between two forms of an object (a panel body or a link, CON-2.15) is an `if`
   on the field that tells them apart, with a `$ref` in `then` and in `else`: its findings are
@@ -349,3 +351,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 30 | A schema with `propertyNames` of another form, or without an `additionalProperties` schema beside it; an `additionalProperties` schema without `propertyNames`, or beside `properties`; a schema with `x-ceyx-code` beside an `additionalProperties` schema and no `enum`, `const` or `maxItems` | The build fails, naming the file and the keyword | CON-1.26 |
 | 31 | A map `labels` whose entries are texts of at most 3 code points, with the entry `alpha` of 4 | `CYX_CON_LIMIT` at `/labels/alpha`, `limit` `labels_length`, accepted `[3]` | CON-1.13, CON-1.26 |
 | 32 | A schema whose `$defs` entry and a field of another shape take the same generated name | The build fails, naming the file and both JSON Pointers | CON-1.26 |
+| 33 | A field of form `draft_id` holding `t_summary`, `$1`, `$9999`; holding `$0`, `$10000`, `$01`, `T1` and the integer 1 | The first three accepted; each of the others `CYX_CON_ID_INVALID` at the field | CON-1.23, CON-1.26 |

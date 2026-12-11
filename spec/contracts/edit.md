@@ -151,6 +151,9 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   edit creates, counted in the order of `created` (CON-5.5), so that a later operation can use
   an item before it has an identifier. `$n` is accepted wherever an `id` of the draft is; an
   `n` the earlier operations do not reach is refused (`CYX_EDIT_PLACEHOLDER_UNKNOWN`).
+  Every field of CON-5.13 that names an item of the draft has the form `draft_id` (CON-1.23):
+  `$` and n written without leading zero, 1 to 9 999. A field that gives the `id` of a new
+  item is an `id`, never a placeholder.
 - **CON-5.20.** Limits of an edit, constants: 500 operations; 4 MB; depth 28; the texts of the
   table of CON-5.13; and, after each operation, the limits of CON-2.24.
 
