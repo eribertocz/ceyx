@@ -300,3 +300,53 @@ fn eng_4_2_wall_time_that_does_not_fit_has_no_system_time() {
         None
     );
 }
+
+/// 2026-12-10T00:00:00Z in nanoseconds since 1970.
+const DAY_NANOSECONDS: i128 = 1_796_860_800_000_000_000;
+
+/// The instant `nanoseconds` after 2026-12-10T00:00:00Z, written.
+fn written_on_the_day(nanoseconds: i128) -> Option<String> {
+    WallTime::from_unix_nanoseconds(DAY_NANOSECONDS + nanoseconds).rfc3339()
+}
+
+#[test]
+fn con_1_12_an_instant_is_written_with_three_digits_rounded_toward_the_past() {
+    let nine_and_twelve_seconds = (9 * 3_600 + 12) * 1_000_000_000;
+    assert_eq!(
+        written_on_the_day(nine_and_twelve_seconds + 500_400_000).as_deref(),
+        Some("2026-12-10T09:00:12.500Z")
+    );
+    assert_eq!(
+        written_on_the_day(nine_and_twelve_seconds + 999_999_900).as_deref(),
+        Some("2026-12-10T09:00:12.999Z")
+    );
+    assert_eq!(
+        WallTime::from_unix_nanoseconds(0).rfc3339().as_deref(),
+        Some("1970-01-01T00:00:00.000Z")
+    );
+}
+
+#[test]
+fn con_1_12_an_instant_before_1970_rounds_back_and_one_past_9999_is_not_written() {
+    assert_eq!(
+        WallTime::from_unix_nanoseconds(-1).rfc3339().as_deref(),
+        Some("1969-12-31T23:59:59.999Z")
+    );
+    // 10000-01-01T00:00:00Z: 253 402 300 800 seconds after 1970.
+    let year_10000 = WallTime::from_unix_nanoseconds(253_402_300_800 * 1_000_000_000);
+    assert_eq!(year_10000.rfc3339(), None);
+    let last_of_9999 = WallTime::from_unix_nanoseconds(253_402_300_800 * 1_000_000_000 - 1);
+    assert_eq!(
+        last_of_9999.rfc3339().as_deref(),
+        Some("9999-12-31T23:59:59.999Z")
+    );
+    let year_zero = WallTime::from_unix_nanoseconds(-62_167_219_200 * 1_000_000_000);
+    assert_eq!(
+        year_zero.rfc3339().as_deref(),
+        Some("0000-01-01T00:00:00.000Z")
+    );
+    assert_eq!(
+        WallTime::from_unix_nanoseconds(-62_167_219_200 * 1_000_000_000 - 1).rfc3339(),
+        None
+    );
+}
