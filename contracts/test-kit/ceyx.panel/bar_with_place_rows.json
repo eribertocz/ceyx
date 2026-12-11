@@ -1,0 +1,1 @@
+{"contract": "ceyx.panel", "contract_version": "1.0.0", "id": "p_sales", "type": "bar", "data": {"places": {"value": [{"metric": {"reference": "sales.net_amount"}}], "by": [{"field": {"reference": "stores.region"}}], "rows": [{"field": {"reference": "stores.city"}}]}}}

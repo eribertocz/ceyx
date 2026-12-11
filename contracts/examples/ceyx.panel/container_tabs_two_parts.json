@@ -1,0 +1,32 @@
+{
+  "contract": "ceyx.panel",
+  "contract_version": "1.0.0",
+  "id": "p_views",
+  "type": "container_tabs",
+  "title": "Detail",
+  "parts": [
+    {
+      "id": "part_regions",
+      "name": "Regions",
+      "placements": [
+        { "panel": "p_region", "column": 1, "columns": 12, "row": 1, "rows": 20 },
+        { "panel": "p_revenue", "column": 13, "columns": 12, "row": 1, "rows": 10, "locked": true }
+      ]
+    },
+    {
+      "id": "part_map",
+      "name": "Map",
+      "placements": [
+        {
+          "panel": "p_map",
+          "column": 1,
+          "columns": 24,
+          "row": 1,
+          "rows": 30,
+          "height": { "mode": "automatic", "maximum_rows": 40 },
+          "visible_when": [{ "screen_is": "computer" }]
+        }
+      ]
+    }
+  ]
+}

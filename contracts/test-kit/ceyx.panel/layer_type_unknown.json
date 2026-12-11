@@ -1,0 +1,1 @@
+{"contract": "ceyx.panel", "contract_version": "1.0.0", "id": "p_map", "type": "map", "data": {"layers": [{"id": "l_1", "type": "map_hexagons", "places": {"latitude": [{"field": {"reference": "stores.latitude"}}], "longitude": [{"field": {"reference": "stores.longitude"}}]}}]}}

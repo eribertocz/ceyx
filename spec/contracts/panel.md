@@ -25,11 +25,14 @@ unchanged.
   dashboard (CON-2.7, CON-2.14, CON-2.18), keyed by the panel's `id`. So the same body can be a
   library panel; when a panel is saved to the library, what the dashboard held about it stays
   in the dashboard. A link (CON-3.12) is not such an identifier: an address and a
-  `ceyx.reference` mean the same from any dashboard. The one exception is a container, which
-  names the panels it holds (CON-3.15) and cannot be a library panel.
+  reference (CON-25.1) mean the same from any dashboard. The one exception is a container, which
+  names the panels it holds and the conditions of their placements (`visible_when`, CON-2.14,
+  CON-3.15) and cannot be a library panel.
 - **CON-3.6.** A filter is structure, never text: `field` (CON-3.2), `operator` (one of the
   closed list of CON-3.23) and `values` (a list ≤ 1 000, typed by the catalog: text, number as
-  a decimal string, date, instant, boolean). Each operator is accepted only for the field
+  a decimal string, date, instant, boolean). In the schema a value is a text of at most 2 000
+  code points or a boolean; that its form fits the field's type, and the number of values for
+  the operator, are checked by the reader (`CYX_CON_OPERATOR_TYPE`). Each operator is accepted only for the field
   types CON-3.23 gives it. Filters of a panel are joined by "and".
 - **CON-3.7.** One writer. Menura's query takes its filter as text in its expression
   language. Only the planner writes that text, from the structure of CON-3.6 and by the table
@@ -45,7 +48,10 @@ unchanged.
   Any change to the body is made in the library panel, or after unlinking; an edit that tries
   is refused (`CYX_EDIT_LINKED_PANEL`).
 - **CON-3.9.** The fields of a panel body. Inside a panel an item is named by `place` and
-  `position` (from 0; default 0), a calculation or a comparison by its `id`.
+  `position` (from 0; default 0), a calculation or a comparison by its `id`. The fields of the
+  parts Data, Look and Behavior sit in the objects `data`, `look` and `behavior`; those of
+  Identity and Notes sit at the root, beside `contract` and `contract_version` (CON-3.24). Where
+  this table gives no length or form, `contracts/schemas/ceyx.panel.schema.json` decides.
 
 | Part | Field | Type | Required | Detail |
 |---|---|---|---|---|
@@ -62,7 +68,7 @@ unchanged.
 | Data | `filters` | list ≤ 20 | No | The panel's own filters (CON-3.6) |
 | Data | `date_range` | object | No | CON-3.18 |
 | Data | `order` | list ≤ 5 | No | Each `by` (an item, a calculation or a comparison) and `direction` (enum `ascending`, `descending`) |
-| Data | `limit` | object | No | Top N: `count` (integer 1..the most of the type, CHT-6), `by` (as in `order`), `other` (boolean; "Other" only when the model gives that group, CHT-4.2) |
+| Data | `limit` | object | No | Top N: `count` (integer 1..the most of the type, CHT-6.2; 50 000 for a type it does not list), `by` (as in `order`), `other` (boolean; "Other" only when the model gives that group, CHT-4.2) |
 | Data | `reference_values` | list ≤ 10 | No | Each `id`, `label` text(200) and either `metric` (CON-3.2) with `per_category` (boolean: asked with the "by" field and drawn as a mark per category, or without it and drawn as one line) or `constant` (CON-3.10) |
 | Data | `paths` | list ≤ 20 | No | The author's answer when the model offers more than one path between two datasets: `from`, `to` (datasets) and `path` (its name in the catalog) |
 | Data | `reader_may` | object | No | CON-3.22 |
@@ -92,7 +98,7 @@ unchanged.
   list, strong, emphasis and link nodes are kept, and every other node becomes its literal
   text.
 - **CON-3.12.** A link, in a text or a button, is exactly one of `address` (text(2 000)) or
-  `reference` (a `ceyx.reference`, CON-25). An address must be an absolute `https` address
+  `reference` (a reference of CON-25.1, text(320)). An address must be an absolute `https` address
   (`CYX_CON_LINK_SCHEME` otherwise). Its host must be on the list of link hosts the
   administrator allows (ADM-2.2, given in `ceyx.capabilities`); a host that is not is a
   finding that blocks (CON-36.2) and the text is shown without a link, because the list belongs
@@ -195,8 +201,9 @@ unchanged.
 | `is_not_empty` | any | There is a value | `f IS NOT NULL` |
 
 - **CON-3.24.** The limits of a panel are those of CON-2.24 and of the lists of CON-3.9. A
-  library panel is stored as a document with `contract` `ceyx.panel`, `contract_version` and
-  the body; its size is at most 256 kB and its depth at most 20.
+  panel, in a dashboard (CON-2.15) or in the library, is a document with `contract`
+  `ceyx.panel`, `contract_version` and the body; a library panel is at most 256 kB and 20
+  deep.
 
 ## Verification
 

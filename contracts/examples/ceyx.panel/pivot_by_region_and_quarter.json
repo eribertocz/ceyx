@@ -1,0 +1,41 @@
+{
+  "contract": "ceyx.panel",
+  "contract_version": "1.0.0",
+  "id": "p_pivot",
+  "type": "pivot",
+  "title": "Sales by region and quarter",
+  "data": {
+    "places": {
+      "rows": [{ "field": { "reference": "stores.region" } }, { "field": { "reference": "stores.city" } }],
+      "columns": [{ "field": { "reference": "sales.order_date" }, "date_level": "quarter" }],
+      "values": [{ "metric": { "reference": "sales.net_amount" } }, { "metric": { "reference": "sales.order_count" } }]
+    },
+    "calculations": [
+      {
+        "id": "k_share",
+        "kind": "percent_of",
+        "of": { "place": "values" },
+        "against": { "place": "values", "position": 1 },
+        "label": "Amount per order"
+      },
+      { "id": "k_rank", "kind": "rank", "of": { "place": "values" }, "within_parent": true }
+    ],
+    "reader_may": {
+      "move_fields": true,
+      "add_fields": [{ "reference": "sales.channel" }]
+    }
+  },
+  "look": {
+    "options": {
+      "row_form": "by_columns",
+      "subtotals": ["above", "hidden"],
+      "column_totals": false,
+      "no_value": "empty",
+      "cell_marks": [
+        { "item": { "place": "values" }, "mark": "bar" },
+        { "item": { "id": "k_share" }, "mark": "trend", "date": { "reference": "sales.order_date" }, "periods": 8 }
+      ],
+      "column_widths": [{ "item": { "place": "rows" }, "width": 180 }]
+    }
+  }
+}
