@@ -84,10 +84,10 @@ pub(super) fn read_list<T>(node: &Node, read: impl Fn(&Node) -> Option<T>) -> Op
 
 /// The entries of the map `node`, each name an identifier and each value converted by `read`.
 #[cfg_attr(
-    not(test),
+    not(any(test, ceyx_contract_maps)),
     expect(
         dead_code,
-        reason = "no schema of `contracts/schemas/` holds a map yet; the test schema `maps` does (CON-1.26)"
+        reason = "no schema of `contracts/schemas/` holds a map; the test schema `maps` does (CON-1.26)"
     )
 )]
 pub(super) fn read_map<T>(
@@ -103,10 +103,10 @@ pub(super) fn read_map<T>(
 /// The object of the map `entries`, each value written by `write`, its names in the order of
 /// the identifiers, which is that of CON-1.5.
 #[cfg_attr(
-    not(test),
+    not(any(test, ceyx_contract_maps)),
     expect(
         dead_code,
-        reason = "no schema of `contracts/schemas/` holds a map yet; the test schema `maps` does (CON-1.26)"
+        reason = "no schema of `contracts/schemas/` holds a map; the test schema `maps` does (CON-1.26)"
     )
 )]
 pub(super) fn map_node<T>(entries: &BTreeMap<Identifier, T>, write: impl Fn(&T) -> Node) -> Node {
