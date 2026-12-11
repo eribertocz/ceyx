@@ -168,6 +168,8 @@ fn con_1_26_an_entry_with_an_unknown_field_gives_its_finding() {
 fn con_1_26_a_name_that_is_not_an_identifier_hides_its_entry() {
     let expected = [("CYX_CON_VALUE_INVALID", "/counts/Bad Name".to_owned())];
     assert_eq!(map_findings(r#""counts":{"Bad Name":"x"}"#), expected);
+    let expected = [("CYX_CON_VALUE_INVALID", "/parts/Bad Name".to_owned())];
+    assert_eq!(map_findings(r#""parts":{"Bad Name":{}}"#), expected);
 }
 
 #[test]
@@ -205,4 +207,14 @@ fn con_1_26_a_valid_map_is_read_into_its_entries_in_order() {
         .map(|(name, part)| (name.as_str(), part.shown))
         .collect();
     assert_eq!(entries, [("alpha", true), ("zeta", false)]);
+}
+
+#[test]
+fn con_1_13_a_limit_inside_a_map_entry_is_named_after_the_map() {
+    let found = findings(read_maps(r#""labels":{"alpha":"abcd"}"#));
+    let expected = [("CYX_CON_LIMIT", "/labels/alpha".to_owned())];
+    assert_eq!(codes_and_places(&found), expected);
+    let finding = &found.as_slice()[0];
+    assert_eq!(finding.limit().unwrap().name().as_str(), "labels_length");
+    assert_eq!(finding.accepted(), [AcceptedValue::Integer(3)]);
 }
