@@ -258,18 +258,6 @@ impl<'schemas> Contract<'schemas> {
         Ok(rust)
     }
 
-    /// The map whose entries are of the schema `entries`, named `<name>Entry`: a `BTreeMap`
-    /// by identifier, never a struct.
-    fn map(&mut self, entries: &Value, name: &str, pointer: &str) -> Result<Rust, String> {
-        let at = format!("{pointer}/additionalProperties");
-        let entry = self.type_of(entries, &format!("{name}Entry"), &at, true)?;
-        let documentation = format!("the map `{}` at `{pointer}`", self.name);
-        self.items.map(name, &documentation, &entry);
-        let mut rust = Rust::generated(name, Pass::Reference);
-        rust.name = map_type(&entry.name);
-        Ok(rust)
-    }
-
     /// The struct of the object schema `object`, named `name`, whose inner types are named
     /// after `prefix`.
     pub fn structure(

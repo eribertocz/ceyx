@@ -1,11 +1,11 @@
-//! The Rust types of the schemas that hold others: a list, a `oneOf` and a tagged choice
+//! The Rust types of the schemas that hold others: a list, a map, a `oneOf` and a tagged choice
 //! between two forms of an object (an `if` with a `$ref` in `then` and in `else`).
 
 use serde_json::{Map, Value};
 
 use super::references::{Target, upper_name};
 use super::rust_items::{Variant, pascal_case, snake_case};
-use super::rust_types::{Contract, Pass, Rust};
+use super::rust_types::{Contract, Pass, Rust, map_type};
 use super::schema_static::{Statics, conditions_of};
 
 impl Contract<'_> {
@@ -34,6 +34,22 @@ impl Contract<'_> {
         self.items.list(name, &documentation, &item);
         let mut rust = Rust::generated(name, Pass::Dereference("Vec::as_slice"));
         rust.name = format!("Vec<{}>", item.name);
+        Ok(rust)
+    }
+
+    /// The map whose entries are of the schema `entries`, named `<name>Entry`: a `BTreeMap`
+    /// by identifier, never a struct.
+    ///
+    /// # Errors
+    ///
+    /// A common form the generator cannot type.
+    pub fn map(&mut self, entries: &Value, name: &str, pointer: &str) -> Result<Rust, String> {
+        let at = format!("{pointer}/additionalProperties");
+        let entry = self.type_of(entries, &format!("{name}Entry"), &at, true)?;
+        let documentation = format!("the map `{}` at `{pointer}`", self.name);
+        self.items.map(name, &documentation, &entry);
+        let mut rust = Rust::generated(name, Pass::Reference);
+        rust.name = map_type(&entry.name);
         Ok(rust)
     }
 
