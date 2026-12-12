@@ -1,11 +1,13 @@
 //! Strict reading of a document, the part that does not depend on a contract's schema
-//! (CON-1.2, CON-1.9, CON-1.12, CON-1.13, CON-1.19, CON-1.21).
+//! (CON-1.2, CON-1.9, CON-1.12, CON-1.13, CON-1.19, CON-1.21), which accepts the values of
+//! Accipiter at the places the schema marks (CON-1.27).
 
+use super::accipiter_value::{AccipiterNumber, AccipiterValue, Cursor, MarkedPlaces};
 use super::contract_name::{ContractName, ContractVersion};
 use super::finding::{AcceptedValue, DocumentPosition, Finding, LimitBreach, LimitName};
 use super::findings::Rejection;
 use super::limits::DocumentLimits;
-use super::parse::{ParseFailure, Raw, RawKind, parse};
+use super::parse::{ParseFailure, Raw, RawKind, RawNumber, parse};
 use super::pointer::JsonPointer;
 use super::shape::Shape;
 use super::tree::Node;
@@ -111,7 +113,8 @@ impl Refusal {
 ///
 /// The rejection holds the findings: a size or depth over the limits, bytes that are not one
 /// JSON value, or a repeated property name stop at once with that one finding; otherwise every
-/// `null`, refused number, text not in NFC and wrong envelope is found.
+/// `null`, refused number, text not in NFC and wrong envelope is found. `null` and numbers are
+/// accepted at the places the schema of `expected` marks as values of Accipiter (CON-1.27).
 pub fn read_document(
     bytes: &[u8],
     expected: ContractName,
@@ -119,6 +122,26 @@ pub fn read_document(
     limits: DocumentLimits,
     is_nfc: &dyn Fn(&str) -> bool,
 ) -> Result<ReadDocument, Rejection> {
+    let marked = crate::generated::marked_places_of(expected);
+    read_marked(
+        bytes,
+        (expected, supported_versions),
+        limits,
+        is_nfc,
+        marked,
+    )
+}
+
+/// Reads `bytes` as [`read_document`] does, as a document of the contract and versions
+/// `contract`, with the places `marked` as values of Accipiter (CON-1.27).
+pub(super) fn read_marked(
+    bytes: &[u8],
+    contract: (ContractName, &[ContractVersion]),
+    limits: DocumentLimits,
+    is_nfc: &dyn Fn(&str) -> bool,
+    marked: Option<&'static MarkedPlaces>,
+) -> Result<ReadDocument, Rejection> {
+    let (expected, supported_versions) = contract;
     let raw = read_object(bytes, limits)?;
     let RawKind::Object(properties) = &raw.kind else {
         return Err(stop(ErrorCode::CON_VALUE_INVALID));
@@ -126,7 +149,10 @@ pub fn read_document(
     let root = JsonPointer::root();
     let shape = Shape::of(&raw);
     let envelope = check_envelope(properties, &shape, expected, supported_versions);
-    match (convert(raw, &root, is_nfc), envelope) {
+    match (
+        convert_within(raw, &root, is_nfc, &Cursor::of(marked)),
+        envelope,
+    ) {
         (Ok(tree), Ok(version)) => Ok(ReadDocument {
             contract: expected,
             version,
@@ -184,6 +210,21 @@ pub(super) fn convert(
     place: &JsonPointer,
     is_nfc: &dyn Fn(&str) -> bool,
 ) -> Result<Node, Refusal> {
+    convert_within(raw, place, is_nfc, &Cursor::default())
+}
+
+/// The tree of `raw` at `place`, whose marked places are `cursor`, or the findings of its
+/// values: outside the marked places, as [`convert`]; at a marked place, the value of Accipiter,
+/// with the findings of its texts not in NFC (CON-1.27).
+fn convert_within(
+    raw: Raw,
+    place: &JsonPointer,
+    is_nfc: &dyn Fn(&str) -> bool,
+    cursor: &Cursor,
+) -> Result<Node, Refusal> {
+    if !cursor.is_empty() && cursor.is_marked() {
+        return accipiter_value(raw, place, is_nfc).map(Node::Value);
+    }
     let position = DocumentPosition::at(raw.rank);
     let refuse = |code| {
         Err(Refusal::one(Finding::new(
@@ -195,23 +236,71 @@ pub(super) fn convert(
     };
     match raw.kind {
         RawKind::Null => refuse(ErrorCode::CON_VALUE_INVALID),
-        RawKind::Number(None) => refuse(ErrorCode::CON_NUMBER_INVALID),
-        RawKind::Number(Some(integer)) => Ok(Node::Integer(integer)),
+        RawKind::Number(RawNumber { integer: None, .. }) => refuse(ErrorCode::CON_NUMBER_INVALID),
+        RawKind::Number(RawNumber {
+            integer: Some(integer),
+            ..
+        }) => Ok(Node::Integer(integer)),
         RawKind::Boolean(value) => Ok(Node::Boolean(value)),
         RawKind::Text(text) if is_nfc(&text) => Ok(Node::Text(text)),
         RawKind::Text(_) => refuse(ErrorCode::CON_TEXT_NOT_NORMALIZED),
         RawKind::List(items) => {
-            let converted = items
-                .into_iter()
-                .enumerate()
-                .map(|(index, item)| convert(item, &place.index(index), is_nfc));
+            let converted = items.into_iter().enumerate().map(|(index, item)| {
+                convert_within(item, &place.index(index), is_nfc, &cursor.item())
+            });
             gather(converted).map(Node::List)
         }
         RawKind::Object(properties) => {
             let converted = properties.into_iter().map(|(name, value)| {
-                convert(value, &place.property(&name), is_nfc).map(|node| (name, node))
+                let inside = cursor.property(&name);
+                convert_within(value, &place.property(&name), is_nfc, &inside)
+                    .map(|node| (name, node))
             });
             gather(converted).map(Node::Object)
+        }
+    }
+}
+
+/// The value of Accipiter of `raw` at `place`, or the findings of its texts not in NFC
+/// (CON-1.27): `null` and every number are kept.
+fn accipiter_value(
+    raw: Raw,
+    place: &JsonPointer,
+    is_nfc: &dyn Fn(&str) -> bool,
+) -> Result<AccipiterValue, Refusal> {
+    match raw.kind {
+        RawKind::Null => Ok(AccipiterValue::Null),
+        RawKind::Boolean(value) => Ok(AccipiterValue::Boolean(value)),
+        RawKind::Number(number) => AccipiterNumber::new(number.binary)
+            .map(AccipiterValue::Number)
+            .ok_or_else(|| {
+                let position = DocumentPosition::at(raw.rank);
+                let code = ErrorCode::CON_NUMBER_INVALID;
+                Refusal::one(Finding::new(code, place.clone(), position, Vec::new()))
+            }),
+        RawKind::Text(text) if is_nfc(&text) => Ok(AccipiterValue::Text(text)),
+        RawKind::Text(_) => {
+            let position = DocumentPosition::at(raw.rank);
+            let code = ErrorCode::CON_TEXT_NOT_NORMALIZED;
+            Err(Refusal::one(Finding::new(
+                code,
+                place.clone(),
+                position,
+                Vec::new(),
+            )))
+        }
+        RawKind::List(items) => {
+            let converted = items
+                .into_iter()
+                .enumerate()
+                .map(|(index, item)| accipiter_value(item, &place.index(index), is_nfc));
+            gather(converted).map(AccipiterValue::List)
+        }
+        RawKind::Object(properties) => {
+            let converted = properties.into_iter().map(|(name, value)| {
+                accipiter_value(value, &place.property(&name), is_nfc).map(|inner| (name, inner))
+            });
+            gather(converted).map(AccipiterValue::Object)
         }
     }
 }

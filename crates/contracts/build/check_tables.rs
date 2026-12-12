@@ -71,6 +71,12 @@ pub fn field_name(name: &str, pointer: &str) -> Result<(), Refusal> {
 /// The one `$ref` `propertyNames` may hold: the common form `id`.
 const IDENTIFIER_REFERENCE: &str = "common.schema.json#/$defs/id";
 
+/// The keyword that marks a value of Accipiter (CON-1.27).
+pub const VALUES_KEYWORD: &str = "x-ceyx-values";
+
+/// The one form of [`VALUES_KEYWORD`].
+pub const VALUES_FORM: &str = "accipiter";
+
 /// The values of `type`.
 pub const TYPES: [&str; 5] = ["object", "string", "integer", "boolean", "array"];
 
@@ -133,7 +139,9 @@ impl Place {
                 VALUE_KEYWORDS.contains(&keyword)
                     || matches!(keyword, "$schema" | "$id" | "$defs" | "title")
             }
-            Self::Form | Self::Inner => VALUE_KEYWORDS.contains(&keyword),
+            Self::Form | Self::Inner => {
+                VALUE_KEYWORDS.contains(&keyword) || keyword == VALUES_KEYWORD
+            }
             Self::Condition => matches!(keyword, "if" | "then" | "else"),
             Self::When => matches!(keyword, "required" | "properties"),
             Self::WhenProperty => matches!(keyword, "const" | "enum"),

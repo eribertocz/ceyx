@@ -1,5 +1,7 @@
 //! The tree of a document that strict reading accepted: no `null` and no number that is not
-//! a safe integer (CON-1.9, CON-1.12).
+//! a safe integer (CON-1.9, CON-1.12), except inside a value of Accipiter (CON-1.27).
+
+use super::accipiter_value::AccipiterValue;
 
 /// The largest integer a contract holds: 2^53 − 1 (CON-1.9).
 const LARGEST_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
@@ -43,6 +45,8 @@ pub enum Node {
     List(Vec<Node>),
     /// An object: its properties in document order, each name once.
     Object(Vec<(String, Node)>),
+    /// A value of Accipiter, at a place its schema marks (CON-1.27).
+    Value(AccipiterValue),
 }
 
 impl PartialEq for Node {
@@ -52,6 +56,7 @@ impl PartialEq for Node {
             (Self::Integer(left), Self::Integer(right)) => left == right,
             (Self::Text(left), Self::Text(right)) => left == right,
             (Self::List(left), Self::List(right)) => left == right,
+            (Self::Value(left), Self::Value(right)) => left == right,
             (Self::Object(left), Self::Object(right)) => {
                 left.len() == right.len()
                     && left.iter().all(|(name, value)| {

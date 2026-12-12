@@ -31,14 +31,24 @@ pub(super) enum RawKind {
     Null,
     /// `true` or `false`.
     Boolean(bool),
-    /// A number: the safe integer it is, or `None` when it is not one (CON-1.9).
-    Number(Option<SafeInteger>),
+    /// A number.
+    Number(RawNumber),
     /// A string.
     Text(String),
     /// A list, in its order.
     List(Vec<Raw>),
     /// An object, its properties in document order, each name once.
     Object(Vec<(String, Raw)>),
+}
+
+/// A number as read: the safe integer it is, if it is one (CON-1.9), and the binary64 value
+/// `serde_json` gives for it (CON-1.27).
+#[derive(Debug)]
+pub(super) struct RawNumber {
+    /// The safe integer, or `None` when the number is not one.
+    pub(super) integer: Option<SafeInteger>,
+    /// The nearest binary64 value.
+    pub(super) binary: f64,
 }
 
 /// Why the bytes did not give a raw tree.
@@ -160,17 +170,32 @@ impl<'de> Visitor<'de> for ValueSeed<'_> {
         Ok(self.scalar(RawKind::Boolean(value)))
     }
 
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "an integer is read as the nearest binary64 value, as CON-1.27 says"
+    )]
     fn visit_i64<E: de::Error>(self, value: i64) -> Result<Raw, E> {
-        Ok(self.scalar(RawKind::Number(SafeInteger::new(value))))
+        let integer = SafeInteger::new(value);
+        let binary = value as f64;
+        Ok(self.scalar(RawKind::Number(RawNumber { integer, binary })))
     }
 
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "an integer is read as the nearest binary64 value, as CON-1.27 says"
+    )]
     fn visit_u64<E: de::Error>(self, value: u64) -> Result<Raw, E> {
         let integer = i64::try_from(value).ok().and_then(SafeInteger::new);
-        Ok(self.scalar(RawKind::Number(integer)))
+        let binary = value as f64;
+        Ok(self.scalar(RawKind::Number(RawNumber { integer, binary })))
     }
 
-    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Raw, E> {
-        Ok(self.scalar(RawKind::Number(None)))
+    fn visit_f64<E: de::Error>(self, value: f64) -> Result<Raw, E> {
+        let number = RawNumber {
+            integer: None,
+            binary: value,
+        };
+        Ok(self.scalar(RawKind::Number(number)))
     }
 
     fn visit_str<E: de::Error>(self, value: &str) -> Result<Raw, E> {

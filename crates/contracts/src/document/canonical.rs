@@ -4,10 +4,12 @@
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 
+use super::accipiter_value::AccipiterValue;
 use super::tree::Node;
 
-/// The canonical bytes of `node`: RFC 8785 with only integers (CON-1.5, CON-1.9). No
-/// whitespace; properties sorted by their names as UTF-16 code units.
+/// The canonical bytes of `node`: RFC 8785 with only integers (CON-1.5, CON-1.9), except in the
+/// values of Accipiter (CON-1.27). No whitespace; properties sorted by their names as UTF-16
+/// code units.
 #[must_use]
 pub fn canonical_bytes(node: &Node) -> Vec<u8> {
     let mut text = String::new();
@@ -35,21 +37,48 @@ fn write_node(out: &mut String, node: &Node) {
             }
             out.push(']');
         }
-        Node::Object(properties) => {
-            let mut sorted: Vec<&(String, Node)> = properties.iter().collect();
-            sorted.sort_by(|(left, _), (right, _)| utf16_order(left, right));
-            out.push('{');
-            for (index, (name, value)) in sorted.into_iter().enumerate() {
+        Node::Object(properties) => write_object(out, properties, write_node),
+        Node::Value(value) => write_value(out, value),
+    }
+}
+
+/// Writes the value of Accipiter `value` in canonical form at the end of `out` (CON-1.27).
+fn write_value(out: &mut String, value: &AccipiterValue) {
+    match value {
+        AccipiterValue::Null => out.push_str("null"),
+        AccipiterValue::Boolean(true) => out.push_str("true"),
+        AccipiterValue::Boolean(false) => out.push_str("false"),
+        AccipiterValue::Number(number) => number.write(out),
+        AccipiterValue::Text(text) => write_text(out, text),
+        AccipiterValue::List(items) => {
+            out.push('[');
+            for (index, item) in items.iter().enumerate() {
                 if index > 0 {
                     out.push(',');
                 }
-                write_text(out, name);
-                out.push(':');
-                write_node(out, value);
+                write_value(out, item);
             }
-            out.push('}');
+            out.push(']');
         }
+        AccipiterValue::Object(properties) => write_object(out, properties, write_value),
     }
+}
+
+/// Writes the object of `properties`, each value written by `write`, at the end of `out`, its
+/// names sorted as UTF-16 code units.
+fn write_object<T>(out: &mut String, properties: &[(String, T)], write: fn(&mut String, &T)) {
+    let mut sorted: Vec<&(String, T)> = properties.iter().collect();
+    sorted.sort_by(|(left, _), (right, _)| utf16_order(left, right));
+    out.push('{');
+    for (index, (name, value)) in sorted.into_iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        write_text(out, name);
+        out.push(':');
+        write(out, value);
+    }
+    out.push('}');
 }
 
 /// The order of two names as sequences of UTF-16 code units (RFC 8785, 3.2.3).

@@ -156,6 +156,16 @@ impl Contract<'_> {
     }
 }
 
+/// The type of a value of Accipiter, at a place marked by `x-ceyx-values` (CON-1.27).
+pub fn accipiter_value() -> Rust {
+    Rust::of(
+        "crate::document::AccipiterValue",
+        "convert::read_accipiter_value",
+        "convert::accipiter_value_node",
+        Pass::Reference,
+    )
+}
+
 /// The variant of a choice whose branch is a `$ref` to `target`.
 fn variant_of_target(target: &str) -> String {
     match Target::of(target) {

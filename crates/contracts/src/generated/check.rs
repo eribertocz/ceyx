@@ -123,7 +123,7 @@ impl Checker<'_> {
             Node::Integer(integer) => self.integer(schema, *integer, place),
             Node::List(items) => self.list(schema, items, place, field),
             Node::Object(_) => self.object(schema, node, place, field, at_root),
-            Node::Boolean(_) => {}
+            Node::Boolean(_) | Node::Value(_) => {}
         }
     }
 

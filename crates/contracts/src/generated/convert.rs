@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::document::{Identifier, Node, SafeInteger};
+use crate::document::{AccipiterValue, Identifier, Node, SafeInteger};
 
 /// A present field whose value could not be converted.
 pub(super) struct Unreadable;
@@ -116,6 +116,33 @@ pub(super) fn map_node<T>(entries: &BTreeMap<Identifier, T>, write: impl Fn(&T) 
             .map(|(name, value)| (name.as_str().to_owned(), write(value)))
             .collect(),
     )
+}
+
+/// The value of Accipiter of `node`, at a place its schema marks (CON-1.27).
+#[cfg_attr(
+    not(any(test, ceyx_contract_values)),
+    expect(
+        dead_code,
+        reason = "no schema of `contracts/schemas/` marks a value of Accipiter; the test schema `values` does (CON-1.27)"
+    )
+)]
+pub(super) fn read_accipiter_value(node: &Node) -> Option<AccipiterValue> {
+    match node {
+        Node::Value(value) => Some(value.clone()),
+        _ => None,
+    }
+}
+
+/// The node of the value of Accipiter `value` (CON-1.27).
+#[cfg_attr(
+    not(any(test, ceyx_contract_values)),
+    expect(
+        dead_code,
+        reason = "no schema of `contracts/schemas/` marks a value of Accipiter; the test schema `values` does (CON-1.27)"
+    )
+)]
+pub(super) fn accipiter_value_node(value: &AccipiterValue) -> Node {
+    Node::Value(value.clone())
 }
 
 /// The node of the text `text`.
