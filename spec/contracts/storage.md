@@ -77,6 +77,14 @@ reads the same bytes the same way.
   `ceyx.activity_record` documents (CON-15), each whole, in the order of the chain. A body
   that fails this contract, or a record that fails its own, is `CYX_STO_CORRUPT`.
 
+## CON-42 `ceyx.layout`
+
+- **CON-42.1.** The body of a step of the layout sequence (STO-11.2, STO-11.15): `contract`
+  (`ceyx.layout`), `contract_version` and `layout`, an integer 1..999: the layout servers write
+  from that step on. All are required. A body that fails this contract is `CYX_STO_CORRUPT`.
+  The rollback point of STO-11.5 and STO-11.8 enters as a field of a later version of this
+  contract, with the first version of Ceyx that writes a second layout.
+
 ## Errors
 
 None of its own: a damaged step is `CYX_STO_CORRUPT` (STO-3.7).
@@ -97,3 +105,4 @@ None of its own: a damaged step is `CYX_STO_CORRUPT` (STO-3.7).
 | 10 | A record `notice` of topic `presence` without `session`; of an unknown topic | `CYX_STO_CORRUPT`, each | CON-39.2 |
 | 11 | A registry step whose body names another `server` | `CYX_STO_CORRUPT` | CON-40.1 |
 | 12 | A chain body with no record; with a record of an unknown `act` | `CYX_STO_CORRUPT`, each | CON-41.1 |
+| 13 | A layout body with `layout` 0; with `layout` 1 and an unknown field | `CYX_STO_CORRUPT`, each | CON-42.1 |
