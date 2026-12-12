@@ -134,8 +134,12 @@ fn con_1_27_a_value_deeper_than_the_limit_gives_the_depth_finding() {
 }
 
 #[test]
-fn con_1_27_no_contract_of_today_marks_a_value() {
-    for contract in ContractName::ALL {
-        assert!(crate::generated::marked_places_of(contract).is_none());
+fn con_1_27_only_the_panel_result_marks_values() {
+    let others = ContractName::ALL
+        .into_iter()
+        .filter(|contract| *contract != ContractName::PanelResult);
+    for contract in others {
+        let places = crate::generated::marked_places_of(contract);
+        assert!(places.is_none(), "{contract:?} marks values");
     }
 }
