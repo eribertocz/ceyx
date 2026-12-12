@@ -58,7 +58,8 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
     ` accepted` and each accepted text after one space. The problems of one step are printed
     in the order of their places, compared byte by byte, then of their codes;
   - a step that needs a step that failed prints `skip <step>`;
-  - a step that does not apply to the configuration prints nothing.
+  - a step that does not apply to the configuration prints nothing; when the step
+    `configuration` failed, every later step prints `skip`.
 
   The last line is `passed` (exit code 0) or `failed` (exit code 1). A command that cannot run
   prints `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, or, for a command other than `check`, the
@@ -69,7 +70,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 - **ADM-7.7.** **`ceyx schema`** prints one JSON document in canonical form (CON-1.5), then one
   line feed: an object whose members are named after the files of the schemas of this version
   (`ceyx.config.schema.json`, `common.schema.json`, and `<contract>.schema.json` for each
-  contract of CON-1.21), each holding that schema, so the references between them keep their
+  schema of `contracts/schemas/` in this version), each holding that schema, so the references between them keep their
   meaning. `ceyx.config.schema.json` is built from the registry of keys (CFG-1.1) as ADM-7.8
   says. It takes no option and reads no configuration; it ends with exit code 0.
 - **ADM-7.8.** **The schema of the configuration.** It is the object with `$schema`
@@ -115,7 +116,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 1 | Each command, passing and failing | One line per step; exit codes 0, 1 and 2 | ADM-7.1, ADM-7.2 |
 | 2 | `ceyx install` of a base map | Activity record with actor `operator` | ADM-7.3 |
 | 3 | `ceyx restore` without `--confirm` | Shows what it would do; writes nothing | ADM-7.4 |
-| 4 | `ceyx check` with `storage.region = "EU West"` and an unreadable secret file | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region`, then `skip secrets` and a `skip` for each storage step, then `failed`; exit code 1 | ADM-2.3, ADM-7.6 |
+| 4 | `ceyx check` with `storage.endpoint`, `storage.bucket` and `storage.region = "EU West"` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region accepted 1 63`, then `skip secrets`, `skip storage.folder`, `skip storage.proof`, `skip storage.clock`, `skip storage.layout`, then `failed`; exit code 1 | ADM-2.3, ADM-7.6 |
 | 5 | `ceyx check` on a valid local folder | `ok configuration`, `ok secrets`, `ok storage.folder`, `ok storage.proof`, `ok storage.layout`, `passed`; no line `storage.clock`; exit code 0 | ADM-2.3, ADM-7.6 |
 | 6 | `ceyx`; `ceyx serve --print`; `ceyx check --config a --config b`; `ceyx storage check --confirm`; `ceyx activity verify` in 0.1.0; no `--config` and no `CEYX_CONFIG` | Each: `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2; nothing read or written | ADM-7.5, ADM-7.6 |
 | 7 | `--config a` with `CEYX_CONFIG=b` | The file `a` is read | ADM-7.5 |
