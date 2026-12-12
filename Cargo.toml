@@ -18,6 +18,7 @@ ceyx-text = { path = "crates/text", version = "=0.1.0" }
 ceyx-crypto = { path = "crates/crypto", version = "=0.1.0" }
 ceyx-http-client = { path = "crates/http_client", version = "=0.1.0" }
 ceyx-http-server = { path = "crates/http_server", version = "=0.1.0" }
+ceyx-archive = { path = "crates/archive", version = "=0.1.0" }
 ceyx-storage = { path = "crates/storage", version = "=0.1.0" }
 ceyx-index = { path = "crates/index", version = "=0.1.0" }
 ceyx-activity-log = { path = "crates/activity_log", version = "=0.1.0" }
@@ -44,6 +45,7 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "tokio"] }
 flate2 = "1.1.11"
+zip = { version = "9.9.0", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

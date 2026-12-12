@@ -19,6 +19,7 @@ ceyx-text.workspace = true
 ceyx-crypto.workspace = true
 ceyx-http-client.workspace = true
 ceyx-http-server.workspace = true
+ceyx-archive.workspace = true
 serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
