@@ -1,0 +1,51 @@
+{
+  "contract": "ceyx.panel_result",
+  "contract_version": "1.0.0",
+  "ask": "a2",
+  "part": "members",
+  "sequence": 1,
+  "state": "ready",
+  "columns": [
+    {
+      "name": "region",
+      "item": {
+        "place": "members",
+        "position": 0
+      },
+      "type": "text",
+      "nullable": true,
+      "label": "Region"
+    }
+  ],
+  "rows": [],
+  "receipts": [
+    {
+      "role": "members",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1c",
+      "from_cache": true
+    }
+  ],
+  "confidence": "not_reproducible",
+  "notices": [
+    "live_tables"
+  ],
+  "more": {
+    "remain": false
+  },
+  "members": [
+    {
+      "value": "North",
+      "label": "North"
+    },
+    {
+      "value": null,
+      "label": "No region"
+    }
+  ],
+  "timing": {
+    "ceyx_ms": 4,
+    "waited_ms": 31
+  },
+  "panel": "p_list"
+}

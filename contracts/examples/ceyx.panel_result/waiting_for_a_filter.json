@@ -1,0 +1,16 @@
+{
+  "contract": "ceyx.panel_result",
+  "contract_version": "1.0.0",
+  "ask": "a3",
+  "panel": "p_store_table",
+  "part": "values",
+  "sequence": 0,
+  "state": "waiting_for_filter",
+  "waiting_for": [
+    "f_store"
+  ],
+  "timing": {
+    "ceyx_ms": 1,
+    "waited_ms": 0
+  }
+}

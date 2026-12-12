@@ -105,6 +105,38 @@ The answer to a panel request and the request for an export. This file continues
 - **CON-10.14.** Limits of a JSON answer: the thresholds of PRF-3.15, and 200 columns. A
   result the browser must hold whole before `verified` is bounded by PRF-3; over the bound the
   answer is a `fallback` to the paged table, never a part of the rows.
+- **CON-10.15.** The exact forms of the fields of CON-10.7 (CON-1.23). The head and the tail of
+  an Arrow answer (CON-10.2) hold the same fields with the same forms.
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `ask` | text(64) | Yes | The `ask` of the request, at least 1 character |
+| `panel`, `filter` | id | Exactly one | `filter` exactly when `part` is `members` |
+| `part` | enum | Yes | As asked: `values`, `totals`, `headers`, `block`, `level`, `count`, `members`, `detail_window` |
+| `sequence` | integer 0..2^53 − 1 | Yes | As asked |
+| `columns` | list ≤ 200 | With rows | Each: `name` text(200), at least 1 character; `item` (`place` text(64) and `position` integer 0..199, the place of the panel and the position in it); `type` (enum `boolean`, `integer`, `decimal`, `float`, `text`, `binary`, `uuid`, `date`, `time`, `timestamp`, `interval`, `list`); `nullable` boolean; the parameters of the type, required with their type and absent with any other: `bits` integer 1..256 and `signed` boolean (`integer`), `precision` integer 1..76 and `scale` integer 0..76 (`decimal`), `bits` (`float`), `precision` enum `s`, `ms`, `us`, `ns` and `with_time_zone` boolean (`timestamp`), `element` (`list`: a type of the same form without `name`, `item`, `nullable`, `label` and `unit`); `label` text(2000); `unit` text(200), optional |
+| `rows` | list ≤ 10 000 of lists ≤ 200 | With rows | Each cell a value of Accipiter (CON-1.27); each row has one cell per column, checked by the reader of this contract |
+| `calculated` | list ≤ 200 | No | Each: `name` text(200); `kind`; `of`, a list of 1 or 2 column names; `label` text(500); `values`, a list ≤ 10 000, one per row, each exactly one of `value` (decimal) and `not_computed` (enum `no_basis`, `negative_base`, `overflow`) |
+| `receipts` | list of 1 to 11 | With receipts | Each: `role` (enum of CON-10.7); `receipt` text(1 048 576), the JWS exactly as Accipiter gave it (RCT-1.2); `id` text(64), the `Accipiter-Request-Id`; `from_cache` boolean, the receipt's `cache` (the per-receipt part of `timing`) |
+| `data_as_of` | instant | No | Absent when a receipt has none (live data) |
+| `confidence` | enum | With receipts | `verifiable`, `verifiable_with_warnings`, `not_reproducible` (Accipiter RCP-2.4) |
+| `notices` | list ≤ 4 of enum | With receipts | `data_stale`, `engine_untested_version`, `past_session`, `live_tables` (Accipiter RCP-2.5) |
+| `partial` | list of 1 to 11 | With `partial` | Each: `role` and `error` (a `ceyx.error`) |
+| `more` | object | No | `remain` boolean; `after` text(2000), optional; `total` integer 0..2^53 − 1, optional |
+| `members` | list ≤ 1 000 | No | Each: `value` (a value of Accipiter); `label` text(2000); `has_data` boolean, optional |
+| `waiting_for` | list of 1 to 50 ids | With `waiting_for_filter` | — |
+| `not_current` | object | With `not_current` | `reason`, enum of CON-10.7 |
+| `error` | `ceyx.error` | With `error` | — |
+| `fallback` | object | No | `type` (a panel type, CON-3.1), `reason` (enum of CON-10.7), and `count` and `limit` (integers 0..2^53 − 1) exactly when `reason` is `over_limit` |
+| `then` | object | No | `status` (enum of CON-10.12); with `paired`, and only then, `rows`, `receipts`, `confidence`, `notices`, `publication` text(200) and `pairs`, and `data_as_of` when known; each pair has `status` and `now` and `then` (integers 0..9 999): both with `both`, only `now` with `new`, only `then` with `gone` |
+| `timing` | object | Yes | `ceyx_ms` and `waited_ms`, integers 0..86 400 000 |
+
+  By `state`: `ready` requires `columns`, `rows`, `receipts`, `confidence`, `notices` and has no
+  `partial`, `waiting_for`, `not_current`, `error`; `no_results` requires the three receipt
+  fields and has no `rows`; `partial` requires those of `ready` and `partial`;
+  `waiting_for_filter`, `not_current` and `error` require their own field and have none of the
+  others but `timing`. Any other combination is `CYX_CON_FIELD_MISSING` at the missing field or
+  `CYX_CON_VALUE_INVALID` at the field present.
 
 ## CON-11 `ceyx.export_request`
 
@@ -203,6 +235,12 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
 | 21 | An export with "What changed" open | Columns of now, then and differences; receipts of both | CON-11.6 |
 | 22 | A long export collected by another person, and after 24 hours | Same `CYX_EXP_EXPIRED` | CON-11.8 |
 | 23 | A tab asked in CSV; `separator` in `xlsx`; format `pdf` | `CYX_EXP_FORMAT` at `/what/tab`, at `/options/separator` and at `/format` | CON-11.6, CON-11.7 |
+| 24 | A `ready` answer without `receipts`; a `waiting_for_filter` answer with `receipts` | `CYX_CON_FIELD_MISSING` at `/receipts`; `CYX_CON_VALUE_INVALID` at `/receipts` | CON-10.15 |
+| 25 | An answer with both `panel` and `filter`; a `members` answer without `filter` | `CYX_CON_VALUE_INVALID` at `/filter`; `CYX_CON_FIELD_MISSING` at `/filter` | CON-10.15 |
+| 26 | A `decimal` column without `scale`; a `text` column with `scale`; a `timestamp` column with `precision` `minutes` | `CYX_CON_FIELD_MISSING` at its `scale`; `CYX_CON_VALUE_INVALID` at its `scale`; at its `precision` | CON-10.15 |
+| 27 | A calculated value with both `value` and `not_computed`; a `fallback` `over_limit` without `count` | `CYX_CON_VALUE_INVALID` at its `not_computed`; `CYX_CON_FIELD_MISSING` at `/fallback/count` | CON-10.15 |
+| 28 | A pair `new` with `then`; a notice `cache_hit` | `CYX_CON_VALUE_INVALID` at its `then`; at `/notices/0` | CON-10.15 |
+| 29 | `null` in a cell of `rows`; `null` as a column's `label` | Accepted (CON-1.27); `CYX_CON_VALUE_INVALID` at the `label` | CON-10.15, CON-1.27 |
 
 ## Verification
 
