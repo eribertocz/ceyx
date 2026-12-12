@@ -3,15 +3,13 @@
 //! STO-11.14), on one `tokio` runtime of the current thread. They print object names and codes
 //! only, never the content of an object (ADM-7.6).
 
-use std::sync::Arc;
-
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_http_client::HttpClient;
 use ceyx_storage::check::{StoreReport, check_store, repair_store};
-use ceyx_storage::store::{FolderUse, NamedStore, ObjectName, ObjectStore, StoreOpening};
+use ceyx_storage::store::{NamedStore, ObjectName, ObjectStore};
 
 use crate::arguments::RepairRequest;
 use crate::lines::{Lines, OutputBroken, Step};
+use crate::opened_store::{open_store, opening_step};
 use crate::ports::Ports;
 
 /// The steps that read the store, in their order, after the step that opens it.
@@ -20,15 +18,6 @@ const READING_STEPS: [Step; 3] = [
     Step::StorageSequences,
     Step::StorageRepair,
 ];
-
-/// The step that opens `named`: `storage.folder` for a local folder, `storage.credentials` for
-/// object storage.
-const fn opening_step(named: &NamedStore) -> Step {
-    match named {
-        NamedStore::Folder(_) => Step::StorageFolder,
-        NamedStore::ObjectStorage(_) => Step::StorageCredentials,
-    }
-}
 
 /// Runs the steps of the store `named` with `ports`, repairing as `repair` asks, and tells
 /// whether every step printed `ok` and nothing was listed. A store the configuration cannot
@@ -107,31 +96,6 @@ async fn store_steps(
     print_listed(Step::StorageSequences, report.dropped_steps(), lines)?;
     let repaired = repair_step(&*store, &report, repair, ports, lines).await?;
     Ok(report.is_clean() && repaired)
-}
-
-/// Opens the store `named` without writing to it: a local folder without the lock (STO-4.3),
-/// object storage with its first credentials (STO-4.19).
-///
-/// # Errors
-///
-/// The failure of the step that opens the store.
-async fn open_store(named: NamedStore, ports: &Ports<'_>) -> Result<Arc<dyn ObjectStore>, Failure> {
-    let http = match &named {
-        NamedStore::Folder(_) => None,
-        NamedStore::ObjectStorage(_) => Some(Arc::new(HttpClient::new(Arc::clone(&ports.clock))?)),
-    };
-    let mut opening = StoreOpening::new(
-        named,
-        Arc::clone(&ports.clock),
-        Arc::clone(&ports.randomness),
-        http,
-    );
-    if let Some(opened) = opening.open_folder(FolderUse::Command) {
-        opened?;
-    } else if let Some(obtaining) = opening.obtain_credentials(ports.variable) {
-        obtaining.await?;
-    }
-    opening.store().ok_or_else(Failure::internal)
 }
 
 /// `ok <step>` when `listed` is empty, else `FAIL <step> CYX_STO_CORRUPT <name>` for each of

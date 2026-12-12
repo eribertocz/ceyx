@@ -15,7 +15,9 @@
 
 mod arguments;
 mod check;
+mod configuration_steps;
 mod lines;
+mod opened_store;
 mod ports;
 mod schema;
 mod status;
