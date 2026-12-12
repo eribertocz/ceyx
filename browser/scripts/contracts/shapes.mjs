@@ -9,6 +9,7 @@ import { SOURCE, documented } from "./module.mjs";
 import { snakeCase, targetOf, upperName, pascalCase } from "./names.mjs";
 import { TYPES } from "./subset.mjs";
 import { conditionsOf } from "./tables.mjs";
+import { listWriter, mapWriter, variantWriter } from "./writers.mjs";
 
 /**
  * @typedef {import("./json.mjs").Json} Json
@@ -35,7 +36,8 @@ export function listType(types, object, name, pointer) {
       `${documented(`The \`${name}\` of a checked node.`)}\nfunction convert${name}(node: ${node}): ${name} | undefined {\n` +
       `  return ${convert}(node, ${item.reader});\n}\n`,
   );
-  return { name, reader: `convert${name}` };
+  types.module.push(listWriter(types.module, name, item.writer));
+  return { name, reader: `convert${name}`, writer: `write${name}` };
 }
 
 /**
@@ -56,7 +58,8 @@ export function mapType(types, entries, name, pointer) {
       `${documented(`The \`${name}\` of a checked node.`)}\nfunction convert${name}(node: ${node}): ${name} | undefined {\n` +
       `  return ${convert}(node, ${entry.reader});\n}\n`,
   );
-  return { name, reader: `convert${name}` };
+  types.module.push(mapWriter(types.module, name, entry.writer));
+  return { name, reader: `convert${name}`, writer: `write${name}` };
 }
 
 /**
@@ -95,7 +98,8 @@ export function oneOfType(types, schema, alternatives, name, pointer) {
       `${documented(`The \`${name}\` of a checked node.`)}\nfunction convert${name}(node: ${node}): ${name} | undefined {\n` +
       `  switch (node.kind) {\n${cases.join("\n")}\n    default:\n      return undefined;\n  }\n}\n`,
   );
-  return { name, reader: `convert${name}` };
+  types.module.push(variantWriter(types.module, name, variants.map((variant) => ({ variant: variant.variant, writer: variant.type.writer }))));
+  return { name, reader: `convert${name}`, writer: `write${name}` };
 }
 
 /**
@@ -165,7 +169,8 @@ export function choiceType(types, object, name, pointer) {
       `${documented(`The \`${name}\` of a checked node.`)}\nfunction convert${name}(node: ${node}): ${name} | undefined {\n` +
       `  if (${holds}(${conditionStatic}, node)) {\n    ${first ?? ""}\n  }\n  {\n    ${second ?? ""}\n  }\n}\n`,
   );
-  return { name, reader: `convert${name}` };
+  types.module.push(variantWriter(types.module, name, variants.map((variant) => ({ variant: variant.variant, writer: variant.type.writer }))));
+  return { name, reader: `convert${name}`, writer: `write${name}` };
 }
 
 /**

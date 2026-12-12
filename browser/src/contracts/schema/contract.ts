@@ -1,10 +1,12 @@
 /**
  * The reader of a document with the schema of its contract (CON-1.26): the generated reader that
- * the contract of the document chooses.
+ * the contract of the document chooses; and its writer, the generated writer of the contract
+ * (CON-1.18).
  */
 
-import { type TypedContract, readGenerated } from "../../../generated/contracts/index";
+import { type TypedContract, readGenerated, writeGenerated } from "../../../generated/contracts/index";
 import type { ReadDocument } from "../document/read";
+import type { Node } from "../document/tree";
 import type { Reading } from "./check";
 
 /** The outcome of reading a document with its schema: the typed contract, or its findings. */
@@ -18,4 +20,25 @@ export type ContractReading = Reading<TypedContract>;
  */
 export function readContract(document: ReadDocument): ContractReading | undefined {
   return readGenerated(document);
+}
+
+/**
+ * Writes the typed contract `typed`: the tree whose canonical form (CON-1.5) is the document of
+ * that value (CON-1.18).
+ */
+export function writeContract(typed: TypedContract): Node {
+  return writeGenerated(typed);
+}
+
+/**
+ * Reads `document` with the schema of its contract and writes the typed value again (CON-1.18):
+ * the tree written, or the findings of reading when the document is refused. `undefined` when
+ * the contract has no schema.
+ */
+export function readAndWrite(document: ReadDocument): Reading<Node> | undefined {
+  const reading = readContract(document);
+  if (reading === undefined) {
+    return undefined;
+  }
+  return reading.ok ? { ok: true, value: writeContract(reading.value) } : reading;
 }

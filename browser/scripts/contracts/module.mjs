@@ -9,6 +9,7 @@ import { shortName } from "./names.mjs";
 export const SOURCE = {
   check: "src/contracts/schema/check",
   convert: "src/contracts/schema/convert",
+  write: "src/contracts/schema/write",
   schema: "src/contracts/schema/schema",
   patterns: "src/contracts/schema/patterns",
   read: "src/contracts/document/read",
