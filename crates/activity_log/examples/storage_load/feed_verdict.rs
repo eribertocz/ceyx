@@ -26,8 +26,8 @@ const WRITES_A_MINUTE: u64 = 3;
 /// What STO-12.8 measured.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ChangesTally {
-    /// For each act on server 1 and each other server, the time from its answer to the first
-    /// round of that server whose index held its step; `None` when none did.
+    /// For each act on server 1 and each other server, the time from its answer to the moment
+    /// the test index of that server took its step; `None` when it did not.
     pub(crate) latencies: Vec<Option<Duration>>,
     /// The answers `Ok` of `Follower::behind` while the last complete round started more than
     /// 10 seconds before (STO-5.10).

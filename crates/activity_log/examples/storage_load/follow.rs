@@ -36,56 +36,45 @@ fn lock<Value>(mutex: &Mutex<Value>) -> std::sync::MutexGuard<'_, Value> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// What the test index holds of the items.
-#[derive(Default)]
-struct Held {
-    /// Per item sequence, the highest step number settled.
-    highest: BTreeMap<String, u64>,
-    /// Per item sequence, for each step from 1, the end of the first round after which the
-    /// index held it.
-    held_at: BTreeMap<String, Vec<MonotonicInstant>>,
-}
-
 /// The test index (STO-5.2): per item sequence, the highest step number settled, by `settled`
-/// or by a `done` with outcome done. Records of drafts and signs of life change nothing.
-#[derive(Default)]
+/// or by a `done` with outcome done, and the moment on `Clock` it took each step. Records of
+/// drafts and signs of life change nothing.
 pub(crate) struct TestIndex {
-    /// What it holds.
-    held: Mutex<Held>,
+    /// The clock the moments are read on.
+    clock: Arc<dyn Clock>,
+    /// Per item sequence, for each step from 1, the moment the index took it: its length is
+    /// the highest step settled.
+    held_at: Mutex<BTreeMap<String, Vec<MonotonicInstant>>>,
     /// The feed steps the follower handed to it.
     steps_found: AtomicU64,
 }
 
 impl TestIndex {
-    /// Notes that step `number` of `sequence` is settled, when `sequence` is an item.
+    /// An empty index whose moments are read on `clock`.
+    fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            clock,
+            held_at: Mutex::new(BTreeMap::new()),
+            steps_found: AtomicU64::new(0),
+        }
+    }
+
+    /// Takes step `number` of `sequence`, when `sequence` is an item: every step up to it not
+    /// taken yet is taken now.
     fn raise(&self, sequence: &SequenceName, number: StepNumber) {
         if sequence.as_str().starts_with(ITEM_PREFIX) {
-            let mut held = lock(&self.held);
-            let highest = held
-                .highest
-                .entry(sequence.as_str().to_owned())
-                .or_default();
-            *highest = (*highest).max(number.get());
+            let now = self.clock.monotonic();
+            let count = usize::try_from(number.get()).unwrap_or(usize::MAX);
+            let mut held = lock(&self.held_at);
+            let times = held.entry(sequence.as_str().to_owned()).or_default();
+            times.resize(count.max(times.len()), now);
         }
     }
 
-    /// Notes that a round ended at `ended`: every step held for the first time is held from
-    /// then.
-    fn round_ended(&self, ended: MonotonicInstant) {
-        let mut held = lock(&self.held);
-        let Held { highest, held_at } = &mut *held;
-        for (sequence, highest) in highest.iter() {
-            let times = held_at.entry(sequence.clone()).or_default();
-            let count = usize::try_from(*highest).unwrap_or(usize::MAX);
-            times.resize(count.max(times.len()), ended);
-        }
-    }
-
-    /// The end of the first round after which the index held step `place`, or `None`.
+    /// The moment the index took step `place`, or `None`.
     pub(crate) fn held_at(&self, place: &StepPlace) -> Option<MonotonicInstant> {
         let index = usize::try_from(place.number.get()).ok()?.checked_sub(1)?;
-        lock(&self.held)
-            .held_at
+        lock(&self.held_at)
             .get(place.sequence.as_str())?
             .get(index)
             .copied()
@@ -124,7 +113,6 @@ pub(crate) struct RoundStart {
 }
 
 /// What the follower of a server shares with the rows.
-#[derive(Default)]
 pub(crate) struct FollowState {
     /// The test index.
     pub(crate) index: TestIndex,
@@ -139,6 +127,17 @@ pub(crate) struct FollowState {
 }
 
 impl FollowState {
+    /// The state of a follower whose index reads its moments on `clock`.
+    pub(crate) fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            index: TestIndex::new(clock),
+            rounds: Mutex::new(Vec::new()),
+            last_complete: Mutex::new(None),
+            checking: AtomicBool::new(false),
+            violations: AtomicU64::new(0),
+        }
+    }
+
     /// Starts or stops the check of fail closed.
     pub(crate) fn set_checking(&self, checking: bool) {
         self.checking.store(checking, Ordering::SeqCst);
@@ -203,7 +202,6 @@ impl Rounds<'_> {
         {
             self.next_layout = next;
         }
-        state.index.round_ended(self.clock.monotonic());
         if complete(&round) && layout.is_ok() {
             *lock(&state.last_complete) = Some(started);
         }

@@ -222,7 +222,7 @@ fn start_followers(
     chain_task: JoinHandle<Result<(), Failure>>,
 ) -> FeedServer {
     let (stop, stopped) = watch::channel(false);
-    let follow = Arc::new(FollowState::default());
+    let follow = Arc::new(FollowState::new(Arc::clone(&act.ports.clock)));
     let follower = tokio::spawn(run_follower(
         Arc::clone(&act.store),
         act.ports.clone(),

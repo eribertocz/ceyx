@@ -10,8 +10,8 @@ use crate::feed_server::FeedServer;
 /// The time between two looks at the indexes.
 const LOOK_PERIOD: Duration = Duration::from_millis(100);
 
-/// The time from the answer of `act` to the end of the first round of `server` whose index held
-/// its step; zero when that round ended before the answer; `None` when no round did.
+/// The time from the answer of `act` to the moment the test index of `server` took its step;
+/// zero when it took it before the answer; `None` when it did not.
 pub(crate) fn latency(server: &FeedServer, act: &ActAnswer) -> Option<Duration> {
     let held = server.follow.index.held_at(&act.place)?;
     Some(held.duration_since(act.answered).unwrap_or_default())
