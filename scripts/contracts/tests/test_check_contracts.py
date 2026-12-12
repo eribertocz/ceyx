@@ -184,6 +184,45 @@ class TableTest(CheckTestCase):
         self.write_json(ERROR_SCHEMA, schema)
         self.assert_fails("CON-1.11")
 
+    def test_con_13_9_the_real_schema_has_exactly_the_fields_of_the_table(self):
+        schema = json.loads((REPOSITORY / ERROR_SCHEMA).read_text(encoding="utf-8"))
+        fields = {
+            "accepted",
+            "available_in",
+            "class",
+            "code",
+            "contract",
+            "contract_version",
+            "findings",
+            "findings_omitted",
+            "limit",
+            "location",
+            "message",
+            "request_id",
+            "retried",
+            "retry_after_seconds",
+            "source",
+            "upstream",
+        }
+        required = {
+            "contract",
+            "contract_version",
+            "code",
+            "class",
+            "source",
+            "message",
+            "request_id",
+        }
+        self.assertEqual(set(schema["properties"]), fields)
+        self.assertEqual(len(schema["required"]), len(required))
+        self.assertEqual(set(schema["required"]), required)
+
+    def test_con_13_9_a_field_of_the_table_missing_from_the_schema_fails(self):
+        schema = self.read_json(ERROR_SCHEMA)
+        del schema["properties"]["upstream"]
+        self.write_json(ERROR_SCHEMA, schema)
+        self.assert_fails("CON-1.11")
+
 
 class ReferenceTest(CheckTestCase):
     """Row 10: CON-1.11, a `$ref` that does not resolve."""

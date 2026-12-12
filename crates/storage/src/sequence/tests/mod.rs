@@ -4,6 +4,7 @@ mod content;
 mod end;
 pub(crate) mod fake_store;
 mod names;
+mod principles;
 mod read;
 mod write;
 
