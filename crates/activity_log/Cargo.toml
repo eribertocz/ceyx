@@ -25,3 +25,8 @@ serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[[example]]
+name = "storage_load"
+path = "examples/storage_load/main.rs"
+test = true

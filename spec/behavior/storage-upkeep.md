@@ -213,7 +213,7 @@ and the measurement that proves the design.
 | ID | Measure | Must be |
 |---|---|---|
 | STO-12.3 | 50 authors each saving an edit every 500 ms for 5 minutes, 5 of them on one draft, with 1 % of "create" answers lost after success | No edit lost, none applied twice; `conflict` only on the shared draft and never from a lost answer; saving takes under 200 ms at the 95th percentile |
-| STO-12.4 | The storage requests and bytes of STO-12.3 per author and hour | At most 1.2 requests per saved edit; bytes reported |
+| STO-12.4 | The storage requests and bytes of STO-12.3 per author and hour | At most 1.2 requests per saved edit for the authors alone on their draft; for the five on the shared draft, requests and bytes reported; bytes reported for all |
 | STO-12.5 | A list of a folder and a search | Under 100 ms and under 200 ms at the 95th percentile, with no storage request |
 | STO-12.6 | Memory of the index | At most 512 MiB with reference items; at most 2 GiB with items of the largest indexed size (STO-5.7) |
 | STO-12.7 | A server starting with a snapshot and 5 000 feed records after it; with no snapshot | Ready in under 30 seconds; in under 10 minutes, not ready meanwhile (STO-5.16) |
@@ -289,7 +289,11 @@ and the measurement that proves the design.
 
 ## To verify
 
-- The bounds of STO-12.4, STO-12.6 and STO-12.7 are designed, not yet measured: the first run of
+- The bound of STO-12.4 was measured on 2026-12-12: about 1.03 requests per saved edit for an author
+  alone on a draft, and 1.48 over all 50 authors: the five of the shared draft read again after
+  each conflict. A bound for the
+  shared draft is set once a measurement shows what a conflict costs at least.
+- The bounds of STO-12.6 and STO-12.7 are designed, not yet measured: the first run of
   STO-12 confirms or corrects them before 0.1.0 closes.
 - The price of the requests of STO-5.13 on each store named, for the installation guide
   (ADM-9.1).

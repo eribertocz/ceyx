@@ -1,0 +1,97 @@
+# The scheduled check `storage-load` (CIN-2.1): the measurement of STO-12 against a real
+# S3-compatible object store in a container (TST-3.3), SeaweedFS 4.57, pinned by the digest of
+# its image. It runs nightly against `main`, on demand, and on a pull request that changes this
+# workflow or the program (`crates/activity_log/examples/storage_load/`).
+#
+# The access key and the secret of the store are made for this run only and masked; no secret
+# of the repository is used (CIN-3.4). Actions are pinned by commit hash, with the least
+# permissions (CIN-1.3). Nothing is retried (TST-1.3). A failure of a scheduled run on `main`
+# opens the `red-main` issue (`red-main.yml`, CIN-3.7).
+name: storage-load
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/storage-load.yml
+      - crates/activity_log/examples/storage_load/**
+
+permissions:
+  contents: read
+
+jobs:
+  storage-load:
+    name: storage-load
+    # STO-12, TST-3.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SEAWEEDFS_IMAGE: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+      CEYX_LOAD_ENDPOINT: http://127.0.0.1:8333
+      CEYX_LOAD_BUCKET: ceyx-load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keys of the store, made for this run
+        run: |
+          set -euo pipefail
+          access_key="$(openssl rand -hex 20)"
+          secret_key="$(openssl rand -hex 20)"
+          echo "::add-mask::${access_key}"
+          echo "::add-mask::${secret_key}"
+          {
+            echo "AWS_ACCESS_KEY_ID=${access_key}"
+            echo "AWS_SECRET_ACCESS_KEY=${secret_key}"
+          } >> "${GITHUB_ENV}"
+      - name: Start SeaweedFS with its S3 gateway on 127.0.0.1:8333
+        run: |
+          set -euo pipefail
+          store="${RUNNER_TEMP}/seaweedfs"
+          mkdir -p "${store}/data"
+          umask 077
+          printf '{"identities":[{"name":"ceyx-load","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' \
+            "${AWS_ACCESS_KEY_ID}" "${AWS_SECRET_ACCESS_KEY}" > "${store}/s3.json"
+          chmod a+r "${store}/s3.json"
+          docker run --detach --name seaweedfs \
+            --publish 127.0.0.1:8333:8333 \
+            --volume "${store}/data:/data" \
+            --volume "${store}/s3.json:/etc/seaweedfs/s3.json:ro" \
+            "${SEAWEEDFS_IMAGE}" \
+            server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json > /dev/null
+      - name: Wait for the S3 gateway
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "${CEYX_LOAD_ENDPOINT}/" || true)"
+            if [ "${status}" != "000" ]; then
+              echo "The S3 gateway answers."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The S3 gateway did not answer in 120 seconds."
+          docker logs seaweedfs 2>&1 | tail -n 50
+          exit 1
+      - name: Create the bucket with weed shell
+        run: |
+          set -euo pipefail
+          echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
+          echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just storage-load
+      - name: Stop SeaweedFS
+        if: always()
+        run: docker rm --force seaweedfs > /dev/null 2>&1 || true
