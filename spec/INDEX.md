@@ -253,7 +253,7 @@ Where every chapter and every rule lives.
 | PRF-5 | Retries | [`engineering/performance.md`](engineering/performance.md) | PRF-5.1, PRF-5.2, PRF-5.3, PRF-5.4, PRF-5.5, PRF-5.6, PRF-5.7 |
 | PRF-6 | Overload and capacity | [`engineering/performance.md`](engineering/performance.md) | PRF-6.1, PRF-6.2, PRF-6.3, PRF-6.4, PRF-6.5, PRF-6.6, PRF-6.7, PRF-6.8, PRF-6.9, PRF-6.10, PRF-6.11, PRF-6.12, PRF-6.13, PRF-6.14, PRF-6.15, PRF-6.16, PRF-6.17, PRF-6.18, PRF-6.19 |
 | PRF-7 | How speed is tested | [`engineering/performance.md`](engineering/performance.md) | PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.4, PRF-7.5, PRF-7.6, PRF-7.7, PRF-7.8 |
-| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24 |
+| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26 |
 | PVT-1 | Principles | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-1.1, PVT-1.2, PVT-1.3, PVT-1.4, PVT-1.5 |
 | PVT-2 | The queries of a table | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-2.1, PVT-2.2, PVT-2.3, PVT-2.4, PVT-2.5, PVT-2.6, PVT-2.7, PVT-2.8, PVT-2.9, PVT-2.10, PVT-2.11, PVT-2.12, PVT-2.13, PVT-2.14 |
 | PVT-3 | Order and top N | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-3.1, PVT-3.2, PVT-3.3, PVT-3.4, PVT-3.5 |
@@ -271,7 +271,7 @@ Where every chapter and every rule lives.
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |

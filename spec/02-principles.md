@@ -52,4 +52,6 @@ reports it (PRI-22).
 | **PRI-22** | What is undefined is not invented | A behavior this specification does not define is a specification defect: it is reported and decided, never settled in code. | — |
 | **PRI-23** | Standards at the edges | OAuth 2.1 and OpenID Connect, HTTP, Apache Arrow, JSON Schema, JSON canonical form (RFC 8785), JWS, RFC 9457 errors, Server-Sent Events, OpenTelemetry, the Design Tokens format, WCAG 2.2, BCP 47, PMTiles. | — |
 | **PRI-24** | Parity | Whatever an author can build in the editor, a program can build through the same dashboard definition, the same edit operations and the same checks; the editor has no private function. A program builds drafts; only a person publishes, shares or creates links. | 6.7; CON-5; TST-2 |
+| **PRI-25** | Every screen is Ceyx's | Every screen a person uses in the platform belongs to Ceyx, reading or editing: its own, and the pieces of other modules it hosts as their host. A module without screens gets them in Ceyx; Ceyx never answers that a screen is another module's. | 6.9 |
+| **PRI-26** | One owner per part of the model | Menura owns the OSSIE format and its validation; Ceyx owns writing the model (its editor, drafts, history and who may edit); Mergus owns publishing it with the data. | 6.9 |
 
