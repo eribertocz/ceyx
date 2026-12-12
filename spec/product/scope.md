@@ -5,6 +5,7 @@
 |---|---|---|
 | Access | Sign-in with the identity provider; roles from groups; deny by default | 2.1 |
 | Finding | Home with favorites, recent, shared with me and a dashboard search; folders; a read-only explorer of the model the person may ask (10.10) | SC-1 |
+| Model editor | The screens that write the OSSIE model of the platform: the gold tables Mergus delivers, relations and metrics, with a view of the YAML; drafts, history and versions as for dashboards; every draft validated by Menura; a published version handed to Mergus, which publishes it with the data (6.9) | 6.9 |
 | Host of the platform | Ceyx mounts the pieces of other modules (Mergus first) inside its frame, isolated, with common navigation, search, theme and sign-in; the last functional version of 1.0 (0.16.0) | 11.7 |
 | Organization | Folders and subfolders, personal folder, group permissions View/Edit/Manage, trash bin | 2.3, 2.5 |
 | Viewing | Dashboards with tabs, shown in a navigation layout chosen among four (tabs on top, a side bar, pages one at a time, one long page with a section per tab: 10.4), set by the author and changeable by each reader for themself; one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
@@ -46,7 +47,6 @@
 | Several public identities | One is enough to start |
 | Editing on a phone or tablet | Authors work on a computer |
 | Custom chart types (plugins) | The fixed catalog comes first |
-| Editing the semantic model (metrics, fields, datasets) | A product of its own over Menura; 1.0 has the read-only model explorer (10.10) |
 | Two authors editing the same draft at the same time | Cost; 1.0 shows who else has the draft open and compares versions on conflict |
 | The optional MCP door | Programs use the program door in 1.0 |
 | A diagram of where a number comes from | The receipt shows it as text in 1.0 |
@@ -56,7 +56,7 @@
 ## 4.3 Never (by design)
 | Function | Why |
 |---|---|
-| Metrics, calculated fields or joins defined in Ceyx | Every metric lives in Menura; otherwise the same question would give different numbers |
+| Metrics, calculated fields or joins defined in a dashboard | Every metric lives in the Menura model; otherwise the same question would give different numbers. Ceyx writes the model itself only through its model editor (6.9) |
 | Free-form SQL | Ceyx does not expose it: every question is the Menura model's, through Accipiter |
 | Uploading files (Excel, CSV) as data | Data enters only through Mergus |
 | Writing data directly | Ceyx only reads. If the platform one day has a governed action service, Ceyx shows the proposal and hands the order to it; Ceyx itself never writes business data |

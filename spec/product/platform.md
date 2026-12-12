@@ -27,8 +27,9 @@ flowchart LR
 | A module whose pieces Ceyx hosts (Mergus first) | Relay the requests of its pieces, with a statement signed by Ceyx of who acts (11.7) | The module's own API, from the Ceyx server |
 
 ## 6.3 Who Ceyx never talks to
-- Menura, DuckLake, ClickHouse or any data store: every figure and everything about the model
-  comes through Accipiter. Ceyx reaches another module only to relay the requests of that
+- Menura, DuckLake, ClickHouse or any data store: every figure and everything about the
+  published model comes through Accipiter. The model editor (6.9) is the only exception, in
+  the two ways 6.9 names. Ceyx reaches another module only to relay the requests of that
   module's own pieces (11.7); it never reads that module's data for itself.
 - Any third-party service on the internet: no usage analytics, no external fonts, no external map
   tiles, no content delivery networks. A Ceyx installation works inside a closed network.
@@ -73,6 +74,21 @@ flowchart LR
 ## 6.8 Between the browser and Accipiter
 - The browser never calls Accipiter: the Ceyx server stands between them and holds the access
   tokens (8.2).
+
+## 6.9 Every screen is Ceyx's
+This section applies PRI-25 and PRI-26.
+
+- Every screen a person uses in the platform belongs to Ceyx: its own, and the
+  pieces of other modules it hosts (11.7). A module without screens of its own (Menura,
+  Accipiter) gets its screens in Ceyx; Mergus keeps the screens of its loads, hosted by Ceyx.
+- The OSSIE model has three owners, one part each. Menura owns the format, its
+  rules and `validate`. Ceyx owns writing it: the model editor, its drafts, its history and
+  who may edit it. Mergus owns publishing it with the data (`ossie/<model_hash>.yaml`): it
+  validates again with Menura and publishes nothing that fails.
+- The model editor validates each draft with Menura, in the way RDM-5.32 settles,
+  and hands a published version to Mergus in the way RDM-5.33 settles. Until both are
+  settled the model is written as a file in the repository Mergus reads, and Ceyx reads it
+  through Accipiter.
 
 ## Verification
 - Keycloak and Ory Hydra as reference providers: confirmed in the Accipiter specification
