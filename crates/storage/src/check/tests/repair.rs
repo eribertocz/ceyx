@@ -39,8 +39,9 @@ async fn sto_11_14_a_server_alive_30_seconds_ago_refuses_the_repair() {
     let report = checked(&store).await;
     ports.wait(30);
     store.take_writes();
-    let failure = repaired(&store, &report, &ports).await.unwrap_err();
+    let (failure, object) = repaired(&store, &report, &ports).await.unwrap_err();
     assert_eq!(failure.code_text(), ErrorCode::STO_STORE_IN_USE.as_str());
+    assert_eq!(object, None);
     assert_eq!(store.take_writes(), (0, Vec::new()));
 }
 
@@ -83,17 +84,21 @@ async fn sto_11_14_a_damaged_content_a_kept_step_names_is_never_deleted() {
 }
 
 #[tokio::test]
-async fn sto_11_14_a_failed_delete_stops_the_repair() {
+async fn sto_11_14_adm_7_9_a_failed_delete_stops_the_repair_and_names_its_object() {
     let store = new_store();
     let ports = Ports::new(1);
     case_29(&store, &ports).await;
     let report = checked(&store).await;
     store.take_writes();
     store.fail_delete(2);
-    let failure = repaired(&store, &report, &ports).await.unwrap_err();
+    let (failure, object) = repaired(&store, &report, &ports).await.unwrap_err();
     assert_eq!(
         failure.code_text(),
         RetryAfterErrorCode::STO_UNAVAILABLE.as_str()
+    );
+    assert_eq!(
+        object.map(|name| name.as_str().to_owned()),
+        Some(step_object(GAPPED, 5))
     );
     let (_, deletes) = store.take_writes();
     assert_eq!(deletes, vec![step_object(GAPPED, 4)]);
