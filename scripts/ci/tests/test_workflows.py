@@ -175,8 +175,12 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_3_7_red_main_opens_or_comments_an_issue(self):
         text = workflow("red-main.yml")
-        self.assertIn("workflow_run:\n    workflows: [ci]\n    types: [completed]", text)
-        for condition in ("github.event.workflow_run.event == 'push'",
+        self.assertIn("workflow_run:\n    workflows: [ci, storage-load]\n    types: [completed]",
+                      text)
+        for condition in ("(github.event.workflow_run.name == 'ci' && "
+                          "github.event.workflow_run.event == 'push')",
+                          "(github.event.workflow_run.name == 'storage-load' && "
+                          "github.event.workflow_run.event == 'schedule')",
                           "github.event.workflow_run.head_branch == 'main'",
                           "github.event.workflow_run.conclusion == 'failure'"):
             self.assertIn(condition, text)

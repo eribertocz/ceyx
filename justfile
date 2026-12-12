@@ -102,6 +102,12 @@ spec-structure:
 ci-scripts:
     python3 -m unittest discover -s scripts/ci/tests -t .
 
+# CIN-2.1, STO-12: the measurement of storage against the S3-compatible store of the
+# environment (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the workflow
+# `storage-load` runs it.
+storage-load:
+    cargo run --locked --release -p ceyx-activity-log --example storage_load
+
 # Runs the conformance cases of one rule or case identifier.
 conformance id:
     #!/usr/bin/env bash
