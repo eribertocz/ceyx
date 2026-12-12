@@ -2,7 +2,8 @@
 //!
 //! A [`Follower`] goes round the registry and every feed it names ([`Follower::round`],
 //! STO-5.3): it reads by name the step after the last one read of each, while one is found, and
-//! hands the records of every feed step, in order, to a [`FeedSink`], the index. It settles
+//! hands the records of every feed step, in order, to a [`FeedSink`], the index. The feeds are
+//! read at the same time, each ahead by batches, and taken feed after feed. It settles
 //! announcements by reading their step, by "done" `abandoned`, or after 30 seconds by a void
 //! step (STO-5.8); it closes the feed of a server silent for more than 90 seconds and stops
 //! reading a feed that ended (STO-5.9); it says which servers are alive ([`Follower::alive`],
@@ -12,6 +13,7 @@
 //!
 //! Nothing here logs a record, a body or a step.
 
+mod ahead;
 mod close;
 mod feed;
 mod ports;
@@ -26,6 +28,7 @@ use ceyx_storage::feed::{FeedRecord, Version, read_registry_step};
 use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace, StepRead, read_step};
 use ceyx_storage::store::ObjectStore;
 
+use ahead::read_feeds;
 use close::{STALE_AFTER, close_stale};
 use feed::{Followed, Reading};
 use ports::{Damage, Ports, index_behind};
@@ -87,7 +90,8 @@ impl<'a> Follower<'a> {
     }
 
     /// One round (STO-5.3): the new steps of the registry, each new feed followed from its step
-    /// 1; the new steps of each feed, handed to `sink`; the unsettled announcements checked
+    /// 1; the new steps of each feed, read at the same time and handed to `sink` feed after
+    /// feed, in the order of the registry; the unsettled announcements checked
     /// (STO-5.8); the stale feeds closed (STO-5.9). What was read stays read. A round in which
     /// every step answered is complete, even when a step was damaged.
     ///
@@ -107,8 +111,9 @@ impl<'a> Follower<'a> {
             sink,
             damage: &mut damage,
         };
-        for feed in &mut self.feeds {
-            reading.read_on(feed).await?;
+        let read = read_feeds(self.ports.store, &self.feeds).await;
+        for (feed, read) in self.feeds.iter_mut().zip(read) {
+            reading.take(feed, read)?;
         }
         reading
             .unsettled

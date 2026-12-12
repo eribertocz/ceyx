@@ -2,6 +2,7 @@
 //! store in memory of their own, one file per part: reading the feeds, the announcements, the
 //! signs of life and closing, and being behind.
 
+mod ahead;
 mod announcements;
 mod behind;
 mod life;
