@@ -224,18 +224,19 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.public_link` |
 | `id` | id | Yes | Identifier of the link in lists and in the activity log; not the secret |
-| `secret_hash` | string | Yes, stored only | SHA-256 of the secret part of the address. Never delivered; the secret itself is never stored |
+| `secret_hash` | identity | Yes, stored only | SHA-256 of the secret part of the address, in the form `identity` (CON-1.23). Never delivered; the secret itself is never stored |
 | `dashboard`, `version` | id; identity | Yes | The dashboard and the exact published version it pins (ROL-6) |
 | `view` | `ceyx.view_state` | No | The `complete` state the public opens on |
-| `may_change` | object | No | `filters` and `choices` (lists of `id`; default: all of the pinned version, locked filters never), `selections` and `drill` (booleans, default `true`). What CON-8.8 lets the public set is narrowed by it |
+| `may_change` | object | No | `filters` and `choices` (lists of `id`, at most 50 and 20 as CON-2; default: all of the pinned version, locked filters never), `selections` and `drill` (booleans, default `true`). What CON-8.8 lets the public set is narrowed by it |
 | `expires_at` | instant | No | — |
-| `password_hash` | string | No, stored only | Never delivered; `has_password` (boolean) is delivered instead |
+| `password_hash` | object | No, stored only | `iterations` (600 000 to 100 000 000), `salt` and `hash` (each 32 bytes as 64 lowercase hexadecimal digits) of PBKDF2-HMAC-SHA256. Never delivered; `has_password` (boolean) is delivered instead |
+| `has_password` | boolean | Yes, delivered only | Whether the link has a password |
 | `allow_export` | boolean | No | `false` by default |
-| `limits` | object | Yes | CON-18.12 |
-| `created`, `updated` | objects | Yes | `by` and `at` |
+| `limits` | object | Yes | CON-18.12: `requests_per_minute`, `requests_per_minute_per_address` and `queries_per_minute`, each an integer 1 to 1 000 000 |
+| `created`, `updated` | objects | Yes | `by` (person, CON-16.23) and `at` (instant) |
 | `last_used_on` | date | No | The day of the last use, not the instant |
 | `revoked_at` | instant | No | — |
-| `model_state` | object | Computed | Whether the pinned version has broken references for the public identity (CON-16.16) |
+| `model_state` | object | Computed, delivered only | `broken` (integer, 0 or more): the broken references of the pinned version for the public identity (CON-16.16) |
 
 - **CON-18.11.** The password brake. Failures are counted per link and per client address
   (the address as ADM-8.3 gives it), in memory only, 10 in 15 minutes per server [Default],
@@ -264,6 +265,11 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   again tomorrow") and nothing is retried; the administrator sees it in Health (ADM-6).
 - **CON-18.15.** Limits (constants): a link document is at most 128 KiB; a password of 8 to
   200 characters; `uses_by_day` holds one integer per day.
+- **CON-18.16.** The stored form and the delivered form. A link as stored holds
+  `secret_hash` and never `has_password` or `model_state`; a link as delivered holds
+  `has_password` and never `secret_hash` or `password_hash`. The schema tells them apart by
+  `secret_hash`: with it, `has_password` and `model_state` are `CYX_CON_VALUE_INVALID`;
+  without it, `has_password` is required and `password_hash` is `CYX_CON_VALUE_INVALID`.
 
 ## Errors
 
@@ -320,6 +326,8 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 26 | An entry whose `may` holds `sing`; 21 tags; an empty `name` | `CYX_CON_VALUE_INVALID` at `/may/1`; `CYX_CON_LIMIT` at `/tags`; `CYX_CON_VALUE_INVALID` at `/name` | CON-16.10, CON-16.23 |
 | 27 | A personal folder without `owner`; a shared one with `owner`; a personal one with `grants` | `CYX_CON_FIELD_MISSING` at `/owner`; `CYX_CON_VALUE_INVALID` at `/owner`; at `/grants` | CON-17.5, CON-17.8 |
 | 28 | A grant of level `remove`; a group of 257 characters; 101 grants | `CYX_CON_VALUE_INVALID` at its `level`; `CYX_CON_LIMIT` at its `group`; at `/grants` | CON-17.2, CON-17.8 |
+| 29 | A delivered link with `password_hash`; one without `has_password`; a stored link with `has_password` | `CYX_CON_VALUE_INVALID` at `/password_hash`; `CYX_CON_FIELD_MISSING` at `/has_password`; `CYX_CON_VALUE_INVALID` at `/has_password` | CON-18.10, CON-18.16 |
+| 30 | A `password_hash` of 100 000 iterations; `limits` without `queries_per_minute`; `queries_per_minute` 0 | `CYX_CON_VALUE_INVALID` at `/password_hash/iterations`; `CYX_CON_FIELD_MISSING` at `/limits/queries_per_minute`; `CYX_CON_VALUE_INVALID` there | CON-18.10, CON-18.12 |
 
 ## Verification
 

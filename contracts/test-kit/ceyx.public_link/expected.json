@@ -1,0 +1,38 @@
+{
+  "delivered_with_password_hash.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/password_hash"
+  },
+  "delivered_without_has_password.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/has_password"
+  },
+  "stored_with_has_password.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/has_password"
+  },
+  "iterations_below_600000.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/password_hash/iterations"
+  },
+  "salt_too_short.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/password_hash/salt"
+  },
+  "limits_without_queries.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/limits/queries_per_minute"
+  },
+  "queries_per_minute_zero.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/limits/queries_per_minute"
+  },
+  "choices_21.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/may_change/choices"
+  },
+  "last_used_on_an_instant.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/last_used_on"
+  }
+}

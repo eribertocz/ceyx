@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.public_link.schema.json",
+  "title": "`ceyx.public_link` (CON-18)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "id",
+    "dashboard",
+    "version",
+    "limits",
+    "created",
+    "updated"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "by_at": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "at"
+      ],
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.public_link"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "secret_hash": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "dashboard": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "view": {
+      "$ref": "ceyx.view_state.schema.json"
+    },
+    "may_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "filters": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        },
+        "choices": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        },
+        "selections": {
+          "type": "boolean"
+        },
+        "drill": {
+          "type": "boolean"
+        }
+      }
+    },
+    "expires_at": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "password_hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iterations",
+        "salt",
+        "hash"
+      ],
+      "properties": {
+        "iterations": {
+          "type": "integer",
+          "minimum": 600000,
+          "maximum": 100000000
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        }
+      }
+    },
+    "has_password": {
+      "type": "boolean"
+    },
+    "allow_export": {
+      "type": "boolean"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests_per_minute",
+        "requests_per_minute_per_address",
+        "queries_per_minute"
+      ],
+      "properties": {
+        "requests_per_minute": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "requests_per_minute_per_address": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "queries_per_minute": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      }
+    },
+    "created": {
+      "$ref": "#/$defs/by_at"
+    },
+    "updated": {
+      "$ref": "#/$defs/by_at"
+    },
+    "last_used_on": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "revoked_at": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "model_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "broken"
+      ],
+      "properties": {
+        "broken": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "secret_hash"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "has_password"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "has_password"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "secret_hash"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "model_state"
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "password_hash"
+          ]
+        }
+      }
+    }
+  ]
+}
