@@ -276,7 +276,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-1 | 0.17.0 |
 | ADM-9 | 0.17.0 |
 | CFG-1 | 0.1.0 |
-| CFG-2.2 | 0.1.0 |
+| CFG-2.2 | 0.2.0 |
 | CFG-2.9 | 0.1.0 |
 | CFG-2 | 0.4.0 |
 | CFG-3 | 0.15.0 |

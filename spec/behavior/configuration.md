@@ -49,18 +49,17 @@ through the key named here; a limit not listed here is a constant of the specifi
   valid, in this order, and each that is broken is one finding `CYX_ADM_CONFIG_INVALID`:
   1. The table `storage` is required: without it, the finding is at `/storage`, accepting
      `folder` and `endpoint`.
-  2. Exactly one of `storage.folder` and `storage.endpoint` is written; otherwise the finding
-     is at `/storage`, accepting `folder` and `endpoint`.
+  2. When the table `storage` is written, exactly one of `storage.folder` and
+     `storage.endpoint` is written; otherwise the finding is at `/storage`, accepting `folder`
+     and `endpoint`.
   3. With `storage.endpoint`, `storage.bucket` is required (at `/storage/bucket`).
   4. With `storage.folder`, the keys of object storage (`storage.endpoint`, `.bucket`,
      `.prefix`, `.region`, `.addressing`, `.credentials` and `.token_service`) are not
      written: one finding at each one written.
 
   `storage.folder`, `storage.endpoint` and `storage.bucket` are required only as this rule
-  says, not by CFG-1.3. Two defaults are computed: `server.name` is the host name the platform
-  gives, refused at `/server/name` when it is empty or longer than 64 characters (the key must
-  then be written); `storage.token_service` is that of CFG-5.14 for the region in use. The
-  effective configuration (CFG-1.6) shows the computed values.
+  says, not by CFG-1.3. The default of `storage.token_service` is computed: that of CFG-5.14
+  for the region in use; the effective configuration (CFG-1.6) shows the computed value.
 
 ## CFG-2 Server and network
 
@@ -229,7 +228,6 @@ ADM-2.1: `CYX_ADM_CONFIG_INVALID` and `CYX_ADM_SECRET_UNREADABLE`.
 | 10 | `storage.region = "EU West"`; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
 | 11 | No table `storage`; both `storage.folder` and `storage.endpoint`; `storage.endpoint` without `storage.bucket`; `storage.folder` with `storage.region` | One finding each, at `/storage`, `/storage`, `/storage/bucket` and `/storage/region` | CFG-1.8 |
 | 12 | `observability.traces = "http://collector:4318"` outside development mode; `observability.metrics = "stdout"` | Refused at each key | CFG-1.7 |
-| 13 | No `server.name` on a machine whose host name has 70 characters | Refused at `/server/name` | CFG-1.8 |
 
 ## To verify
 

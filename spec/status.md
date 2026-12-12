@@ -81,7 +81,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | #116, merged |
 | 7 | 22 | The activity log chain | STO-8.1, STO-8.6 | `crates/activity_log/src/` | 16, 15, 19n | #147, merged |
 | 8 | 23 | Protection: the rights a server needs, names of objects, what a writer to the store can do (cleaning, STO-9, enters 0.3.0 with the library) | STO-2, STO-10 | `crates/storage/src/`, the installation guide | 20, 21, 22 | — |
-| 8 | 11b | Configuration: the keys of 0.1.0, their forms and the rules over several keys; the schema built from the registry | CFG-1.1, CFG-1.7, CFG-1.8, CFG-2.2, CFG-2.9, CFG-5 | `crates/configuration/src/` | 11 | — |
+| 8 | 11b | Configuration: the keys of 0.1.0, their forms and the rules over several keys; the schema built from the registry | CFG-1.1, CFG-1.7, CFG-1.8, CFG-2.9, CFG-5 | `crates/configuration/src/` | 11 | — |
 | 8 | 24 | Copies, layout, read-only mode and the commands, in parts: 24a read-only mode (ADM-6.6, ADM-6.7, STO-11.3), #152; 24e the commands: arguments, lines, exit codes, `ceyx schema`, `ceyx check` but its layout step (ADM-2.3, ADM-7.2, ADM-7.5 to ADM-7.7), after 11b; 24b `ceyx storage check` (STO-11.1); 24c the layout sequence and rollback (STO-11.2, STO-11.5, STO-11.8); 24d backup and restore (STO-11.4, STO-11.9 to STO-11.12) | STO-11, ADM-2.3, ADM-6.6, ADM-6.7, ADM-7 | `crates/storage/src/`, `crates/commands/src/`, `crates/ceyx/src/` | 20, 21, 22 | 24a: #152 |
 | 9 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | 23, 24 | — |
 
@@ -94,6 +94,7 @@ how the check `contracts` reads the examples of the last release (CON-1.15) with
 `git tag`, before the first release; the principles part of TST-1.7 ("a principle cites no rule"): the column "Comes from" of
 chapter 5 cites chapters and scenarios;
 the bytes of the associated data of a sealed step (SGN-4.2), the form of the key identifier and the key of stored sessions in the configuration (SGN-2.11), settled before the sessions of Storage;
+the default of `server.name` (CFG-2.2), the host name, read on the four platforms without `unsafe` and without a new dependency, settled before 0.2.0, whose Health is its only reader;
 the health checks (ADM-6.1) need the proof of storage and the index, and enter with the composition root after rows 20 to 24, each metric of ADM-6.11 with the row that counts it;
 the table CFG-5 enters 0.1.0 with Storage (12), whose coverage today is 0.3.0; a follow-up of
 `ceyx.error` adds `limit` and `findings_omitted` (CON-13.9) once #26 is merged; the schema part
