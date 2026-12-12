@@ -23,6 +23,11 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-1 | 0.1.0 |
 | STO-2 | 0.1.0 |
 | STO-3 | 0.1.0 |
+| STO-3.12 | 0.3.0 |
+| STO-3.13 | 0.3.0 |
+| STO-3.14 | 0.3.0 |
+| STO-3.15 | 0.3.0 |
+| STO-3.16 | 0.3.0 |
 | STO-4 | 0.1.0 |
 | STO-5 | 0.1.0 |
 | STO-5.2 | 0.3.0 |

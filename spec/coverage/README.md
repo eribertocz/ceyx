@@ -6,9 +6,9 @@ One file per version with the rules that enter it, and `exempt.md`. The source i
 
 | Version | Rules |
 |---|---|
-| [0.1.0](0.1.0.md) | 260 |
+| [0.1.0](0.1.0.md) | 255 |
 | [0.2.0](0.2.0.md) | 211 |
-| [0.3.0](0.3.0.md) | 124 |
+| [0.3.0](0.3.0.md) | 129 |
 | [0.4.0](0.4.0.md) | 175 |
 | [0.5.0](0.5.0.md) | 120 |
 | [0.6.0](0.6.0.md) | 170 |
