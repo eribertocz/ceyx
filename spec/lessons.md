@@ -145,6 +145,9 @@ here never weakens the specification; it says how to apply it.
    CIN-4.5 that enter with the version (added to the release workflow by the issue that builds
    them), and the release notes `spec/releases/<version>.md`. A plan without them is not
    presented.
+4. **Every step of the maintainer, as the maintainer does it.** The maintainer has no
+   terminal: a step they take is a page of the code host they open from a link. Before a
+   workflow is specified, walk through that page and what it starts (CIN-4.1).
 
 ## Economy
 
@@ -205,4 +208,5 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-12 | Storage test case 31 | It said 4 reads per round where STO-5.13 gives N + 2 = 5 with three servers | Before publishing 2 |
 | 2026-12-12 | Issue #200, STO-5.13 | Reading ahead after a feed found 3 steps in one round reads past its end; STO-5.13 allowed one read per object found, and the idle hour of #195 measured 9 361 reads against 9 360 | Before publishing 20 |
 | 2026-12-12 | Release of 0.1.0 | The plan of 0.1.0 had no release workflow (CIN-4.3) and no release notes: once the gate passed, the tag would have attached nothing | Milestones 3 |
+| 2026-12-12 | Release of 0.1.0 | The release workflow created the release itself, but the maintainer releases from the page of the code host, which creates the release before the workflow runs: its last step would have failed and left the tag without assets | Milestones 4 |
 | 2026-12-12 | Pull requests #110, #112 | A browser test of #110 reads every example, and the schema of `ceyx.panel_result` (#112) brings `null` cells the browser cannot read yet; #112 had to wait for issue #113 | Before a schema with a new form enters, check that both readers, server and browser, already read that form |
