@@ -89,7 +89,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 | Structure | `add_tab_group`, `remove_tab_group` | [`id`], `name`, [`icon`], [`own_tab`], [`into`], [`position`]; `tab_group` (its children move to its parent, in its position) |
 | Structure | `rename` | `item` (a tab or a tab group), `name` |
 | Structure | `move_in_structure` | `item`, [`into`], `position` |
-| Panels | `add_panel` | `tab` or `container` (with `part` for a container with parts); one of `body`, `intent` (CON-4) or `library` (`reference`, `version`, `linked`); [`id`]; [`column`, `row`, `columns`, `rows`] (CON-5.4) |
+| Panels | `add_panel` | `tab` or `container` (with `part` for a container with parts); `source`, and the one field it names: `body`, `intent` (CON-4) or `library` (`reference`, `version`, `linked`) (CON-5.21); [`id`]; [`column`, `row`, `columns`, `rows`] (CON-5.4) |
 | Panels | `set_panel` | `panel`; one of `body` or `intent`: replaces the body, keeping `id` and placement (CON-4.5) |
 | Panels | `remove_panel`, `duplicate_panel` | `panel`; for the copy, [`tab`], [`id`] |
 | Panels | `place_panel` | `panel`, [`tab` or `container`, `part`], any of `column`, `row`, `columns`, `rows`, `height`, `locked` (CON-2.14) |
@@ -156,6 +156,25 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   item is an `id`, never a placeholder.
 - **CON-5.20.** Limits of an edit, constants: 500 operations; 4 MB; depth 28; the texts of the
   table of CON-5.13; and, after each operation, the limits of CON-2.24.
+- **CON-5.21.** The exact forms of the operations, written in
+  `contracts/schemas/ceyx.edit.schema.json` (CON-1.26):
+  - **Any of.** "Any of" in the table of CON-5.13 means at least one of the fields listed;
+    an operation with none of them is refused (`CYX_CON_VALUE_INVALID` at the operation).
+  - **Positions.** `position` counts from 0: 0 is first. It runs to 199 in the structure,
+    to 49 among filters and to 19 among choices and among views (CON-2.24).
+  - **The source of a new panel.** `add_panel` names its source in the required field
+    `source`, one of `body`, `intent` and `library`, and holds that field and neither of
+    the other two. A source field absent gives `CYX_CON_FIELD_MISSING` at it; another
+    source field present gives `CYX_CON_VALUE_INVALID` at that field. `tab` and
+    `container` are exactly one; `part` needs `container`; `column` needs `row`,
+    `columns` and `rows`, and each of those needs `column`.
+  - **Whole definitions.** `set_filter` and `set_choice` carry the whole new definition of
+    CON-2.16 and CON-2.17, which replaces the old one; `add_choice` and `set_choice` take
+    the fields of the `kind` they give.
+  - **Placeholders.** The form `draft_id` (CON-5.19) is that of every field of an operation
+    that names an item of the draft. It is not that of a field inside a panel body, an
+    intent, a view state or a definition carried whole, nor of a name of a map, nor of a
+    field `id`: those keep the forms of their own contracts.
 
 ## CON-6 `ceyx.check_report`
 
@@ -269,7 +288,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   "program": "assistant",
   "mode": "propose",
   "operations": [
-    { "do": "add_panel", "tab": "t_summary",
+    { "do": "add_panel", "source": "intent", "tab": "t_summary",
       "intent": { "purpose": "trend", "metrics": [{ "reference": "SALES" }],
                   "by": [{ "reference": "CALENDAR.DATE", "date_level": "month" }] } },
     { "do": "set_scope", "filter": "f_region", "add": ["$1"] }
@@ -333,3 +352,8 @@ The codes of 11.1, 11.2 and 11.10 apply to the document and to the result. These
 | 29 | A summary for a person whose catalog lacks a changed panel's metric | The panel is listed as changed, with no field and no value | CON-7.5 |
 | 30 | A summary with `conflicts` and no `base`; a value given with both `value` and `identity` | `CYX_CON_FIELD_MISSING` at `/base`; `CYX_CON_VALUE_INVALID` at its `identity` | CON-7.7 |
 | 31 | A block of text of 2 480 code points changed | `before` holds `identity` and `length` 2 480, not the text | CON-7.8 |
+| 32 | `add_panel` with `source` `intent` and no `intent`; with `source` `body`, a `body` and an `intent` | `CYX_CON_FIELD_MISSING` at its `intent`; `CYX_CON_VALUE_INVALID` at its `intent` | CON-5.21 |
+| 33 | `add_panel` without `source` | `CYX_CON_FIELD_MISSING` at its `source` | CON-5.21 |
+| 34 | `set_text` with only `panel`; `move_view` with `position` 20 | `CYX_CON_VALUE_INVALID` at the operation; at its `position` | CON-5.21 |
+| 35 | `add_tab` with `id` `$1`; `set_scope` with `add` `["$1"]` after an `add_panel`; with `add` `["$0"]` | `CYX_CON_ID_INVALID` at its `id`; accepted; `CYX_CON_ID_INVALID` at `/operations/n/add/0` | CON-5.19, CON-5.21 |
+| 36 | `do` `publish` | `CYX_EDIT_OPERATION_UNKNOWN` at its `do` | CON-5.2, CON-5.11 |

@@ -1,0 +1,9 @@
+{
+  "contract": "ceyx.edit",
+  "contract_version": "1.0.0",
+  "dashboard": "d_sales_overview",
+  "base": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+  "program": "assistant",
+  "mode": "propose",
+  "operations": []
+}
