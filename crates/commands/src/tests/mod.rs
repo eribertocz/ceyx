@@ -9,7 +9,7 @@ use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use ceyx_configuration::{KeyPath, KeySpec, Registry, SecretSource, ValueKind};
+use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind};
 
 use crate::{ExitStatus, run};
 
@@ -26,17 +26,17 @@ fn registry() -> Registry {
             KeySpec {
                 path: key("storage.region"),
                 kind: ValueKind::Text { least: 1, most: 63 },
-                default: None,
+                default: KeyDefault::Required,
             },
             KeySpec {
                 path: key("observability.traces"),
                 kind: ValueKind::Boolean,
-                default: None,
+                default: KeyDefault::Required,
             },
             KeySpec {
                 path: key("identity.client_secret"),
                 kind: ValueKind::Secret,
-                default: None,
+                default: KeyDefault::Required,
             },
         ],
         Vec::new(),
