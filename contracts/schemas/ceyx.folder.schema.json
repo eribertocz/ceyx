@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.folder.schema.json",
+  "title": "`ceyx.folder` (CON-17)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "id",
+    "name",
+    "kind",
+    "may",
+    "identity"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "view",
+        "interact",
+        "receipt",
+        "explore",
+        "what_changed",
+        "personal_views",
+        "favorites",
+        "export",
+        "model_explorer",
+        "own_activity",
+        "create",
+        "edit",
+        "publish",
+        "organize",
+        "delete",
+        "endorse",
+        "folders",
+        "grant",
+        "library",
+        "download_definition",
+        "personal_folder",
+        "public_links",
+        "library_admin",
+        "activity",
+        "people",
+        "resources",
+        "operate"
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "level"
+      ],
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "view",
+            "edit",
+            "manage"
+          ]
+        }
+      }
+    },
+    "effective_grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "level",
+        "from"
+      ],
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "view",
+            "edit",
+            "manage"
+          ]
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.folder"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "parent": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "shared",
+        "personal"
+      ]
+    },
+    "owner": {
+      "$ref": "#/$defs/person_identity"
+    },
+    "grants": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/grant"
+      }
+    },
+    "effective": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/effective_grant"
+      }
+    },
+    "may": {
+      "type": "array",
+      "maxItems": 27,
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "identity": {
+      "$ref": "common.schema.json#/$defs/identity"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "personal"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "owner"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "owner"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "personal"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "grants"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "personal"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "effective"
+          ]
+        }
+      }
+    }
+  ]
+}

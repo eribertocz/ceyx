@@ -1,0 +1,26 @@
+{
+  "contract": "ceyx.folder",
+  "contract_version": "1.0.0",
+  "id": "f_personal_e5f6",
+  "name": "My dashboards",
+  "kind": "personal",
+  "owner": {
+    "issuer": "https://login.example.invalid",
+    "subject": "e5f6a7b8"
+  },
+  "may": [
+    "view",
+    "create",
+    "edit",
+    "organize",
+    "delete",
+    "personal_folder"
+  ],
+  "identity": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+  "grants": [
+    {
+      "group": "sales-team",
+      "level": "view"
+    }
+  ]
+}

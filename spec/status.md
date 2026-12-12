@@ -51,8 +51,8 @@ are written while a wave runs and start the moment their dependencies merge.
 | 4 | 6 | Crypto: SHA-256, AES-256-GCM sealing, the real randomness source (HMAC enters with the S3 client of Storage, which signs with Signature Version 4; signatures and PBKDF2 with their users) | ENG-7.2, SGN-4.2 and STO-7.6 (sealing) | `crates/crypto/src/` | 4 | #38 |
 | 4 | 7 | HTTP client with the time limits of storage (the other calls enter with their users) | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | #40 |
 | 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` (specification work: `contracts/` is in the specification scope) | CON-1.1 (these) | Their files in `contracts/` | 10, 19c, 19d, 19e | #80, #87 |
-| 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10, 19d | View state: #88; panel request, opening and export request: #90; change summary: #92; values of a result: #97, #100; edit: #104; check report: #107; panel result: this branch |
-| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | — |
+| 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10, 19d | View state: #88; panel request, opening and export request: #90; change summary: #92; values of a result: #97, #100; edit: #104; check report: #107; panel result: #112 |
+| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | Entry and folder: this branch |
 | 4 | 17 | Telemetry: the log line, the technical log, nothing secret | ADM-6.3, ADM-6.9, ERR-6.2 | `crates/telemetry/src/` | 4 | #43 |
 | 5 | 17b | Telemetry: OTLP export of logs and traces, the port of the calls, the queue and its drops | ADM-6.5, ADM-6.8, ADM-6.9 (OTLP), ADM-6.10, ADM-6.12, ADM-6.13, ADM-6.15, PRF-4.13, PRF-4.14 | `crates/telemetry/src/`, `crates/http_client/src/`, `crates/clock_and_randomness/src/` | 7, 17 | #50 |
 | 6 | 17c | Telemetry: the metrics of ADM-6.11 by version, their buckets and their OTLP export | ADM-6.4, ADM-6.11, ADM-6.12 (metrics), ADM-6.14, PRF-6.14 (names) | `crates/telemetry/src/`, the root manifest (feature `experimental_metrics_custom_reader`) | 17b | #54 |
@@ -69,13 +69,13 @@ are written while a wave runs and start the moment their dependencies merge.
 | 5 | 19h | Field names that are Rust keywords written as raw identifiers; `crate`, `self`, `super` refused | CON-1.26 | `crates/contracts/build/`, a test schema and its tests | 19g | #95, merged |
 | 5 | 19i | The test of the common forms reads the table of CON-1.23 | CON-1.23 | `scripts/contracts/tests/test_forms.py` | 19h | #102, merged |
 | 6 | 19b | The strict reading common to every contract and the canonical form, in TypeScript | CON-1.2, CON-1.5, CON-1.6, CON-1.9, CON-1.12, CON-1.13, CON-1.18, CON-1.19, CON-1.21 (browser) | `browser/src/contracts/`, `browser/tests/contracts/`, `browser/package.json` | 19 | #108 |
-| 6 | 19j | The generated TypeScript types and the schema part of the browser's reader, with the values of Accipiter | CON-1.11 (TypeScript), CON-1.26, CON-1.27 (browser) | `browser/src/contracts/`, `browser/scripts/` | 19b | — |
-| 6 | 19k | The browser's writer of typed contracts (canonical form of a typed value, round trip of every example) | CON-1.5, CON-1.18 (browser, typed) | `browser/src/contracts/` | 19j | — |
+| 6 | 19j | The generated TypeScript types and the schema part of the browser's reader, with the values of Accipiter | CON-1.11 (TypeScript), CON-1.26, CON-1.27 (browser) | `browser/src/contracts/`, `browser/scripts/` | 19b | #113, merged |
+| 6 | 19k | The browser's writer of typed contracts (canonical form of a typed value, round trip of every example) | CON-1.5, CON-1.18 (browser, typed) | `browser/src/contracts/` | 19j | #118, merged |
 | 6 | 19c | One generated reader and writer chosen by contract, used by the tests of every example and test kit, so a new schema needs no code | CON-1.16, CON-1.18, CON-1.26 | `crates/contracts/build/`, `crates/contracts/src/generated/mod.rs`, `crates/contracts/src/document/tests/generated.rs` | 19 | #76 |
 | 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps; the written instant | STO-3.1 to STO-3.11, CON-37, CON-1.12 | `crates/storage/src/sequence/`, `crates/clock_and_randomness/src/instant.rs` | 12a, 12b, 19 | #74 |
 | 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | — |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16, 15 | — |
-| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | The edit as stored and the snapshots: this branch (CON-5.22) |
+| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | #116, merged |
 | 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16, 15 | — |
 | 8 | 23 | Cleaning and protection, with what is stored and kept | STO-2, STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
 | 8 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | 20, 21, 22 | — |

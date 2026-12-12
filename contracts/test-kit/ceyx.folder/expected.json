@@ -1,0 +1,30 @@
+{
+  "personal_without_owner.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/owner"
+  },
+  "shared_with_owner.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/owner"
+  },
+  "personal_with_grants.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/grants"
+  },
+  "grant_level_remove.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/grants/0/level"
+  },
+  "group_of_257_characters.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/grants/0/group"
+  },
+  "grants_101.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/grants"
+  },
+  "parent_not_an_id.json": {
+    "code": "CYX_CON_ID_INVALID",
+    "pointer": "/parent"
+  }
+}

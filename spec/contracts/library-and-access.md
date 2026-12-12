@@ -47,17 +47,18 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `id`, `kind` | id; enum | Yes | Stable identifier; `dashboard`, `pattern`, `library_panel` or `view` |
 | `name` | string | Yes | 1 to 200 characters. Text of the author (CON-1.7) |
 | `description`, `tags` | string; array | No | At most 2 000 characters; at most 20 tags of 1 to 50 characters, compared as CNV-4 |
-| `folder` | id | Yes, except `view` | Where it lives. A view names its `dashboard` and its `owner` instead |
-| `published` | object | No | The published version: `identity`, `at`, `by`, `note` (at most 500 characters). Absent when never published |
-| `draft` | object | No | The current draft: `identity`, `changed_at`, `by`. Absent when equal to the published version. Delivered only with `edit` on the folder |
-| `trash` | object | No | When in the trash bin: `since`, `until`, and the folder it came from |
+| `folder` | id | Yes, except `view` | Where it lives. A view names its `dashboard` and its `owner` instead, and has no `folder` |
+| `dashboard`, `owner` | id; person | Only `view`, and there required | The dashboard the view is of, and the person who owns it |
+| `published` | object | No | The published version: `identity`, `at` (instant), `by` (person), `note` (at most 500 characters). Absent when never published |
+| `draft` | object | No | The current draft: `identity`, `changed_at` (instant), `by` (person). Absent when equal to the published version. Delivered only with `edit` on the folder |
+| `trash` | object | No | When in the trash bin: `since` and `until` (instants), and `from`, the `id` of the folder it came from |
 | `endorsed` | object | No | The mark "reviewed": `by` and `at`. Removed by itself when a new version is published |
 | `public` | boolean | No | Whether a public link pins it; delivered only with `edit` on the folder or `public_links` |
-| `uses`, `used_in` | array; integer | No | For a dashboard, the library panels it links and their versions; for a library panel, how many dashboards the person may view use it |
-| `model_state` | object | No | CON-16.16: `broken` (integer) for the published version |
-| `start` | boolean | Only `view` | The owner's "my start" for that dashboard (NAV-11); at most one per dashboard |
+| `uses`, `used_in` | array; integer | No | For a dashboard, the library panels it links and their versions, each `id` and `version` (identity), at most 1 000 (the panels of a dashboard, CON-2); for a library panel, how many dashboards the person may view use it |
+| `model_state` | object | No | CON-16.16: `broken` (integer, 0 or more) for the published version |
+| `start` | boolean | Only `view`, and there required | The owner's "my start" for that dashboard (NAV-11); at most one per dashboard |
 | `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do on this item |
-| `created` | object | Yes | `at` and `by` |
+| `created` | object | Yes | `at` (instant) and `by` (person) |
 | `identity` | identity | Yes | The state of the entry, named by acts as `on` (CON-16.9) |
 
 - **CON-16.11.** The acts that create an item. Each needs the action shown, on the target
@@ -121,6 +122,12 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   from the index (STO-5.4).
 - **CON-16.22.** Limits (constants): an entry is at most 64 KiB; the texts as CON-16.10; a
   page of a list has at most 200 entries; a search text at most 200 characters.
+- **CON-16.23.** In `ceyx.entry` and `ceyx.folder`, a person is the `id` of CON-19.5, an object
+  of `issuer` (at most 2 000 characters) and `subject` (at most 255); `may` holds names of the
+  table of ROL-2.5, at most 27; `endorsed` is `by` (person) and `at` (instant). The schema
+  `contracts/schemas/ceyx.entry.schema.json` refuses a `view` without `dashboard`, `owner` or
+  `start`, or with `folder` (`CYX_CON_FIELD_MISSING`, `CYX_CON_VALUE_INVALID` at the field),
+  and any other kind without `folder`, or with `dashboard`, `owner` or `start`.
 
 ## CON-17 `ceyx.folder`
 
@@ -149,8 +156,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `id`, `name` | id; string | Yes | Name of 1 to 200 characters, unique among the folders of its parent (CNV-4) |
 | `parent` | id | No | Absent at the top. At most 8 levels [Default] |
 | `kind` | enum | Yes | `shared`, or `personal` with `owner` |
-| `grants` | array | No | What this folder adds: each a `group` and a `level` (`view`, `edit`, `manage`); at most 100 |
-| `effective` | array | Computed | Every group with access, its level and the folder it comes from |
+| `owner` | person (CON-16.23) | Only `personal`, and there required | The person whose folder it is |
+| `grants` | array | No | What this folder adds: each a `group` (1 to 256 characters) and a `level` (`view`, `edit`, `manage`); at most 100. Never on a personal folder (CON-17.5) |
+| `effective` | array | Computed | Every group with access, its `level` and `from`, the `id` of the folder it comes from; at most 10 000 (CFG-3.8). Never on a personal folder |
 | `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do here |
 | `identity` | identity | Yes | The state acts name as `on` |
 
@@ -308,6 +316,10 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 22 | `ACC_LIM_QUOTA` on a public link | `CYX_LINK_QUOTA` with the time; no retry | CON-18.14 |
 | 23 | A link read back after creation, by the administrator | No secret, no hash; `has_password` only | CON-18.10 |
 | 24 | A public page | `noindex`; no referrer; no events, search or program door | CON-18.5, CON-18.7 |
+| 25 | An entry of kind `view` with `folder`; one without `start`; a `dashboard` without `folder`; a `dashboard` with `owner` | `CYX_CON_VALUE_INVALID` at `/folder`; `CYX_CON_FIELD_MISSING` at `/start`; at `/folder`; `CYX_CON_VALUE_INVALID` at `/owner` | CON-16.10, CON-16.23 |
+| 26 | An entry whose `may` holds `sing`; 21 tags; an empty `name` | `CYX_CON_VALUE_INVALID` at `/may/1`; `CYX_CON_LIMIT` at `/tags`; `CYX_CON_VALUE_INVALID` at `/name` | CON-16.10, CON-16.23 |
+| 27 | A personal folder without `owner`; a shared one with `owner`; a personal one with `grants` | `CYX_CON_FIELD_MISSING` at `/owner`; `CYX_CON_VALUE_INVALID` at `/owner`; at `/grants` | CON-17.5, CON-17.8 |
+| 28 | A grant of level `remove`; a group of 257 characters; 101 grants | `CYX_CON_VALUE_INVALID` at its `level`; `CYX_CON_LIMIT` at its `group`; at `/grants` | CON-17.2, CON-17.8 |
 
 ## Verification
 

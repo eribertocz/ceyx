@@ -1,0 +1,16 @@
+{
+  "contract": "ceyx.folder",
+  "contract_version": "1.0.0",
+  "id": "f_personal_e5f6",
+  "name": "My dashboards",
+  "kind": "personal",
+  "may": [
+    "view",
+    "create",
+    "edit",
+    "organize",
+    "delete",
+    "personal_folder"
+  ],
+  "identity": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+}

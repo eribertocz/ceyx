@@ -1,0 +1,24 @@
+{
+  "contract": "ceyx.entry",
+  "contract_version": "1.0.0",
+  "id": "v_my_region",
+  "kind": "view",
+  "name": "My region",
+  "dashboard": "d_sales_overview",
+  "owner": {
+    "issuer": "https://login.example.invalid",
+    "subject": "e5f6a7b8"
+  },
+  "may": [
+    "view",
+    "personal_views"
+  ],
+  "created": {
+    "at": "2026-07-01T08:00:00Z",
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "e5f6a7b8"
+    }
+  },
+  "identity": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+}

@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.entry.schema.json",
+  "title": "`ceyx.entry` (CON-16)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "id",
+    "kind",
+    "name",
+    "may",
+    "created",
+    "identity"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "view",
+        "interact",
+        "receipt",
+        "explore",
+        "what_changed",
+        "personal_views",
+        "favorites",
+        "export",
+        "model_explorer",
+        "own_activity",
+        "create",
+        "edit",
+        "publish",
+        "organize",
+        "delete",
+        "endorse",
+        "folders",
+        "grant",
+        "library",
+        "download_definition",
+        "personal_folder",
+        "public_links",
+        "library_admin",
+        "activity",
+        "people",
+        "resources",
+        "operate"
+      ]
+    },
+    "published_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "at",
+        "by"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "by": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "current_draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "changed_at",
+        "by"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "changed_at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "by": {
+          "$ref": "#/$defs/person_identity"
+        }
+      }
+    },
+    "trash_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since",
+        "until",
+        "from"
+      ],
+      "properties": {
+        "since": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "until": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    },
+    "used_panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.entry"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "dashboard",
+        "pattern",
+        "library_panel",
+        "view"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50
+      }
+    },
+    "folder": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "dashboard": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "owner": {
+      "$ref": "#/$defs/person_identity"
+    },
+    "published": {
+      "$ref": "#/$defs/published_version"
+    },
+    "draft": {
+      "$ref": "#/$defs/current_draft"
+    },
+    "trash": {
+      "$ref": "#/$defs/trash_state"
+    },
+    "endorsed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "at"
+      ],
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      }
+    },
+    "public": {
+      "type": "boolean"
+    },
+    "uses": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/used_panel"
+      }
+    },
+    "used_in": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "model_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "broken"
+      ],
+      "properties": {
+        "broken": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "start": {
+      "type": "boolean"
+    },
+    "may": {
+      "type": "array",
+      "maxItems": 27,
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "created": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "at"
+      ],
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      }
+    },
+    "identity": {
+      "$ref": "common.schema.json#/$defs/identity"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "view"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "dashboard",
+          "owner",
+          "start"
+        ]
+      },
+      "else": {
+        "required": [
+          "folder"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "view"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "folder"
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "dashboard"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "view"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "owner"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "view"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "start"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,442 @@
+{
+  "contract": "ceyx.folder",
+  "contract_version": "1.0.0",
+  "id": "f_sales",
+  "name": "Sales",
+  "parent": "f_company",
+  "kind": "shared",
+  "grants": [
+    {
+      "group": "g0",
+      "level": "view"
+    },
+    {
+      "group": "g1",
+      "level": "view"
+    },
+    {
+      "group": "g2",
+      "level": "view"
+    },
+    {
+      "group": "g3",
+      "level": "view"
+    },
+    {
+      "group": "g4",
+      "level": "view"
+    },
+    {
+      "group": "g5",
+      "level": "view"
+    },
+    {
+      "group": "g6",
+      "level": "view"
+    },
+    {
+      "group": "g7",
+      "level": "view"
+    },
+    {
+      "group": "g8",
+      "level": "view"
+    },
+    {
+      "group": "g9",
+      "level": "view"
+    },
+    {
+      "group": "g10",
+      "level": "view"
+    },
+    {
+      "group": "g11",
+      "level": "view"
+    },
+    {
+      "group": "g12",
+      "level": "view"
+    },
+    {
+      "group": "g13",
+      "level": "view"
+    },
+    {
+      "group": "g14",
+      "level": "view"
+    },
+    {
+      "group": "g15",
+      "level": "view"
+    },
+    {
+      "group": "g16",
+      "level": "view"
+    },
+    {
+      "group": "g17",
+      "level": "view"
+    },
+    {
+      "group": "g18",
+      "level": "view"
+    },
+    {
+      "group": "g19",
+      "level": "view"
+    },
+    {
+      "group": "g20",
+      "level": "view"
+    },
+    {
+      "group": "g21",
+      "level": "view"
+    },
+    {
+      "group": "g22",
+      "level": "view"
+    },
+    {
+      "group": "g23",
+      "level": "view"
+    },
+    {
+      "group": "g24",
+      "level": "view"
+    },
+    {
+      "group": "g25",
+      "level": "view"
+    },
+    {
+      "group": "g26",
+      "level": "view"
+    },
+    {
+      "group": "g27",
+      "level": "view"
+    },
+    {
+      "group": "g28",
+      "level": "view"
+    },
+    {
+      "group": "g29",
+      "level": "view"
+    },
+    {
+      "group": "g30",
+      "level": "view"
+    },
+    {
+      "group": "g31",
+      "level": "view"
+    },
+    {
+      "group": "g32",
+      "level": "view"
+    },
+    {
+      "group": "g33",
+      "level": "view"
+    },
+    {
+      "group": "g34",
+      "level": "view"
+    },
+    {
+      "group": "g35",
+      "level": "view"
+    },
+    {
+      "group": "g36",
+      "level": "view"
+    },
+    {
+      "group": "g37",
+      "level": "view"
+    },
+    {
+      "group": "g38",
+      "level": "view"
+    },
+    {
+      "group": "g39",
+      "level": "view"
+    },
+    {
+      "group": "g40",
+      "level": "view"
+    },
+    {
+      "group": "g41",
+      "level": "view"
+    },
+    {
+      "group": "g42",
+      "level": "view"
+    },
+    {
+      "group": "g43",
+      "level": "view"
+    },
+    {
+      "group": "g44",
+      "level": "view"
+    },
+    {
+      "group": "g45",
+      "level": "view"
+    },
+    {
+      "group": "g46",
+      "level": "view"
+    },
+    {
+      "group": "g47",
+      "level": "view"
+    },
+    {
+      "group": "g48",
+      "level": "view"
+    },
+    {
+      "group": "g49",
+      "level": "view"
+    },
+    {
+      "group": "g50",
+      "level": "view"
+    },
+    {
+      "group": "g51",
+      "level": "view"
+    },
+    {
+      "group": "g52",
+      "level": "view"
+    },
+    {
+      "group": "g53",
+      "level": "view"
+    },
+    {
+      "group": "g54",
+      "level": "view"
+    },
+    {
+      "group": "g55",
+      "level": "view"
+    },
+    {
+      "group": "g56",
+      "level": "view"
+    },
+    {
+      "group": "g57",
+      "level": "view"
+    },
+    {
+      "group": "g58",
+      "level": "view"
+    },
+    {
+      "group": "g59",
+      "level": "view"
+    },
+    {
+      "group": "g60",
+      "level": "view"
+    },
+    {
+      "group": "g61",
+      "level": "view"
+    },
+    {
+      "group": "g62",
+      "level": "view"
+    },
+    {
+      "group": "g63",
+      "level": "view"
+    },
+    {
+      "group": "g64",
+      "level": "view"
+    },
+    {
+      "group": "g65",
+      "level": "view"
+    },
+    {
+      "group": "g66",
+      "level": "view"
+    },
+    {
+      "group": "g67",
+      "level": "view"
+    },
+    {
+      "group": "g68",
+      "level": "view"
+    },
+    {
+      "group": "g69",
+      "level": "view"
+    },
+    {
+      "group": "g70",
+      "level": "view"
+    },
+    {
+      "group": "g71",
+      "level": "view"
+    },
+    {
+      "group": "g72",
+      "level": "view"
+    },
+    {
+      "group": "g73",
+      "level": "view"
+    },
+    {
+      "group": "g74",
+      "level": "view"
+    },
+    {
+      "group": "g75",
+      "level": "view"
+    },
+    {
+      "group": "g76",
+      "level": "view"
+    },
+    {
+      "group": "g77",
+      "level": "view"
+    },
+    {
+      "group": "g78",
+      "level": "view"
+    },
+    {
+      "group": "g79",
+      "level": "view"
+    },
+    {
+      "group": "g80",
+      "level": "view"
+    },
+    {
+      "group": "g81",
+      "level": "view"
+    },
+    {
+      "group": "g82",
+      "level": "view"
+    },
+    {
+      "group": "g83",
+      "level": "view"
+    },
+    {
+      "group": "g84",
+      "level": "view"
+    },
+    {
+      "group": "g85",
+      "level": "view"
+    },
+    {
+      "group": "g86",
+      "level": "view"
+    },
+    {
+      "group": "g87",
+      "level": "view"
+    },
+    {
+      "group": "g88",
+      "level": "view"
+    },
+    {
+      "group": "g89",
+      "level": "view"
+    },
+    {
+      "group": "g90",
+      "level": "view"
+    },
+    {
+      "group": "g91",
+      "level": "view"
+    },
+    {
+      "group": "g92",
+      "level": "view"
+    },
+    {
+      "group": "g93",
+      "level": "view"
+    },
+    {
+      "group": "g94",
+      "level": "view"
+    },
+    {
+      "group": "g95",
+      "level": "view"
+    },
+    {
+      "group": "g96",
+      "level": "view"
+    },
+    {
+      "group": "g97",
+      "level": "view"
+    },
+    {
+      "group": "g98",
+      "level": "view"
+    },
+    {
+      "group": "g99",
+      "level": "view"
+    },
+    {
+      "group": "g100",
+      "level": "view"
+    }
+  ],
+  "effective": [
+    {
+      "group": "bi-admins",
+      "level": "manage",
+      "from": "f_company"
+    },
+    {
+      "group": "sales-analysts",
+      "level": "edit",
+      "from": "f_sales"
+    },
+    {
+      "group": "sales-team",
+      "level": "view",
+      "from": "f_sales"
+    }
+  ],
+  "may": [
+    "view",
+    "create",
+    "edit",
+    "publish",
+    "organize",
+    "delete",
+    "folders",
+    "grant"
+  ],
+  "identity": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+}
