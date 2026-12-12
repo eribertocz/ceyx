@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "generate": "node scripts/generate-contracts.mjs",
+    "typecheck": "npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && tsc --noEmit",
+    "test": "npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && vitest run"
   },
   "devDependencies": {
     "typescript": "7.0.2",

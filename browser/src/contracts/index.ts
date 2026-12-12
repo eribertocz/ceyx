@@ -9,10 +9,18 @@
  * of a document. It reads the same documents as the server's reader, with the same findings and
  * the same canonical bytes.
  *
+ * It also holds the schema part of strict reading (CON-1.26): `readContract` reads a document
+ * with the schema of its contract, through the types and schema tables the build of the browser
+ * application generates from `contracts/schemas/` into `browser/generated/contracts/`
+ * (CON-1.11). At the places a schema marks, the values of Accipiter are kept with their form
+ * (CON-1.27).
+ *
  * Two checks come from the caller, because their modules are above Contracts: whether a text is
  * in NFC (Text, module 5) and SHA-256. This module holds no NFC table and no hash.
  */
 
+export type { TypedContract } from "../../generated/contracts/index";
+export { type AccipiterProperty, type AccipiterValue, accipiterNumberText } from "./document/accipiter-value";
 export { canonicalBytes, documentIdentity } from "./document/canonical";
 export { ALL_CONTRACT_NAMES, type ContractName, contractNameFrom } from "./document/contract-name";
 export { type ContractVersion, parseContractVersion } from "./document/contract-version";
@@ -39,4 +47,7 @@ export type {
   ObjectNode,
   Property,
   TextNode,
+  ValueNode,
 } from "./document/tree";
+export type { Reading } from "./schema/check";
+export { type ContractReading, readContract } from "./schema/contract";

@@ -11,10 +11,18 @@ export interface Cursor {
   index: number;
 }
 
-/** A number as written: the safe integer it is, or `undefined` when it is not one (CON-1.9). */
+/**
+ * A number as written: the safe integer it is, or `undefined` when it is not one (CON-1.9), and
+ * the binary64 value nearest to its characters (CON-1.27).
+ */
 export interface ScannedNumber {
   /** The safe integer, or `undefined` for a fraction, an exponent, `-0` or a value out of range. */
   readonly integer: number | undefined;
+  /**
+   * The IEEE 754 binary64 value nearest to the characters, correctly rounded as `Number` of a
+   * decimal text is in ECMAScript; infinite when the number is beyond the largest one.
+   */
+  readonly binary: number;
 }
 
 /** The digits of the largest safe integer, 2^53 − 1. */
@@ -164,7 +172,8 @@ export function scanNumber(cursor: Cursor): ScannedNumber | undefined {
   const digits = text.slice(digitsStart, digitsEnd);
   const negativeZero = digitsStart > start && digits === "0";
   const integerForm = !fraction && !exponent && !negativeZero && fitsSafe(digits);
-  return { integer: integerForm ? Number(text.slice(start, end)) : undefined };
+  const binary = Number(text.slice(start, end));
+  return { integer: integerForm ? binary : undefined, binary };
 }
 
 /** The index after the digits at `index`, or −1 when there is no digit there. */

@@ -27,7 +27,7 @@ export type Raw = Ranks &
   (
     | { readonly kind: "null" }
     | { readonly kind: "boolean"; readonly value: boolean }
-    | { readonly kind: "number"; readonly integer: number | undefined }
+    | { readonly kind: "number"; readonly integer: number | undefined; readonly binary: number }
     | { readonly kind: "text"; readonly value: string }
     | { readonly kind: "list"; readonly items: readonly Raw[] }
     | { readonly kind: "object"; readonly properties: readonly RawProperty[] }

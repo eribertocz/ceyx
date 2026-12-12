@@ -5,7 +5,10 @@
 
 import type { JsonPointer } from "./pointer";
 
-/** The codes of the registry that the common part of strict reading gives. */
+/**
+ * The codes of the registry that strict reading gives: its common part, and the schema part
+ * (CON-1.26), with the codes the schemas name in `x-ceyx-code`.
+ */
 export const ALL_ERROR_CODES = [
   "CYX_CON_NOT_JSON",
   "CYX_CON_LIMIT",
@@ -16,9 +19,16 @@ export const ALL_ERROR_CODES = [
   "CYX_CON_VERSION_UNSUPPORTED",
   "CYX_CON_ID_INVALID",
   "CYX_CON_ID_REPEATED",
+  "CYX_CON_UNKNOWN_FIELD",
+  "CYX_CON_FIELD_MISSING",
+  "CYX_CON_TYPE_UNKNOWN",
+  "CYX_CON_PLACE_UNKNOWN",
+  "CYX_EDIT_OPERATION_UNKNOWN",
+  "CYX_EXP_FORMAT",
+  "CYX_VIEW_PART_INVALID",
 ] as const;
 
-/** A code of the registry that the common part of strict reading gives. */
+/** A code of the registry that strict reading gives. */
 export type ErrorCode = (typeof ALL_ERROR_CODES)[number];
 
 /** A value that would have been accepted: a text, a safe integer or a boolean (CON-13.9). */
@@ -27,8 +37,12 @@ export type AcceptedValue =
   | { readonly kind: "integer"; readonly value: number }
   | { readonly kind: "boolean"; readonly value: boolean };
 
-/** The identifier of a limit checked before a document is read further (CON-1.13). */
-export type LimitName = "document_bytes" | "depth";
+/**
+ * The identifier of a limit (CON-1.13): `document_bytes` and `depth`, checked before a document
+ * is read further, or the limit of a field, its name followed by `_length` for a text and by
+ * `_items` for a list.
+ */
+export type LimitName = "document_bytes" | "depth" | `${string}_length` | `${string}_items`;
 
 /** The limit a document is over: its identifier and its value (CON-1.13). */
 export interface LimitBreach {
