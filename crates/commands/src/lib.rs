@@ -5,13 +5,15 @@
 //! output. It prints the lines of ADM-7.6 and gives the [`ExitStatus`] of ADM-7.2.
 //!
 //! The commands of this version are those of the table of `arguments`, a closed list: `check`
-//! with its steps `configuration` and `secrets` (ADM-2.3). Every other command of ADM-7.1
-//! enters that table with the issue that brings it; until then it is refused as a command not
-//! in ADM-7.1 (ADM-7.5).
+//! with its steps `configuration` and `secrets` (ADM-2.3), and `schema`, the schemas of this
+//! version embedded at build time with the schema of the registry (ADM-7.7). Every other
+//! command of ADM-7.1 enters that table with the issue that brings it; until then it is refused
+//! as a command not in ADM-7.1 (ADM-7.5).
 
 mod arguments;
 mod check;
 mod lines;
+mod schema;
 mod status;
 
 use std::ffi::OsString;
@@ -45,6 +47,7 @@ pub fn run(
             configuration,
             print,
         }) => check::check(&configuration, print, registry, secrets, &mut lines),
+        Ok(Invocation::Schema) => schema::schema(registry, &mut lines),
         Err(_) => lines.arguments_invalid().map(|()| ExitStatus::CouldNotRun),
     };
     outcome
