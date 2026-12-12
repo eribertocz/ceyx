@@ -73,7 +73,7 @@ async fn entries_of_names(folder: &TestFolder) -> Vec<String> {
 
 #[tokio::test]
 async fn sto_11_18_an_archive_with_two_entries_of_one_name_is_invalid() {
-    let folder = TestFolder::new("twice");
+    let folder = TestFolder::new("restore-twice");
     let path = folder.path("a.zip");
     let names = [step_object(DRAFT, 1), step_object(DRAFT, 2)];
     let (store, _) = full_store().await;
@@ -193,7 +193,7 @@ async fn sto_11_10_a_content_that_does_not_match_its_name_is_invalid() {
 
 #[tokio::test]
 async fn sto_11_10_a_sequence_with_a_gap_is_invalid() {
-    let folder = TestFolder::new("gap");
+    let folder = TestFolder::new("restore-gap");
     let (store, kept) = full_store().await;
     let gap = step_object(DRAFT, 2);
     let names: Vec<String> = kept.into_iter().filter(|name| *name != gap).collect();
