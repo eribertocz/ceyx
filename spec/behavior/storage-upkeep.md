@@ -178,8 +178,10 @@ and the measurement that proves the design.
 
 - **STO-12.1.** The measurement runs in CI with three servers against the object store of
   TST-3.3 in a container, with a delay added to every storage request (median 30 ms, 99th
-  percentile 150 ms), synthetic documents of the reference sizes of PRF-2, 100 000 items in
-  10 000 folders, and a test identity provider. It needs no Accipiter. Every row gates 0.1.0.
+  percentile 150 ms) and synthetic documents of the reference sizes of PRF-2. It needs no
+  Accipiter. Each row gates the version that brings what it measures (`spec/coverage/sections.md`):
+  in 0.1.0, STO-12.3, STO-12.4, STO-12.8, STO-12.11 and STO-12.13. The 100 000 items in
+  10 000 folders and the test identity provider enter with the rows that need them.
 - **STO-12.2.** These are the rows; each fails the gate when its "must be" does not hold:
 
 | ID | Measure | Must be |
