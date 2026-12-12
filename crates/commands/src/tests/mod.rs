@@ -2,6 +2,7 @@
 
 mod arguments;
 mod check;
+mod schema;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -9,7 +10,7 @@ use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use ceyx_configuration::{KeyPath, KeySpec, Registry, SecretSource, ValueKind};
+use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind};
 
 use crate::{ExitStatus, run};
 
@@ -26,17 +27,17 @@ fn registry() -> Registry {
             KeySpec {
                 path: key("storage.region"),
                 kind: ValueKind::Text { least: 1, most: 63 },
-                default: None,
+                default: KeyDefault::Optional,
             },
             KeySpec {
                 path: key("observability.traces"),
                 kind: ValueKind::Boolean,
-                default: None,
+                default: KeyDefault::Optional,
             },
             KeySpec {
                 path: key("identity.client_secret"),
                 kind: ValueKind::Secret,
-                default: None,
+                default: KeyDefault::Optional,
             },
         ],
         Vec::new(),
