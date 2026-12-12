@@ -52,3 +52,30 @@ fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_passed() {
         "ok configuration\nok secrets\nok storage.folder\nok storage.proof\npassed\n"
     );
 }
+
+#[test]
+fn adm_7_9_the_executable_storage_check_of_a_clean_folder_passed() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ceyx-storage-check-folder");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ceyx-storage-check-folder.toml");
+    std::fs::write(
+        &path,
+        format!("[storage]\nfolder = '{}'\n", folder.display()),
+    )
+    .unwrap();
+    let output = ceyx(&[
+        "storage".as_ref(),
+        "check".as_ref(),
+        "--config".as_ref(),
+        path.as_os_str(),
+    ])
+    .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        "ok configuration\nok secrets\nok storage.folder\nok storage.contents\n\
+         ok storage.sequences\npassed\n"
+    );
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+}

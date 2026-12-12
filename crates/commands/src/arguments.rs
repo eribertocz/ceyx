@@ -15,6 +15,10 @@ enum OptionName {
     Config,
     /// `--print`, alone (CFG-1.6).
     Print,
+    /// `--repair`, alone (STO-11.1).
+    Repair,
+    /// `--confirm`, alone (ADM-7.4).
+    Confirm,
 }
 
 impl OptionName {
@@ -23,6 +27,8 @@ impl OptionName {
         match self {
             Self::Config => "--config",
             Self::Print => "--print",
+            Self::Repair => "--repair",
+            Self::Confirm => "--confirm",
         }
     }
 
@@ -30,7 +36,7 @@ impl OptionName {
     const fn takes_value(self) -> bool {
         match self {
             Self::Config => true,
-            Self::Print => false,
+            Self::Print | Self::Repair | Self::Confirm => false,
         }
     }
 }
@@ -42,6 +48,8 @@ enum CommandName {
     Check,
     /// `ceyx schema` (ADM-7.7).
     Schema,
+    /// `ceyx storage check` (ADM-7.9).
+    StorageCheck,
 }
 
 /// One row of the table of commands: its words, its name and the options it reads.
@@ -67,7 +75,23 @@ const COMMANDS: &[CommandEntry] = &[
         name: CommandName::Schema,
         options: &[],
     },
+    CommandEntry {
+        words: &["storage", "check"],
+        name: CommandName::StorageCheck,
+        options: &[OptionName::Config, OptionName::Repair, OptionName::Confirm],
+    },
 ];
+
+/// What `ceyx storage check` is asked to repair (ADM-7.4, ADM-7.9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RepairRequest {
+    /// No `--repair`: the step `storage.repair` does not apply.
+    None,
+    /// `--repair` without `--confirm`: the step shows what it would do and deletes nothing.
+    Unconfirmed,
+    /// `--repair --confirm`: the step deletes what the check listed.
+    Confirmed,
+}
 
 /// A command whose arguments are valid, with what it needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,6 +105,13 @@ pub(crate) enum Invocation {
     },
     /// `ceyx schema`: no option, no configuration (ADM-7.7).
     Schema,
+    /// `ceyx storage check`: the path of the configuration and what to repair (ADM-7.9).
+    StorageCheck {
+        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
+        configuration: PathBuf,
+        /// What `--repair` and `--confirm` ask.
+        repair: RepairRequest,
+    },
 }
 
 /// The arguments are not those of ADM-7.5: `CYX_ADM_ARGUMENTS_INVALID`.
@@ -105,21 +136,47 @@ pub(crate) fn read_arguments(
     let entry = command_of(&arguments).ok_or(ArgumentsInvalid)?;
     let options = read_options(entry, arguments.get(entry.words.len()..).unwrap_or(&[]))?;
     match entry.name {
-        CommandName::Check => {
-            let configuration = options
-                .get(&OptionName::Config)
-                .cloned()
-                .flatten()
-                .map(OsString::from)
-                .or_else(|| environment(CONFIGURATION_VARIABLE))
-                .ok_or(ArgumentsInvalid)?;
-            Ok(Invocation::Check {
-                configuration: PathBuf::from(configuration),
-                print: options.contains_key(&OptionName::Print),
+        CommandName::Check => Ok(Invocation::Check {
+            configuration: configuration_path(&options, environment)?,
+            print: options.contains_key(&OptionName::Print),
+        }),
+        CommandName::Schema => Ok(Invocation::Schema),
+        CommandName::StorageCheck => {
+            let repair = match (
+                options.contains_key(&OptionName::Repair),
+                options.contains_key(&OptionName::Confirm),
+            ) {
+                (false, false) => RepairRequest::None,
+                (true, false) => RepairRequest::Unconfirmed,
+                (true, true) => RepairRequest::Confirmed,
+                (false, true) => return Err(ArgumentsInvalid),
+            };
+            Ok(Invocation::StorageCheck {
+                configuration: configuration_path(&options, environment)?,
+                repair,
             })
         }
-        CommandName::Schema => Ok(Invocation::Schema),
     }
+}
+
+/// The path of the configuration: the value of `--config` in `options`, else `CEYX_CONFIG`
+/// read through `environment`.
+///
+/// # Errors
+///
+/// [`ArgumentsInvalid`] when neither is given.
+fn configuration_path(
+    options: &BTreeMap<OptionName, Option<String>>,
+    environment: impl Fn(&'static str) -> Option<OsString>,
+) -> Result<PathBuf, ArgumentsInvalid> {
+    options
+        .get(&OptionName::Config)
+        .cloned()
+        .flatten()
+        .map(OsString::from)
+        .or_else(|| environment(CONFIGURATION_VARIABLE))
+        .map(PathBuf::from)
+        .ok_or(ArgumentsInvalid)
 }
 
 /// The row of the table whose words begin `arguments`, the longest when several do.

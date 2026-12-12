@@ -4,6 +4,8 @@ mod arguments;
 mod check;
 mod schema;
 mod storage;
+mod storage_check;
+mod store_cases;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -137,11 +139,14 @@ fn randomness() -> Arc<dyn Randomness> {
     Arc::new(ScriptedRandomness::new(bytes))
 }
 
+/// The time of the clock of the commands in the tests, in nanoseconds since 1970.
+const START_NANOSECONDS: i128 = 1_796_893_200_000_000_000;
+
 /// The ports of the tests: a manual clock, the scripted randomness and `variable`.
 fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
     Ports {
         clock: Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
-            1_796_893_200_000_000_000,
+            START_NANOSECONDS,
         ))),
         randomness: randomness(),
         variable,

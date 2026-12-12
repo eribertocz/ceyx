@@ -6,8 +6,10 @@
 //!
 //! The commands of this version are those of the table of `arguments`, a closed list: `check`
 //! with its steps `configuration`, `secrets`, `storage.folder`, `storage.proof` and
-//! `storage.clock` (ADM-2.3), and `schema`, the schemas of this
-//! version embedded at build time with the schema of the registry (ADM-7.7). Every other
+//! `storage.clock` (ADM-2.3); `schema`, the schemas of this version embedded at build time with
+//! the schema of the registry (ADM-7.7); and `storage check` with its steps `configuration`,
+//! `secrets`, `storage.folder` or `storage.credentials`, `storage.contents`,
+//! `storage.sequences` and, with `--repair`, `storage.repair` (ADM-7.9). Every other
 //! command of ADM-7.1 enters that table with the issue that brings it; until then it is refused
 //! as a command not in ADM-7.1 (ADM-7.5).
 
@@ -17,7 +19,9 @@ mod lines;
 mod ports;
 mod schema;
 mod status;
+mod storage_check;
 mod storage_steps;
+mod store_check_steps;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -53,6 +57,17 @@ pub fn run(
             print,
         }) => check::check(&configuration, print, registry, secrets, ports, &mut lines),
         Ok(Invocation::Schema) => schema::schema(registry, &mut lines),
+        Ok(Invocation::StorageCheck {
+            configuration,
+            repair,
+        }) => storage_check::storage_check(
+            &configuration,
+            repair,
+            registry,
+            secrets,
+            ports,
+            &mut lines,
+        ),
         Err(_) => lines.arguments_invalid().map(|()| ExitStatus::CouldNotRun),
     };
     outcome
