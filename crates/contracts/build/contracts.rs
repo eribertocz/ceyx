@@ -1,23 +1,26 @@
 //! Generates the contracts from `contracts/schemas/` (CON-1.11, CON-1.26): reads every schema in
 //! byte order of the file names, checks it against the closed subset of JSON Schema, and writes
 //! `$OUT_DIR/contracts.rs` with the type, the reader and the writer of each contract, then
-//! `read_and_write`, which chooses them by the contract of a document. The test schemas of
+//! `read_and_write`, which chooses them by the contract of a document, and the places each
+//! contract marks as values of Accipiter (CON-1.27). The test schemas of
 //! `build/test_schemas/` are generated the same way into `$OUT_DIR/test_contracts.rs`, with no
 //! `read_and_write`. A schema the check refuses fails the build with
 //! `<file>: <JSON Pointer>: <what is refused>`.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
 use serde_json::{Map, Value};
 
 use super::check::{
-    COMMON_FILE, Known, Refusal, SCHEMA_SUFFIX, check_sample, check_schema, form_types,
+    COMMON_FILE, Known, Refusal, SCHEMA_SUFFIX, VALUES_KEYWORD, check_sample, check_schema,
+    form_types,
 };
-use super::references::CONTRACT_PREFIX;
+use super::references::{CONTRACT_PREFIX, Target, collect_targets};
 use super::source::{
-    limit_identifiers, write_contract, write_dispatch, write_form_statics, write_newtypes,
-    write_sample,
+    limit_identifiers, write_contract, write_contract_marks, write_dispatch, write_form_statics,
+    write_marked_lookup, write_newtypes, write_sample, write_sample_marks,
 };
 
 /// The folder of the schemas, from the folder of this crate.
@@ -33,9 +36,14 @@ const CONTRACT_NAMES_PATH: &str = "src/document/contract_name.rs";
 /// the generated reader and writer follow (CON-1.26).
 pub const MAPS_CFG: &str = "ceyx_contract_maps";
 
+/// The `cfg` set when a schema of `contracts/schemas/` marks a value of Accipiter, which the
+/// conversions of such a value follow (CON-1.27).
+pub const VALUES_CFG: &str = "ceyx_contract_values";
+
 /// Reads the schemas from the crate at `manifest` and writes `contracts.rs` and
 /// `test_contracts.rs` in `output`; `codes` are the codes of class `invalid_document`. Sets the
-/// `cfg` [`MAPS_CFG`] when a schema of `contracts/schemas/` holds a map.
+/// `cfg` [`MAPS_CFG`] when a schema of `contracts/schemas/` holds a map, and [`VALUES_CFG`] when
+/// one marks a value of Accipiter.
 ///
 /// # Errors
 ///
@@ -66,50 +74,115 @@ pub fn generate(manifest: &Path, output: &Path, codes: Vec<String>) -> Result<()
     if holds_map(&common) || contracts.iter().any(|(_, schema)| holds_map(schema)) {
         println!("cargo::rustc-cfg={MAPS_CFG}");
     }
+    let holding = holding_values(&contracts, &BTreeSet::new());
+    if !holding.is_empty() {
+        println!("cargo::rustc-cfg={VALUES_CFG}");
+    }
     write(
         output,
         "contracts.rs",
-        &write_contracts(&contracts, &forms)?,
+        &write_contracts(&contracts, &forms, &holding)?,
     )?;
-    let test_folder = manifest.join(TEST_SCHEMAS_PATH);
-    let mut samples = Vec::new();
-    for file in schema_files(&test_folder, TEST_SCHEMAS_PATH)? {
-        let schema = check_sample(&read(&test_folder.join(&file))?, &known)
-            .map_err(|refusal| refused(&file, &refusal))?;
-        samples.push((file, schema));
-    }
-    let source = write_all(&samples, &forms, |file, schema| {
-        write_sample(
-            file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file),
-            schema,
-            &forms,
-        )
-    })?;
+    let source = write_samples(&manifest.join(TEST_SCHEMAS_PATH), &known, &forms, &holding)?;
     write(output, "test_contracts.rs", &source)
 }
 
+/// The source of `test_contracts.rs`: the type, reader and writer of each test schema of
+/// `folder`, checked with `known`, and the marked places of those that hold `x-ceyx-values`
+/// themselves or through a contract of `holding` (CON-1.27).
+fn write_samples(
+    folder: &Path,
+    known: &Known,
+    forms: &Map<String, Value>,
+    holding: &BTreeSet<String>,
+) -> Result<String, String> {
+    let mut samples = Vec::new();
+    for file in schema_files(folder, TEST_SCHEMAS_PATH)? {
+        let schema = check_sample(&read(&folder.join(&file))?, known)
+            .map_err(|refusal| refused(&file, &refusal))?;
+        samples.push((file, schema));
+    }
+    let samples_holding = holding_values(&samples, holding);
+    write_all(&samples, forms, |file, schema| {
+        let name = file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file);
+        let mut source = write_sample(name, schema, forms)?;
+        if samples_holding.contains(name) {
+            source.push_str(&write_sample_marks(name, schema, holding));
+        }
+        Ok(source)
+    })
+}
+
 /// The source of `contracts.rs`: the newtypes of the common forms `forms`, the type, reader and
-/// writer of each of `contracts`, then `read_and_write`, which chooses them by contract.
+/// writer of each of `contracts`, then `read_and_write`, which chooses them by contract, and the
+/// lookup of the places of the contracts of `holding` (CON-1.27).
 fn write_contracts(
     contracts: &[(String, Value)],
     forms: &Map<String, Value>,
+    holding: &BTreeSet<String>,
 ) -> Result<String, String> {
     let source = write_all(contracts, forms, |file, schema| {
-        write_contract(
-            file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file),
-            schema,
-            forms,
-        )
+        let contract = file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file);
+        let mut source = write_contract(contract, schema, forms)?;
+        if holding.contains(contract) {
+            source.push_str(&write_contract_marks(contract, schema, holding));
+        }
+        Ok(source)
     })?;
     let names: Vec<&str> = contracts
         .iter()
         .map(|(file, _)| file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file))
         .collect();
     Ok(format!(
-        "{}{source}{}",
+        "{}{source}{}{}",
         write_newtypes(forms),
-        write_dispatch(&names)
+        write_dispatch(&names),
+        write_marked_lookup(&names, holding)
     ))
+}
+
+/// The names of the schemas of `schemas` that hold `x-ceyx-values` (CON-1.27), themselves or
+/// through a contract they name, of `named` or of `schemas` itself.
+fn holding_values(schemas: &[(String, Value)], named: &BTreeSet<String>) -> BTreeSet<String> {
+    let name_of = |file: &str| file.strip_suffix(SCHEMA_SUFFIX).unwrap_or(file).to_owned();
+    let mut holding: BTreeSet<String> = schemas
+        .iter()
+        .filter(|(_, schema)| holds_keyword(schema, VALUES_KEYWORD))
+        .map(|(file, _)| name_of(file))
+        .collect();
+    loop {
+        let found: Vec<String> = schemas
+            .iter()
+            .filter(|(file, schema)| {
+                let mut targets = BTreeSet::new();
+                collect_targets(schema, "", &mut targets);
+                !holding.contains(&name_of(file))
+                    && targets.iter().any(|target| match Target::of(target) {
+                        Target::Contract(contract) => {
+                            named.contains(contract) || holding.contains(contract)
+                        }
+                        _ => false,
+                    })
+            })
+            .map(|(file, _)| name_of(file))
+            .collect();
+        if found.is_empty() {
+            return holding;
+        }
+        holding.extend(found);
+    }
+}
+
+/// Whether `schema` holds the keyword `keyword` at any depth.
+fn holds_keyword(schema: &Value, keyword: &str) -> bool {
+    match schema {
+        Value::Object(object) => {
+            object.contains_key(keyword)
+                || object.values().any(|inner| holds_keyword(inner, keyword))
+        }
+        Value::Array(items) => items.iter().any(|inner| holds_keyword(inner, keyword)),
+        _ => false,
+    }
 }
 
 /// The names of the schema files of `folder`, written `path`, in byte order, each announced to

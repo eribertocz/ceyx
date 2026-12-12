@@ -11,7 +11,9 @@ mod tables;
 #[path = "check_text.rs"]
 mod text;
 
-pub use tables::{IDENTIFIER_FAILURE_FORMS, PATTERNS, RAW_IDENTIFIER_KEYWORDS};
+pub use tables::{
+    IDENTIFIER_FAILURE_FORMS, PATTERNS, RAW_IDENTIFIER_KEYWORDS, VALUES_FORM, VALUES_KEYWORD,
+};
 use tables::{
     Place, TYPES, combinations, dependencies_valid, field_name, is_identifier_names, names_of,
     required_keywords,
@@ -145,6 +147,12 @@ impl Checker<'_> {
         let object = value
             .as_object()
             .ok_or_else(|| refuse(pointer, "a schema is an object"))?;
+        if place.allows(VALUES_KEYWORD) && object.contains_key(VALUES_KEYWORD) && object.len() > 1 {
+            return Err(refuse(
+                &child(pointer, VALUES_KEYWORD),
+                "`x-ceyx-values` stands alone in its schema",
+            ));
+        }
         if let Some(reference) = object.get("$ref") {
             return self.reference(reference, object, pointer, place);
         }
@@ -281,6 +289,7 @@ impl Checker<'_> {
             "then" | "else" => return self.schema(inner, at, Place::Branch, fields),
             "not" => return self.schema(inner, at, Place::Negation, fields),
             "dependentRequired" => dependencies_valid(inner, fields),
+            VALUES_KEYWORD => inner.as_str() == Some(VALUES_FORM),
             _ => false,
         };
         if accepted {

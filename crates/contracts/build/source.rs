@@ -6,17 +6,156 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 
-use super::check::{COMMON_FILE, FORM_REFERENCE, LOCAL_REFERENCE, Refusal};
+use super::check::{COMMON_FILE, FORM_REFERENCE, LOCAL_REFERENCE, Refusal, VALUES_KEYWORD};
 use super::references::{
-    CONTRACT_PREFIX, FORM_PREFIX, collect_targets, contract_static, entry_static, reached_entries,
-    upper_name,
+    CONTRACT_PREFIX, FORM_PREFIX, Target, collect_targets, contract_static, entry_static,
+    reached_entries, upper_name,
 };
 use super::rust_items::{Items, pascal_case, snake_case};
 use super::rust_types::Contract;
-use super::schema_static::{IDENTIFIER_FORM, Statics, pattern_function};
+use super::schema_static::{IDENTIFIER_FORM, Statics, conditions_of, pattern_function};
 
 /// The path of the module of the documents, which the public readers name.
 const PATH_DOCUMENT: &str = "crate::document";
+
+/// The type of the places a schema marks as values of Accipiter (CON-1.27).
+const MARKED_PLACES: &str = "crate::document::MarkedPlaces";
+
+/// The static of the marked places of the contract `contract`.
+fn contract_marks(contract: &str) -> String {
+    format!(
+        "{}_MARKS",
+        contract_static(contract).trim_end_matches("_SCHEMA")
+    )
+}
+
+/// The names of the statics of the marked places of one schema file.
+struct MarkNames<'names> {
+    /// The static of the whole schema.
+    own: &'names str,
+    /// The start of the statics of its `$defs` entries.
+    prefix: &'names str,
+    /// The contracts whose schemas hold `x-ceyx-values`.
+    contracts: &'names BTreeSet<String>,
+}
+
+impl MarkNames<'_> {
+    /// The static `name`, documented by `documentation`, of the marked places of `schema`.
+    fn write(&self, name: &str, documentation: &str, schema: &Value) -> String {
+        format!(
+            "#[doc = {documentation:?}]\npub(crate) static {name}: {MARKED_PLACES} = {};\n",
+            self.literal(schema)
+        )
+    }
+
+    /// The literal of the marked places of `schema`, in the form of the schema.
+    fn literal(&self, schema: &Value) -> String {
+        let object = schema.as_object().cloned().unwrap_or_default();
+        let properties: Vec<String> = object
+            .get("properties")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .filter_map(|(name, inner)| Some(format!("({name:?}, {})", self.reference(inner)?)))
+            .collect();
+        let inner = |keyword: &str| {
+            object
+                .get(keyword)
+                .filter(|inner| inner.is_object())
+                .and_then(|inner| self.reference(inner))
+                .map_or_else(|| "None".to_owned(), |found| format!("Some({found})"))
+        };
+        let branches = conditions_of(&object)
+            .into_iter()
+            .flat_map(|condition| [condition.get("then"), condition.get("else")])
+            .flatten()
+            .filter(|branch| branch.get("$ref").is_some());
+        let also: Vec<String> = object
+            .get("oneOf")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .chain(branches)
+            .filter_map(|alternative| self.reference(alternative))
+            .collect();
+        format!(
+            "{MARKED_PLACES} {{ marked: {}, properties: &[{}], items: {}, entries: {}, also: &[{}] }}",
+            object.contains_key(VALUES_KEYWORD),
+            properties.join(", "),
+            inner("items"),
+            inner("additionalProperties"),
+            also.join(", "),
+        )
+    }
+
+    /// A reference to the marked places of `schema`: the static of what its `$ref` names, or a
+    /// literal; `None` for a common form, or a contract whose schema holds no `x-ceyx-values`.
+    fn reference(&self, schema: &Value) -> Option<String> {
+        let Some(target) = schema["$ref"].as_str() else {
+            return Some(format!("&{}", self.literal(schema)));
+        };
+        match Target::of(target) {
+            Target::Form(_) => None,
+            Target::Local(entry) => Some(format!("&{}_MARKS", entry_static(self.prefix, entry))),
+            Target::Itself => Some(format!("&{}_MARKS", self.own)),
+            Target::Contract(contract) => self
+                .contracts
+                .contains(contract)
+                .then(|| format!("&{}", contract_marks(contract))),
+        }
+    }
+}
+
+/// The source of the marked places of the contract `contract` of schema `schema` (CON-1.27);
+/// `holding` are the contracts whose schemas hold `x-ceyx-values`.
+pub fn write_contract_marks(contract: &str, schema: &Value, holding: &BTreeSet<String>) -> String {
+    let upper = contract_marks(contract);
+    let upper = upper.trim_end_matches("_MARKS");
+    write_marks(contract, upper, schema, holding)
+}
+
+/// The source of the marked places of the test schema `name` of schema `schema` (CON-1.27);
+/// `holding` are the contracts whose schemas hold `x-ceyx-values`.
+pub fn write_sample_marks(name: &str, schema: &Value, holding: &BTreeSet<String>) -> String {
+    let upper = upper_name(&snake_case(&format!("Sample{}", pascal_case(name))));
+    write_marks(name, &upper, schema, holding)
+}
+
+/// The source of the marked places of the schema `schema` of `name`, whose statics start with
+/// `upper`, as those of its schema and its `$defs` entries do.
+fn write_marks(name: &str, upper: &str, schema: &Value, holding: &BTreeSet<String>) -> String {
+    let prefix = format!("{upper}_DEF");
+    let prefix = prefix.as_str();
+    let names = MarkNames {
+        own: upper,
+        prefix,
+        contracts: holding,
+    };
+    let documentation = format!("The places the schema of `{name}` marks (CON-1.27).");
+    let mut source = names.write(&format!("{upper}_MARKS"), &documentation, schema);
+    for entry in reached_entries(schema, LOCAL_REFERENCE) {
+        let documentation =
+            format!("The places the entry `{entry}` of the `$defs` of `{name}` marks (CON-1.27).");
+        let static_name = format!("{}_MARKS", entry_static(prefix, &entry));
+        source.push_str(&names.write(&static_name, &documentation, &schema["$defs"][&entry]));
+    }
+    source
+}
+
+/// The source of the lookup of the marked places of each contract (CON-1.27): one row for each
+/// of `contracts` whose schema holds `x-ceyx-values`.
+pub fn write_marked_lookup(contracts: &[&str], holding: &BTreeSet<String>) -> String {
+    let rows: Vec<String> = contracts
+        .iter()
+        .filter(|contract| holding.contains(**contract))
+        .map(|contract| format!("({contract:?}, &{})", contract_marks(contract)))
+        .collect();
+    format!(
+        "/// The places each contract marks as values of Accipiter (CON-1.27).\nstatic MARKED_PLACES: [(&str, &{MARKED_PLACES}); {}] = [{}];\n",
+        rows.len(),
+        rows.join(", ")
+    )
+}
 
 /// The newtypes of the common forms that are texts.
 pub fn write_newtypes(forms: &Map<String, Value>) -> String {

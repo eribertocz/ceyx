@@ -7,6 +7,10 @@
 //! with their place and order (CON-1.19). It also writes the canonical form (RFC 8785, CON-1.5)
 //! and the identity of a document.
 //!
+//! At the places a schema marks with `x-ceyx-values`, the values of Accipiter (CON-1.27), it
+//! accepts `null` and every number, keeps each value with its form ([`AccipiterValue`]) and
+//! writes its numbers in the form of RFC 8785.
+//!
 //! It also reads a JSON object that is not a contract, [`read_json_object`], for a caller that
 //! picks its members by name (technology 9.2).
 //!
@@ -20,6 +24,7 @@
 //! a text is in NFC (Text, module 5) and SHA-256 (Crypto, module 7). The composition root
 //! passes them; this crate holds no NFC table and no hash.
 
+mod accipiter_value;
 mod canonical;
 mod contract_name;
 mod finding;
@@ -34,6 +39,8 @@ mod read;
 mod shape;
 mod tree;
 
+pub(crate) use accipiter_value::MarkedPlaces;
+pub use accipiter_value::{AccipiterNumber, AccipiterValue};
 pub use canonical::{DocumentIdentity, canonical_bytes};
 pub use contract_name::{ContractName, ContractVersion};
 pub use finding::{AcceptedValue, DocumentPosition, Finding, LimitBreach, LimitName};

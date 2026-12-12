@@ -7,7 +7,7 @@ use super::check::RAW_IDENTIFIER_KEYWORDS;
 use super::rust_types::{NODE, Pass, Rust, map_type};
 
 /// The variants of the tree, to complete the arms of a `oneOf`.
-const NODE_VARIANTS: [&str; 5] = ["Object", "Text", "Integer", "Boolean", "List"];
+const NODE_VARIANTS: [&str; 6] = ["Object", "Text", "Integer", "Boolean", "List", "Value"];
 
 /// One field of a struct.
 pub struct Field {

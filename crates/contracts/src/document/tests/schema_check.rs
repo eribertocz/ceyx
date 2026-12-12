@@ -518,3 +518,37 @@ fn con_1_26_the_raw_identifiers_are_the_keywords_of_edition_2024() {
         assert!(!RAW_IDENTIFIER_KEYWORDS.contains(&refused), "{refused}");
     }
 }
+
+/// The pointer and the reason of the refusal of the test schema `schema`.
+fn sample_refusal(schema: &str) -> (String, String) {
+    match check_sample(schema, &known()) {
+        Ok(_) => panic!("accepted: {schema}"),
+        Err(refusal) => (refusal.pointer, refusal.reason),
+    }
+}
+
+#[test]
+fn con_1_26_con_1_27_the_keyword_of_the_values_of_accipiter_stands_alone_in_its_one_form() {
+    let accepted = r#"{"type":"object","properties":{"cells":{"type":"array","items":{"x-ceyx-values":"accipiter"}},"value":{"x-ceyx-values":"accipiter"},"named":{"type":"object","propertyNames":{"$ref":"common.schema.json#/$defs/id"},"additionalProperties":{"x-ceyx-values":"accipiter"}}}}"#;
+    assert!(check_sample(accepted, &known()).is_ok());
+    let wrong_form = "a form of the keyword the table of CON-1.26 does not accept".to_owned();
+    let pointer = "/properties/value/x-ceyx-values".to_owned();
+    for value in [r#""menura""#, "true"] {
+        let schema =
+            format!(r#"{{"type":"object","properties":{{"value":{{"x-ceyx-values":{value}}}}}}}"#);
+        assert_eq!(
+            sample_refusal(&schema),
+            (pointer.clone(), wrong_form.clone())
+        );
+    }
+    let alone = "`x-ceyx-values` stands alone in its schema".to_owned();
+    for beside in [r#""type":"string""#, r##""$ref":"#""##, r#""title":"t""#] {
+        let schema = format!(
+            r#"{{"type":"object","properties":{{"value":{{"x-ceyx-values":"accipiter",{beside}}}}}}}"#
+        );
+        assert_eq!(sample_refusal(&schema), (pointer.clone(), alone.clone()));
+    }
+    let here = "a keyword the table of CON-1.26 does not accept here".to_owned();
+    let root = r#"{"x-ceyx-values":"accipiter"}"#;
+    assert_eq!(sample_refusal(root), ("/x-ceyx-values".to_owned(), here));
+}

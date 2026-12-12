@@ -28,7 +28,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
 tracing = "0.1.44"
 uuid = { version = "1.29.3", features = ["serde"] }
-serde_json = "1.0.157"
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 toml = "1.2.3"
 opentelemetry = "0.33.1"
 opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "logs", "experimental_metrics_custom_reader"] }

@@ -1,15 +1,17 @@
 //! Gives each schema of a contract its Rust type (CON-1.11, CON-1.26): a struct per object, a
-//! map per object of entries, an enum per `const`, `enum` or `oneOf`, a newtype per common form, and the reader and writer of
+//! map per object of entries, an enum per `const`, `enum` or `oneOf`, a newtype per common form, `AccipiterValue`
+//! per value of Accipiter (CON-1.27), and the reader and writer of
 //! each. The items themselves are written by `rust_items`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use super::check::Refusal;
+use super::check::{Refusal, VALUES_KEYWORD};
 use super::names::{Generated, Names};
 use super::references::{CONTRACT_PREFIX, Target};
 use super::rust_items::{Field, Items, pascal_case, snake_case};
+use super::rust_shapes::accipiter_value;
 use super::schema_static::{IDENTIFIER_FORM, conditions_of, strings};
 
 /// The path of the tree of a document.
@@ -179,6 +181,9 @@ impl<'schemas> Contract<'schemas> {
         in_list: bool,
     ) -> Result<Rust, Refusal> {
         let object = schema.as_object().cloned().unwrap_or_default();
+        if object.contains_key(VALUES_KEYWORD) {
+            return Ok(accipiter_value());
+        }
         if let Some(target) = object.get("$ref").and_then(Value::as_str) {
             return self.reference(target, in_list);
         }

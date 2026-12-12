@@ -9,6 +9,9 @@
 //! chooses the reader and the writer by the contract of the document, and answers `None` for a
 //! contract without a schema (CON-1.26).
 //!
+//! The places a schema marks with `x-ceyx-values` (CON-1.27) are written for each contract
+//! whose schema holds the keyword; [`read_document`] finds them by contract.
+//!
 //! [`read_document`]: crate::document::read_document
 
 mod check;
@@ -16,6 +19,16 @@ mod convert;
 mod schema;
 
 include!(concat!(env!("OUT_DIR"), "/contracts.rs"));
+
+/// The places the schema of `contract` marks as values of Accipiter (CON-1.27), or `None` when
+/// its schema marks none.
+pub(crate) fn marked_places_of(
+    contract: crate::document::ContractName,
+) -> Option<&'static crate::document::MarkedPlaces> {
+    MARKED_PLACES
+        .iter()
+        .find_map(|(name, places)| (*name == contract.as_str()).then_some(*places))
+}
 
 /// The readers and writers generated from the test schemas of `build/test_schemas/`, for the
 /// tests of the generated readers only.
