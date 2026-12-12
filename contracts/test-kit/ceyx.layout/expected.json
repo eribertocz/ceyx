@@ -1,0 +1,18 @@
+{
+  "layout_0.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/layout"
+  },
+  "layout_1000.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/layout"
+  },
+  "without_layout.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/layout"
+  },
+  "an_unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/rollback"
+  }
+}

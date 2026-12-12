@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.layout.schema.json",
+  "title": "`ceyx.layout` (CON-42)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "layout"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.layout"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "layout": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999
+    }
+  }
+}
