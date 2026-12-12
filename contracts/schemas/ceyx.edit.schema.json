@@ -7646,6 +7646,99 @@
           }
         }
       }
+    },
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "generation"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        }
+      }
+    },
+    "stored": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "person",
+        "door"
+      ],
+      "properties": {
+        "person": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "door": {
+          "type": "string",
+          "enum": [
+            "browser",
+            "program",
+            "mcp"
+          ]
+        },
+        "client": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "snapshot": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "restore_point_before": {
+          "const": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "door"
+            ],
+            "properties": {
+              "door": {
+                "const": "browser"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "client"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "client"
+            ]
+          }
+        }
+      ]
     }
   },
   "properties": {
@@ -7701,6 +7794,9 @@
     "program": {
       "type": "string",
       "maxLength": 64
+    },
+    "stored": {
+      "$ref": "#/$defs/stored"
     }
   }
 }
