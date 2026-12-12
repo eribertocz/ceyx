@@ -129,6 +129,17 @@ here never weakens the specification; it says how to apply it.
    request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
    merged. The new session starts by reading `status.md` and this file; nothing lives only in
    the chat.
+2. **The plan of a milestone is reviewed before it is presented.** Rule of the maintainer
+   (2026-12-12). Before the plan goes to the maintainer:
+   - a fresh agent, without the author's context, reviews it against the specification for
+     gaps, rules left without an issue and bounds not computed in their worst case, and every
+     finding is fixed;
+   - every rule of `coverage/<version>.md` is named by exactly one issue of the plan, checked
+     by a script on a scratch copy, not by hand;
+   - the plan says when and for how long the maintainer is needed (reference images,
+     signatures), so nothing reaches them by surprise.
+   Every issue of the plan is then run on a scratch copy of `main` before it is published
+   (Before an issue is published 1 and 20).
 
 ## Economy
 
