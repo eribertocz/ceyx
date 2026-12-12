@@ -75,7 +75,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps; the written instant | STO-3.1 to STO-3.11, CON-37, CON-1.12 | `crates/storage/src/sequence/`, `crates/clock_and_randomness/src/instant.rs` | 12a, 12b, 19 | #74 |
 | 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | — |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16, 15 | — |
-| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | — |
+| 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | The edit as stored and the snapshots: this branch (CON-5.22) |
 | 7 | 22 | The activity log chain | STO-8.1 | `crates/activity_log/src/` | 16, 15 | — |
 | 8 | 23 | Cleaning and protection, with what is stored and kept | STO-2, STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
 | 8 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | 20, 21, 22 | — |

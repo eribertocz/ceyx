@@ -62,5 +62,13 @@
   "set_text_without_text.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/operations/4"
+  },
+  "stored_browser_with_client.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/stored/client"
+  },
+  "stored_program_without_client.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/stored/client"
   }
 }
