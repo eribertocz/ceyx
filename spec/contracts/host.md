@@ -82,15 +82,15 @@ are in 8.5 and 8.6.
 
 | Field | Type | Required | Detail |
 |---|---|---|---|
-| `id` | Text, `[a-z][a-z0-9_]*`, at most 32 | Yes | Unique in the manifest |
+| `id` | Text, an `id` (CON-1.6) of at most 32 characters | Yes | Unique in the manifest |
 | `kind` | `section`, `side_panel`, `command` | Yes | `section`: a whole screen with its entry in the navigation; `side_panel`: a panel beside a screen; `command`: entries of the palette |
-| `title` | Object: language to text, at most 80 characters each | Yes | Shown by the host as text |
-| `icon` | Name of the host's icon set (DSG-8) | For `section` | |
+| `title` | List of 1 to 16 objects of `language` (CON-1.23) and `text` (1 to 80 characters) | Yes | Shown by the host as text |
+| `icon` | Name of the host's icon set (DSG-8), 1 to 64 characters | For `section`, and only then | |
 | `document` | Path of one of `files` | Yes | The document the frame loads |
-| `files` | List of `path`, `sha256` (hex) and `type` (media type) | Yes | Every file the piece may load |
+| `files` | List of 1 to 64 objects of `path` (1 to 256 characters), `sha256` (64 lowercase hexadecimal digits) and `type` (media type, 1 to 255 characters) | Yes | Every file the piece may load |
 | `permission` | Name of one of `permissions` | Yes | CON-20.5 |
-| `routes` | List of path templates | For `section` | The routes the piece answers inside the frame's address |
-| `budgets` | `bytes` (compressed size of `files`), `first_draw_ms` | Yes | CON-21.2 |
+| `routes` | List of at most 32 path templates, 1 to 256 characters each | For `section`, and only then | The routes the piece answers inside the frame's address |
+| `budgets` | `bytes` (compressed size of `files`), `first_draw_ms`: integers, 1 or more | Yes | CON-21.2 |
 
 - **CON-21.2.** The host refuses a manifest (`CYX_HOST_MANIFEST_REFUSED`, with the place as
   CON-1.19) that fails its schema or CON-21.5, that asks for a host version it does not have,
@@ -103,21 +103,25 @@ are in 8.5 and 8.6.
 
 | Field | Type | Required | Detail |
 |---|---|---|---|
-| `module` | Text, `[a-z][a-z0-9_]*`, at most 32 | Yes | The module's name; `ceyx` is refused |
+| `contract`, `contract_version` | Text | Yes | `ceyx.ui_manifest` (CON-1.1) |
+| `module` | Text, an `id` (CON-1.6) of at most 32 characters | Yes | The module's name; `ceyx` is refused |
 | `version` | Semantic version | Yes | The module's version |
-| `host` | Integer | Yes | The major version of the host contracts it needs |
-| `backend.base` | `https` address without query or fragment | Yes | The base address of the module's API as the Ceyx server reaches it. Fixed by the configuration; no message changes it |
-| `backend.paths` | List of `template`, `methods`, `query`, `stream` | Yes | What a piece may ask for (CON-22.8): a path template with `{name}` segments, the methods among `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, the names of the query parameters allowed, and whether the answer is a stream |
-| `permissions` | List of `name`, `title`, `description` (per language) | Yes | The permissions the module defines. The administrator gives each to groups in Ceyx (ROL-2.4); the module keeps no accounts and no roles |
+| `host` | Integer, 1 to 999 | Yes | The major version of the host contracts it needs |
+| `backend.base` | `https` address without query or fragment, 9 to 2 000 characters | Yes | The base address of the module's API as the Ceyx server reaches it. Fixed by the configuration; no message changes it |
+| `backend.paths` | List of 1 to 128 objects of `template` (1 to 256 characters), `methods` (1 to 5), `query` (at most 16 names of 1 to 64 characters) and `stream` (boolean, default `false`) | Yes | What a piece may ask for (CON-22.8): a path template with `{name}` segments, the methods among `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, the names of the query parameters allowed, and whether the answer is a stream |
+| `permissions` | List of 1 to 64 objects of `name` (an `id`), `title` and `description` (each a list as the `title` of a piece; a description 1 to 400 characters) | Yes | The permissions the module defines. The administrator gives each to groups in Ceyx (ROL-2.4); the module keeps no accounts and no roles |
 | `pieces` | List of pieces | Yes | CON-21.1 |
-| `references` | List of `kind`, `piece`, `route` | No | For each kind of object of the module, the piece and the route template (with `{id}` and `{version}`) that open a `ceyx.reference` to it |
-| `search` | `path` and `kinds` | No | Present when the module answers the common search (CON-24): one of `backend.paths` and the kinds it returns |
-| `languages` | List of BCP 47 tags | Yes | The languages the pieces speak (CON-20.14) |
+| `references` | List of at most 32 objects of `kind` and `piece` (each an `id` of at most 32 characters) and `route` (1 to 256 characters) | No | For each kind of object of the module, the piece and the route template (with `{id}` and `{version}`) that open a `ceyx.reference` to it |
+| `search` | `path` (1 to 256 characters) and `kinds` (1 to 32, each an `id` of at most 32 characters) | No | Present when the module answers the common search (CON-24): one of `backend.paths` and the kinds it returns |
+| `languages` | List of 1 to 16 BCP 47 tags, in the form `language` (CON-1.23) | Yes | The languages the pieces speak (CON-20.14) |
 
 - **CON-21.5.** Limits of a manifest (constants): 256 KiB; depth 6; 32 pieces; 64 files and
   32 routes per piece; 128 `backend.paths`; 16 query names per path; 64 permissions; 32
   `references`; 16 `languages`; a path or template 256 characters; a description 400
-  characters; one file 2 MiB.
+  characters; one file 2 MiB. A manifest is read with the findings of CON-1.19 (`CYX_CON_*`, at their
+  places); the host refuses it with `CYX_HOST_MANIFEST_REFUSED`, whose `findings` are those
+  findings (CON-21.2). The schema checks the forms and the counts; the host checks the rest of
+  CON-21.2 (`ceyx`, an `https` base, the references between fields, the budgets).
 
 ## CON-22 `ceyx.ui_message`
 
@@ -125,7 +129,12 @@ are in 8.5 and 8.6.
   (CON-22.6). Every message has `id`, `kind`, `body` and, for an answer, `reply_to`
   (CON-22.7); each kind has a schema, and both sides refuse a message that does not match or
   that the list does not name. The host answers a refused message with `failed` and
-  `CYX_HOST_MESSAGE_REFUSED`.
+  `CYX_HOST_MESSAGE_REFUSED`. A message also carries `contract` and `contract_version` (`ceyx.ui_message`,
+  CON-1.1); `id` and `reply_to` are 1 to 64 characters. `reply_to` is required in `answer`,
+  `part`, `end`, `failed` and `cancel`, optional in `leaving` (present in the piece's answer),
+  and absent in every other kind. A message is read with the findings of CON-1.19; a refused
+  one gets `CYX_HOST_MESSAGE_REFUSED` with those findings. The forms of the bodies follow
+  the table of CON-22.7.
 - **CON-22.2.** A piece receives about the person only what `start` carries: language,
   formats and permissions. No name, e-mail, token, identifier or group.
 - **CON-22.3.** A `request` is sent by the Ceyx server with a statement signed by Ceyx, one
@@ -176,6 +185,24 @@ are in 8.5 and 8.6.
 | Piece | `confirm` | `text`, `confirm_label`, `destructive` (boolean); the host answers `answer` with `confirmed` (boolean) |
 | Piece | `size` | `height` in CSS pixels, for a side panel |
 | Piece | `key` | `key`, `ctrl`, `alt`, `shift`, `meta`: a key combination it did not use |
+
+  The forms of the bodies. An empty body is `{}`, and any field in
+  it is unknown. `language` and `formats` have the form `language` (CON-1.23); `theme` is one
+  of the four themes of CON-23.1; `density` is `comfortable` or `compact`; `tokens` is an
+  object of token name to value, not checked by the schema (CON-23.3); `fonts` at most 8
+  family names of 1 to 200 characters; `route` at most 512 characters; `permissions` at most 64
+  `id`; `host` an integer 1 to 999. In `answer`, `status` is an integer 100 to 599,
+  `content_type` 1 to 255 characters, `body` the answer as text, at most 1 MiB, and
+  `confirmed` the answer to a `confirm`; every field is optional, and the host sends either
+  the first three or `confirmed`. `part` holds `body`, at most 256 KiB. `failed` holds `error`,
+  a whole `ceyx.error`. In `request`, `method` is one of `GET`, `POST`, `PUT`, `PATCH`,
+  `DELETE`; `path` 1 to 512 characters; `query` at most 16 objects of `name` (1 to 64
+  characters) and `value` (at most 2 000), in the order sent; `content_type` and `body` as in
+  `answer`. `open` holds `reference`, 1 to 320 characters, checked as CON-25.6. `notice`
+  holds `level` and `text` (1 to 200); `confirm` holds `text` (1 to 200), `confirm_label`
+  (1 to 80) and `destructive`; `size` holds `height`, an integer 0 to 100 000; `key` holds
+  `key` (1 to 32 characters) and the four booleans, all required; `title` holds `title`
+  (1 to 80).
 
 - **CON-22.8.** The relay. The Ceyx server sends a `request` only when all of this holds;
   otherwise it sends nothing and answers `CYX_HOST_REQUEST_REFUSED`:
@@ -257,11 +284,12 @@ are in 8.5 and 8.6.
 
 | Field | Type | Required | Detail |
 |---|---|---|---|
-| `reference` | `ceyx.reference` | Yes | What the entry opens; its module is the answering module |
-| `title` | Text, at most 200 characters | Yes | Shown as text |
-| `kind` | One of the `search.kinds` of the manifest | Yes | |
-| `summary` | Text, one line, at most 200 characters | No | |
-| `module` | Text | Yes | Set by the host, never by the module |
+| `contract`, `contract_version` | Text | Yes | `ceyx.search_entry` (CON-1.1) |
+| `reference` | `ceyx.reference`, 1 to 320 characters, checked as CON-25.6 | Yes | What the entry opens; its module is the answering module |
+| `title` | Text, 1 to 200 characters | Yes | Shown as text |
+| `kind` | One of the `search.kinds` of the manifest: an `id` of at most 32 characters | Yes | |
+| `summary` | Text, one line, 1 to 200 characters | No | |
+| `module` | Text, an `id` of at most 32 characters | Yes | Set by the host, never by the module |
 
 - **CON-24.3.** Order is fixed: exact name, then start of name, then the rest, matched as
   CNV-4 says; ties by the order of the modules in the configuration, then by title. A module
@@ -348,6 +376,9 @@ are in 8.5 and 8.6.
 | 27 | A reference to a missing object, to one the person may not see, to a module not mounted | The same `not_found` answer | CON-25.3 |
 | 28 | `ornis:ceyx/dashboard/<id>`, `…/metric/<id>` and a dashboard with `@<version>` | The dashboard; the model explorer at the metric; that version | CON-25.5 |
 | 29 | `ornis:ceyx/dashboard/../x`, a text of 321 characters | `CYX_HOST_REFERENCE_INVALID` | CON-25.6 |
+| 30 | A manifest whose `module` has 33 characters; 33 pieces; a section without `icon`; a side panel with `routes`; the method `TRACE`; no `languages` | `CYX_HOST_MANIFEST_REFUSED` with `CYX_CON_LIMIT` at `/module`, at `/pieces`; `CYX_CON_FIELD_MISSING` at `/pieces/0/icon`; `CYX_CON_VALUE_INVALID` at `/pieces/1/routes`, at `/backend/paths/0/methods/0`; `CYX_CON_FIELD_MISSING` at `/languages` | CON-21.1, CON-21.4, CON-21.5 |
+| 31 | A message of kind `navigate`; `notice` of 201 characters; `answer` without `reply_to`; `ready` with a field; `notice` with `reply_to`; `key` without `meta` | `CYX_CON_VALUE_INVALID` at `/kind`; `CYX_CON_LIMIT` at `/body/text`; `CYX_CON_FIELD_MISSING` at `/reply_to`; `CYX_CON_UNKNOWN_FIELD` at `/body/drawn`, at `/reply_to`; `CYX_CON_FIELD_MISSING` at `/body/meta` | CON-22.1, CON-22.7 |
+| 32 | A search entry with a title of 201 characters; with a field `value`; without `module` | `CYX_CON_LIMIT` at `/title`; `CYX_CON_UNKNOWN_FIELD` at `/value`; `CYX_CON_FIELD_MISSING` at `/module`: each dropped | CON-24.2, CON-24.4 |
 
 ## To verify
 
