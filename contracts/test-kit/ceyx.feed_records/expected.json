@@ -1,0 +1,42 @@
+{
+  "records_1001.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/records"
+  },
+  "no_records.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records"
+  },
+  "done_without_outcome.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/records/0/outcome"
+  },
+  "leaving_with_sequence.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/records/0/sequence"
+  },
+  "presence_without_session.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/records/0/session"
+  },
+  "notice_of_an_unknown_topic.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records/0/topic"
+  },
+  "record_of_an_unknown_kind.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records/0/kind"
+  },
+  "a_name_in_a_record.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/records/0/title"
+  },
+  "alive_with_17_layouts.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/records/0/layouts"
+  },
+  "alive_with_an_unknown_contract.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records/0/contracts/0/contract"
+  }
+}

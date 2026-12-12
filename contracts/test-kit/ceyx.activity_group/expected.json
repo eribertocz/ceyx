@@ -1,0 +1,18 @@
+{
+  "no_records.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records"
+  },
+  "records_1001.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/records"
+  },
+  "a_record_with_an_unknown_act.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records/1/act"
+  },
+  "a_record_of_another_contract.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records/0/contract"
+  }
+}
