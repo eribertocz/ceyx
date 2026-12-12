@@ -1,0 +1,10 @@
+{
+  "contract": "ceyx.person",
+  "contract_version": "1.0.0",
+  "id": {
+    "issuer": "https://login.example.invalid/tenant",
+    "subject": "a1b2c3d4-person-0002"
+  },
+  "last_sign_in": "2026-07-01T08:00:00Z",
+  "preferences": {}
+}
