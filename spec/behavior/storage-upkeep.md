@@ -210,7 +210,7 @@ and the measurement that proves the design.
 | 22 | The archive of the previous release restored by this one | Works | STO-11.11 |
 | 23 | `ceyx install` beside two servers | Both list the resource within 5 seconds; the record's actor is `operator` | STO-11.12 |
 | 24 | Each row of STO-12.2 | Its "must be" | STO-12.3 to STO-12.17 |
-| 25 | A server writes 2 500 records in one burst on 2026-06-30 | Steps 1 to 3 of `activity/2026-06-30/<server>`, of 1 000, 1 000 and 500 records; the first record `chain_opened`; every `previous` names the record before | STO-2.3, STO-8.6 |
+| 25 | A server writes 2 500 records in one burst on 2026-06-30 | Steps 1 to 3 of `activity/2026-06-30/<server>`, of 1 000, 1 000 and 501 records: `chain_opened`, then the 2 500; every `previous` names the record before | STO-2.3, STO-8.6 |
 | 26 | A record written after `chain_closed` of its chain; a chain whose first record is `publish` | `ceyx activity verify` fails, each | STO-8.6, CON-15.12 |
 | 27 | A chain of `chain_opened` and two records, then closed | `chain_closed` with `count` 3; the day's `day_closed` lists it with that `count` and the identity of `chain_closed` as `head` | CON-15.11, CON-15.12 |
 | 28 | A server writes to its chain of 2026-06-30 after the day-close work closed it | The write fails, its acts answer `CYX_ACT_UNAVAILABLE`; the next write opens the chain of 2026-07-01, whose `chain_opened` names the closing record | STO-8.3, CON-15.4 |
