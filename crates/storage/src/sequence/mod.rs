@@ -28,4 +28,4 @@ pub use step::{Step, StepRead, read_step};
 pub use write::{NewStep, StepHolding, StepPlace, StepWriter, WriteOutcome};
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
