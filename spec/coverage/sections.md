@@ -17,6 +17,9 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-30 | 0.1.0 |
 | CON-31 | 0.1.0 |
 | CON-37 | 0.1.0 |
+| CON-39 | 0.1.0 |
+| CON-40 | 0.1.0 |
+| CON-41 | 0.1.0 |
 | STO-1 | 0.1.0 |
 | STO-2 | 0.1.0 |
 | STO-3 | 0.1.0 |
@@ -24,6 +27,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-5 | 0.1.0 |
 | STO-6 | 0.1.0 |
 | STO-8.1 | 0.1.0 |
+| STO-8.6 | 0.1.0 |
 | STO-9 | 0.1.0 |
 | STO-10 | 0.1.0 |
 | STO-11 | 0.1.0 |
