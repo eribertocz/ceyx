@@ -1,0 +1,235 @@
+//! The schema of the configuration of a registry (ADM-7.8, CFG-1.1).
+
+use std::collections::BTreeMap;
+
+use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
+
+use crate::forms::{CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PREFIX, STANDARD_OUTPUT};
+use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
+use crate::registry::Registry;
+
+/// The `$schema` of the schema (ADM-7.8).
+const DIALECT: &str = "https://json-schema.org/draft/2020-12/schema";
+/// The `$id` of the schema (ADM-7.8).
+const IDENTIFIER: &str = "https://ceyx.invalid/contracts/ceyx.config.schema.json";
+/// The `title` of the schema (ADM-7.8).
+const TITLE: &str = "ceyx.config (CFG)";
+/// The pattern of a duration (CFG-1.3).
+const DURATION_PATTERN: &str = "^(0|[1-9][0-9]*)(ms|s|m|h|d)$";
+/// The pattern of a size (CFG-1.3).
+const SIZE_PATTERN: &str = "^(0|[1-9][0-9]*)(KiB|MiB|GiB)$";
+/// The pattern of an address.
+const ADDRESS_PATTERN: &str = "^https?://";
+/// The pattern of an https address and of an OTLP destination.
+const HTTPS_PATTERN: &str = "^https://";
+/// The pattern of a bucket and of a region.
+const STORAGE_NAME_PATTERN: &str = "^[a-z0-9.-]{1,63}$";
+/// The pattern of the name of an environment variable (CFG-1.4).
+const VARIABLE_PATTERN: &str = "^[A-Z_][A-Z0-9_]*$";
+
+/// The schema of the configuration of `registry` as JSON text in canonical form (CON-1.5),
+/// exactly as ADM-7.8 says: one member per table, one per key, `required` left out when
+/// empty, `default` only for a constant default. The rules over several keys are not in it.
+/// The same registry always gives the same bytes (ENG-4.1).
+#[must_use]
+pub fn schema_text(registry: &Registry) -> String {
+    let mut tables: BTreeMap<&str, Vec<&KeySpec>> = BTreeMap::new();
+    for spec in registry.keys() {
+        tables.entry(spec.path.table()).or_default().push(spec);
+    }
+    let properties = tables
+        .into_iter()
+        .map(|(table, keys)| (table.to_owned(), table_node(&keys)))
+        .collect();
+    let mut members = vec![
+        member("$schema", text(DIALECT)),
+        member("$id", text(IDENTIFIER)),
+        member("title", text(TITLE)),
+        member("type", text("object")),
+        member("additionalProperties", Node::Boolean(false)),
+        member("properties", Node::Object(properties)),
+    ];
+    push_required(&mut members, registry.required_tables());
+    String::from_utf8_lossy(&canonical_bytes(&Node::Object(members))).into_owned()
+}
+
+/// The schema of a table of `keys`.
+fn table_node(keys: &[&KeySpec]) -> Node {
+    let properties = keys
+        .iter()
+        .map(|spec| (spec.path.key().to_owned(), key_node(spec)))
+        .collect();
+    let mut members = vec![
+        member("type", text("object")),
+        member("additionalProperties", Node::Boolean(false)),
+        member("properties", Node::Object(properties)),
+    ];
+    let required: Vec<&str> = keys
+        .iter()
+        .filter(|spec| spec.default == KeyDefault::Required)
+        .map(|spec| spec.path.key())
+        .collect();
+    push_required(&mut members, &required);
+    Node::Object(members)
+}
+
+/// The schema of the key `spec`: that of its kind, with `default` when it is a constant.
+fn key_node(spec: &KeySpec) -> Node {
+    let mut members = kind_members(&spec.kind);
+    if let KeyDefault::Constant(default) = &spec.default {
+        members.push(member("default", value_node(default)));
+    }
+    Node::Object(members)
+}
+
+/// The members of the schema of `kind` (ADM-7.8).
+fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
+    match kind {
+        ValueKind::Boolean => vec![member("type", text("boolean"))],
+        ValueKind::Integer { least, most } => vec![
+            member("type", text("integer")),
+            member("minimum", integer(*least)),
+            member("maximum", integer(*most)),
+        ],
+        ValueKind::Text { least, most } => vec![
+            member("type", text("string")),
+            member("minLength", integer(i64::from(*least))),
+            member("maxLength", integer(i64::from(*most))),
+        ],
+        ValueKind::Duration { .. } => string_pattern(DURATION_PATTERN),
+        ValueKind::Size { .. } => string_pattern(SIZE_PATTERN),
+        ValueKind::Choice(words) => vec![member("enum", words_node(words))],
+        ValueKind::List { item, most } => vec![
+            member("type", text("array")),
+            member("maxItems", integer(i64::from(*most))),
+            member("items", Node::Object(kind_members(item))),
+        ],
+        ValueKind::Secret => secret_members(),
+        ValueKind::Path => path_members(),
+        ValueKind::Address => string_pattern(ADDRESS_PATTERN),
+        ValueKind::HttpsAddress
+        | ValueKind::Destination {
+            standard_output: false,
+        } => string_pattern(HTTPS_PATTERN),
+        ValueKind::Destination {
+            standard_output: true,
+        } => {
+            let standard_output = Node::Object(vec![member("const", text(STANDARD_OUTPUT))]);
+            let otlp = Node::Object(string_pattern(HTTPS_PATTERN));
+            vec![member("anyOf", Node::List(vec![standard_output, otlp]))]
+        }
+        ValueKind::Credentials => credentials_members(),
+        ValueKind::Bucket | ValueKind::Region => string_pattern(STORAGE_NAME_PATTERN),
+        ValueKind::Prefix => vec![
+            member("type", text("string")),
+            member("maxLength", integer(i64::from(LONGEST_PREFIX))),
+        ],
+    }
+}
+
+/// The members of the schema of a secret (ADM-7.8).
+fn secret_members() -> Vec<(String, Node)> {
+    let properties = vec![
+        member("env", Node::Object(string_pattern(VARIABLE_PATTERN))),
+        member("file", Node::Object(path_members())),
+    ];
+    vec![
+        member("type", text("object")),
+        member("additionalProperties", Node::Boolean(false)),
+        member("minProperties", integer(1)),
+        member("maxProperties", integer(1)),
+        member("properties", Node::Object(properties)),
+    ]
+}
+
+/// The members of the schema of credentials (ADM-7.8).
+fn credentials_members() -> Vec<(String, Node)> {
+    let words = Node::Object(vec![member("enum", words_node(&CREDENTIAL_WORDS))]);
+    let file = Node::Object(vec![
+        member("type", text("object")),
+        member("additionalProperties", Node::Boolean(false)),
+        member("required", Node::List(vec![text("file")])),
+        member(
+            "properties",
+            Node::Object(vec![member("file", Node::Object(path_members()))]),
+        ),
+    ]);
+    vec![member("anyOf", Node::List(vec![words, file]))]
+}
+
+/// The members of the schema of a path: a string of at least one character.
+fn path_members() -> Vec<(String, Node)> {
+    vec![
+        member("type", text("string")),
+        member("minLength", integer(1)),
+    ]
+}
+
+/// The members of the schema of a string of `pattern`.
+fn string_pattern(pattern: &str) -> Vec<(String, Node)> {
+    vec![
+        member("type", text("string")),
+        member("pattern", text(pattern)),
+    ]
+}
+
+/// The default `value` as the TOML file would be read: a string for a duration, a size, a
+/// choice, a text, a path, an address or a word; a number; a boolean; an array for a list; an
+/// object for a table.
+fn value_node(value: &Value) -> Node {
+    match value {
+        Value::Boolean(boolean) => Node::Boolean(*boolean),
+        Value::Integer(value) => integer(*value),
+        Value::Text(value)
+        | Value::Address(value)
+        | Value::Destination(Destination::Otlp(value)) => text(value),
+        Value::Duration(duration) => text(duration.as_text()),
+        Value::Size(size) => text(size.as_text()),
+        Value::Choice(word) => text(word),
+        Value::List(items) => Node::List(items.iter().map(value_node).collect()),
+        Value::Secret(reference) => {
+            let file = reference
+                .file_path()
+                .map(|path| member("file", text(&path.to_string_lossy())));
+            let variable = reference
+                .variable_name()
+                .map(|name| member("env", text(name)));
+            Node::Object(file.into_iter().chain(variable).collect())
+        }
+        Value::Path(path) => text(&path.to_string_lossy()),
+        Value::Destination(Destination::StandardOutput) => text(STANDARD_OUTPUT),
+        Value::Credentials(Credentials::File(path)) => {
+            Node::Object(vec![member("file", text(&path.to_string_lossy()))])
+        }
+        Value::Credentials(credentials) => text(credentials.word().unwrap_or_default()),
+    }
+}
+
+/// Adds `required` with `names` to `members`, unless there is none.
+fn push_required(members: &mut Vec<(String, Node)>, names: &[&str]) {
+    if !names.is_empty() {
+        members.push(member("required", words_node(names)));
+    }
+}
+
+/// The list of the strings `words`, in their order.
+fn words_node(words: &[&str]) -> Node {
+    Node::List(words.iter().map(|word| text(word)).collect())
+}
+
+/// The member `name` holding `value`.
+fn member(name: &str, value: Node) -> (String, Node) {
+    (name.to_owned(), value)
+}
+
+/// The string `value`.
+fn text(value: &str) -> Node {
+    Node::Text(value.to_owned())
+}
+
+/// The integer `value`. [`Registry::new`] refuses a bound that is not a safe integer and a
+/// default outside its bounds, and the tests check the registry of the installation, so
+/// `value` is always one; the text is never written.
+fn integer(value: i64) -> Node {
+    SafeInteger::new(value).map_or_else(|| Node::Text(value.to_string()), Node::Integer)
+}

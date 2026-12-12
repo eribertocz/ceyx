@@ -24,7 +24,38 @@ pub struct Duration {
     text: String,
 }
 
+/// A unit of a duration, for the constants of a registry.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum DurationUnit {
+    /// `ms`.
+    Milliseconds,
+    /// `s`.
+    Seconds,
+    /// `m`.
+    Minutes,
+    /// `h`.
+    Hours,
+    /// `d`.
+    Days,
+}
+
 impl Duration {
+    /// The duration of `amount` units `unit`, written `<amount><unit>`: a constant of a
+    /// registry. It cannot overflow: `u32::MAX` days fit in a `u64` of milliseconds.
+    pub(crate) fn whole(amount: u32, unit: DurationUnit) -> Self {
+        let (unit_text, factor) = match unit {
+            DurationUnit::Milliseconds => UNITS[0],
+            DurationUnit::Seconds => UNITS[1],
+            DurationUnit::Minutes => UNITS[2],
+            DurationUnit::Hours => UNITS[3],
+            DurationUnit::Days => UNITS[4],
+        };
+        Self {
+            milliseconds: u64::from(amount) * factor,
+            text: format!("{amount}{unit_text}"),
+        }
+    }
+
     /// The duration written `text`, or `None` when it is not in the form or does not fit.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
