@@ -10,7 +10,10 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   one valid example, published with every release of Ceyx. The schema is the authority: the
   field tables of this chapter are compared with it by a test (CON-1.11). The schemas are
   written from these tables by the first issues of 0.1.0 (CON-1.23, FLU-15.2); until a schema
-  exists, its table is the authority.
+  exists, its table is the authority. Two contracts of the list are not documents and have no schema in
+  `contracts/schemas/`: `ceyx.reference` is a text inside other documents, checked by its own
+  function (CON-25.6), and `ceyx.design_tokens` is a file of the Design Tokens Format Module,
+  checked by its own test (CON-23.4). Neither carries `contract` or `contract_version`.
 - **CON-1.2.** Strict reading. A document that is not JSON, or has an unknown `contract`
   (`CYX_CON_UNKNOWN_CONTRACT`), an unsupported `contract_version`
   (`CYX_CON_VERSION_UNSUPPORTED`), a field the schema does not name (`CYX_CON_UNKNOWN_FIELD`), a
