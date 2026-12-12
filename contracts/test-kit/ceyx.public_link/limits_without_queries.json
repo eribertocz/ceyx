@@ -1,0 +1,153 @@
+{
+  "contract": "ceyx.public_link",
+  "contract_version": "1.0.0",
+  "id": "pl_sales_public",
+  "secret_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "dashboard": "d_sales_overview",
+  "version": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "view": {
+    "contract": "ceyx.view_state",
+    "contract_version": "1.0.0",
+    "form": "complete",
+    "dashboard": "d_sales_overview",
+    "made_on": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+    "tab": {
+      "id": "t_store_detail",
+      "received": {
+        "filters": [
+          {
+            "field": {
+              "reference": "stores.region"
+            },
+            "value": {
+              "form": "values",
+              "values": [
+                "North"
+              ]
+            }
+          }
+        ],
+        "path": [
+          {
+            "field": {
+              "reference": "stores.region"
+            },
+            "member": "North"
+          },
+          {
+            "field": {
+              "reference": "stores.city"
+            },
+            "member": "Lyon"
+          }
+        ]
+      }
+    },
+    "as_of": {
+      "instant": "2026-06-30T18:00:00Z",
+      "reference_time": "2026-06-30T18:00:00Z"
+    },
+    "filters": {
+      "f_region": {
+        "form": "all"
+      },
+      "f_city": {
+        "form": "all_except",
+        "values": [
+          "Paris"
+        ]
+      },
+      "f_period": {
+        "form": "range",
+        "from": "2026-01-01",
+        "to": "2026-06-30"
+      },
+      "f_rate": {
+        "form": "value",
+        "value": "0.2"
+      }
+    },
+    "choices": {
+      "c_metric": 0,
+      "c_grain": 2,
+      "c_type": 0
+    },
+    "selections": [
+      {
+        "kind": "range",
+        "panel": "p_region",
+        "mode": "filter",
+        "field": {
+          "reference": "sales.order_date"
+        },
+        "from": "2026-03-01",
+        "to": "2026-03-31"
+      },
+      {
+        "kind": "area",
+        "panel": "p_map",
+        "mode": "highlight",
+        "fields": [
+          {
+            "field": {
+              "reference": "stores.latitude"
+            },
+            "from": "45.1",
+            "to": "46.0"
+          },
+          {
+            "field": {
+              "reference": "stores.longitude"
+            },
+            "from": "4.2",
+            "to": "5.3"
+          }
+        ]
+      }
+    ],
+    "panels": {
+      "p_map": {
+        "map": {
+          "latitude": "45.76",
+          "longitude": "4.84",
+          "zoom": 9
+        },
+        "hidden_layers": [
+          "l_density"
+        ]
+      }
+    },
+    "full_screen": "p_map"
+  },
+  "may_change": {
+    "filters": [],
+    "selections": true,
+    "drill": false
+  },
+  "expires_at": "2027-01-31T23:00:00Z",
+  "password_hash": {
+    "iterations": 600000,
+    "salt": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "hash": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+  },
+  "allow_export": false,
+  "limits": {
+    "requests_per_minute": 600,
+    "requests_per_minute_per_address": 60
+  },
+  "created": {
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    },
+    "at": "2026-07-01T10:00:00Z"
+  },
+  "updated": {
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    },
+    "at": "2026-07-02T10:00:00Z"
+  },
+  "last_used_on": "2026-07-03"
+}
