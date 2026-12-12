@@ -20,6 +20,19 @@ mod schema;
 
 include!(concat!(env!("OUT_DIR"), "/contracts.rs"));
 
+/// The check of the values of Accipiter of `read` against their columns, after the schema part
+/// of the reader of `ceyx.panel_result` (CON-1.27): `read` itself when it holds no finding.
+///
+/// # Errors
+///
+/// The findings of the check, sorted and capped (CON-1.19).
+fn checked_panel_result(
+    document: &crate::document::ReadDocument,
+    read: PanelResultDocument,
+) -> Result<PanelResultDocument, crate::document::Rejection> {
+    crate::columns::check_panel_result(document, &read).map(|()| read)
+}
+
 /// The places the schema of `contract` marks as values of Accipiter (CON-1.27), or `None` when
 /// its schema marks none.
 pub(crate) fn marked_places_of(

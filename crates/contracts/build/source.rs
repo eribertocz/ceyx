@@ -18,6 +18,10 @@ use super::schema_static::{IDENTIFIER_FORM, Statics, conditions_of, pattern_func
 /// The path of the module of the documents, which the public readers name.
 const PATH_DOCUMENT: &str = "crate::document";
 
+/// The contracts whose reader checks the typed value after the schema part, with the function
+/// `checked_<contract>` of the module of the generated code (CON-1.27).
+const CHECKED_AFTER_SCHEMA: [&str; 1] = ["ceyx.panel_result"];
+
 /// The type of the places a schema marks as values of Accipiter (CON-1.27).
 const MARKED_PLACES: &str = "crate::document::MarkedPlaces";
 
@@ -327,9 +331,19 @@ pub fn write_contract(
         root,
     } = write_schema(contract, &base, upper, schema, forms)?;
     let root_snake = snake_case(&root);
+    let (then, after) = if CHECKED_AFTER_SCHEMA.contains(&contract) {
+        (
+            format!(
+                "\n///\n/// When the schema accepts it, the typed value is checked by `checked_{snake}`, whose\n/// findings are then the rejection (CON-1.27)."
+            ),
+            format!("\n        .and_then(|read| checked_{snake}(document, read))"),
+        )
+    } else {
+        (String::new(), String::new())
+    };
     let _ = write!(
         source,
-        "/// Reads a document of `{contract}` with its schema: the schema part of strict reading\n/// (CON-1.2, CON-1.26), on a document [`{PATH_DOCUMENT}::read_document`] accepted.\n///\n/// # Errors\n///\n/// The rejection holds every finding of the schema, sorted and capped (CON-1.19).\npub fn read_{snake}(document: &{PATH_DOCUMENT}::ReadDocument) -> Result<{root}, {PATH_DOCUMENT}::Rejection> {{\n    check::read_contract(document, &{own}, read_{root_snake})\n}}\n\n/// Writes a document of `{contract}`: the tree whose canonical form is the document (CON-1.5,\n/// CON-1.18).\n#[must_use]\npub fn write_{snake}(document: &{root}) -> {PATH_DOCUMENT}::Node {{\n    write_{root_snake}(document)\n}}\n"
+        "/// Reads a document of `{contract}` with its schema: the schema part of strict reading\n/// (CON-1.2, CON-1.26), on a document [`{PATH_DOCUMENT}::read_document`] accepted.{then}\n///\n/// # Errors\n///\n/// The rejection holds every finding of the schema, sorted and capped (CON-1.19).\npub fn read_{snake}(document: &{PATH_DOCUMENT}::ReadDocument) -> Result<{root}, {PATH_DOCUMENT}::Rejection> {{\n    check::read_contract(document, &{own}, read_{root_snake}){after}\n}}\n\n/// Writes a document of `{contract}`: the tree whose canonical form is the document (CON-1.5,\n/// CON-1.18).\n#[must_use]\npub fn write_{snake}(document: &{root}) -> {PATH_DOCUMENT}::Node {{\n    write_{root_snake}(document)\n}}\n"
     );
     Ok(source)
 }

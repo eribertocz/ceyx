@@ -1,6 +1,8 @@
 //! The tests of strict reading, findings, identifiers and the canonical form (CON-1).
 
 mod accipiter_values;
+mod column_forms;
+mod columns;
 mod generated;
 mod generated_names;
 mod json_object;
