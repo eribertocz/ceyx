@@ -121,7 +121,7 @@ Where every chapter and every rule lives.
 | CON-16 | `ceyx.entry` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.5, CON-16.6, CON-16.7, CON-16.8, CON-16.9, CON-16.10, CON-16.11, CON-16.12, CON-16.13, CON-16.14, CON-16.15, CON-16.16, CON-16.17, CON-16.18, CON-16.19, CON-16.20, CON-16.21, CON-16.22, CON-16.23 |
 | CON-17 | `ceyx.folder` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-17.1, CON-17.2, CON-17.3, CON-17.4, CON-17.5, CON-17.6, CON-17.7, CON-17.8, CON-17.9, CON-17.10, CON-17.11 |
 | CON-18 | `ceyx.public_link` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-18.1, CON-18.2, CON-18.3, CON-18.4, CON-18.5, CON-18.6, CON-18.7, CON-18.8, CON-18.9, CON-18.10, CON-18.11, CON-18.12, CON-18.13, CON-18.14, CON-18.15, CON-18.16 |
-| CON-19 | `ceyx.person` | [`contracts/person.md`](contracts/person.md) | CON-19.1, CON-19.2, CON-19.3, CON-19.4, CON-19.5, CON-19.6, CON-19.7, CON-19.8, CON-19.9, CON-19.10 |
+| CON-19 | `ceyx.person` | [`contracts/person.md`](contracts/person.md) | CON-19.1, CON-19.2, CON-19.3, CON-19.4, CON-19.5, CON-19.6, CON-19.7, CON-19.8, CON-19.9, CON-19.10, CON-19.11 |
 | CON-20 | Rules of hosting | [`contracts/host.md`](contracts/host.md) | CON-20.1, CON-20.2, CON-20.3, CON-20.4, CON-20.5, CON-20.6, CON-20.7, CON-20.8, CON-20.9, CON-20.10, CON-20.11, CON-20.12, CON-20.13, CON-20.14, CON-20.15 |
 | CON-21 | `ceyx.ui_manifest` | [`contracts/host.md`](contracts/host.md) | CON-21.1, CON-21.2, CON-21.3, CON-21.4, CON-21.5 |
 | CON-22 | `ceyx.ui_message` | [`contracts/host.md`](contracts/host.md) | CON-22.1, CON-22.2, CON-22.3, CON-22.4, CON-22.5, CON-22.6, CON-22.7, CON-22.8, CON-22.9, CON-22.10, CON-22.11 |
@@ -141,6 +141,9 @@ Where every chapter and every rule lives.
 | CON-36 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) | CON-36.1, CON-36.2, CON-36.3, CON-36.4, CON-36.5, CON-36.6, CON-36.7 |
 | CON-37 | `ceyx.step` | [`contracts/storage.md`](contracts/storage.md) | CON-37.1, CON-37.2, CON-37.3, CON-37.4, CON-37.5, CON-37.6 |
 | CON-38 | Options of each panel type | [`contracts/panel-options.md`](contracts/panel-options.md) | CON-38.1, CON-38.2, CON-38.3, CON-38.4, CON-38.5, CON-38.6, CON-38.7, CON-38.8, CON-38.9 |
+| CON-39 | `ceyx.feed_records` | [`contracts/storage.md`](contracts/storage.md) | CON-39.1, CON-39.2, CON-39.3 |
+| CON-40 | `ceyx.server_registration` | [`contracts/storage.md`](contracts/storage.md) | CON-40.1 |
+| CON-41 | `ceyx.activity_group` | [`contracts/storage.md`](contracts/storage.md) | CON-41.1 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |
@@ -253,7 +256,7 @@ Where every chapter and every rule lives.
 | PRF-5 | Retries | [`engineering/performance.md`](engineering/performance.md) | PRF-5.1, PRF-5.2, PRF-5.3, PRF-5.4, PRF-5.5, PRF-5.6, PRF-5.7 |
 | PRF-6 | Overload and capacity | [`engineering/performance.md`](engineering/performance.md) | PRF-6.1, PRF-6.2, PRF-6.3, PRF-6.4, PRF-6.5, PRF-6.6, PRF-6.7, PRF-6.8, PRF-6.9, PRF-6.10, PRF-6.11, PRF-6.12, PRF-6.13, PRF-6.14, PRF-6.15, PRF-6.16, PRF-6.17, PRF-6.18, PRF-6.19 |
 | PRF-7 | How speed is tested | [`engineering/performance.md`](engineering/performance.md) | PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.4, PRF-7.5, PRF-7.6, PRF-7.7, PRF-7.8 |
-| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24 |
+| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26 |
 | PVT-1 | Principles | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-1.1, PVT-1.2, PVT-1.3, PVT-1.4, PVT-1.5 |
 | PVT-2 | The queries of a table | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-2.1, PVT-2.2, PVT-2.3, PVT-2.4, PVT-2.5, PVT-2.6, PVT-2.7, PVT-2.8, PVT-2.9, PVT-2.10, PVT-2.11, PVT-2.12, PVT-2.13, PVT-2.14 |
 | PVT-3 | Order and top N | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-3.1, PVT-3.2, PVT-3.3, PVT-3.4, PVT-3.5 |
@@ -271,7 +274,7 @@ Where every chapter and every rule lives.
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
@@ -300,13 +303,13 @@ Where every chapter and every rule lives.
 | SGN-10 | What the person sees | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-10.1 |
 | SGN-11 | Keys of Ceyx | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-11.1, SGN-11.2, SGN-11.3 |
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
-| STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2 |
+| STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2, STO-2.3 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 |
 | STO-4 | What Ceyx needs from the store | [`behavior/storage-store.md`](behavior/storage-store.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15, STO-4.16, STO-4.17, STO-4.18, STO-4.19, STO-4.20, STO-4.21 |
 | STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
 | STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8 |
-| STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5 |
+| STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5, STO-8.6 |
 | STO-9 | Removing | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4, STO-9.5, STO-9.6, STO-9.7, STO-9.8, STO-9.9 |
 | STO-10 | Protection | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-10.1, STO-10.2, STO-10.3, STO-10.4 |
 | STO-11 | Copies, moving and repair | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-11.1, STO-11.2, STO-11.3, STO-11.4, STO-11.5, STO-11.6, STO-11.7, STO-11.8, STO-11.9, STO-11.10, STO-11.11, STO-11.12 |

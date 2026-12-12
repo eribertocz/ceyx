@@ -1,0 +1,28 @@
+{
+  "contract": "ceyx.activity_record",
+  "contract_version": "1.0.0",
+  "record_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a20",
+  "at": "2026-06-30T16:10:00Z",
+  "actor": {
+    "kind": "person",
+    "person": {
+      "issuer": "https://login.example.invalid/tenant",
+      "subject": "a1b2c3d4-person-0001"
+    }
+  },
+  "door": "program",
+  "program": "Quarterly report builder",
+  "act": "export_asked",
+  "object": {
+    "kind": "dashboard",
+    "id": "d_sales_overview",
+    "version": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "outcome": "done",
+  "receipts": [
+    "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b"
+  ],
+  "request_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a21",
+  "previous": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "error": "CYX_LIB_NOT_ALLOWED"
+}

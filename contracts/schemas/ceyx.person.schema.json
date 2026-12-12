@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.person.schema.json",
+  "title": "`ceyx.person` (CON-19)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "id",
+    "last_sign_in",
+    "preferences"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "layout": {
+      "type": "string",
+      "enum": [
+        "tabs",
+        "side_bar",
+        "pages",
+        "long_page"
+      ]
+    },
+    "dashboard_side_bar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "open_groups": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        },
+        "pinned_tabs": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        }
+      }
+    },
+    "visit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "publication"
+      ],
+      "properties": {
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "publication": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "recent_dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "current_visit"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "current_visit": {
+          "$ref": "#/$defs/visit"
+        },
+        "previous_visit": {
+          "$ref": "#/$defs/visit"
+        },
+        "left_at": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.person"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "$ref": "#/$defs/person_identity"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "email": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320
+    },
+    "last_sign_in": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "preferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "es",
+            "en"
+          ]
+        },
+        "formats": {
+          "$ref": "common.schema.json#/$defs/language"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "light",
+            "dark",
+            "system"
+          ]
+        },
+        "high_contrast": {
+          "type": "string",
+          "enum": [
+            "system",
+            "on",
+            "off"
+          ]
+        },
+        "reduced_motion": {
+          "type": "string",
+          "enum": [
+            "system",
+            "on"
+          ]
+        },
+        "patterns": {
+          "type": "boolean"
+        },
+        "density": {
+          "type": "string",
+          "enum": [
+            "comfortable",
+            "compact"
+          ]
+        },
+        "default_navigation": {
+          "$ref": "#/$defs/layout"
+        },
+        "navigation": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/layout"
+          },
+          "maxProperties": 200
+        },
+        "side_bar": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 480
+            },
+            "collapsed": {
+              "type": "boolean"
+            },
+            "dashboards": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/dashboard_side_bar"
+              },
+              "maxProperties": 200
+            }
+          }
+        },
+        "shortcuts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "single_key": {
+              "type": "boolean"
+            },
+            "map": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "maxProperties": 200
+            }
+          }
+        },
+        "editor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "left_width": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 480
+            },
+            "right_width": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 480
+            }
+          }
+        }
+      }
+    },
+    "favorites": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      }
+    },
+    "pinned": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      }
+    },
+    "recent": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/recent_dashboard"
+      }
+    }
+  }
+}

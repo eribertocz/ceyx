@@ -36,19 +36,21 @@ this file fixes what a record is, when it is written and how the log proves it i
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.activity_record` |
-| `record_id`, `at` | string; instant | Yes | From the randomness and clock ports |
-| `actor` | object | Yes | `kind`: `person` (with `id`, the identity provider's stable identifier, CON-19.5), `operator` (a command of ADM-7, with the command name) or `system` (cleaning, chain records, with the server's feed identity). Never `public`: the public makes no act |
+| `record_id`, `at` | uuid; instant | Yes | From the randomness and clock ports; `record_id` is a version 7 uuid, the `record_id` the step names (CON-37) |
+| `actor` | object | Yes | `kind`: `person` (with `person`, the identity provider's stable identifier, CON-16.23), `operator` (a command of ADM-7 that writes, with `command`: `storage check`, `storage clean`, `storage rollback`, `restore` or `install`) or `system` (cleaning, chain records, with `server`, the server's feed identity, a uuid, STO-3.7). Each kind has its own field and never another's. Never `public`: the public makes no act |
 | `door` | enum | Yes | `browser`, `program`, `mcp`, `command` or `server` |
-| `program` | string | With `door` `program` or `mcp` | The client name of the token; at most 200 characters |
+| `program` | string | With `door` `program` or `mcp`, and only then | The client name of the token; 1 to 200 characters |
 | `act` | enum | Yes | One name of CON-15.8 |
-| `object` | object | For acts on an item | `kind` (`dashboard`, `pattern`, `library_panel`, `folder`, `public_link`, `person`, `session`, `resource`, `module`, `log`), `id`, and the version identity it was made on |
-| `outcome` | enum | Yes | Stored: `attempted`, `done`, `refused`, `failed`. Delivered: `done`, `not_done`, `refused`, `failed` (CON-15.4) |
-| `error` | string | With `refused` or `failed` | The error code |
-| `before`, `after` | object | For grants, links, moves, names, tags | What changed, as data of the contracts; never a secret or a hash of one |
-| `receipts` | array of strings | For `export_asked`, `receipt_failed` | Receipt identifiers |
-| `count` | integer | For `refusals_summed`, `chain_closed`, `records_removed` | CON-15.9, CON-15.11 |
-| `request_id` | string | Yes | To find the technical detail (ERR-6.1) |
-| `previous` | identity | Yes, except in the first record of a chain | The identity of the record before it in the same chain |
+| `object` | object | For acts on an item | `kind` (`dashboard`, `pattern`, `library_panel`, `folder`, `public_link`, `person`, `session`, `resource`, `module`, `log`); `id`, the item's identifier as text (1 to 512 characters; for `log`, the name of the chain's sequence), or, for `person` only and instead of `id`, `person` (CON-16.23); and `version`, the identity it was made on, when the item has versions |
+| `outcome` | enum | Yes | Stored: `attempted`, `done`, `refused`, `failed`. Delivered: `done`, `not_done`, `refused`, `failed` (CON-15.4). The schema holds the five; Storage never writes `not_done` and a reader never receives `attempted` |
+| `error` | string | With `refused` or `failed`, and only then | The error code, in the form of a code of Ceyx (CON-1.26), at most 64 characters |
+| `before`, `after` | object | For grants, links, moves, names, tags | What changed, as data of the contracts; never a secret or a hash of one. Their inner fields are those of the contract they come from and are not checked by this schema (CON-1.26) |
+| `receipts` | array of uuid | For `export_asked`, `receipt_failed`, and only then | The `receipt_id` of each receipt (Accipiter); 1 to 100 |
+| `count` | integer | For `refusals_summed`, `chain_closed`, `records_removed`, and only then | 0 or more; CON-15.5, CON-15.9, CON-15.11 |
+| `chains` | array | For `day_closed`, and only then | The day's chains, at most 1 000, each `server` (uuid), `head` (the identity of its last record) and `count` (1 or more) (CON-15.12) |
+| `signature` | string | For `day_closed`, and only then | The JWS of CON-15.12, in compact form; 1 to 8 192 characters |
+| `request_id` | uuid | Yes | To find the technical detail (ERR-6.1) |
+| `previous` | identity | Yes, except in `chain_opened` and `day_closed` | The identity of the record before it in the same chain. `chain_opened` names the last record of the server's previous chain, absent only for its first chain (CON-15.11); `day_closed` names the step before it in the digests sequence, absent only for the first day (STO-8.4) |
 
 - **CON-15.8.** The acts, each with the action of ROL-2.5 it needs ("—": none, the act is the
   person's own or the server's):
@@ -121,3 +123,7 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 13 | Two servers close the same day | One valid `day_closed` is read; `verify` passes | CON-15.12 |
 | 14 | Records older than the keeping time | Removed as whole chains; a `records_removed` record with the count | CON-15.5 |
 | 15 | `ceyx install` adds a map resource | A record with `actor.kind` `operator` and `door` `command` | CON-15.7 |
+| 16 | A record with `actor.kind` `public`; a person actor without `person`; an operator actor with `person` | `CYX_CON_VALUE_INVALID` at `/actor/kind`; `CYX_CON_FIELD_MISSING` at `/actor/person`; `CYX_CON_VALUE_INVALID` at `/actor/person` | CON-15.7 |
+| 17 | `door` `program` without `program`; `door` `browser` with `program`; `refused` without `error`; `done` with `error` | `CYX_CON_FIELD_MISSING` at `/program`; `CYX_CON_VALUE_INVALID` at `/program`; `CYX_CON_FIELD_MISSING` at `/error`; `CYX_CON_VALUE_INVALID` at `/error` | CON-15.7 |
+| 18 | `export_asked` without `receipts`; `publish` with `count`; `day_closed` without `signature`; `publish` without `previous` | `CYX_CON_FIELD_MISSING` at `/receipts`; `CYX_CON_VALUE_INVALID` at `/count`; `CYX_CON_FIELD_MISSING` at `/signature`, at `/previous` | CON-15.7, CON-15.12 |
+| 19 | The act `read_dashboard`; a `person` object with `id`; a `record_id` that is not a uuid | `CYX_CON_VALUE_INVALID` at `/act`, `/object/id`, `/record_id` | CON-15.1, CON-15.7 |

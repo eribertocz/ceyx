@@ -1,0 +1,19 @@
+{
+  "contract": "ceyx.activity_record",
+  "contract_version": "1.0.0",
+  "record_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a10",
+  "at": "2026-06-30T15:02:11.250Z",
+  "actor": {
+    "kind": "person"
+  },
+  "door": "browser",
+  "act": "publish",
+  "object": {
+    "kind": "dashboard",
+    "id": "d_sales_overview",
+    "version": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "outcome": "attempted",
+  "request_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a11",
+  "previous": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

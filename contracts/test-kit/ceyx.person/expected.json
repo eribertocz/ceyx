@@ -1,0 +1,46 @@
+{
+  "theme_sepia.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/preferences/theme"
+  },
+  "reduced_motion_off.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/preferences/reduced_motion"
+  },
+  "side_bar_width_600.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/preferences/side_bar/width"
+  },
+  "pinned_tabs_11.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/preferences/side_bar/dashboards/d_sales_overview/pinned_tabs"
+  },
+  "favorites_501.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/favorites"
+  },
+  "pinned_21.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/pinned"
+  },
+  "recent_51.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/recent"
+  },
+  "navigation_layout_cards.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/preferences/navigation/d_sales_overview"
+  },
+  "without_preferences.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/preferences"
+  },
+  "last_sign_in_an_instant.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/last_sign_in"
+  },
+  "email_321.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/email"
+  }
+}

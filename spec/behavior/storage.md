@@ -73,6 +73,18 @@ the measurement (STO-8 to STO-12).
 - **STO-2.2.** Never stored: the count of wrong passwords of a link (CON-18.3), the counters of
   the limits of use (ADM-5.3), the address of a visitor, a result or a file of an export, a
   cursor (it carries its own check, CON-31.2), and a secret of a one-use address in clear.
+- **STO-2.3.** The names of the sequences that every server reads, fixed because servers of
+  different versions and the installation guide (CON-15.13) name them:
+
+| Sequence | Name | Body of its steps |
+|---|---|---|
+| The registry (STO-5.9) | `registry` | `ceyx.server_registration` (CON-40) |
+| The feed of a server (STO-5.1) | `feeds/<server>`, `<server>` its feed identity (a uuid) | `ceyx.feed_records` (CON-39) |
+| A chain of the activity log (STO-8.1) | `activity/<day>/<server>`, `<day>` the UTC day as `YYYY-MM-DD` | `ceyx.activity_group` (CON-41) |
+| The digests of the activity log (STO-8.4) | `activity/digests` | `ceyx.activity_record`, one `day_closed` per step |
+
+  Everything under `activity/` is the activity prefix of CON-15.13. The names of the other
+  sequences enter with the rows of the plan that write them.
 
 ## STO-3 Objects, steps and how an act is decided
 
@@ -121,8 +133,9 @@ the measurement (STO-8 to STO-12).
   sequence finds it done or not done, never half done (STO-1.4).
 - **STO-3.9.** **No gaps.** A writer creates step n+1 only after it has read step n. A reader
   advances only through contiguous numbers: it never uses step n+1 before it holds step n.
-- **STO-3.10.** A step holds the whole state of its sequence, except in three sequences of
-  changes: a draft (STO-6.1), the folder tree (STO-3.13) and a feed (STO-5.1).
+- **STO-3.10.** A step holds the whole state of its sequence, except in the sequences of
+  changes: a draft (STO-6.1), the folder tree (STO-3.13), a feed (STO-5.1), the registry
+  (STO-5.9), a chain of the activity log and the digests sequence (STO-8.6).
 - **STO-3.11.** **A void step** changes nothing. A server writes it in the sequence of another
   server's act to settle an act that was promised and not seen (STO-5.8, STO-3.12). It names
   what it settles. "Create" decides between the void step and the late step of the act: the
