@@ -3,11 +3,12 @@
 
 use std::path::Path;
 
-use ceyx_configuration::{Finding, Registry, SecretSource, read_file, read_secrets};
+use ceyx_configuration::{Registry, SecretSource};
 use ceyx_storage::store::named_store;
 
 use crate::arguments::RepairRequest;
-use crate::lines::{LastLine, Lines, OutputBroken, Step};
+use crate::configuration_steps::read_configuration;
+use crate::lines::{LastLine, Lines, OutputBroken};
 use crate::ports::Ports;
 use crate::status::ExitStatus;
 use crate::store_check_steps::run_store_check;
@@ -27,15 +28,10 @@ pub(crate) fn storage_check(
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let configuration = match read_file(path, registry) {
+    let configuration = match read_configuration(path, registry, secrets, lines)? {
         Ok(configuration) => configuration,
-        Err(refusal) => return not_run(Step::Configuration, refusal.findings(), lines),
+        Err(status) => return Ok(status),
     };
-    lines.ok(Step::Configuration)?;
-    if let Err(refusal) = read_secrets(&configuration, secrets) {
-        return not_run(Step::Secrets, refusal.findings(), lines);
-    }
-    lines.ok(Step::Secrets)?;
     if run_store_check(named_store(&configuration), repair, ports, lines)? {
         lines.last(LastLine::Passed)?;
         Ok(ExitStatus::Passed)
@@ -43,19 +39,4 @@ pub(crate) fn storage_check(
         lines.last(LastLine::Failed)?;
         Ok(ExitStatus::Failed)
     }
-}
-
-/// The `FAIL` lines of `findings` for `step`, then `not run`: the command could not run.
-///
-/// # Errors
-///
-/// [`OutputBroken`] as soon as a line cannot be written.
-fn not_run(
-    step: Step,
-    findings: &[Finding],
-    lines: &mut Lines<'_>,
-) -> Result<ExitStatus, OutputBroken> {
-    lines.problems(step, findings)?;
-    lines.last(LastLine::NotRun)?;
-    Ok(ExitStatus::CouldNotRun)
 }

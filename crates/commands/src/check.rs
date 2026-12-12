@@ -12,11 +12,12 @@ use crate::status::ExitStatus;
 use crate::storage_steps::{run_storage_steps, skip_storage_steps};
 
 /// The steps after `configuration`, each printing `skip` when `configuration` failed.
-const AFTER_CONFIGURATION: [Step; 4] = [
+const AFTER_CONFIGURATION: [Step; 5] = [
     Step::Secrets,
     Step::StorageFolder,
     Step::StorageProof,
     Step::StorageClock,
+    Step::StorageLayout,
 ];
 
 /// Runs `ceyx check` on the configuration at `path`, read with `registry`, its secrets read

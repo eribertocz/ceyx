@@ -48,6 +48,16 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
         words(&["storage", "check", "--repair", "--repair"]),
         words(&["storage", "check", "--print"]),
         words(&["storage"]),
+        words(&["backup"]),
+        words(&["backup", "--archive"]),
+        words(&["backup", "--confirm", "--archive", "a.zip"]),
+        words(&["backup", "--archive", "a.zip", "--archive", "b.zip"]),
+        words(&["restore"]),
+        words(&["restore", "--confirm"]),
+        words(&["restore", "--repair", "--archive", "a.zip"]),
+        words(&["storage", "rollback", "--archive", "a.zip"]),
+        words(&["storage", "rollback", "--confirm", "--confirm"]),
+        words(&["storage", "rollback", "--print"]),
     ];
     for arguments in &cases {
         assert_refused(arguments, Some(&valid));
@@ -57,13 +67,7 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
 #[test]
 fn adm_7_1_a_command_of_adm_7_1_not_yet_in_the_table_is_refused() {
     let valid = file("arguments-later.toml", &valid_text("arguments-later")).into_os_string();
-    for command in [
-        &["serve"][..],
-        &["storage", "rollback"],
-        &["backup"],
-        &["restore"],
-        &["install"],
-    ] {
+    for command in [&["serve"][..], &["storage", "clean"], &["install"]] {
         assert_refused(&words(command), Some(&valid));
     }
 }
@@ -148,7 +152,7 @@ fn adm_7_5_ceyx_config_is_read_without_config_and_options_take_any_order() {
 #[test]
 fn adm_7_5_an_empty_path_is_a_path_whose_configuration_fails() {
     let expected = "FAIL configuration CYX_ADM_CONFIG_INVALID\nskip secrets\n\
-                    skip storage.folder\nskip storage.proof\nskip storage.clock\nfailed\n";
+                    skip storage.folder\nskip storage.proof\nskip storage.clock\nskip storage.layout\nfailed\n";
     let outcome = run_with(
         &words(&["check", "--config", ""]),
         &registry(),
@@ -165,4 +169,17 @@ fn adm_7_5_an_empty_path_is_a_path_whose_configuration_fails() {
     );
     assert_eq!(outcome.output, expected);
     assert_eq!(outcome.status.code(), 1);
+}
+
+#[test]
+fn adm_7_5_adm_7_6_test_case_6_backup_without_archive_confirm_without_repair_and_serve() {
+    let valid = file("arguments-case-6.toml", &valid_text("arguments-case-6")).into_os_string();
+    for command in [
+        &["backup"][..],
+        &["restore", "--confirm"],
+        &["storage", "check", "--confirm"],
+        &["serve"],
+    ] {
+        assert_refused(&words(command), Some(&valid));
+    }
 }

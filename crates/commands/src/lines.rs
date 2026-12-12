@@ -4,7 +4,10 @@ use std::io::Write;
 
 use ceyx_configuration::Finding;
 use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_storage::backup::ArchiveFailure;
 use ceyx_storage::store::ObjectName;
+
+use crate::status::ExitStatus;
 
 /// A step of a command, named as its lines name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +32,18 @@ pub(crate) enum Step {
     StorageSequences,
     /// The repair of what the check listed (STO-11.14).
     StorageRepair,
+    /// The layout of the store read (STO-11.15).
+    StorageLayout,
+    /// The rollback of the layout (STO-11.15).
+    StorageRollback,
+    /// The archive of a backup written (STO-11.17).
+    BackupWrite,
+    /// The archive of a restore read and verified (STO-11.18).
+    ArchiveRead,
+    /// The store of a restore found empty (STO-11.18).
+    StorageEmpty,
+    /// The archive of a restore written into the store (STO-11.18).
+    RestoreWrite,
     /// The schemas of this version (ADM-7.7).
     Schema,
 }
@@ -47,6 +62,12 @@ impl Step {
             Self::StorageContents => "storage.contents",
             Self::StorageSequences => "storage.sequences",
             Self::StorageRepair => "storage.repair",
+            Self::StorageLayout => "storage.layout",
+            Self::StorageRollback => "storage.rollback",
+            Self::BackupWrite => "backup.write",
+            Self::ArchiveRead => "archive.read",
+            Self::StorageEmpty => "storage.empty",
+            Self::RestoreWrite => "restore.write",
             Self::Schema => "schema",
         }
     }
@@ -163,6 +184,25 @@ impl<'output> Lines<'output> {
         ))
     }
 
+    /// `FAIL <step> <code>` for the failure of a backup or a restore, followed by the name of
+    /// its object or entry when it has one that is an object name (STO-4.11): a name an archive
+    /// gave that is not one is never printed, so that a line holds ASCII only and no text of
+    /// the archive (ADM-7.6).
+    pub(crate) fn archive_failure(
+        &mut self,
+        step: Step,
+        failure: &ArchiveFailure,
+    ) -> Result<(), OutputBroken> {
+        match failure
+            .object
+            .as_deref()
+            .and_then(|object| ObjectName::new(object).ok())
+        {
+            Some(object) => self.failure_at(step, &failure.failure, &object),
+            None => self.failure(step, &failure.failure),
+        }
+    }
+
     /// `FAIL <step> CYX_INTERNAL`: an unexpected failure of `step` (CON-13.7).
     pub(crate) fn internal(&mut self, step: Step) -> Result<(), OutputBroken> {
         self.line(&format!(
@@ -170,6 +210,28 @@ impl<'output> Lines<'output> {
             step.name(),
             ErrorCode::INTERNAL.as_str()
         ))
+    }
+
+    /// The last line of a command that ran: `passed` when `passed`, else `failed`; answers its
+    /// exit status (ADM-7.2).
+    pub(crate) fn verdict(&mut self, passed: bool) -> Result<ExitStatus, OutputBroken> {
+        if passed {
+            self.last(LastLine::Passed).map(|()| ExitStatus::Passed)
+        } else {
+            self.last(LastLine::Failed).map(|()| ExitStatus::Failed)
+        }
+    }
+
+    /// `FAIL <step> <code>` for `failure` of `failed`, then `skip <step>` for each step of
+    /// `later`.
+    pub(crate) fn fail_then_skip(
+        &mut self,
+        failed: Step,
+        failure: &Failure,
+        later: &[Step],
+    ) -> Result<(), OutputBroken> {
+        self.failure(failed, failure)?;
+        later.iter().try_for_each(|step| self.skip(*step))
     }
 
     /// The last line.

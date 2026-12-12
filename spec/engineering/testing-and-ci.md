@@ -27,7 +27,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 |---|---|
 | PRI | The rules each principle summarizes (its "Comes from" column), which have their own tests; `rule-coverage` fails when a principle cites no rule |
 | CNV | `spec-structure` |
-| ENG | The check each rule names: `lint`, `names`, `unsafe`, `size`, `types`, `doors`, `dependency-graph`, `boundaries`, `dependencies`, `texts`, `size-budget`, `platforms`; and the test cases of chapter 22, which are tests of those checks |
+| ENG | The check each rule names: `lint`, `unsafe`, `size`, `types`, `doors`, `dependency-graph`, `boundaries`, `dependencies`, `texts`, `size-budget`, `platforms`; and the test cases of chapter 22, which are tests of those checks |
 | TST, CFS | `rule-coverage`, `conformance`, and the test cases of this chapter |
 | CIN | The workflow files themselves, owned by the maintainer (CIN-3.2), and the test cases of this chapter |
 | FLU | `scope`, `co-author`, `issue-label`, `language`, the repository's protection settings, and the test cases of chapter 23 |
@@ -157,7 +157,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
 | Check | What it does | Blocks |
 |---|---|---|
-| `format`, `lint`, `names` | Rust and browser code: format and lints as errors; names (ENG-3) | Yes |
+| `format`, `lint` | Rust and browser code: format and lints as errors | Yes |
 | `unsafe`, `size` | ENG-3.1, ENG-3.5 | Yes |
 | `types` | TypeScript strict and the component checker (ENG-3.11) | Yes |
 | `test` | Unit tests, server and browser | Yes |

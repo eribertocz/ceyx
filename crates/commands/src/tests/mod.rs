@@ -1,7 +1,12 @@
 //! The tests of the commands, on test registries built here (issue #155).
 
 mod arguments;
+mod backup;
 mod check;
+mod layout;
+mod lines;
+mod restore;
+mod rollback;
 mod schema;
 mod storage;
 mod storage_check;
@@ -9,7 +14,7 @@ mod store_cases;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -129,7 +134,7 @@ fn folder_line(name: &str) -> String {
 }
 
 /// The lines of the storage steps of a local folder that pass.
-const FOLDER_PASSES: &str = "ok storage.folder\nok storage.proof\n";
+const FOLDER_PASSES: &str = "ok storage.folder\nok storage.proof\nok storage.layout\n";
 
 /// The randomness of the tests: a fixed script of bytes.
 fn randomness() -> Arc<dyn Randomness> {
@@ -210,4 +215,38 @@ fn check_arguments(path: &Path, more: &[&str]) -> Vec<OsString> {
     arguments.push(path.as_os_str().to_owned());
     arguments.extend(words(more));
     arguments
+}
+
+/// A new store folder `name` and the configuration that names it.
+fn folder_store(name: &str) -> (PathBuf, PathBuf) {
+    let folder = store_folder(name);
+    let text = format!("[storage]\nfolder = '{}'\n", folder.display());
+    let configuration = file(&format!("{name}.toml"), &text);
+    (folder, configuration)
+}
+
+/// The arguments `command`, then `--config <configuration>`, then `more`.
+fn command_arguments(command: &[&str], configuration: &Path, more: &[&OsStr]) -> Vec<OsString> {
+    let mut arguments = words(command);
+    arguments.push(OsString::from("--config"));
+    arguments.push(configuration.as_os_str().to_owned());
+    arguments.extend(more.iter().map(|argument| (*argument).to_owned()));
+    arguments
+}
+
+/// Runs `arguments` with the registry of this version and no secret.
+fn run_installation(arguments: &[OsString]) -> Outcome {
+    run_with(
+        arguments,
+        &Registry::installation(),
+        None,
+        &MemorySource::default(),
+    )
+}
+
+/// The path of the file `name` of the folder of these tests, removed if it exists.
+fn absent_file(name: &str) -> PathBuf {
+    let path = file(name, "");
+    std::fs::remove_file(&path).unwrap();
+    path
 }

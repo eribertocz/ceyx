@@ -1,5 +1,6 @@
-//! The storage steps of `ceyx check`: `storage.folder`, `storage.proof` and `storage.clock`
-//! (ADM-2.3, STO-4.2, STO-4.5, STO-4.10), on one `tokio` runtime of the current thread.
+//! The storage steps of `ceyx check`: `storage.folder`, `storage.proof`, `storage.clock` and
+//! `storage.layout` (ADM-2.3, STO-4.2, STO-4.5, STO-4.10, STO-11.15), on one `tokio` runtime of
+//! the current thread.
 
 use std::sync::Arc;
 
@@ -7,6 +8,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_http_client::HttpClient;
 use ceyx_storage::store::{FolderUse, NamedStore, StoreOpening};
 
+use crate::layout_step::read_layout;
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::ports::Ports;
 
@@ -15,12 +17,16 @@ use crate::ports::Ports;
 type StepsOutcome = Result<(), (Step, Failure)>;
 
 /// The storage steps that apply to `named`, in their order (ADM-7.6). A store the
-/// configuration cannot name has only the step whose failure it is, `storage.proof`.
+/// configuration cannot name fails at `storage.proof`, the first step of every store.
 fn applying(named: &Result<NamedStore, Failure>) -> &'static [Step] {
     match named {
-        Ok(NamedStore::Folder(_)) => &[Step::StorageFolder, Step::StorageProof],
-        Ok(NamedStore::ObjectStorage(_)) => &[Step::StorageProof, Step::StorageClock],
-        Err(_) => &[Step::StorageProof],
+        Ok(NamedStore::Folder(_)) => {
+            &[Step::StorageFolder, Step::StorageProof, Step::StorageLayout]
+        }
+        Ok(NamedStore::ObjectStorage(_)) => {
+            &[Step::StorageProof, Step::StorageClock, Step::StorageLayout]
+        }
+        Err(_) => &[Step::StorageProof, Step::StorageLayout],
     }
 }
 
@@ -74,6 +80,7 @@ pub(crate) fn run_storage_steps(
 }
 
 /// The steps of the store `named`, printing `ok <step>` for each that passes, until one fails.
+/// The layout is read from the store the proof opened, writing nothing.
 /// The client of outbound calls is built for object storage only, as part of `storage.proof`.
 ///
 /// # Errors
@@ -111,5 +118,12 @@ async fn store_steps(
         Some(Ok(_)) => lines.ok(Step::StorageClock)?,
         Some(Err(failure)) => return Ok(Err((Step::StorageClock, failure))),
     }
+    let Some(store) = opening.store() else {
+        return Ok(Err((Step::StorageLayout, Failure::internal())));
+    };
+    if let Err(failure) = read_layout(&*store).await {
+        return Ok(Err((Step::StorageLayout, failure)));
+    }
+    lines.ok(Step::StorageLayout)?;
     Ok(Ok(()))
 }

@@ -23,12 +23,13 @@ fn check_installation(name: &str, text: &str) -> super::Outcome {
 }
 
 #[test]
-fn adm_2_3_adm_7_6_a_valid_local_folder_passes_without_a_clock_line() {
+fn adm_2_3_adm_7_6_test_case_5_a_valid_local_folder_passes_without_a_clock_line() {
     let text = format!("[storage]\n{}", folder_line("storage-valid"));
     let outcome = check_installation("storage-valid.toml", &text);
     assert_eq!(
         outcome.output,
-        "ok configuration\nok secrets\nok storage.folder\nok storage.proof\npassed\n"
+        "ok configuration\nok secrets\nok storage.folder\nok storage.proof\nok storage.layout\n\
+         passed\n"
     );
     assert!(!outcome.output.contains("storage.clock"));
     assert_eq!(outcome.status, ExitStatus::Passed);
@@ -45,7 +46,7 @@ fn adm_2_3_adm_7_6_a_folder_naming_a_file_fails_and_skips_the_proof() {
     assert_eq!(
         outcome.output,
         "ok configuration\nok secrets\nFAIL storage.folder CYX_STO_FOLDER_UNSUPPORTED\n\
-         skip storage.proof\nfailed\n"
+         skip storage.proof\nskip storage.layout\nfailed\n"
     );
     assert!(!outcome.output.contains("a-file"));
     assert_eq!(outcome.status, ExitStatus::Failed);
@@ -60,7 +61,8 @@ fn adm_2_3_adm_7_6_test_case_4_a_region_with_a_space_skips_every_later_step() {
     assert_eq!(
         outcome.output,
         "FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region accepted 1 63\n\
-         skip secrets\nskip storage.folder\nskip storage.proof\nskip storage.clock\nfailed\n"
+         skip secrets\nskip storage.folder\nskip storage.proof\nskip storage.clock\n\
+         skip storage.layout\nfailed\n"
     );
     assert_eq!(outcome.status, ExitStatus::Failed);
     assert_eq!(outcome.status.code(), 1);
@@ -85,7 +87,7 @@ fn adm_2_3_adm_7_6_object_storage_without_its_keys_fails_the_proof_and_sends_not
     assert_eq!(
         outcome.output,
         "ok configuration\nok secrets\nFAIL storage.proof CYX_STO_UNAVAILABLE\n\
-         skip storage.clock\nfailed\n"
+         skip storage.clock\nskip storage.layout\nfailed\n"
     );
     assert!(!outcome.output.contains("127.0.0.1"));
     assert!(!outcome.output.contains("ok storage.proof"));
@@ -107,7 +109,7 @@ fn adm_2_3_adm_7_6_a_store_that_cannot_be_named_fails_the_proof_as_internal() {
     );
     assert_eq!(
         outcome.output,
-        "ok configuration\nok secrets\nFAIL storage.proof CYX_INTERNAL\nfailed\n"
+        "ok configuration\nok secrets\nFAIL storage.proof CYX_INTERNAL\nskip storage.layout\nfailed\n"
     );
     assert_eq!(outcome.status, ExitStatus::Failed);
 }

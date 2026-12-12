@@ -5,21 +5,31 @@
 //! (the clock, the randomness and the variables the store reads) and standard output. It prints the lines of ADM-7.6 and gives the [`ExitStatus`] of ADM-7.2.
 //!
 //! The commands of this version are those of the table of `arguments`, a closed list: `check`
-//! with its steps `configuration`, `secrets`, `storage.folder`, `storage.proof` and
-//! `storage.clock` (ADM-2.3); `schema`, the schemas of this version embedded at build time with
-//! the schema of the registry (ADM-7.7); and `storage check` with its steps `configuration`,
-//! `secrets`, `storage.folder` or `storage.credentials`, `storage.contents`,
-//! `storage.sequences` and, with `--repair`, `storage.repair` (ADM-7.9). Every other
-//! command of ADM-7.1 enters that table with the issue that brings it; until then it is refused
-//! as a command not in ADM-7.1 (ADM-7.5).
+//! with its steps `configuration`, `secrets`, `storage.folder`, `storage.proof`,
+//! `storage.clock` and `storage.layout` (ADM-2.3); `schema`, the schemas of this version
+//! embedded at build time with the schema of the registry (ADM-7.7); `storage check` with its
+//! steps `configuration`, `secrets`, `storage.folder` or `storage.credentials`,
+//! `storage.contents`, `storage.sequences` and, with `--repair`, `storage.repair` (ADM-7.9);
+//! `storage rollback`, refused in this version after `storage.layout` (ADM-7.10); `backup`
+//! (ADM-7.11); and `restore` (ADM-7.12). Every command reads its store on one runtime of the
+//! current thread, a local folder without the lock. Every other command of ADM-7.1 enters
+//! that table with the issue that brings it; until then it is refused as a command not in
+//! ADM-7.1 (ADM-7.5).
 
 mod arguments;
 mod check;
+mod configuration_steps;
+mod layout_commands;
+mod layout_step;
 mod lines;
+mod opened_store;
 mod ports;
+mod restore_steps;
+mod runtime;
 mod schema;
 mod status;
 mod storage_check;
+mod storage_commands;
 mod storage_steps;
 mod store_check_steps;
 
@@ -30,6 +40,7 @@ use ceyx_configuration::{Registry, SecretSource};
 
 use crate::arguments::{Invocation, read_arguments};
 use crate::lines::Lines;
+use crate::storage_commands::Inputs;
 
 pub use ports::Ports;
 pub use status::ExitStatus;
@@ -51,6 +62,11 @@ pub fn run(
     output: &mut dyn Write,
 ) -> ExitStatus {
     let mut lines = Lines::new(output);
+    let inputs = Inputs {
+        registry,
+        secrets,
+        ports,
+    };
     let outcome = match read_arguments(arguments, environment) {
         Ok(Invocation::Check {
             configuration,
@@ -68,6 +84,20 @@ pub fn run(
             ports,
             &mut lines,
         ),
+        Ok(Invocation::StorageRollback { configuration }) => {
+            storage_commands::storage_rollback(&configuration, &inputs, &mut lines)
+        }
+        Ok(Invocation::Backup {
+            configuration,
+            archive,
+        }) => storage_commands::backup(&configuration, &archive, &inputs, &mut lines),
+        Ok(Invocation::Restore {
+            configuration,
+            archive,
+            confirmation,
+        }) => {
+            storage_commands::restore(&configuration, &archive, confirmation, &inputs, &mut lines)
+        }
         Err(_) => lines.arguments_invalid().map(|()| ExitStatus::CouldNotRun),
     };
     outcome
