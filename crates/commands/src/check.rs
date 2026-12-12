@@ -1,15 +1,27 @@
-//! `ceyx check`: its steps `configuration` and `secrets` (ADM-2.3, CFG-1.6).
+//! `ceyx check`: its steps `configuration` and `secrets`, then the storage steps (ADM-2.3,
+//! CFG-1.6).
 
 use std::path::Path;
 
 use ceyx_configuration::{Registry, SecretSource, effective_text, read_file, read_secrets};
+use ceyx_storage::store::named_store;
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
+use crate::ports::Ports;
 use crate::status::ExitStatus;
+use crate::storage_steps::{run_storage_steps, skip_storage_steps};
+
+/// The steps after `configuration`, each printing `skip` when `configuration` failed.
+const AFTER_CONFIGURATION: [Step; 4] = [
+    Step::Secrets,
+    Step::StorageFolder,
+    Step::StorageProof,
+    Step::StorageClock,
+];
 
 /// Runs `ceyx check` on the configuration at `path`, read with `registry`, its secrets read
-/// from `secrets`. With `print`, the effective configuration follows the last line when the
-/// step `configuration` passed.
+/// from `secrets`, its store opened with `ports`. With `print`, the effective configuration
+/// follows the last line when the step `configuration` passed.
 ///
 /// # Errors
 ///
@@ -19,6 +31,7 @@ pub(crate) fn check(
     print: bool,
     registry: &Registry,
     secrets: &dyn SecretSource,
+    ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
     let configuration = match read_file(path, registry) {
@@ -28,22 +41,31 @@ pub(crate) fn check(
         }
         Err(refusal) => {
             lines.problems(Step::Configuration, refusal.findings())?;
-            lines.skip(Step::Secrets)?;
+            for step in AFTER_CONFIGURATION {
+                lines.skip(step)?;
+            }
             lines.last(LastLine::Failed)?;
             return Ok(ExitStatus::Failed);
         }
     };
-    let status = match read_secrets(&configuration, secrets) {
+    let named = named_store(&configuration);
+    let passed = match read_secrets(&configuration, secrets) {
         Ok(_) => {
             lines.ok(Step::Secrets)?;
-            lines.last(LastLine::Passed)?;
-            ExitStatus::Passed
+            run_storage_steps(named, ports, lines)?
         }
         Err(refusal) => {
             lines.problems(Step::Secrets, refusal.findings())?;
-            lines.last(LastLine::Failed)?;
-            ExitStatus::Failed
+            skip_storage_steps(&named, lines)?;
+            false
         }
+    };
+    let status = if passed {
+        lines.last(LastLine::Passed)?;
+        ExitStatus::Passed
+    } else {
+        lines.last(LastLine::Failed)?;
+        ExitStatus::Failed
     };
     if print {
         lines.text(&effective_text(&configuration))?;
