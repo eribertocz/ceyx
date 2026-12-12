@@ -140,7 +140,7 @@ fn idle(change: impl Fn(&mut Requests)) -> Vec<IdleServer> {
 }
 
 #[test]
-fn sto_12_13_9_360_reads_180_writes_and_no_list_in_1_800_rounds_and_360_steps_found_pass() {
+fn sto_5_13_sto_12_13_9_360_reads_for_1_800_rounds_and_360_steps_found_pass() {
     let row = verdict_of_idle(&idle(|_| {}));
     assert_eq!(row.failures, Vec::<String>::new());
     assert_eq!(
@@ -152,7 +152,7 @@ fn sto_12_13_9_360_reads_180_writes_and_no_list_in_1_800_rounds_and_360_steps_fo
 }
 
 #[test]
-fn sto_12_13_one_read_one_write_or_one_list_too_many_fails() {
+fn sto_5_13_sto_12_13_one_read_one_write_or_one_list_too_many_fails() {
     type Change = fn(&mut Requests);
     let cases: [(Change, &str); 3] = [
         (
