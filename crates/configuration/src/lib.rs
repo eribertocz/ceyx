@@ -5,8 +5,10 @@
 //! (CFG-1.2, CFG-1.3). Every problem is a [`Finding`] `CYX_ADM_CONFIG_INVALID` at its place;
 //! Ceyx does not start with a configuration it cannot honor (ADM-1.5, ADM-2.1).
 //!
-//! The tables of CFG-2 to CFG-9 are added to [`Registry::installation`] with the version of
-//! Ceyx that uses them; in 0.1.0 it holds none.
+//! [`Registry::installation`] is the registry of 0.1.0: the tables `observability` (CFG-2.9)
+//! and `storage` (CFG-5), in the forms of CFG-1.7, with the rules over several keys of
+//! CFG-1.8. The other tables of CFG-2 to CFG-9 are added with the version of Ceyx that uses
+//! them. [`schema_text`] writes the schema of the configuration of a registry (ADM-7.8).
 //!
 //! A finding never holds a value that was written in the file, so it never holds a secret
 //! (CFG-1.2). Secrets are references (CFG-1.4), read only by [`read_secrets`]; a
@@ -21,10 +23,13 @@ mod configuration;
 mod duration;
 mod effective;
 mod finding;
+mod forms;
+mod installation;
 mod key;
 mod kind;
 mod read;
 mod registry;
+mod schema;
 mod secret;
 mod size;
 
@@ -32,10 +37,12 @@ pub use configuration::Configuration;
 pub use duration::Duration;
 pub use effective::effective_text;
 pub use finding::{ConfigurationCode, ConfigurationRefusal, Finding};
+pub use forms::{Credentials, Destination};
 pub use key::KeyPath;
-pub use kind::{KeySpec, Value, ValueKind};
+pub use kind::{KeyDefault, KeySpec, Value, ValueKind};
 pub use read::{read, read_file};
 pub use registry::{CrossRule, Registry, RegistryError};
+pub use schema::schema_text;
 pub use secret::{
     SecretReference, SecretSource, SecretValue, Secrets, SystemSecretSource, read_secrets,
 };

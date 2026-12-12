@@ -1,5 +1,6 @@
 //! The tests of the store (STO-1, STO-4), one file per part.
 
+mod configured;
 mod credential_values;
 mod credentials_rig;
 mod folder;

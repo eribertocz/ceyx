@@ -1,7 +1,13 @@
 //! The kinds of value of a key, the checked values and the keys of a registry (CFG-1.2,
 //! CFG-1.3).
 
+use std::path::PathBuf;
+
 use crate::duration::Duration;
+use crate::forms::{
+    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PREFIX, STANDARD_OUTPUT,
+    storage_name_accepted,
+};
 use crate::key::KeyPath;
 use crate::secret::SecretReference;
 use crate::size::Size;
@@ -50,12 +56,34 @@ pub enum ValueKind {
     },
     /// A reference to a secret, `{ file = "<path>" }` or `{ env = "<NAME>" }` (CFG-1.4).
     Secret,
+    /// A path: 1 to 4 096 bytes, absolute on the platform (CFG-1.7).
+    Path,
+    /// An absolute `http` or `https` address with a host, an optional port and no path but
+    /// `/` (CFG-1.7).
+    Address,
+    /// An [`ValueKind::Address`] whose scheme is `https` (CFG-1.7).
+    HttpsAddress,
+    /// A destination of logs, traces or metrics: an OTLP `https` address, or `stdout` when
+    /// `standard_output` (CFG-1.7, ADM-6.8).
+    Destination {
+        /// Whether `stdout` is accepted: only for `observability.logs`.
+        standard_output: bool,
+    },
+    /// The credentials of object storage: a word or `{ file = "<path>" }` (CFG-1.7).
+    Credentials,
+    /// A bucket: 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and `.` (CFG-1.7).
+    Bucket,
+    /// A region, in the form of a [`ValueKind::Bucket`] (CFG-1.7).
+    Region,
+    /// A prefix: empty, or 1 to 256 characters in the form of an object name (CFG-1.7,
+    /// STO-4.11).
+    Prefix,
 }
 
 impl ValueKind {
-    /// The texts a finding about this kind gives as accepted (issue #28, 2.3): the bounds of a
-    /// range, the words of a choice, the greatest length of a list, the two booleans, or the
-    /// two forms of a secret.
+    /// The texts a finding about this kind gives as accepted (issue #28, 2.3; CFG-1.7): the
+    /// bounds of a range, the words of a choice, the greatest length of a list, the two
+    /// booleans, the two forms of a secret, or the `accepted` of a form of CFG-1.7.
     pub(crate) fn accepted(&self) -> Vec<String> {
         match self {
             Self::Boolean => vec!["false".to_owned(), "true".to_owned()],
@@ -70,11 +98,33 @@ impl ValueKind {
             Self::Choice(words) => words.iter().map(|word| (*word).to_owned()).collect(),
             Self::List { most, .. } => vec![most.to_string()],
             Self::Secret => vec!["env".to_owned(), "file".to_owned()],
+            Self::Path => Vec::new(),
+            Self::Address => vec!["http".to_owned(), "https".to_owned()],
+            Self::HttpsAddress
+            | Self::Destination {
+                standard_output: false,
+            } => {
+                vec!["https".to_owned()]
+            }
+            Self::Destination {
+                standard_output: true,
+            } => {
+                vec![STANDARD_OUTPUT.to_owned(), "https".to_owned()]
+            }
+            Self::Credentials => CREDENTIAL_WORDS
+                .iter()
+                .chain(&["file"])
+                .map(|word| (*word).to_owned())
+                .collect(),
+            Self::Bucket | Self::Region => storage_name_accepted(),
+            Self::Prefix => vec!["0".to_owned(), LONGEST_PREFIX.to_string()],
         }
     }
 }
 
-/// A checked value: one variant for each [`ValueKind`].
+/// A checked value: one variant for each [`ValueKind`], except that an address and an https
+/// address are both [`Value::Address`], and a bucket, a region and a prefix are
+/// [`Value::Text`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Value {
     /// The value of a [`ValueKind::Boolean`].
@@ -93,17 +143,36 @@ pub enum Value {
     List(Vec<Value>),
     /// The value of a [`ValueKind::Secret`]: the reference, never the secret.
     Secret(SecretReference),
+    /// The value of a [`ValueKind::Path`], as written.
+    Path(PathBuf),
+    /// The value of a [`ValueKind::Address`] or [`ValueKind::HttpsAddress`], as written.
+    Address(String),
+    /// The value of a [`ValueKind::Destination`].
+    Destination(Destination),
+    /// The value of a [`ValueKind::Credentials`].
+    Credentials(Credentials),
 }
 
-/// One key of a registry: its path, its kind and its default. A key without a default is
-/// required when its table is used, that is when the file holds that table with at least one
-/// key (CFG-1.3).
+/// What a key takes when the file leaves it out (CFG-1.3, CFG-1.8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum KeyDefault {
+    /// A constant default: the key takes this value.
+    Constant(Value),
+    /// No default: the key is required when its table is used, that is when the file holds
+    /// that table with at least one key (CFG-1.3).
+    Required,
+    /// No default and never required by CFG-1.3: the key has no value, unless a rule of the
+    /// registry gives it one (CFG-1.8, CFG-2.9).
+    Optional,
+}
+
+/// One key of a registry: its path, its kind and what it takes when the file leaves it out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeySpec {
     /// The path of the key.
     pub path: KeyPath,
     /// The kind of its value, with its bounds.
     pub kind: ValueKind,
-    /// The value it takes when the file leaves it out, if any.
-    pub default: Option<Value>,
+    /// What it takes when the file leaves it out.
+    pub default: KeyDefault,
 }

@@ -1,7 +1,10 @@
-//! Checking one value of the file against the kind of its key (CFG-1.2, CFG-1.3, CFG-1.4).
+//! Checking one value of the file against the kind of its key (CFG-1.2, CFG-1.3, CFG-1.4,
+//! CFG-1.7).
 
 use crate::duration::Duration;
 use crate::finding::{ConfigurationCode, Finding};
+use crate::forms::{Credentials, check_form, path};
+use crate::key::pointer;
 use crate::kind::{Value, ValueKind};
 use crate::secret::SecretReference;
 use crate::size::Size;
@@ -14,7 +17,17 @@ pub(crate) fn check_value(
     kind: &ValueKind,
     place: &str,
 ) -> Result<Value, Vec<Finding>> {
-    let checked = match kind {
+    match kind {
+        ValueKind::List { item, most } => check_list(value, item, *most, place, kind),
+        ValueKind::Credentials => check_credentials(value, place),
+        _ => check_single(value, kind).ok_or_else(|| vec![invalid(place, kind)]),
+    }
+}
+
+/// The value `value` of a kind that is neither a list nor credentials, or `None` when it is of
+/// the wrong type, not in the form of its kind or out of its bounds.
+fn check_single(value: &toml::Value, kind: &ValueKind) -> Option<Value> {
+    match kind {
         ValueKind::Boolean => value.as_bool().map(Value::Boolean),
         ValueKind::Integer { least, most } => value
             .as_integer()
@@ -41,13 +54,49 @@ pub(crate) fn check_value(
             .as_str()
             .and_then(|text| words.iter().find(|word| **word == text))
             .map(|word| Value::Choice(word)),
-        ValueKind::List { item, most } => return check_list(value, item, *most, place, kind),
         ValueKind::Secret => value
             .as_table()
             .and_then(secret_reference)
             .map(Value::Secret),
+        _ => value.as_str().and_then(|text| check_form(text, kind)),
+    }
+}
+
+/// The credentials `value` written at `place` (CFG-1.7), or every finding: one at `place`
+/// when it is neither a word of the credentials nor a table with `file`, one at
+/// `place/file` when its file is not a path, and one at `place/<name>` for each other key.
+fn check_credentials(value: &toml::Value, place: &str) -> Result<Value, Vec<Finding>> {
+    let whole = || vec![invalid(place, &ValueKind::Credentials)];
+    if let Some(word) = value.as_str() {
+        return Credentials::from_word(word)
+            .map(Value::Credentials)
+            .ok_or_else(whole);
+    }
+    let Some(table) = value.as_table() else {
+        return Err(whole());
     };
-    checked.ok_or_else(|| vec![invalid(place, kind)])
+    let Some(file) = table.get("file") else {
+        return Err(whole());
+    };
+    let mut findings: Vec<Finding> = table
+        .keys()
+        .filter(|name| name.as_str() != "file")
+        .map(|name| {
+            Finding::new(
+                ConfigurationCode::ConfigInvalid,
+                format!("{place}{}", pointer(&[name])),
+                Vec::new(),
+            )
+        })
+        .collect();
+    let path = file.as_str().and_then(path);
+    if path.is_none() {
+        findings.push(invalid(&format!("{place}/file"), &ValueKind::Path));
+    }
+    match path {
+        Some(path) if findings.is_empty() => Ok(Value::Credentials(Credentials::File(path))),
+        _ => Err(findings),
+    }
 }
 
 /// The list `value` written at `place`, of items of the kind `item` and at most `most` of

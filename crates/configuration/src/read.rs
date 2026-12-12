@@ -1,14 +1,14 @@
 //! Reading a configuration file and checking it against a registry (CFG-1.1, CFG-1.2,
 //! CFG-1.3, ADM-1.5, ADM-2.1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::check::check_value;
 use crate::configuration::Configuration;
 use crate::finding::{ConfigurationCode, ConfigurationRefusal, Finding};
 use crate::key::{KeyPath, pointer};
-use crate::kind::Value;
+use crate::kind::{KeyDefault, Value};
 use crate::registry::Registry;
 
 /// Reads the configuration file at `path` and checks it against `registry`, as [`read`].
@@ -30,10 +30,13 @@ pub fn read_file(path: &Path, registry: &Registry) -> Result<Configuration, Conf
 /// One finding `CYX_ADM_CONFIG_INVALID` at `""` when `text` is not valid TOML. Otherwise
 /// every problem found, each a finding `CYX_ADM_CONFIG_INVALID` at its place: an unknown
 /// table or key, a value of the wrong type, form or bounds, a missing required key, and,
-/// once every single key is valid, each cross rule that fails.
+/// once every single key is valid, the findings of each cross rule, in their order. When there
+/// is none, the rules of the registry that complete a configuration give their values
+/// (CFG-1.8).
 pub fn read(text: &str, registry: &Registry) -> Result<Configuration, ConfigurationRefusal> {
     let file: toml::Table = text.parse().map_err(|_| whole_file_refusal())?;
     let mut values = BTreeMap::new();
+    let mut written_keys = BTreeSet::new();
     let mut findings = Vec::new();
     for (table_name, written) in &file {
         let Some(table) = written
@@ -48,6 +51,7 @@ pub fn read(text: &str, registry: &Registry) -> Result<Configuration, Configurat
                 Some(spec) => match check_value(written, &spec.kind, &spec.path.pointer()) {
                     Ok(value) => {
                         values.insert(spec.path.clone(), value);
+                        written_keys.insert(spec.path.clone());
                     }
                     Err(key_findings) => findings.extend(key_findings),
                 },
@@ -59,19 +63,22 @@ pub fn read(text: &str, registry: &Registry) -> Result<Configuration, Configurat
     if let Some(refusal) = ConfigurationRefusal::from_findings(findings) {
         return Err(refusal);
     }
-    let configuration = Configuration::new(values);
+    let mut configuration = Configuration::new(values, written_keys);
     let cross_findings = registry
         .cross_rules()
         .iter()
-        .filter_map(|rule| rule(&configuration));
-    match ConfigurationRefusal::from_findings(cross_findings.collect()) {
-        Some(refusal) => Err(refusal),
-        None => Ok(configuration),
+        .flat_map(|rule| rule(&configuration));
+    if let Some(refusal) = ConfigurationRefusal::from_findings(cross_findings.collect()) {
+        return Err(refusal);
     }
+    for completion in registry.completions() {
+        completion(&mut configuration);
+    }
+    Ok(configuration)
 }
 
-/// Gives each key the file leaves out its default; a key without one is a finding when its
-/// table is used, that is when the file holds that table with at least one key.
+/// Gives each key the file leaves out its constant default; a required key is a finding when
+/// its table is used, that is when the file holds that table with at least one key.
 fn add_defaults(
     registry: &Registry,
     file: &toml::Table,
@@ -84,13 +91,13 @@ fn add_defaults(
             continue;
         }
         match &spec.default {
-            Some(default) => {
+            KeyDefault::Constant(default) => {
                 values.insert(spec.path.clone(), default.clone());
             }
-            None if table.is_some_and(|table| !table.is_empty()) => {
+            KeyDefault::Required if table.is_some_and(|table| !table.is_empty()) => {
                 findings.push(unknown(&spec.path.pointer()));
             }
-            None => {}
+            KeyDefault::Required | KeyDefault::Optional => {}
         }
     }
 }

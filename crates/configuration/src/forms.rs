@@ -1,0 +1,192 @@
+//! The forms of values of 0.1.0: path, address, https address, destination, credentials,
+//! bucket, region and prefix (CFG-1.7).
+
+use std::path::{Path, PathBuf};
+
+use crate::kind::{Value, ValueKind};
+
+/// The longest path, in bytes (CFG-1.7).
+const LONGEST_PATH: usize = 4_096;
+/// The longest bucket or region, in characters (CFG-1.7).
+const LONGEST_STORAGE_NAME: usize = 63;
+/// The longest prefix, in characters (CFG-1.7).
+pub(crate) const LONGEST_PREFIX: u16 = 256;
+/// The word of a destination that is the standard output (CFG-2.9, ADM-6.8).
+pub(crate) const STANDARD_OUTPUT: &str = "stdout";
+/// The words of the credentials, in their order (CFG-1.7, CFG-5.5).
+pub(crate) const CREDENTIAL_WORDS: [&str; 3] = ["environment", "web_identity", "instance"];
+
+/// Where the server sends its logs, traces or metrics (CFG-2.9, ADM-6.8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Destination {
+    /// The standard output, `stdout`: only for `observability.logs`.
+    StandardOutput,
+    /// An OTLP address, `https`, as written.
+    Otlp(String),
+}
+
+/// Where the keys of object storage come from (CFG-5.5, STO-4.17).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Credentials {
+    /// `environment`: the variables of STO-4.17.
+    Environment,
+    /// `web_identity`: the token of a web identity.
+    WebIdentity,
+    /// `instance`: the credentials of the machine.
+    Instance,
+    /// `{ file = "<path>" }`: the file of static keys of STO-4.17.
+    File(PathBuf),
+}
+
+impl Credentials {
+    /// The word of `self`, `None` for a file.
+    pub(crate) const fn word(&self) -> Option<&'static str> {
+        match self {
+            Self::Environment => Some(CREDENTIAL_WORDS[0]),
+            Self::WebIdentity => Some(CREDENTIAL_WORDS[1]),
+            Self::Instance => Some(CREDENTIAL_WORDS[2]),
+            Self::File(_) => None,
+        }
+    }
+
+    /// The credentials named by `word`, if it is one of the three words.
+    pub(crate) fn from_word(word: &str) -> Option<Self> {
+        [Self::Environment, Self::WebIdentity, Self::Instance]
+            .into_iter()
+            .find(|credentials| credentials.word() == Some(word))
+    }
+}
+
+/// The value of the string `text` in the form `kind`, one of the string forms of CFG-1.7, or
+/// `None` when it is not in that form.
+pub(crate) fn check_form(text: &str, kind: &ValueKind) -> Option<Value> {
+    let accepted = match kind {
+        ValueKind::Path => return path(text).map(Value::Path),
+        ValueKind::Address => is_address(text, &["http", "https"], false),
+        ValueKind::HttpsAddress => is_address(text, &["https"], false),
+        ValueKind::Destination { standard_output } => {
+            return destination(text, *standard_output).map(Value::Destination);
+        }
+        ValueKind::Bucket | ValueKind::Region => is_storage_name(text),
+        ValueKind::Prefix => is_prefix(text),
+        _ => false,
+    };
+    accepted.then(|| match kind {
+        ValueKind::Address | ValueKind::HttpsAddress => Value::Address(text.to_owned()),
+        _ => Value::Text(text.to_owned()),
+    })
+}
+
+/// The path `text`: 1 to 4 096 bytes, absolute on this platform, used as written.
+pub(crate) fn path(text: &str) -> Option<PathBuf> {
+    (!text.is_empty() && text.len() <= LONGEST_PATH && Path::new(text).is_absolute())
+        .then(|| PathBuf::from(text))
+}
+
+/// The destination `text`: `stdout` when `standard_output` allows it, or an `https` address
+/// with any path (ADM-6.8).
+fn destination(text: &str, standard_output: bool) -> Option<Destination> {
+    if text == STANDARD_OUTPUT {
+        return standard_output.then_some(Destination::StandardOutput);
+    }
+    is_address(text, &["https"], true).then(|| Destination::Otlp(text.to_owned()))
+}
+
+/// Whether `text` is an absolute address of one of `schemes` with a host, an optional port,
+/// no user, query or fragment, and a path: any when `any_path`, else none but `/`.
+fn is_address(text: &str, schemes: &[&str], any_path: bool) -> bool {
+    let Some((scheme, rest)) = text.split_once("://") else {
+        return false;
+    };
+    let (authority, path) = rest
+        .find('/')
+        .map_or((rest, ""), |slash| rest.split_at(slash));
+    schemes.contains(&scheme)
+        && is_authority(authority)
+        && if any_path {
+            is_path(path)
+        } else {
+            path.is_empty() || path == "/"
+        }
+}
+
+/// Whether `authority` is a host, a name or an IP address in brackets, with an optional port.
+fn is_authority(authority: &str) -> bool {
+    let (host_is_valid, port) = if let Some(inner) = authority.strip_prefix('[') {
+        inner
+            .split_once(']')
+            .map_or((false, ""), |(address, after)| {
+                (
+                    is_host(address, |character| {
+                        character.is_ascii_hexdigit() || ":.".contains(character)
+                    }),
+                    after,
+                )
+            })
+    } else {
+        let (host, port) = authority.split_at(authority.find(':').unwrap_or(authority.len()));
+        let valid = is_host(host, |character| {
+            character.is_ascii_alphanumeric() || "-.".contains(character)
+        });
+        (valid, port)
+    };
+    host_is_valid && (port.is_empty() || port.strip_prefix(':').is_some_and(is_port))
+}
+
+/// Whether `host` is not empty and every character of it is `allowed`.
+fn is_host(host: &str, allowed: fn(char) -> bool) -> bool {
+    !host.is_empty() && host.chars().all(allowed)
+}
+
+/// Whether `port` is a port: decimal digits whose number is at most 65 535.
+fn is_port(port: &str) -> bool {
+    !port.is_empty()
+        && port.chars().all(|character| character.is_ascii_digit())
+        && port.parse::<u16>().is_ok()
+}
+
+/// Whether `path` is empty or a path of RFC 3986: `/` then its characters, each `%` followed
+/// by two hexadecimal digits.
+fn is_path(path: &str) -> bool {
+    if path.is_empty() {
+        return true;
+    }
+    let bytes = path.as_bytes();
+    path.starts_with('/')
+        && bytes.iter().enumerate().all(|(index, byte)| match byte {
+            b'%' => bytes
+                .get(index + 1..index + 3)
+                .is_some_and(|digits| digits.iter().all(u8::is_ascii_hexdigit)),
+            _ => byte.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@/".contains(byte),
+        })
+}
+
+/// Whether `text` is a bucket or a region: 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and
+/// `.`.
+fn is_storage_name(text: &str) -> bool {
+    (1..=LONGEST_STORAGE_NAME).contains(&text.len())
+        && text.chars().all(|character| {
+            character.is_ascii_lowercase() || character.is_ascii_digit() || "-.".contains(character)
+        })
+}
+
+/// Whether `text` is a prefix: empty, or at most 256 characters in the form of an object name
+/// (STO-4.11): `a`–`z`, `0`–`9`, `-`, `_`, `.` and `/`, in segments separated by `/`, none
+/// empty and none starting with `.`.
+fn is_prefix(text: &str) -> bool {
+    text.is_empty()
+        || (text.len() <= usize::from(LONGEST_PREFIX)
+            && text.chars().all(|character| {
+                character.is_ascii_lowercase()
+                    || character.is_ascii_digit()
+                    || "-_./".contains(character)
+            })
+            && text
+                .split('/')
+                .all(|segment| !segment.is_empty() && !segment.starts_with('.')))
+}
+
+/// The bounds a finding about a bucket or a region gives: `1` and `63`.
+pub(crate) fn storage_name_accepted() -> Vec<String> {
+    vec!["1".to_owned(), LONGEST_STORAGE_NAME.to_string()]
+}
