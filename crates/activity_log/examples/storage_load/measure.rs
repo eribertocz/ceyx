@@ -1,6 +1,7 @@
 //! The run of STO-12.3 and STO-12.4: 50 authors over three servers, 45 drafts of their own and
 //! one shared by authors 46 to 50, then every draft read again by an undelayed store user.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
@@ -13,7 +14,7 @@ use ceyx_storage::sequence::{
 use ceyx_storage::store::ObjectStore;
 use tokio::task::JoinSet;
 
-use crate::authors::{AuthorSetup, run_author};
+use crate::authors::{AuthorSetup, ServerDraft, run_author};
 use crate::delayed_store::DelayedStore;
 use crate::documents::{Unchanged, edit_template, first_version, key_of};
 use crate::servers::{Ports, Server};
@@ -27,6 +28,32 @@ const OWN_DRAFTS: usize = 45;
 
 /// The generation of the content of the drafts (STO-9.6).
 const GENERATION: u32 = 0;
+
+/// Where an author works: its server and its draft.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Place {
+    /// The server, 0 to 2.
+    server: usize,
+    /// The draft, an index of the drafts of the run.
+    draft: usize,
+}
+
+impl Place {
+    /// The place of author `number` among `servers` servers: on server `(number − 1) mod 3`,
+    /// so 17, 17 and 16 authors, and authors 46 to 50 on servers 0, 1, 2, 0 and 1; its own
+    /// draft up to 45, the shared one after.
+    const fn of(number: usize, servers: usize) -> Self {
+        let servers = if servers == 0 { 1 } else { servers };
+        Self {
+            server: (number - 1) % servers,
+            draft: if number - 1 < OWN_DRAFTS {
+                number - 1
+            } else {
+                OWN_DRAFTS
+            },
+        }
+    }
+}
 
 /// What every author of the run shares.
 struct Shared {
@@ -57,8 +84,11 @@ pub(crate) async fn measure(
         }
     };
     let mut authors = JoinSet::new();
+    let mut server_drafts = BTreeMap::new();
     for number in 1..=AUTHORS {
-        if let Some(setup) = setup_of(number, servers, &shared, ports, edits) {
+        let place = Place::of(number, servers.len());
+        let held = Arc::clone(server_drafts.entry(place).or_default());
+        if let Some(setup) = setup_of(number, place, held, servers, &shared, ports, edits) {
             authors.spawn(run_author(setup));
         }
     }
@@ -97,18 +127,21 @@ async fn prepare(servers: &[Server], reader: &Server) -> Result<Shared, Failure>
     })
 }
 
-/// The setup of author `number`: on server `(number − 1) mod 3`, so 17, 17 and 16 authors,
-/// and authors 46 to 50 on servers 0, 1, 2, 0 and 1; its own draft up to 45, the shared one
-/// after; `edits` edits. `None` when a server is missing.
+/// The setup of author `number` at `place`, with `held`, the draft its server holds, and
+/// `edits` edits. `None` when a server is missing.
 fn setup_of(
     number: usize,
+    place: Place,
+    held: Arc<ServerDraft>,
     servers: &[Server],
     shared: &Shared,
     ports: &Ports,
     edits: usize,
 ) -> Option<AuthorSetup> {
-    let server = (number - 1) % servers.len().max(1);
-    let draft_index = (number - 1).min(OWN_DRAFTS);
+    let Place {
+        server,
+        draft: draft_index,
+    } = place;
     let store = DelayedStore::new(
         Arc::clone(&servers.get(server)?.store),
         Arc::clone(&ports.clock),
@@ -121,6 +154,7 @@ fn setup_of(
         draft_index,
         shared: number > OWN_DRAFTS,
         draft: Arc::clone(shared.drafts.get(draft_index)?),
+        held,
         store,
         template: Arc::clone(&shared.template),
         answers: Arc::clone(shared.answers.get(server)?),

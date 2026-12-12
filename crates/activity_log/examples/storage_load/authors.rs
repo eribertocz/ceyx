@@ -27,6 +27,11 @@ pub(crate) const EDITS: usize = 600;
 /// The issuer of the invented people of the measurement.
 const ISSUER: &str = "https://id.example.org";
 
+/// The draft one server keeps in memory (STO-6.5), shared by the server's authors on that
+/// draft; `None` before it is read. Its lock makes the saves of one draft on one server one at a
+/// time, each with its refresh.
+pub(crate) type ServerDraft = tokio::sync::Mutex<Option<HeldDraft>>;
+
 /// Everything one author works with.
 pub(crate) struct AuthorSetup {
     /// The number of the author, 1 to 50.
@@ -41,6 +46,8 @@ pub(crate) struct AuthorSetup {
     pub(crate) shared: bool,
     /// The draft.
     pub(crate) draft: Arc<Draft>,
+    /// The draft as the author's server holds it, shared by its authors on that draft.
+    pub(crate) held: Arc<ServerDraft>,
     /// The store of the author on its server.
     pub(crate) store: DelayedStore,
     /// The edit every edit is made from.
@@ -61,8 +68,7 @@ enum Answer {
     Conflict,
 }
 
-/// Runs the author: reads its draft, then saves its edits on its grid, and answers what it
-/// measured.
+/// Runs the author: saves its edits on its grid, and answers what it measured.
 pub(crate) async fn run_author(setup: AuthorSetup) -> AuthorTally {
     let mut tally = AuthorTally {
         number: setup.number,
@@ -75,34 +81,52 @@ pub(crate) async fn run_author(setup: AuthorSetup) -> AuthorTally {
         save_times: Vec::with_capacity(setup.edits),
         requests: setup.store.requests(),
     };
-    let held = read_draft(&setup.store, &setup.draft, &Unchanged).await;
-    match (held, Period::new(SAVE_PERIOD)) {
-        (Ok(mut held), Some(period)) => {
-            let mut grid = every(&*setup.ports.clock, period);
-            for _ in 0..setup.edits {
-                grid.tick().await;
-                held = save_one(&setup, held, &mut tally).await;
-            }
+    if let Some(period) = Period::new(SAVE_PERIOD) {
+        let mut grid = every(&*setup.ports.clock, period);
+        for _ in 0..setup.edits {
+            grid.tick().await;
+            save_one(&setup, &mut tally).await;
         }
-        (Err(failure), _) => tally.failures.push(failure.code_text().to_owned()),
-        (_, None) => tally
+    } else {
+        tally
             .failures
-            .push(Failure::internal().code_text().to_owned()),
+            .push(Failure::internal().code_text().to_owned());
     }
     tally.requests = setup.store.requests();
     tally
 }
 
-/// Saves one new edit on `held` and records how it was answered and how long it took; answers
-/// the draft the author holds after it.
-async fn save_one(setup: &AuthorSetup, held: HeldDraft, tally: &mut AuthorTally) -> HeldDraft {
+/// The draft the author's server holds, read from storage the first time (STO-6.2).
+///
+/// # Errors
+///
+/// The failure of reading the draft.
+async fn held_draft(setup: &AuthorSetup, held: Option<HeldDraft>) -> Result<HeldDraft, Failure> {
+    match held {
+        Some(held) => Ok(held),
+        None => read_draft(&setup.store, &setup.draft, &Unchanged).await,
+    }
+}
+
+/// Saves one new edit on the draft the author's server holds, its saves of that draft one at a
+/// time, and records how it was answered and how long it took.
+async fn save_one(setup: &AuthorSetup, tally: &mut AuthorTally) {
+    let mut server_draft = setup.held.lock().await;
+    let held = match held_draft(setup, server_draft.take()).await {
+        Ok(held) => held,
+        Err(failure) => {
+            tally.failures.push(failure.code_text().to_owned());
+            return;
+        }
+    };
     let clock = &*setup.ports.clock;
     let lost_before = setup.store.requests().lost_answers;
     let key = match new_identifier(clock, &*setup.ports.randomness) {
         Ok(identifier) => identifier.hyphenated().to_string(),
         Err(failure) => {
             tally.failures.push(failure.code_text().to_owned());
-            return held;
+            *server_draft = Some(held);
+            return;
         }
     };
     let started = clock.monotonic();
@@ -113,7 +137,7 @@ async fn save_one(setup: &AuthorSetup, held: HeldDraft, tally: &mut AuthorTally)
         .unwrap_or_default();
     tally.save_times.push(elapsed);
     let lost = setup.store.requests().lost_answers > lost_before;
-    match answer {
+    *server_draft = Some(match answer {
         Ok((Answer::Saved, next)) => {
             let answer = setup.answers.fetch_add(1, Ordering::SeqCst) + 1;
             tally.saved.push(SavedEdit {
@@ -132,7 +156,7 @@ async fn save_one(setup: &AuthorSetup, held: HeldDraft, tally: &mut AuthorTally)
             tally.failures.push(failure.code_text().to_owned());
             held
         }
-    }
+    });
 }
 
 /// Saves the edit of `key` on `held` as the server does: `save_edit`; when the step is taken,
