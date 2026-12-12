@@ -38,7 +38,7 @@ the checks are those of CIN-1.4.
 | ENG-3.3 | Clean format and lints: `rustfmt` and `clippy` pedantic; Prettier and ESLint; warnings are errors | CI |
 | ENG-3.4 | Every public item is documented: what it does and its errors | `missing_docs`; lint on exported items |
 | ENG-3.5 | Size: a function has at most 50 lines and a code file at most 400, tests not counted. Only the maintainer approves an exception, in `size-exceptions.toml`; no file exceeds 600 lines | CI |
-| ENG-3.6 | Names are full English words that state intent | `names`: every identifier is split into words and each word must be in the English word list of the repository or in its list of terms (`names-allowed.txt`, the glossary's terms and the standard abbreviations it lists); review judges intent |
+| ENG-3.6 | Names are full English words that state intent | Review: a word that is not a full English word, a term of the glossary or a standard abbreviation it lists is refused |
 | ENG-3.7 | No dead code and no commented-out code | Lints and review |
 | ENG-3.8 | Invalid states cannot be represented: enums, newtypes and tagged unions, not strings and loose flags | `lint`: a closed list of a contract is a generated enum, never a string (`contracts`); more than two boolean fields in a type or boolean parameters in a function are errors; a public function takes no bare string or integer where a newtype of the contracts exists; review judges the rest |
 | ENG-3.9 | No global mutable state and no hidden effects | Review; lint |
@@ -155,7 +155,7 @@ answer of Ceyx.
 | 11 | A module that uses a module with a higher number in 8.5 | `dependency-graph` fails | ENG-2.1 |
 | 12 | A module added to the code without a number | `dependency-graph` fails | ENG-2.1, ENG-2.2 |
 | 13 | `serde` imported in any module; `serde_json` imported outside Contracts | Passes; `doors` fails | ENG-1.2 |
-| 14 | An identifier `usr_cnt` | `names` fails | ENG-3.6 |
+| 14 | An identifier `usr_cnt` in a pull request | The review refuses it and asks for full words | ENG-3.6 |
 | 15 | A function with three boolean parameters | The lint fails | ENG-3.8 |
 | 16 | A message with a count and no `plural`; a placeholder present only in Spanish; an unused key | `texts` fails on each | ENG-3.17 |
 | 17 | "and 1 more" / "and 37 more" in Spanish and English | The right plural form in each language | ENG-3.17 |

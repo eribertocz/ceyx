@@ -1,4 +1,0 @@
-# Terms allowed in identifiers besides the English word list of the repository and the terms
-# and standard abbreviations of spec/product/glossary.md (ENG-3.6). Read by the `names` check.
-# This file belongs to the maintainer (FLU-9.1). One term per line, in lower case; a line that
-# starts with "#" is a comment. Add a term only with the reason in a comment above it.

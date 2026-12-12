@@ -131,7 +131,7 @@ them are listed in TST-1.7.
 
 - **FLU-9.1.** `CODEOWNERS` gives the whole repository to the maintainer and, explicitly,
   `spec/` (the reference images included), `.github/`, the CI scripts, the approved dependency
-  lists (`deny.toml`, `browser-dependencies.toml`), lint configuration, `names-allowed.txt`,
+  lists (`deny.toml`, `browser-dependencies.toml`), lint configuration,
   `texts-same.txt`, `architecture/order.toml`, `size-exceptions.toml`,
   `perf/reference-machine.toml` and the committed counts of PRF-7.2.
 - **FLU-9.2.** An implementation pull request never weakens a check. If a check blocks
@@ -226,7 +226,7 @@ them are listed in TST-1.7.
   its skills (implement an issue, review a pull request, add a conformance case), `.github/`
   without workflows (issue and pull request templates, `CODEOWNERS`,
   `specification-scope.txt`), the approved dependency lists, `size-exceptions.toml`,
-  `architecture/order.toml`, `names-allowed.txt`, `texts-same.txt`, and the script that builds
+  `architecture/order.toml`, `texts-same.txt`, and the script that builds
   the index of the specification and checks its structure (`scripts/build_index.py`,
   `spec-structure`, CIN-1.5).
 - **FLU-15.2.** What is code is built by the first issues of 0.1.0, by implementers, and
