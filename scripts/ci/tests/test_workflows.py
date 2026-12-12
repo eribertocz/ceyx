@@ -20,7 +20,7 @@ CHECKS = {
     "lint": ["cargo clippy --all-targets --locked -- -D warnings"],
     "unsafe": ["python3 scripts/ci/check_unsafe.py"],
     "size": ["python3 scripts/ci/check_size.py"],
-    "test": ["cargo test --locked --all-targets"],
+    "test": ["cargo test --locked --all-targets", "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser test"],
     "dependencies": ["cargo deny --log-level error check"],
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "doors": ["python3 scripts/ci/check_doors.py"],

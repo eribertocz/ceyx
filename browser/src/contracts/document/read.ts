@@ -1,0 +1,109 @@
+/**
+ * Strict reading of a document, the part that does not depend on a contract's schema
+ * (CON-1.2, CON-1.9, CON-1.12, CON-1.13, CON-1.19, CON-1.21).
+ */
+
+import type { ContractName } from "./contract-name";
+import type { ContractVersion } from "./contract-version";
+import { checkEnvelope } from "./envelope";
+import { DocumentPosition, type ErrorCode, type Finding, type LimitBreach } from "./finding";
+import { type Findings, findingsFrom } from "./findings";
+import type { DocumentLimits } from "./limits";
+import { parseDocument } from "./parse";
+import { JsonPointer } from "./pointer";
+import { positionIn } from "./position";
+import type { RawObject } from "./raw";
+import type { ObjectNode } from "./tree";
+import { convertObject } from "./values";
+
+/** A document strict reading accepted: its contract, its version and its tree. */
+export class ReadDocument {
+  /** The contract, the one the reading expected. */
+  readonly contract: ContractName;
+  /** The version, one of the supported ones. */
+  readonly version: ContractVersion;
+  /** The tree; its root is an object. */
+  readonly tree: ObjectNode;
+  /** The raw tree, which holds the positions of the values. */
+  readonly #raw: RawObject;
+
+  /** The document of `contract` in `version`, whose tree is `tree`, parsed as `raw`. */
+  constructor(contract: ContractName, version: ContractVersion, tree: ObjectNode, raw: RawObject) {
+    this.contract = contract;
+    this.version = version;
+    this.tree = tree;
+    this.#raw = raw;
+  }
+
+  /** The position of `place` in the document, to order findings (CON-1.19). */
+  positionOf(place: JsonPointer): DocumentPosition {
+    return positionIn(this.#raw, place);
+  }
+}
+
+/** The outcome of reading: the document, or its findings (at least one). */
+export type ReadResult =
+  | { readonly ok: true; readonly document: ReadDocument }
+  | { readonly ok: false; readonly findings: Findings };
+
+/** The position of `place` in `document`, to order findings (CON-1.19). */
+export function positionOf(document: ReadDocument, place: JsonPointer): DocumentPosition {
+  return document.positionOf(place);
+}
+
+/**
+ * Reads `bytes` strictly as a document of the contract `expected`, in one of
+ * `supportedVersions`, within `limits`; `isNfc` tells whether a text is in NFC.
+ *
+ * A size or depth over the limits, bytes that are not one JSON value, a repeated property name
+ * or a root that is not an object stop at once with that one finding; otherwise every `null`,
+ * refused number, text not in NFC and wrong envelope is found, sorted and capped (CON-1.19).
+ */
+export function readDocument(
+  bytes: Uint8Array,
+  expected: ContractName,
+  supportedVersions: readonly ContractVersion[],
+  limits: DocumentLimits,
+  isNfc: (text: string) => boolean,
+): ReadResult {
+  if (bytes.length > limits.bytes) {
+    return stop("CYX_CON_LIMIT", JsonPointer.root(), { name: "document_bytes", value: limits.bytes });
+  }
+  const parsed = parseDocument(bytes, limits.depth);
+  if (parsed.kind === "not_json") {
+    return stop("CYX_CON_NOT_JSON", JsonPointer.root(), undefined);
+  }
+  if (parsed.kind === "too_deep") {
+    return stop("CYX_CON_LIMIT", parsed.place, { name: "depth", value: limits.depth });
+  }
+  const raw = parsed.raw;
+  if (raw.kind !== "object") {
+    return stop("CYX_CON_VALUE_INVALID", JsonPointer.root(), undefined);
+  }
+  const values = convertObject(raw, JsonPointer.root(), isNfc);
+  const envelope = checkEnvelope(raw, expected, supportedVersions);
+  if (envelope.ok && values.findings.length === 0) {
+    return { ok: true, document: new ReadDocument(expected, envelope.version, values.tree, raw) };
+  }
+  // Neither envelope finding is given where its field already has one (CON-1.2).
+  const kept = envelope.ok
+    ? []
+    : envelope.findings.filter(
+        (finding) => !values.findings.some((value) => value.place.isWithin(finding.place)),
+      );
+  return { ok: false, findings: findingsFrom([...values.findings, ...kept]) };
+}
+
+/** The refusal of the one finding `code` at `place`, with the limit `limit` when one is over. */
+function stop(
+  code: ErrorCode,
+  place: JsonPointer,
+  limit: LimitBreach | undefined,
+): ReadResult {
+  const position = new DocumentPosition(0, false);
+  const finding: Finding =
+    limit === undefined
+      ? { code, place, position, accepted: [] }
+      : { code, place, position, accepted: [{ kind: "integer", value: limit.value }], limit };
+  return { ok: false, findings: findingsFrom([finding]) };
+}
