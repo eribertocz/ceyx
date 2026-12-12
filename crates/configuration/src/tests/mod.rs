@@ -6,9 +6,13 @@ mod reading;
 mod registry;
 mod secret;
 
+mod forms;
+mod installation;
+mod schema;
+
 use crate::{
-    Configuration, ConfigurationRefusal, Duration, Finding, KeyPath, KeySpec, Registry, Size,
-    Value, ValueKind, read,
+    Configuration, ConfigurationRefusal, Duration, Finding, KeyDefault, KeyPath, KeySpec, Registry,
+    Size, Value, ValueKind, read,
 };
 
 /// The key `path`.
@@ -27,10 +31,15 @@ fn size(text: &str) -> Size {
 }
 
 /// The cross rule of the test registry: `session.longest` is not under `session.idle`.
-fn longest_not_under_idle(configuration: &Configuration) -> Option<Finding> {
-    let idle = configuration.duration(&key("session.idle"))?;
-    let longest = configuration.duration(&key("session.longest"))?;
-    (longest < idle).then(|| Finding::invalid(&key("session.longest"), Vec::new()))
+fn longest_not_under_idle(configuration: &Configuration) -> Vec<Finding> {
+    let idle = configuration.duration(&key("session.idle"));
+    let longest = configuration.duration(&key("session.longest"));
+    match (idle, longest) {
+        (Some(idle), Some(longest)) if longest < idle => {
+            vec![Finding::invalid(&key("session.longest"), Vec::new())]
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// The keys of the table `session` of the test registry.
@@ -42,7 +51,7 @@ fn session_keys() -> Vec<KeySpec> {
                 least: duration("5m"),
                 most: duration("24h"),
             },
-            default: Some(Value::Duration(duration("2h"))),
+            default: KeyDefault::Constant(Value::Duration(duration("2h"))),
         },
         KeySpec {
             path: key("session.longest"),
@@ -50,7 +59,7 @@ fn session_keys() -> Vec<KeySpec> {
                 least: duration("1h"),
                 most: duration("7d"),
             },
-            default: Some(Value::Duration(duration("12h"))),
+            default: KeyDefault::Constant(Value::Duration(duration("12h"))),
         },
     ]
 }
@@ -64,12 +73,12 @@ fn server_keys() -> Vec<KeySpec> {
                 least: 1,
                 most: 200,
             },
-            default: None,
+            default: KeyDefault::Required,
         },
         KeySpec {
             path: key("server.name"),
             kind: ValueKind::Text { least: 1, most: 64 },
-            default: Some(Value::Text("ceyx".to_owned())),
+            default: KeyDefault::Constant(Value::Text("ceyx".to_owned())),
         },
     ]
 }
@@ -80,12 +89,12 @@ fn limit_keys() -> Vec<KeySpec> {
         KeySpec {
             path: key("limits.panel_calls"),
             kind: ValueKind::Integer { least: 1, most: 8 },
-            default: Some(Value::Integer(2)),
+            default: KeyDefault::Constant(Value::Integer(2)),
         },
         KeySpec {
             path: key("storage.addressing"),
             kind: ValueKind::Choice(&["path", "virtual_host"]),
-            default: Some(Value::Choice("path")),
+            default: KeyDefault::Constant(Value::Choice("path")),
         },
         KeySpec {
             path: key("maps.boundary_set_size"),
@@ -93,7 +102,7 @@ fn limit_keys() -> Vec<KeySpec> {
                 least: size("1MiB"),
                 most: size("500MiB"),
             },
-            default: Some(Value::Size(size("50MiB"))),
+            default: KeyDefault::Constant(Value::Size(size("50MiB"))),
         },
     ]
 }
@@ -110,12 +119,12 @@ fn people_keys() -> Vec<KeySpec> {
                 }),
                 most: 3,
             },
-            default: Some(Value::List(Vec::new())),
+            default: KeyDefault::Constant(Value::List(Vec::new())),
         },
         KeySpec {
             path: key("identity.client_secret"),
             kind: ValueKind::Secret,
-            default: None,
+            default: KeyDefault::Required,
         },
     ]
 }

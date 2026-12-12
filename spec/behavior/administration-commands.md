@@ -118,6 +118,12 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   is `passed` only when nothing was listed: after a repair, it is `failed`, and a second run
   shows `passed`.
 
+- **ADM-7.10.** **The steps of `ceyx storage rollback`**, in this order: `configuration`,
+  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout`
+  (STO-11.15), then `storage.rollback`. In this version `storage.rollback` always prints
+  `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED` (STO-11.15) and writes nothing, with or
+  without `--confirm`.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -142,3 +148,4 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 10 | A registry of one table with a key of each type, one with a constant default and one required | `ceyx.config.schema.json` is exactly the schema of ADM-7.8, byte for byte in canonical form | ADM-7.8 |
 | 11 | `ceyx storage check` on the store of storage test case 29 | `ok configuration`, `ok secrets`, `ok storage.folder`, `FAIL storage.contents CYX_STO_CORRUPT content/…`, then one `FAIL storage.sequences CYX_STO_CORRUPT` per listed step, in the order of their names, `failed`; exit code 1 | ADM-7.9 |
 | 12 | The same with `--repair`; then with `--repair --confirm` | Then `skip storage.repair`, nothing deleted; then `ok storage.repair`, `failed`; a third run `passed` | ADM-7.9, ADM-7.4 |
+| 13 | `ceyx storage rollback --confirm` on a store of layout 1 | `ok` for each step before, `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED`, `failed`; exit code 1; nothing written | ADM-7.10 |

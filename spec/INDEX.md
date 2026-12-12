@@ -74,7 +74,7 @@ Where every chapter and every rule lives.
 | ADM-4 | Versions and neighbors | [`behavior/administration.md`](behavior/administration.md) | ADM-4.1, ADM-4.2, ADM-4.3, ADM-4.4 |
 | ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15 |
-| ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9 |
+| ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10 |
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
@@ -146,6 +146,7 @@ Where every chapter and every rule lives.
 | CON-39 | `ceyx.feed_records` | [`contracts/storage.md`](contracts/storage.md) | CON-39.1, CON-39.2, CON-39.3 |
 | CON-40 | `ceyx.server_registration` | [`contracts/storage.md`](contracts/storage.md) | CON-40.1 |
 | CON-41 | `ceyx.activity_group` | [`contracts/storage.md`](contracts/storage.md) | CON-41.1 |
+| CON-42 | `ceyx.layout` | [`contracts/storage.md`](contracts/storage.md) | CON-42.1 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |
@@ -314,7 +315,7 @@ Where every chapter and every rule lives.
 | STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5, STO-8.6 |
 | STO-9 | Removing | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4, STO-9.5, STO-9.6, STO-9.7, STO-9.8, STO-9.9 |
 | STO-10 | Protection | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-10.1, STO-10.2, STO-10.3, STO-10.4 |
-| STO-11 | Copies, moving and repair | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-11.1, STO-11.2, STO-11.3, STO-11.4, STO-11.5, STO-11.6, STO-11.7, STO-11.8, STO-11.9, STO-11.10, STO-11.11, STO-11.12, STO-11.13, STO-11.14 |
+| STO-11 | Copies, moving and repair | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-11.1, STO-11.2, STO-11.3, STO-11.4, STO-11.5, STO-11.6, STO-11.7, STO-11.8, STO-11.9, STO-11.10, STO-11.11, STO-11.12, STO-11.13, STO-11.14, STO-11.15 |
 | STO-12 | The measurement that closes this chapter | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-12.1, STO-12.2, STO-12.3, STO-12.4, STO-12.5, STO-12.6, STO-12.7, STO-12.8, STO-12.9, STO-12.10, STO-12.11, STO-12.12, STO-12.13, STO-12.14, STO-12.15, STO-12.16, STO-12.17, STO-12.18 |
 | TBL-1 | Pivot table: structure | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-1.1, TBL-1.2, TBL-1.3, TBL-1.4, TBL-1.5, TBL-1.6, TBL-1.7, TBL-1.8 |
 | TBL-2 | Totals | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-2.1, TBL-2.2, TBL-2.3, TBL-2.4 |

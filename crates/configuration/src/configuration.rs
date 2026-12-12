@@ -1,25 +1,52 @@
-//! A checked configuration: the value of every key of the registry (issue #28, 2.5).
+//! A checked configuration: the value of every key of the registry (issue #28, 2.5; CFG-1.8).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use crate::duration::Duration;
+use crate::forms::{Credentials, Destination};
 use crate::key::KeyPath;
 use crate::kind::Value;
 use crate::secret::SecretReference;
 use crate::size::Size;
 
-/// The value of every key of the registry, from the file or from its default. A required key
-/// of a table the file does not use has no value.
+/// The value of every key of the registry, from the file, from its default or from a rule of
+/// the registry (CFG-1.8). A required key of a table the file does not use, and a key without a
+/// default the file leaves out, have no value. It also knows which keys the file wrote.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Configuration {
     /// The values, by key.
     values: BTreeMap<KeyPath, Value>,
+    /// The keys the file wrote.
+    written: BTreeSet<KeyPath>,
 }
 
 impl Configuration {
-    /// The configuration of `values`.
-    pub(crate) const fn new(values: BTreeMap<KeyPath, Value>) -> Self {
-        Self { values }
+    /// The configuration of `values`, of which the file wrote `written`.
+    pub(crate) const fn new(values: BTreeMap<KeyPath, Value>, written: BTreeSet<KeyPath>) -> Self {
+        Self { values, written }
+    }
+
+    /// Whether the file wrote the key `path`.
+    #[must_use]
+    pub fn is_written(&self, path: &KeyPath) -> bool {
+        self.written.contains(path)
+    }
+
+    /// Whether the file wrote a key of `table`.
+    #[must_use]
+    pub fn is_table_written(&self, table: &str) -> bool {
+        self.written.iter().any(|path| path.table() == table)
+    }
+
+    /// Gives the key `path` the value `value`, in place of the one it had.
+    pub(crate) fn set(&mut self, path: KeyPath, value: Value) {
+        self.values.insert(path, value);
+    }
+
+    /// Takes away the value of the key `path`.
+    pub(crate) fn remove(&mut self, path: &KeyPath) {
+        self.values.remove(path);
     }
 
     /// Every key that has a value, with its value, ordered by table then key.
@@ -101,6 +128,42 @@ impl Configuration {
     pub fn secret(&self, path: &KeyPath) -> Option<&SecretReference> {
         match self.value(path)? {
             Value::Secret(reference) => Some(reference),
+            _ => None,
+        }
+    }
+
+    /// The path of the key `path`, if it has one of that kind.
+    #[must_use]
+    pub fn path(&self, path: &KeyPath) -> Option<&Path> {
+        match self.value(path)? {
+            Value::Path(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    /// The address of the key `path`, if it has one of that kind.
+    #[must_use]
+    pub fn address(&self, path: &KeyPath) -> Option<&str> {
+        match self.value(path)? {
+            Value::Address(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    /// The destination of the key `path`, if it has one of that kind.
+    #[must_use]
+    pub fn destination(&self, path: &KeyPath) -> Option<&Destination> {
+        match self.value(path)? {
+            Value::Destination(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    /// The credentials of the key `path`, if it has one of that kind.
+    #[must_use]
+    pub fn credentials(&self, path: &KeyPath) -> Option<&Credentials> {
+        match self.value(path)? {
+            Value::Credentials(value) => Some(value),
             _ => None,
         }
     }
