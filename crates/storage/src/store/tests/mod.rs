@@ -8,6 +8,7 @@ mod instance_role;
 mod name;
 mod network_share;
 mod proof;
+mod read_only;
 mod renewal;
 mod s3_clock;
 mod s3_create;
