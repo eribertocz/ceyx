@@ -8,10 +8,12 @@ mod life;
 mod reading;
 
 use std::collections::BTreeMap;
+use std::future::{Future, poll_fn};
 use std::sync::Mutex;
+use std::task::Poll;
 use std::time::Duration;
 
-use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+use ceyx_clock_and_randomness::{Clock, ManualClock, ScriptedRandomness, WallTime};
 use ceyx_contracts::document::ContractName;
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::{Identity, Uuid};
@@ -372,4 +374,129 @@ pub(super) fn settled(number: u64) -> Handed {
 /// The item's sequence.
 pub(super) fn item() -> SequenceName {
     sequence(ITEM)
+}
+
+/// What a [`DelayedStore`] counts.
+#[derive(Default)]
+struct Counts {
+    /// The reads started and not answered.
+    in_flight: usize,
+    /// The most reads in flight at once.
+    most: usize,
+    /// The reads started.
+    started: u64,
+    /// The reads started of the objects whose name starts with the prefix that fails.
+    prefix_reads: usize,
+}
+
+/// A store in memory whose reads each take time on the manual clock, counting the reads in
+/// flight; it can fail one read of the objects whose name starts with a prefix.
+pub(super) struct DelayedStore<'a> {
+    /// The store answering.
+    inner: &'a MemoryStore,
+    /// The clock the delays are measured on.
+    clock: &'a ManualClock,
+    /// Read `n` takes 10 ms times `1 + n % spread`.
+    spread: u64,
+    /// The prefix and the read of its objects, counted from 1, that fails.
+    fail_at: Option<(String, usize)>,
+    /// What it counts.
+    counts: Mutex<Counts>,
+}
+
+impl<'a> DelayedStore<'a> {
+    /// The store over `inner` whose reads are delayed on `clock`.
+    pub(super) fn new(
+        inner: &'a MemoryStore,
+        ports: &'a Ports,
+        spread: u64,
+        fail_at: Option<(String, usize)>,
+    ) -> Self {
+        Self {
+            inner,
+            clock: &ports.clock,
+            spread,
+            fail_at,
+            counts: Mutex::default(),
+        }
+    }
+
+    /// The most reads that were in flight at once.
+    pub(super) fn most_in_flight(&self) -> usize {
+        self.counts.lock().unwrap().most
+    }
+
+    /// Notes a read of `name` started: its delay, or the failure it answers.
+    fn start(&self, name: &ObjectName) -> Result<Duration, Failure> {
+        let mut counts = self.counts.lock().unwrap();
+        counts.started += 1;
+        if let Some((prefix, at)) = &self.fail_at
+            && name.as_str().starts_with(prefix.as_str())
+        {
+            counts.prefix_reads += 1;
+            if counts.prefix_reads == *at {
+                return Err(unreachable_store());
+            }
+        }
+        counts.in_flight += 1;
+        counts.most = counts.most.max(counts.in_flight);
+        Ok(Duration::from_millis(
+            10 * (1 + counts.started % self.spread),
+        ))
+    }
+}
+
+impl ObjectStore for DelayedStore<'_> {
+    fn create<'b>(&'b self, name: &'b ObjectName, body: Vec<u8>) -> StoreFuture<'b, CreateOutcome> {
+        self.inner.create(name, body)
+    }
+
+    fn read<'b>(&'b self, name: &'b ObjectName, maximum: u64) -> StoreFuture<'b, ReadOutcome> {
+        Box::pin(async move {
+            let delay = self.start(name)?;
+            let started = self.clock.monotonic();
+            poll_fn(|context| {
+                if self.clock.monotonic().duration_since(started) >= Some(delay) {
+                    Poll::Ready(())
+                } else {
+                    context.waker().wake_by_ref();
+                    Poll::Pending
+                }
+            })
+            .await;
+            self.counts.lock().unwrap().in_flight -= 1;
+            self.inner.read(name, maximum).await
+        })
+    }
+
+    fn list<'b>(&'b self, prefix: &'b str) -> StoreFuture<'b, Vec<ObjectName>> {
+        self.inner.list(prefix)
+    }
+
+    fn delete<'b>(&'b self, name: &'b ObjectName) -> StoreFuture<'b, ()> {
+        self.inner.delete(name)
+    }
+}
+
+/// The follower on `store`.
+pub(super) fn follower_on<'a>(store: &'a DelayedStore<'a>, ports: &'a Ports) -> Follower<'a> {
+    Follower::new(store, &ports.clock, &ports.follower, uuid(OWN))
+}
+
+/// One round of `follower` while the clock moves forward by 1 ms at every yield.
+pub(super) async fn timed_round(
+    follower: &mut Follower<'_>,
+    sink: &dyn FeedSink,
+    clock: &ManualClock,
+) -> Result<(), Failure> {
+    let mut round = Box::pin(follower.round(sink));
+    poll_fn(|context| {
+        let outcome = round.as_mut().poll(context);
+        if outcome.is_pending() {
+            clock.advance(Duration::from_millis(1));
+            context.waker().wake_by_ref();
+        }
+        outcome
+    })
+    .await
 }
