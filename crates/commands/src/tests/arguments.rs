@@ -51,7 +51,6 @@ fn adm_7_1_a_command_of_adm_7_1_not_yet_in_the_table_is_refused() {
     let valid = file("arguments-later.toml", VALID).into_os_string();
     for command in [
         &["serve"][..],
-        &["schema"],
         &["storage", "check"],
         &["storage", "rollback"],
         &["backup"],
