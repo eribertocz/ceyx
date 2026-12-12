@@ -252,7 +252,8 @@ the measurement (STO-8 to STO-12).
   index answers search from trigrams of the text as CNV-4 normalizes it, and a page of results
   holds at most 200 entries (CON-16.4).
 - **STO-5.13.** **Cost at rest.** With N servers alive and nobody using Ceyx, a server makes at
-  most N + 1 reads per round, 3 writes per minute and no list, besides the hourly proof. STO-12
+  most N + 2 reads per round (the registry, the layout sequence and the N feeds, STO-5.3), 3
+  writes per minute and no list, besides the hourly proof. STO-12
   counts the requests of an idle hour and fails above it.
 - **STO-5.14.** **Writing in groups.** A feed object carries every record the server had waiting,
   at most 1 000 records and 1 MiB, and a server writes at most one feed object every 50 ms.
