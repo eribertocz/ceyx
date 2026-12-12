@@ -44,6 +44,10 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
         words(&["activity", "verify"]),
         words(&["checks"]),
         words(&["Check"]),
+        words(&["storage", "check", "--confirm"]),
+        words(&["storage", "check", "--repair", "--repair"]),
+        words(&["storage", "check", "--print"]),
+        words(&["storage"]),
     ];
     for arguments in &cases {
         assert_refused(arguments, Some(&valid));
@@ -55,7 +59,6 @@ fn adm_7_1_a_command_of_adm_7_1_not_yet_in_the_table_is_refused() {
     let valid = file("arguments-later.toml", &valid_text("arguments-later")).into_os_string();
     for command in [
         &["serve"][..],
-        &["storage", "check"],
         &["storage", "rollback"],
         &["backup"],
         &["restore"],
@@ -69,6 +72,16 @@ fn adm_7_1_a_command_of_adm_7_1_not_yet_in_the_table_is_refused() {
 fn adm_7_5_neither_config_nor_ceyx_config_is_refused() {
     assert_refused(&words(&["check"]), None);
     assert_refused(&words(&["check", "--print"]), None);
+    assert_refused(&words(&["storage", "check", "--repair"]), None);
+}
+
+#[test]
+fn adm_7_4_adm_7_5_test_case_6_storage_check_confirm_without_repair_is_refused() {
+    let valid = file("arguments-confirm.toml", &valid_text("arguments-confirm")).into_os_string();
+    let mut arguments = words(&["storage", "check", "--confirm", "--config"]);
+    arguments.push(valid.clone());
+    assert_refused(&arguments, None);
+    assert_refused(&words(&["storage", "check", "--confirm"]), Some(&valid));
 }
 
 #[cfg(unix)]

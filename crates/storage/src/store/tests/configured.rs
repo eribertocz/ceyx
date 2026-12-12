@@ -283,3 +283,46 @@ async fn adm_2_3_the_proof_of_a_folder_needs_the_folder_step() {
     let failure = opening.prove(&no_variable).await.err().unwrap();
     assert_eq!(failure.code_text(), "CYX_INTERNAL");
 }
+
+#[test]
+fn adm_7_9_the_credentials_of_a_local_folder_do_not_apply() {
+    let folder = TestFolder::new(1_578);
+    let mut opening = opening(&folder_configuration(folder.path()));
+    assert!(opening.obtain_credentials(&no_variable).is_none());
+    assert!(opening.store().is_none());
+}
+
+#[tokio::test]
+async fn adm_7_9_sto_4_19_environment_credentials_without_a_key_are_unavailable() {
+    let mut neighbor = Neighbor::start(passing_scripts()).await;
+    let mut opening = opening(&object_configuration(
+        &neighbor,
+        "credentials = \"environment\"",
+    ));
+    let failure = opening
+        .obtain_credentials(&no_variable)
+        .unwrap()
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
+    assert!(neighbor.received().is_empty());
+    assert!(opening.store().is_none());
+}
+
+#[tokio::test]
+async fn adm_7_9_sto_4_19_credentials_obtained_open_the_store_and_write_nothing() {
+    let mut neighbor = Neighbor::start(passing_scripts()).await;
+    let mut opening = opening(&object_configuration(
+        &neighbor,
+        "credentials = \"environment\"",
+    ));
+    let lookup = |name: &str| match name {
+        "AWS_ACCESS_KEY_ID" => Some(KEY_IDENTIFIER.to_owned()),
+        "AWS_SECRET_ACCESS_KEY" => Some(SECRET_KEY.to_owned()),
+        _ => None,
+    };
+    assert!(opening.obtain_credentials(&lookup).unwrap().await.is_ok());
+    assert!(neighbor.received().is_empty());
+    assert!(opening.store().is_some());
+}

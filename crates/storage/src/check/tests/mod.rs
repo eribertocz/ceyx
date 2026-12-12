@@ -241,6 +241,12 @@ pub(super) async fn repaired(
     store: &dyn ObjectStore,
     report: &StoreReport,
     ports: &Ports,
-) -> Result<(), ceyx_contracts::error::Failure> {
+) -> Result<
+    (),
+    (
+        ceyx_contracts::error::Failure,
+        Option<crate::store::ObjectName>,
+    ),
+> {
     repair_store(store, report, &ports.clock).await
 }

@@ -4,6 +4,7 @@ use std::io::Write;
 
 use ceyx_configuration::Finding;
 use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_storage::store::ObjectName;
 
 /// A step of a command, named as its lines name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +21,14 @@ pub(crate) enum Step {
     StorageProof,
     /// The clock of object storage (STO-4.5).
     StorageClock,
+    /// The credentials of object storage obtained (STO-4.19).
+    StorageCredentials,
+    /// The content objects verified against their names (STO-11.13).
+    StorageContents,
+    /// The sequences read from step 1 (STO-11.13).
+    StorageSequences,
+    /// The repair of what the check listed (STO-11.14).
+    StorageRepair,
     /// The schemas of this version (ADM-7.7).
     Schema,
 }
@@ -34,6 +43,10 @@ impl Step {
             Self::StorageFolder => "storage.folder",
             Self::StorageProof => "storage.proof",
             Self::StorageClock => "storage.clock",
+            Self::StorageCredentials => "storage.credentials",
+            Self::StorageContents => "storage.contents",
+            Self::StorageSequences => "storage.sequences",
+            Self::StorageRepair => "storage.repair",
             Self::Schema => "schema",
         }
     }
@@ -132,6 +145,22 @@ impl<'output> Lines<'output> {
     /// `FAIL <step> <code>`: the code of `failure` only, without a place or a text.
     pub(crate) fn failure(&mut self, step: Step, failure: &Failure) -> Result<(), OutputBroken> {
         self.line(&format!("FAIL {} {}", step.name(), failure.code_text()))
+    }
+
+    /// `FAIL <step> <code> <object>`: the code of `failure` and the name of the object of
+    /// storage it concerns.
+    pub(crate) fn failure_at(
+        &mut self,
+        step: Step,
+        failure: &Failure,
+        object: &ObjectName,
+    ) -> Result<(), OutputBroken> {
+        self.line(&format!(
+            "FAIL {} {} {}",
+            step.name(),
+            failure.code_text(),
+            object.as_str()
+        ))
     }
 
     /// `FAIL <step> CYX_INTERNAL`: an unexpected failure of `step` (CON-13.7).

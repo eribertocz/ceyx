@@ -21,27 +21,29 @@ use crate::store::{ObjectName, ObjectStore, corrupt};
 ///
 /// # Errors
 ///
-/// `CYX_STO_STORE_IN_USE` when a server is alive; the failure of the store when the reading
-/// before the deletes or a delete fails; [`Failure::internal`] when the clock is outside the
-/// years 0000 to 9999.
+/// A failure, with the name of the object whose delete failed when a delete fails (ADM-7.9),
+/// else without a name: `CYX_STO_STORE_IN_USE` when a server is alive; the failure of the
+/// store when the reading before the deletes or a delete fails; [`Failure::internal`] when the
+/// clock is outside the years 0000 to 9999.
 pub async fn repair_store(
     store: &dyn ObjectStore,
     report: &StoreReport,
     clock: &dyn Clock,
-) -> Result<(), Failure> {
-    if server_alive(store, clock).await? {
-        return Err(Failure::new(ErrorCode::STO_STORE_IN_USE));
+) -> Result<(), (Failure, Option<ObjectName>)> {
+    let unnamed = |failure| (failure, None);
+    if server_alive(store, clock).await.map_err(unnamed)? {
+        return Err(unnamed(Failure::new(ErrorCode::STO_STORE_IN_USE)));
     }
-    let named = named_by_kept_steps(store, report).await?;
-    for step in report.dropped_steps() {
-        store.delete(step).await?;
-    }
+    let named = named_by_kept_steps(store, report).await.map_err(unnamed)?;
     let deletable = report
         .damaged_contents()
         .iter()
         .filter(|content| !named.contains(*content));
-    for content in deletable {
-        store.delete(content).await?;
+    for object in report.dropped_steps().iter().chain(deletable) {
+        store
+            .delete(object)
+            .await
+            .map_err(|failure| (failure, Some(object.clone())))?;
     }
     Ok(())
 }

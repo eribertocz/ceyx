@@ -1,5 +1,6 @@
 //! The opening of the store a configuration names, one check at a time, in the order of the
-//! steps of `ceyx check` (ADM-2.3): `storage.folder`, `storage.proof` and `storage.clock`.
+//! steps of `ceyx check` (ADM-2.3): `storage.folder`, `storage.proof` and `storage.clock`; and
+//! the step `storage.credentials` of `ceyx storage check` (ADM-7.9).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -40,7 +41,8 @@ enum PendingSource {
 
 /// The opening of a [`NamedStore`]: the caller runs [`StoreOpening::open_folder`], then
 /// [`StoreOpening::prove`], then [`StoreOpening::check_clock`], each giving its own result, and
-/// then holds [`StoreOpening::store`].
+/// then holds [`StoreOpening::store`]. A caller that writes nothing runs
+/// [`StoreOpening::open_folder`] or [`StoreOpening::obtain_credentials`] instead of the proof.
 pub struct StoreOpening {
     /// The store the configuration names.
     named: NamedStore,
@@ -88,6 +90,23 @@ impl StoreOpening {
         Some(opened.map(|folder| self.opened = Some(Opened::Folder(Arc::new(folder)))))
     }
 
+    /// The step `storage.credentials` (ADM-7.9, STO-4.19): on object storage, takes the
+    /// credentials of `storage.credentials` as [`StoreOpening::prove`] does, reading the
+    /// variables through `variable` now, opens the S3 store and obtains its first credentials.
+    /// It writes nothing: no proof. `None` on a local folder, where the step does not apply.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_STO_UNAVAILABLE` when a credential cannot be obtained or the file of keys cannot be
+    /// read; `CYX_INTERNAL` for object storage without a client.
+    pub fn obtain_credentials<'a>(
+        &'a mut self,
+        variable: &dyn Fn(&str) -> Option<String>,
+    ) -> Option<StoreFuture<'a, ()>> {
+        let pending = self.pending(variable)?;
+        Some(Box::pin(self.open_with(pending)))
+    }
+
     /// The step `storage.proof` (STO-4.2). On object storage it first takes the credentials of
     /// `storage.credentials`, reading the variables through `variable` now, opens the S3 store
     /// and obtains its first credentials (STO-4.7, STO-4.19). A local folder must have passed
@@ -102,14 +121,10 @@ impl StoreOpening {
         &'a mut self,
         variable: &dyn Fn(&str) -> Option<String>,
     ) -> StoreFuture<'a, ()> {
-        let pending = match &self.named {
-            NamedStore::Folder(_) => None,
-            NamedStore::ObjectStorage(object) => Some(pending_source(object, variable)),
-        };
+        let pending = self.pending(variable);
         Box::pin(async move {
             if let Some(pending) = pending {
-                let source = resolve(pending?).await?;
-                self.open_object_storage(source).await?;
+                self.open_with(pending).await?;
             }
             let store = self.store().ok_or_else(Failure::internal)?;
             prove_store(&*store, &*self.clock, &*self.randomness).await
@@ -141,6 +156,25 @@ impl StoreOpening {
             Opened::Folder(folder) => Some(Arc::clone(folder) as Arc<dyn ObjectStore>),
             Opened::ObjectStorage(store) => Some(Arc::clone(store) as Arc<dyn ObjectStore>),
         }
+    }
+
+    /// The source of the credentials of object storage, its variables read through `variable`;
+    /// `None` on a local folder.
+    fn pending(
+        &self,
+        variable: &dyn Fn(&str) -> Option<String>,
+    ) -> Option<Result<PendingSource, Failure>> {
+        match &self.named {
+            NamedStore::Folder(_) => None,
+            NamedStore::ObjectStorage(object) => Some(pending_source(object, variable)),
+        }
+    }
+
+    /// Resolves `pending`, opens the S3 store with its source and obtains its first
+    /// credentials.
+    async fn open_with(&mut self, pending: Result<PendingSource, Failure>) -> Result<(), Failure> {
+        let source = resolve(pending?).await?;
+        self.open_object_storage(source).await
     }
 
     /// Opens the S3 store of the configuration with `source` and obtains its first credentials
