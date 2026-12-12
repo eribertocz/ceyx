@@ -14,6 +14,8 @@ pub(crate) enum Step {
     Configuration,
     /// Each secret readable (ADM-2.3).
     Secrets,
+    /// The schemas of this version (ADM-7.7).
+    Schema,
 }
 
 impl Step {
@@ -23,6 +25,7 @@ impl Step {
             Self::Arguments => "arguments",
             Self::Configuration => "configuration",
             Self::Secrets => "secrets",
+            Self::Schema => "schema",
         }
     }
 }
@@ -117,6 +120,15 @@ impl<'output> Lines<'output> {
         self.last(LastLine::NotRun)
     }
 
+    /// `FAIL <step> CYX_INTERNAL`: an unexpected failure of `step` (CON-13.7).
+    pub(crate) fn internal(&mut self, step: Step) -> Result<(), OutputBroken> {
+        self.line(&format!(
+            "FAIL {} {}",
+            step.name(),
+            ErrorCode::INTERNAL.as_str()
+        ))
+    }
+
     /// The last line.
     pub(crate) fn last(&mut self, last: LastLine) -> Result<(), OutputBroken> {
         self.line(last.text())
@@ -124,9 +136,12 @@ impl<'output> Lines<'output> {
 
     /// `text` as it is, after the last line.
     pub(crate) fn text(&mut self, text: &str) -> Result<(), OutputBroken> {
-        self.output
-            .write_all(text.as_bytes())
-            .map_err(|_| OutputBroken)
+        self.bytes(text.as_bytes())
+    }
+
+    /// `bytes` as they are.
+    pub(crate) fn bytes(&mut self, bytes: &[u8]) -> Result<(), OutputBroken> {
+        self.output.write_all(bytes).map_err(|_| OutputBroken)
     }
 
     /// Writes everything that is still held.
