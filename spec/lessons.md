@@ -78,6 +78,16 @@ here never weakens the specification; it says how to apply it.
 3. A defect of the plan found during a wave is fixed by an issue in that same wave when it can
    run alongside, and written in the log the same day.
 
+## Authorization
+
+1. **Nothing outside the approved plan.** No issue, pull request or branch is created for work
+   the maintainer has not approved in the plan of the milestone. Anything else (a new row, a
+   new tool, a change of scope or of a version's coverage) is first proposed to the maintainer
+   with a recommendation, and created only after their yes.
+2. **Progress is counted against the release gate.** Before saying how many issues remain,
+   run `check_rule_coverage.py --version <version>` on `main`: every rule it lists is work that
+   remains, whatever the plan's table says.
+
 ## Follow-up
 
 1. Subscribe to every pull request the moment it is known, and read every session's state at
@@ -168,4 +178,9 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-11 | Pull request #99 | Two merge commits made with `git merge --no-edit` had no `Co-Authored-By` trailer and failed FLU-3.4; and `test_forms.py` (outside the specification scope) lists the forms of `common.schema.json` by hand, so a new form could not enter in one pull request | Every merge commit is written with `-m` and the trailers; a test of the specification's tables reads the tables |
 | 2026-12-12 | Issue #105, pull request #106 | Two paths on one line of "Files" let the `scope` check read only the first; and an issue edited after approval is checked at its approved revision until the label is set again | One path per line in "Files"; after every edit of an approved issue, remove and add `approved` |
 | 2026-12-12 | Issue #108 | The issue changed the recipe `test` of the `justfile` without listing `scripts/ci/tests/test_workflows.py`, which pins every recipe; and it counted 24 contracts where the table has 25 | An issue that changes a recipe or a workflow lists the test that pins it; counts are taken from the table, not written from memory |
+| 2026-12-12 | Milestone 0.1.0 | Issues and pull requests were created for work the maintainer had not approved | Authorization 1 |
+| 2026-12-12 | Milestone 0.1.0 | "One issue left" was said while the release gate failed for 79 rules: `coverage/sections.md` put whole sections in 0.1.0 whose rules later versions build | Authorization 2 |
+| 2026-12-12 | Issue #195 | The measurement passed in memory and failed on the real store: the follower read one step at a time; fixed by #197 and #200 | A measurement issue is run against the real store of CI before it is published |
+| 2026-12-12 | Issue #200 | The batch sizes 1, 1, 2 made 4 reads for a feed finding 2 steps, against STO-5.13; found by the implementer (#201) | Before publishing 1: count every bound by hand on the smallest cases |
+| 2026-12-12 | Storage test case 31 | It said 4 reads per round where STO-5.13 gives N + 2 = 5 with three servers | Before publishing 2 |
 | 2026-12-12 | Pull requests #110, #112 | A browser test of #110 reads every example, and the schema of `ceyx.panel_result` (#112) brings `null` cells the browser cannot read yet; #112 had to wait for issue #113 | Before a schema with a new form enters, check that both readers, server and browser, already read that form |

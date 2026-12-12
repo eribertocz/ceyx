@@ -9,20 +9,61 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | Section | Version | Covered by |
 |---|---|---|
 | CON-1 | 0.1.0 |
+| CON-1.3 | exempt | `contracts` (CIN-1.4, CON-1.15) |
+| CON-1.4 | 1.0.0 |
+| CON-1.7 | 0.2.0 |
+| CON-1.8 | 0.4.0 |
+| CON-1.10 | 0.14.0 |
+| CON-1.14 | 0.3.0 |
+| CON-1.15 | exempt | `contracts` (CIN-1.4) |
+| CON-1.17 | 0.2.0 |
+| CON-1.22 | 0.4.0 |
+| CON-1.24 | 1.0.0 |
+| CON-1.25 | 0.14.0 |
 | CON-13 | 0.1.0 |
-| CON-20.15 | 0.1.0 |
+| CON-13.2 | 0.4.0 |
+| CON-13.4 | 0.3.0 |
+| CON-13.5 | 0.4.0 |
+| CON-13.6 | 0.2.0 |
+| CON-13.8 | 0.14.0 |
+| CON-13.10 | 0.4.0 |
+| CON-13.11 | 0.4.0 |
+| CON-13.12 | 0.2.0 |
+| CON-20.15 | exempt | `contracts` (CIN-1.4): the schemas, examples and test kits are checked and published with every release |
 | CON-26 | 0.1.0 |
+| CON-26.1 | 0.2.0 |
+| CON-26.2 | 0.2.0 |
+| CON-26.3 | 0.2.0 |
+| CON-26.4 | 0.2.0 |
+| CON-26.6 | 0.3.0 |
 | CON-27 | 0.1.0 |
+| CON-27.1 | 0.16.0 |
+| CON-27.2 | 0.15.0 |
 | CON-29 | 0.1.0 |
+| CON-29.2 | 0.2.0 |
+| CON-29.6 | 0.2.0 |
+| CON-29.8 | 0.2.0 |
+| CON-29.9 | 0.4.0 |
+| CON-29.10 | 0.15.0 |
 | CON-30 | 0.1.0 |
+| CON-30.2 | 0.7.0 |
+| CON-30.3 | 0.2.0 |
+| CON-30.4 | 0.4.0 |
 | CON-31 | 0.1.0 |
+| CON-31.1 | 0.3.0 |
+| CON-31.2 | 0.3.0 |
+| CON-31.3 | 0.3.0 |
+| CON-31.4 | 0.10.0 |
 | CON-37 | 0.1.0 |
 | CON-39 | 0.1.0 |
 | CON-40 | 0.1.0 |
 | CON-41 | 0.1.0 |
 | CON-42 | 0.1.0 |
 | STO-1 | 0.1.0 |
+| STO-1.5 | 0.16.0 |
 | STO-2 | 0.1.0 |
+| STO-2.1 | 0.16.0 |
+| STO-2.2 | 0.15.0 |
 | STO-3 | 0.1.0 |
 | STO-3.12 | 0.3.0 |
 | STO-3.13 | 0.3.0 |
@@ -30,12 +71,14 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-3.15 | 0.3.0 |
 | STO-3.16 | 0.3.0 |
 | STO-4 | 0.1.0 |
+| STO-4.4 | exempt | Review of the installation guide (ADM-9.1) at every release |
 | STO-5 | 0.1.0 |
 | STO-5.2 | 0.3.0 |
 | STO-5.4 | 0.3.0 |
 | STO-5.5 | 0.3.0 |
 | STO-5.6 | 0.3.0 |
 | STO-5.7 | 0.3.0 |
+| STO-5.11 | 0.15.0 |
 | STO-5.12 | 0.3.0 |
 | STO-5.16 | 0.3.0 |
 | STO-6 | 0.1.0 |
@@ -48,7 +91,14 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-9.4 | 0.2.0 |
 | STO-10 | 0.1.0 |
 | STO-10.1 | 0.15.0 |
+| STO-10.4 | exempt | Review of the installation guide (ADM-9.1) at every release |
 | STO-11 | 0.1.0 |
+| STO-11.5 | 1.0.0 |
+| STO-11.6 | 0.3.0 |
+| STO-11.7 | 0.2.0 |
+| STO-11.8 | 1.0.0 |
+| STO-11.11 | 0.2.0 |
+| STO-11.12 | 0.13.0 |
 | STO-12 | 0.1.0 |
 | STO-12.5 | 0.3.0 |
 | STO-12.6 | 0.3.0 |
@@ -60,14 +110,32 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-12.15 | 0.3.0 |
 | STO-12.16 | 0.3.0 |
 | STO-12.17 | 1.0.0 |
+| STO-12.18 | exempt | The workflow `storage-load` (CIN-2.1) and the release gate (CIN-4.2) |
 | ADM-1 | 0.1.0 |
+| ADM-1.1 | 0.4.0 |
+| ADM-1.2 | 0.3.0 |
+| ADM-1.3 | 0.3.0 |
+| ADM-1.4 | 0.3.0 |
+| ADM-1.5 | 0.2.0 |
 | ADM-2 | 0.1.0 |
+| ADM-2.2 | 0.16.0 |
+| ADM-2.4 | 0.2.0 |
+| ADM-2.5 | 0.2.0 |
 | ADM-6 | 0.1.0 |
+| ADM-6.1 | 0.2.0 |
+| ADM-6.2 | 0.4.0 |
 | ADM-7 | 0.1.0 |
+| ADM-7.3 | 0.13.0 |
 | ERR-1 | 0.1.0 |
+| ERR-1.3 | exempt | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
+| ERR-1.5 | 0.3.0 |
+| ERR-1.6 | 0.16.0 |
+| ERR-1.7 | 0.2.0 |
 | ERR-2 | 0.1.0 |
 | ERR-4 | 0.1.0 |
 | ERR-6 | 0.1.0 |
+| ERR-6.1 | 0.4.0 |
+| ERR-6.3 | exempt | `lint` and `unsafe` (CIN-1.4, ENG-3.1, ENG-3.2) |
 | PRF-4.6 | 0.1.0 |
 | PRF-4.7 | 0.1.0 |
 | PRF-4.13 | 0.1.0 |
@@ -281,6 +349,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-1 | 0.17.0 |
 | ADM-9 | 0.17.0 |
 | CFG-1 | 0.1.0 |
+| CFG-1.5 | 0.2.0 |
 | CFG-2.2 | 0.2.0 |
 | CFG-2.9 | 0.1.0 |
 | CFG-2 | 0.4.0 |
