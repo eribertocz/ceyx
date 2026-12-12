@@ -3,11 +3,20 @@
 //! `storage-load` (CIN-2.1) through `just storage-load`.
 //!
 //! It reads the store from the environment, opens three servers, each with its own
-//! configuration, `StoreOpening` and S3 client, and a fourth store user, and proves each one
-//! (STO-4.2, STO-4.5) before any row. Nothing it prints holds a key or a value of a document.
+//! configuration, `StoreOpening`, S3 client and identity, and a fourth store user that adds no
+//! delay, and proves each one (STO-4.2, STO-4.5) before any row. Then it runs the authors of
+//! STO-12.3 and prints the rows STO-12.3 and STO-12.4 (STO-12.2). Nothing it prints holds a key
+//! or a value of a document.
 
+mod authors;
+mod delay;
+mod delayed_store;
+mod documents;
+mod measure;
+mod report;
 mod servers;
 mod settings;
+mod verdict;
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -17,10 +26,14 @@ use ceyx_clock_and_randomness::SystemClock;
 use ceyx_contracts::error::Failure;
 use ceyx_crypto::SystemRandomness;
 
-use crate::servers::{OpeningFailed, Ports, open_server, run_prefix};
+use crate::authors::EDITS;
+use crate::measure::measure;
+use crate::report::report;
+use crate::servers::{OpeningFailed, Ports, Server, open_server, run_prefix};
 use crate::settings::{MISSING_EXIT_CODE, settings};
+use crate::verdict::{verdict_of_requests, verdict_of_saves};
 
-/// The number of server users (STO-12.1), and the fourth store user after them.
+/// The number of server users (STO-12.1), and the undelayed reader after them.
 const SERVERS: usize = 3;
 
 /// The exit code of a proof that failed.
@@ -62,15 +75,20 @@ fn run(ports: &Ports, variable: &dyn Fn(&str) -> Option<String>) -> (Vec<String>
             Err(failure) => return proof_failed(&OpeningFailed::from(failure)),
         };
         let text = settings.configuration_text(&prefix);
-        match open_servers(&text, ports, variable).await {
-            Ok(()) => (Vec::new(), 0),
-            Err(failed) => proof_failed(&failed),
-        }
+        let mut servers = match open_servers(&text, ports, variable).await {
+            Ok(servers) => servers,
+            Err(failed) => return proof_failed(&failed),
+        };
+        let Some(reader) = servers.pop() else {
+            return proof_failed(&OpeningFailed::from(Failure::internal()));
+        };
+        let tally = measure(&servers, &reader, ports, EDITS).await;
+        report(&[verdict_of_saves(&tally), verdict_of_requests(&tally)])
     })
 }
 
 /// Opens and proves the servers of the configuration `text`, one after the other, then the
-/// fourth store user, last.
+/// undelayed reader, last.
 ///
 /// # Errors
 ///
@@ -79,11 +97,12 @@ async fn open_servers(
     text: &str,
     ports: &Ports,
     variable: &dyn Fn(&str) -> Option<String>,
-) -> Result<(), OpeningFailed> {
+) -> Result<Vec<Server>, OpeningFailed> {
+    let mut servers = Vec::with_capacity(SERVERS + 1);
     for _ in 0..=SERVERS {
-        open_server(text, ports, variable).await?;
+        servers.push(open_server(text, ports, variable).await?);
     }
-    Ok(())
+    Ok(servers)
 }
 
 /// The line and the exit code of a proof that failed: nothing is measured.
