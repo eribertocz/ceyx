@@ -1,0 +1,24 @@
+{
+  "contract": "ceyx.panel_result",
+  "contract_version": "1.0.0",
+  "ask": "a3",
+  "panel": "p_store_table",
+  "part": "values",
+  "sequence": 0,
+  "state": "waiting_for_filter",
+  "waiting_for": [
+    "f_store"
+  ],
+  "timing": {
+    "ceyx_ms": 1,
+    "waited_ms": 0
+  },
+  "receipts": [
+    {
+      "role": "values",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+      "from_cache": false
+    }
+  ]
+}

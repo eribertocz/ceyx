@@ -112,7 +112,7 @@ Where every chapter and every rule lives.
 | CON-7 | `ceyx.change_summary` | [`contracts/edit.md`](contracts/edit.md) | CON-7.1, CON-7.2, CON-7.3, CON-7.4, CON-7.5, CON-7.6, CON-7.7, CON-7.8 |
 | CON-8 | `ceyx.view_state` | [`contracts/viewing.md`](contracts/viewing.md) | CON-8.1, CON-8.2, CON-8.3, CON-8.4, CON-8.5, CON-8.6, CON-8.7, CON-8.8, CON-8.9, CON-8.10, CON-8.11, CON-8.12, CON-8.13, CON-8.14, CON-8.15, CON-8.16, CON-8.17, CON-8.18 |
 | CON-9 | `ceyx.panel_request` and `ceyx.opening` | [`contracts/viewing.md`](contracts/viewing.md) | CON-9.1, CON-9.2, CON-9.3, CON-9.4, CON-9.5, CON-9.6, CON-9.7, CON-9.8, CON-9.9, CON-9.10, CON-9.11, CON-9.12, CON-9.13, CON-9.14, CON-9.15, CON-9.16 |
-| CON-10 | `ceyx.panel_result` | [`contracts/results.md`](contracts/results.md) | CON-10.1, CON-10.2, CON-10.3, CON-10.4, CON-10.5, CON-10.6, CON-10.7, CON-10.8, CON-10.9, CON-10.10, CON-10.11, CON-10.12, CON-10.13, CON-10.14 |
+| CON-10 | `ceyx.panel_result` | [`contracts/results.md`](contracts/results.md) | CON-10.1, CON-10.2, CON-10.3, CON-10.4, CON-10.5, CON-10.6, CON-10.7, CON-10.8, CON-10.9, CON-10.10, CON-10.11, CON-10.12, CON-10.13, CON-10.14, CON-10.15 |
 | CON-11 | `ceyx.export_request` | [`contracts/results.md`](contracts/results.md) | CON-11.1, CON-11.2, CON-11.3, CON-11.4, CON-11.5, CON-11.6, CON-11.7, CON-11.8, CON-11.9 |
 | CON-12 | `ceyx.capabilities` | [`contracts/service.md`](contracts/service.md) | CON-12.1, CON-12.2, CON-12.3, CON-12.4, CON-12.5, CON-12.6, CON-12.7, CON-12.8, CON-12.9, CON-12.10, CON-12.11 |
 | CON-13 | `ceyx.error` | [`contracts/service.md`](contracts/service.md) | CON-13.1, CON-13.2, CON-13.3, CON-13.4, CON-13.5, CON-13.6, CON-13.7, CON-13.8, CON-13.9, CON-13.10, CON-13.11, CON-13.12 |

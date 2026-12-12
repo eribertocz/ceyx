@@ -238,8 +238,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   whole object as read. The writer gives the canonical form (CON-1.5) of the type. The
   TypeScript types of the browser are generated from the same schemas by the build of the
   browser application, with the same reader.
-- **CON-1.27.** Values of Accipiter. The cells of `rows` and the `value` of each member of
-  `members` in `ceyx.panel_result` are values of the model exactly as Accipiter writes them in
+- **CON-1.27.** Values of Accipiter. The cells of `rows` (and of `then.rows`) and the `value` of each
+  member of `members` in `ceyx.panel_result` are values of the model exactly as Accipiter writes them in
   `json` (Accipiter `contracts/result.md`, the table of the types in JSON), never converted
   (CON-10.7). They are the only places of a contract of Ceyx where `null`, a number that is
   not an integer, a number written with an exponent, the strings `"NaN"`, `"Infinity"` and

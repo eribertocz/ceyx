@@ -1,0 +1,95 @@
+{
+  "contract": "ceyx.panel_result",
+  "contract_version": "1.0.0",
+  "ask": "a1",
+  "panel": "p_sales_trend",
+  "part": "values",
+  "sequence": 3,
+  "state": "ready",
+  "columns": [
+    {
+      "name": "ordered_at",
+      "item": {
+        "place": "x",
+        "position": 0
+      },
+      "type": "timestamp",
+      "nullable": false,
+      "precision": "minutes",
+      "with_time_zone": true,
+      "label": "Ordered at"
+    },
+    {
+      "name": "net_amount",
+      "item": {
+        "place": "values",
+        "position": 0
+      },
+      "type": "decimal",
+      "nullable": true,
+      "precision": 18,
+      "scale": 2,
+      "label": "Net sales",
+      "unit": "USD"
+    },
+    {
+      "name": "net_amount_last_year",
+      "item": {
+        "place": "values",
+        "position": 1
+      },
+      "type": "decimal",
+      "nullable": true,
+      "precision": 18,
+      "scale": 2,
+      "label": "Net sales, same month last year",
+      "unit": "USD"
+    }
+  ],
+  "rows": [
+    [
+      "2026-10-01",
+      "1250000.50",
+      "1000000.40"
+    ],
+    [
+      "2026-11-01",
+      "987654.00",
+      null
+    ]
+  ],
+  "calculated": [
+    {
+      "name": "change",
+      "kind": "percentage_difference",
+      "of": [
+        "net_amount",
+        "net_amount_last_year"
+      ],
+      "label": "Change on last year",
+      "values": [
+        {
+          "value": "25.00"
+        },
+        {
+          "not_computed": "no_basis"
+        }
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "role": "values",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+      "from_cache": false
+    }
+  ],
+  "data_as_of": "2026-11-28T05:40:00Z",
+  "confidence": "verifiable",
+  "notices": [],
+  "timing": {
+    "ceyx_ms": 12,
+    "waited_ms": 240
+  }
+}

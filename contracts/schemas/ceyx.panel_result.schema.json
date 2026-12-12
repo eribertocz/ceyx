@@ -1,0 +1,4853 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.panel_result.schema.json",
+  "title": "`ceyx.panel_result` (CON-10)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "ask",
+    "part",
+    "sequence",
+    "state",
+    "timing"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.panel_result"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "ask": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1
+    },
+    "panel": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "filter": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "part": {
+      "type": "string",
+      "enum": [
+        "values",
+        "totals",
+        "headers",
+        "block",
+        "level",
+        "count",
+        "members",
+        "detail_window"
+      ]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "no_results",
+        "waiting_for_filter",
+        "partial",
+        "not_current",
+        "error"
+      ]
+    },
+    "columns": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/column"
+      }
+    },
+    "rows": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "array",
+        "maxItems": 200,
+        "items": {
+          "x-ceyx-values": "accipiter"
+        }
+      }
+    },
+    "calculated": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/calculated_column"
+      }
+    },
+    "receipts": {
+      "type": "array",
+      "maxItems": 11,
+      "items": {
+        "$ref": "#/$defs/receipt"
+      },
+      "minItems": 1
+    },
+    "data_as_of": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "verifiable",
+        "verifiable_with_warnings",
+        "not_reproducible"
+      ]
+    },
+    "notices": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "enum": [
+          "data_stale",
+          "engine_untested_version",
+          "past_session",
+          "live_tables"
+        ]
+      }
+    },
+    "partial": {
+      "type": "array",
+      "maxItems": 11,
+      "items": {
+        "$ref": "#/$defs/failed_query"
+      },
+      "minItems": 1
+    },
+    "more": {
+      "$ref": "#/$defs/more"
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/member"
+      }
+    },
+    "waiting_for": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "minItems": 1
+    },
+    "not_current": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "publication_gone",
+            "model_changed",
+            "past_only"
+          ]
+        }
+      }
+    },
+    "error": {
+      "$ref": "ceyx.error.schema.json"
+    },
+    "fallback": {
+      "$ref": "#/$defs/fallback"
+    },
+    "then": {
+      "$ref": "#/$defs/then"
+    },
+    "timing": {
+      "$ref": "#/$defs/timing"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "panel"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "filter"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "filter"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "part"
+        ],
+        "properties": {
+          "part": {
+            "const": "members"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "filter"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "ready"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "columns",
+          "rows",
+          "receipts",
+          "confidence",
+          "notices"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "ready"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "partial"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "ready"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "waiting_for"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "ready"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "not_current"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "ready"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "receipts",
+          "confidence",
+          "notices"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "rows"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "partial"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "waiting_for"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "not_current"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "partial"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "columns",
+          "rows",
+          "partial",
+          "receipts",
+          "confidence",
+          "notices"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "partial"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "waiting_for"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "partial"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "not_current"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "partial"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "waiting_for"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "columns"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "rows"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "calculated"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "receipts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "data_as_of"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "confidence"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "notices"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "partial"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "more"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "members"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "fallback"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "then"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "not_current"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "not_current"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "columns"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "rows"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "calculated"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "receipts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "data_as_of"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "confidence"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "notices"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "partial"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "more"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "members"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "fallback"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "then"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "waiting_for"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "columns"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "rows"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "calculated"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "receipts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "data_as_of"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "confidence"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "notices"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "partial"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "more"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "members"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "fallback"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "then"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "waiting_for"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "not_current"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "place",
+        "position"
+      ],
+      "properties": {
+        "place": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 199
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "boolean",
+            "integer",
+            "decimal",
+            "float",
+            "text",
+            "binary",
+            "uuid",
+            "date",
+            "time",
+            "timestamp",
+            "interval",
+            "list"
+          ]
+        },
+        "bits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "precision": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 76
+            },
+            {
+              "type": "string",
+              "enum": [
+                "s",
+                "ms",
+                "us",
+                "ns"
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 76
+        },
+        "with_time_zone": {
+          "type": "boolean"
+        },
+        "element": {
+          "$ref": "#/$defs/element"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bits",
+              "signed"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "precision",
+              "scale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bits"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "precision",
+              "with_time_zone"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "element"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "item",
+        "type",
+        "nullable",
+        "label"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "item": {
+          "$ref": "#/$defs/item"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "boolean",
+            "integer",
+            "decimal",
+            "float",
+            "text",
+            "binary",
+            "uuid",
+            "date",
+            "time",
+            "timestamp",
+            "interval",
+            "list"
+          ]
+        },
+        "bits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "precision": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 76
+            },
+            {
+              "type": "string",
+              "enum": [
+                "s",
+                "ms",
+                "us",
+                "ns"
+              ]
+            }
+          ]
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 76
+        },
+        "with_time_zone": {
+          "type": "boolean"
+        },
+        "element": {
+          "$ref": "#/$defs/element"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bits",
+              "signed"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "integer"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "precision",
+              "scale"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "decimal"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bits"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "float"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "uuid"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "precision",
+              "with_time_zone"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "timestamp"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interval"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "element"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "element"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "bits"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "signed"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "precision"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "scale"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "with_time_zone"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "receipt",
+        "id",
+        "from_cache"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "values",
+            "totals",
+            "comparison",
+            "reference",
+            "series_limit",
+            "axis_periods",
+            "headers",
+            "count",
+            "members",
+            "has_data",
+            "then"
+          ]
+        },
+        "receipt": {
+          "type": "string",
+          "maxLength": 1048576,
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "minLength": 1
+        },
+        "from_cache": {
+          "type": "boolean"
+        }
+      }
+    },
+    "calculated_value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "not_computed": {
+          "type": "string",
+          "enum": [
+            "no_basis",
+            "negative_base",
+            "overflow"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "not_computed"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "not_computed"
+            ]
+          }
+        }
+      ]
+    },
+    "calculated_column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "of",
+        "label",
+        "values"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "difference",
+            "percentage_difference",
+            "percentage_of",
+            "rank"
+          ]
+        },
+        "of": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "values": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/calculated_value"
+          }
+        }
+      }
+    },
+    "failed_query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "error"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "values",
+            "totals",
+            "comparison",
+            "reference",
+            "series_limit",
+            "axis_periods",
+            "headers",
+            "count",
+            "members",
+            "has_data",
+            "then"
+          ]
+        },
+        "error": {
+          "$ref": "ceyx.error.schema.json"
+        }
+      }
+    },
+    "more": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "remain"
+      ],
+      "properties": {
+        "remain": {
+          "type": "boolean"
+        },
+        "after": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 1
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "value": {
+          "x-ceyx-values": "accipiter"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "has_data": {
+          "type": "boolean"
+        }
+      }
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "now": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "then": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "both",
+            "new",
+            "gone"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "both"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "now",
+              "then"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "now"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "new"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "then"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "gone"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "then"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "gone"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "now"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "then": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "paired",
+            "same_publication",
+            "no_earlier_visit",
+            "not_kept",
+            "model_incompatible"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "x-ceyx-values": "accipiter"
+            }
+          }
+        },
+        "receipts": {
+          "type": "array",
+          "maxItems": 11,
+          "items": {
+            "$ref": "#/$defs/receipt"
+          },
+          "minItems": 1
+        },
+        "publication": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "pairs": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/$defs/pair"
+          }
+        },
+        "data_as_of": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "verifiable",
+            "verifiable_with_warnings",
+            "not_reproducible"
+          ]
+        },
+        "notices": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "data_stale",
+              "engine_untested_version",
+              "past_session",
+              "live_tables"
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "const": "paired"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rows",
+              "receipts",
+              "confidence",
+              "notices",
+              "publication",
+              "pairs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "rows"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "receipts"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "data_as_of"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "confidence"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "notices"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "publication"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "same_publication",
+                  "no_earlier_visit",
+                  "not_kept",
+                  "model_incompatible"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "pairs"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "fallback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "line",
+            "area",
+            "combined",
+            "pie",
+            "scatter",
+            "waterfall",
+            "bullet",
+            "slope",
+            "rank_over_time",
+            "heatmap",
+            "calendar",
+            "treemap",
+            "funnel",
+            "flow",
+            "radar",
+            "kpi",
+            "table",
+            "pivot",
+            "breakdown_tree",
+            "map",
+            "text",
+            "image",
+            "button",
+            "controls",
+            "placeholder",
+            "container_plain",
+            "container_section",
+            "container_tabs",
+            "container_accordion"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "over_limit",
+            "too_many_parts",
+            "negative_values",
+            "not_parts_of_whole",
+            "cut_by_limit",
+            "too_many_rows_to_calculate"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "const": "over_limit"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "count",
+              "limit"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "count"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "const": "over_limit"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "limit"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ceyx_ms",
+        "waited_ms"
+      ],
+      "properties": {
+        "ceyx_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "waited_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000
+        }
+      }
+    }
+  }
+}

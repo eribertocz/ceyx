@@ -1,0 +1,50 @@
+{
+  "calculated_value_and_reason.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/calculated/0/values/1/not_computed"
+  },
+  "decimal_without_scale.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/columns/1/scale"
+  },
+  "members_without_filter.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/filter"
+  },
+  "notice_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/notices/0"
+  },
+  "null_outside_values.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/columns/0/label"
+  },
+  "over_limit_without_count.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/fallback/count"
+  },
+  "pair_new_with_then.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/then/pairs/0/then"
+  },
+  "panel_and_filter.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/filter"
+  },
+  "ready_without_receipts.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/receipts"
+  },
+  "text_with_scale.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/columns/0/scale"
+  },
+  "timestamp_precision_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/columns/0/precision"
+  },
+  "waiting_with_receipts.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/receipts"
+  }
+}
