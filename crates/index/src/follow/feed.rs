@@ -4,9 +4,10 @@ use ceyx_clock_and_randomness::MonotonicInstant;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid;
 use ceyx_storage::feed::{FeedRecord, Outcome, Version, read_feed_step};
-use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace, StepRead, read_step};
+use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace};
 
 use super::FeedSink;
+use super::ahead::{Ended, FeedRead, read_feeds};
 use super::ports::{Damage, Ports};
 use super::settle::Unsettled;
 
@@ -65,7 +66,7 @@ impl Followed {
     }
 
     /// The number of the step after the last one read, `None` after the last number.
-    fn next_number(&self) -> Option<StepNumber> {
+    pub(super) fn next_number(&self) -> Option<StepNumber> {
         match &self.last {
             None => Some(StepNumber::FIRST),
             Some(step) => step.number().next(),
@@ -86,27 +87,38 @@ pub(super) struct Reading<'a, 'p> {
 }
 
 impl Reading<'_, '_> {
-    /// Reads the steps of `feed` after the last one read, while one is found (STO-5.3), each
-    /// handed to the sink. A damaged step stops the reading of the feed there, to be read again
-    /// at the next round (STO-3.7). An ended feed with no step after its end is finished.
+    /// Reads the steps of `feed` after the last one read, while one is found (STO-5.3), ahead
+    /// by batches, each taken by [`Self::take`].
     ///
     /// # Errors
     ///
     /// The failure of the store, other than a damaged step.
     pub(super) async fn read_on(&mut self, feed: &mut Followed) -> Result<(), Failure> {
-        while let Some(next) = feed.next_number() {
-            match read_step(self.ports.store, &feed.sequence, next).await {
-                Ok(StepRead::Found(step)) => {
-                    if !self.accept(feed, step) {
-                        return Ok(());
-                    }
-                }
-                Ok(StepRead::Absent) => {
-                    feed.finished = feed.ended;
-                    return Ok(());
-                }
-                Err(failure) => return self.damage.absorb(failure),
+        let read = read_feeds(self.ports.store, std::slice::from_ref(feed)).await;
+        match read.into_iter().next() {
+            Some(read) => self.take(feed, read),
+            None => Ok(()),
+        }
+    }
+
+    /// Takes the steps `read` of `feed`, in number order, each handed to the sink. A damaged
+    /// step stops the taking there, to be read again at the next round (STO-3.7); the steps
+    /// read after it are dropped. An ended feed with no step after its end is finished.
+    ///
+    /// # Errors
+    ///
+    /// The failure of the store that ended the reading, other than a damaged step.
+    pub(super) fn take(&mut self, feed: &mut Followed, read: FeedRead) -> Result<(), Failure> {
+        for step in read.steps {
+            if !self.accept(feed, step) {
+                return Ok(());
             }
+        }
+        match read.ended {
+            Ended::Absent => feed.finished = feed.ended,
+            Ended::LastNumber => {}
+            Ended::Damaged => self.damage.mark(),
+            Ended::Failed(failure) => return Err(failure),
         }
         Ok(())
     }
