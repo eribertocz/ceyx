@@ -245,8 +245,26 @@ what a product with an interface adds: image tests, real browsers, accessibility
   bill of materials and a signed provenance attestation for each; attaches binaries,
   checksums, bills of materials, every contract schema with its examples and test kit, the
   design tokens, the conformance suite, the traceability table and the compatibility matrix.
+  Each of these from the version of CIN-4.5 that builds it; the release body is the release
+  notes, `spec/releases/<version>.md`.
 - **CIN-4.4.** If a step fails, nothing partial is attached; it is corrected with a new
   patch version. A published tag is never moved or reused.
+- **CIN-4.5.** What a release attaches, and from which version:
+
+| Asset | From |
+|---|---|
+| `ceyx-<version>-<target>` (`.exe` on Windows), the executable of the crate `ceyx` built with `cargo build --release --locked` for `x86_64-unknown-linux-gnu`, `x86_64-apple-darwin`, `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`; the Linux one built twice in the workflow and byte-identical | 0.1.0 |
+| `SHA256SUMS`: the SHA-256 of every other asset, one line each, sorted by file name | 0.1.0 |
+| `<executable>.cdx.json`: its bill of materials in CycloneDX 1.5 JSON, each package of `Cargo.lock` it links with name, version and source, written by `scripts/release/bill_of_materials.py` (standard library only) | 0.1.0 |
+| A signed build provenance attestation of each executable, by the attestations of the code host | 0.1.0 |
+| `ceyx-contracts-<version>.tar.gz` (`contracts/`) and `ceyx-conformance-<version>.tar.gz` (`conformance/`) | 0.1.0 |
+| `traceability-<version>.md`: each rule of `coverage/<version>.md` with the tests and cases that cite it, and each exempt rule with its check (TST-1.4), written by `scripts/release/traceability.py` from `rule_citations.py` | 0.1.0 |
+| The browser application inside the executable, the container image (ADM-8.1) and the design tokens | 0.2.0 |
+| `compatibility.json` (CIN-5.1) | 0.2.0 |
+
+  On a pull request that changes the release workflow or `scripts/release/`, the workflow runs
+  every step but the publication. The publication is one last step, after every other
+  succeeded, that creates the release with all its assets at once (CIN-4.4).
 
 ## CIN-5 Compatibility matrix
 
@@ -288,3 +306,5 @@ This chapter defines no error code.
 | 16 | A nightly check fails | An issue `red-main` is opened; the next merge of another pull request is blocked | CIN-3.7 |
 | 17 | A release whose 24-hour soak did not run on its commit | The gate is not green | CIN-4.2 |
 | 18 | `ceyx check` against an Accipiter older than the matrix states | Says so | CIN-5.1 |
+| 19 | A tag `v0.1.0` on a commit of `main` whose workspace version is 0.1.0 | Every asset of CIN-4.5 from 0.1.0 is attached, once, and `SHA256SUMS` matches them | CIN-4.3, CIN-4.5 |
+| 20 | A tag whose version differs from the workspace version, or on a commit outside `main`; one build that fails | Nothing is published | CIN-4.3, CIN-4.4 |

@@ -140,6 +140,11 @@ here never weakens the specification; it says how to apply it.
      signatures), so nothing reaches them by surprise.
    Every issue of the plan is then run on a scratch copy of `main` before it is published
    (Before an issue is published 1 and 20).
+3. **The plan of a milestone ends with its release.** Every plan has, from the start, the rows
+   that let the maintainer tag the version complete: every gate of CIN-4.2, the assets of
+   CIN-4.5 that enter with the version (added to the release workflow by the issue that builds
+   them), and the release notes `spec/releases/<version>.md`. A plan without them is not
+   presented.
 
 ## Economy
 
@@ -199,4 +204,5 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-12 | Issue #200 | The batch sizes 1, 1, 2 made 4 reads for a feed finding 2 steps, against STO-5.13; found by the implementer (#201) | Before publishing 1: count every bound by hand on the smallest cases |
 | 2026-12-12 | Storage test case 31 | It said 4 reads per round where STO-5.13 gives N + 2 = 5 with three servers | Before publishing 2 |
 | 2026-12-12 | Issue #200, STO-5.13 | Reading ahead after a feed found 3 steps in one round reads past its end; STO-5.13 allowed one read per object found, and the idle hour of #195 measured 9 361 reads against 9 360 | Before publishing 20 |
+| 2026-12-12 | Release of 0.1.0 | The plan of 0.1.0 had no release workflow (CIN-4.3) and no release notes: once the gate passed, the tag would have attached nothing | Milestones 3 |
 | 2026-12-12 | Pull requests #110, #112 | A browser test of #110 reads every example, and the schema of `ceyx.panel_result` (#112) brings `null` cells the browser cannot read yet; #112 had to wait for issue #113 | Before a schema with a new form enters, check that both readers, server and browser, already read that form |
