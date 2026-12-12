@@ -35,15 +35,15 @@ through the key named here; a limit not listed here is a constant of the specifi
   `ceyx check --print` and is part of the support bundle (ADM-7).
 - **CFG-1.7.** **Forms of values.** The types of the tables are these:
 
-| Type | Form |
-|---|---|
-| path | A string of 1 to 4 096 bytes, an absolute path on the platform, used as written. Whether it names what the key needs is checked by the step that uses it (STO-4.10), not when the file is read |
-| address | An absolute `http` or `https` address with a host, an optional port, no path but `/`, and no user, query or fragment |
-| https address | An address whose scheme is `https` |
-| destination | The word `stdout`, for `observability.logs` only, or an OTLP address: an `https` address with a host, an optional port, an optional path and no user, query or fragment (ADM-6.8). `http` is accepted only in development mode (ADM-8.8), from the version that brings it |
-| credentials | One of the words `environment`, `web_identity` and `instance`, or the table `{ file = "<path>" }` naming the file of static keys of STO-4.17; `accepted` holds `environment`, `web_identity`, `instance` and `file` |
-| bucket, region | 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and `.` |
-| prefix | Empty, or 1 to 256 characters in the form of an object name (STO-4.11) |
+| Type | Form | `accepted` of a finding |
+|---|---|---|
+| path | A string of 1 to 4 096 bytes, an absolute path on the platform, used as written. Whether it names what the key needs is checked by the step that uses it (STO-4.10), not when the file is read | Empty |
+| address | An absolute `http` or `https` address with a host, an optional port, no path but `/`, and no user, query or fragment | `http`, `https` |
+| https address | An address whose scheme is `https` | `https` |
+| destination | The word `stdout`, for `observability.logs` only, or an OTLP address: an `https` address with a host, an optional port, an optional path and no user, query or fragment (ADM-6.8). `http` is accepted only in development mode (ADM-8.8), from the version that brings it | `stdout` (for `observability.logs`), then `https` |
+| credentials | One of the words `environment`, `web_identity` and `instance`, or the table `{ file = "<path>" }` naming the file of static keys of STO-4.17, a path; the table holds only `file` | `environment`, `web_identity`, `instance`, `file` |
+| bucket, region | 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and `.` | `1`, `63` |
+| prefix | Empty, or 1 to 256 characters in the form of an object name (STO-4.11) | `0`, `256` |
 
 - **CFG-1.8.** **Rules over several keys of 0.1.0.** They are checked once every single key is
   valid, in this order, and each that is broken is one finding `CYX_ADM_CONFIG_INVALID`:
