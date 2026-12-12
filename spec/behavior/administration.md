@@ -255,79 +255,6 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   of OTLP itself are never traced.
 
 
-## ADM-7 Commands
-
-- **ADM-7.1.** These are the commands of the server executable, each from the version named:
-
-| Command | Does | Writes | From |
-|---|---|---|---|
-| `ceyx serve` | Runs the server | Yes | 0.1.0 |
-| `ceyx check` | ADM-2.3 | No | 0.1.0 |
-| `ceyx schema` | Prints the schema of the configuration and of every contract of this version | No | 0.1.0 |
-| `ceyx storage check` | STO-11.1; with `--repair`, removes what it listed | Only with `--repair` | 0.1.0 |
-| `ceyx storage clean` | One cleaning turn (STO-9.9) | Yes | 0.1.0 |
-| `ceyx storage rollback` | Takes the store back to the layout before the last change (STO-11.8) | Yes | 0.1.0 |
-| `ceyx backup` | Writes one archive of what Ceyx stores (STO-11.4) | No | 0.1.0 |
-| `ceyx restore` | Verifies an archive and restores it into an empty store (STO-11.10) | Yes | 0.1.0 |
-| `ceyx activity verify` | Verifies the chains and the digests of the activity log for a range of days (CON-15.12) | No | 0.3.0 |
-| `ceyx install` | Installs a resource or a starter pack from a file (ADM-3.2, MAP) | Yes | 0.13.0 |
-
-- **ADM-7.2.** Each command prints one line per step and the detail only of what fails. It ends
-  with exit code 0 when everything passed, 1 when a check or a step failed, and 2 when it
-  could not run (configuration, arguments). It never prints a secret (ADM-6.3).
-- **ADM-7.3.** A command acts as the `operator`: whoever can run the executable with the
-  configuration and its secrets. It needs no session. Every command that writes records its
-  acts in the activity log with the actor `operator` (CON-15) and writes to storage as
-  STO-11.12 says. A command that changes who can see something does not exist: grants, links
-  and people are managed only in the Administration screen.
-- **ADM-7.4.** `ceyx storage rollback`, `ceyx restore` and `ceyx storage check --repair` show
-  what they will do and act only with `--confirm`.
-- **ADM-7.5.** **Arguments.** A command is written as in ADM-7.1, then its options in any
-  order. An option is `--<name>`, alone or followed by its value as the next argument. The
-  options are:
-
-| Option | Value | Commands |
-|---|---|---|
-| `--config` | The path of the configuration | Every command but `schema`; without it, the environment variable `CEYX_CONFIG` (CFG-1.1) |
-| `--print` | — | `check` (CFG-1.6) |
-| `--repair` | — | `storage check` (STO-11.1) |
-| `--confirm` | — | `storage rollback`, `restore`, and `storage check` with `--repair` (ADM-7.4) |
-| `--archive` | The path of the archive | `backup` and `restore`, required (STO-11.4, STO-11.10) |
-
-  These are refused with `CYX_ADM_ARGUMENTS_INVALID`, and the command does not run: no
-  command; a command not in ADM-7.1, or from a later version; an option not in this table, or
-  of another command; an option written twice; a value missing; a required option missing;
-  `--confirm` on `storage check` without `--repair`; neither `--config` nor `CEYX_CONFIG`.
-  `--config` wins over `CEYX_CONFIG`. The arguments are read as Unicode; one that is not is
-  refused the same way.
-- **ADM-7.6.** **Lines.** Every line goes to standard output, in English with ASCII characters
-  only, and ends with one line feed. A command runs its steps in their order, each one that can
-  run:
-  - a step that passes prints `ok <step>`;
-  - a step that fails prints one line per problem: `FAIL <step> <code>`, then, when the problem
-    has a place, a space and the place (the JSON Pointer of the key for the configuration and
-    its secrets, CFG-1.2; the object name for storage), then, when it gives what is accepted,
-    ` accepted` and each accepted text after one space. The problems of one step are printed
-    in the order of their places, compared byte by byte, then of their codes;
-  - a step that needs a step that failed prints `skip <step>`;
-  - a step that does not apply to the configuration prints nothing.
-
-  The last line is `passed` (exit code 0) or `failed` (exit code 1). A command that cannot run
-  prints `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, or, for a command other than `check`, the
-  lines of its steps `configuration` and `secrets` that failed, then the last line `not run`
-  (exit code 2). A line never holds a value of the configuration, a secret, the content of an
-  object or text the platform wrote (ADM-6.3): the same inputs print the same bytes on every
-  platform (ENG-4.1).
-- **ADM-7.7.** **`ceyx schema`** prints one JSON document in canonical form (CON-1.5), then one
-  line feed: an object whose members are named after the files of the schemas of this version
-  (`ceyx.config.schema.json`, `common.schema.json`, and `<contract>.schema.json` for each
-  contract of CON-1.21), each holding that schema, so the references between them keep their
-  meaning. `ceyx.config.schema.json` is built from the registry of keys (CFG-1.1): one object
-  per table and per key with `additionalProperties` false, each key with its type and bounds
-  as JSON Schema writes them (`minimum` and `maximum`, `minLength` and `maxLength`, `maxItems`,
-  `enum` for a choice, `pattern` for a duration and a size) and its default when it is a
-  constant. It takes no option and reads no configuration; it ends with exit code 0.
-
 ## ADM-8 Deployment
 
 - **ADM-8.1.** Ceyx is delivered as one server executable for Linux, macOS and Windows with the
@@ -452,7 +379,6 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
 | `CYX_ADM_CONFIG_INVALID` | The configuration fails its schema or a rule of ADM-2 or ADM-8 | `invalid_document` | The configuration is not valid. | ADM-2.1, ADM-8.3, ADM-8.8 |
-| `CYX_ADM_ARGUMENTS_INVALID` | The arguments of a command are not those of ADM-7.5 | `invalid_document` | The arguments of the command are not valid. | ADM-7.5 |
 | `CYX_ADM_SECRET_UNREADABLE` | A secret's file or variable cannot be read | `unavailable` | A secret of the configuration cannot be read. | ADM-2.1 |
 | `CYX_ADM_ACCIPITER_UNSUPPORTED` | Accipiter's version is outside the compatibility matrix | `unavailable` | This version of Accipiter is not supported. | ADM-4.1 |
 | `CYX_ADM_MAINTENANCE` | Ceyx is in maintenance | `unavailable` | Ceyx is in maintenance. | ADM-4.1 |
@@ -489,28 +415,19 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 18 | A server at its maximum of requests | `CYX_ADM_OVERLOADED`; sign-in and saving still answered | ADM-5.4 |
 | 19 | The hourly proof fails on a running server | Read-only: lists and dashboards answer, saving answers `CYX_STO_READ_ONLY`, still ready; it leaves the mode when the proof passes | ADM-6.6 |
 | 20 | Storage unreachable for 11 seconds | Not ready; not read-only | ADM-6.7 |
-| 21 | Each command, passing and failing | One line per step; exit codes 0, 1 and 2 | ADM-7.1, ADM-7.2 |
-| 22 | `ceyx install` of a base map | Activity record with actor `operator` | ADM-7.3 |
-| 23 | `ceyx restore` without `--confirm` | Shows what it would do; writes nothing | ADM-7.4 |
-| 24 | A public address with `http` outside development mode; a client address sent by an untrusted proxy | Does not start; ignored | ADM-8.3 |
-| 25 | The headers of every route, of a public page, of an image | Byte for byte those of ADM-8.4 and ADM-8.9 | ADM-8.4, ADM-8.9 |
-| 26 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
-| 27 | The cookies after sign-in and after a link password | The three of ADM-8.5 and no other, with their attributes | ADM-8.5 |
-| 28 | The signal to stop during requests, a stream and an export | "Leaving" written; requests finish; the stream reconnects elsewhere; the export ends with an error | ADM-8.6 |
-| 29 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.7 |
-| 30 | Development mode with a public address | Does not start | ADM-8.8 |
-| 31 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
-| 32 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |
-| 33 | The guide followed on an empty machine; a guide citing a rule that does not exist | A person signs in; the check fails | ADM-9.2, ADM-9.3 |
-| 34 | A logo in SVG; of 2 000 pixels; a PNG with location metadata | `CYX_ADM_BRAND_LOGO` twice; stored without metadata | ADM-10.2 |
-| 35 | No logo; a logo of 400 × 100 pixels | The name as text; drawn 128 × 32 | ADM-10.3 |
-| 36 | A typeface without tabular figures | `CYX_DSG_TYPEFACE_REFUSED` | ADM-10.5 |
-| 37 | `ceyx check` with `storage.region = "EU West"` and an unreadable secret file | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region`, then `skip secrets` and a `skip` for each storage step, then `failed`; exit code 1 | ADM-2.3, ADM-7.6 |
-| 38 | `ceyx check` on a valid local folder | `ok configuration`, `ok secrets`, `ok storage.folder`, `ok storage.proof`, `ok storage.layout`, `passed`; no line `storage.clock`; exit code 0 | ADM-2.3, ADM-7.6 |
-| 39 | `ceyx`; `ceyx serve --print`; `ceyx check --config a --config b`; `ceyx storage check --confirm`; `ceyx activity verify` in 0.1.0; no `--config` and no `CEYX_CONFIG` | Each: `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2; nothing read or written | ADM-7.5, ADM-7.6 |
-| 40 | `--config a` with `CEYX_CONFIG=b` | The file `a` is read | ADM-7.5 |
-| 41 | `ceyx storage check` with a configuration missing `storage` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage accepted folder endpoint` (CFG-1.8), `not run`; exit code 2 | ADM-7.6 |
-| 42 | `ceyx schema`, twice, on each platform | The same bytes; every schema of `contracts/schemas/` and `ceyx.config.schema.json`; the documents of the examples pass against them; exit code 0 | ADM-7.7 |
+| 21 | A public address with `http` outside development mode; a client address sent by an untrusted proxy | Does not start; ignored | ADM-8.3 |
+| 22 | The headers of every route, of a public page, of an image | Byte for byte those of ADM-8.4 and ADM-8.9 | ADM-8.4, ADM-8.9 |
+| 23 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
+| 24 | The cookies after sign-in and after a link password | The three of ADM-8.5 and no other, with their attributes | ADM-8.5 |
+| 25 | The signal to stop during requests, a stream and an export | "Leaving" written; requests finish; the stream reconnects elsewhere; the export ends with an error | ADM-8.6 |
+| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.7 |
+| 27 | Development mode with a public address | Does not start | ADM-8.8 |
+| 28 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
+| 29 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |
+| 30 | The guide followed on an empty machine; a guide citing a rule that does not exist | A person signs in; the check fails | ADM-9.2, ADM-9.3 |
+| 31 | A logo in SVG; of 2 000 pixels; a PNG with location metadata | `CYX_ADM_BRAND_LOGO` twice; stored without metadata | ADM-10.2 |
+| 32 | No logo; a logo of 400 × 100 pixels | The name as text; drawn 128 × 32 | ADM-10.3 |
+| 33 | A typeface without tabular figures | `CYX_DSG_TYPEFACE_REFUSED` | ADM-10.5 |
 
 ## To verify
 
