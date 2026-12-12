@@ -40,6 +40,8 @@ impl OptionName {
 enum CommandName {
     /// `ceyx check` (ADM-2.3).
     Check,
+    /// `ceyx schema` (ADM-7.7).
+    Schema,
 }
 
 /// One row of the table of commands: its words, its name and the options it reads.
@@ -54,11 +56,18 @@ struct CommandEntry {
 
 /// The table of commands of this version: the commands of ADM-7.1 it runs. A command of
 /// ADM-7.1 enters this closed list with the issue that brings it.
-const COMMANDS: &[CommandEntry] = &[CommandEntry {
-    words: &["check"],
-    name: CommandName::Check,
-    options: &[OptionName::Config, OptionName::Print],
-}];
+const COMMANDS: &[CommandEntry] = &[
+    CommandEntry {
+        words: &["check"],
+        name: CommandName::Check,
+        options: &[OptionName::Config, OptionName::Print],
+    },
+    CommandEntry {
+        words: &["schema"],
+        name: CommandName::Schema,
+        options: &[],
+    },
+];
 
 /// A command whose arguments are valid, with what it needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,6 +79,8 @@ pub(crate) enum Invocation {
         /// Whether the effective configuration follows the last line.
         print: bool,
     },
+    /// `ceyx schema`: no option, no configuration (ADM-7.7).
+    Schema,
 }
 
 /// The arguments are not those of ADM-7.5: `CYX_ADM_ARGUMENTS_INVALID`.
@@ -107,6 +118,7 @@ pub(crate) fn read_arguments(
                 print: options.contains_key(&OptionName::Print),
             })
         }
+        CommandName::Schema => Ok(Invocation::Schema),
     }
 }
 
