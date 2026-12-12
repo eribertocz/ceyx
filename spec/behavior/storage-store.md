@@ -94,7 +94,8 @@ it talks to each kind: the local folder and S3-compatible object storage, with i
   hexadecimal characters of a new identifier of the port; the name never written is the same
   followed by `-absent`. Its body is the 16 bytes of the identifier.
 - **STO-4.16.** **The wait of the storage codes** (ERR-2.2): `retry_after_seconds` is 5 for
-  `CYX_STO_UNAVAILABLE`, 2 for `CYX_STO_INDEX_BEHIND`, and 60 for the codes that stop a start:
+  `CYX_STO_UNAVAILABLE`, 2 for `CYX_STO_INDEX_BEHIND`, 60 for `CYX_STO_READ_ONLY` (the store is
+  proved again every minute, ADM-6.6), and 60 for the codes that stop a start:
   `CYX_STO_NOT_SUPPORTED`, `CYX_STO_FOLDER_IN_USE`, `CYX_STO_FOLDER_UNSUPPORTED` and
   `CYX_STO_CLOCK_SKEW`.
 - **STO-4.17.** **Addresses and static keys.** The key of an object is the prefix of CFG-5.2
