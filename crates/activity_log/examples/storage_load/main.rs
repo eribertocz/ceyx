@@ -1,17 +1,29 @@
-//! The measurement that closes storage (STO-12), part 1: three users of the storage of a server
-//! in one program against a real S3-compatible store (STO-12.1, TST-3.3), run by the workflow
+//! The measurement that closes storage (STO-12): three users of the storage of a server in one
+//! program against a real S3-compatible store (STO-12.1, TST-3.3), run by the workflow
 //! `storage-load` (CIN-2.1) through `just storage-load`.
 //!
 //! It reads the store from the environment, opens three servers, each with its own
 //! configuration, `StoreOpening`, S3 client and identity, and a fourth store user that adds no
 //! delay, and proves each one (STO-4.2, STO-4.5) before any row. Then it runs the authors of
-//! STO-12.3 and prints the rows STO-12.3 and STO-12.4 (STO-12.2). Nothing it prints holds a key
-//! or a value of a document.
+//! STO-12.3, and then, on the same three servers and prefix, each with its feed, its chain and
+//! its follower, the rows STO-12.8, STO-12.11 and STO-12.13; it prints the rows in that order
+//! (STO-12.2). Nothing it prints holds a key or a value of a document.
 
+mod act;
+mod act_documents;
+mod acts_row;
 mod authors;
+mod changes;
 mod delay;
 mod delayed_store;
 mod documents;
+mod feed_rows;
+mod feed_server;
+mod feed_verdict;
+mod follow;
+mod grouped;
+mod held;
+mod idle;
 mod measure;
 mod report;
 mod servers;
@@ -27,6 +39,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_crypto::SystemRandomness;
 
 use crate::authors::EDITS;
+use crate::feed_rows::{FeedDurations, measure_feeds};
 use crate::measure::measure;
 use crate::report::report;
 use crate::servers::{OpeningFailed, Ports, Server, open_server, run_prefix};
@@ -83,7 +96,9 @@ fn run(ports: &Ports, variable: &dyn Fn(&str) -> Option<String>) -> (Vec<String>
             return proof_failed(&OpeningFailed::from(Failure::internal()));
         };
         let tally = measure(&servers, &reader, ports, EDITS).await;
-        report(&[verdict_of_saves(&tally), verdict_of_requests(&tally)])
+        let mut rows = vec![verdict_of_saves(&tally), verdict_of_requests(&tally)];
+        rows.extend(measure_feeds(&servers, ports, &FeedDurations::measurement()).await);
+        report(&rows)
     })
 }
 
