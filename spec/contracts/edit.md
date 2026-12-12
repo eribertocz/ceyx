@@ -222,7 +222,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 | `publishable` | boolean | Yes | `false` when a finding blocks, or when the scope is not the whole dashboard |
 | `findings` | list ≤ 5 000 | Yes | CON-6.3 |
 | `needs` | list ≤ 1 000 | Yes | What the definition uses that this Ceyx or this catalog lacks, one by one (CON-2.9): `kind` (enum `panel_type`, `palette`, `typeface`, `boundary_set`, `base_map`, `link_host`, `catalog_item`, `library_panel`, `design_defaults`) and `place` |
-| `queries` | list | Yes | CON-6.9 |
+| `queries` | list ≤ 1 100 | Yes | CON-6.9 and CON-6.11 |
 
 - **CON-6.9.** `queries` gives, per tab and per panel, in the default view: `count` (the
   number of queries planned, which is exact and falls under CON-6.2); and, from "check and
@@ -238,6 +238,36 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   person's catalog does not have says only that the panel "uses something not available with
   your permissions", with no name; it blocks nothing for that person's reading and is counted
   in `publishable` like a broken reference.
+- **CON-6.11.** The parts of a report have these exact forms (CON-1.23). A program reads them
+  without guessing; the interface writes the words.
+
+| Part | Field | Type | Required | Detail |
+|---|---|---|---|---|
+| `scope` | `tab`, `panel` | id | Exactly one | The tab or the panel checked (CON-6.6) |
+| place | `tab` | id | No | The tab the field is in, or the tab where the panel is placed, directly or in a container (CON-2.4); absent for the dashboard's own fields and for a panel placed nowhere |
+| place | `panel` | id | No | The panel the field is in |
+| place | `pointer` | text(2000) | Yes | The field, as a JSON Pointer (RFC 6901) into the definition checked; `""` is the whole definition |
+| finding | `level`, `stage` | enum | Yes | CON-6.3 |
+| finding | `code` | text(64) | Yes | A `CYX_CHECK_` code of the registry (pattern `^CYX_[A-Z0-9_]*[A-Z0-9]$`) |
+| finding | `place` | object | Yes | A place, as above |
+| finding | `reason` | object ≤ 20 | Yes | The values the text of `code` takes, by name: each key an `id`, each value text(500); `{}` when the text takes none. The text itself comes from the text catalog in the reader's language (ENG-3.14) |
+| finding | `rule` | text(20) | Yes | The rule the finding comes from, its identifier as this specification writes it (`EDT-12`, `CON-3.14`) |
+| finding | `accepted` | text(500) | No | The reason of the acceptance (CON-6.5); never on a finding whose `level` is `blocks` |
+| finding | `fixes` | list ≤ 10 | Yes | `[]` when there is none |
+| fix | `kind` | enum | Yes | `safe` or `choice` (CON-6.4) |
+| fix | `edit` | object | Yes | A `ceyx.edit` (CON-5) with `mode` `propose` and `base` the `version` checked |
+| need | `kind` | enum | Yes | CON-6.8 |
+| need | `place` | object | Yes | Where the definition uses it |
+| query count | `tab`, `panel` | id | Exactly one | The item counted |
+| query count | `count` | integer 0..100 000 | Yes | For a panel, the queries it plans; for a tab, the distinct queries its panels plan together, a query planned by two panels counted once (CON-6.9) |
+| query count | `cost_class` | enum | Yes | CON-6.9 |
+| query count | `cached` | integer 0..100 000 | With an estimate | How many of `count` are in Accipiter's cache, never more than `count`; absent exactly when `cost_class` is `unknown` |
+| query count | `estimated_at` | instant | With `cached` | When Accipiter made the estimate; present exactly when `cached` is |
+
+  `queries` holds one entry per tab of the scope, in the order of `tabs`, each followed by one
+  entry per panel placed in it, in reading order (10.2); for the whole dashboard, the panels
+  placed nowhere follow, in the order of `panels`. A report of one panel holds that panel's
+  entry only. A tab with no panel has `count` 0.
 
 ## CON-7 `ceyx.change_summary`
 
@@ -357,3 +387,9 @@ The codes of 11.1, 11.2 and 11.10 apply to the document and to the result. These
 | 34 | `set_text` with only `panel`; `move_view` with `position` 20 | `CYX_CON_VALUE_INVALID` at the operation; at its `position` | CON-5.21 |
 | 35 | `add_tab` with `id` `$1`; `set_scope` with `add` `["$1"]` after an `add_panel`; with `add` `["$0"]` | `CYX_CON_ID_INVALID` at its `id`; accepted; `CYX_CON_ID_INVALID` at `/operations/n/add/0` | CON-5.19, CON-5.21 |
 | 36 | `do` `publish` | `CYX_EDIT_OPERATION_UNKNOWN` at its `do` | CON-5.2, CON-5.11 |
+| 37 | A report whose `scope` holds both `tab` and `panel`; one whose `scope` is `{}` | `CYX_CON_VALUE_INVALID` at `/scope/panel`; `CYX_CON_FIELD_MISSING` at `/scope/panel` | CON-6.11 |
+| 38 | A finding with `level` `blocks` and `accepted` | `CYX_CON_VALUE_INVALID` at its `accepted` | CON-6.11 |
+| 39 | A query count with `cost_class` `light` and no `cached`; with `cost_class` `unknown` and `cached`; with `cached` and no `estimated_at` | `CYX_CON_FIELD_MISSING` at its `cached`; `CYX_CON_VALUE_INVALID` at its `cached`; `CYX_CON_FIELD_MISSING` at its `estimated_at` | CON-6.11 |
+| 40 | A query count with both `tab` and `panel` | `CYX_CON_VALUE_INVALID` at its `panel` | CON-6.11 |
+| 41 | A finding whose `reason` has a key `Region` | `CYX_CON_VALUE_INVALID` at the key | CON-6.11, CON-1.26 |
+| 42 | A fix whose `edit` lacks `operations` | `CYX_CON_FIELD_MISSING` at its `edit/operations` | CON-6.11 |

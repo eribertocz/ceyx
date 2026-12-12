@@ -1,0 +1,140 @@
+{
+  "contract": "ceyx.check_report",
+  "contract_version": "1.0.0",
+  "dashboard": "d_sales_overview",
+  "version": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+  "catalog_version": "catalog-2026-12-01",
+  "rules_version": 3,
+  "publishable": false,
+  "findings": [
+    {
+      "level": "warning",
+      "stage": "quality",
+      "code": "CYX_CHECK_CHOICE_NO_EFFECT",
+      "place": {
+        "tab": "t_summary",
+        "pointer": "/choices/0"
+      },
+      "reason": {},
+      "rule": "EDT-12",
+      "accepted": "The choice is kept for the next quarter's panels.",
+      "fixes": [
+        {
+          "kind": "choice",
+          "edit": {
+            "contract": "ceyx.edit",
+            "contract_version": "1.0.0",
+            "dashboard": "d_sales_overview",
+            "base": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+            "mode": "propose",
+            "operations": [
+              {
+                "do": "remove_choice",
+                "choice": "c_period"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "level": "blocks",
+      "stage": "form",
+      "code": "CYX_CHECK_BUTTON_TEXT",
+      "place": {
+        "tab": "t_summary",
+        "panel": "p_open_detail",
+        "pointer": "/panels/2/body/text"
+      },
+      "reason": {},
+      "rule": "CON-3.14",
+      "fixes": [
+        {
+          "kind": "choice",
+          "edit": {
+            "contract": "ceyx.edit",
+            "contract_version": "1.0.0",
+            "dashboard": "d_sales_overview",
+            "base": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+            "mode": "propose",
+            "operations": [
+              {
+                "do": "remove_panel",
+                "panel": "p_open_detail"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "level": "blocks",
+      "stage": "catalog",
+      "code": "CYX_CHECK_BOUNDARY_SET",
+      "place": {
+        "tab": "t_regions",
+        "panel": "p_region_map",
+        "pointer": "/panels/4/body/layers/0/boundaries"
+      },
+      "reason": {
+        "boundary_set": "regions_2024"
+      },
+      "rule": "MAP-4.1",
+      "fixes": []
+    }
+  ],
+  "needs": [
+    {
+      "kind": "boundary_set",
+      "place": {
+        "tab": "t_regions",
+        "panel": "p_region_map",
+        "pointer": "/panels/4/body/layers/0/boundaries"
+      }
+    }
+  ],
+  "queries": [
+    {
+      "tab": "t_summary",
+      "count": 3,
+      "cost_class": "light",
+      "cached": 1,
+      "estimated_at": "2026-12-11T09:30:00Z"
+    },
+    {
+      "panel": "p_net_sales",
+      "count": 1,
+      "cost_class": "light",
+      "cached": 1,
+      "estimated_at": "2026-12-11T09:30:00Z"
+    },
+    {
+      "panel": "p_sales_trend",
+      "count": 2,
+      "cost_class": "light",
+      "cached": 0,
+      "estimated_at": "2026-12-11T09:30:00Z"
+    },
+    {
+      "panel": "p_open_detail",
+      "count": 0,
+      "cost_class": "light",
+      "cached": 0,
+      "estimated_at": "2026-12-11T09:30:00Z"
+    },
+    {
+      "tab": "t_regions",
+      "count": 1,
+      "cost_class": "heavy",
+      "cached": 0,
+      "estimated_at": "2026-12-11T09:30:00Z"
+    },
+    {
+      "panel": "p_region_map",
+      "count": 1,
+      "cost_class": "heavy",
+      "cached": 0,
+      "estimated_at": "2026-12-11T09:30:00Z"
+    }
+  ]
+}

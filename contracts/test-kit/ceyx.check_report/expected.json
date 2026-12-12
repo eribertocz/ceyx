@@ -1,0 +1,46 @@
+{
+  "blocking_finding_accepted.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/findings/1/accepted"
+  },
+  "cached_without_estimated_at.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/queries/1/estimated_at"
+  },
+  "estimate_without_cached.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/queries/0/cached"
+  },
+  "fix_edit_without_operations.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/findings/0/fixes/0/edit/operations"
+  },
+  "place_without_pointer.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/needs/0/place/pointer"
+  },
+  "query_count_tab_and_panel.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/queries/1/panel"
+  },
+  "reason_key_not_an_id.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/findings/2/reason/Region"
+  },
+  "rules_version_zero.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/rules_version"
+  },
+  "scope_empty.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/scope/panel"
+  },
+  "scope_tab_and_panel.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/scope/panel"
+  },
+  "unknown_cost_with_cached.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/queries/0/cached"
+  }
+}
