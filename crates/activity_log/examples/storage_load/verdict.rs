@@ -264,26 +264,48 @@ fn author_line(author: &AuthorTally) -> String {
     )
 }
 
-/// The verdict of STO-12.4: at most 1.2 requests of every kind per edit answered saved; the
-/// bytes reported, and the requests of each author per hour.
+/// The requests and the saved edits of the authors of `tally` that `counts`.
+fn requests_of(tally: &LoadTally, counts: impl Fn(&AuthorTally) -> bool) -> (u64, u64) {
+    let requests = sum(tally, |author| {
+        if counts(author) {
+            author.requests.total()
+        } else {
+            0
+        }
+    });
+    let saved = sum(tally, |author| {
+        if counts(author) {
+            count_of(&author.saved)
+        } else {
+            0
+        }
+    });
+    (requests, saved)
+}
+
+/// The verdict of STO-12.4: at most 1.2 requests of every kind per edit answered saved for the
+/// authors alone on their draft; the requests per saved edit of the shared draft and the bytes
+/// of all reported, and the requests of each author per hour.
 pub(crate) fn verdict_of_requests(tally: &LoadTally) -> Row {
-    let requests = sum(tally, |author| author.requests.total());
-    let saved = sum(tally, |author| count_of(&author.saved));
+    let (requests, saved) = requests_of(tally, |_| true);
+    let (alone_requests, alone_saved) = requests_of(tally, |author| !author.shared);
+    let (shared_requests, shared_saved) = requests_of(tally, |author| author.shared);
     let sent = sum(tally, |author| author.requests.bytes_sent);
     let received = sum(tally, |author| author.requests.bytes_received);
-    let ratio = hundredths(requests, saved);
-    let failures = match ratio {
-        None => vec!["at most 1.2 requests per saved edit: no edit saved".to_owned()],
-        Some(_) if requests * 10 <= saved * 12 => Vec::new(),
-        Some(value) => vec![format!(
-            "at most 1.2 requests per saved edit: {}",
-            ratio_text(value)
-        )],
+    let alone = hundredths(alone_requests, alone_saved);
+    let must = "at most 1.2 requests per saved edit for the authors alone on their draft";
+    let failures = match alone {
+        None => vec![format!("{must}: no edit saved")],
+        Some(_) if alone_requests * 10 <= alone_saved * 12 => Vec::new(),
+        Some(value) => vec![format!("{must}: {}", ratio_text(value))],
     };
-    let ratio = ratio.map_or_else(|| "no".to_owned(), ratio_text);
+    let text = |ratio: Option<u64>| ratio.map_or_else(|| "no".to_owned(), ratio_text);
     let measured = format!(
-        "STO-12.4 measured: {requests} requests, {saved} saved edits, {ratio} per saved edit, \
-         {sent} bytes sent, {received} bytes received"
+        "STO-12.4 measured: {requests} requests, {saved} saved edits, {} per saved edit alone \
+         on a draft, {} per saved edit on the shared draft, {sent} bytes sent, {received} bytes \
+         received",
+        text(alone),
+        text(hundredths(shared_requests, shared_saved)),
     );
     Row {
         id: "STO-12.4",

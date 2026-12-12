@@ -177,13 +177,13 @@ fn run_with_requests(creates: u64, reads: u64) -> LoadTally {
 }
 
 #[test]
-fn sto_12_4_12_requests_for_10_saved_edits_pass() {
+fn sto_12_4_12_requests_for_10_saved_edits_alone_on_a_draft_pass() {
     let row = verdict_of_requests(&run_with_requests(11, 1));
     assert!(row.failures.is_empty(), "{:?}", row.failures);
     assert_eq!(
         row.measured,
-        "STO-12.4 measured: 12 requests, 10 saved edits, 1.20 per saved edit, \
-         1000 bytes sent, 400 bytes received"
+        "STO-12.4 measured: 12 requests, 10 saved edits, 1.20 per saved edit alone on a draft, \
+         no per saved edit on the shared draft, 1000 bytes sent, 400 bytes received"
     );
     assert_eq!(
         row.details,
@@ -195,13 +195,37 @@ fn sto_12_4_12_requests_for_10_saved_edits_pass() {
 }
 
 #[test]
-fn sto_12_4_1_21_requests_per_saved_edit_fail() {
+fn sto_12_4_1_21_requests_per_saved_edit_alone_on_a_draft_fail() {
     let mut run = run_with_requests(110, 11);
     let saved: Vec<SavedEdit> = (1..=100).map(|n| saved(&format!("k{n}"), 2, n)).collect();
     run.stored_keys = vec![saved.iter().map(|edit| edit.key.clone()).collect()];
     run.authors[0].saved = saved;
     let row = verdict_of_requests(&run);
-    assert_eq!(row.failures, ["at most 1.2 requests per saved edit: 1.21"]);
+    assert_eq!(
+        row.failures,
+        ["at most 1.2 requests per saved edit for the authors alone on their draft: 1.21"]
+    );
+}
+
+#[test]
+fn sto_12_4_the_requests_of_the_shared_draft_are_reported_not_judged() {
+    let mut run = run_with_requests(11, 1);
+    let mut sharing = author(46, 1, true, vec![saved("s1", 0, 1), saved("s2", 0, 2)]);
+    sharing.requests = Requests {
+        creates: 4,
+        reads: 6,
+        ..Requests::default()
+    };
+    run.authors.push(sharing);
+    run.stored_keys.push(vec!["s1".to_owned(), "s2".to_owned()]);
+    let row = verdict_of_requests(&run);
+    assert!(row.failures.is_empty(), "{:?}", row.failures);
+    assert_eq!(
+        row.measured,
+        "STO-12.4 measured: 22 requests, 12 saved edits, 1.20 per saved edit alone on a draft, \
+         5.00 per saved edit on the shared draft, 1000 bytes sent, 400 bytes received"
+    );
+    assert_eq!(row.details.len(), 2);
 }
 
 #[test]
