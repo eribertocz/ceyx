@@ -214,6 +214,61 @@ class RuleCoverageTest(unittest.TestCase):
             "rule-coverage: specification pull request, nothing to check",
         )
 
+    def write_browser_test(self, text, path="browser/tests/x.test.ts"):
+        self.repository.write(path, text)
+
+    def test_tst_1_1_a_browser_test_counts(self):
+        self.write_browser_test('test("con_5_7_x", () => {});\n')
+        self.assertEqual(self.cited(), [["CON-5.7"]])
+        self.assertEqual(self.check_version(), [])
+
+    def test_tst_1_1_a_browser_test_with_it_or_single_quotes_counts(self):
+        self.write_browser_test(
+            "describe(\"group\", () => {\n  it('con_5_7_y', () => {});\n"
+            "  test(`con_2_1_z`, () => {});\n});\n"
+            'test.each([[1], [2]])("con_1_19_w: %s", (value) => {});\n'
+        )
+        self.assertEqual(self.cited(), [["CON-5.7"], ["CON-2.1"], ["CON-1.19"]])
+        self.assertEqual(self.check_version(), [])
+
+    def test_tst_1_1_a_skipped_or_todo_browser_test_does_not_count(self):
+        self.write_browser_test(
+            'test.skip("con_5_7_x", () => {});\nit.skip("con_5_7_x", () => {});\n'
+            'test.todo("con_5_7_x");\nit.todo("con_5_7_x");\n'
+            'describe.skip("group", () => {\n  test("con_5_7_x", () => {});\n'
+            '  describe("inner", () => {\n    it("con_5_7_y", () => {});\n  });\n});\n'
+        )
+        self.assertEqual(self.cited(), [])
+        self.assertEqual(self.check_version(), ["TST-1.1: CON-5.7 has no test and no case"])
+
+    def test_tst_1_1_a_commented_browser_test_does_not_count(self):
+        self.write_browser_test(
+            '// test("con_5_7_x", () => {});\n/* test("con_5_7_x") */\n'
+            'const text = "test(\\"con_5_7_x\\", () => {})";\n'
+            "const other = `it('con_5_7_x')`;\n"
+            'pattern.test("con_5_7_x");\n'
+            'test(`con_5_7_${name}`, () => {});\n'
+        )
+        self.assertEqual(self.cited(), [])
+        self.assertEqual(self.check_version(), ["TST-1.1: CON-5.7 has no test and no case"])
+
+    def test_tst_1_1_a_file_not_ending_in_test_ts_does_not_count(self):
+        self.write_browser_test('test("con_5_7_x", () => {});\n', "browser/tests/helpers.ts")
+        self.write_browser_test('test("con_5_7_x", () => {});\n', "browser/src/x.test.ts")
+        self.assertEqual(self.cited(), [])
+        self.assertEqual(self.check_version(), ["TST-1.1: CON-5.7 has no test and no case"])
+
+    def test_cin_1_4_an_issue_rule_with_a_browser_test_passes(self):
+        self.write_browser_test('test("con_5_7_x", () => {});\n')
+        self.assertEqual(self.pull_request_problems("CON-5.7"), [])
+
+    def test_tst_1_1_a_browser_test_citing_no_rule_fails(self):
+        self.write_browser_test('test("reads a document", () => {});\n')
+        self.assertEqual(
+            self.check_tests(),
+            ["TST-1.1: browser/tests/x.test.ts: test reads a document cites no rule"],
+        )
+
     def test_tst_1_1_cfs_1_3_the_repository_itself(self):
         self.assertEqual(check_rule_coverage.tests_problems(rule_citations.WorkingTree(ROOT)), [])
 

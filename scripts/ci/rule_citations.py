@@ -6,8 +6,11 @@
   `<prefix>_<n>_<m>_` in lower case (`err_1_8_err_1_4_x` cites ERR-1.8 and ERR-1.4).
 - The tests are the Rust functions under `crates/` with `#[test]` or `#[tokio::test…]` and
   without `#[ignore…]`, and the Python functions `test_*` of the files `test_*.py` under
-  `scripts/` and `conformance/` not decorated with a skip of `unittest`; a conformance case of
-  `conformance/cases/` cites the rules of its field `rules`.
+  `scripts/` and `conformance/` not decorated with a skip of `unittest`, and the vitest tests of
+  the files `*.test.ts` under `browser/tests/`: a call `test(` or `it(`, or `test.each(…)(`,
+  whose first argument is one string literal without `${`, outside comments, strings and a
+  `describe.skip`; a conformance case of `conformance/cases/` cites the rules of its field
+  `rules`.
 - The rules of the prefixes of TST-1.7 never need a test.
 """
 import ast
@@ -34,6 +37,15 @@ TEST_ATTRIBUTE = re.compile(r"^#\[\s*(?:test\s*\]|tokio\s*::\s*test\b)")
 IGNORE_ATTRIBUTE = re.compile(r"^#\[\s*ignore\b")
 SKIPS = {"skip", "skipIf", "skipUnless"}
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+BROWSER_TESTS = "browser/tests"
+BROWSER_TEST_SUFFIX = ".test.ts"
+BROWSER_TEST_CALLS = {"test", "it"}
+TYPESCRIPT_TOKEN = re.compile(
+    r"""(?P<skip>\s+|//[^\n]*|/\*.*?(?:\*/|\Z))"""
+    r"""|"(?P<double>(?:\\.|[^"\\\n])*)"?|'(?P<single>(?:\\.|[^'\\\n])*)'?"""
+    r"""|(?P<name>[A-Za-z_$][A-Za-z0-9_$]*)|(?P<mark>.)""",
+    re.DOTALL,
+)
 
 
 def is_exempt(rule):
@@ -181,6 +193,10 @@ def citations(tree):
                     Citation(path, "test", name, cited_rules(name))
                     for name in python_tests(tree.read(path))
                 ]
+    for path in tree.paths(BROWSER_TESTS, [BROWSER_TEST_SUFFIX]):
+        found += [
+            Citation(path, "test", name, cited_rules(name)) for name in browser_tests(tree.read(path))
+        ]
     for path in tree.paths("conformance/cases", [".json"]):
         name, rules = case_rules(tree.read(path))
         found.append(Citation(path, "case", name, rules))
@@ -241,6 +257,119 @@ def is_skipped(node):
         if name in SKIPS:
             return True
     return False
+
+
+def typescript_token(source, position):
+    """Return (kind, text, end) of the TypeScript token at `position`.
+
+    The kinds are `skip` (space or comment), `text` (a string literal, or a template literal
+    without `${`, its text between the quotes), `expression` (a template literal with `${`),
+    `name` and `mark` (any other character).
+    """
+    if source[position] == "`":
+        return template_token(source, position)
+    match = TYPESCRIPT_TOKEN.match(source, position)
+    kind = match.lastgroup
+    if kind in ("double", "single"):
+        return "text", match.group(kind), match.end()
+    return kind, match.group(kind), match.end()
+
+
+def template_token(source, start):
+    """Return (kind, text, end) of the template literal that starts at `start`."""
+    position = start + 1
+    kind = "text"
+    while position < len(source) and source[position] != "`":
+        if source[position] == "\\":
+            position += 2
+        elif source.startswith("${", position):
+            kind = "expression"
+            position = expression_end(source, position + 2)
+        else:
+            position += 1
+    return kind, source[start + 1 : position], min(position + 1, len(source))
+
+
+def expression_end(source, position):
+    """Return the position just after the `}` that closes a `${` of a template literal."""
+    depth = 1
+    while position < len(source):
+        kind, text, position = typescript_token(source, position)
+        if kind == "mark" and text in "{}":
+            depth += 1 if text == "{" else -1
+            if depth == 0:
+                return position
+    return position
+
+
+def typescript_tokens(source):
+    """Return the tokens (kind, text) of a TypeScript file, without spaces and comments."""
+    tokens = []
+    position = 0
+    while position < len(source):
+        kind, text, position = typescript_token(source, position)
+        if kind != "skip":
+            tokens.append((kind, text))
+    return tokens
+
+
+def browser_tests(source):
+    """Return the names of the vitest tests of a file, outside every `describe.skip`."""
+    tokens = typescript_tokens(source)
+    skipped = set()
+    names = []
+    for index in range(len(tokens)):
+        if is_call(tokens, index, "describe", "skip"):
+            skipped.update(range(index, closing(tokens, index + 3) + 1))
+    for index in range(len(tokens)):
+        if index not in skipped:
+            names += browser_test_name(tokens, index)
+    return names
+
+
+def browser_test_name(tokens, index):
+    """Return [name] when a vitest test starts at `index`, else []."""
+    if is_call(tokens, index, "test", "each"):
+        opening = closing(tokens, index + 3) + 1
+    elif any(is_call(tokens, index, callee) for callee in BROWSER_TEST_CALLS):
+        opening = index + 1
+    else:
+        return []
+    argument = tokens[opening + 1 : opening + 3]
+    if not is_mark(tokens, opening, "(") or len(argument) < 2:
+        return []
+    if argument[0][0] == "text" and argument[1] in (("mark", ","), ("mark", ")")):
+        return [argument[0][1]]
+    return []
+
+
+def is_call(tokens, index, callee, member=None):
+    """Whether `callee(` (or `callee.member(` when given) starts at `index`, not after a `.`."""
+    if tokens[index] != ("name", callee) or is_mark(tokens, index - 1, "."):
+        return False
+    if member is None:
+        return is_mark(tokens, index + 1, "(")
+    return (
+        is_mark(tokens, index + 1, ".")
+        and tokens[index + 2 : index + 3] == [("name", member)]
+        and is_mark(tokens, index + 3, "(")
+    )
+
+
+def is_mark(tokens, index, mark):
+    """Whether the token at `index` exists and is the mark `mark`."""
+    return 0 <= index < len(tokens) and tokens[index] == ("mark", mark)
+
+
+def closing(tokens, opening):
+    """Return the index of the `)` that closes the `(` at `opening`, or the last index."""
+    depth = 0
+    for index in range(opening, len(tokens)):
+        if tokens[index][0] == "mark" and tokens[index][1] in "()":
+            depth += 1 if tokens[index][1] == "(" else -1
+            if depth == 0:
+                return index
+    return len(tokens) - 1
 
 
 def case_rules(text):
