@@ -9,7 +9,9 @@ through the key named here; a limit not listed here is a constant of the specifi
 
 - **CFG-1.1.** The configuration is one TOML file (read with `toml`, chapter 9), given to `ceyx serve` and
   `ceyx check` by the option `--config` or the environment variable `CEYX_CONFIG`. Its schema
-  is published with each release as `ceyx.config.schema.json` (JSON Schema 2020-12, CON-1).
+  is published with each release as `ceyx.config.schema.json` (JSON Schema 2020-12, CON-1),
+  printed by `ceyx schema` (ADM-7.7) and built from the registry of keys of the version: the
+  keys of this chapter whose rule is covered by that version.
 - **CFG-1.2.** Keys are lower case words joined by `_`, grouped in the tables of CFG-2 to
   CFG-9. A key or a table that is not in this chapter is refused with
   `CYX_ADM_CONFIG_INVALID` (ADM-2.1); so is a value of the wrong type or outside its bounds.
@@ -31,6 +33,34 @@ through the key named here; a limit not listed here is a constant of the specifi
   `server.name`; a difference is shown in Health (ADM-2.4).
 - **CFG-1.6.** The effective configuration, without secrets, is printed by
   `ceyx check --print` and is part of the support bundle (ADM-7).
+- **CFG-1.7.** **Forms of values.** The types of the tables are these:
+
+| Type | Form |
+|---|---|
+| path | A string of 1 to 4 096 bytes, an absolute path on the platform, used as written. Whether it names what the key needs is checked by the step that uses it (STO-4.10), not when the file is read |
+| address | An absolute `http` or `https` address with a host, an optional port, no path but `/`, and no user, query or fragment |
+| https address | An address whose scheme is `https` |
+| destination | The word `stdout`, for `observability.logs` only, or an OTLP address: an `https` address with a host, an optional port, an optional path and no user, query or fragment (ADM-6.8). `http` is accepted only in development mode (ADM-8.8), from the version that brings it |
+| credentials | One of the words `environment`, `web_identity` and `instance`, or the table `{ file = "<path>" }` naming the file of static keys of STO-4.17; `accepted` holds `environment`, `web_identity`, `instance` and `file` |
+| bucket, region | 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and `.` |
+| prefix | Empty, or 1 to 256 characters in the form of an object name (STO-4.11) |
+
+- **CFG-1.8.** **Rules over several keys of 0.1.0.** They are checked once every single key is
+  valid, in this order, and each that is broken is one finding `CYX_ADM_CONFIG_INVALID`:
+  1. The table `storage` is required: without it, the finding is at `/storage`, accepting
+     `folder` and `endpoint`.
+  2. Exactly one of `storage.folder` and `storage.endpoint` is written; otherwise the finding
+     is at `/storage`, accepting `folder` and `endpoint`.
+  3. With `storage.endpoint`, `storage.bucket` is required (at `/storage/bucket`).
+  4. With `storage.folder`, the keys of object storage (`storage.endpoint`, `.bucket`,
+     `.prefix`, `.region`, `.addressing`, `.credentials` and `.token_service`) are not
+     written: one finding at each one written.
+
+  `storage.folder`, `storage.endpoint` and `storage.bucket` are required only as this rule
+  says, not by CFG-1.3. Two defaults are computed: `server.name` is the host name the platform
+  gives, refused at `/server/name` when it is empty or longer than 64 characters (the key must
+  then be written); `storage.token_service` is that of CFG-5.14 for the region in use. The
+  effective configuration (CFG-1.6) shows the computed values.
 
 ## CFG-2 Server and network
 
@@ -91,11 +121,11 @@ through the key named here; a limit not listed here is a constant of the specifi
 
 | Rule | Key | Type | Default | Bounds | Used by |
 |---|---|---|---|---|---|
-| CFG-5.1 | `storage.folder` | path | One of `storage.folder` and `storage.endpoint` is required | A local folder of STO-4.10 | STO-4.9 |
-| CFG-5.2 | `storage.endpoint`, `.bucket`, `.prefix` | address; text; text | — | As STO-4.7 | STO-4.7 |
-| CFG-5.3 | `storage.region` | text | `us-east-1` | — | STO-4.7 |
+| CFG-5.1 | `storage.folder` | path | — | As CFG-1.8; a local folder of STO-4.10 | STO-4.9 |
+| CFG-5.2 | `storage.endpoint`, `.bucket`, `.prefix` | address; bucket; prefix | —; —; empty | As CFG-1.8 | STO-4.7, STO-4.17 |
+| CFG-5.3 | `storage.region` | region | `us-east-1` | — | STO-4.7 |
 | CFG-5.4 | `storage.addressing` | `path` or `virtual_host` | `path` | — | STO-4.7 |
-| CFG-5.5 | `storage.credentials` | `environment`, `web_identity`, `instance` or `{ file = … }` | `environment` | — | STO-4.7 |
+| CFG-5.5 | `storage.credentials` | credentials | `environment` | — | STO-4.7 |
 | CFG-5.6 | `storage.fail_closed` | duration | `10s` | `5s`–`60s` | STO-5.10 |
 | CFG-5.7 | `storage.feed_round` | duration | `2s` | `500ms`–`2s` | STO-5.3 |
 | CFG-5.8 | `storage.snapshot_every`, `storage.snapshot_records` | duration; integer | `10m`; 5 000 | `1m`–`1h`; 500–100 000 | STO-5.5 |
@@ -104,7 +134,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-5.11 | `storage.removal_wait` | duration | `24h` | `1h`–`30d` | STO-9.3, STO-9.7 |
 | CFG-5.12 | `storage.verify_every` | duration | `30d` | `1d`–`90d` | STO-11.6 |
 | CFG-5.13 | `storage.draft_snapshot_edits` | integer | 50 | 10–1 000 | STO-6.1 |
-| CFG-5.14 | `storage.token_service` | address | `https://sts.<region>.amazonaws.com`, with the region of CFG-5.3 | `https` only | STO-4.20 |
+| CFG-5.14 | `storage.token_service` | https address | `https://sts.<region>.amazonaws.com`, with the region of CFG-5.3 (CFG-1.8) | — | STO-4.20 |
 
 ## CFG-6 Keeping times
 
@@ -196,6 +226,10 @@ ADM-2.1: `CYX_ADM_CONFIG_INVALID` and `CYX_ADM_SECRET_UNREADABLE`.
 | 7 | Two servers whose `roles.administrators` differ | Shown in Health within 2 minutes | CFG-1.5 |
 | 8 | `ceyx check --print` with a secret configured | The key is shown as `file` or `env`, never its value | CFG-1.6 |
 | 9 | Every `[Default]` of the specification | Has a key in this chapter (a test of the build, against the generated index) | CFG-1.2 |
+| 10 | `storage.region = "EU West"`; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
+| 11 | No table `storage`; both `storage.folder` and `storage.endpoint`; `storage.endpoint` without `storage.bucket`; `storage.folder` with `storage.region` | One finding each, at `/storage`, `/storage`, `/storage/bucket` and `/storage/region` | CFG-1.8 |
+| 12 | `observability.traces = "http://collector:4318"` outside development mode; `observability.metrics = "stdout"` | Refused at each key | CFG-1.7 |
+| 13 | No `server.name` on a machine whose host name has 70 characters | Refused at `/server/name` | CFG-1.8 |
 
 ## To verify
 

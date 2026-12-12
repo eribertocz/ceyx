@@ -45,6 +45,14 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | The public identity obtains a token; the limits of the public links fit its lane (CON-18.12) | 0.15.0 |
 | Each module manifest and its hashes (CON-20.4) | 0.16.0 |
 
+  Its steps (ADM-7.6) are, in this order: `configuration` (the file against its schema),
+  `secrets`, `storage.folder` (STO-4.10, a local folder only), `storage.proof` (STO-4.2),
+  `storage.clock` (STO-4.5, object storage only) and `storage.layout` (STO-11.2). Each step
+  needs the steps before it, except that `storage.proof` does not need `storage.folder` on
+  object storage, where that step does not apply. The checks of later versions are steps
+  after these, named by the version that brings them. With `--print`, the effective
+  configuration (CFG-1.6) follows the last line when the step `configuration` passed.
+
 - **ADM-2.4.** A change of configuration takes effect on restart; several servers are
   restarted one by one without stopping the service (8.9). Servers alive with different
   configurations of roles or keys are found through their signs of life (STO-7.5) and shown
@@ -274,6 +282,51 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   and people are managed only in the Administration screen.
 - **ADM-7.4.** `ceyx storage rollback`, `ceyx restore` and `ceyx storage check --repair` show
   what they will do and act only with `--confirm`.
+- **ADM-7.5.** **Arguments.** A command is written as in ADM-7.1, then its options in any
+  order. An option is `--<name>`, alone or followed by its value as the next argument. The
+  options are:
+
+| Option | Value | Commands |
+|---|---|---|
+| `--config` | The path of the configuration | Every command but `schema`; without it, the environment variable `CEYX_CONFIG` (CFG-1.1) |
+| `--print` | — | `check` (CFG-1.6) |
+| `--repair` | — | `storage check` (STO-11.1) |
+| `--confirm` | — | `storage rollback`, `restore`, and `storage check` with `--repair` (ADM-7.4) |
+| `--archive` | The path of the archive | `backup` and `restore`, required (STO-11.4, STO-11.10) |
+
+  These are refused with `CYX_ADM_ARGUMENTS_INVALID`, and the command does not run: no
+  command; a command not in ADM-7.1, or from a later version; an option not in this table, or
+  of another command; an option written twice; a value missing; a required option missing;
+  `--confirm` on `storage check` without `--repair`; neither `--config` nor `CEYX_CONFIG`.
+  `--config` wins over `CEYX_CONFIG`. The arguments are read as Unicode; one that is not is
+  refused the same way.
+- **ADM-7.6.** **Lines.** Every line goes to standard output, in English with ASCII characters
+  only, and ends with one line feed. A command runs its steps in their order, each one that can
+  run:
+  - a step that passes prints `ok <step>`;
+  - a step that fails prints one line per problem: `FAIL <step> <code>`, then, when the problem
+    has a place, a space and the place (the JSON Pointer of the key for the configuration and
+    its secrets, CFG-1.2; the object name for storage), then, when it gives what is accepted,
+    ` accepted` and each accepted text after one space. The problems of one step are printed
+    in the order of their places, compared byte by byte, then of their codes;
+  - a step that needs a step that failed prints `skip <step>`;
+  - a step that does not apply to the configuration prints nothing.
+
+  The last line is `passed` (exit code 0) or `failed` (exit code 1). A command that cannot run
+  prints `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, or, for a command other than `check`, the
+  lines of its steps `configuration` and `secrets` that failed, then the last line `not run`
+  (exit code 2). A line never holds a value of the configuration, a secret, the content of an
+  object or text the platform wrote (ADM-6.3): the same inputs print the same bytes on every
+  platform (ENG-4.1).
+- **ADM-7.7.** **`ceyx schema`** prints one JSON document in canonical form (CON-1.5), then one
+  line feed: an object whose members are named after the files of the schemas of this version
+  (`ceyx.config.schema.json`, `common.schema.json`, and `<contract>.schema.json` for each
+  contract of CON-1.21), each holding that schema, so the references between them keep their
+  meaning. `ceyx.config.schema.json` is built from the registry of keys (CFG-1.1): one object
+  per table and per key with `additionalProperties` false, each key with its type and bounds
+  as JSON Schema writes them (`minimum` and `maximum`, `minLength` and `maxLength`, `maxItems`,
+  `enum` for a choice, `pattern` for a duration and a size) and its default when it is a
+  constant. It takes no option and reads no configuration; it ends with exit code 0.
 
 ## ADM-8 Deployment
 
@@ -399,6 +452,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
 | `CYX_ADM_CONFIG_INVALID` | The configuration fails its schema or a rule of ADM-2 or ADM-8 | `invalid_document` | The configuration is not valid. | ADM-2.1, ADM-8.3, ADM-8.8 |
+| `CYX_ADM_ARGUMENTS_INVALID` | The arguments of a command are not those of ADM-7.5 | `invalid_document` | The arguments of the command are not valid. | ADM-7.5 |
 | `CYX_ADM_SECRET_UNREADABLE` | A secret's file or variable cannot be read | `unavailable` | A secret of the configuration cannot be read. | ADM-2.1 |
 | `CYX_ADM_ACCIPITER_UNSUPPORTED` | Accipiter's version is outside the compatibility matrix | `unavailable` | This version of Accipiter is not supported. | ADM-4.1 |
 | `CYX_ADM_MAINTENANCE` | Ceyx is in maintenance | `unavailable` | Ceyx is in maintenance. | ADM-4.1 |
@@ -451,6 +505,12 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 34 | A logo in SVG; of 2 000 pixels; a PNG with location metadata | `CYX_ADM_BRAND_LOGO` twice; stored without metadata | ADM-10.2 |
 | 35 | No logo; a logo of 400 × 100 pixels | The name as text; drawn 128 × 32 | ADM-10.3 |
 | 36 | A typeface without tabular figures | `CYX_DSG_TYPEFACE_REFUSED` | ADM-10.5 |
+| 37 | `ceyx check` with `storage.region = "EU West"` and an unreadable secret file | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region`, then `skip secrets` and a `skip` for each storage step, then `failed`; exit code 1 | ADM-2.3, ADM-7.6 |
+| 38 | `ceyx check` on a valid local folder | `ok configuration`, `ok secrets`, `ok storage.folder`, `ok storage.proof`, `ok storage.layout`, `passed`; no line `storage.clock`; exit code 0 | ADM-2.3, ADM-7.6 |
+| 39 | `ceyx`; `ceyx serve --print`; `ceyx check --config a --config b`; `ceyx storage check --confirm`; `ceyx activity verify` in 0.1.0; no `--config` and no `CEYX_CONFIG` | Each: `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2; nothing read or written | ADM-7.5, ADM-7.6 |
+| 40 | `--config a` with `CEYX_CONFIG=b` | The file `a` is read | ADM-7.5 |
+| 41 | `ceyx storage check` with a configuration missing `storage` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage accepted folder endpoint` (CFG-1.8), `not run`; exit code 2 | ADM-7.6 |
+| 42 | `ceyx schema`, twice, on each platform | The same bytes; every schema of `contracts/schemas/` and `ceyx.config.schema.json`; the documents of the examples pass against them; exit code 0 | ADM-7.7 |
 
 ## To verify
 
