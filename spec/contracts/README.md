@@ -263,7 +263,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   - `integer`: a number without fraction whose absolute value is at most 2^53 − 1, or a
     string of decimal digits, with a leading `-` when negative and no leading zero, whose
     absolute value is more than 2^53 − 1; the value is not compared with `bits` or `signed`;
-  - `decimal`: the string of the table, whose digits are at most `precision`;
+  - `decimal`: the string of the table, whose digits are at most `precision`, with no point
+    when `scale` is 0;
   - `float`: any number, or one of the three strings;
   - `time`: hours 00 to 23, minutes and seconds 00 to 59; `date` and `timestamp`: a real day,
     as the forms `date` and `instant` of CON-1.23, without `Z` when `with_time_zone` is
