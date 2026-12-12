@@ -258,6 +258,24 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   with its form, and the generated writer writes it as this rule says.
   The check against the columns is that of the contract's reader, after the schema part.
 
+  The check reads Accipiter's table with these precisions, so that every reader decides the
+  same:
+  - `integer`: a number without fraction whose absolute value is at most 2^53 − 1, or a
+    string of decimal digits, with a leading `-` when negative and no leading zero, whose
+    absolute value is more than 2^53 − 1; the value is not compared with `bits` or `signed`;
+  - `decimal`: the string of the table, whose digits are at most `precision`;
+  - `float`: any number, or one of the three strings;
+  - `time`: hours 00 to 23, minutes and seconds 00 to 59; `date` and `timestamp`: a real day,
+    as the forms `date` and `instant` of CON-1.23, without `Z` when `with_time_zone` is
+    `false`;
+  - `interval`: an object of exactly the three fields, `months` and `days` numbers without
+    fraction of absolute value at most 2^53 − 1;
+  - `list`: each element in the form of `element`; an element may be `null`, since `element`
+    has no `nullable`;
+  - a `members` answer whose `columns` does not hold exactly one item gives
+    `CYX_CON_VALUE_INVALID` at `/members`; the cells of `then.rows` are checked against
+    `columns`, as those of `rows`.
+
 ## Contracts Ceyx owns
 
 | Group | Contract | What it is | Written by | Read by | Stored |
@@ -383,3 +401,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 37 | `null` or `12.5` in any other field of `ceyx.panel_result` or of any other contract | `CYX_CON_VALUE_INVALID`; `CYX_CON_NUMBER_INVALID` | CON-1.9, CON-1.12, CON-1.27 |
 | 38 | A schema with `x-ceyx-values` beside another keyword, or with another value | The build fails, naming the file and the keyword | CON-1.26, CON-1.27 |
 | 39 | A `float` cell read as `1e21`, `0.000001`, `1E-7`, `-0` and `100.0` | Written `1e+21`, `0.000001`, `1e-7`, `0` and `100` | CON-1.27 |
+| 40 | In an `integer` column: `12`, `"9007199254740993"`, `"-9007199254740993"`; `12.5`, `"12"`, `"0012345678901234567"` | The first three accepted; each of the others `CYX_CON_VALUE_INVALID` at that value | CON-1.27 |
+| 41 | In a `decimal` column of precision 5 and scale 2: `"123.45"`, `"-0.50"`; `"123.4"`, `"1234.56"`, `"0123.45"`, `12.5` | The first two accepted; each of the others `CYX_CON_VALUE_INVALID` at that value | CON-1.27 |
+| 42 | In a `timestamp` column of precision `ms` with time zone: `"2026-06-30T16:00:00.123Z"`; `"2026-06-30T16:00:00Z"`, `"2026-02-30T16:00:00.123Z"`, `"2026-06-30T16:00:00.123"` | The first accepted; each of the others `CYX_CON_VALUE_INVALID` at that value | CON-1.27 |
+| 43 | In a `list` column of `text`: `["a", null]`; `["a", 1]` | The first accepted; the second `CYX_CON_VALUE_INVALID` at `1` of that value | CON-1.27 |
+| 44 | A `members` answer with two `columns`; a `then.rows` row of 3 values for 4 columns | `CYX_CON_VALUE_INVALID` at `/members`; at that row | CON-1.27 |
