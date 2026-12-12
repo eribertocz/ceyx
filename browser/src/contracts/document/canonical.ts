@@ -1,8 +1,10 @@
 /**
  * The canonical form of a document (RFC 8785, restricted by CON-1.9) and its identity (CON-1.5).
+ * The values of Accipiter (CON-1.27) are written with their numbers in the form of RFC 8785.
  */
 
-import type { Node, Property } from "./tree";
+import { type AccipiterValue, accipiterNumberText } from "./accipiter-value";
+import type { Node } from "./tree";
 
 /** The number of bytes of a SHA-256 hash. */
 const HASH_BYTES = 32;
@@ -20,8 +22,9 @@ const SHORT_ESCAPES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The canonical bytes of `node`: RFC 8785 with only integers (CON-1.5, CON-1.9). No
- * whitespace; properties sorted by their names as UTF-16 code units; written as UTF-8.
+ * The canonical bytes of `node`: RFC 8785 with only integers outside the values of Accipiter
+ * (CON-1.5, CON-1.9, CON-1.27). No whitespace; properties sorted by their names as UTF-16 code
+ * units; written as UTF-8.
  */
 export function canonicalBytes(node: Node): Uint8Array {
   const pieces: string[] = [];
@@ -52,13 +55,58 @@ function writeNode(out: string[], node: Node): void {
       out.push("]");
       return;
     case "object":
-      writeObject(out, node.properties);
+      writeObject(out, node.properties, writeNode);
+      return;
+    case "value":
+      writeValue(out, node.value);
       return;
   }
 }
 
-/** Writes the object of `properties` at the end of `out`, its names sorted as UTF-16 code units. */
-function writeObject(out: string[], properties: readonly Property[]): void {
+/** Writes the value of Accipiter `value` in canonical form at the end of `out` (CON-1.27). */
+function writeValue(out: string[], value: AccipiterValue): void {
+  switch (value.kind) {
+    case "null":
+      out.push("null");
+      return;
+    case "boolean":
+      out.push(value.value ? "true" : "false");
+      return;
+    case "number":
+      out.push(accipiterNumberText(value.value));
+      return;
+    case "text":
+      writeText(out, value.value);
+      return;
+    case "list":
+      out.push("[");
+      value.items.forEach((item, index) => {
+        if (index > 0) {
+          out.push(",");
+        }
+        writeValue(out, item);
+      });
+      out.push("]");
+      return;
+    case "object":
+      writeObject(
+        out,
+        value.properties.map((property) => ({ name: property.name, node: property.value })),
+        writeValue,
+      );
+      return;
+  }
+}
+
+/**
+ * Writes the object of `properties` at the end of `out`, its names sorted as UTF-16 code units,
+ * each value written by `write`.
+ */
+function writeObject<T>(
+  out: string[],
+  properties: readonly { readonly name: string; readonly node: T }[],
+  write: (out: string[], value: T) => void,
+): void {
   const sorted = [...properties].sort((left, right) => {
     if (left.name === right.name) {
       return 0;
@@ -72,7 +120,7 @@ function writeObject(out: string[], properties: readonly Property[]): void {
     }
     writeText(out, property.name);
     out.push(":");
-    writeNode(out, property.node);
+    write(out, property.node);
   });
   out.push("}");
 }

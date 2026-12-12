@@ -1,7 +1,10 @@
 /**
  * The tree of a document that strict reading accepted: no `null` and no number that is not a
- * safe integer (CON-1.9, CON-1.12).
+ * safe integer (CON-1.9, CON-1.12), except in the values of Accipiter at the places the schema
+ * marks (CON-1.27).
  */
+
+import type { AccipiterValue } from "./accipiter-value";
 
 /** `true` or `false`. */
 export interface BooleanNode {
@@ -51,5 +54,13 @@ export interface ObjectNode {
   readonly properties: readonly Property[];
 }
 
+/** A value of Accipiter, at a place the schema of the contract marks (CON-1.27). */
+export interface ValueNode {
+  /** The kind of node. */
+  readonly kind: "value";
+  /** The value, kept with its form. */
+  readonly value: AccipiterValue;
+}
+
 /** One value of a document. */
-export type Node = BooleanNode | IntegerNode | TextNode | ListNode | ObjectNode;
+export type Node = BooleanNode | IntegerNode | TextNode | ListNode | ObjectNode | ValueNode;

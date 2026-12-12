@@ -9,7 +9,7 @@ use crate::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFut
 
 /// How the store answers one create.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ScriptedCreate {
+pub(crate) enum ScriptedCreate {
     /// Writes the object and answers "unclear".
     WriteThenUnclear,
     /// Writes the object and answers "exists".
@@ -38,21 +38,21 @@ struct State {
 /// A store in memory. It lists the names of a prefix in reverse order unless a test sets the
 /// list (STO-3.6).
 #[derive(Default)]
-pub(super) struct FakeStore(Mutex<State>);
+pub(crate) struct FakeStore(Mutex<State>);
 
 impl FakeStore {
     /// Answers the next creates as `script` says.
-    pub(super) fn script(&self, script: &[ScriptedCreate]) {
+    pub(crate) fn script(&self, script: &[ScriptedCreate]) {
         self.0.lock().unwrap().creates.extend(script);
     }
 
     /// Lists `names` from now on, in this order, whatever is stored.
-    pub(super) fn list_instead(&self, names: Vec<String>) {
+    pub(crate) fn list_instead(&self, names: Vec<String>) {
         self.0.lock().unwrap().listed = Some(names);
     }
 
     /// Stores `bytes` under `name`, as an alteration or a step no writer of the test made.
-    pub(super) fn put(&self, name: &str, bytes: Vec<u8>) {
+    pub(crate) fn put(&self, name: &str, bytes: Vec<u8>) {
         self.0
             .lock()
             .unwrap()
@@ -61,22 +61,22 @@ impl FakeStore {
     }
 
     /// The names of every object.
-    pub(super) fn names(&self) -> Vec<String> {
+    pub(crate) fn names(&self) -> Vec<String> {
         self.0.lock().unwrap().objects.keys().cloned().collect()
     }
 
     /// The bodies sent by every create since the last call, then forgets them.
-    pub(super) fn take_sent(&self) -> Vec<Vec<u8>> {
+    pub(crate) fn take_sent(&self) -> Vec<Vec<u8>> {
         std::mem::take(&mut self.0.lock().unwrap().sent)
     }
 
     /// The names read since the last call, then forgets them.
-    pub(super) fn take_reads(&self) -> Vec<String> {
+    pub(crate) fn take_reads(&self) -> Vec<String> {
         std::mem::take(&mut self.0.lock().unwrap().reads)
     }
 
     /// The number of lists since the last call, then forgets it.
-    pub(super) fn take_lists(&self) -> usize {
+    pub(crate) fn take_lists(&self) -> usize {
         std::mem::take(&mut self.0.lock().unwrap().lists)
     }
 }
