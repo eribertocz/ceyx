@@ -212,6 +212,7 @@ Every code Ceyx can answer (ERR-1.2), with its fixed English message and the rul
 | `CYX_SIGN_TOKEN_INVALID` | `not_signed_in` | A program's token failed a check, or was refused after a sign-out | The token is not valid. | SGN-8.2, SGN-8.8 | [`behavior/sign-in.md`](../behavior/sign-in.md) |
 | `CYX_SIGN_TOO_MANY_ATTEMPTS` | `too_many_requests` | Too many sign-in starts from one address, or too many pending | Too many attempts. Try again in a moment. | SGN-3.19 | [`behavior/sign-in.md`](../behavior/sign-in.md) |
 | `CYX_SIGN_TOO_MANY_FAILURES` | `too_many_requests` | Too many invalid tokens | Too many failed attempts. Try again later. | SGN-5.7, SGN-8.6 | [`behavior/sign-in.md`](../behavior/sign-in.md) |
+| `CYX_STO_ARCHIVE_EXISTS` | `conflict` | `ceyx backup` to a path where a file exists | The archive file already exists. | STO-11.17 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) |
 | `CYX_STO_ARCHIVE_INVALID` | `invalid_document` | An archive is damaged or of a newer layout | The archive cannot be restored. | STO-11.10 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) |
 | `CYX_STO_CLOCK_SKEW` | `unavailable` | The clock differs from the store's by more than 5 seconds | The clock of this server is wrong. | STO-4.5 | [`behavior/storage.md`](../behavior/storage.md) |
 | `CYX_STO_CONFLICT` | `conflict` | Another writer took the step | Someone changed this first. | STO-3.3 | [`behavior/storage.md`](../behavior/storage.md) |

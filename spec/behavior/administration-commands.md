@@ -9,7 +9,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 
 | Command | Does | Writes | From |
 |---|---|---|---|
-| `ceyx serve` | Runs the server | Yes | 0.1.0 |
+| `ceyx serve` | Runs the server | Yes | 0.2.0 |
 | `ceyx check` | ADM-2.3 | No | 0.1.0 |
 | `ceyx schema` | Prints the schema of the configuration and of every contract of this version | No | 0.1.0 |
 | `ceyx storage check` | STO-11.1; with `--repair`, removes what it listed | Only with `--repair` | 0.1.0 |
@@ -124,6 +124,17 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED` (STO-11.15) and writes nothing, with or
   without `--confirm`.
 
+- **ADM-7.11.** **The steps of `ceyx backup`**, in this order: `configuration`, `secrets`,
+  `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout` (STO-11.15), then
+  `backup.write` (STO-11.17): `ok backup.write`, or `FAIL backup.write <code>`, with the object
+  name when the failure has one.
+- **ADM-7.12.** **The steps of `ceyx restore`**, in this order: `configuration`, `secrets`,
+  `archive.read` (STO-11.18: `ok`, or `FAIL archive.read CYX_STO_ARCHIVE_INVALID` with the name
+  of the entry when the failure has one), `storage.folder` or `storage.credentials`,
+  `storage.empty` (`ok`, or `FAIL storage.empty CYX_STO_NOT_EMPTY`), then `restore.write`.
+  Without `--confirm`, `restore.write` prints `skip restore.write` and nothing is written
+  (ADM-7.4); with it, `ok restore.write` or `FAIL restore.write <code>` with the object name.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -149,3 +160,5 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 11 | `ceyx storage check` on the store of storage test case 29 | `ok configuration`, `ok secrets`, `ok storage.folder`, `FAIL storage.contents CYX_STO_CORRUPT content/…`, then one `FAIL storage.sequences CYX_STO_CORRUPT` per listed step, in the order of their names, `failed`; exit code 1 | ADM-7.9 |
 | 12 | The same with `--repair`; then with `--repair --confirm` | Then `skip storage.repair`, nothing deleted; then `ok storage.repair`, `failed`; a third run `passed` | ADM-7.9, ADM-7.4 |
 | 13 | `ceyx storage rollback --confirm` on a store of layout 1 | `ok` for each step before, `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED`, `failed`; exit code 1; nothing written | ADM-7.10 |
+| 14 | `ceyx backup --archive a.zip` on a valid local folder | `ok` for `configuration`, `secrets`, `storage.folder`, `storage.layout`, `backup.write`, then `passed`; exit code 0 | ADM-7.11 |
+| 15 | `ceyx restore --archive a.zip` without `--confirm`; with it into an empty folder; with it into the same folder again | `ok` up to `storage.empty`, `skip restore.write`, `failed`; then `ok restore.write`, `passed`; then `FAIL storage.empty CYX_STO_NOT_EMPTY`, `skip restore.write`, `failed` | ADM-7.12, ADM-7.4 |
