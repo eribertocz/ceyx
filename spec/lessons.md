@@ -145,9 +145,10 @@ here never weakens the specification; it says how to apply it.
    CIN-4.5 that enter with the version (added to the release workflow by the issue that builds
    them), and the release notes `spec/releases/<version>.md`. A plan without them is not
    presented.
-4. **Every step of the maintainer, as the maintainer does it.** The maintainer has no
-   terminal: a step they take is a page of the code host they open from a link. Before a
-   workflow is specified, walk through that page and what it starts (CIN-4.1).
+4. **Every step of the maintainer, as the maintainer does it.** The maintainer works from the
+   pages of the code host, on the phone or the computer, from a link: a release is published
+   on its release page, as in the other modules. Before a workflow is specified, walk through
+   that page and what it starts (CIN-4.1).
 
 ## Economy
 
