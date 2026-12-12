@@ -1,0 +1,46 @@
+{
+  "contract": "ceyx.folder",
+  "contract_version": "1.0.0",
+  "id": "f_sales",
+  "name": "Sales",
+  "parent": "f_company",
+  "kind": "shared",
+  "grants": [
+    {
+      "group": "sales-team",
+      "level": "remove"
+    },
+    {
+      "group": "sales-analysts",
+      "level": "edit"
+    }
+  ],
+  "effective": [
+    {
+      "group": "bi-admins",
+      "level": "manage",
+      "from": "f_company"
+    },
+    {
+      "group": "sales-analysts",
+      "level": "edit",
+      "from": "f_sales"
+    },
+    {
+      "group": "sales-team",
+      "level": "view",
+      "from": "f_sales"
+    }
+  ],
+  "may": [
+    "view",
+    "create",
+    "edit",
+    "publish",
+    "organize",
+    "delete",
+    "folders",
+    "grant"
+  ],
+  "identity": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+}

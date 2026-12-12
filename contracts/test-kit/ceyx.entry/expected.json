@@ -1,0 +1,46 @@
+{
+  "dashboard_without_folder.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/folder"
+  },
+  "view_with_folder.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/folder"
+  },
+  "view_without_start.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/start"
+  },
+  "dashboard_with_owner.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/owner"
+  },
+  "kind_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/kind"
+  },
+  "name_empty.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/name"
+  },
+  "name_of_201_characters.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/name"
+  },
+  "tags_21.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/tags"
+  },
+  "may_unknown_action.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/may/1"
+  },
+  "published_without_by.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/published/by"
+  },
+  "broken_negative.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/model_state/broken"
+  }
+}
