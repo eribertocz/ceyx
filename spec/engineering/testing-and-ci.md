@@ -232,8 +232,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
 ## CIN-4 Releasing a version
 
-- **CIN-4.1.** Only the maintainer releases, by creating the tag `vX.Y.Z` on a commit of
-  `main`. No workflow creates tags.
+- **CIN-4.1.** Only the maintainer releases, by publishing on the code host the release
+  `vX.Y.Z` on a commit of `main`, which creates its tag. No workflow creates tags or releases.
 - **CIN-4.2.** Before tagging: every gate of the version green on that commit (RDM-3), which
   includes `rule-coverage` over the whole scope of the version, the last `full-matrix`,
   `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; its
@@ -264,7 +264,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
   On a pull request that changes the release workflow or `scripts/release/`, the workflow runs
   every step but the publication. The publication is one last step, after every other
-  succeeded, that creates the release with all its assets at once (CIN-4.4).
+  succeeded, that attaches all the assets at once to the release the maintainer published
+  and sets its body to the release notes (CIN-4.4).
 
 ## CIN-5 Compatibility matrix
 
@@ -306,5 +307,5 @@ This chapter defines no error code.
 | 16 | A nightly check fails | An issue `red-main` is opened; the next merge of another pull request is blocked | CIN-3.7 |
 | 17 | A release whose 24-hour soak did not run on its commit | The gate is not green | CIN-4.2 |
 | 18 | `ceyx check` against an Accipiter older than the matrix states | Says so | CIN-5.1 |
-| 19 | A tag `v0.1.0` on a commit of `main` whose workspace version is 0.1.0 | Every asset of CIN-4.5 from 0.1.0 is attached, once, and `SHA256SUMS` matches them | CIN-4.3, CIN-4.5 |
+| 19 | The maintainer publishes the release `v0.1.0` on a commit of `main` whose workspace version is 0.1.0 | Every asset of CIN-4.5 from 0.1.0 is attached to that release, once, `SHA256SUMS` matches them, and its body is `spec/releases/0.1.0.md` | CIN-4.1, CIN-4.3, CIN-4.5 |
 | 20 | A tag whose version differs from the workspace version, or on a commit outside `main`; one build that fails | Nothing is published | CIN-4.3, CIN-4.4 |
