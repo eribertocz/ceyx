@@ -22,6 +22,8 @@ COPIED = (
 )
 ERROR_SCHEMA = "contracts/schemas/ceyx.error.schema.json"
 INTERNAL_EXAMPLE = "contracts/examples/ceyx.error/internal.json"
+COMMON_SCHEMA = "contracts/schemas/common.schema.json"
+SCHEMA_BASE = "https://ceyx.invalid/contracts/"
 
 
 def run_check(root):
@@ -65,6 +67,27 @@ class CheckTestCase(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         lines = [line for line in result.stdout.splitlines() if line.startswith(rule + ":")]
         self.assertTrue(lines, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
+        return result
+
+    def break_error_schema(self):
+        """Gives `ceyx.error` a reference that does not resolve."""
+        schema = self.read_json(ERROR_SCHEMA)
+        schema["properties"]["request_id"] = {"$ref": "common.schema.json#/$defs/missing"}
+        self.write_json(ERROR_SCHEMA, schema)
+
+    def write_sample(self, contract, properties, example):
+        """Writes a test schema `<contract>.schema.json` with these properties, and one example."""
+        file_name = f"{contract}.schema.json"
+        schema = {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": SCHEMA_BASE + file_name,
+            "type": "object",
+            "additionalProperties": False,
+            "properties": properties,
+        }
+        self.write_json(f"contracts/schemas/{file_name}", schema)
+        self.write_json(f"contracts/examples/{contract}/example.json", example)
 
 
 class RealContractsTest(unittest.TestCase):
@@ -166,14 +189,61 @@ class ReferenceTest(CheckTestCase):
     """Row 10: CON-1.11, a `$ref` that does not resolve."""
 
     def test_con_1_11_reference_to_missing_definition_fails(self):
-        schema = self.read_json(ERROR_SCHEMA)
-        schema["properties"]["request_id"] = {"$ref": "common.schema.json#/$defs/missing"}
-        self.write_json(ERROR_SCHEMA, schema)
-        self.assert_fails("CON-1.11")
+        self.break_error_schema()
+        result = self.assert_fails("CON-1.11")
+        self.assertIn(f"CON-1.11: {ERROR_SCHEMA}: the reference", result.stdout)
 
     def test_con_1_11_schema_that_is_not_json_fails(self):
         (self.root / ERROR_SCHEMA).write_text("{", encoding="utf-8")
         self.assert_fails("CON-1.11")
+
+
+
+class UnusableReferenceTest(CheckTestCase):
+    """CON-1.11 and CIN-1.4: a schema that refers to a schema that is not usable."""
+
+    def test_con_1_11_a_schema_that_refers_to_an_unusable_schema_is_reported(self):
+        error = self.read_json(INTERNAL_EXAMPLE)
+        self.write_sample("ceyx.sample", {"field": {"$ref": "ceyx.error.schema.json"}}, {"field": error})
+        self.break_error_schema()
+        result = self.assert_fails("CON-1.11")
+        self.assertIn(
+            "CON-1.11: contracts/schemas/ceyx.sample.schema.json: it refers to "
+            "ceyx.error.schema.json, which is not usable",
+            result.stdout.splitlines(),
+        )
+
+    def test_con_1_11_an_unusable_schema_two_files_away_is_reported(self):
+        self.write_sample("ceyx.sample_a", {"next": {"$ref": "ceyx.sample_b.schema.json"}}, {})
+        self.write_sample("ceyx.sample_b", {"error": {"$ref": "ceyx.error.schema.json"}}, {})
+        self.break_error_schema()
+        lines = self.assert_fails("CON-1.11").stdout.splitlines()
+        self.assertIn(
+            "CON-1.11: contracts/schemas/ceyx.sample_a.schema.json: it refers to "
+            "ceyx.sample_b.schema.json, which is not usable",
+            lines,
+        )
+        self.assertIn(
+            "CON-1.11: contracts/schemas/ceyx.sample_b.schema.json: it refers to "
+            "ceyx.error.schema.json, which is not usable",
+            lines,
+        )
+
+    def test_con_1_11_two_schemas_that_refer_to_each_other_are_usable(self):
+        self.write_sample("ceyx.sample_a", {"next": {"$ref": "ceyx.sample_b.schema.json"}}, {"next": {}})
+        self.write_sample("ceyx.sample_b", {"back": {"$ref": "ceyx.sample_a.schema.json"}}, {"back": {}})
+        result = run_check(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout, "contracts: ok\n")
+
+    def test_cin_1_4_the_check_never_crashes_on_a_broken_reference(self):
+        common = self.read_json(COMMON_SCHEMA)
+        del common["$defs"]["id"]
+        self.write_json(COMMON_SCHEMA, common)
+        result = self.assert_fails("CON-1.11")
+        self.assertEqual(result.stderr, "")
+        for line in result.stdout.splitlines():
+            self.assertTrue(line.startswith("CON-"), line)
 
 
 if __name__ == "__main__":
