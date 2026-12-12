@@ -1,0 +1,58 @@
+{
+  "actor_public.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/actor/kind"
+  },
+  "person_actor_without_person.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/actor/person"
+  },
+  "operator_with_person.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/actor/person"
+  },
+  "program_door_without_program.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/program"
+  },
+  "browser_door_with_program.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/program"
+  },
+  "refused_without_error.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/error"
+  },
+  "done_with_error.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/error"
+  },
+  "export_without_receipts.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/receipts"
+  },
+  "publish_with_count.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/count"
+  },
+  "day_closed_without_signature.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/signature"
+  },
+  "publish_without_previous.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/previous"
+  },
+  "act_read_dashboard.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/act"
+  },
+  "person_object_with_id.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/object/id"
+  },
+  "record_id_not_a_uuid.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/record_id"
+  }
+}
