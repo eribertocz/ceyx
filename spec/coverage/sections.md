@@ -41,7 +41,11 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-8.1 | 0.1.0 |
 | STO-8.6 | 0.1.0 |
 | STO-9 | 0.1.0 |
+| STO-9.1 | 0.6.0 |
+| STO-9.2 | 0.6.0 |
+| STO-9.4 | 0.2.0 |
 | STO-10 | 0.1.0 |
+| STO-10.1 | 0.15.0 |
 | STO-11 | 0.1.0 |
 | STO-12 | 0.1.0 |
 | STO-12.5 | 0.3.0 |
