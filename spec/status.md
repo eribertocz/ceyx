@@ -16,12 +16,19 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   created, approved and followed by the specification author without asking again (D-37). Quality is
   never traded for speed (D-7); every part is always complete.
 
-## Where the work stands (2026-12-09)
+## Where the work stands (2026-12-12)
 
-- The specification is complete and merged in `main` (pull request 1, 2026-12-09).
-- Roadmap approved (D-30). The repository files of FLU-15.1 are merged (pull request 2). Milestone 0.1.0: plan below, approved; wave 1 merged (#4); wave 2 merged except CI (#13, pull request 23); wave 3 running (#24, #26, #27, #28; #30 starts when #13 is merged, #32 when #30 is).
-- An end-to-end audit (D-35) and a cross-review by area (D-36) were made before the pull
-  request.
+- Milestone 0.1.0: every row of the plan below is merged or running, except 16b (moved to
+  0.3.0) and 19l and 19m (not in 0.1.0, see their rows). The release gate
+  (`check_rule_coverage.py --version 0.1.0`, CIN-4.2) still fails: on 2026-12-12, 79 rules of
+  `coverage/0.1.0.md` had no test and no case (three of them, STO-12.8, STO-12.11 and STO-12.13,
+  enter with #195). Each of the others is audited (implemented and not cited, or not
+  implemented) and closed by issues of the plan before 0.1.0 is released.
+- Next milestone: 0.2.0 (`roadmap.md`, RDM-2). Its plan is written here and approved by the
+  maintainer before any of its issues is created (D-37).
+- Rule of the maintainer (2026-12-12): no issue, pull request or branch is created outside the
+  plan the maintainer approved. Anything else is first proposed to the maintainer, with a
+  recommendation, and created only after their yes (`lessons.md`, Authorization).
 
 ## Plan of 0.1.0 (presented 2026-12-10; revised 2026-12-10, see `lessons.md`)
 
@@ -51,7 +58,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 4 | 7 | HTTP client with the time limits of storage (the other calls enter with their users) | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | #40 |
 | 4 | 13 | Schemas 2: `ceyx.dashboard`, `ceyx.panel`, `ceyx.intent` (specification work: `contracts/` is in the specification scope) | CON-1.1 (these) | Their files in `contracts/` | 10, 19c, 19d, 19e | #80, #87 |
 | 4 | 14 | Schemas 3: edit, check report, change summary, view state, opening, panel request and result, export request (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10, 19d | View state: #88; panel request, opening and export request: #90; change summary: #92; values of a result: #97, #100; edit: #104; check report: #107; panel result: #112 |
-| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | Entry and folder: #120; public link: #124; person and activity record: this branch |
+| 4 | 15 | Schemas 4: entry, folder, public link, person, activity record, host contracts (specification work) | CON-1.1 (these) | Their files in `contracts/` | 10 | Entry and folder: #120; public link: #124; person and activity record: merged |
 | 4 | 17 | Telemetry: the log line, the technical log, nothing secret | ADM-6.3, ADM-6.9, ERR-6.2 | `crates/telemetry/src/` | 4 | #43 |
 | 5 | 17b | Telemetry: OTLP export of logs and traces, the port of the calls, the queue and its drops | ADM-6.5, ADM-6.8, ADM-6.9 (OTLP), ADM-6.10, ADM-6.12, ADM-6.13, ADM-6.15, PRF-4.13, PRF-4.14 | `crates/telemetry/src/`, `crates/http_client/src/`, `crates/clock_and_randomness/src/` | 7, 17 | #50 |
 | 6 | 17c | Telemetry: the metrics of ADM-6.11 by version, their buckets and their OTLP export | ADM-6.4, ADM-6.11, ADM-6.12 (metrics), ADM-6.14, PRF-6.14 (names) | `crates/telemetry/src/`, the root manifest (feature `experimental_metrics_custom_reader`) | 17b | #54 |
@@ -70,19 +77,19 @@ are written while a wave runs and start the moment their dependencies merge.
 | 6 | 19b | The strict reading common to every contract and the canonical form, in TypeScript | CON-1.2, CON-1.5, CON-1.6, CON-1.9, CON-1.12, CON-1.13, CON-1.18, CON-1.19, CON-1.21 (browser) | `browser/src/contracts/`, `browser/tests/contracts/`, `browser/package.json` | 19 | #108 |
 | 6 | 19j | The generated TypeScript types and the schema part of the browser's reader, with the values of Accipiter | CON-1.11 (TypeScript), CON-1.26, CON-1.27 (browser) | `browser/src/contracts/`, `browser/scripts/` | 19b | #113, merged |
 | 6 | 19k | The browser's writer of typed contracts (canonical form of a typed value, round trip of every example) | CON-1.5, CON-1.18 (browser, typed) | `browser/src/contracts/` | 19j | #118, merged |
-| 6 | 19l | The values of Accipiter checked against their columns, in Rust | CON-1.27 | `crates/contracts/src/columns/` | 19c | #122 |
-| 6 | 19m | The values of Accipiter checked against their columns, in the browser | CON-1.27 (browser) | `browser/src/contracts/columns/` | 19k, 19l (same cases) | #123 |
+| 6 | 19l | The values of Accipiter checked against their columns, in Rust | CON-1.27 | `crates/contracts/src/columns/` | 19c | Not in 0.1.0: planned again with the maintainer, with the milestone that first reads values (0.4.0) |
+| 6 | 19m | The values of Accipiter checked against their columns, in the browser | CON-1.27 (browser) | `browser/src/contracts/columns/` | 19k, 19l (same cases) | Not in 0.1.0: as 19l |
 | 6 | 19c | One generated reader and writer chosen by contract, used by the tests of every example and test kit, so a new schema needs no code | CON-1.16, CON-1.18, CON-1.26 | `crates/contracts/build/`, `crates/contracts/src/generated/mod.rs`, `crates/contracts/src/document/tests/generated.rs` | 19 | #76 |
 | 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps; the written instant | STO-3.1 to STO-3.11, CON-37, CON-1.12 | `crates/storage/src/sequence/`, `crates/clock_and_randomness/src/instant.rs` | 12a, 12b, 19 | #74 |
 | 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | Enters 0.3.0 with the library: names, folders and the acts on items are its own |
-| 7 | 19n | The contracts `ceyx.feed_records`, `ceyx.server_registration` and `ceyx.activity_group` in the list of contract names, then their schemas (specification) | CON-1.21, CON-39, CON-40, CON-41 | `crates/contracts/src/document/`, then `contracts/` | 15 | Rules: #135, merged; names: #139, merged; schemas: this branch |
+| 7 | 19n | The contracts `ceyx.feed_records`, `ceyx.server_registration` and `ceyx.activity_group` in the list of contract names, then their schemas (specification) | CON-1.21, CON-39, CON-40, CON-41 | `crates/contracts/src/document/`, then `contracts/` | 15 | Rules: #135, merged; names: #139, merged; schemas: merged |
 | 7 | 20 | Feeds and their follower: the writer and registry, following, settling, closing stale feeds, failing closed (the index of items, search and snapshots: STO-5.2, STO-5.4 to STO-5.7, STO-5.12, STO-5.16, enter 0.3.0 with the library) | STO-5 (0.1.0 part) | `crates/storage/src/feed/`, `crates/index/src/follow/` | 16, 15, 19n | Writer: #146, merged; follower: #149, merged |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | #116, merged |
 | 7 | 22 | The activity log chain | STO-8.1, STO-8.6 | `crates/activity_log/src/` | 16, 15, 19n | #147, merged |
-| 8 | 23 | Protection: the rights a server needs, names of objects, what a writer to the store can do (cleaning, STO-9, enters 0.3.0 with the library) | STO-2, STO-10 | `crates/storage/src/`, the installation guide | 20, 21, 22 | — |
-| 8 | 11b | Configuration: the keys of 0.1.0, their forms and the rules over several keys; the schema built from the registry | CFG-1.1, CFG-1.7, CFG-1.8, CFG-2.9, CFG-5 | `crates/configuration/src/` | 11 | — |
-| 8 | 24 | Copies, layout, read-only mode and the commands, in parts: 24a read-only mode (ADM-6.6, ADM-6.7, STO-11.3), #152; 24e the commands: arguments, lines, exit codes, `ceyx schema`, `ceyx check` but its layout step (ADM-2.3, ADM-7.2, ADM-7.5 to ADM-7.7), after 11b; 24b `ceyx storage check` (STO-11.1); 24c the layout sequence and rollback (STO-11.2, STO-11.5, STO-11.8); 24d backup and restore (STO-11.4, STO-11.9 to STO-11.12, STO-11.16 to STO-11.18, ADM-7.11, ADM-7.12) | STO-11, ADM-2.3, ADM-6.6, ADM-6.7, ADM-7 | `crates/storage/src/`, `crates/commands/src/`, `crates/ceyx/src/` | 20, 21, 22 | 24a: #152 |
-| 9 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | 23, 24 | — |
+| 8 | 23 | Protection: the rights a server needs, names of objects, what a writer to the store can do (cleaning, STO-9, enters 0.3.0 with the library) | STO-2, STO-10 | `crates/storage/src/`, the installation guide | 20, 21, 22 | #175, merged |
+| 8 | 11b | Configuration: the keys of 0.1.0, their forms and the rules over several keys; the schema built from the registry | CFG-1.1, CFG-1.7, CFG-1.8, CFG-2.9, CFG-5 | `crates/configuration/src/` | 11 | #154, merged |
+| 8 | 24 | Copies, layout, read-only mode and the commands, in parts: 24a read-only mode (ADM-6.6, ADM-6.7, STO-11.3), #152; 24e the commands: arguments, lines, exit codes, `ceyx schema`, `ceyx check` but its layout step (ADM-2.3, ADM-7.2, ADM-7.5 to ADM-7.7), after 11b; 24b `ceyx storage check` (STO-11.1); 24c the layout sequence and rollback (STO-11.2, STO-11.5, STO-11.8); 24d backup and restore (STO-11.4, STO-11.9 to STO-11.12, STO-11.16 to STO-11.18, ADM-7.11, ADM-7.12) | STO-11, ADM-2.3, ADM-6.6, ADM-6.7, ADM-7 | `crates/storage/src/`, `crates/commands/src/`, `crates/ceyx/src/` | 20, 21, 22 | 24a: #152; the store a configuration names: #157; 24e: #155, #164, #173; 24b: #159, #174; 24c: #179, #184; 24d: #183, #184; all merged |
+| 9 | 25 | The storage measurement | STO-12 | `crates/activity_log/examples/storage_load/`, `.github/workflows/storage-load.yml` | 23, 24 | Part 1: #187; part 2: #195; the fixes it found: #190, #197, #200; all merged |
 
 The contracts reader (9) needs the NFC check of Text, whose number is higher than Contracts: it
 receives the check as a function from its caller, and the composition root wires Text in.
