@@ -19,6 +19,8 @@ enum OptionName {
     Repair,
     /// `--confirm`, alone (ADM-7.4).
     Confirm,
+    /// `--archive`, followed by the path of the archive (STO-11.4, STO-11.10).
+    Archive,
 }
 
 impl OptionName {
@@ -29,13 +31,14 @@ impl OptionName {
             Self::Print => "--print",
             Self::Repair => "--repair",
             Self::Confirm => "--confirm",
+            Self::Archive => "--archive",
         }
     }
 
     /// Whether the next argument is the value of the option.
     const fn takes_value(self) -> bool {
         match self {
-            Self::Config => true,
+            Self::Config | Self::Archive => true,
             Self::Print | Self::Repair | Self::Confirm => false,
         }
     }
@@ -50,6 +53,12 @@ enum CommandName {
     Schema,
     /// `ceyx storage check` (ADM-7.9).
     StorageCheck,
+    /// `ceyx storage rollback` (ADM-7.10).
+    StorageRollback,
+    /// `ceyx backup` (ADM-7.11).
+    Backup,
+    /// `ceyx restore` (ADM-7.12).
+    Restore,
 }
 
 /// One row of the table of commands: its words, its name and the options it reads.
@@ -80,7 +89,31 @@ const COMMANDS: &[CommandEntry] = &[
         name: CommandName::StorageCheck,
         options: &[OptionName::Config, OptionName::Repair, OptionName::Confirm],
     },
+    CommandEntry {
+        words: &["storage", "rollback"],
+        name: CommandName::StorageRollback,
+        options: &[OptionName::Config, OptionName::Confirm],
+    },
+    CommandEntry {
+        words: &["backup"],
+        name: CommandName::Backup,
+        options: &[OptionName::Config, OptionName::Archive],
+    },
+    CommandEntry {
+        words: &["restore"],
+        name: CommandName::Restore,
+        options: &[OptionName::Config, OptionName::Archive, OptionName::Confirm],
+    },
 ];
+
+/// Whether a command that writes was given `--confirm` (ADM-7.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Confirmation {
+    /// No `--confirm`: the command shows what it would do and writes nothing.
+    Unconfirmed,
+    /// `--confirm`: the command acts.
+    Confirmed,
+}
 
 /// What `ceyx storage check` is asked to repair (ADM-7.4, ADM-7.9).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,6 +144,29 @@ pub(crate) enum Invocation {
         configuration: PathBuf,
         /// What `--repair` and `--confirm` ask.
         repair: RepairRequest,
+    },
+    /// `ceyx storage rollback`: the path of the configuration (ADM-7.10). It refuses with or
+    /// without `--confirm` in this version, so whether it was given is not kept.
+    StorageRollback {
+        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
+        configuration: PathBuf,
+    },
+    /// `ceyx backup`: the path of the configuration and of the archive (ADM-7.11).
+    Backup {
+        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
+        configuration: PathBuf,
+        /// The path of the archive, `--archive`.
+        archive: PathBuf,
+    },
+    /// `ceyx restore`: the paths of the configuration and of the archive, and whether it acts
+    /// (ADM-7.12).
+    Restore {
+        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
+        configuration: PathBuf,
+        /// The path of the archive, `--archive`.
+        archive: PathBuf,
+        /// Whether `--confirm` was given.
+        confirmation: Confirmation,
     },
 }
 
@@ -156,7 +212,39 @@ pub(crate) fn read_arguments(
                 repair,
             })
         }
+        CommandName::StorageRollback => Ok(Invocation::StorageRollback {
+            configuration: configuration_path(&options, environment)?,
+        }),
+        CommandName::Backup => Ok(Invocation::Backup {
+            archive: archive_path(&options)?,
+            configuration: configuration_path(&options, environment)?,
+        }),
+        CommandName::Restore => Ok(Invocation::Restore {
+            archive: archive_path(&options)?,
+            configuration: configuration_path(&options, environment)?,
+            confirmation: if options.contains_key(&OptionName::Confirm) {
+                Confirmation::Confirmed
+            } else {
+                Confirmation::Unconfirmed
+            },
+        }),
     }
+}
+
+/// The path of the archive: the value of `--archive` in `options`, a required option.
+///
+/// # Errors
+///
+/// [`ArgumentsInvalid`] when it is not given.
+fn archive_path(
+    options: &BTreeMap<OptionName, Option<String>>,
+) -> Result<PathBuf, ArgumentsInvalid> {
+    options
+        .get(&OptionName::Archive)
+        .cloned()
+        .flatten()
+        .map(PathBuf::from)
+        .ok_or(ArgumentsInvalid)
 }
 
 /// The path of the configuration: the value of `--config` in `options`, else `CEYX_CONFIG`

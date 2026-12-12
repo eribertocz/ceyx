@@ -9,10 +9,11 @@ use super::{
 use crate::{ExitStatus, run};
 
 /// The lines of every storage step skipped after a failed step `configuration`.
-const STORAGE_SKIPPED: &str = "skip storage.folder\nskip storage.proof\nskip storage.clock\n";
+const STORAGE_SKIPPED: &str =
+    "skip storage.folder\nskip storage.proof\nskip storage.clock\nskip storage.layout\n";
 
 /// The lines of the storage steps of a local folder skipped after a failed step `secrets`.
-const FOLDER_SKIPPED: &str = "skip storage.folder\nskip storage.proof\n";
+const FOLDER_SKIPPED: &str = "skip storage.folder\nskip storage.proof\nskip storage.layout\n";
 
 #[test]
 fn adm_2_3_adm_7_6_a_text_too_long_fails_configuration_and_skips_secrets() {

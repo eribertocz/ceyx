@@ -2,12 +2,12 @@
 //! folder (issue #174).
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ceyx_configuration::Registry;
 
 use super::store_cases::TestStore;
-use super::{MemorySource, file, run_with, store_folder, words};
+use super::{MemorySource, file, folder_store, run_with, store_folder, words};
 use crate::ExitStatus;
 
 /// The lines of the steps before the store is read, on a local folder.
@@ -19,14 +19,6 @@ fn storage_check_arguments(path: &Path, more: &[&str]) -> Vec<OsString> {
     arguments.push(path.as_os_str().to_owned());
     arguments.extend(words(more));
     arguments
-}
-
-/// A new store folder `name` and the configuration that names it.
-fn folder_store(name: &str) -> (PathBuf, PathBuf) {
-    let folder = store_folder(name);
-    let text = format!("[storage]\nfolder = '{}'\n", folder.display());
-    let configuration = file(&format!("{name}.toml"), &text);
-    (folder, configuration)
 }
 
 /// Runs `ceyx storage check` on `configuration` with `more`, with the registry of this

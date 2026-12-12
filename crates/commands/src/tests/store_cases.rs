@@ -91,12 +91,7 @@ impl TestStore {
     /// given with them.
     pub(super) fn draft(&self, sequence: &str, count: u64, snapshots: &[(u64, &ContentName)]) {
         let sequence = SequenceName::new(sequence).unwrap();
-        let writer = StepWriter {
-            store: &self.folder,
-            clock: &self.clock,
-            randomness: self.randomness.as_ref(),
-            server: Uuid::parse("01938f2a-0000-7000-8000-000000000001").unwrap(),
-        };
+        let writer = self.writer();
         let mut last: Option<Step> = None;
         for number in 1..=count {
             let snapshot = snapshots
@@ -114,6 +109,47 @@ impl TestStore {
             };
             last = Some(step);
         }
+    }
+
+    /// Writes step 1 of the layout sequence, a state naming `layout` (STO-11.15, CON-42.1).
+    pub(super) fn layout(&self, layout: i64) {
+        self.state(
+            "layout",
+            body_of(
+                "ceyx.layout",
+                vec![("layout", Node::Integer(SafeInteger::new(layout).unwrap()))],
+            ),
+        );
+    }
+
+    /// Writes step 1 of `sequence`, a state holding `body`.
+    pub(super) fn state(&self, sequence: &str, body: StepBody) {
+        let sequence = SequenceName::new(sequence).unwrap();
+        let step = NewStep {
+            holding: StepHolding::State(body),
+            record_id: None,
+            claim: None,
+        };
+        let outcome = block(self.writer().write(&sequence, None, step)).unwrap();
+        assert!(matches!(outcome, WriteOutcome::Written(_)));
+    }
+
+    /// The writer of steps of the tests.
+    fn writer(&self) -> StepWriter<'_> {
+        StepWriter {
+            store: &self.folder,
+            clock: &self.clock,
+            randomness: self.randomness.as_ref(),
+            server: Uuid::parse("01938f2a-0000-7000-8000-000000000001").unwrap(),
+        }
+    }
+
+    /// A store holding a draft of 3 steps whose step 2 names a snapshot, and layout 1: a
+    /// store a backup keeps whole.
+    pub(super) fn kept(&self) {
+        let snapshot = self.content("a kept version");
+        self.draft("drafts/d_kept", 3, &[(2, &snapshot)]);
+        self.layout(1);
     }
 
     /// Deletes the object `name`.
@@ -216,8 +252,22 @@ fn object(fields: Vec<(&str, Node)>) -> Node {
     )
 }
 
+/// A body of `contract` of version 1.0.0 holding `fields` besides its envelope.
+pub(super) fn body_of(contract: &str, fields: Vec<(&str, Node)>) -> StepBody {
+    let mut properties = vec![
+        ("contract", text(contract)),
+        ("contract_version", text("1.0.0")),
+    ];
+    properties.extend(fields);
+    StepBody {
+        contract: contract.to_owned(),
+        contract_version: "1.0.0".to_owned(),
+        as_read: object(properties),
+    }
+}
+
 /// The body of a step of a draft: an edit as stored (CON-5.22), naming `snapshot` when given.
-fn edit_body(snapshot: Option<&ContentName>) -> StepBody {
+pub(super) fn edit_body(snapshot: Option<&ContentName>) -> StepBody {
     let mut stored = vec![
         (
             "person",
