@@ -29,6 +29,14 @@ and the measurement that proves the design.
   names the identity of the step before it. So a missing day shows as a gap.
 - **STO-8.5.** Records older than their keeping time (CON-15.5) are removed as whole days, by
   STO-9. The digests sequence is never removed, and the removal is itself a record.
+- **STO-8.6.** **The steps of a chain.** Each step of a chain is a `change` whose body is one
+  `ceyx.activity_group`: the records the server had waiting, at most 1 000 and 1 MiB, in the
+  order of the chain. The first record of the first step is `chain_opened`; each later record
+  names in `previous` the identity (CON-1.5) of the record before it, in the same step or in
+  the step before. The record `chain_closed` is the last of its chain: nothing is written to
+  the chain after it. Each step of the digests sequence is a `change` whose body is one
+  `day_closed` record; its `previous` is the `checksum` of the step before it in that
+  sequence, absent only in step 1.
 
 ## STO-9 Removing
 
@@ -200,6 +208,8 @@ and the measurement that proves the design.
 | 22 | The archive of the previous release restored by this one | Works | STO-11.11 |
 | 23 | `ceyx install` beside two servers | Both list the resource within 5 seconds; the record's actor is `operator` | STO-11.12 |
 | 24 | Each row of STO-12.2 | Its "must be" | STO-12.3 to STO-12.17 |
+| 25 | A server writes 2 500 records in one burst on 2026-06-30 | Steps 1 to 3 of `activity/2026-06-30/<server>`, of 1 000, 1 000 and 500 records; the first record `chain_opened`; every `previous` names the record before | STO-2.3, STO-8.6 |
+| 26 | A record written after `chain_closed` of its chain; a chain whose first record is `publish` | `ceyx activity verify` fails, each | STO-8.6, CON-15.12 |
 
 ## To verify
 
