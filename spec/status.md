@@ -23,10 +23,11 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   (`check_rule_coverage.py --version 0.1.0`, CIN-4.2) failed on 2026-12-12 for 79 rules of
   `coverage/0.1.0.md`. With the maintainer's approval (2026-12-12), 59 of them moved in
   `coverage/sections.md` to the version that builds them, and 8 are covered by a check of CI or
-  a review. The 12 left are closed by three issues: #195 (STO-12.8, STO-12.11, STO-12.13), the
-  tests of STO-1.2, STO-1.3, STO-1.4, STO-1.7, STO-1.8, CON-13.9 and CON-13.12, and the
-  commands that write as the `operator` (ADM-7.3, STO-11.12). 0.1.0 is released when the gate
-  passes.
+  a review. Three more moved with the same approval: CON-13.12 to 0.2.0, where a reader of
+  `ceyx.error` arrives, and ADM-7.3 and STO-11.12 to 0.13.0, where `ceyx install`, the command of
+  their test cases, arrives. The 9 left are closed by two issues: #195 (STO-12.8, STO-12.11,
+  STO-12.13) and the tests of STO-1.2, STO-1.3, STO-1.4, STO-1.7, STO-1.8 and CON-13.9. 0.1.0 is
+  released when the gate passes.
 - Next milestone: 0.2.0 (`roadmap.md`, RDM-2). Its plan is written here and approved by the
   maintainer before any of its issues is created (D-37).
 - Rule of the maintainer (2026-12-12): no issue, pull request or branch is created outside the

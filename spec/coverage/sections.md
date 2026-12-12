@@ -28,6 +28,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-13.8 | 0.14.0 |
 | CON-13.10 | 0.4.0 |
 | CON-13.11 | 0.4.0 |
+| CON-13.12 | 0.2.0 |
 | CON-20.15 | exempt | `contracts` (CIN-1.4): the schemas, examples and test kits are checked and published with every release |
 | CON-26 | 0.1.0 |
 | CON-26.1 | 0.2.0 |
@@ -97,6 +98,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-11.7 | 0.2.0 |
 | STO-11.8 | 1.0.0 |
 | STO-11.11 | 0.2.0 |
+| STO-11.12 | 0.13.0 |
 | STO-12 | 0.1.0 |
 | STO-12.5 | 0.3.0 |
 | STO-12.6 | 0.3.0 |
@@ -123,6 +125,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | ADM-6.1 | 0.2.0 |
 | ADM-6.2 | 0.4.0 |
 | ADM-7 | 0.1.0 |
+| ADM-7.3 | 0.13.0 |
 | ERR-1 | 0.1.0 |
 | ERR-1.3 | exempt | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
 | ERR-1.5 | 0.3.0 |
