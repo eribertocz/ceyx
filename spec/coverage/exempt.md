@@ -2,7 +2,7 @@
 
 # Exempt rules
 
-Rules that a check of CI or a review covers instead of a case: 224.
+Rules that a check of CI or a review covers instead of a case: 225.
 
 | File | Rules |
 |---|---|
@@ -11,7 +11,7 @@ Rules that a check of CI or a review covers instead of a case: 224.
 | [`engineering/development-workflow.md`](../engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2, FLU-2.1, FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6, FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6, FLU-4.7, FLU-4.8, FLU-4.9, FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4, FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-7.1, FLU-7.2, FLU-8.1, FLU-8.2, FLU-8.3, FLU-9.1, FLU-9.2, FLU-10.1, FLU-10.2, FLU-11.1, FLU-11.2, FLU-11.3, FLU-11.4, FLU-12.1, FLU-12.2, FLU-12.3, FLU-12.4, FLU-12.5, FLU-12.6, FLU-13.1, FLU-14.1, FLU-14.2, FLU-14.3, FLU-14.4, FLU-15.1, FLU-15.2 |
 | [`engineering/standards.md`](../engineering/standards.md) | ENG-1.1, ENG-1.2, ENG-1.3, ENG-1.4, ENG-2.1, ENG-2.2, ENG-3.1, ENG-3.2, ENG-3.3, ENG-3.4, ENG-3.5, ENG-3.6, ENG-3.7, ENG-3.8, ENG-3.9, ENG-3.10, ENG-3.11, ENG-3.12, ENG-3.13, ENG-3.14, ENG-3.15, ENG-3.16, ENG-3.17, ENG-3.18, ENG-4.1, ENG-4.2, ENG-4.3, ENG-4.4, ENG-4.5, ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7, ENG-6.1, ENG-6.2, ENG-6.3, ENG-6.4, ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4, ENG-8.1 |
 | [`engineering/testing-and-ci.md`](../engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7, TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5, CFS-1.1, CFS-1.2, CFS-1.3, CFS-1.4, CIN-1.1, CIN-1.2, CIN-1.3, CIN-1.4, CIN-1.5, CIN-2.1, CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-4.1, CIN-4.2, CIN-4.3, CIN-4.4, CIN-5.1 |
-| [`roadmap.md`](../roadmap.md) | RDM-1.1, RDM-1.2, RDM-1.3, RDM-1.4, RDM-1.5, RDM-1.6, RDM-1.7, RDM-1.8, RDM-1.9, RDM-2.1, RDM-2.2, RDM-3, RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5, RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-6, RDM-7 |
+| [`roadmap.md`](../roadmap.md) | RDM-1.1, RDM-1.2, RDM-1.3, RDM-1.4, RDM-1.5, RDM-1.6, RDM-1.7, RDM-1.8, RDM-1.9, RDM-2.1, RDM-2.2, RDM-3, RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5, RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.31, RDM-6, RDM-7 |
 
 ## What covers them
 

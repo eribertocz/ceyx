@@ -136,6 +136,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.28 | Accipiter | Whether `reference_time` enters the cache key; the lane's time limit and longest queue wait per person in capabilities | Sharing the cache (PRF-6.18); exact time limits (PRF-4.4) | `reference_time` truncated to the minute; the lane limit from the documented defaults |
 | RDM-5.29 | Menura, through Accipiter | A mark for the main fields of a metric or a dataset, and a mark that a metric is a rate | "From a metric" (EDT-3.3); amounts on maps (`CYX_CHECK_MAP_AMOUNT`) | The first time field and three text fields in catalog order; a rate is recognised by a percentage unit |
 | RDM-5.30 | Menura, through Accipiter | Forecast and anomalies for a series | KPI trend (KPI-1.26) | Not offered |
+| RDM-5.31 | Accipiter | Whether the `nanoseconds` of an `interval` in `json` may be negative, and then its form | The check of CON-1.27 | Only digits are accepted; a negative interval is refused as `CYX_CON_VALUE_INVALID` |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the

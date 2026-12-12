@@ -264,16 +264,19 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
     string of decimal digits, with a leading `-` when negative and no leading zero, whose
     absolute value is more than 2^53 − 1; the value is not compared with `bits` or `signed`;
   - `decimal`: the string of the table, whose digits are at most `precision`, with no point
-    when `scale` is 0;
+    when `scale` is 0; a lone `0` before the point is not a digit (`"0.50"` has 2 digits);
   - `float`: any number, or one of the three strings;
   - `time`: hours 00 to 23, minutes and seconds 00 to 59; `date` and `timestamp`: a real day,
     as the forms `date` and `instant` of CON-1.23, without `Z` when `with_time_zone` is
     `false`;
   - `interval`: an object of exactly the three fields, `months` and `days` numbers without
-    fraction of absolute value at most 2^53 − 1;
+    fraction of absolute value at most 2^53 − 1, `nanoseconds` one or more decimal digits
+    with no sign, as the table writes it;
+  - `binary`: the base64 alphabet, a length that is a multiple of 4 and at most two `=` at the
+    end; the pad bits are not checked;
   - `list`: each element in the form of `element`; an element may be `null`, since `element`
     has no `nullable`;
-  - a `members` answer whose `columns` does not hold exactly one item gives
+  - a document holding `members` whose `columns` does not hold exactly one item gives
     `CYX_CON_VALUE_INVALID` at `/members`; the cells of `then.rows` are checked against
     `columns`, as those of `rows`.
 
