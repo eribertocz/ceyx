@@ -62,6 +62,7 @@ fn idle_of(
     let (after, closing) = first_from(&rounds, end)?;
     Some(IdleServer {
         rounds: u64::try_from(after.checked_sub(first)?).ok()?,
+        steps_found: closing.steps_found.saturating_sub(opening.steps_found),
         minutes,
         requests: since(closing.requests, opening.requests),
     })

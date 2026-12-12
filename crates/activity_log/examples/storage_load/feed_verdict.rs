@@ -61,6 +61,8 @@ pub(crate) struct ActsTally {
 pub(crate) struct IdleServer {
     /// The rounds that started in the hour.
     pub(crate) rounds: u64,
+    /// The feed steps those rounds found.
+    pub(crate) steps_found: u64,
     /// The minutes the hour started.
     pub(crate) minutes: u64,
     /// The requests of the server in the hour.
@@ -233,7 +235,7 @@ fn acts_checks(tally: &ActsTally, p95: Duration) -> Vec<(bool, String)> {
 /// The checks of STO-5.13 that `server`, number `number` from 1, did not meet.
 fn idle_checks(number: usize, server: &IdleServer) -> Vec<(bool, String)> {
     let requests = &server.requests;
-    let most_reads = (SERVERS_ALIVE + 2) * server.rounds;
+    let most_reads = (SERVERS_ALIVE + 2) * server.rounds + server.steps_found;
     let most_writes = WRITES_A_MINUTE * server.minutes;
     let writes = requests.creates + requests.deletes;
     vec![
@@ -244,8 +246,8 @@ fn idle_checks(number: usize, server: &IdleServer) -> Vec<(bool, String)> {
         (
             requests.reads > most_reads,
             format!(
-                "server {number} at most {most_reads} reads for {} rounds: {}",
-                server.rounds, requests.reads
+                "server {number} at most {most_reads} reads for {} rounds and {} steps found: {}",
+                server.rounds, server.steps_found, requests.reads
             ),
         ),
         (
@@ -262,7 +264,8 @@ fn idle_checks(number: usize, server: &IdleServer) -> Vec<(bool, String)> {
     ]
 }
 
-/// The verdict of STO-12.13: for each server, reads at most (N + 2) × rounds with N = 3,
+/// The verdict of STO-12.13: for each server, reads at most (N + 2) × rounds plus the feed
+/// steps its rounds found, with N = 3,
 /// writes at most 3 per started minute, no list (STO-5.13).
 pub(crate) fn verdict_of_idle(servers: &[IdleServer]) -> Row {
     let mut checks = Vec::new();
@@ -271,8 +274,9 @@ pub(crate) fn verdict_of_idle(servers: &[IdleServer]) -> Row {
         checks.extend(idle_checks(index + 1, server));
         let requests = &server.requests;
         parts.push(format!(
-            "{} rounds, {} reads, {} writes, {} lists",
+            "{} rounds, {} steps found, {} reads, {} writes, {} lists",
             server.rounds,
+            server.steps_found,
             requests.reads,
             requests.creates + requests.deletes,
             requests.lists

@@ -52,6 +52,8 @@ struct Held {
 pub(crate) struct TestIndex {
     /// What it holds.
     held: Mutex<Held>,
+    /// The feed steps the follower handed to it.
+    steps_found: AtomicU64,
 }
 
 impl TestIndex {
@@ -92,6 +94,7 @@ impl TestIndex {
 
 impl FeedSink for TestIndex {
     fn record(&self, _feed: &Uuid, _place: &StepPlace, records: &[FeedRecord]) {
+        self.steps_found.fetch_add(1, Ordering::SeqCst);
         for record in records {
             if let FeedRecord::Done {
                 sequence,
@@ -116,6 +119,8 @@ pub(crate) struct RoundStart {
     pub(crate) at: MonotonicInstant,
     /// The requests of the server before it.
     pub(crate) requests: Requests,
+    /// The feed steps the rounds of the server found before it.
+    pub(crate) steps_found: u64,
 }
 
 /// What the follower of a server shares with the rows.
@@ -189,6 +194,7 @@ impl Rounds<'_> {
         lock(&state.rounds).push(RoundStart {
             at: started,
             requests: self.store.requests(),
+            steps_found: state.index.steps_found.load(Ordering::SeqCst),
         });
         let round = self.follower.round(&state.index).await;
         let layout = read_step(self.store, &self.layout, self.next_layout).await;
