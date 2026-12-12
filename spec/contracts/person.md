@@ -24,13 +24,13 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.person` |
-| `id` | object | Yes | `issuer` and `subject` of the identity provider: stable, not the e-mail |
-| `name`, `email` | string | No | Copied from the identity provider at each sign-in, to show who published or who has a draft open; at most 200 and 320 characters |
+| `id` | object | Yes | `issuer` and `subject` of the identity provider (a person as CON-16.23): stable, not the e-mail |
+| `name`, `email` | string | No | Copied from the identity provider at each sign-in, to show who published or who has a draft open; 1 to 200 and 1 to 320 characters |
 | `last_sign_in` | date | Yes | The day, not the instant |
 | `preferences` | object | Yes | CON-19.6; only what differs from the defaults |
-| `favorites` | array of ids | No | Entries and folders; at most 500; in the person's order |
-| `pinned` | array of ids | No | Items pinned to the side bar of the application (NAV-2); at most 20 |
-| `recent` | array | No | The last 50 dashboards opened [Default], newest first; each `id`, `current_visit`, `previous_visit` (CON-19.7) and `left_at`, the identifier of the stored state in which the person last left it (NAV-3.20) |
+| `favorites` | array of `id` | No | Entries and folders; at most 500; in the person's order |
+| `pinned` | array of `id` | No | Items pinned to the side bar of the application (NAV-2); at most 20 |
+| `recent` | array | No | The last 50 dashboards opened [Default], newest first; each `id` (the dashboard, required), `current_visit` (required) and `previous_visit`, each an object of `at` (instant) and `publication` (identity) (CON-19.7), and `left_at`, the identifier of the stored state in which the person last left it (CON-8.6, 1 to 64 characters; NAV-3.20) |
 
 - **CON-19.6.** The preferences. Each has a default, so an empty object is valid; a value
   outside its list is refused with `CYX_PERSON_PREFERENCE_INVALID`:
@@ -38,17 +38,17 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | Preference | Type | Default | Detail |
 |---|---|---|---|
 | `language` | `es` or `en` | The first language of the browser that the interface has, else the installation's | Language of the interface (NAV-6.5) |
-| `formats` | locale | From the browser at first sign-in, among the closed list in capabilities | Separators, grouping, date order (DSG-4.5) |
+| `formats` | locale, in the form `language` (CON-1.23) | From the browser at first sign-in, among the closed list in capabilities | Separators, grouping, date order (DSG-4.5) |
 | `theme` | `light`, `dark`, `system` | `system` | DSG-1 |
 | `high_contrast` | `system`, `on`, `off` | `system` | DSG-1.6; its precedence is DSG-1.8 |
 | `reduced_motion` | `system`, `on` | `system` | DSG-7.3. There is no `off`: the system setting is never overridden toward more motion |
 | `patterns` | boolean | `false` | Series told apart by patterns as well as color (VIS-14.7) |
 | `density` | `comfortable`, `compact` | Absent: the dashboard's `look.density` applies | DSG-5.4 |
-| `default_navigation` | One navigation layout of NAV-3 | Absent: the author's | The layout the person prefers where the author did not fix it |
-| `navigation` | map dashboard `id` → layout | Empty | The layout chosen for one dashboard; at most 200, oldest dropped |
-| `side_bar` | object | Open, standard width | `width` (pixels, 200 to 480), `collapsed` (boolean), and per dashboard the open tab groups and `pinned_tabs`, at most 10 tab ids (at most 200 dashboards, oldest dropped) (NAV-3.14, NAV-3.27) |
-| `shortcuts` | object | Defaults of NAV-10 | `single_key` (boolean, default `true`: `false` turns every one-key shortcut off) and `map`: command code → a combination, or `off` (NAV-10.4); at most 200 |
-| `editor` | object | Standard widths | Widths of the editor's side areas, in pixels (EDT-2) |
+| `default_navigation` | `tabs`, `side_bar`, `pages`, `long_page` (NAV-3.23) | Absent: the author's | The layout the person prefers where the author did not fix it |
+| `navigation` | map dashboard `id` → layout, as `default_navigation` | Empty | The layout chosen for one dashboard; at most 200, oldest dropped |
+| `side_bar` | object | Open, standard width | `width` (integer pixels, 200 to 480), `collapsed` (boolean), and `dashboards`, a map dashboard `id` → `open_groups` (the open tab groups, at most 200 `id`) and `pinned_tabs` (at most 10 tab `id`, in the order pinned); at most 200 dashboards, oldest dropped (NAV-3.14, NAV-3.27) |
+| `shortcuts` | object | Defaults of NAV-10 | `single_key` (boolean, default `true`: `false` turns every one-key shortcut off) and `map`: command code (an `id`, the `code` of `commands` in capabilities, CON-12) → a combination written as NAV-10.5 writes it (`Ctrl+K`, `Alt+Page Down`), or `off` (NAV-10.4), 1 to 40 characters; at most 200 |
+| `editor` | object | Standard widths | `left_width` (the area of Add and Structure) and `right_width` (Properties), integer pixels, 200 to 480 each (EDT-2.1, EDT-2.2) |
 | `start_views` | — | — | Not a preference: "my start" is the `start` of a personal view (CON-16.10) |
 
 - **CON-19.7.** Visits. Opening a dashboard (CON-9.10) is a visit when at least 30 minutes
@@ -65,6 +65,13 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   which the browser resolves by reading again and applying the one preference changed.
 - **CON-19.10.** Limits (constants): the document is at most 256 KiB; the counts of CON-19.5
   and CON-19.6. Over a count that has no "oldest dropped" rule: `CYX_PERSON_TOO_MANY`.
+- **CON-19.11.** Reading the document and changing it. A stored record is read with the
+  findings of CON-1.19 (`CYX_CON_*`): a preference outside its list or range is
+  `CYX_CON_VALUE_INVALID` at its place, a count over its limit `CYX_CON_LIMIT`. The codes of
+  this chapter answer a change: a preference the schema refuses, or a `formats` locale outside
+  the closed list of capabilities, is `CYX_PERSON_PREFERENCE_INVALID`; a favorite or a pin over
+  its limit is `CYX_PERSON_TOO_MANY`; a count with an "oldest dropped" rule drops the oldest
+  and is never refused.
 
 ## Errors
 
@@ -91,3 +98,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 10 | The 51st dashboard opened | The oldest recent is dropped | CON-19.5 |
 | 11 | Two windows change two preferences at once | Both end applied; no preference lost | CON-19.9 |
 | 12 | Sign-in on a second device | The same preferences apply | CON-19.8 |
+| 13 | A record with `theme` `sepia`; `reduced_motion` `off`; a side bar `width` of 600 | `CYX_CON_VALUE_INVALID` at `/preferences/theme`, `/preferences/reduced_motion`, `/preferences/side_bar/width` | CON-19.6, CON-19.11 |
+| 14 | A record with 501 favorites; 21 pinned items; 51 recents; 11 pinned tabs of one dashboard | `CYX_CON_LIMIT` at `/favorites`, `/pinned`, `/recent`, that dashboard's `pinned_tabs` | CON-19.5, CON-19.11 |
+| 15 | A record without `preferences`; `last_sign_in` written as an instant | `CYX_CON_FIELD_MISSING` at `/preferences`; `CYX_CON_VALUE_INVALID` at `/last_sign_in` | CON-19.5 |
+| 16 | A change of `theme` to `sepia`; the 501st favorite added | `CYX_PERSON_PREFERENCE_INVALID`; `CYX_PERSON_TOO_MANY` | CON-19.11 |

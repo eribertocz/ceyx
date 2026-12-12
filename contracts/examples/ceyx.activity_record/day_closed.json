@@ -1,0 +1,27 @@
+{
+  "contract": "ceyx.activity_record",
+  "contract_version": "1.0.0",
+  "record_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a40",
+  "at": "2026-07-01T00:10:00Z",
+  "actor": {
+    "kind": "system",
+    "server": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a01"
+  },
+  "door": "server",
+  "act": "day_closed",
+  "outcome": "done",
+  "chains": [
+    {
+      "server": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a01",
+      "head": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "count": 412
+    },
+    {
+      "server": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a02",
+      "head": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "count": 97
+    }
+  ],
+  "signature": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIn0.eyJkYXkiOiIyMDI2LTA2LTMwIn0.c2lnbmF0dXJl",
+  "request_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a41"
+}

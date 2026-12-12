@@ -1,0 +1,565 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.activity_record.schema.json",
+  "title": "`ceyx.activity_record` (CON-15)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "record_id",
+    "at",
+    "actor",
+    "door",
+    "act",
+    "outcome",
+    "request_id"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "acting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "operator",
+            "system"
+          ]
+        },
+        "person": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "storage check",
+            "storage clean",
+            "storage rollback",
+            "restore",
+            "install"
+          ]
+        },
+        "server": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "person"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "person"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "person"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "operator"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "command"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "command"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "system"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "server"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "server"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "acted_on": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "pattern",
+            "library_panel",
+            "folder",
+            "public_link",
+            "person",
+            "session",
+            "resource",
+            "module",
+            "log"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "person": {
+          "$ref": "#/$defs/person_identity"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "person"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "person"
+            ]
+          },
+          "else": {
+            "required": [
+              "id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "person"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "person"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "chain_head": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "server",
+        "head",
+        "count"
+      ],
+      "properties": {
+        "server": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "head": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.activity_record"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "record_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "at": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "actor": {
+      "$ref": "#/$defs/acting"
+    },
+    "door": {
+      "type": "string",
+      "enum": [
+        "browser",
+        "program",
+        "mcp",
+        "command",
+        "server"
+      ]
+    },
+    "program": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "act": {
+      "type": "string",
+      "enum": [
+        "sign_in",
+        "sign_out",
+        "sessions_ended",
+        "forget_person",
+        "export_asked",
+        "receipt_failed",
+        "download_definition",
+        "create_folder",
+        "rename_folder",
+        "move_folder",
+        "delete_folder",
+        "set_grants",
+        "reassign_personal_folder",
+        "resource_changed",
+        "refusals_summed",
+        "create_dashboard",
+        "import",
+        "save_library_panel",
+        "delete_library_panel",
+        "rename",
+        "set_tags",
+        "move",
+        "publish",
+        "restore",
+        "delete",
+        "recover",
+        "endorse",
+        "remove_endorsement",
+        "restore_point_named",
+        "restore_point_returned",
+        "create_link",
+        "change_link",
+        "renew_link",
+        "revoke_link",
+        "move_link_version",
+        "module_changed",
+        "chain_opened",
+        "chain_closed",
+        "day_closed",
+        "records_removed"
+      ]
+    },
+    "object": {
+      "$ref": "#/$defs/acted_on"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "attempted",
+        "done",
+        "not_done",
+        "refused",
+        "failed"
+      ]
+    },
+    "error": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^CYX_[A-Z0-9_]*[A-Z0-9]$"
+    },
+    "before": {
+      "type": "object"
+    },
+    "after": {
+      "type": "object"
+    },
+    "receipts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "$ref": "common.schema.json#/$defs/uuid"
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "chains": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/chain_head"
+      }
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192
+    },
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "previous": {
+      "$ref": "common.schema.json#/$defs/identity"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "door"
+        ],
+        "properties": {
+          "door": {
+            "enum": [
+              "program",
+              "mcp"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "program"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "program"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "enum": [
+              "refused",
+              "failed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "act"
+        ],
+        "properties": {
+          "act": {
+            "enum": [
+              "export_asked",
+              "receipt_failed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "receipts"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "receipts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "act"
+        ],
+        "properties": {
+          "act": {
+            "enum": [
+              "refusals_summed",
+              "chain_closed",
+              "records_removed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "count"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "count"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "act"
+        ],
+        "properties": {
+          "act": {
+            "const": "day_closed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "chains"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "chains"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "act"
+        ],
+        "properties": {
+          "act": {
+            "const": "day_closed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "signature"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "signature"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "act"
+        ],
+        "properties": {
+          "act": {
+            "enum": [
+              "chain_opened",
+              "day_closed"
+            ]
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "previous"
+        ]
+      }
+    }
+  ]
+}
