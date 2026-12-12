@@ -141,6 +141,9 @@ Where every chapter and every rule lives.
 | CON-36 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) | CON-36.1, CON-36.2, CON-36.3, CON-36.4, CON-36.5, CON-36.6, CON-36.7 |
 | CON-37 | `ceyx.step` | [`contracts/storage.md`](contracts/storage.md) | CON-37.1, CON-37.2, CON-37.3, CON-37.4, CON-37.5, CON-37.6 |
 | CON-38 | Options of each panel type | [`contracts/panel-options.md`](contracts/panel-options.md) | CON-38.1, CON-38.2, CON-38.3, CON-38.4, CON-38.5, CON-38.6, CON-38.7, CON-38.8, CON-38.9 |
+| CON-39 | `ceyx.feed_records` | [`contracts/storage.md`](contracts/storage.md) | CON-39.1, CON-39.2, CON-39.3 |
+| CON-40 | `ceyx.server_registration` | [`contracts/storage.md`](contracts/storage.md) | CON-40.1 |
+| CON-41 | `ceyx.activity_group` | [`contracts/storage.md`](contracts/storage.md) | CON-41.1 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |
@@ -300,13 +303,13 @@ Where every chapter and every rule lives.
 | SGN-10 | What the person sees | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-10.1 |
 | SGN-11 | Keys of Ceyx | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-11.1, SGN-11.2, SGN-11.3 |
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
-| STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2 |
+| STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2, STO-2.3 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 |
 | STO-4 | What Ceyx needs from the store | [`behavior/storage-store.md`](behavior/storage-store.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15, STO-4.16, STO-4.17, STO-4.18, STO-4.19, STO-4.20, STO-4.21 |
 | STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
 | STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8 |
-| STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5 |
+| STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5, STO-8.6 |
 | STO-9 | Removing | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4, STO-9.5, STO-9.6, STO-9.7, STO-9.8, STO-9.9 |
 | STO-10 | Protection | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-10.1, STO-10.2, STO-10.3, STO-10.4 |
 | STO-11 | Copies, moving and repair | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-11.1, STO-11.2, STO-11.3, STO-11.4, STO-11.5, STO-11.6, STO-11.7, STO-11.8, STO-11.9, STO-11.10, STO-11.11, STO-11.12 |

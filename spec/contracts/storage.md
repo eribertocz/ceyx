@@ -41,6 +41,42 @@ reads the same bytes the same way.
 - **CON-37.6.** Limits (constants): a step is at most 5 MB before it is sealed, which holds an
   edit of CON-5.20 with its fields; depth 32; the texts as CON-37.2 gives them.
 
+## CON-39 `ceyx.feed_records`
+
+- **CON-39.1.** The body of a step of a feed (STO-5.1, STO-2.3): the records the server had
+  waiting, in the order written, at most 1 000 and 1 MiB (STO-5.14). A record holds a kind of
+  the closed list of STO-5.15, identifiers and numbers, and never a name, a title or a text.
+- **CON-39.2.** The fields: `contract` (`ceyx.feed_records`), `contract_version` and
+  `records`, a list of 1 to 1 000 records. A record has `kind` and the fields of its kind, and
+  no other:
+
+| `kind` | Fields, all required | Detail |
+|---|---|---|
+| `announcement` | `sequence` (text(489)), `number` (integer 1..999999999999) | The act about to create step `number` of `sequence` (STO-5.1) |
+| `done` | `sequence`, `number`, `outcome` (`done` or `abandoned`) | How the announced act ended (STO-5.8, STO-3.16) |
+| `notice` | `topic`, then by topic: `draft_step` and `work_step`: `sequence`, `number`; `presence`: `sequence` (the draft), `session` (identity: the session's name, STO-7.6), `at` (instant) | STO-5.11, STO-7.3, STO-7.4. The other notices of STO-5.11 enter as topics with the versions that write them |
+| `alive` | `version` (the Ceyx version, `MAJOR.MINOR.PATCH`), `layouts` (1 to 16 integers 1..999), `contracts` (1 to 64 objects of `contract`, a name of "Contracts Ceyx owns", and `version`, a contract version), `configuration` (identity: the hash of the configuration of roles and keys) | STO-7.5 |
+| `leaving` | None | STO-7.8 |
+| `closed` | None | Written by another server, named by the step's `server` (STO-5.9) |
+
+- **CON-39.3.** A body that fails this contract is a damaged step, `CYX_STO_CORRUPT`
+  (CON-37.3): the reader of the feed stops there (STO-3.7).
+
+## CON-40 `ceyx.server_registration`
+
+- **CON-40.1.** The body of a step of the registry (STO-5.9, STO-2.3): `contract`
+  (`ceyx.server_registration`), `contract_version`, `server` (uuid: the feed identity that
+  registers, equal to the step's `server`) and `version` (the Ceyx version,
+  `MAJOR.MINOR.PATCH`). All are required. A step whose body names another `server` than the
+  step's is `CYX_STO_CORRUPT`.
+
+## CON-41 `ceyx.activity_group`
+
+- **CON-41.1.** The body of a step of a chain of the activity log (STO-8.6, STO-2.3):
+  `contract` (`ceyx.activity_group`), `contract_version` and `records`, a list of 1 to 1 000
+  `ceyx.activity_record` documents (CON-15), each whole, in the order of the chain. A body
+  that fails this contract, or a record that fails its own, is `CYX_STO_CORRUPT`.
+
 ## Errors
 
 None of its own: a damaged step is `CYX_STO_CORRUPT` (STO-3.7).
@@ -57,3 +93,7 @@ None of its own: a damaged step is `CYX_STO_CORRUPT` (STO-3.7).
 | 6 | A step of 5 000 001 bytes | `CYX_STO_CORRUPT`, read no further | CON-37.6 |
 | 7 | A body with an unknown field of its own | Read by the step reader; refused by the reader of the body's contract | CON-37.2 |
 | 8 | A step written, then written again after an unclear create | The same bytes both times | CON-37.4 |
+| 9 | A feed body of 1 001 records; a record `done` without `outcome`; a record `leaving` with `sequence` | `CYX_STO_CORRUPT`, each | CON-39.2, CON-39.3 |
+| 10 | A record `notice` of topic `presence` without `session`; of an unknown topic | `CYX_STO_CORRUPT`, each | CON-39.2 |
+| 11 | A registry step whose body names another `server` | `CYX_STO_CORRUPT` | CON-40.1 |
+| 12 | A chain body with no record; with a record of an unknown `act` | `CYX_STO_CORRUPT`, each | CON-41.1 |
