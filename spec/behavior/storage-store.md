@@ -96,8 +96,8 @@ it talks to each kind: the local folder and S3-compatible object storage, with i
 - **STO-4.16.** **The wait of the storage codes** (ERR-2.2): `retry_after_seconds` is 5 for
   `CYX_STO_UNAVAILABLE`, 2 for `CYX_STO_INDEX_BEHIND`, 60 for `CYX_STO_READ_ONLY` (the store is
   proved again every minute, ADM-6.6), and 60 for the codes that stop a start:
-  `CYX_STO_NOT_SUPPORTED`, `CYX_STO_FOLDER_IN_USE`, `CYX_STO_FOLDER_UNSUPPORTED` and
-  `CYX_STO_CLOCK_SKEW`.
+  `CYX_STO_NOT_SUPPORTED`, `CYX_STO_FOLDER_IN_USE`, `CYX_STO_FOLDER_UNSUPPORTED`,
+  `CYX_STO_CLOCK_SKEW` and `CYX_STO_LAYOUT_NEWER` (STO-11.2, STO-11.15).
 - **STO-4.17.** **Addresses and static keys.** The key of an object is the prefix of CFG-5.2
   followed by `/` and its name, or its name alone without a prefix. Path style addresses it as
   `<endpoint>/<bucket>/<key>`, virtual-host style as `<scheme>://<bucket>.<host of the
