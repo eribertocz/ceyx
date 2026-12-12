@@ -54,9 +54,11 @@ unsafe:
 size:
     python3 scripts/ci/check_size.py
 
-# CIN-1.4: the unit tests of the server.
+# CIN-1.4: the unit tests, server and browser.
 test:
     cargo test --locked --all-targets
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser test
 
 # ENG-7.1, ENG-7.3: approved dependencies, licences, sources, advisories, lock files.
 dependencies:
