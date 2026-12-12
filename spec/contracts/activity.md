@@ -80,11 +80,13 @@ this file fixes what a record is, when it is written and how the log proves it i
   groups (STO-8); within a chain their order is the order of `previous`.
 - **CON-15.11.** A chain opens with `chain_opened`, which names the identity of the last
   record of that server's previous chain (absent only for the first chain of a server), and
-  closes with `chain_closed`, which carries the `count` of its records. A server that stops
+  closes with `chain_closed`, which carries the `count` of its records: those before it in the
+  chain, `chain_opened` included, so a chain holds `count` + 1 records. A server that stops
   in order closes its chain; a chain left open by a server that stopped is closed by
   Maintenance, which says so in the record.
 - **CON-15.12.** Day close. After each day ends, one `day_closed` record lists that day's
-  chains with their head identities and counts and is signed as a JWS with the key of
+  chains with their head identities (the identity of each `chain_closed`) and counts (the
+  `count` of each `chain_closed`) and is signed as a JWS with the key of
   SGN-11; the same digest is written to the technical log (ADM-6). It is one-at-a-time work
   (STO-7) and safe when two servers do it. `ceyx activity verify` (ADM-7) fails on a missing
   day, a missing chain, a chain without its closing record, a wrong count, a broken

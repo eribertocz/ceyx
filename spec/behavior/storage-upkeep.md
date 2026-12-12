@@ -21,7 +21,9 @@ and the measurement that proves the design.
 - **STO-8.3.** A chain opens and closes with the records of CON-15.11. A server closes its chain
   when the day ends and when it stops (ADM-8.6). A chain left open is closed by the day-close
   work, which creates the chain's next object with the closing record: "create" decides against
-  a late write of its server, which then opens a new chain.
+  a late write of its server. The records of that late write are not written, so their acts
+  are not done (`CYX_ACT_UNAVAILABLE`, CON-15.4); the server reads the closing record and opens
+  the chain of the current day, whose `chain_opened` names that closing record in `previous`.
 - **STO-8.4.** **Day close** is one-at-a-time work (STO-7.4), due 10 minutes after each day
   ends. It closes the open chains of that day, joins them (STO-8.2), writes the use of public
   links of that day (STO-2.1) from the counts the servers sent in their feeds, and creates the
@@ -210,6 +212,8 @@ and the measurement that proves the design.
 | 24 | Each row of STO-12.2 | Its "must be" | STO-12.3 to STO-12.17 |
 | 25 | A server writes 2 500 records in one burst on 2026-06-30 | Steps 1 to 3 of `activity/2026-06-30/<server>`, of 1 000, 1 000 and 500 records; the first record `chain_opened`; every `previous` names the record before | STO-2.3, STO-8.6 |
 | 26 | A record written after `chain_closed` of its chain; a chain whose first record is `publish` | `ceyx activity verify` fails, each | STO-8.6, CON-15.12 |
+| 27 | A chain of `chain_opened` and two records, then closed | `chain_closed` with `count` 3; the day's `day_closed` lists it with that `count` and the identity of `chain_closed` as `head` | CON-15.11, CON-15.12 |
+| 28 | A server writes to its chain of 2026-06-30 after the day-close work closed it | The write fails, its acts answer `CYX_ACT_UNAVAILABLE`; the next write opens the chain of 2026-07-01, whose `chain_opened` names the closing record | STO-8.3, CON-15.4 |
 
 ## To verify
 
