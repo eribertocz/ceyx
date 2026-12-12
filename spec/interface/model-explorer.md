@@ -1,7 +1,7 @@
 # 10.10 Model explorer
 
 A read-only screen where a signed-in person sees what they may ask: the datasets, fields and
-metrics of their catalog. Creating and changing the model is not part of 1.0 (4.2, RDM-6).
+metrics of their catalog. The model is written in the workspace (10.11).
 
 ## MDL-1 Rules
 

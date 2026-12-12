@@ -28,6 +28,7 @@ Where every chapter and every rule lives.
 | 10.8 | The dashboard editor | [`interface/editor.md`](interface/editor.md) |
 | 10.9 | Selection and cross-filter | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) |
 | 10.10 | Model explorer | [`interface/model-explorer.md`](interface/model-explorer.md) |
+| 10.11 | Workspace | [`interface/workspace.md`](interface/workspace.md) |
 | 11.1 | Rules and list | [`contracts/README.md`](contracts/README.md) |
 | 11.2 | Dashboard and intent | [`contracts/dashboard.md`](contracts/dashboard.md) |
 | 11.3 | Edit operations, check report, change summary | [`contracts/edit.md`](contracts/edit.md) |
@@ -340,3 +341,4 @@ Where every chapter and every rule lives.
 | VIS-13 | Each rule is a test | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-13.1, VIS-13.2, VIS-13.3 |
 | VIS-14 | For everyone | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-14.1, VIS-14.2, VIS-14.3, VIS-14.4, VIS-14.5, VIS-14.6, VIS-14.7 |
 | VIS-15 | Never drawn | [`interface/chart-quality.md`](interface/chart-quality.md) | The section is the rule |
+| WSP-1 | Rules | [`interface/workspace.md`](interface/workspace.md) | WSP-1.1, WSP-1.2, WSP-1.3, WSP-1.4, WSP-1.5, WSP-1.6, WSP-1.7, WSP-1.8, WSP-1.9, WSP-1.10, WSP-1.11, WSP-1.12 |
