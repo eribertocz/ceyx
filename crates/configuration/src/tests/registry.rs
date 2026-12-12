@@ -1,7 +1,7 @@
 //! The registry of keys (CFG-1.2).
 
 use super::{key, registry, test_keys};
-use crate::{KeySpec, Registry, Value, ValueKind, read};
+use crate::{KeyDefault, KeyPath, KeySpec, Registry, Value, ValueKind};
 
 #[test]
 fn cfg_1_2_a_repeated_path_is_refused() {
@@ -9,7 +9,7 @@ fn cfg_1_2_a_repeated_path_is_refused() {
     keys.push(KeySpec {
         path: key("session.idle"),
         kind: ValueKind::Boolean,
-        default: Some(Value::Boolean(true)),
+        default: KeyDefault::Constant(Value::Boolean(true)),
     });
     assert!(Registry::new(keys, Vec::new()).is_err());
 }
@@ -28,23 +28,24 @@ fn cfg_1_2_a_default_outside_its_bounds_is_refused() {
         let keys = vec![KeySpec {
             path: key("a.b"),
             kind,
-            default: Some(default),
+            default: KeyDefault::Constant(default),
         }];
         assert!(Registry::new(keys, Vec::new()).is_err());
     }
 }
 
 #[test]
-fn cfg_1_2_the_installation_has_no_table_in_this_version() {
+fn cfg_1_1_the_installation_is_a_valid_registry() {
     let installation = Registry::installation();
-    assert!(read("", &installation).is_ok());
-    let refusal = read("[session]\nidle = \"2h\"\n", &installation).unwrap_err();
-    let places: Vec<&str> = refusal
-        .findings()
-        .iter()
-        .map(crate::Finding::place)
-        .collect();
-    assert_eq!(places, ["/session"]);
+    assert!(Registry::new(installation.keys().to_vec(), Vec::new()).is_ok());
+    for spec in installation.keys() {
+        assert_eq!(
+            KeyPath::parse(spec.path.as_str()).as_ref(),
+            Some(&spec.path)
+        );
+    }
+    assert_eq!(installation.keys().len(), 3 + 17);
+    assert_eq!(installation.required_tables(), ["storage"]);
 }
 
 #[test]

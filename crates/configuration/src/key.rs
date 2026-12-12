@@ -33,6 +33,16 @@ impl KeyPath {
         })
     }
 
+    /// The key `key` of the table `table`, both names the registry of a version gives, whose
+    /// form its tests check.
+    pub(crate) fn known(table: &'static str, key: &'static str) -> Self {
+        Self {
+            table: table.to_owned(),
+            key: key.to_owned(),
+            text: format!("{table}.{key}"),
+        }
+    }
+
     /// The text of the path, `table.key`.
     #[must_use]
     pub fn as_str(&self) -> &str {

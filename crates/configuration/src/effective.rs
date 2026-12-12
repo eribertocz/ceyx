@@ -3,7 +3,10 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use std::path::Path;
+
 use crate::configuration::Configuration;
+use crate::forms::{Credentials, Destination, STANDARD_OUTPUT};
 use crate::kind::Value;
 
 /// The effective configuration as a TOML document: every table and key in byte order of
@@ -45,15 +48,36 @@ pub(crate) fn to_toml(value: &Value) -> toml::Value {
         Value::Secret(reference) => {
             let mut table = toml::Table::new();
             if let Some(path) = reference.file_path() {
-                table.insert(
-                    "file".to_owned(),
-                    toml::Value::String(path.to_string_lossy().into_owned()),
-                );
+                table.insert("file".to_owned(), path_text(path));
             }
             if let Some(name) = reference.variable_name() {
                 table.insert("env".to_owned(), toml::Value::String(name.to_owned()));
             }
             toml::Value::Table(table)
         }
+        Value::Path(path) => path_text(path),
+        Value::Address(address) | Value::Destination(Destination::Otlp(address)) => {
+            toml::Value::String(address.clone())
+        }
+        Value::Destination(Destination::StandardOutput) => {
+            toml::Value::String(STANDARD_OUTPUT.to_owned())
+        }
+        Value::Credentials(credentials) => credentials_toml(credentials),
     }
+}
+
+/// The TOML value of `credentials`: its word, or the table `{ file = "<path>" }`.
+fn credentials_toml(credentials: &Credentials) -> toml::Value {
+    if let Credentials::File(path) = credentials {
+        let mut table = toml::Table::new();
+        table.insert("file".to_owned(), path_text(path));
+        return toml::Value::Table(table);
+    }
+    toml::Value::String(credentials.word().unwrap_or_default().to_owned())
+}
+
+/// The TOML string of `path`. A path of the configuration was read from a TOML string, so it
+/// is always UTF-8 and nothing is lost.
+fn path_text(path: &Path) -> toml::Value {
+    toml::Value::String(path.to_string_lossy().into_owned())
 }

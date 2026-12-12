@@ -1,7 +1,7 @@
 //! The effective configuration (CFG-1.6).
 
 use super::{read, registry};
-use crate::{Registry, effective_text};
+use crate::effective_text;
 
 #[test]
 fn cfg_1_6_the_effective_configuration_is_ordered_and_without_secrets() {
@@ -46,10 +46,4 @@ fn cfg_1_6_a_value_is_written_as_read() {
             .ok(),
         Some(effective)
     );
-}
-
-#[test]
-fn cfg_1_6_the_installation_writes_an_empty_document() {
-    let configuration = read("", &Registry::installation()).unwrap();
-    assert_eq!(effective_text(&configuration), "");
 }
