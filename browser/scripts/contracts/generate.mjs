@@ -19,6 +19,14 @@ import { Types } from "./types.mjs";
  * @typedef {import("./json.mjs").JsonObject} JsonObject
  */
 /**
+ * The check each contract's reader runs after the schema part, on the typed value (CON-1.27):
+ * the module of the browser application that holds it and its function.
+ */
+const VALUE_CHECKS = new Map([
+  ["ceyx.panel_result", { from: "src/contracts/columns/panel-result", name: "checkPanelResultValues" }],
+]);
+
+/**
  * The module `forms.ts`: the schema table and the type of each common form.
  * @param {JsonObject} forms
  */
@@ -71,11 +79,24 @@ export function writeContract(contract, schema, forms) {
   const document = module.use(SOURCE.read, "ReadDocument", true);
   const reading = module.use(SOURCE.check, "Reading", true);
   const readTree = module.use(SOURCE.check, "readTree");
-  module.push(
-    `${documented(`Reads a document of \`${contract}\` with its schema (CON-1.2, CON-1.26), on a document strict reading without a schema accepted.`)}\n` +
-      `export function read${base}(document: ${document}): ${reading}<${root}> {\n` +
-      `  return ${readTree}(document.tree, (place) => document.positionOf(place), ${own}, convert${root});\n}\n`,
-  );
+  const check = VALUE_CHECKS.get(contract);
+  if (check === undefined) {
+    module.push(
+      `${documented(`Reads a document of \`${contract}\` with its schema (CON-1.2, CON-1.26), on a document strict reading without a schema accepted.`)}\n` +
+        `export function read${base}(document: ${document}): ${reading}<${root}> {\n` +
+        `  return ${readTree}(document.tree, (place) => document.positionOf(place), ${own}, convert${root});\n}\n`,
+    );
+  } else {
+    const positionOf = module.use(SOURCE.check, "PositionOf", true);
+    const checkValues = module.use(check.from, check.name);
+    module.push(
+      `${documented(`Reads a document of \`${contract}\` with its schema (CON-1.2, CON-1.26), on a document strict reading without a schema accepted; when the schema accepts it, checks its values against their columns (CON-1.27).`)}\n` +
+        `export function read${base}(document: ${document}): ${reading}<${root}> {\n` +
+        `  const positionOf: ${positionOf} = (place) => document.positionOf(place);\n` +
+        `  const read = ${readTree}(document.tree, positionOf, ${own}, convert${root});\n` +
+        `  return read.ok ? ${checkValues}(read.value, positionOf) : read;\n}\n`,
+    );
+  }
   const node = module.use(SOURCE.tree, "Node", true);
   module.push(
     `${documented(`Writes a document of \`${contract}\`: the tree whose canonical form is the document (CON-1.5, CON-1.18).`)}\n` +
