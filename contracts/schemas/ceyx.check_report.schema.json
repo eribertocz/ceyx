@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.check_report.schema.json",
+  "title": "`ceyx.check_report` (CON-6)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "dashboard",
+    "version",
+    "catalog_version",
+    "rules_version",
+    "publishable",
+    "findings",
+    "needs",
+    "queries"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.check_report"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "dashboard": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tab": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "tab"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "panel"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "panel"
+            ]
+          }
+        }
+      ]
+    },
+    "catalog_version": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "rules_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "publishable": {
+      "type": "boolean"
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "needs": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/need"
+      }
+    },
+    "queries": {
+      "type": "array",
+      "maxItems": 1100,
+      "items": {
+        "$ref": "#/$defs/query_count"
+      }
+    }
+  },
+  "$defs": {
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pointer"
+      ],
+      "properties": {
+        "tab": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "pointer": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "fix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "edit"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "safe",
+            "choice"
+          ]
+        },
+        "edit": {
+          "$ref": "ceyx.edit.schema.json"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "stage",
+        "code",
+        "place",
+        "reason",
+        "rule",
+        "fixes"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "blocks",
+            "warning",
+            "advice"
+          ]
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "form",
+            "catalog",
+            "quality",
+            "accessibility",
+            "speed"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^CYX_[A-Z0-9_]*[A-Z0-9]$"
+        },
+        "place": {
+          "$ref": "#/$defs/place"
+        },
+        "reason": {
+          "type": "object",
+          "maxProperties": 20,
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "rule": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "accepted": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "fixes": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/fix"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "level"
+            ],
+            "properties": {
+              "level": {
+                "const": "blocks"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "accepted"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "need": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "place"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "panel_type",
+            "palette",
+            "typeface",
+            "boundary_set",
+            "base_map",
+            "link_host",
+            "catalog_item",
+            "library_panel",
+            "design_defaults"
+          ]
+        },
+        "place": {
+          "$ref": "#/$defs/place"
+        }
+      }
+    },
+    "query_count": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "cost_class"
+      ],
+      "properties": {
+        "tab": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "cost_class": {
+          "type": "string",
+          "enum": [
+            "light",
+            "medium",
+            "heavy",
+            "unknown"
+          ]
+        },
+        "cached": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "estimated_at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "tab"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "panel"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "panel"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "cost_class"
+            ],
+            "properties": {
+              "cost_class": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "cached"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "cached"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "cached"
+            ]
+          },
+          "then": {
+            "required": [
+              "estimated_at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "estimated_at"
+            ]
+          },
+          "then": {
+            "required": [
+              "cached"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

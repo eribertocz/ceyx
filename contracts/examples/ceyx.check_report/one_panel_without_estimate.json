@@ -1,0 +1,21 @@
+{
+  "contract": "ceyx.check_report",
+  "contract_version": "1.0.0",
+  "dashboard": "d_sales_overview",
+  "version": "sha256:4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c",
+  "scope": {
+    "panel": "p_sales_trend"
+  },
+  "catalog_version": "catalog-2026-12-01",
+  "rules_version": 3,
+  "publishable": false,
+  "findings": [],
+  "needs": [],
+  "queries": [
+    {
+      "panel": "p_sales_trend",
+      "count": 2,
+      "cost_class": "unknown"
+    }
+  ]
+}
