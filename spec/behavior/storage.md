@@ -254,20 +254,25 @@ the measurement (STO-8 to STO-12).
 
 ## STO-6 Drafts
 
-- **STO-6.1.** A draft is a sequence of edits (CON-5.12). Every 50 edits [Default], and at
-  each restore point of the draft (CON-5.18), the whole document is also stored as content.
-- **STO-6.2.** The current draft is the last stored document plus the edits after it,
-  applied again (applying is a pure function). A server keeps it in memory while someone
-  edits.
+- **STO-6.1.** A draft is a sequence of edits (CON-5.12): one step per applied edit, of kind
+  `change`, whose body is the edit as stored (CON-5.22). The version before step n is also
+  stored as content, named in `stored.snapshot` of step n, when n is 1, 51, 101 and so on (every
+  50 edits [Default]), when the edit of step n − 1 has `restore_point`, and when step n has
+  `restore_point_before`. The version before step 1 is the first version (CON-5.14).
+- **STO-6.2.** The current draft is the version of the last `snapshot` named at or before the
+  last step, followed by the edits of that step and of every later step, applied again in order
+  (applying is a pure function). A draft with no step is its first version. A server keeps it
+  in memory while someone edits.
 - **STO-6.3.** When a version is published, the draft's history is kept 90 days [Default],
   then reduced to its restore points. Published versions are never reduced.
 - **STO-6.4.** The `key` of an edit (CON-5) is stored in its step. When an edit arrives on a
   `base` that has moved, the server looks for the key in the steps after `base`: when found,
-  it returns the answer of that step again and writes nothing. A key is kept as long as its step.
+  it returns the answer of that step again, computed by applying its edit to the version
+  before it, and writes nothing. A key is kept as long as its step.
 - **STO-6.5.** A draft kept in memory is used to answer only when its last step is still the
   last in storage (one read, STO-3.5), or when the "create" of the next step succeeds. Otherwise
   the server reads the missing steps first.
-- **STO-6.6.** Saving an edit costs one "create", plus one content object every 50 edits. It is
+- **STO-6.6.** Saving an edit costs one "create", plus one content object every 50 edits and at each restore point. It is
   never announced (STO-5.6) and writes no activity record.
 
 ## STO-7 Sessions, presence and one-at-a-time work

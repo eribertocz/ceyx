@@ -73,6 +73,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 | `note` | text(500) | No | A sentence for the history |
 | `restore_point` | text(200) | No | Names the draft version this edit gives as a restore point (CON-5.18) |
 | `program` | text(64) | No | The name the program gives itself, shown in the history. Who acts is always the signed-in person of the token, never a field of the document |
+| `stored` | object | No | Written only by the server, in the step that stores the edit (CON-5.22); never sent |
 
 | Family | `do` | Fields |
 |---|---|---|
@@ -175,6 +176,21 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
     that names an item of the draft. It is not that of a field inside a panel body, an
     intent, a view state or a definition carried whole, nor of a name of a map, nor of a
     field `id`: those keep the forms of their own contracts.
+- **CON-5.22.** The edit as stored. The step that stores an applied edit (STO-6.1) holds the
+  `ceyx.edit` as the door received it, without `mode`, and with `stored`, which only the server
+  writes:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `person` | object | Yes | Who sent the edit: `issuer` text(2000) and `subject` text(255) of the identity provider (CON-19.5) |
+| `door` | enum | Yes | `browser`, `program` or `mcp` |
+| `client` | text(200) | With `door` `program` or `mcp` | The client name of the token (CON-15.1); absent with `browser` |
+| `restore_point_before` | `true` | No | The server made a restore point of the version before this edit (CON-5.18), named by the instant of the step |
+| `snapshot` | object | No | The content holding the version `base` names (STO-6.1): `identity` (identity) and `generation` (integer 0..999 999, STO-3.1) |
+
+  An edit a door receives with `stored` is refused with `CYX_CON_UNKNOWN_FIELD` at `/stored`,
+  as for any field the sender may not write. The answer of a stored edit (CON-5.5) is not
+  stored: applying the edit again to the version before it gives it again (STO-6.4).
 
 ## CON-6 `ceyx.check_report`
 
@@ -393,3 +409,5 @@ The codes of 11.1, 11.2 and 11.10 apply to the document and to the result. These
 | 40 | A query count with both `tab` and `panel` | `CYX_CON_VALUE_INVALID` at its `panel` | CON-6.11 |
 | 41 | A finding whose `reason` has a key `Region` | `CYX_CON_VALUE_INVALID` at the key | CON-6.11, CON-1.26 |
 | 42 | A fix whose `edit` lacks `operations` | `CYX_CON_FIELD_MISSING` at its `edit/operations` | CON-6.11 |
+| 43 | An edit sent to a door with `stored` | `CYX_CON_UNKNOWN_FIELD` at `/stored`; nothing applied | CON-5.22 |
+| 44 | A stored edit with `door` `browser` and `client`; with `door` `program` without `client` | `CYX_CON_VALUE_INVALID` at `/stored/client`; `CYX_CON_FIELD_MISSING` at `/stored/client` | CON-5.22 |
