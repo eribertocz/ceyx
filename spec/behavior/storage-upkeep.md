@@ -186,7 +186,7 @@ and the measurement that proves the design.
 
 | # | Case | Expected | Rule |
 |---|---|---|---|
-| 1 | The store fails while an activity record is written | The act is not done | STO-8.1 |
+| 1 | The store fails while an activity record is written | The act is not done; it answers `CYX_ACT_UNAVAILABLE` with `retry_after_seconds` 5 | STO-8.1, CON-15.4 |
 | 2 | Two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
 | 3 | A server stops without closing its chain, then writes to it after the day closed | The chain is closed by the day-close work; the late write fails and opens a new chain | STO-8.3 |
 | 4 | A digest step removed from the store | `ceyx activity verify` fails on that day | STO-8.4 |

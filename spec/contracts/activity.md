@@ -18,7 +18,8 @@ this file fixes what a record is, when it is written and how the log proves it i
 - **CON-15.4.** Record first. An act that changes a stored item is recorded before it is
   done, with the outcome `attempted`; the step that changes the item names the `record_id`
   and is the commit point (STO-3). If the record cannot be written, the act is not done and
-  answers `CYX_ACT_UNAVAILABLE`. The outcome a reader of the log receives is derived: `done`
+  answers `CYX_ACT_UNAVAILABLE`, with `retry_after_seconds` 5, the wait of `CYX_STO_UNAVAILABLE`
+  (STO-4.16). The outcome a reader of the log receives is derived: `done`
   when the item's sequence holds a step that names the record, `not_done` otherwise (the
   step lost a race or the server stopped). An act with no item step (`sign_in`, `sign_out`,
   `export_asked`, `receipt_failed`) is written once with its final outcome, before it is
