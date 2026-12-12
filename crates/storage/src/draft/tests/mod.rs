@@ -1,17 +1,6 @@
 //! The tests of drafts (STO-6, CON-5.22), with the fake store of the sequences, one file per
 //! part: saving, reading and keeping current, and finding a key.
 
-#[path = "../../sequence/tests/fake_store.rs"]
-#[expect(
-    dead_code,
-    reason = "the scripted creates and lists of the fake store serve only the tests of sequences"
-)]
-#[expect(
-    clippy::duplicate_mod,
-    reason = "the items of the fake store are visible only to the tests of sequences, and its \
-              file is not this issue's to change: the drafts use the same file (#116)"
-)]
-mod fake_store;
 mod key;
 mod read;
 mod save;
@@ -30,11 +19,11 @@ use ceyx_text::normalization::is_nfc;
 
 use super::documents::{stored_edit_of, version_bytes};
 use super::{ApplyEdit, Author, Draft, HeldDraft, SaveOutcome, read_draft, save_edit};
+use crate::sequence::tests::fake_store::FakeStore;
 use crate::sequence::{
     SequenceName, Step, StepNumber, StepRead, StepWriter, read_step, write_content,
 };
 use crate::store::ObjectStore;
-use fake_store::FakeStore;
 
 /// 2026-12-10T09:00:12.500Z in nanoseconds since 1970.
 const START_NANOSECONDS: i128 = 1_796_893_212_500_000_000;

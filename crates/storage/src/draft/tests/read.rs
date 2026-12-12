@@ -6,10 +6,10 @@ use ceyx_contracts::document::{
 use ceyx_crypto::sha256;
 use ceyx_text::normalization::is_nfc;
 
-use super::fake_store::FakeStore;
 use super::{Extra, NoteAsName, Ports, limits, new_draft, read, save, save_many, step, stored};
 use crate::draft::documents::{read_version, version_bytes};
 use crate::draft::{Draft, read_draft, refresh};
+use crate::sequence::tests::fake_store::FakeStore;
 use crate::sequence::{ContentName, StepNumber};
 use crate::store::ObjectStore;
 

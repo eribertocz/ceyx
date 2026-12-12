@@ -2,7 +2,7 @@
 
 mod content;
 mod end;
-mod fake_store;
+pub(crate) mod fake_store;
 mod names;
 mod read;
 mod write;

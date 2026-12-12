@@ -1,9 +1,9 @@
 //! Finding a repeated key in the steps after a `base` (STO-6.4, CON-5.15).
 
-use super::fake_store::FakeStore;
 use super::{Extra, NoteAsName, Ports, new_draft, read, save, save_many, stored};
 use crate::draft::{find_key, refresh};
 use crate::sequence::StepNumber;
+use crate::sequence::tests::fake_store::FakeStore;
 
 #[tokio::test]
 async fn sto_6_4_a_key_after_base_gives_its_step_and_the_version_before_and_writes_nothing() {

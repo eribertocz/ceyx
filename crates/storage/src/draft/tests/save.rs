@@ -3,11 +3,11 @@
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::generated::{EditStoredDoor, write_edit};
 
-use super::fake_store::FakeStore;
 use super::{
     Extra, Ports, edit, names_under, new_draft, program_author, read, save, save_many, step, stored,
 };
 use crate::draft::{Author, SaveOutcome, save_edit};
+use crate::sequence::tests::fake_store::FakeStore;
 
 #[tokio::test]
 async fn sto_6_1_steps_1_51_and_101_of_120_name_a_snapshot_and_3_contents_are_written() {
