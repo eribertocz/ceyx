@@ -66,7 +66,8 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   lines of its steps `configuration` and `secrets` that failed, then the last line `not run`
   (exit code 2). A line never holds a value of the configuration, a secret, the content of an
   object or text the platform wrote (ADM-6.3): the same inputs print the same bytes on every
-  platform (ENG-4.1).
+  platform (ENG-4.1). When standard output cannot be written, the command stops at once and
+  ends with exit code 2.
 - **ADM-7.7.** **`ceyx schema`** prints one JSON document in canonical form (CON-1.5), then one
   line feed: an object whose members are named after the files of the schemas of this version
   (`ceyx.config.schema.json`, `common.schema.json`, and `<contract>.schema.json` for each
