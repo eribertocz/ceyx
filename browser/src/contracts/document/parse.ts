@@ -104,7 +104,7 @@ class Parser {
     }
     if (character === "-" || (character !== undefined && character >= "0" && character <= "9")) {
       const number = scanNumber(cursor);
-      return number === undefined ? NOT_JSON : this.#scalar({ kind: "number", integer: number.integer });
+      return number === undefined ? NOT_JSON : this.#scalar({ kind: "number", integer: number.integer, binary: number.binary });
     }
     if (scanWord(cursor, "true")) {
       return this.#scalar({ kind: "boolean", value: true });
@@ -120,7 +120,7 @@ class Parser {
     value:
       | { readonly kind: "null" }
       | { readonly kind: "boolean"; readonly value: boolean }
-      | { readonly kind: "number"; readonly integer: number | undefined }
+      | { readonly kind: "number"; readonly integer: number | undefined; readonly binary: number }
       | { readonly kind: "text"; readonly value: string },
   ): Next {
     const rank = this.#takeRank();

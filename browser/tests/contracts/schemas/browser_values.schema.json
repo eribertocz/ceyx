@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {"x-ceyx-values": "accipiter"}
+      }
+    },
+    "member": {"x-ceyx-values": "accipiter"},
+    "count": {"type": "integer"},
+    "short": {"type": "string", "maxLength": 3}
+  }
+}
