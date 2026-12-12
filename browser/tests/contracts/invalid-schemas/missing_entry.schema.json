@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "properties": {
+    "part": {"$ref": "#/$defs/missing"}
+  }
+}

@@ -70,7 +70,7 @@ test("con_1_2_only_a_three_part_version_without_leading_zeros_is_a_version", () 
 test("con_1_19_every_error_code_is_a_row_of_the_registry", async () => {
   const files = await fileSystem();
   const registry = decoder.decode(files.readFileSync(inRepository("spec/reference/error-codes.md")));
-  expect(ALL_ERROR_CODES).toHaveLength(9);
+  expect(ALL_ERROR_CODES).toHaveLength(16);
   for (const code of ALL_ERROR_CODES) {
     expect(registry.includes(`\n| \`${code}\` |`), code).toBe(true);
   }

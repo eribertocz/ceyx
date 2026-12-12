@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "properties": {
+    "cell": {"x-ceyx-values": "accipiter", "type": "string"}
+  }
+}
