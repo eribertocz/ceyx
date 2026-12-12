@@ -1,0 +1,20 @@
+{
+  "contract": "ceyx.feed_records",
+  "contract_version": "1.0.0",
+  "records": [
+    {
+      "kind": "alive",
+      "version": "0.1.0",
+      "layouts": [
+        1
+      ],
+      "contracts": [
+        {
+          "contract": "ceyx.other",
+          "version": "1.0.0"
+        }
+      ],
+      "configuration": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  ]
+}

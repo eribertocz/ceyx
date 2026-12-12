@@ -1,0 +1,9 @@
+{
+  "contract": "ceyx.feed_records",
+  "contract_version": "1.0.0",
+  "records": [
+    {
+      "kind": "leaving"
+    }
+  ]
+}

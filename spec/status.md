@@ -76,7 +76,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 6 | 19c | One generated reader and writer chosen by contract, used by the tests of every example and test kit, so a new schema needs no code | CON-1.16, CON-1.18, CON-1.26 | `crates/contracts/build/`, `crates/contracts/src/generated/mod.rs`, `crates/contracts/src/document/tests/generated.rs` | 19 | #76 |
 | 6 | 16 | Storage: content objects, the step `ceyx.step`, sequences, an unclear create, void steps; the written instant | STO-3.1 to STO-3.11, CON-37, CON-1.12 | `crates/storage/src/sequence/`, `crates/clock_and_randomness/src/instant.rs` | 12a, 12b, 19 | #74 |
 | 8 | 16b | Storage: name claims, the folder tree, the order of an act and its time limit | STO-3.12 to STO-3.16 | `crates/storage/src/sequence/` | 16, 20, 22 | — |
-| 7 | 19n | The contracts `ceyx.feed_records`, `ceyx.server_registration` and `ceyx.activity_group` in the list of contract names, then their schemas (specification) | CON-1.21, CON-39, CON-40, CON-41 | `crates/contracts/src/document/`, then `contracts/` | 15 | Names and rules: this branch |
+| 7 | 19n | The contracts `ceyx.feed_records`, `ceyx.server_registration` and `ceyx.activity_group` in the list of contract names, then their schemas (specification) | CON-1.21, CON-39, CON-40, CON-41 | `crates/contracts/src/document/`, then `contracts/` | 15 | Rules: #135, merged; names: #139, merged; schemas: this branch |
 | 7 | 20 | Feeds and the index | STO-5 | `crates/index/src/`, `crates/storage/src/feed/` | 16, 15, 19n | — |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | #116, merged |
 | 7 | 22 | The activity log chain | STO-8.1, STO-8.6 | `crates/activity_log/src/` | 16, 15, 19n | — |

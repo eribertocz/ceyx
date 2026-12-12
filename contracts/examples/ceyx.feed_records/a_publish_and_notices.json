@@ -1,0 +1,60 @@
+{
+  "contract": "ceyx.feed_records",
+  "contract_version": "1.0.0",
+  "records": [
+    {
+      "kind": "alive",
+      "version": "0.1.0",
+      "layouts": [
+        1
+      ],
+      "contracts": [
+        {
+          "contract": "ceyx.dashboard",
+          "version": "1.0.0"
+        },
+        {
+          "contract": "ceyx.step",
+          "version": "1.0.0"
+        }
+      ],
+      "configuration": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    {
+      "kind": "announcement",
+      "sequence": "dashboards/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b20",
+      "number": 12
+    },
+    {
+      "kind": "done",
+      "sequence": "dashboards/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b20",
+      "number": 12,
+      "outcome": "done"
+    },
+    {
+      "kind": "notice",
+      "topic": "draft_step",
+      "sequence": "drafts/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b10",
+      "number": 4
+    },
+    {
+      "kind": "notice",
+      "topic": "work_step",
+      "sequence": "work/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b30",
+      "number": 1
+    },
+    {
+      "kind": "notice",
+      "topic": "presence",
+      "sequence": "drafts/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b10",
+      "session": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "at": "2026-06-30T09:15:02.250Z"
+    },
+    {
+      "kind": "done",
+      "sequence": "drafts/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b10",
+      "number": 3,
+      "outcome": "abandoned"
+    }
+  ]
+}

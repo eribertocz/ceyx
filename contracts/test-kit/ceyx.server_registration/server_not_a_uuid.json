@@ -1,0 +1,6 @@
+{
+  "contract": "ceyx.server_registration",
+  "contract_version": "1.0.0",
+  "server": "server-1",
+  "version": "0.1.0"
+}
