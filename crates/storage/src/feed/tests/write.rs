@@ -7,8 +7,10 @@ use super::{
     Ports, TestStore, announcement, announcements, assert_identifiers_only, body_bytes, code,
     feed_of, large_alive, records_of, start, steps_of,
 };
-use crate::feed::FeedRecord;
+use ceyx_contracts::generated::StepKind;
+
 use crate::feed::record::record_entry;
+use crate::feed::{FeedRecord, read_feed_step};
 use crate::store::unavailable;
 
 /// The most canonical bytes of the body of one feed object (STO-5.14).
@@ -115,4 +117,29 @@ async fn sto_7_8_a_write_with_leaving_or_closed_is_internal_and_writes_nothing()
             .await
             .is_empty()
     );
+}
+
+#[tokio::test]
+async fn con_39_1_each_feed_step_is_one_feed_records_body_of_at_most_1_000_records_and_1_mib_in_order()
+ {
+    let store = TestStore::default();
+    let ports = Ports::new(7);
+    let mut writer = start(&store, &ports).await;
+    let mut records = announcements(1_200);
+    records.extend(vec![large_alive(); 400]);
+    records.extend(announcements(300));
+    let report = writer.write(records.clone()).await;
+    assert_eq!((report.written, report.failure), (1_900, None));
+    let steps = steps_of(&store.inner, &feed_of(writer.identity())).await;
+    let mut read = Vec::new();
+    for step in &steps {
+        assert_eq!(step.document().kind, StepKind::Change);
+        let body = step.document().body.as_ref().unwrap();
+        assert_eq!(body.contract, "ceyx.feed_records");
+        assert!(body_bytes(step).len() <= MOST_BODY_BYTES);
+        let held = read_feed_step(step).unwrap();
+        assert!((1..=1_000).contains(&held.len()));
+        read.extend(held);
+    }
+    assert_eq!(read, records);
 }
