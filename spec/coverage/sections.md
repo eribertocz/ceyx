@@ -25,6 +25,13 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-3 | 0.1.0 |
 | STO-4 | 0.1.0 |
 | STO-5 | 0.1.0 |
+| STO-5.2 | 0.3.0 |
+| STO-5.4 | 0.3.0 |
+| STO-5.5 | 0.3.0 |
+| STO-5.6 | 0.3.0 |
+| STO-5.7 | 0.3.0 |
+| STO-5.12 | 0.3.0 |
+| STO-5.16 | 0.3.0 |
 | STO-6 | 0.1.0 |
 | STO-8.1 | 0.1.0 |
 | STO-8.6 | 0.1.0 |
@@ -32,6 +39,12 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-10 | 0.1.0 |
 | STO-11 | 0.1.0 |
 | STO-12 | 0.1.0 |
+| STO-12.5 | 0.3.0 |
+| STO-12.6 | 0.3.0 |
+| STO-12.7 | 0.3.0 |
+| STO-12.12 | 0.2.0 |
+| STO-12.14 | 0.2.0 |
+| STO-12.16 | 0.3.0 |
 | ADM-1 | 0.1.0 |
 | ADM-2 | 0.1.0 |
 | ADM-6 | 0.1.0 |
