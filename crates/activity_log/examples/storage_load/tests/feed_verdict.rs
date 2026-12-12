@@ -122,7 +122,7 @@ fn sto_12_11_each_failed_must_is_named() {
 /// `change`.
 fn idle(change: impl Fn(&mut Requests)) -> Vec<IdleServer> {
     let requests = Requests {
-        reads: 9_360,
+        reads: 9_720,
         creates: 180,
         ..Requests::default()
     };
@@ -140,14 +140,14 @@ fn idle(change: impl Fn(&mut Requests)) -> Vec<IdleServer> {
 }
 
 #[test]
-fn sto_5_13_sto_12_13_9_360_reads_for_1_800_rounds_and_360_steps_found_pass() {
+fn sto_5_13_sto_12_13_9_720_reads_for_1_800_rounds_and_360_steps_found_pass() {
     let row = verdict_of_idle(&idle(|_| {}));
     assert_eq!(row.failures, Vec::<String>::new());
     assert_eq!(
         row.measured,
-        "STO-12.13 measured: per server 1800 rounds, 360 steps found, 9360 reads, 180 writes, 0 \
-         lists; 1800 rounds, 360 steps found, 9360 reads, 180 writes, 0 lists; 1800 rounds, 360 \
-         steps found, 9360 reads, 180 writes, 0 lists"
+        "STO-12.13 measured: per server 1800 rounds, 360 steps found, 9720 reads, 180 writes, 0 \
+         lists; 1800 rounds, 360 steps found, 9720 reads, 180 writes, 0 lists; 1800 rounds, 360 \
+         steps found, 9720 reads, 180 writes, 0 lists"
     );
 }
 
@@ -157,7 +157,7 @@ fn sto_5_13_sto_12_13_one_read_one_write_or_one_list_too_many_fails() {
     let cases: [(Change, &str); 3] = [
         (
             |requests| requests.reads += 1,
-            "server 1 at most 9360 reads for 1800 rounds and 360 steps found: 9361",
+            "server 1 at most 9720 reads for 1800 rounds and 360 steps found: 9721",
         ),
         (
             |requests| requests.creates += 1,

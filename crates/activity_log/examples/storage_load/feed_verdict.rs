@@ -235,7 +235,7 @@ fn acts_checks(tally: &ActsTally, p95: Duration) -> Vec<(bool, String)> {
 /// The checks of STO-5.13 that `server`, number `number` from 1, did not meet.
 fn idle_checks(number: usize, server: &IdleServer) -> Vec<(bool, String)> {
     let requests = &server.requests;
-    let most_reads = (SERVERS_ALIVE + 2) * server.rounds + server.steps_found;
+    let most_reads = (SERVERS_ALIVE + 2) * server.rounds + 2 * server.steps_found;
     let most_writes = WRITES_A_MINUTE * server.minutes;
     let writes = requests.creates + requests.deletes;
     vec![
@@ -264,9 +264,9 @@ fn idle_checks(number: usize, server: &IdleServer) -> Vec<(bool, String)> {
     ]
 }
 
-/// The verdict of STO-12.13: for each server, reads at most (N + 2) × rounds plus the feed
-/// steps its rounds found, with N = 3,
-/// writes at most 3 per started minute, no list (STO-5.13).
+/// The verdict of STO-12.13: for each server, reads at most (N + 2) × rounds plus twice the
+/// feed steps its rounds found, with N = 3, since reading ahead may read past the end of a
+/// feed; writes at most 3 per started minute, no list (STO-5.13).
 pub(crate) fn verdict_of_idle(servers: &[IdleServer]) -> Row {
     let mut checks = Vec::new();
     let mut parts = Vec::new();
