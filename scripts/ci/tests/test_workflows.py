@@ -14,6 +14,9 @@ APPROVED_ACTIONS = {
     "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
     "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0",
     "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+    "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2",
+    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+    "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2",
 }
 CHECKS = {
     "format": ["cargo fmt --check"],
@@ -42,6 +45,7 @@ GUARDS = {
     "language": "python3 scripts/ci/check_language.py",
     "rule-coverage-issue": "python3 scripts/ci/check_rule_coverage.py --pull-request",
 }
+MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -101,31 +105,32 @@ def recipes():
 
 class WorkflowsTest(unittest.TestCase):
     def test_cin_1_3_every_action_is_pinned_by_hash_and_approved(self):
-        for name in ("ci.yml", "guards.yml", "red-main.yml"):
+        for name in ("ci.yml", "guards.yml", "red-main.yml", "release.yml"):
             for used in re.findall(r"uses: (.*)", workflow(name)):
                 with self.subTest(workflow=name, action=used):
                     self.assertIn(used.strip(), APPROVED_ACTIONS)
 
     def test_cin_1_3_least_permissions_and_no_persisted_credentials(self):
-        self.assertIn("\npermissions:\n  contents: read\n", workflow("ci.yml"))
+        for name in ("ci.yml", "release.yml"):
+            self.assertIn("\npermissions:\n  contents: read\n", workflow(name))
         guards = workflow("guards.yml")
         self.assertIn("\npermissions:\n  contents: read\n  issues: read\n"
                       "  pull-requests: read\n", guards)
-        for name in ("ci.yml", "guards.yml"):
+        for name in ("ci.yml", "guards.yml", "release.yml"):
             text = workflow(name)
             self.assertEqual(text.count("uses: actions/checkout@"),
                              text.count("persist-credentials: false"))
 
     def test_cin_1_3_every_job_has_a_runner_and_a_time_limit(self):
-        for name in ("ci.yml", "guards.yml", "red-main.yml"):
+        for name in ("ci.yml", "guards.yml", "red-main.yml", "release.yml"):
             for job, body in jobs(workflow(name)).items():
                 with self.subTest(workflow=name, job=job):
                     self.assertRegex(body, r"\n    timeout-minutes: \d+\n")
-                    if job != "platforms":
+                    if (name, job) not in MATRIX_RUNNERS:
                         self.assertIn("    runs-on: ubuntu-24.04\n", body)
 
     def test_cin_3_4_no_secret_but_the_automatic_token(self):
-        for name in ("ci.yml", "guards.yml", "red-main.yml"):
+        for name in ("ci.yml", "guards.yml", "red-main.yml", "release.yml"):
             text = workflow(name)
             for secret in re.findall(r"secrets\.([A-Za-z_]+)", text):
                 self.assertEqual(secret, "GITHUB_TOKEN")
