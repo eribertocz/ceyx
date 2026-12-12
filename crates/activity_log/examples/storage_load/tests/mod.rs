@@ -1,8 +1,12 @@
-//! The tests of the measurement (STO-12.1 to STO-12.4), one file per part, with an invented
-//! store in memory, a clock whose sleeps end at once and invented random bytes.
+//! The tests of the measurement (STO-12.1 to STO-12.4, STO-12.8, STO-12.11, STO-12.13), one
+//! file per part, with an invented store in memory, a clock whose sleeps end at once and invented
+//! random bytes.
 
 mod delay;
 mod delayed_store;
+mod feed_verdict;
+mod feeds;
+mod grouped;
 mod measure;
 mod report;
 mod settings;
