@@ -17,7 +17,6 @@ LICENSE
 scripts/build_index.py
 deny.toml
 browser-dependencies.toml
-names-allowed.txt
 texts-same.txt
 architecture/order.toml
 size-exceptions.toml

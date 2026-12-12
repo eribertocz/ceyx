@@ -13,7 +13,6 @@
 /rustfmt.toml                   @eribertocz
 /eslint.config.js               @eribertocz
 /.prettierrc.json               @eribertocz
-/names-allowed.txt              @eribertocz
 /texts-same.txt                 @eribertocz
 /architecture/order.toml        @eribertocz
 /size-exceptions.toml           @eribertocz

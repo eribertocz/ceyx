@@ -46,7 +46,6 @@ are written while a wave runs and start the moment their dependencies merge.
 | 3 | 10 | Schemas 1: the common forms of CON-1.23 and `ceyx.error`; the `contracts` check | CON-1.1, CON-1.11, CON-1.15, CON-1.16, CON-1.20, CON-1.21 | `contracts/`, `scripts/contracts/`, `.github/workflows/contracts.yml` | 2 | #26 |
 | 3 | 11 | Configuration: the registry of keys, reading and checking, secrets, the effective configuration (the tables enter with their versions) | CFG-1.1 to CFG-1.4, CFG-1.6, ADM-1.5, ADM-2.1 | `crates/configuration/src/` | 1b, 3 | #28 |
 | 3 | 26 | Checks `doors` and `boundaries` (time and randomness) | ENG-1.2, ENG-4.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2 | #30 |
-| 4 | 26b | Check `names` | ENG-3.6 | `scripts/ci/`, `ci.yml`, `justfile` | 26, the English word list in the specification | — |
 | 3 | 27 | Checks `rule-coverage` and `error-registry` | TST-1.1, CFS-1.3, ERR-1.2 (checks) | `scripts/ci/`, `ci.yml`, `justfile` | 2, 3, 8, 26 (same files) | #32 |
 | 4 | 6 | Crypto: SHA-256, AES-256-GCM sealing, the real randomness source (HMAC enters with the S3 client of Storage, which signs with Signature Version 4; signatures and PBKDF2 with their users) | ENG-7.2, SGN-4.2 and STO-7.6 (sealing) | `crates/crypto/src/` | 4 | #38 |
 | 4 | 7 | HTTP client with the time limits of storage (the other calls enter with their users) | PRF-4.6, PRF-4.7, PRF-4.13 | `crates/http_client/src/` | 4 | #40 |
@@ -88,8 +87,7 @@ are written while a wave runs and start the moment their dependencies merge.
 The contracts reader (9) needs the NFC check of Text, whose number is higher than Contracts: it
 receives the check as a function from its caller, and the composition root wires Text in.
 
-Open points of the specification author, each settled before the issue that needs it: the
-English word list of `names` (ENG-3.6) and the standard abbreviations of the glossary (26b);
+Open points of the specification author, each settled before the issue that needs it:
 how the check `contracts` reads the examples of the last release (CON-1.15) without the denied
 `git tag`, before the first release; the principles part of TST-1.7 ("a principle cites no rule"): the column "Comes from" of
 chapter 5 cites chapters and scenarios;
