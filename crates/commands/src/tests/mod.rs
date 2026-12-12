@@ -3,27 +3,35 @@
 mod arguments;
 mod check;
 mod schema;
+mod storage;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use ceyx_clock_and_randomness::{ManualClock, Randomness, ScriptedRandomness, WallTime};
 use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind};
 
-use crate::{ExitStatus, run};
+use crate::{ExitStatus, Ports, run};
 
 /// The key `path`.
 fn key(path: &str) -> KeyPath {
     KeyPath::parse(path).unwrap()
 }
 
-/// The test registry: `storage.region`, a text of 1 to 63 characters; `observability.traces`,
-/// a boolean; `identity.client_secret`, a secret.
+/// The test registry: `storage.folder`, a path; `storage.region`, a text of 1 to 63
+/// characters; `observability.traces`, a boolean; `identity.client_secret`, a secret.
 fn registry() -> Registry {
     Registry::new(
         vec![
+            KeySpec {
+                path: key("storage.folder"),
+                kind: ValueKind::Path,
+                default: KeyDefault::Optional,
+            },
             KeySpec {
                 path: key("storage.region"),
                 kind: ValueKind::Text { least: 1, most: 63 },
@@ -103,6 +111,43 @@ fn file(name: &str, contents: &str) -> PathBuf {
     path
 }
 
+/// Makes the empty folder `name` of the folder of these tests, for a store, and gives its path.
+fn store_folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir()
+        .join(format!("ceyx-commands-{}", std::process::id()))
+        .join(name);
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+/// The line `folder = '<path>'` of the table `storage`, for a new store folder `name`.
+fn folder_line(name: &str) -> String {
+    format!("folder = '{}'\n", store_folder(name).display())
+}
+
+/// The lines of the storage steps of a local folder that pass.
+const FOLDER_PASSES: &str = "ok storage.folder\nok storage.proof\n";
+
+/// The randomness of the tests: a fixed script of bytes.
+fn randomness() -> Arc<dyn Randomness> {
+    let bytes = (0..16_384_u32)
+        .map(|index| u8::try_from(index % 251).unwrap())
+        .collect();
+    Arc::new(ScriptedRandomness::new(bytes))
+}
+
+/// The ports of the tests: a manual clock, the scripted randomness and `variable`.
+fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
+    Ports {
+        clock: Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
+            1_796_893_200_000_000_000,
+        ))),
+        randomness: randomness(),
+        variable,
+    }
+}
+
 /// What one run gave: its exit status and what it wrote.
 struct Outcome {
     /// The exit status.
@@ -112,12 +157,23 @@ struct Outcome {
 }
 
 /// Runs the command `arguments` with `registry`, the variable `CEYX_CONFIG` set to
-/// `ceyx_config` when given, and `source`.
+/// `ceyx_config` when given, and `source`; the store reads no variable.
 fn run_with(
     arguments: &[OsString],
     registry: &Registry,
     ceyx_config: Option<&OsString>,
     source: &MemorySource,
+) -> Outcome {
+    run_with_variables(arguments, registry, ceyx_config, source, &|_: &str| None)
+}
+
+/// [`run_with`], the store reading its variables through `variable`.
+fn run_with_variables(
+    arguments: &[OsString],
+    registry: &Registry,
+    ceyx_config: Option<&OsString>,
+    source: &MemorySource,
+    variable: &dyn Fn(&str) -> Option<String>,
 ) -> Outcome {
     let mut output = Vec::new();
     let status = run(
@@ -129,6 +185,7 @@ fn run_with(
                 .flatten()
         },
         source,
+        &ports(variable),
         &mut output,
     );
     Outcome {

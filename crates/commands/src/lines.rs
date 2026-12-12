@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use ceyx_configuration::Finding;
-use ceyx_contracts::error::ErrorCode;
+use ceyx_contracts::error::{ErrorCode, Failure};
 
 /// A step of a command, named as its lines name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +14,12 @@ pub(crate) enum Step {
     Configuration,
     /// Each secret readable (ADM-2.3).
     Secrets,
+    /// The local folder (STO-4.10).
+    StorageFolder,
+    /// The proof of the store (STO-4.2).
+    StorageProof,
+    /// The clock of object storage (STO-4.5).
+    StorageClock,
     /// The schemas of this version (ADM-7.7).
     Schema,
 }
@@ -25,6 +31,9 @@ impl Step {
             Self::Arguments => "arguments",
             Self::Configuration => "configuration",
             Self::Secrets => "secrets",
+            Self::StorageFolder => "storage.folder",
+            Self::StorageProof => "storage.proof",
+            Self::StorageClock => "storage.clock",
             Self::Schema => "schema",
         }
     }
@@ -118,6 +127,11 @@ impl<'output> Lines<'output> {
             ErrorCode::ADM_ARGUMENTS_INVALID.as_str()
         ))?;
         self.last(LastLine::NotRun)
+    }
+
+    /// `FAIL <step> <code>`: the code of `failure` only, without a place or a text.
+    pub(crate) fn failure(&mut self, step: Step, failure: &Failure) -> Result<(), OutputBroken> {
+        self.line(&format!("FAIL {} {}", step.name(), failure.code_text()))
     }
 
     /// `FAIL <step> CYX_INTERNAL`: an unexpected failure of `step` (CON-13.7).

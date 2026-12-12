@@ -1,0 +1,115 @@
+//! The storage steps of `ceyx check`: `storage.folder`, `storage.proof` and `storage.clock`
+//! (ADM-2.3, STO-4.2, STO-4.5, STO-4.10), on one `tokio` runtime of the current thread.
+
+use std::sync::Arc;
+
+use ceyx_contracts::error::Failure;
+use ceyx_http_client::HttpClient;
+use ceyx_storage::store::{FolderUse, NamedStore, StoreOpening};
+
+use crate::lines::{Lines, OutputBroken, Step};
+use crate::ports::Ports;
+
+/// How the storage steps ended before their lines of failure: each passed, or the step that
+/// failed and its failure.
+type StepsOutcome = Result<(), (Step, Failure)>;
+
+/// The storage steps that apply to `named`, in their order (ADM-7.6). A store the
+/// configuration cannot name has only the step whose failure it is, `storage.proof`.
+fn applying(named: &Result<NamedStore, Failure>) -> &'static [Step] {
+    match named {
+        Ok(NamedStore::Folder(_)) => &[Step::StorageFolder, Step::StorageProof],
+        Ok(NamedStore::ObjectStorage(_)) => &[Step::StorageProof, Step::StorageClock],
+        Err(_) => &[Step::StorageProof],
+    }
+}
+
+/// `skip <step>` for each storage step that applies to `named`, after a failed step
+/// `secrets`.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+pub(crate) fn skip_storage_steps(
+    named: &Result<NamedStore, Failure>,
+    lines: &mut Lines<'_>,
+) -> Result<(), OutputBroken> {
+    applying(named)
+        .iter()
+        .try_for_each(|step| lines.skip(*step))
+}
+
+/// Runs the storage steps that apply to `named` with `ports`, and tells whether every one
+/// passed. A step that fails prints `FAIL <step> <code>`, each later step that applies
+/// `skip <step>`. A store that cannot be named, or a runtime that cannot be built, is a
+/// failure of `storage.proof`.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written; nothing more is tried.
+pub(crate) fn run_storage_steps(
+    named: Result<NamedStore, Failure>,
+    ports: &Ports<'_>,
+    lines: &mut Lines<'_>,
+) -> Result<bool, OutputBroken> {
+    let steps = applying(&named);
+    let outcome = match named {
+        Err(failure) => Err((Step::StorageProof, failure)),
+        Ok(named) => match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(runtime) => runtime.block_on(store_steps(named, ports, lines))?,
+            Err(_) => Err((Step::StorageProof, Failure::internal())),
+        },
+    };
+    let Err((failed, failure)) = outcome else {
+        return Ok(true);
+    };
+    lines.failure(failed, &failure)?;
+    for later in steps.iter().skip_while(|step| **step != failed).skip(1) {
+        lines.skip(*later)?;
+    }
+    Ok(false)
+}
+
+/// The steps of the store `named`, printing `ok <step>` for each that passes, until one fails.
+/// The client of outbound calls is built for object storage only, as part of `storage.proof`.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+async fn store_steps(
+    named: NamedStore,
+    ports: &Ports<'_>,
+    lines: &mut Lines<'_>,
+) -> Result<StepsOutcome, OutputBroken> {
+    let http = match &named {
+        NamedStore::Folder(_) => None,
+        NamedStore::ObjectStorage(_) => match HttpClient::new(Arc::clone(&ports.clock)) {
+            Ok(client) => Some(Arc::new(client)),
+            Err(failure) => return Ok(Err((Step::StorageProof, failure))),
+        },
+    };
+    let mut opening = StoreOpening::new(
+        named,
+        Arc::clone(&ports.clock),
+        Arc::clone(&ports.randomness),
+        http,
+    );
+    match opening.open_folder(FolderUse::Command) {
+        None => {}
+        Some(Ok(())) => lines.ok(Step::StorageFolder)?,
+        Some(Err(failure)) => return Ok(Err((Step::StorageFolder, failure))),
+    }
+    if let Err(failure) = opening.prove(ports.variable).await {
+        return Ok(Err((Step::StorageProof, failure)));
+    }
+    lines.ok(Step::StorageProof)?;
+    match opening.check_clock().await {
+        None => {}
+        Some(Ok(_)) => lines.ok(Step::StorageClock)?,
+        Some(Err(failure)) => return Ok(Err((Step::StorageClock, failure))),
+    }
+    Ok(Ok(()))
+}
