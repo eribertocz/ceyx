@@ -224,6 +224,7 @@ Every code Ceyx can answer (ERR-1.2), with its fixed English message and the rul
 | `CYX_STO_NOT_SUPPORTED` | `unavailable` | The store fails the proof | This store does not do what Ceyx needs. | STO-4.2 | [`behavior/storage.md`](../behavior/storage.md) |
 | `CYX_STO_READ_ONLY` | `unavailable` | A write on a server in read-only mode | Ceyx is read-only now. Nothing can be saved. | STO-11.3, ADM-6.6 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) |
 | `CYX_STO_ROLLBACK_REFUSED` | `conflict` | A rollback while a server is alive, or with no earlier layout | The rollback cannot run now. | STO-11.8 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) |
+| `CYX_STO_STORE_IN_USE` | `conflict` | A repair while a server is alive | A server is using the store. | STO-11.14 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) |
 | `CYX_STO_UNAVAILABLE` | `unavailable` | The store cannot be reached, gives no credentials, or an act was abandoned twice | Storage is not available now. | STO-3.16, STO-4.7, STO-11.3 | [`behavior/storage.md`](../behavior/storage.md) |
 | `CYX_VIEW_ASK_REPEATED` | `invalid_document` | Two asks of one call share `ask` | An ask identifier is repeated. | CON-9.16 | [`contracts/viewing.md`](../contracts/viewing.md) |
 | `CYX_VIEW_NOT_ALLOWED` | `not_allowed` | A state sets a locked filter, clears a required one, or sets what a public link may not | This view sets something that is not allowed here. | CON-8.8, CON-8.17 | [`contracts/viewing.md`](../contracts/viewing.md) |

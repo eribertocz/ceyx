@@ -141,6 +141,27 @@ and the measurement that proves the design.
 - **STO-11.12.** A command that writes (ADM-7.1) registers a feed identity of its own
   (STO-5.9), announces as a server does, leaves when it ends, and records its acts with the
   actor `operator` (ADM-7.3).
+- **STO-11.13.** **What `ceyx storage check` reads.** It lists every name of the store, sorted
+  (STO-3.6), and sorts each into one of four: a content object (STO-3.1), a step of a sequence
+  (the form `<sequence>/<block>/<number>` of STO-3.5), a proof object (under `proof/`, never
+  checked), or another name (ignored). Then:
+  1. **Contents.** Each content object is read and verified against its name; one that does
+     not match is damaged.
+  2. **Sequences.** The steps of each sequence are read in the order of their numbers from 1.
+     A step is unusable when it is absent while a higher one is listed (a gap), when it is
+     damaged (CON-37.3), or when it names a content object that is absent or damaged. The
+     first unusable step of a sequence and every step after it are what a restore would drop
+     (STO-11.9): each is listed, and what is before it is kept.
+
+  A step names content only where its contract says so; in 0.1.0 that is `stored.snapshot` of
+  a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that
+  adds a field naming content adds it here. Nothing is written: no proof, no sign of life.
+- **STO-11.14.** **Repair.** With `--repair` and `--confirm` (ADM-7.4), it first refuses when a
+  server is alive (a sign of life of the last 90 seconds of its own clock in any feed,
+  STO-7.5): `CYX_STO_STORE_IN_USE`, and nothing is deleted. Otherwise it deletes every step
+  listed by STO-11.13, then every damaged content object, in the order of their names. A
+  content object that a kept step names is never deleted. A delete that fails stops the
+  repair with its failure; what is deleted stays deleted, and running it again goes on.
 
 ## STO-12 The measurement that closes this chapter
 
@@ -180,6 +201,7 @@ and the measurement that proves the design.
 | `CYX_STO_READ_ONLY` | A write on a server in read-only mode | `unavailable` | Ceyx is read-only now. Nothing can be saved. | STO-11.3, ADM-6.6 |
 | `CYX_STO_ARCHIVE_INVALID` | An archive is damaged or of a newer layout | `invalid_document` | The archive cannot be restored. | STO-11.10 |
 | `CYX_STO_NOT_EMPTY` | A restore into a store that holds objects | `conflict` | The store is not empty. | STO-11.10 |
+| `CYX_STO_STORE_IN_USE` | A repair while a server is alive | `conflict` | A server is using the store. | STO-11.14 |
 | `CYX_STO_ROLLBACK_REFUSED` | A rollback while a server is alive, or with no earlier layout | `conflict` | The rollback cannot run now. | STO-11.8 |
 
 ## Test cases
@@ -214,6 +236,9 @@ and the measurement that proves the design.
 | 26 | A record written after `chain_closed` of its chain; a chain whose first record is `publish` | `ceyx activity verify` fails, each | STO-8.6, CON-15.12 |
 | 27 | A chain of `chain_opened` and two records, then closed | `chain_closed` with `count` 3; the day's `day_closed` lists it with that `count` and the identity of `chain_closed` as `head` | CON-15.11, CON-15.12 |
 | 28 | A server writes to its chain of 2026-06-30 after the day-close work closed it | The write fails, its acts answer `CYX_ACT_UNAVAILABLE`; the next write opens the chain of 2026-07-01, whose `chain_opened` names the closing record | STO-8.3, CON-15.4 |
+| 29 | A store with a draft of 5 steps whose step 3 is absent; a draft whose step 2 names a snapshot that is absent; a content object with one byte changed | Steps 4 and 5 listed; steps 2 to its last listed; the content listed; nothing written | STO-11.13 |
+| 30 | The store of 29 repaired with a server alive; then with none alive | `CYX_STO_STORE_IN_USE`, nothing deleted; then the listed steps and the damaged content deleted, and a second check passes | STO-11.14 |
+| 31 | A damaged content object that a kept step names | Listed; never deleted by the repair | STO-11.13, STO-11.14 |
 
 ## To verify
 

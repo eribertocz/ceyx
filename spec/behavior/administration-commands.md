@@ -102,6 +102,22 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | bucket, region | `{"type":"string","pattern":"^[a-z0-9.-]{1,63}$"}` |
 | prefix | `{"type":"string","maxLength":256}` |
 
+- **ADM-7.9.** **The steps of `ceyx storage check`**, in this order: `configuration`, `secrets`,
+  `storage.folder` (a local folder only, opened without the lock, STO-4.3),
+  `storage.credentials` (object storage only: the credentials obtained, STO-4.19),
+  `storage.contents` and `storage.sequences` (STO-11.13), then, with `--repair`,
+  `storage.repair` (STO-11.14). Each needs the steps before it, except that what
+  `storage.contents` lists does not stop `storage.sequences`, nor what both list stop
+  `storage.repair`: only a failure to read the store (`CYX_STO_UNAVAILABLE`, one line, no
+  place) makes the later steps `skip`. A content object that does not
+  match is `FAIL storage.contents CYX_STO_CORRUPT <name>`; each step a restore would drop is
+  `FAIL storage.sequences CYX_STO_CORRUPT <name of the step>`. With `--repair` and without
+  `--confirm`, `storage.repair` prints `skip storage.repair` and deletes nothing (ADM-7.4).
+  With `--confirm`, it prints `ok storage.repair` once every delete succeeded, or
+  `FAIL storage.repair <code>` with the name of the object when one has (STO-11.14). The last line
+  is `passed` only when nothing was listed: after a repair, it is `failed`, and a second run
+  shows `passed`.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -124,3 +140,5 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 8 | `ceyx storage check` with a configuration missing `storage` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage accepted folder endpoint` (CFG-1.8), `not run`; exit code 2 | ADM-7.6 |
 | 9 | `ceyx schema`, twice, on each platform | The same bytes; every schema of `contracts/schemas/` and `ceyx.config.schema.json`; the documents of the examples pass against them; exit code 0 | ADM-7.7 |
 | 10 | A registry of one table with a key of each type, one with a constant default and one required | `ceyx.config.schema.json` is exactly the schema of ADM-7.8, byte for byte in canonical form | ADM-7.8 |
+| 11 | `ceyx storage check` on the store of storage test case 29 | `ok configuration`, `ok secrets`, `ok storage.folder`, `FAIL storage.contents CYX_STO_CORRUPT content/…`, then one `FAIL storage.sequences CYX_STO_CORRUPT` per listed step, in the order of their names, `failed`; exit code 1 | ADM-7.9 |
+| 12 | The same with `--repair`; then with `--repair --confirm` | Then `skip storage.repair`, nothing deleted; then `ok storage.repair`, `failed`; a third run `passed` | ADM-7.9, ADM-7.4 |
