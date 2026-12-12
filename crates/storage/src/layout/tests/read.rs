@@ -37,6 +37,19 @@ async fn sto_11_2_a_state_step_naming_layout_2_is_layout_newer() {
     assert!(store.take_sent().is_empty());
 }
 
+/// `CYX_STO_LAYOUT_NEWER` stops a start: its wait is 60 seconds (STO-4.16).
+#[tokio::test]
+async fn sto_11_2_layout_newer_waits_60_seconds() {
+    let store = store_with(layout_body(2)).await;
+    let failure = read_layout_sequence(&store).await.unwrap_err();
+    assert_eq!(
+        failure
+            .retry_after_seconds()
+            .map(ceyx_contracts::error::RetryAfterSeconds::get),
+        Some(60)
+    );
+}
+
 /// Contracts storage test case 13: a body with `layout` 0.
 #[tokio::test]
 async fn con_42_1_a_body_with_layout_0_is_corrupt() {

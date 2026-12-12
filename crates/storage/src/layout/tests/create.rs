@@ -23,6 +23,15 @@ async fn first_step(store: &FakeStore) -> Step {
     }
 }
 
+/// The object name of step 1 of the layout sequence.
+fn first_object() -> String {
+    layout_sequence()
+        .step_object(StepNumber::FIRST)
+        .unwrap()
+        .as_str()
+        .to_owned()
+}
+
 /// On an empty store, step 1 is written: kind `state`, body `ceyx.layout` 1.0.0 with layout 1,
 /// no record and no claim.
 #[tokio::test]
@@ -33,7 +42,7 @@ async fn sto_11_15_on_an_empty_store_step_1_with_layout_1_is_created() {
         ensure_layout(&ports.writer(&store)).await.unwrap(),
         KnownLayout::One
     );
-    assert_eq!(store.names(), vec!["layout/0/1".to_owned()]);
+    assert_eq!(store.names(), vec![first_object()]);
     let step = first_step(&store).await;
     let document = step.document();
     assert_eq!(document.kind, StepKind::State);
@@ -59,7 +68,7 @@ async fn sto_11_15_two_creations_at_once_make_one_step() {
     assert_eq!(one.unwrap(), KnownLayout::One);
     assert_eq!(two.unwrap(), KnownLayout::One);
     assert_eq!(store.take_sent().len(), 2);
-    assert_eq!(store.names(), vec!["layout/0/1".to_owned()]);
+    assert_eq!(store.names(), vec![first_object()]);
     assert_eq!(
         first_step(&store).await.document().body.as_ref(),
         Some(&layout_body(1))
@@ -108,7 +117,7 @@ async fn sto_11_2_a_taken_step_naming_layout_2_is_layout_newer() {
     let store = FakeStore::default();
     let planting = PlantingStore {
         store: &store,
-        planted: Mutex::new(Some(("layout/0/1".to_owned(), planted))),
+        planted: Mutex::new(Some((first_object(), planted))),
     };
     let ports = Ports::new(1);
     let failure = ensure_layout(&ports.writer(&planting)).await.unwrap_err();

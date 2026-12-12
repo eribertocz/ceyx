@@ -5,7 +5,7 @@ use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, ReadDocument,
     SafeInteger, canonical_bytes, read_document,
 };
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::{
     LayoutContract, LayoutDocument, StepBody, StepKind, read_layout, write_layout,
 };
@@ -21,6 +21,9 @@ const BODY_VERSION: &str = "1.0.0";
 /// The number of layout 1, the only layout this version knows and writes (STO-11.15).
 const LAYOUT_ONE: i64 = 1;
 
+/// The wait of `CYX_STO_LAYOUT_NEWER`, a code that stops a start, in seconds (STO-4.16).
+const LAYOUT_NEWER_WAIT: u32 = 60;
+
 /// The most bytes of a step, and so of its body (CON-37.6).
 const MOST_STEP_BYTES: u64 = 5_000_000;
 
@@ -35,6 +38,14 @@ fn read_body(bytes: &[u8]) -> Option<ReadDocument> {
         depth: MaxDepth::new(DEEPEST_STEP)?,
     };
     read_document(bytes, ContractName::Layout, &versions, limits, &is_nfc).ok()
+}
+
+/// `CYX_STO_LAYOUT_NEWER`: the store uses a layout this version does not know (STO-11.2), with
+/// its wait (STO-4.16).
+fn layout_newer() -> Failure {
+    RetryAfterSeconds::new(LAYOUT_NEWER_WAIT).map_or_else(Failure::internal, |wait| {
+        Failure::retry_after(RetryAfterErrorCode::STO_LAYOUT_NEWER, wait)
+    })
 }
 
 /// The `ceyx.layout` the state step `step` holds, read strictly (CON-42.1), or `None`.
@@ -63,7 +74,7 @@ pub(super) fn layout_of(step: &Step) -> Result<KnownLayout, Failure> {
     if document.layout.get() == LAYOUT_ONE {
         Ok(KnownLayout::One)
     } else {
-        Err(Failure::new(ErrorCode::STO_LAYOUT_NEWER))
+        Err(layout_newer())
     }
 }
 
