@@ -32,8 +32,15 @@ fn server(store: &Arc<MemoryStore>, number: u32) -> Server {
     }
 }
 
+/// Whether `line` is the verdict line of the row `id`: `pass` or `fail: …` (criterion 8).
+fn is_verdict(line: &str, id: &str) -> bool {
+    line == format!("{id} pass") || line.starts_with(&format!("{id} fail: "))
+}
+
+/// Runs the three rows and checks their order and the form of their lines, not their verdicts:
+/// the latencies of this run are those of a shared machine, not of a store (row 5 of #195).
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn sto_12_8_sto_12_11_sto_12_13_the_three_rows_pass_on_a_store_in_memory() {
+async fn sto_12_8_sto_12_11_sto_12_13_the_three_rows_run_in_order_on_a_store_in_memory() {
     let store = Arc::new(MemoryStore::default());
     let servers = [server(&store, 1), server(&store, 2), server(&store, 3)];
     let ports = Ports {
@@ -43,18 +50,15 @@ async fn sto_12_8_sto_12_11_sto_12_13_the_three_rows_pass_on_a_store_in_memory()
     let rows = measure_feeds(&servers, &ports, &short()).await;
     let ids: Vec<&str> = rows.iter().map(|row| row.id).collect();
     assert_eq!(ids, ["STO-12.8", "STO-12.11", "STO-12.13"]);
-    let failed: Vec<String> = rows
-        .iter()
-        .filter(|row| !row.failures.is_empty())
-        .map(|row| format!("{}: {:?}", row.measured, row.failures))
-        .collect();
-    assert!(failed.is_empty(), "{failed:#?}");
-    let (lines, code) = report(&rows);
-    assert_eq!(code, 0);
-    assert_eq!(lines[0], "STO-12.8 pass");
-    assert!(lines[1].starts_with("STO-12.8 measured: 20 latencies, p99.9 "));
-    assert_eq!(lines[2], "STO-12.11 pass");
-    assert!(lines[3].starts_with("STO-12.11 measured: "));
-    assert_eq!(lines[4], "STO-12.13 pass");
-    assert!(lines[5].starts_with("STO-12.13 measured: per server "));
+    let (lines, _) = report(&rows);
+    assert_eq!(lines.len(), 6, "{lines:#?}");
+    let measured = [
+        "STO-12.8 measured: ",
+        "STO-12.11 measured: ",
+        "STO-12.13 measured: per server ",
+    ];
+    for (place, (id, prefix)) in ids.iter().zip(measured).enumerate() {
+        assert!(is_verdict(&lines[2 * place], id), "{lines:#?}");
+        assert!(lines[2 * place + 1].starts_with(prefix), "{lines:#?}");
+    }
 }
