@@ -257,7 +257,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `ceyx check` | ADM-2.3 | No | 0.1.0 |
 | `ceyx schema` | Prints the schema of the configuration and of every contract of this version | No | 0.1.0 |
 | `ceyx storage check` | STO-11.1; with `--repair`, removes what it listed | Only with `--repair` | 0.1.0 |
-| `ceyx storage clean` | One cleaning turn (STO-9.9) | Yes | 0.1.0 |
+| `ceyx storage clean` | One cleaning turn (STO-9.9) | Yes | 0.3.0 |
 | `ceyx storage rollback` | Takes the store back to the layout before the last change (STO-11.8) | Yes | 0.1.0 |
 | `ceyx backup` | Writes one archive of what Ceyx stores (STO-11.4) | No | 0.1.0 |
 | `ceyx restore` | Verifies an archive and restores it into an empty store (STO-11.10) | Yes | 0.1.0 |
