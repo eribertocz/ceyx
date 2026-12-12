@@ -387,7 +387,7 @@ the measurement (STO-8 to STO-12).
 | 28 | A server cut from the store for 11 seconds | `CYX_STO_INDEX_BEHIND` for lists, links and sessions; not ready | STO-5.10 |
 | 29 | A server that stops without "leaving" | Its feed is closed after 90 seconds; if it comes back it takes a new identity | STO-5.9 |
 | 30 | A search for a word in the body of a text block; 300 matches | Not found; pages of 200 | STO-5.12 |
-| 31 | An idle hour with three servers | At most 4 reads per round and server; no list | STO-5.13 |
+| 31 | An idle hour with three servers | At most 5 reads per round and server, plus one for each object found; at most 3 writes per minute; no list | STO-5.13 |
 | 32 | 100 announcements in 50 ms on one server | At most two feed objects | STO-5.14 |
 | 33 | An edit sent again with its key after `base` moved | The first answer again; one step | STO-6.4 |
 | 34 | A draft held in memory on A, edited on B | A reads the new steps before it answers | STO-6.5 |

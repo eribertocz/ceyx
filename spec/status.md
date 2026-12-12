@@ -20,10 +20,13 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 - Milestone 0.1.0: every row of the plan below is merged or running, except 16b (moved to
   0.3.0) and 19l and 19m (not in 0.1.0, see their rows). The release gate
-  (`check_rule_coverage.py --version 0.1.0`, CIN-4.2) still fails: on 2026-12-12, 79 rules of
-  `coverage/0.1.0.md` had no test and no case (three of them, STO-12.8, STO-12.11 and STO-12.13,
-  enter with #195). Each of the others is audited (implemented and not cited, or not
-  implemented) and closed by issues of the plan before 0.1.0 is released.
+  (`check_rule_coverage.py --version 0.1.0`, CIN-4.2) failed on 2026-12-12 for 79 rules of
+  `coverage/0.1.0.md`. With the maintainer's approval (2026-12-12), 59 of them moved in
+  `coverage/sections.md` to the version that builds them, and 8 are covered by a check of CI or
+  a review. The 12 left are closed by three issues: #195 (STO-12.8, STO-12.11, STO-12.13), the
+  tests of STO-1.2, STO-1.3, STO-1.4, STO-1.7, STO-1.8, CON-13.9 and CON-13.12, and the
+  commands that write as the `operator` (ADM-7.3, STO-11.12). 0.1.0 is released when the gate
+  passes.
 - Next milestone: 0.2.0 (`roadmap.md`, RDM-2). Its plan is written here and approved by the
   maintainer before any of its issues is created (D-37).
 - Rule of the maintainer (2026-12-12): no issue, pull request or branch is created outside the
