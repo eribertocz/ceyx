@@ -7,6 +7,7 @@ network.
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urldefrag, urljoin
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
@@ -81,6 +82,50 @@ def _reference_problems(name, schema, registry):
     return problems
 
 
+def _referred_files(schema, file_by_id):
+    """The schema files `schema` refers to with a `$ref` to another file, in document order."""
+    base = schema.get("$id", "")
+    own = file_by_id.get(base)
+    referred = []
+    for _, node in _walk(schema):
+        reference = node.get("$ref")
+        if not isinstance(reference, str):
+            continue
+        target = file_by_id.get(urldefrag(urljoin(base, reference)).url)
+        if target is not None and target != own and target not in referred:
+            referred.append(target)
+    return referred
+
+
+def _usable_files(resolving, referrals):
+    """The files that resolve and refer, through any number of files, only to such files.
+
+    It removes files until none is removed, so a cycle of files that resolve stays usable.
+    """
+    usable = set(resolving)
+    removed = True
+    while removed:
+        removed = False
+        for file_name in sorted(usable):
+            if any(target not in usable for target in referrals[file_name]):
+                usable.discard(file_name)
+                removed = True
+    return usable
+
+
+def _unusable_reference_problems(resolving, referrals):
+    """CON-1.11: one line per file that resolves but refers to a file that is not usable."""
+    usable = _usable_files(resolving, referrals)
+    problems = []
+    for file_name in resolving:
+        unusable = [target for target in referrals[file_name] if target not in usable]
+        if file_name not in usable and unusable:
+            problems.append(
+                f"CON-1.11: contracts/schemas/{file_name}: it refers to {unusable[0]}, which is not usable"
+            )
+    return usable, problems
+
+
 def _read_schema(path, problems):
     name = f"contracts/schemas/{path.name}"
     try:
@@ -116,12 +161,20 @@ def load_schemas(root: Path) -> LoadedSchemas:
         if isinstance(schema.get("$id"), str)
     ]
     loaded.registry = Registry().with_resources(resources)
+    file_by_id = {schema["$id"]: name for name, schema in readable.items() if isinstance(schema.get("$id"), str)}
+    resolving = []
     for file_name, schema in readable.items():
         name = f"contracts/schemas/{file_name}"
         loaded.problems.extend(number_problems(name, schema))
         reference_problems = _reference_problems(name, schema, loaded.registry)
         loaded.problems.extend(reference_problems)
+        if not reference_problems:
+            resolving.append(file_name)
+    referrals = {file_name: _referred_files(readable[file_name], file_by_id) for file_name in resolving}
+    usable, problems = _unusable_reference_problems(resolving, referrals)
+    loaded.problems.extend(problems)
+    for file_name in resolving:
         contract = file_name.removesuffix(SCHEMA_SUFFIX)
-        if contract != COMMON_FORMS and not reference_problems:
-            loaded.by_contract[contract] = schema
+        if contract != COMMON_FORMS and file_name in usable:
+            loaded.by_contract[contract] = readable[file_name]
     return loaded
