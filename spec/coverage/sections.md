@@ -53,9 +53,13 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-12.5 | 0.3.0 |
 | STO-12.6 | 0.3.0 |
 | STO-12.7 | 0.3.0 |
+| STO-12.9 | 0.3.0 |
+| STO-12.10 | 0.3.0 |
 | STO-12.12 | 0.2.0 |
 | STO-12.14 | 0.2.0 |
+| STO-12.15 | 0.3.0 |
 | STO-12.16 | 0.3.0 |
+| STO-12.17 | 1.0.0 |
 | ADM-1 | 0.1.0 |
 | ADM-2 | 0.1.0 |
 | ADM-6 | 0.1.0 |

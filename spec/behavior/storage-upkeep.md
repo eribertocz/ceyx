@@ -165,7 +165,7 @@ and the measurement that proves the design.
 
 - **STO-11.15.** **The layout sequence in 0.1.0.** It is the sequence `layout`; each step holds
   a `ceyx.layout` (CON-42) of kind `state`. This version knows and writes layout 1 only.
-  `ceyx serve`, at start and before it serves, reads the sequence: when it has no step, it
+  `ceyx serve` (ADM-7.1), at start and before it serves, reads the sequence: when it has no step, it
   creates step 1 with layout 1 (two servers at once: one create succeeds and the other reads
   it, STO-3.3); when its state names a layout this version does not know, it does not start
   (`CYX_STO_LAYOUT_NEWER`). The step `storage.layout` of `ceyx check` reads it the same way and
@@ -173,13 +173,41 @@ and the measurement that proves the design.
   `CYX_STO_LAYOUT_NEWER`. `ceyx storage rollback` has no earlier layout to go back to in this
   version: it answers `CYX_STO_ROLLBACK_REFUSED` (STO-11.8), and, first, the same code when a
   server is alive (STO-7.5).
+- **STO-11.16.** **The archive.** An archive is one ZIP file (the library `zip`, door `archive/`).
+  It holds one entry per object, named with the object's name and holding its bytes, stored
+  without compression, in the order of the names (STO-3.6). Every entry has the modification
+  time 1980-01-01 00:00:00, no extra field and no comment, and the archive has no comment
+  and no entry for a directory: the same objects give the same bytes on every platform
+  (ENG-4.1). It holds the content objects and the steps of the sequences that STO-11.4 keeps.
+  In 0.1.0 these are the drafts (STO-6), the layout sequence and the activity log (`activity/`,
+  STO-8); the sequences `registry` and `feeds/…` and the names under `proof/` are left out.
+  Each version that adds a sequence to STO-2.3 says here whether it is kept.
+- **STO-11.17.** **`ceyx backup`** writes the archive to the path of `--archive`. It refuses a
+  path where a file exists with `CYX_STO_ARCHIVE_EXISTS` and writes nothing. It makes the cut
+  of STO-11.9 from a local folder opened without the lock (STO-4.3) or from object storage,
+  writes the archive to a file beside the path whose name is the path followed by `.partial`,
+  reads it back and verifies it as `ceyx restore` does, then renames it to the path. A
+  failure leaves no file at the path. A command that only reads registers no feed identity.
+- **STO-11.18.** **`ceyx restore`** reads the archive of `--archive` whole before it writes. It
+  refuses with `CYX_STO_ARCHIVE_INVALID` a file that is not a ZIP file, an entry that is
+  compressed, encrypted or a directory, two entries of one name, a name that is not a content
+  object or a step of a kept sequence (STO-11.16), an entry larger than the largest object of
+  its kind (CON-37.6 for a step), and then what STO-11.10 refuses. With `--confirm`, on an
+  empty store (`CYX_STO_NOT_EMPTY` otherwise, nothing written), it creates every content object,
+  then the steps of each sequence in the order of their numbers, with "create". It registers no
+  feed identity: no server can be alive on an empty store. A create that fails stops the
+  restore with its failure; `ceyx storage check` then lists what is missing, and a restore
+  into an emptied store runs again.
 
 ## STO-12 The measurement that closes this chapter
 
-- **STO-12.1.** The measurement runs in CI with three servers against the object store of
+- **STO-12.1.** The measurement runs in CI with three servers (before `ceyx serve`, ADM-7.1:
+  three users of the storage of a server in one test program) against the object store of
   TST-3.3 in a container, with a delay added to every storage request (median 30 ms, 99th
-  percentile 150 ms), synthetic documents of the reference sizes of PRF-2, 100 000 items in
-  10 000 folders, and a test identity provider. It needs no Accipiter. Every row gates 0.1.0.
+  percentile 150 ms) and synthetic documents of the reference sizes of PRF-2. It needs no
+  Accipiter. Each row gates the version that brings what it measures (`spec/coverage/sections.md`):
+  in 0.1.0, STO-12.3, STO-12.4, STO-12.8, STO-12.11 and STO-12.13. The 100 000 items in
+  10 000 folders and the test identity provider enter with the rows that need them.
 - **STO-12.2.** These are the rows; each fails the gate when its "must be" does not hold:
 
 | ID | Measure | Must be |
@@ -212,6 +240,7 @@ and the measurement that proves the design.
 | `CYX_STO_READ_ONLY` | A write on a server in read-only mode | `unavailable` | Ceyx is read-only now. Nothing can be saved. | STO-11.3, ADM-6.6 |
 | `CYX_STO_ARCHIVE_INVALID` | An archive is damaged or of a newer layout | `invalid_document` | The archive cannot be restored. | STO-11.10 |
 | `CYX_STO_NOT_EMPTY` | A restore into a store that holds objects | `conflict` | The store is not empty. | STO-11.10 |
+| `CYX_STO_ARCHIVE_EXISTS` | `ceyx backup` to a path where a file exists | `conflict` | The archive file already exists. | STO-11.17 |
 | `CYX_STO_STORE_IN_USE` | A repair while a server is alive | `conflict` | A server is using the store. | STO-11.14 |
 | `CYX_STO_ROLLBACK_REFUSED` | A rollback while a server is alive, or with no earlier layout | `conflict` | The rollback cannot run now. | STO-11.8 |
 
@@ -253,6 +282,10 @@ and the measurement that proves the design.
 | 32 | `ceyx check` on an empty store; on a store whose layout step names 1; names 2 | Passes, nothing written; passes; `CYX_STO_LAYOUT_NEWER` | STO-11.15 |
 | 33 | Two servers start at once on an empty store | One layout step 1, layout 1; both serve | STO-11.15, STO-3.3 |
 | 34 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
+| 35 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
+| 36 | `ceyx backup` to a path where a file exists; a backup whose store fails during the copy | `CYX_STO_ARCHIVE_EXISTS`, the file unchanged; no file at the path | STO-11.17 |
+| 37 | Archives with a compressed entry; two entries of one name; an entry `feeds/<server>/000000000/000000000001`; a step of 5 000 001 bytes | `CYX_STO_ARCHIVE_INVALID`, nothing written, each | STO-11.18 |
+| 38 | The archive of 35 restored with `--confirm` into an empty folder | Every object written; `ceyx storage check` passes; a second `ceyx backup` gives the same bytes | STO-11.18, STO-11.10 |
 
 ## To verify
 
