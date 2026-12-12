@@ -253,9 +253,10 @@ the measurement (STO-8 to STO-12).
   holds at most 200 entries (CON-16.4).
 - **STO-5.13.** **Cost at rest.** With N servers alive and nobody using Ceyx, a server makes at
   most N + 2 reads per round (the next object of the registry, of the layout sequence and of
-  each of the N feeds, STO-5.3), plus one read for each object found (at rest, the signs of life
-  of STO-7.5), 3 writes per minute and no list, besides the hourly proof. STO-12
-  counts the requests of an idle hour and fails above it.
+  each of the N feeds, STO-5.3), plus two reads for each object found (at rest, the signs of life
+  of STO-7.5): one reads the object, and reading ahead (STO-5.3) reads past the end of a feed at
+  most once more per object found. Besides: 3 writes per minute and no list, and the hourly
+  proof. STO-12 counts the requests of an idle hour and fails above it.
 - **STO-5.14.** **Writing in groups.** A feed object carries every record the server had waiting,
   at most 1 000 records and 1 MiB, and a server writes at most one feed object every 50 ms.
   A record is written when its object's "create" has answered.
@@ -387,7 +388,7 @@ the measurement (STO-8 to STO-12).
 | 28 | A server cut from the store for 11 seconds | `CYX_STO_INDEX_BEHIND` for lists, links and sessions; not ready | STO-5.10 |
 | 29 | A server that stops without "leaving" | Its feed is closed after 90 seconds; if it comes back it takes a new identity | STO-5.9 |
 | 30 | A search for a word in the body of a text block; 300 matches | Not found; pages of 200 | STO-5.12 |
-| 31 | An idle hour with three servers | At most 5 reads per round and server, plus one for each object found; at most 3 writes per minute; no list | STO-5.13 |
+| 31 | An idle hour with three servers | At most 5 reads per round and server, plus two for each object found; at most 3 writes per minute; no list | STO-5.13 |
 | 32 | 100 announcements in 50 ms on one server | At most two feed objects | STO-5.14 |
 | 33 | An edit sent again with its key after `base` moved | The first answer again; one step | STO-6.4 |
 | 34 | A draft held in memory on A, edited on B | A reads the new steps before it answers | STO-6.5 |

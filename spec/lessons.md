@@ -67,6 +67,10 @@ here never weakens the specification; it says how to apply it.
     and runs `just check` (not only its tests: `lint` too) on a scratch copy with it. A test,
     a lint expectation or a generator that does not take the new file as it is waits for an
     implementation issue that fixes it, merged first.
+20. **Every bound in its worst case.** Before an issue or a rule with a bound is published,
+    the specification author computes the bound for every case the design allows (every count
+    of objects found, every batch, every timing), by a short program on a scratch copy when
+    the cases are many, not only for the expected case.
 
 ## Pipeline: never idle
 
@@ -183,4 +187,5 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-12 | Issue #195 | The measurement passed in memory and failed on the real store: the follower read one step at a time; fixed by #197 and #200 | A measurement issue is run against the real store of CI before it is published |
 | 2026-12-12 | Issue #200 | The batch sizes 1, 1, 2 made 4 reads for a feed finding 2 steps, against STO-5.13; found by the implementer (#201) | Before publishing 1: count every bound by hand on the smallest cases |
 | 2026-12-12 | Storage test case 31 | It said 4 reads per round where STO-5.13 gives N + 2 = 5 with three servers | Before publishing 2 |
+| 2026-12-12 | Issue #200, STO-5.13 | Reading ahead after a feed found 3 steps in one round reads past its end; STO-5.13 allowed one read per object found, and the idle hour of #195 measured 9 361 reads against 9 360 | Before publishing 20 |
 | 2026-12-12 | Pull requests #110, #112 | A browser test of #110 reads every example, and the schema of `ceyx.panel_result` (#112) brings `null` cells the browser cannot read yet; #112 had to wait for issue #113 | Before a schema with a new form enters, check that both readers, server and browser, already read that form |
