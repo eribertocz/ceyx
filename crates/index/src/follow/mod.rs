@@ -1,0 +1,194 @@
+//! The follower of the feeds (STO-5.3, STO-5.8, STO-5.9, STO-5.10, STO-7.5, STO-7.8).
+//!
+//! A [`Follower`] goes round the registry and every feed it names ([`Follower::round`],
+//! STO-5.3): it reads by name the step after the last one read of each, while one is found, and
+//! hands the records of every feed step, in order, to a [`FeedSink`], the index. It settles
+//! announcements by reading their step, by "done" `abandoned`, or after 30 seconds by a void
+//! step (STO-5.8); it closes the feed of a server silent for more than 90 seconds and stops
+//! reading a feed that ended (STO-5.9); it says which servers are alive ([`Follower::alive`],
+//! STO-7.5, STO-7.8) and whether the index is behind ([`Follower::behind`], STO-5.10). Every
+//! duration is measured on the monotonic time of this server's clock, never with an instant
+//! read from a step. When to go round is the caller's.
+//!
+//! Nothing here logs a record, a body or a step.
+
+mod close;
+mod feed;
+mod ports;
+mod settle;
+
+use std::time::Duration;
+
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
+use ceyx_contracts::error::Failure;
+use ceyx_contracts::generated::Uuid;
+use ceyx_storage::feed::{FeedRecord, Version, read_registry_step};
+use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace, StepRead, read_step};
+use ceyx_storage::store::ObjectStore;
+
+use close::{STALE_AFTER, close_stale};
+use feed::{Followed, Reading};
+use ports::{Damage, Ports, index_behind};
+use settle::Unsettled;
+
+/// The name of the registry (STO-2.3).
+const REGISTRY: &str = "registry";
+
+/// How long after the start of the last complete round the index still answers (STO-5.10).
+const BEHIND_AFTER: Duration = Duration::from_secs(10);
+
+/// How the follower hands what it reads to the index. The sink decides what a record changes.
+pub trait FeedSink: Send + Sync {
+    /// The `records` of step `place` of the feed of `feed`, in order: once per step read, never
+    /// twice by one follower.
+    fn record(&self, feed: &Uuid, place: &StepPlace, records: &[FeedRecord]);
+
+    /// An announcement of step `place` is settled: its step exists, it was abandoned, or a void
+    /// step took its number (STO-5.8).
+    fn settled(&self, place: &StepPlace);
+}
+
+/// The follower of the registry and of every feed of one server (STO-5.3).
+pub struct Follower<'a> {
+    /// The store, the ports and the feed identity of this server.
+    ports: Ports<'a>,
+    /// The last step of the registry read, `None` before its first.
+    registry: Option<Step>,
+    /// The feeds followed, in the order the registry gave them.
+    feeds: Vec<Followed>,
+    /// The announcements not yet settled.
+    unsettled: Unsettled,
+    /// The start of the last complete round, `None` before the first.
+    complete: Option<MonotonicInstant>,
+}
+
+impl<'a> Follower<'a> {
+    /// The follower of the server whose feed identity is `own` (`FeedWriter::identity`): no
+    /// feed followed, position 0 of the registry.
+    #[must_use]
+    pub fn new(
+        store: &'a dyn ObjectStore,
+        clock: &'a dyn Clock,
+        randomness: &'a dyn Randomness,
+        own: Uuid,
+    ) -> Self {
+        Self {
+            ports: Ports {
+                store,
+                clock,
+                randomness,
+                own,
+            },
+            registry: None,
+            feeds: Vec::new(),
+            unsettled: Unsettled::default(),
+            complete: None,
+        }
+    }
+
+    /// One round (STO-5.3): the new steps of the registry, each new feed followed from its step
+    /// 1; the new steps of each feed, handed to `sink`; the unsettled announcements checked
+    /// (STO-5.8); the stale feeds closed (STO-5.9). What was read stays read. A round in which
+    /// every step answered is complete, even when a step was damaged.
+    ///
+    /// # Errors
+    ///
+    /// The failure of the store, which ends the round before it completes; `CYX_STO_CORRUPT`,
+    /// once the round completed, when a step read was damaged: its sequence is read from it
+    /// again at the next round (STO-3.7).
+    pub async fn round(&mut self, sink: &dyn FeedSink) -> Result<(), Failure> {
+        let started = self.ports.clock.monotonic();
+        self.feeds.retain(|feed| !feed.finished);
+        let mut damage = Damage::default();
+        self.read_registry(&mut damage).await?;
+        let mut reading = Reading {
+            ports: &self.ports,
+            unsettled: &mut self.unsettled,
+            sink,
+            damage: &mut damage,
+        };
+        for feed in &mut self.feeds {
+            reading.read_on(feed).await?;
+        }
+        reading
+            .unsettled
+            .check(reading.ports, sink, reading.damage)
+            .await?;
+        close_stale(&mut self.feeds, &mut reading).await?;
+        self.feeds.retain(|feed| !feed.finished);
+        self.complete = Some(started);
+        damage.answer()
+    }
+
+    /// Whether the index may answer (STO-5.10).
+    ///
+    /// # Errors
+    ///
+    /// `CYX_STO_INDEX_BEHIND`, with a wait of 2 seconds (STO-4.16), before the first round
+    /// completes and when the last complete round started more than 10 seconds ago.
+    pub fn behind(&self) -> Result<(), Failure> {
+        match self.complete {
+            Some(started) if self.ports.since(started) <= BEHIND_AFTER => Ok(()),
+            _ => Err(index_behind()),
+        }
+    }
+
+    /// The feeds alive (STO-7.5): those whose last sign of life this server read in the last 90
+    /// seconds, with the version it gave, sorted by feed identity. A feed read to "leaving" or
+    /// "closed" is not alive (STO-7.8).
+    #[must_use]
+    pub fn alive(&self) -> Vec<(Uuid, Version)> {
+        let mut alive: Vec<(Uuid, Version)> = self
+            .feeds
+            .iter()
+            .filter(|feed| !feed.ended)
+            .filter_map(|feed| {
+                let sign = feed.sign.as_ref()?;
+                (self.ports.since(sign.at) <= STALE_AFTER)
+                    .then(|| (feed.identity.clone(), sign.version.clone()))
+            })
+            .collect();
+        alive.sort_by(|left, right| left.0.as_str().cmp(right.0.as_str()));
+        alive
+    }
+
+    /// Whether an announcement of `sequence` is unsettled: every check about that item then
+    /// reads storage (STO-5.8).
+    #[must_use]
+    pub fn is_unsettled(&self, sequence: &SequenceName) -> bool {
+        self.unsettled.holds(sequence)
+    }
+
+    /// Reads the steps of the registry after the last one read, while one is found; each new
+    /// feed identity is followed from its step 1 (STO-5.9). A damaged step stops the reading
+    /// there (STO-3.7).
+    async fn read_registry(&mut self, damage: &mut Damage) -> Result<(), Failure> {
+        let registry = SequenceName::new(REGISTRY)?;
+        loop {
+            let next = match &self.registry {
+                None => StepNumber::FIRST,
+                Some(step) => match step.number().next() {
+                    Some(next) => next,
+                    None => return Ok(()),
+                },
+            };
+            let step = match read_step(self.ports.store, &registry, next).await {
+                Ok(StepRead::Found(step)) => step,
+                Ok(StepRead::Absent) => return Ok(()),
+                Err(failure) => return damage.absorb(failure),
+            };
+            let Ok(identity) = read_registry_step(&step) else {
+                damage.mark();
+                return Ok(());
+            };
+            if !self.feeds.iter().any(|feed| feed.identity == identity) {
+                let since = self.ports.clock.monotonic();
+                self.feeds.push(Followed::new(identity, since)?);
+            }
+            self.registry = Some(step);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
