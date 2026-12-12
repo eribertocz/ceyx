@@ -45,6 +45,14 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | The public identity obtains a token; the limits of the public links fit its lane (CON-18.12) | 0.15.0 |
 | Each module manifest and its hashes (CON-20.4) | 0.16.0 |
 
+  Its steps (ADM-7.6) are, in this order: `configuration` (the file against its schema),
+  `secrets`, `storage.folder` (STO-4.10, a local folder only), `storage.proof` (STO-4.2),
+  `storage.clock` (STO-4.5, object storage only) and `storage.layout` (STO-11.2). Each step
+  needs the steps before it, except that `storage.proof` does not need `storage.folder` on
+  object storage, where that step does not apply. The checks of later versions are steps
+  after these, named by the version that brings them. With `--print`, the effective
+  configuration (CFG-1.6) follows the last line when the step `configuration` passed.
+
 - **ADM-2.4.** A change of configuration takes effect on restart; several servers are
   restarted one by one without stopping the service (8.9). Servers alive with different
   configurations of roles or keys are found through their signs of life (STO-7.5) and shown
@@ -247,34 +255,6 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   of OTLP itself are never traced.
 
 
-## ADM-7 Commands
-
-- **ADM-7.1.** These are the commands of the server executable, each from the version named:
-
-| Command | Does | Writes | From |
-|---|---|---|---|
-| `ceyx serve` | Runs the server | Yes | 0.1.0 |
-| `ceyx check` | ADM-2.3 | No | 0.1.0 |
-| `ceyx schema` | Prints the schema of the configuration and of every contract of this version | No | 0.1.0 |
-| `ceyx storage check` | STO-11.1; with `--repair`, removes what it listed | Only with `--repair` | 0.1.0 |
-| `ceyx storage clean` | One cleaning turn (STO-9.9) | Yes | 0.3.0 |
-| `ceyx storage rollback` | Takes the store back to the layout before the last change (STO-11.8) | Yes | 0.1.0 |
-| `ceyx backup` | Writes one archive of what Ceyx stores (STO-11.4) | No | 0.1.0 |
-| `ceyx restore` | Verifies an archive and restores it into an empty store (STO-11.10) | Yes | 0.1.0 |
-| `ceyx activity verify` | Verifies the chains and the digests of the activity log for a range of days (CON-15.12) | No | 0.3.0 |
-| `ceyx install` | Installs a resource or a starter pack from a file (ADM-3.2, MAP) | Yes | 0.13.0 |
-
-- **ADM-7.2.** Each command prints one line per step and the detail only of what fails. It ends
-  with exit code 0 when everything passed, 1 when a check or a step failed, and 2 when it
-  could not run (configuration, arguments). It never prints a secret (ADM-6.3).
-- **ADM-7.3.** A command acts as the `operator`: whoever can run the executable with the
-  configuration and its secrets. It needs no session. Every command that writes records its
-  acts in the activity log with the actor `operator` (CON-15) and writes to storage as
-  STO-11.12 says. A command that changes who can see something does not exist: grants, links
-  and people are managed only in the Administration screen.
-- **ADM-7.4.** `ceyx storage rollback`, `ceyx restore` and `ceyx storage check --repair` show
-  what they will do and act only with `--confirm`.
-
 ## ADM-8 Deployment
 
 - **ADM-8.1.** Ceyx is delivered as one server executable for Linux, macOS and Windows with the
@@ -435,22 +415,19 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 18 | A server at its maximum of requests | `CYX_ADM_OVERLOADED`; sign-in and saving still answered | ADM-5.4 |
 | 19 | The hourly proof fails on a running server | Read-only: lists and dashboards answer, saving answers `CYX_STO_READ_ONLY`, still ready; it leaves the mode when the proof passes | ADM-6.6 |
 | 20 | Storage unreachable for 11 seconds | Not ready; not read-only | ADM-6.7 |
-| 21 | Each command, passing and failing | One line per step; exit codes 0, 1 and 2 | ADM-7.1, ADM-7.2 |
-| 22 | `ceyx install` of a base map | Activity record with actor `operator` | ADM-7.3 |
-| 23 | `ceyx restore` without `--confirm` | Shows what it would do; writes nothing | ADM-7.4 |
-| 24 | A public address with `http` outside development mode; a client address sent by an untrusted proxy | Does not start; ignored | ADM-8.3 |
-| 25 | The headers of every route, of a public page, of an image | Byte for byte those of ADM-8.4 and ADM-8.9 | ADM-8.4, ADM-8.9 |
-| 26 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
-| 27 | The cookies after sign-in and after a link password | The three of ADM-8.5 and no other, with their attributes | ADM-8.5 |
-| 28 | The signal to stop during requests, a stream and an export | "Leaving" written; requests finish; the stream reconnects elsewhere; the export ends with an error | ADM-8.6 |
-| 29 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.7 |
-| 30 | Development mode with a public address | Does not start | ADM-8.8 |
-| 31 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
-| 32 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |
-| 33 | The guide followed on an empty machine; a guide citing a rule that does not exist | A person signs in; the check fails | ADM-9.2, ADM-9.3 |
-| 34 | A logo in SVG; of 2 000 pixels; a PNG with location metadata | `CYX_ADM_BRAND_LOGO` twice; stored without metadata | ADM-10.2 |
-| 35 | No logo; a logo of 400 × 100 pixels | The name as text; drawn 128 × 32 | ADM-10.3 |
-| 36 | A typeface without tabular figures | `CYX_DSG_TYPEFACE_REFUSED` | ADM-10.5 |
+| 21 | A public address with `http` outside development mode; a client address sent by an untrusted proxy | Does not start; ignored | ADM-8.3 |
+| 22 | The headers of every route, of a public page, of an image | Byte for byte those of ADM-8.4 and ADM-8.9 | ADM-8.4, ADM-8.9 |
+| 23 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
+| 24 | The cookies after sign-in and after a link password | The three of ADM-8.5 and no other, with their attributes | ADM-8.5 |
+| 25 | The signal to stop during requests, a stream and an export | "Leaving" written; requests finish; the stream reconnects elsewhere; the export ends with an error | ADM-8.6 |
+| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.7 |
+| 27 | Development mode with a public address | Does not start | ADM-8.8 |
+| 28 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
+| 29 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |
+| 30 | The guide followed on an empty machine; a guide citing a rule that does not exist | A person signs in; the check fails | ADM-9.2, ADM-9.3 |
+| 31 | A logo in SVG; of 2 000 pixels; a PNG with location metadata | `CYX_ADM_BRAND_LOGO` twice; stored without metadata | ADM-10.2 |
+| 32 | No logo; a logo of 400 × 100 pixels | The name as text; drawn 128 × 32 | ADM-10.3 |
+| 33 | A typeface without tabular figures | `CYX_DSG_TYPEFACE_REFUSED` | ADM-10.5 |
 
 ## To verify
 
