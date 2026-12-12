@@ -9,6 +9,7 @@ import { Names, pascalCase, shortName, targetOf } from "./names.mjs";
 import { choiceType, listType, mapType, oneOfType } from "./shapes.mjs";
 import { IDENTIFIER_FORM, VALUES_KEYWORD } from "./subset.mjs";
 import { Statics, conditionsOf, texts } from "./tables.mjs";
+import { structureWriter } from "./writers.mjs";
 
 /**
  * @typedef {import("./json.mjs").Json} Json
@@ -16,8 +17,8 @@ import { Statics, conditionsOf, texts } from "./tables.mjs";
  */
 
 /**
- * The TypeScript type of a schema and the converter of a checked node to it.
- * @typedef {{ name: string, reader: string }} TsType
+ * The TypeScript type of a schema, the converter of a checked node to it and its writer.
+ * @typedef {{ name: string, reader: string, writer: string }} TsType
  */
 
 /**
@@ -71,14 +72,14 @@ export class Types {
   typeOf(schema, name, pointer) {
     const object = asObject(schema) ?? {};
     if (VALUES_KEYWORD in object) {
-      return this.source(SOURCE.accipiter, "AccipiterValue", "convertAccipiterValue");
+      return this.source(SOURCE.accipiter, "AccipiterValue", "convertAccipiterValue", "writeAccipiterValue");
     }
     const target = asText(object.$ref);
     if (target !== undefined) {
       return this.reference(target);
     }
     if (typeof object.const === "boolean") {
-      return this.source(undefined, "boolean", "convertBoolean");
+      return this.source(undefined, "boolean", "convertBoolean", "writeBoolean");
     }
     const alternatives = asList(object.oneOf);
     if (alternatives !== undefined) {
@@ -96,28 +97,31 @@ export class Types {
       case "array":
         return listType(this, object, name, pointer);
       case "string":
-        return this.source(undefined, "string", "convertText");
+        return this.source(undefined, "string", "convertText", "writeText");
       case "integer":
-        return this.source(undefined, "number", "convertInteger");
+        return this.source(undefined, "number", "convertInteger", "writeInteger");
       case "boolean":
-        return this.source(undefined, "boolean", "convertBoolean");
+        return this.source(undefined, "boolean", "convertBoolean", "writeBoolean");
       default:
-        return this.source(SOURCE.tree, "Node", "convertNode");
+        return this.source(SOURCE.tree, "Node", "convertNode", "writeNode");
     }
   }
 
   /**
    * The type `name`, imported from `from` unless it is a type of the language, whose converter
-   * `reader` comes from the conversions of `src/contracts/schema/convert`.
+   * `reader` comes from the conversions of `src/contracts/schema/convert` and whose writer
+   * `writer` from the writings of `src/contracts/schema/write`.
    * @param {string | undefined} from
    * @param {string} name
    * @param {string} reader
+   * @param {string} writer
    * @returns {TsType}
    */
-  source(from, name, reader) {
+  source(from, name, reader, writer) {
     return {
       name: from === undefined ? name : this.module.use(from, name, true),
       reader: this.module.use(SOURCE.convert, reader),
+      writer: this.module.use(SOURCE.write, writer),
     };
   }
 
@@ -139,7 +143,7 @@ export class Types {
         `${documented(`The \`${name}\` of a checked node.`)}\nfunction closed${name}(node: ${node}): ${name} | undefined {\n` +
         `  return ${convert}(node, ${texts(closed)});\n}\n`,
     );
-    return { name, reader: `closed${name}` };
+    return { name, reader: `closed${name}`, writer: this.module.use(SOURCE.write, "writeText") };
   }
 
   /**
@@ -157,11 +161,15 @@ export class Types {
       return this.entry(named.name);
     }
     if (named.kind === "itself") {
-      return { name: this.rootType, reader: `convert${this.rootType}` };
+      return { name: this.rootType, reader: `convert${this.rootType}`, writer: `write${this.rootType}` };
     }
     const module = contractModule(named.name);
     const type = `${pascalCase(shortName(named.name))}Document`;
-    return { name: this.module.use(module, type, true), reader: this.module.use(module, `convert${type}`) };
+    return {
+      name: this.module.use(module, type, true),
+      reader: this.module.use(module, `convert${type}`),
+      writer: this.module.use(module, `write${type}`),
+    };
   }
 
   /**
@@ -172,14 +180,18 @@ export class Types {
    */
   formType(form) {
     if (form === IDENTIFIER_FORM) {
-      return this.source(SOURCE.identifier, "Identifier", "convertIdentifier");
+      return this.source(SOURCE.identifier, "Identifier", "convertIdentifier", "writeIdentifier");
     }
     const type = asText(asObject(this.forms[form])?.type);
     if (type === "integer") {
-      return this.source(undefined, "number", "convertInteger");
+      return this.source(undefined, "number", "convertInteger", "writeInteger");
     }
     if (type === "string") {
-      return { name: this.module.use("forms", pascalCase(form), true), reader: this.module.use(SOURCE.convert, "convertText") };
+      return {
+        name: this.module.use("forms", pascalCase(form), true),
+        reader: this.module.use(SOURCE.convert, "convertText"),
+        writer: this.module.use(SOURCE.write, "writeText"),
+      };
     }
     throw new Refusal("", `the common form \`${form}\` is neither a string nor an integer`);
   }
@@ -195,7 +207,7 @@ export class Types {
       return known;
     }
     const name = `${this.base}${pascalCase(entry)}`;
-    this.entries.set(entry, { name, reader: `convert${name}` });
+    this.entries.set(entry, { name, reader: `convert${name}`, writer: `write${name}` });
     const type = this.typeOf(asObject(this.root.$defs)?.[entry] ?? {}, name, `/$defs/${entry}`);
     this.entries.set(entry, type);
     return type;
@@ -232,7 +244,8 @@ export class Types {
     const kept = !("additionalProperties" in object) || branchReference;
     this.names.claim(name, pointer, "typeAndFunctions");
     this.writeStructure(name, this.documentation(object, pointer), fields, kept);
-    return { name, reader: `convert${name}` };
+    this.module.push(structureWriter(this.module, name, fields, kept));
+    return { name, reader: `convert${name}`, writer: `write${name}` };
   }
 
   /**

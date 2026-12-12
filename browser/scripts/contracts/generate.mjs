@@ -76,6 +76,11 @@ export function writeContract(contract, schema, forms) {
       `export function read${base}(document: ${document}): ${reading}<${root}> {\n` +
       `  return ${readTree}(document.tree, (place) => document.positionOf(place), ${own}, convert${root});\n}\n`,
   );
+  const node = module.use(SOURCE.tree, "Node", true);
+  module.push(
+    `${documented(`Writes a document of \`${contract}\`: the tree whose canonical form is the document (CON-1.5, CON-1.18).`)}\n` +
+      `export function write${base}(document: ${root}): ${node} {\n  return write${root}(document);\n}\n`,
+  );
   return module;
 }
 
@@ -99,7 +104,9 @@ export function writeSample(name, schema, forms, values) {
   module.push(
     `${documented(`Reads a tree with the test schema \`${name}\`; \`positionOf\` gives the position of each place.`)}\n` +
       `export function read${base}(tree: ${node}, positionOf: ${positionOf}): ${reading}<${root}> {\n` +
-      `  return ${readTree}(tree, positionOf, ${own}, convert${root});\n}\n`,
+      `  return ${readTree}(tree, positionOf, ${own}, convert${root});\n}\n\n` +
+      `${documented(`Writes a tree of the test schema \`${name}\`.`)}\n` +
+      `export function write${base}(document: ${root}): ${node} {\n  return write${root}(document);\n}\n`,
   );
   if (values.holds) {
     new Marks(module, upper, values.holding).writeAll(name, schema);
@@ -139,15 +146,19 @@ export function writeIndex(contracts) {
   const module = new Module("index.ts");
   const document = module.use(SOURCE.read, "ReadDocument", true);
   const reading = module.use(SOURCE.check, "Reading", true);
+  const node = module.use(SOURCE.tree, "Node", true);
   const members = [];
   const cases = [];
+  const writers = [];
   for (const contract of contracts) {
     const base = pascalCase(shortName(contract));
     const type = module.use(contractModule(contract), `${base}Document`, true);
     const reader = module.use(contractModule(contract), `read${base}`);
+    const writer = module.use(contractModule(contract), `write${base}`);
     const name = JSON.stringify(contract);
     members.push(`  | { readonly contract: ${name}; readonly value: ${type} }`);
     cases.push(`    case ${name}:\n      return tagged(${reader}(document), (value) => ({ contract: ${name}, value }));`);
+    writers.push(`    case ${name}:\n      return ${writer}(typed.value);`);
   }
   module.push(
     `${documented("A document read with the schema of its contract: the contract and its typed value.")}\n` +
@@ -157,7 +168,9 @@ export function writeIndex(contracts) {
       `  switch (document.contract) {\n${cases.join("\n")}\n    default:\n      return undefined;\n  }\n}\n\n` +
       `${documented("The reading `reading` with its value tagged by `tag`.")}\n` +
       `function tagged<T>(reading: ${reading}<T>, tag: (value: T) => TypedContract): ${reading}<TypedContract> {\n` +
-      "  return reading.ok ? { ok: true, value: tag(reading.value) } : reading;\n}\n",
+      "  return reading.ok ? { ok: true, value: tag(reading.value) } : reading;\n}\n\n" +
+      `${documented("Writes the typed contract `typed` with the writer of its contract: the tree whose canonical form is the document (CON-1.5, CON-1.18).")}\n` +
+      `export function writeGenerated(typed: TypedContract): ${node} {\n  switch (typed.contract) {\n${writers.join("\n")}\n  }\n}\n`,
   );
   return module;
 }

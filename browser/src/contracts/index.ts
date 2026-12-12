@@ -50,4 +50,4 @@ export type {
   ValueNode,
 } from "./document/tree";
 export type { Reading } from "./schema/check";
-export { type ContractReading, readContract } from "./schema/contract";
+export { type ContractReading, readAndWrite, readContract, writeContract } from "./schema/contract";
