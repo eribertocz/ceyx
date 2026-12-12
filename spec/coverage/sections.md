@@ -185,6 +185,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-35 | 0.9.0 |
 | CHT-5 | 0.9.0 |
 | MDL | 0.9.0 |
+| WSP | 0.3.0 |
 | PRF-3.21 | 0.9.0 |
 | NAV-12.5 | 0.9.0 |
 | KPI-1.15 | 0.9.0 |
