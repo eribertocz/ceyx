@@ -80,7 +80,7 @@ are written while a wave runs and start the moment their dependencies merge.
 | 7 | 20 | Feeds and their follower: the writer and registry, following, settling, closing stale feeds, failing closed (the index of items, search and snapshots: STO-5.2, STO-5.4 to STO-5.7, STO-5.12, STO-5.16, enter 0.3.0 with the library) | STO-5 (0.1.0 part) | `crates/storage/src/feed/`, `crates/index/src/follow/` | 16, 15, 19n | Writer: #146, merged; follower: #149, merged |
 | 7 | 21 | Drafts | STO-6 | `crates/storage/src/draft/` | 16, 14 | #116, merged |
 | 7 | 22 | The activity log chain | STO-8.1, STO-8.6 | `crates/activity_log/src/` | 16, 15, 19n | #147, merged |
-| 8 | 23 | Cleaning and protection, with what is stored and kept | STO-2, STO-9, STO-10 | `crates/maintenance/src/` | 20, 21, 22 | — |
+| 8 | 23 | Protection: the rights a server needs, names of objects, what a writer to the store can do (cleaning, STO-9, enters 0.3.0 with the library) | STO-2, STO-10 | `crates/storage/src/`, the installation guide | 20, 21, 22 | — |
 | 8 | 24 | Copies, layout, read-only mode and the commands | STO-11, ADM-6.6, ADM-6.7, ADM-7 | `crates/commands/src/` | 20, 21, 22 | — |
 | 9 | 25 | The storage measurement | STO-12 | `perf/storage/`, its workflow | 23, 24 | — |
 
