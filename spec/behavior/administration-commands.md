@@ -70,11 +70,35 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   line feed: an object whose members are named after the files of the schemas of this version
   (`ceyx.config.schema.json`, `common.schema.json`, and `<contract>.schema.json` for each
   contract of CON-1.21), each holding that schema, so the references between them keep their
-  meaning. `ceyx.config.schema.json` is built from the registry of keys (CFG-1.1): one object
-  per table and per key with `additionalProperties` false, each key with its type and bounds
-  as JSON Schema writes them (`minimum` and `maximum`, `minLength` and `maxLength`, `maxItems`,
-  `enum` for a choice, `pattern` for a duration and a size) and its default when it is a
-  constant. It takes no option and reads no configuration; it ends with exit code 0.
+  meaning. `ceyx.config.schema.json` is built from the registry of keys (CFG-1.1) as ADM-7.8
+  says. It takes no option and reads no configuration; it ends with exit code 0.
+- **ADM-7.8.** **The schema of the configuration.** It is the object with `$schema`
+  `https://json-schema.org/draft/2020-12/schema`, `$id`
+  `https://ceyx.invalid/contracts/ceyx.config.schema.json`, `title` `ceyx.config (CFG)`,
+  `type` `object`, `additionalProperties` false, `required` the tables the registry requires
+  (`storage` in 0.1.0, CFG-1.8) and `properties` one member per table. A table is an object
+  with `additionalProperties` false, `properties` one member per key, and `required` the keys
+  that CFG-1.3 makes required, left out when there is none. A key is the schema of its type
+  below, with `default` when its default is a constant. The rules over several keys (CFG-1.8)
+  are not in the schema: the schema helps whoever writes the file, and Ceyx checks the file
+  by its registry.
+
+| Type | Schema |
+|---|---|
+| boolean | `{"type":"boolean"}` |
+| integer | `{"type":"integer","minimum":<least>,"maximum":<most>}` |
+| text | `{"type":"string","minLength":<least>,"maxLength":<most>}` |
+| duration | `{"type":"string","pattern":"^(0\|[1-9][0-9]*)(ms\|s\|m\|h\|d)$"}` |
+| size | `{"type":"string","pattern":"^(0\|[1-9][0-9]*)(KiB\|MiB\|GiB)$"}` |
+| choice | `{"enum":[<the words in their order>]}` |
+| list | `{"type":"array","maxItems":<most>,"items":<the schema of the item>}` |
+| secret | `{"type":"object","additionalProperties":false,"minProperties":1,"maxProperties":1,"properties":{"env":{"type":"string","pattern":"^[A-Z_][A-Z0-9_]*$"},"file":{"type":"string","minLength":1}}}` |
+| path | `{"type":"string","minLength":1}` |
+| address, https address | `{"type":"string","pattern":"^https?://"}`, `{"type":"string","pattern":"^https://"}` |
+| destination | `{"type":"string","pattern":"^https://"}`; for `observability.logs`, `{"anyOf":[{"const":"stdout"},{"type":"string","pattern":"^https://"}]}` |
+| credentials | `{"anyOf":[{"enum":["environment","web_identity","instance"]},{"type":"object","additionalProperties":false,"required":["file"],"properties":{"file":{"type":"string","minLength":1}}}]}` |
+| bucket, region | `{"type":"string","pattern":"^[a-z0-9.-]{1,63}$"}` |
+| prefix | `{"type":"string","maxLength":256}` |
 
 ## Errors
 
@@ -97,3 +121,4 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 7 | `--config a` with `CEYX_CONFIG=b` | The file `a` is read | ADM-7.5 |
 | 8 | `ceyx storage check` with a configuration missing `storage` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage accepted folder endpoint` (CFG-1.8), `not run`; exit code 2 | ADM-7.6 |
 | 9 | `ceyx schema`, twice, on each platform | The same bytes; every schema of `contracts/schemas/` and `ceyx.config.schema.json`; the documents of the examples pass against them; exit code 0 | ADM-7.7 |
+| 10 | A registry of one table with a key of each type, one with a constant default and one required | `ceyx.config.schema.json` is exactly the schema of ADM-7.8, byte for byte in canonical form | ADM-7.8 |
