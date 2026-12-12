@@ -163,6 +163,17 @@ and the measurement that proves the design.
   content object that a kept step names is never deleted. A delete that fails stops the
   repair with its failure; what is deleted stays deleted, and running it again goes on.
 
+- **STO-11.15.** **The layout sequence in 0.1.0.** It is the sequence `layout`; each step holds
+  a `ceyx.layout` (CON-42) of kind `state`. This version knows and writes layout 1 only.
+  `ceyx serve`, at start and before it serves, reads the sequence: when it has no step, it
+  creates step 1 with layout 1 (two servers at once: one create succeeds and the other reads
+  it, STO-3.3); when its state names a layout this version does not know, it does not start
+  (`CYX_STO_LAYOUT_NEWER`). The step `storage.layout` of `ceyx check` reads it the same way and
+  writes nothing: no step passes (a new store); layout 1 passes; another is
+  `CYX_STO_LAYOUT_NEWER`. `ceyx storage rollback` has no earlier layout to go back to in this
+  version: it answers `CYX_STO_ROLLBACK_REFUSED` (STO-11.8), and, first, the same code when a
+  server is alive (STO-7.5).
+
 ## STO-12 The measurement that closes this chapter
 
 - **STO-12.1.** The measurement runs in CI with three servers against the object store of
@@ -239,6 +250,9 @@ and the measurement that proves the design.
 | 29 | A store with a draft of 5 steps whose step 3 is absent; a draft whose step 2 names a snapshot that is absent; a content object with one byte changed | Steps 4 and 5 listed; steps 2 to its last listed; the content listed; nothing written | STO-11.13 |
 | 30 | The store of 29 repaired with a server alive; then with none alive | `CYX_STO_STORE_IN_USE`, nothing deleted; then the listed steps and the damaged content deleted, and a second check passes | STO-11.14 |
 | 31 | A damaged content object that a kept step names | Listed; never deleted by the repair | STO-11.13, STO-11.14 |
+| 32 | `ceyx check` on an empty store; on a store whose layout step names 1; names 2 | Passes, nothing written; passes; `CYX_STO_LAYOUT_NEWER` | STO-11.15 |
+| 33 | Two servers start at once on an empty store | One layout step 1, layout 1; both serve | STO-11.15, STO-3.3 |
+| 34 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
 
 ## To verify
 

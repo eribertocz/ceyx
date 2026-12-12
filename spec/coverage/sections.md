@@ -20,6 +20,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-39 | 0.1.0 |
 | CON-40 | 0.1.0 |
 | CON-41 | 0.1.0 |
+| CON-42 | 0.1.0 |
 | STO-1 | 0.1.0 |
 | STO-2 | 0.1.0 |
 | STO-3 | 0.1.0 |
