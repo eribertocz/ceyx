@@ -6,8 +6,12 @@
   `<prefix>_<n>_<m>_` in lower case (`err_1_8_err_1_4_x` cites ERR-1.8 and ERR-1.4).
 - The tests are the Rust functions under `crates/` with `#[test]` or `#[tokio::test…]` and
   without `#[ignore…]`, and the Python functions `test_*` of the files `test_*.py` under
-  `scripts/` and `conformance/` not decorated with a skip of `unittest`; a conformance case of
-  `conformance/cases/` cites the rules of its field `rules`.
+  `scripts/` and `conformance/` not decorated with a skip of `unittest`, and the calls
+  `test("…")` and `it("…")` of the files `*.test.ts` under `browser/tests/` whose first argument
+  is a string literal, outside a `describe.skip`, `describe.skipIf`, `describe.runIf`,
+  `describe.todo` or `xdescribe`; `test.skip`, `it.skip`, `test.todo`, `it.todo`, `xtest` and
+  `xit` are not such calls. A conformance case of `conformance/cases/` cites the rules of its
+  field `rules`.
 - The rules of the prefixes of TST-1.7 never need a test.
 """
 import ast
@@ -34,6 +38,21 @@ TEST_ATTRIBUTE = re.compile(r"^#\[\s*(?:test\s*\]|tokio\s*::\s*test\b)")
 IGNORE_ATTRIBUTE = re.compile(r"^#\[\s*ignore\b")
 SKIPS = {"skip", "skipIf", "skipUnless"}
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+BROWSER_TESTS = "browser/tests"
+BROWSER_TEST_SUFFIX = ".test.ts"
+BROWSER_TEST_CALLS = {"test", "it"}
+BROWSER_SKIPPED_GROUPS = {"xdescribe"}
+BROWSER_SKIPPED_GROUP_MODIFIERS = {"skip", "skipIf", "runIf", "todo"}
+SCRIPT_TOKEN = re.compile(
+    r"(?P<space>\s+)|(?P<line_comment>//[^\n]*)|(?P<block_comment>/\*.*?(?:\*/|\Z))"
+    r"|(?P<string>'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\")"
+    r"|(?P<name>[A-Za-z_$][A-Za-z0-9_$]*)|(?P<number>[0-9][0-9A-Za-z_.]*)|(?P<other>.)",
+    re.DOTALL,
+)
+REGEX_BODY = re.compile(r"/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[A-Za-z]*")
+TEMPLATE_TEXT = re.compile(r"(?:\\.|\$(?!\{)|[^`\\$])*", re.DOTALL)
+VALUE_ENDS = {")", "]", "}"}
+PARENTHESIS_DEPTH = {("other", "("): 1, ("other", ")"): -1}
 
 
 def is_exempt(rule):
@@ -181,6 +200,11 @@ def citations(tree):
                     Citation(path, "test", name, cited_rules(name))
                     for name in python_tests(tree.read(path))
                 ]
+    for path in tree.paths(BROWSER_TESTS, [BROWSER_TEST_SUFFIX]):
+        found += [
+            Citation(path, "test", name, cited_rules(name))
+            for name in browser_tests(tree.read(path))
+        ]
     for path in tree.paths("conformance/cases", [".json"]):
         name, rules = case_rules(tree.read(path))
         found.append(Citation(path, "case", name, rules))
@@ -241,6 +265,108 @@ def is_skipped(node):
         if name in SKIPS:
             return True
     return False
+
+
+def script_tokens(source):
+    """Return the tokens of a TypeScript file as (kind, text), without spaces and comments.
+
+    A string literal is one token of kind `string`; a template literal is one token of kind
+    `template` and the tokens of its substitutions follow it; a regular expression is one token
+    of kind `regex`. Brace depths tell where a substitution ends.
+    """
+    tokens = []
+    templates = []
+    position = 0
+    while position < len(source):
+        if source[position] == "`" or (templates and templates[-1] == 0 and source[position] == "}"):
+            if source[position] == "}":
+                templates.pop()
+            position = template_part_end(source, position + 1, templates)
+            tokens.append(("template", "`"))
+            continue
+        match = SCRIPT_TOKEN.match(source, position)
+        kind, text = match.lastgroup, match.group(0)
+        if kind == "other" and text == "/" and starts_value(tokens):
+            regex = REGEX_BODY.match(source, position)
+            kind, text = ("regex", regex.group(0)) if regex else (kind, text)
+        if kind == "other" and templates and text in "{}":
+            templates[-1] += 1 if text == "{" else -1
+        if kind not in ("space", "line_comment", "block_comment"):
+            tokens.append((kind, text))
+        position += len(text)
+    return tokens
+
+
+def template_part_end(source, position, templates):
+    """Return where the text of a template literal from `position` ends.
+
+    At a substitution, it opens one level in `templates` and ends after `${`.
+    """
+    position = TEMPLATE_TEXT.match(source, position).end()
+    if source.startswith("${", position):
+        templates.append(0)
+        return position + 2
+    return position + 1
+
+
+def starts_value(tokens):
+    """Whether a `/` after `tokens` starts a regular expression rather than a division."""
+    if not tokens:
+        return True
+    kind, text = tokens[-1]
+    if kind in ("name", "number", "string", "template", "regex"):
+        return kind == "name" and text in ("return", "typeof", "case", "in", "of", "void")
+    return text not in VALUE_ENDS
+
+
+def browser_tests(source):
+    """Return the names of the browser tests of a file: `test("…")` and `it("…")` that run."""
+    tokens = script_tokens(source)
+    skipped = skipped_spans(tokens)
+    names = []
+    for index, (kind, text) in enumerate(tokens[:-2]):
+        if kind != "name" or text not in BROWSER_TEST_CALLS or follows_dot(tokens, index):
+            continue
+        if tokens[index + 1][1] != "(" or tokens[index + 2][0] != "string":
+            continue
+        if not any(start <= index < end for start, end in skipped):
+            names.append(ast.literal_eval(tokens[index + 2][1]))
+    return names
+
+
+def follows_dot(tokens, index):
+    """Whether the token at `index` is a member: it comes after a `.`."""
+    return index > 0 and tokens[index - 1] == ("other", ".")
+
+
+def skipped_spans(tokens):
+    """Return (start, end) of the token spans of the arguments of every skipped group."""
+    spans = []
+    for index, (kind, text) in enumerate(tokens):
+        if kind != "name" or follows_dot(tokens, index):
+            continue
+        after = index + 1
+        if text == "describe" and tokens[after : after + 1] == [("other", ".")]:
+            modifier = tokens[after + 1 : after + 2]
+            if modifier and modifier[0][1] in BROWSER_SKIPPED_GROUP_MODIFIERS:
+                spans.append((index, calls_end(tokens, after + 2)))
+        elif text in BROWSER_SKIPPED_GROUPS:
+            spans.append((index, calls_end(tokens, after)))
+    return spans
+
+
+def calls_end(tokens, index):
+    """Return the index after the chain of argument lists `(…)(…)` that starts at `index`."""
+    while index < len(tokens) and tokens[index][1] == "(":
+        depth = 0
+        for position in range(index, len(tokens)):
+            depth += PARENTHESIS_DEPTH.get(tokens[position], 0)
+            if depth == 0:
+                index = position + 1
+                break
+        else:
+            return len(tokens)
+    return index
 
 
 def case_rules(text):
