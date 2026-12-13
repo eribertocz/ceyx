@@ -1,0 +1,138 @@
+/**
+ * Requests to the API of the browser application: the headers of every request (CON-29.1,
+ * CON-29.4), the reading of an error answer (CON-13), and the one retry of a read (PRF-5.2,
+ * PRF-5.5).
+ */
+import { ERROR_BODY_BYTES, type ShownError, readBounded, readErrorBody } from "./error";
+import { type Cause, requestHeaders } from "./headers";
+import type { Ports } from "./ports";
+
+/** The status of an answer to a conditional request whose document did not change (CON-29.6). */
+const NOT_MODIFIED = 304;
+
+/** Milliseconds in a second. */
+const MILLISECONDS_PER_SECOND = 1000;
+
+/** The largest random part of a retry's wait, as a share of the wait the answer states (PRF-5.2). */
+const RANDOM_SHARE = 0.5;
+
+/** The media type of a request body. */
+const JSON_MEDIA_TYPE = "application/json";
+
+/** The methods of a write. */
+export type WriteMethod = "POST" | "PUT" | "PATCH" | "DELETE";
+
+/**
+ * The outcome of a request: `answer` a successful answer (or 304), whose body the caller reads;
+ * `error` an error answer read as `ceyx.error`; `unreadable` an error answer whose body is not
+ * one within its limits; `unreachable` no answer at all; `stopped` the caller's signal aborted.
+ */
+export type Outcome =
+  | { readonly kind: "answer"; readonly response: Response }
+  | { readonly kind: "error"; readonly status: number; readonly error: ShownError }
+  | { readonly kind: "unreadable"; readonly status: number }
+  | { readonly kind: "unreachable" }
+  | { readonly kind: "stopped" };
+
+/** One request, as it is sent. */
+interface Request {
+  readonly url: string;
+  readonly method: string;
+  readonly body: Uint8Array<ArrayBuffer> | undefined;
+  readonly signal: AbortSignal | undefined;
+}
+
+/** Sends `request`, caused by `cause`, and reads its answer. */
+export async function send(ports: Ports, request: Request, cause: Cause): Promise<Outcome> {
+  const more: Record<string, string> =
+    request.body === undefined ? {} : { "Content-Type": JSON_MEDIA_TYPE };
+  let response: Response;
+  try {
+    response = await ports.fetch(request.url, {
+      method: request.method,
+      headers: requestHeaders(cause, more),
+      ...(request.body === undefined ? {} : { body: request.body }),
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
+    });
+  } catch {
+    return request.signal?.aborted === true ? { kind: "stopped" } : { kind: "unreachable" };
+  }
+  return outcomeOf(response);
+}
+
+/** The outcome of `response`. */
+export async function outcomeOf(response: Response): Promise<Outcome> {
+  if (response.ok || response.status === NOT_MODIFIED) {
+    return { kind: "answer", response };
+  }
+  const bytes = await readBounded(response.body, ERROR_BODY_BYTES);
+  const reading = bytes === undefined ? undefined : readErrorBody(bytes);
+  if (reading === undefined || reading.kind === "unreadable") {
+    return { kind: "unreadable", status: response.status };
+  }
+  return {
+    kind: "error",
+    status: response.status,
+    error: { error: reading.error, texts: reading.texts },
+  };
+}
+
+/**
+ * The wait before the browser retries a read that ended in `outcome`, in milliseconds: the
+ * `retry_after_seconds` of the error plus a random 0 to 50 % of it (PRF-5.2), from the
+ * randomness port (PRF-5.5). None when the error states no wait, or says that the server already
+ * retried (`retried`, PRF-5.5).
+ */
+export function retryWait(outcome: Outcome, random: () => number): number | undefined {
+  if (outcome.kind !== "error") {
+    return undefined;
+  }
+  const { retry_after_seconds: seconds, retried } = outcome.error.error;
+  if (seconds === undefined || retried === true) {
+    return undefined;
+  }
+  const stated = seconds * MILLISECONDS_PER_SECOND;
+  return Math.round(stated + random() * RANDOM_SHARE * stated);
+}
+
+/** The client of the API of the browser application. */
+export class RequestClient {
+  readonly #ports: Ports;
+  readonly #base: string;
+
+  /** A client that sends through `ports` to the routes under `base`. */
+  constructor(ports: Ports, base: string) {
+    this.#ports = ports;
+    this.#base = base;
+  }
+
+  /**
+   * Reads `path` (a `GET`) for a request caused by `cause`. A read whose error states a wait is
+   * retried once by itself, after that wait, as `auto`; a second failure is the outcome, and the
+   * interface then offers "Retry" (PRF-5.2).
+   */
+  async read(path: string, cause: Cause, signal?: AbortSignal): Promise<Outcome> {
+    const request = { url: this.#base + path, method: "GET", body: undefined, signal };
+    const first = await send(this.#ports, request, cause);
+    const wait = retryWait(first, this.#ports.random);
+    if (wait === undefined) {
+      return first;
+    }
+    await this.#ports.wait(wait, signal);
+    if (signal?.aborted === true) {
+      return { kind: "stopped" };
+    }
+    return send(this.#ports, request, "auto");
+  }
+
+  /** Sends the JSON `body` to `path` with `method`; never retried by itself (PRF-5.2). */
+  write(
+    method: WriteMethod,
+    path: string,
+    body: Uint8Array<ArrayBuffer>,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Outcome> {
+    return send(this.#ports, { url: this.#base + path, method, body, signal }, cause);
+  }
+}
