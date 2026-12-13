@@ -102,7 +102,18 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   30° of the hue of `positive` (151°), `negative` (27°), `warning` (71°) or `highlight` (44°), or
   whose chroma is under 0.03, is refused. A refusal (`CYX_DSG_BRAND_REFUSED`, ADM-2.5) names the
   test that failed and "the nearest that passes": the brand with its hue moved by the fewest whole
-  degrees (the lower hue on a tie) that passes, or none when no hue passes. The brand never
+  degrees (the lower hue on a tie) that passes, or none when no hue passes. The tests run in
+  this order, and the refusal names the first that fails: `chroma` (under 0.03); `hue positive`,
+  `hue negative`, `hue warning`, `hue highlight` (a difference of 30° or less); then per theme,
+  in the order light, dark, high-contrast light, high-contrast dark, the pairs of DSG-2.4 that use
+  the brand values in the order DSG-2.4 lists them (`contrast <theme> <foreground> on
+  <background>`), then the distances of `action` from `positive`, `negative`, `warning` and
+  `highlight` under normal, protan and deutan vision (`distance <theme> <vision> <slot>`).
+  `action`, `text-on-action` and the text of `chip-filter` are of the kind text; `focus` is of
+  the kind mark; the four surfaces are `surface-sunken`, `surface`, `surface-raised-1` and
+  `surface-raised-2`. The simulations are those of DSG-3.2 at severity 1.0. A moved hue is tested
+  on the scale derived from (L, C, h ± d) before any rounding, and the color named is (L, C,
+  h ± d) brought inside sRGB and rounded as above. The brand never
   changes the chart palettes, the magnitude and two-direction scales (DSG-3.4), the state colors
   or the highlight.
 - **DSG-2.6.** The primitive color scales are these:
