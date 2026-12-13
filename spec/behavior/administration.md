@@ -319,7 +319,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | Any other file: an image, a tile, a glyph, a typeface, a script, a style sheet | `default-src 'none'; frame-ancestors 'none'` |
 
 - **ADM-8.10.** `style-src-attr 'unsafe-inline'` is there for one reason: the chart and map
-  libraries of 9.4 set style attributes on the elements they draw. No style element and no
+  libraries of 9.4, and the diagram of the model, set style attributes on the elements they
+  draw. No style element and no
   script is ever inline. The map library is used in its build for a strict policy, with its
   worker served as a file of Ceyx (MAP-3.1 serves the tiles). A public page also carries
   `X-Robots-Tag: noindex, nofollow` (CON-18.7).
