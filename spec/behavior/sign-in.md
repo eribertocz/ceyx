@@ -42,6 +42,18 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | SGN-2.10 | Session | Idle time 2 hours [Default]; longest life 12 hours [Default]; warning before an idle end 2 minutes [Default; never under 20 seconds] and before the longest life 5 minutes [Default]. For wall displays: SGN-4.9 |
 | SGN-2.11 | Keys | The key that protects stored sessions and the key that signs (SGN-11), each read from a file or the environment, each replaceable without stopping |
 
+- **SGN-2.12.** **The client assertion** (`private_key_jwt`, with `identity.client_key`,
+  CFG-3.25). Each request to the token endpoint carries a new one, never reused: a JWT whose
+  header has `alg` by the key (RSA `RS256`, P-256 `ES256`, Ed25519 `EdDSA`), `typ` `JWT` and
+  `kid`, the JWK thumbprint of the public key (RFC 7638); and whose claims are `iss` and `sub`
+  the client identifier, `aud` the token endpoint of the discovery document, `jti` 128 random
+  bits as 32 lowercase hexadecimal digits, `iat` now and `exp` 60 seconds later, both from the
+  clock port. When the discovery document lists `token_endpoint_auth_methods_supported`
+  without `private_key_jwt`, or `token_endpoint_auth_signing_alg_values_supported` without the
+  algorithm of the key, the step `identity.discovery` of `ceyx check` fails and Ceyx does not
+  start: `CYX_ADM_CONFIG_INVALID` at `/identity/client_key`, accepting the algorithms the
+  provider lists that a key of CFG-3.25 gives.
+
 ## SGN-3 Signing in
 
 - **SGN-3.1.** Authorization code with PKCE (`S256`), always (8.2). No other grant is used

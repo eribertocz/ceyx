@@ -78,9 +78,9 @@ Where every chapter and every rule lives.
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
-| CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8 |
-| CFG-2 | Server and network | [`behavior/configuration.md`](behavior/configuration.md) | CFG-2.1, CFG-2.2, CFG-2.3, CFG-2.4, CFG-2.5, CFG-2.6, CFG-2.7, CFG-2.8, CFG-2.9 |
-| CFG-3 | Sign-in and people | [`behavior/configuration.md`](behavior/configuration.md) | CFG-3.1, CFG-3.2, CFG-3.3, CFG-3.4, CFG-3.5, CFG-3.6, CFG-3.7, CFG-3.8, CFG-3.9, CFG-3.10, CFG-3.11, CFG-3.12, CFG-3.13, CFG-3.14, CFG-3.15, CFG-3.16, CFG-3.17, CFG-3.18, CFG-3.19, CFG-3.20, CFG-3.21, CFG-3.22, CFG-3.23, CFG-3.24 |
+| CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8, CFG-1.9 |
+| CFG-2 | Server and network | [`behavior/configuration.md`](behavior/configuration.md) | CFG-2.1, CFG-2.2, CFG-2.3, CFG-2.4, CFG-2.5, CFG-2.6, CFG-2.7, CFG-2.8, CFG-2.9, CFG-2.10, CFG-2.11, CFG-2.12, CFG-2.13, CFG-2.14, CFG-2.15 |
+| CFG-3 | Sign-in and people | [`behavior/configuration.md`](behavior/configuration.md) | CFG-3.1, CFG-3.2, CFG-3.3, CFG-3.4, CFG-3.5, CFG-3.6, CFG-3.7, CFG-3.8, CFG-3.9, CFG-3.10, CFG-3.11, CFG-3.12, CFG-3.13, CFG-3.14, CFG-3.15, CFG-3.16, CFG-3.17, CFG-3.18, CFG-3.19, CFG-3.20, CFG-3.21, CFG-3.22, CFG-3.23, CFG-3.24, CFG-3.25 |
 | CFG-4 | Accipiter | [`behavior/configuration.md`](behavior/configuration.md) | CFG-4.1, CFG-4.2, CFG-4.3, CFG-4.4, CFG-4.5, CFG-4.6, CFG-4.7, CFG-4.8 |
 | CFG-5 | Storage | [`behavior/configuration.md`](behavior/configuration.md) | CFG-5.1, CFG-5.2, CFG-5.3, CFG-5.4, CFG-5.5, CFG-5.6, CFG-5.7, CFG-5.8, CFG-5.9, CFG-5.10, CFG-5.11, CFG-5.12, CFG-5.13, CFG-5.14 |
 | CFG-6 | Keeping times | [`behavior/configuration.md`](behavior/configuration.md) | CFG-6.1, CFG-6.2, CFG-6.3, CFG-6.4, CFG-6.5, CFG-6.6, CFG-6.7, CFG-6.8, CFG-6.9, CFG-6.10 |
@@ -296,7 +296,7 @@ Where every chapter and every rule lives.
 | SEL-5 | For everyone | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-5.1, SEL-5.2, SEL-5.3 |
 | SEL-6 | Waiting for the model | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-6.1 |
 | SGN-1 | Principles | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-1.1, SGN-1.2, SGN-1.3, SGN-1.4, SGN-1.5, SGN-1.6 |
-| SGN-2 | What the administrator configures | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-2.1, SGN-2.2, SGN-2.3, SGN-2.4, SGN-2.5, SGN-2.6, SGN-2.7, SGN-2.8, SGN-2.9, SGN-2.10, SGN-2.11 |
+| SGN-2 | What the administrator configures | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-2.1, SGN-2.2, SGN-2.3, SGN-2.4, SGN-2.5, SGN-2.6, SGN-2.7, SGN-2.8, SGN-2.9, SGN-2.10, SGN-2.11, SGN-2.12 |
 | SGN-3 | Signing in | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-3.1, SGN-3.2, SGN-3.3, SGN-3.4, SGN-3.5, SGN-3.6, SGN-3.7, SGN-3.8, SGN-3.9, SGN-3.10, SGN-3.11, SGN-3.12, SGN-3.13, SGN-3.14, SGN-3.15, SGN-3.16, SGN-3.17, SGN-3.18, SGN-3.19 |
 | SGN-4 | The session | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.4, SGN-4.5, SGN-4.6, SGN-4.7, SGN-4.8, SGN-4.9, SGN-4.10, SGN-4.11, SGN-4.12, SGN-4.13, SGN-4.14 |
 | SGN-5 | Tokens for Accipiter | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-5.1, SGN-5.2, SGN-5.3, SGN-5.4, SGN-5.5, SGN-5.6, SGN-5.7 |
