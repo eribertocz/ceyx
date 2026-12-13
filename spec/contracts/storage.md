@@ -54,7 +54,7 @@ reads the same bytes the same way.
 |---|---|---|
 | `announcement` | `sequence` (text(489)), `number` (integer 1..999999999999) | The act about to create step `number` of `sequence` (STO-5.1) |
 | `done` | `sequence`, `number`, `outcome` (`done` or `abandoned`) | How the announced act ended (STO-5.8, STO-3.16) |
-| `notice` | `topic`, then by topic: `draft_step` and `work_step`: `sequence`, `number`; `presence`: `sequence` (the draft), `session` (identity: the session's name, STO-7.6), `at` (instant) | STO-5.11, STO-7.3, STO-7.4. The other notices of STO-5.11 enter as topics with the versions that write them |
+| `notice` | `topic`, then by topic: `draft_step`, `session_step` and `work_step`: `sequence`, `number`; `presence`: `sequence` (the draft), `session` (identity: the session's name, STO-7.6), `at` (instant) | STO-5.11, STO-7.1, STO-7.3, STO-7.4. `session_step` names a step of a session after its first, the step that ends it included (CON-14.12). The other notices of STO-5.11 enter as topics with the versions that write them |
 | `alive` | `version` (the Ceyx version, `MAJOR.MINOR.PATCH`), `layouts` (1 to 16 integers 1..999), `contracts` (1 to 64 objects of `contract`, a name of "Contracts Ceyx owns", and `version`, a contract version), `configuration` (identity: the hash of the configuration of roles and keys) | STO-7.5 |
 | `leaving` | None | STO-7.8 |
 | `closed` | None | Written by another server, named by the step's `server` (STO-5.9) |
@@ -106,3 +106,4 @@ None of its own: a damaged step is `CYX_STO_CORRUPT` (STO-3.7).
 | 11 | A registry step whose body names another `server` | `CYX_STO_CORRUPT` | CON-40.1 |
 | 12 | A chain body with no record; with a record of an unknown `act` | `CYX_STO_CORRUPT`, each | CON-41.1 |
 | 13 | A layout body with `layout` 0; with `layout` 1 and an unknown field | `CYX_STO_CORRUPT`, each | CON-42.1 |
+| 14 | A record `notice` of topic `session_step` without `number`; with `session` | `CYX_STO_CORRUPT`, each | CON-39.2 |
