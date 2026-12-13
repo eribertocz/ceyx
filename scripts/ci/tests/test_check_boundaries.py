@@ -1,4 +1,4 @@
-"""Tests of the check `boundaries` (ENG-4.2; standards.md test case 18; issue #30 cases)."""
+"""Tests of the check `boundaries` (ENG-4.2; standards.md test case 18; issue #30 and #225 cases)."""
 import shutil
 import unittest
 
@@ -97,6 +97,28 @@ class BoundariesCheckTest(unittest.TestCase):
                               "const c = performance.now();\n"
                               "const d = crypto.getRandomValues(x);\nconst e = crypto.randomUUID();\n")
         self.assertEqual(len(self.problems()), 5)
+
+    def test_eng_4_2_browser_time_outside_the_shell_and_the_server_client_fails(self):
+        self.repository.write("browser/src/state/a.ts", "const a = Date.now();\n")
+        self.repository.write("browser/src/router/b.ts", "const b = new Date(0);\n")
+        self.repository.write("browser/src/main.ts", "const c = Math.random();\n")
+        self.assertEqual(self.problems(), [
+            "ENG-4.2: browser/src/main.ts:1: Math.random outside the Shell and the Server client",
+            "ENG-4.2: browser/src/router/b.ts:1: new Date( outside the Shell and the Server client",
+            "ENG-4.2: browser/src/state/a.ts:1: Date.now outside the Shell and the Server client",
+        ])
+
+    def test_eng_4_2_the_shell_and_the_server_client_may_read_time_and_randomness(self):
+        self.repository.write("browser/src/shell/a.ts", "const a = Date.now();\n")
+        self.repository.write("browser/src/server_client/b.ts",
+                              "const b = performance.now();\nconst c = crypto.randomUUID();\n")
+        self.repository.write("browser/src/shell/notices/c.svelte",
+                              "<script lang=\"ts\">\nconst d = new Date(0);\n</script>\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_4_2_a_folder_that_only_starts_like_the_shell_does_not_count(self):
+        self.repository.write("browser/src/shell_extra/a.ts", "const a = Date.now();\n")
+        self.assertEqual(len(self.problems()), 1)
 
     def test_eng_4_2_the_repository_itself_passes(self):
         self.assertEqual(check_boundaries.find_problems(ROOT), [])
