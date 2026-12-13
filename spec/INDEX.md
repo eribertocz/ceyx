@@ -20,6 +20,7 @@ Where every chapter and every rule lives.
 | 10.1 | Design system | [`interface/design-system.md`](interface/design-system.md) |
 | 10.2 | Layout of a dashboard: sizes of every panel, and print | [`interface/layout.md`](interface/layout.md) |
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
+| 10.4 | Screens and navigation (continued): the texts of the screens | [`interface/navigation-texts.md`](interface/navigation-texts.md) |
 | 10.4 | Screens and navigation | [`interface/navigation.md`](interface/navigation.md) |
 | 10.5 | The dashboard inside: filters, chips, panel states, receipt | [`interface/dashboard.md`](interface/dashboard.md) |
 | 10.6 | Quality of charts and of motion | [`interface/chart-quality.md`](interface/chart-quality.md) |
@@ -242,7 +243,7 @@ Where every chapter and every rule lives.
 | MAP-7 | Working with a map | [`behavior/maps.md`](behavior/maps.md) | MAP-7.1, MAP-7.2, MAP-7.3, MAP-7.4, MAP-7.5, MAP-7.6, MAP-7.7 |
 | MAP-8 | Geographic data and the starter pack | [`behavior/maps.md`](behavior/maps.md) | MAP-8.1, MAP-8.2, MAP-8.3 |
 | MDL-1 | Rules | [`interface/model-explorer.md`](interface/model-explorer.md) | MDL-1.1, MDL-1.2, MDL-1.3, MDL-1.4, MDL-1.5, MDL-1.6, MDL-1.7, MDL-1.8, MDL-1.9, MDL-1.10, MDL-1.11, MDL-1.12, MDL-1.13 |
-| NAV-1 | Screens | [`interface/navigation.md`](interface/navigation.md) | NAV-1.1, NAV-1.2, NAV-1.3, NAV-1.4, NAV-1.5 |
+| NAV-1 | Screens | [`interface/navigation.md`](interface/navigation.md) | NAV-1.1, NAV-1.2, NAV-1.3, NAV-1.4, NAV-1.5, NAV-1.6 |
 | NAV-2 | App frame | [`interface/navigation.md`](interface/navigation.md) | NAV-2.1, NAV-2.2, NAV-2.3, NAV-2.4, NAV-2.5, NAV-2.6 |
 | NAV-3 | Navigation inside a dashboard | [`interface/navigation.md`](interface/navigation.md) | NAV-3.1, NAV-3.2, NAV-3.3, NAV-3.4, NAV-3.5, NAV-3.6, NAV-3.7, NAV-3.8, NAV-3.9, NAV-3.10, NAV-3.11, NAV-3.12, NAV-3.13, NAV-3.14, NAV-3.15, NAV-3.16, NAV-3.17, NAV-3.18, NAV-3.19, NAV-3.20, NAV-3.21, NAV-3.22, NAV-3.23, NAV-3.24, NAV-3.25, NAV-3.26, NAV-3.27, NAV-3.28, NAV-3.29 |
 | NAV-4 | One application, nothing is redrawn without need | [`interface/navigation.md`](interface/navigation.md) | NAV-4.1, NAV-4.2, NAV-4.3, NAV-4.4, NAV-4.5, NAV-4.6 |

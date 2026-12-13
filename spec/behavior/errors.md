@@ -339,7 +339,7 @@ The values of ERR-5.10. The English title of each code is its message in the reg
 | `CYX_RCT_SUMMARY_UNAVAILABLE` | El recibo del tablero ya no está disponible. | Open the dashboard again. | Abra el tablero de nuevo. |
 | `CYX_SIGN_ACCIPITER_AUDIENCE` | Inició sesión, pero los datos no se pueden leer con su cuenta. Pregunte a su administrador. | Ask your administrator. | Pregunte a su administrador. |
 | `CYX_SIGN_ACCIPITER_BRAKED` | Los datos no están disponibles por ahora. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
-| `CYX_SIGN_FAILED` | No se pudo iniciar sesión. | Sign in again. | Inicie sesión de nuevo. |
+| `CYX_SIGN_FAILED` | No se pudo iniciar sesión. | Try signing in again. If it happens again, ask your administrator. | Intente iniciar sesión de nuevo. Si vuelve a pasar, pregunte a su administrador. |
 | `CYX_SIGN_NO_ROLE` | No tiene acceso a Ceyx. Pregunte a su administrador. | Ask your administrator for access. | Pida acceso a su administrador. |
 | `CYX_SIGN_PROVIDER_UNAVAILABLE` | Iniciar sesión no está disponible por ahora. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
 | `CYX_SIGN_PUBLIC_UNAVAILABLE` | Este enlace no está disponible por ahora. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
