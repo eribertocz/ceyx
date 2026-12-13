@@ -4,14 +4,17 @@ The version in which each section enters (RDM-2). Written by hand; the files per
 generated from it by `scripts/build_index.py`. A row for a single rule overrides the row of
 its section. A rule whose parts arrive over several versions is listed in the version that
 completes it; earlier versions deliver the part RDM-2 names, never under a looser rule
-(RDM-4.2). `exempt` marks what a check of CI or a review covers instead of a case.
+(RDM-4.2). A part of a rule that only names another rule of a later version (a cookie, a
+screen, a route, an event, an export) is not a part of it: it is built and tested with that
+rule, and until then RDM-4.1 applies. `exempt` marks what a check of CI or a review covers
+instead of a case.
 
 | Section | Version | Covered by |
 |---|---|---|
 | CON-1 | 0.1.0 |
 | CON-1.3 | exempt | `contracts` (CIN-1.4, CON-1.15) |
 | CON-1.4 | 1.0.0 |
-| CON-1.7 | 0.2.0 |
+| CON-1.7 | 0.3.0 |
 | CON-1.8 | 0.4.0 |
 | CON-1.10 | 0.14.0 |
 | CON-1.14 | 0.3.0 |
@@ -34,7 +37,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-26.1 | 0.2.0 |
 | CON-26.2 | 0.2.0 |
 | CON-26.3 | 0.2.0 |
-| CON-26.4 | 0.2.0 |
+| CON-26.4 | 0.15.0 |
 | CON-26.6 | 0.3.0 |
 | CON-27 | 0.1.0 |
 | CON-27.1 | 0.16.0 |
@@ -45,6 +48,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-29.8 | 0.2.0 |
 | CON-29.9 | 0.4.0 |
 | CON-29.10 | 0.15.0 |
+| CON-29.12 | 0.7.0 |
 | CON-30 | 0.1.0 |
 | CON-30.2 | 0.7.0 |
 | CON-30.3 | 0.2.0 |
@@ -88,14 +92,14 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-9 | 0.3.0 |
 | STO-9.1 | 0.6.0 |
 | STO-9.2 | 0.6.0 |
-| STO-9.4 | 0.2.0 |
+| STO-9.4 | 0.3.0 |
 | STO-10 | 0.1.0 |
 | STO-10.1 | 0.15.0 |
 | STO-10.4 | exempt | Review of the installation guide (ADM-9.1) at every release |
 | STO-11 | 0.1.0 |
 | STO-11.5 | 1.0.0 |
 | STO-11.6 | 0.3.0 |
-| STO-11.7 | 0.2.0 |
+| STO-11.7 | 0.3.0 |
 | STO-11.8 | 1.0.0 |
 | STO-11.11 | 0.2.0 |
 | STO-11.12 | 0.13.0 |
@@ -119,11 +123,12 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | ADM-1.5 | 0.2.0 |
 | ADM-2 | 0.1.0 |
 | ADM-2.2 | 0.16.0 |
-| ADM-2.4 | 0.2.0 |
+| ADM-2.4 | 0.3.0 |
 | ADM-2.5 | 0.2.0 |
 | ADM-6 | 0.1.0 |
 | ADM-6.1 | 0.2.0 |
 | ADM-6.2 | 0.4.0 |
+| ADM-6.16 | 0.4.0 |
 | ADM-7 | 0.1.0 |
 | ADM-7.3 | 0.13.0 |
 | ERR-1 | 0.1.0 |
@@ -150,32 +155,72 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | SGN-4 | 0.2.0 |
 | SGN-5 | 0.2.0 |
 | SGN-6 | 0.2.0 |
+| SGN-6.4 | 0.4.0 |
 | SGN-7 | 0.2.0 |
 | SGN-10 | 0.2.0 |
 | SGN-11 | 0.2.0 |
+| SGN-11.1 | 0.7.0 |
+| SGN-11.2 | 0.7.0 |
 | STO-7 | 0.2.0 |
+| STO-7.3 | 0.9.0 |
+| STO-7.4 | 0.3.0 |
+| STO-7.9 | 0.4.0 |
 | CON-12 | 0.2.0 |
+| CON-12.2 | 0.15.0 |
+| CON-12.6 | 0.7.0 |
+| CON-12.7 | 0.14.0 |
+| CON-12.8 | 0.8.0 |
+| CON-12.10 | 0.4.0 |
+| CON-12.11 | 0.15.0 |
 | CON-14.1 | 0.2.0 |
 | CON-14.2 | 0.2.0 |
 | CON-19 | 0.2.0 |
+| CON-19.2 | 0.3.0 |
+| CON-19.3 | 0.3.0 |
+| CON-19.4 | 0.3.0 |
+| CON-19.5 | 0.4.0 |
+| CON-19.7 | 0.7.0 |
+| CON-19.11 | 0.3.0 |
 | CON-23 | 0.2.0 |
 | CON-33 | 0.2.0 |
 | ROL-1 | 0.2.0 |
+| ROL-1.5 | 0.3.0 |
+| ROL-1.6 | 0.4.0 |
 | ROL-8 | 0.2.0 |
+| ROL-8.1 | 0.3.0 |
+| ROL-8.3 | 0.3.0 |
 | DSG | 0.2.0 |
 | NAV-1 | 0.2.0 |
 | NAV-2 | 0.2.0 |
 | NAV-6 | 0.2.0 |
+| NAV-6.3 | 0.4.0 |
+| NAV-6.4 | 0.6.0 |
+| NAV-6.7 | 0.4.0 |
+| NAV-6.8 | 0.6.0 |
+| NAV-6.9 | 0.2.0 |
 | NAV-9 | 0.2.0 |
+| NAV-9.3 | 0.4.0 |
 | NAV-10 | 0.2.0 |
+| NAV-10.1 | 0.11.0 |
+| NAV-10.4 | 0.8.0 |
+| NAV-10.5 | 0.11.0 |
 | ERR-5 | 0.2.0 |
 | ERR-5.7 | 0.2.0 |
-| ERR-5.8 | 0.2.0 |
+| ERR-5.8 | 0.4.0 |
+| ERR-5.1 | 0.4.0 |
+| ERR-5.3 | 0.9.0 |
+| ERR-5.9 | 0.4.0 |
 | ADM-4 | 0.2.0 |
 | ADM-8 | 0.2.0 |
+| ADM-8.10 | 0.15.0 |
+| ADM-8.13 | 0.3.0 |
 | ADM-10 | 0.2.0 |
 | PRF-4.9 | 0.2.0 |
 | CON-14 | 0.3.0 |
+| CON-14.5 | 0.2.0 |
+| CON-14.8 | 0.2.0 |
+| CON-14.10 | 0.2.0 |
+| CON-14.11 | 0.2.0 |
 | CON-15 | 0.3.0 |
 | CON-16 | 0.3.0 |
 | CON-17 | 0.3.0 |
@@ -188,10 +233,14 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | ADM-5 | 0.3.0 |
 | EXP-7 | 0.3.0 |
 | NAV-2.6 | 0.3.0 |
+| NAV-2.2 | 0.4.0 |
+| NAV-2.4 | 0.15.0 |
+| NAV-2.5 | 0.16.0 |
 | NAV-12 | 0.3.0 |
 | SGN-4.11 | 0.4.0 |
 | SGN-5.2 | 0.4.0 |
 | SGN-5.7 | 0.4.0 |
+| SGN-5.6 | 0.4.0 |
 | CON-9 | 0.4.0 |
 | CON-10 | 0.4.0 |
 | CON-32 | 0.4.0 |
@@ -211,6 +260,14 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-7 | 0.4.0 |
 | ADM-5.5 | 0.4.0 |
 | DSG-4.6 | 0.4.0 |
+| DSG-4.3 | 0.5.0 |
+| DSG-4.5 | 0.4.0 |
+| DSG-4.8 | 0.6.0 |
+| DSG-4.9 | 0.15.0 |
+| DSG-4.10 | 0.7.0 |
+| DSG-4.11 | 0.2.0 |
+| DSG-4.4 | 0.4.0 |
+| DSG-4.12 | 0.2.0 |
 | DSG-9.3 | 0.4.0 |
 | DSG-9.4 | 0.4.0 |
 | CHT-1 | 0.5.0 |
@@ -243,10 +300,13 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-38 | 0.6.0 |
 | CON-8 | 0.6.0 |
 | PRF-5.6 | 0.6.0 |
+| PRF-5.2 | 0.2.0 |
+| PRF-5.5 | 0.2.0 |
 | PRF-7.4 | 0.6.0 |
 | SGN-4.9 | 0.6.0 |
 | ROL-2.6 | 0.6.0 |
 | DSG-1.8 | 0.6.0 |
+| DSG-1.9 | 0.13.0 |
 | RCT-4 | 0.7.0 |
 | RCT-5 | 0.7.0 |
 | DSH-8 | 0.7.0 |
@@ -262,9 +322,15 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-3.6 | 0.7.0 |
 | PRF-6.7 | 0.7.0 |
 | PRF-6.9 | 0.7.0 |
-| SGN-4.3 | 0.7.0 |
+| SGN-4.3 | 0.2.0 |
+| SGN-4.12 | 0.2.0 |
+| SGN-4.13 | 0.3.0 |
+| SGN-4.14 | 0.6.0 |
 | KPI-1.19 | 0.7.0 |
 | ADM-4.1 | 0.8.0 |
+| ADM-4.2 | 0.4.0 |
+| ADM-4.3 | 0.4.0 |
+| ADM-4.4 | 0.3.0 |
 | DSH-2 | 0.8.0 |
 | DSH-3 | 0.8.0 |
 | DSH-4 | 0.8.0 |
@@ -308,6 +374,13 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-3.20 | 0.13.0 |
 | CON-3.17 | 0.13.0 |
 | DSG-3.9 | 0.13.0 |
+| DSG-3.3 | 0.5.0 |
+| DSG-3.4 | 0.5.0 |
+| DSG-5.9 | 0.15.0 |
+| DSG-5.11 | 0.10.0 |
+| DSG-6.2 | 0.8.0 |
+| DSG-7.2 | 0.5.0 |
+| DSG-7.5 | 0.5.0 |
 | EDT-6 | 0.14.0 |
 | EDT-12 | 0.14.0 |
 | EDT-13 | 0.14.0 |
@@ -332,6 +405,8 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | PRF-6.10 | 0.15.0 |
 | PRF-6.16 | 0.15.0 |
 | NAV-1.4 | 0.15.0 |
+| NAV-1.2 | 0.3.0 |
+| NAV-1.3 | 0.3.0 |
 | NAV-11.10 | 0.15.0 |
 | LAY-2.12 | 0.15.0 |
 | CHT-6.4 | 0.15.0 |
@@ -340,26 +415,61 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-21 | 0.16.0 |
 | CON-22 | 0.16.0 |
 | CON-23.2 | 0.16.0 |
+| CON-23.3 | 0.16.0 |
 | CON-24 | 0.16.0 |
 | CON-25 | 0.16.0 |
 | PRF-3.24 | 0.16.0 |
 | PRF-4.10 | 0.16.0 |
+| PRF-4.2 | 0.2.0 |
 | ADM-3.4 | 0.16.0 |
 | SGN-2.9 | 0.16.0 |
 | PRF-1 | 0.17.0 |
 | ADM-9 | 0.17.0 |
 | CFG-1 | 0.1.0 |
-| CFG-1.5 | 0.2.0 |
+| CFG-1.5 | 0.3.0 |
 | CFG-2.2 | 0.2.0 |
 | CFG-2.9 | 0.1.0 |
 | CFG-2 | 0.4.0 |
+| CFG-2.1 | 0.2.0 |
+| CFG-2.3 | 0.2.0 |
+| CFG-2.4 | 0.2.0 |
 | CFG-3 | 0.15.0 |
+| CFG-3.1 | 0.2.0 |
+| CFG-3.2 | 0.2.0 |
+| CFG-3.3 | 0.2.0 |
+| CFG-3.4 | 0.2.0 |
+| CFG-3.5 | 0.2.0 |
+| CFG-3.6 | 0.2.0 |
+| CFG-3.7 | 0.2.0 |
+| CFG-3.10 | 0.2.0 |
+| CFG-3.11 | 0.2.0 |
+| CFG-3.12 | 0.2.0 |
+| CFG-3.13 | 0.2.0 |
+| CFG-3.15 | 0.2.0 |
+| CFG-3.16 | 0.2.0 |
+| CFG-3.17 | 0.2.0 |
+| CFG-3.24 | 0.2.0 |
+| CFG-3.8 | 0.3.0 |
+| CFG-3.9 | 0.6.0 |
+| CFG-3.14 | 0.6.0 |
+| CFG-3.18 | 0.4.0 |
+| CFG-3.19 | 0.14.0 |
+| CFG-3.20 | 0.14.0 |
+| CFG-3.21 | 0.14.0 |
+| CFG-3.23 | 0.7.0 |
 | CFG-4 | 0.11.0 |
+| CFG-4.2 | 0.2.0 |
 | CFG-5 | 0.1.0 |
 | CFG-6 | 0.15.0 |
 | CFG-7 | 0.15.0 |
+| CFG-7.6 | 0.2.0 |
+| CFG-7.19 | 0.2.0 |
 | CFG-8 | 0.13.0 |
 | CFG-9 | 0.16.0 |
+| CFG-9.1 | 0.2.0 |
+| CFG-9.2 | 0.2.0 |
+| CFG-9.3 | 0.2.0 |
+| CFG-9.5 | 0.2.0 |
 | PRI | exempt | Review of every specification and implementation pull request (FLU-5); each principle is enforced by the rules that cite it |
 | CNV | exempt | `spec-structure` (CIN-1.5) |
 | ENG | exempt | Lints, architecture and dependency checks of CI (CIN-1.4, ENG-2.1) |

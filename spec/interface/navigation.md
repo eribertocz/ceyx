@@ -116,7 +116,8 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   hidden after 5 s without it: pause and resume, previous and next. The interval is at least
   5 s per tab. It pauses by itself while any element has keyboard focus or a menu, dialog or
   detail window is open. It starts only for a session of kind `screen` (SGN-4.9) or from the
-  dashboard menu by a person, and Escape leaves it (NAV-10.2).
+  dashboard menu by a person, and Escape leaves it (NAV-10.2). With reduced motion it still
+  changes tab, without movement (DSG-7.3).
 - **NAV-3.23.** The four layouts show the same tree in these ways; changing the layout never
   changes or loses anything:
 
@@ -185,7 +186,7 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
 
 - **NAV-6.1.** A "skip to content" link is the first stop of the keyboard on every screen.
 - **NAV-6.2.** After a navigation the focus moves to the heading of the new screen or tab, and the
-  change is announced once through the live region of DSH-6.10.
+  change is announced once through the live region of NAV-6.9.
 - **NAV-6.3.** The title of the browser page is "tab · dashboard · Ceyx", so history and open tabs
   are readable.
 - **NAV-6.4.** The navigation of a dashboard is a `navigation` landmark named after the dashboard,
@@ -194,18 +195,25 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   <name>" and the text "n of N". The `tree` role is used only in the structure view of the
   editor (EDT-9.1).
 - **NAV-6.5.** Language of the page and of its parts. The `lang` of the document is the interface
-  language (DSG-9.2). The author's texts (titles, descriptions, text blocks, notes) carry `lang`
-  = the dashboard's `language`; names from the model carry the language the catalog states for
-  them (Accipiter DIS-10.2), when it states one. Without a session (sign-in, notice and public
-  screens) the language is the first of the browser's languages that the interface has, else the
-  installation's default (DSG-9.2), with a visible switch; a public view of a dashboard uses the
-  dashboard's `language`. A piece that lacks the person's language is started in the
-  installation's default and its frame carries that `lang` (CON-20.14).
-- **NAV-6.6.** Headings and landmarks. The title of a screen or of a dashboard is `h1`; a tab
-  `h2`; the title of a section or a container `h3`; a panel title one level under its container;
-  headings inside a text block start one level under their panel and never skip a level. Every
-  screen has the landmarks `banner`, `navigation` and `main`, and one `region` per panel, named
+  language (DSG-9.2). Without a session (sign-in, notice and public screens) the language is the
+  first of the browser's languages that the interface has, else the installation's default
+  (DSG-9.2), with a visible switch. The parts of a dashboard follow NAV-6.7; a public view of a
+  dashboard uses the dashboard's `language` (DSG-4.9); a piece that lacks the person's language
+  is started in the installation's default and its frame carries that `lang` (CON-20.14).
+- **NAV-6.6.** Headings and landmarks. The title of a screen is `h1`, and no heading skips a
+  level. Every screen has the landmarks `banner`, `navigation` and `main`. Inside a dashboard,
+  NAV-6.8.
+- **NAV-6.7.** The author's texts (titles, descriptions, text blocks, notes) carry `lang` = the
+  dashboard's `language`; names from the model carry the language the catalog states for them
+  (Accipiter DIS-10.2), when it states one.
+- **NAV-6.8.** Headings of a dashboard. Its title is `h1`; a tab `h2`; the title of a section or
+  a container `h3`; a panel title one level under its container; headings inside a text block
+  start one level under their panel and never skip a level. Each panel is one `region`, named
   by its title.
+- **NAV-6.9.** Each screen has one polite live region, for what DSH-6.10, NAV-6.2 and ERR-5.6
+  announce. `role="alert"` is used only for the end of the sign-in session (SGN-4.7) and for a
+  risk of losing work. A notice stays until it is dismissed, or at least 10 s, can be reached
+  by a shortcut (NAV-10.5) and never takes the focus.
 
 ## NAV-7 Command palette
 
@@ -390,12 +398,12 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 12 | 20 displays in screen mode, new data published | Their requests start spread over 60 s; each updates all its panels at once | NAV-3.28 |
 | 13 | Screen mode; a new application version is announced | Reloads at the next change of tab, same address | NAV-3.29 |
 | 14 | Screen reader on the Tabs layout | A navigation landmark with lists of links; current tab `aria-current="page"`; no `tree` role | NAV-6.4 |
-| 15 | Interface `en`, dashboard `language` `es` | `html lang="en"`; author texts `lang="es"` | NAV-6.5 |
+| 15 | Interface `en`, dashboard `language` `es` | `html lang="en"`; author texts `lang="es"` | NAV-6.7 |
 | 16 | Sign-in screen, browser languages `de`, `es` | Spanish, with a language switch | NAV-6.5 |
-| 17 | Heading outline of a tab with a section and two panels | h1 dashboard, h2 tab, h3 section, h4 panels; no skipped level | NAV-6.6 |
+| 17 | Heading outline of a tab with a section and two panels | h1 dashboard, h2 tab, h3 section, h4 panels; no skipped level | NAV-6.8 |
 | 18 | Address with tab, a filter, a choice, a table view and a drill; opened by another person | The same view, under their permissions | NAV-8.1 |
 | 19 | "Copy link", both forms, opened after a new publication | "Live view" shows the new data; "These exact figures" the same figures, marked as past data | NAV-8.6 |
-| 20 | Enter on a bar; Alt+Down; Escape with a menu open over a full-screen panel | Actions open; drills down; only the menu closes | NAV-10.1, NAV-10.2 |
+| 20 | Enter on a bar; Alt+Down | Actions open; drills down | NAV-10.1 |
 | 21 | Every default shortcut against the reserved list, three systems | None on it | NAV-10.3 |
 | 22 | Remap "Open filters" to Ctrl+T; to Ctrl+B | `CYX_NAV_SHORTCUT_REFUSED` both times | NAV-10.4 |
 | 23 | Single-key shortcuts off; press F | Nothing | NAV-10.4 |
@@ -410,6 +418,9 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 32 | Home of a new person | Search, three sections each with its empty line; no "To repair" | NAV-12.1 |
 | 33 | Cards of a folder of 40 dashboards | Thumbnails without figures or member names; no panel request sent; nothing stored | NAV-12.4 |
 | 34 | A field is removed from the model; an author with two affected dashboards, one in a folder they may only view | "To repair" lists one, with its count | NAV-12.5 |
+| 35 | The Preferences screen, its headings and landmarks | One `h1`, no skipped level; `banner`, `navigation` and `main` | NAV-6.6 |
+| 36 | Escape with a menu open inside a dialog, then Escape again | The menu closes, then the dialog; focus returns to what opened each | NAV-10.2, DSG-5.8 |
+| 37 | A notice on a screen, with a screen reader | Announced once by the polite live region; stays at least 10 s; the focus does not move | NAV-6.9 |
 
 ## To verify
 

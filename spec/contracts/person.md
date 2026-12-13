@@ -91,7 +91,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 3 | A person is forgotten | Record, views and sessions gone; history shows "former member"; a `forget_person` record exists | CON-19.3 |
 | 4 | A favorite whose folder the person can no longer view | Left out, no reason; shown again when access returns | CON-19.4 |
 | 5 | `formats` set to a locale outside the list of capabilities | `CYX_PERSON_PREFERENCE_INVALID` | CON-19.6 |
-| 6 | `shortcuts.single_key` set to `false` | No one-key shortcut acts | CON-19.6 |
+| 6 | `shortcuts.single_key` set to `false` | No one-key shortcut acts | NAV-10.4 |
 | 7 | System reduced motion on; `reduced_motion` is `system` | Motion reduced; no value turns it back on | CON-19.6, CON-19.8 |
 | 8 | A dashboard opened at 9:00, 9:10 and 15:00 | Two visits; `previous_visit` is 9:00 after the third opening | CON-19.7 |
 | 9 | First opening of a dashboard, then "What changed" | Not offered: `no_earlier_visit` | CON-19.7 |

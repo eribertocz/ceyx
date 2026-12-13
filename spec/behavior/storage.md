@@ -326,10 +326,11 @@ the measurement (STO-8 to STO-12).
 - **STO-7.7.** **Sessions from memory.** A request on a session the server holds makes no
   storage request. The first request on a session a server does not hold costs at most 3 reads.
   A held session is read again when a feed record names it, and at least every 5 minutes. A
-  server that does not know an `open` of CON-9, or holds tokens about to expire, reads the
-  session again before it answers `not_found` or renews.
+  server that holds tokens about to expire reads the session again before it renews.
 - **STO-7.8.** On the signal to stop (ADM-8.6) a server writes the record "leaving" as the last
   of its feed. The others stop counting it at once.
+- **STO-7.9.** A server that does not know an `open` of CON-9 reads the session again before it
+  answers `not_found` (STO-7.7).
 
 ## Errors
 

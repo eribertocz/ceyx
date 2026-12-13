@@ -54,13 +54,13 @@ metrics of their catalog. The model is written in the workspace (10.11).
 - **MDL-1.11.** The states of DSG-6.3 apply: loading, empty search ("No item matches", with
   "clear the search"), error. It is fully usable by keyboard and by a screen reader, as three
   lists and a detail: each list a `listbox` reached by one tab stop, the detail a `region` named
-  after the item (NAV-6.6).
+  after the item (NAV-6.8).
 - **MDL-1.12.** The explorer reads the catalog, "can be combined with", the sample of values,
   freshness and news through the same routes of the web door and the program door (CON-35),
   under the person's token; it calls nothing else. The catalog is the one kept for Delivery
   (PRF-3.7): opening the explorer makes at most one catalog request, and none when it is held.
 - **MDL-1.13.** Names and descriptions are shown as the catalog gives them, asked in the
-  interface language (DSG-9.4); they carry the `lang` of NAV-6.5 and are never executed or
+  interface language (DSG-9.4); they carry the `lang` of NAV-6.7 and are never executed or
   read as markup (PRI-16).
 
 ## Errors

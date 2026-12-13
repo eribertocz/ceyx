@@ -91,7 +91,7 @@ form of the report is CON-6 (11.3); the rules it applies are CON-36, here.
 | `CYX_CHECK_BUTTON_TEXT` | `blocks` | A `button` has an empty `text` | A button does not say what it does. | CON-3.14, EDT-14 | — |
 | `CYX_CHECK_COLOR_ONLY` | `blocks` | A format rule has a `slot` and neither `icon` nor `text` | A format rule uses color as its only sign. | EDT-16.3, DSG-5 | — |
 | `CYX_CHECK_MEMBER_COLORS` | `warning` | `look.member_colors` gives colors to more than eight members of one field | More than eight members of a field have their own color. | DSG-3.7 | — |
-| `CYX_CHECK_HEADING_ORDER` | `advice` | The headings of a text panel skip a level | The headings of a text skip a level. | NAV-6.6, CON-3.11 | — |
+| `CYX_CHECK_HEADING_ORDER` | `advice` | The headings of a text panel skip a level | The headings of a text skip a level. | NAV-6.8, CON-3.11 | — |
 
 - **CON-36.6.** Stage `speed`: from the queries planned for the default view of each tab
   (CON-6.9). Nothing in this stage blocks.

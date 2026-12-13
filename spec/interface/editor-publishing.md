@@ -60,7 +60,7 @@ build on the first part; the identifiers continue.
 
 - **EDT-19.1.** Text blocks: headings, bold, italic, lists, links; no HTML (PRI-16). The author may
   type Markdown marks in the editor; the editor turns them into the structured form of CON-3.3, the
-  only form the server accepts. Headings start one level under the panel's (NAV-6.6).
+  only form the server accepts. Headings start one level under the panel's (NAV-6.8).
 - **EDT-19.2.** **Live values in text:** a number in a text is inserted from the catalog and is a
   live value with its receipt; a number typed by hand that looks like a figure is flagged by the
   check (PRI-2).

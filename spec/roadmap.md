@@ -32,7 +32,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Version | Theme | What enters | Specification | Needs Accipiter | At the end a person can | Target date |
 |---|---|---|---|---|---|---|
 | 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 11.8, 13, 19 (part), 22 to 24, 26 (deterministic budgets), 27 (part) | — | Validate contracts and a configuration; storage proven under load | Released 2026-12-12 |
-| 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | 0.2.0 | Sign in and move around an empty Ceyx | — |
+| 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | — | Sign in and move around an empty Ceyx | — |
 | 0.3.0 | Library and model | Folders and grants, entries, drafts, publish, history, trash, search, favorites and recents, activity log, the Administration screen for them; the model editor (6.9) in the workspace (10.11): OSSIE drafts on the same drafts and history, validated by Menura, handed to Mergus | 2, 6.9, 10.11, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize, share and find dashboards (imported as files); write the model without editing YAML by hand | — |
 | 0.4.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt) | 0.8.0 | Open a dashboard of KPI cards with verified receipts | — |
 | 0.5.0 | Chart engine | Own engine; bar, line, area, pie, table view; every quality rule and motion rule with image tests | 14 (part), 10.6 | 0.8.0 | Read dashboards with the core charts at full quality | — |
@@ -95,7 +95,9 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 - **RDM-4.4.** From Ceyx 0.4.0, the first version that shows a figure, Ceyx needs Accipiter
   0.8.0 or later: sessions, the cache, the catalog, values, freshness and capabilities all
   exist, so Delivery, the session and the receipt are never applied in a looser form. Ceyx
-  0.2.0 and 0.3.0 need only Accipiter's identity (0.2.0): they show no data. Public links
+  0.2.0 calls no Accipiter: it asks the identity provider for tokens whose audience names
+  Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.4.0 (SGN-5.2). Ceyx
+  0.3.0 needs only Accipiter's identity (0.2.0): it shows no data. Public links
   (0.15.0) need Accipiter's external lane (0.9.0).
 - **RDM-4.5.** Before a person's token exists, the Accipiter version Ceyx expects comes from
   the configuration and Accipiter's readiness answer proves only that it can be reached.
