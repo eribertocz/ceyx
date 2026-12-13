@@ -1,0 +1,38 @@
+# The time budget of CI (CIN-3.10): each night, the medians of the pull-request commits of the
+# last 7 days, `text` (every changed path a text path, CIN-3.9) and `full`, against their budgets
+# of 10 and 30 minutes. A median over its budget opens an issue labeled `spec-defect`, or adds to
+# the open one, naming the five slowest checks with their median wait and run time.
+#
+# It runs the code of `main` only, never that of a pull request. Actions are pinned by commit
+# hash; the automatic token may read runs and write issues, nothing else (CIN-1.3, CIN-3.4);
+# nothing is retried (CIN-3.3), and nothing is cancelled (CIN-3.8).
+name: ci-time
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci-time:
+    name: ci-time
+    # CIN-3.10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/ci_time.py --nightly
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

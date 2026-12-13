@@ -9,19 +9,36 @@
 //! - [`SystemRandomness`], the only real source of random bytes behind the port
 //!   [`Randomness`](ceyx_clock_and_randomness::Randomness) (ENG-4.2);
 //! - [`seal`] and [`open`] with a [`SealingKey`], the AES-256-GCM sealing of a stored step, with
-//!   a random 96-bit nonce and associated data (SGN-4.2, STO-7.6).
+//!   a random 96-bit nonce and associated data (SGN-4.2, STO-7.6);
+//! - [`JsonWebKeySet`], the signing keys of an issuer (RSA, P-256, Ed25519), and
+//!   [`verify_compact_jws`], the verification of a JWS signed with `RS256`, `PS256`, `ES256` or
+//!   `EdDSA` with the key found by `kid` (SGN-3.10, SGN-3.11);
+//! - [`ClientKey`] and [`client_assertion`], the client assertion of `private_key_jwt`
+//!   (SGN-2.12).
 //!
-//! Nothing here logs, prints or puts into an error a key, a nonce, a plaintext or associated
-//! data (ENG-3.10).
+//! Nothing here logs, prints or puts into an error a key, a nonce, a plaintext, associated
+//! data, a token or an assertion (ENG-3.10).
 
+mod base64url;
+mod client_assertion;
+mod client_key;
 mod digest;
 mod hmac;
+mod json_web_key;
+mod json_web_key_set;
+mod jws;
 mod sealing;
+mod signature_algorithm;
 mod system_randomness;
 
+pub use client_assertion::{ClientAssertion, client_assertion};
+pub use client_key::{ClientKey, KeyNotAccepted};
 pub use digest::sha256;
 pub use hmac::hmac_sha256;
+pub use json_web_key_set::{JsonWebKeySet, NotAKeySet};
+pub use jws::{JwsRefusal, VerifiedJws, verify_compact_jws};
 pub use sealing::{NotOpened, SealingKey, open, seal};
+pub use signature_algorithm::SignatureAlgorithm;
 pub use system_randomness::SystemRandomness;
 
 #[cfg(test)]

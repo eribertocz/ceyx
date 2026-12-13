@@ -5,6 +5,9 @@
 use ceyx_clock_and_randomness::{Randomness, ScriptedRandomness};
 use ceyx_contracts::error::Failure;
 
+mod signature_vectors;
+mod signatures;
+
 use crate::{NotOpened, SealingKey, SystemRandomness, open, seal, sha256};
 
 /// The bytes written by the hexadecimal literal `text`.

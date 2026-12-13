@@ -249,7 +249,17 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.11.** A company typeface (ADM-10.5) is accepted only with tabular figures, U+2212,
   U+2026, U+00A0, U+202F and every letter of the interface languages (DSG-9.1), else
   `CYX_DSG_TYPEFACE_REFUSED`; when its line metrics differ from Inter's by more than 5 %, Ceyx
-  sets `size-adjust` so that they match.
+  sets `size-adjust` so that they match. Each file is checked:
+  1. Tabular figures: a `tnum` feature in `GSUB`, or the ten digits U+0030 to U+0039 with one
+     advance width in `hmtx`; either is enough.
+  2. The letters: `A`–`Z`, `a`–`z`, `Á É Í Ó Ú Ü Ñ á é í ó ú ü ñ`, and `¿ ¡`, which the Spanish
+     texts use.
+  3. The line metrics are `(ascender − descender + line gap) / unitsPerEm`, from `OS/2`
+     (`sTypoAscender`, `sTypoDescender`, `sTypoLineGap`) when bit 7 of `fsSelection` is set,
+     else from `hhea`. Inter's is 2 478 / 2 048 (Inter 4: `unitsPerEm` 2 048, ascender 1 984,
+     descender −494, line gap 0). The difference is `|company − Inter| / Inter`; above 0.05,
+     `size-adjust` is `Inter / company` as a percentage with two decimals, rounded half to
+     even (`size-adjust: 96.25%`).
 - **DSG-4.12.** `preferences.language` (`es` or `en`, DSG-9) decides the words.
   `preferences.formats`, a BCP 47 locale with a region from the closed list capabilities publish
   (CON-12) [Default: `es-ES`, `es-MX`, `es-AR`, `es-BO`, `es-CL`, `es-CO`, `es-PE`, `es-US`,
@@ -408,6 +418,8 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 20 | Text spacing of WCAG 1.4.12; default font size 200 % | No text cut or overlapping; rows and headers grow | DSG-4.7 |
 | 21 | Member name in a script Inter lacks | Fallback stack, inside `<bdi dir="auto">`; nothing shifts after load | DSG-4.8 |
 | 22 | Company typeface without U+2212 | `CYX_DSG_TYPEFACE_REFUSED` | DSG-4.11 |
+| 22a | A typeface without `tnum` whose ten digits share one advance; one without `ñ`; one without `¿` | Accepted; refused; refused | DSG-4.11 |
+| 22b | A typeface whose line metrics are 2 800 / 2 048, without bit 7; the same with bit 7 and typographic metrics of 2 478 / 2 048 | `size-adjust: 88.50%`; no `size-adjust` | DSG-4.11 |
 | 23 | 16 px icon button, fine pointer; coarse pointer, compact density | Target 24 × 24; 44 × 44 | DSG-5.4 |
 | 24 | Tab through a dashboard with a sticky header and frozen columns | The focused element is never fully covered | DSG-5.11 |
 | 25 | End the focused session, the last of the list of sessions (SGN-4.6); close a dialog | Focus on the session before it; on the button that opened the dialog | DSG-5.8 |

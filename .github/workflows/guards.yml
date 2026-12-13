@@ -13,6 +13,9 @@
 # Text of the pull request reaches the scripts only through the event file. Actions are pinned
 # by commit hash, with read permissions only (CIN-1.3); the only secret is the automatic token
 # (CIN-3.4); nothing is retried (CIN-3.3).
+#
+# The guards always run in full, whatever the paths (CIN-3.9). The last job, `timing`, writes the
+# wait and the run time of each job to the summary of the run (CIN-3.10).
 name: guards
 
 on:
@@ -23,6 +26,12 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
+
+# CIN-3.8: a push to the branch of a pull request cancels the runs of its earlier commits. Every
+# other run is alone in its group, so nothing is cancelled or queued on `main`.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scope:
@@ -98,5 +107,25 @@ jobs:
         with:
           python-version: "3.13"
       - run: python3 scripts/ci/check_rule_coverage.py --pull-request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  timing:
+    name: timing
+    # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
+    needs: [scope, co-author, issue-label, language, rule-coverage-issue]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/ci_time.py --summary
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
