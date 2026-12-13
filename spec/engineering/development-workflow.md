@@ -72,10 +72,14 @@ them are listed in TST-1.7.
   `spec/`, which an implementation session never changes (FLU-5.1). An implementer that needs
   a code, a field or a text the specification does not give opens a `spec-defect` issue and
   waits (FLU-7.2); it never adds one.
-- **FLU-4.9.** The parts "Read" and "Files" of an issue are fixed when the maintainer approves
-  it: the specification author sets the label `approved`, which no implementer may set, and CI
-  reads those parts from the revision of the issue that was current at that moment (CIN-3.5). A
-  later edit of them counts only after the label is set again.
+- **FLU-4.9.** An issue is approved when the maintainer merges a specification pull request
+  that adds its number to `.github/approved-issues.txt`, one number per line. The specification
+  author adds there the issues of a plan the maintainer approved; the maintainer sets no label.
+  The parts "Read" and "Files" are fixed at that merge: CI reads them from the revision of the
+  issue that was current at the time of the merge commit (CIN-3.5). The specification author
+  never edits those parts of an approved issue: a correction is a new issue that replaces it,
+  listed the same way. Until the issue that teaches `scope` this list is merged, the label
+  `approved` also approves, as before.
 
 ## FLU-5 Separation between sessions
 

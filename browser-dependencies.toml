@@ -214,7 +214,7 @@ use = "Build (9.4)"
 name = "@sveltejs/vite-plugin-svelte"
 kind = "devDependencies"
 door = "tool"
-version = "fixed on entry"
+version = "7.3.3"
 licence = "MIT"
 use = "Build of Svelte components with Vite (9.4)"
 
@@ -273,6 +273,22 @@ door = "tool"
 version = "5.1.2"
 licence = "MIT"
 use = "Unit tests (9.4)"
+
+[[package]]
+name = "jsdom"
+kind = "devDependencies"
+door = "tool"
+version = "31.2.0"
+licence = "MIT"
+use = "The document in which unit tests render Svelte components (9.4)"
+
+[[package]]
+name = "@testing-library/svelte"
+kind = "devDependencies"
+door = "tool"
+version = "5.4.2"
+licence = "MIT"
+use = "Rendering and querying Svelte components in unit tests (9.4)"
 
 [[package]]
 name = "@playwright/test"

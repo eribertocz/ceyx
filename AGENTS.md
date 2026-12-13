@@ -12,7 +12,7 @@ module of the platform, is named anywhere (FLU-10.2).
 
 ## 1. Your role
 
-- **Implementation session:** implement exactly one issue labeled `impl` and `approved`.
+- **Implementation session:** implement exactly one issue labeled `impl` and approved (FLU-4.9).
   Branch, commit, push, open a pull request.
 - **Specification session:** edit only the specification scope
   (`.github/specification-scope.txt`), on `spec/<topic>` branches; create issues; review every

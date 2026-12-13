@@ -122,7 +122,7 @@ The number is the place of the module in the order of 8.7.
 | 6 | Dates | The door of calendar arithmetic and time zones |
 | 7 | Crypto | The door of the one cryptographic library: signatures, hashes, key derivation, encryption of sessions |
 | 8 | Arrow | The door of the Arrow library: reading results |
-| 9 | Images | The door of image decoding and writing again (CON-3.3) |
+| 9 | Images | Images and typefaces of the brand: the door of image decoding and writing again (CON-3.3) and of reading a company typeface (DSG-4.11) |
 | 10 | Archive | The door of ZIP: written and read under Ceyx's own limits (EXP-7) |
 | 11 | HTTP client | The door of every outbound HTTP call, with the time limits of PRF-4 |
 | 12 | HTTP server | The door of inbound HTTP: routing, security headers, compression of answers |
