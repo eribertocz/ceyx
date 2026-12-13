@@ -31,9 +31,14 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   CIN-3.8 to CIN-3.10 is #226 (pull request #223). Every one of them is in
   `.github/approved-issues.txt`: the maintainer's merge of the pull request that lists them
   approves them (FLU-4.9); no label is asked of the maintainer.
-- Specification of the plan: S1 is pull request #224, S10 #222; S2, S3, S8, S9 and the approval
-  rule are on `spec/plan-0-2-0-specs`. S4 (its schemas wait for B), S5, S6 and S12 follow in one
-  more specification pull request.
+- Specification of the plan: S1, S2, S3, S8, S9 and S10 are in pull request #276 (it replaced
+  #222 and #224). S4, S5 (the tokens document; the palette `ceyx` is made again in OKLCH once the
+  check `palette` of C4 exists), S6 and S12 are on `spec/plan-0-2-0-rest`, opened as one pull
+  request once #230 is ready, since the schemas and routes it adds are read by tests that #230
+  changes.
+- Order of merges: #276; then #229's and #225's pull requests (#278, #277) after their checks run
+  again; #223; then the pull request of `spec/plan-0-2-0-rest` and #230's right after it; then
+  each wave.
 - Rule of the maintainer (2026-12-12): no issue, pull request or branch is created outside the
   plan the maintainer approved. Anything else is first proposed to the maintainer, with a
   recommendation, and created only after their yes (`lessons.md`, Authorization).
