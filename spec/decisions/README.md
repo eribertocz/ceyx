@@ -482,3 +482,10 @@ From 0.6.0 every release is tried by three to five people of its audience, watch
 maintainer with a guide the specification author writes (TST-2.6). The specification already
 holds the rules of interaction, visual design, data visualization, accessibility, interface
 writing, color and motion; watching real people is the one practice no rule replaces.
+
+## D-41 Side bar in sections, two levels (2026-12-13, maintainer)
+The side bar of a dashboard shows every tab at once, each tab group as a section with its name
+and a line before the next, and collapses to icons with the lines kept; it is not a tree that
+opens and closes (NAV-3.23). A dashboard has at most two levels, tab groups and their tabs
+(NAV-3.25, CON-2.13), so every layout shows it without hiding anything; the preference of the
+open tab groups is gone (CON-19.6). No dashboard was stored before this change.

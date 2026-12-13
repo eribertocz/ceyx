@@ -71,10 +71,10 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   only in the editor.
 - **NAV-3.5.** In the editor the author builds the tree by dragging, with a keyboard and a click
   alternative for every move (9.5, DSG-5.9). The editor suggests the side bar when the tree has
-  more than 12 tabs or more than one level.
+  more than 12 tabs.
 - **NAV-3.6.** Moving or renaming a tab or a tab group never breaks an address: addresses use
   permanent identifiers.
-- **NAV-3.7.** A path (tab group › tab group › tab) is always visible; each part goes up to that
+- **NAV-3.7.** A path (tab group › tab) is always visible; each part goes up to that
   level.
 - **NAV-3.8.** Every item of the navigation is a real link: it can be opened in a new browser tab
   and copied.
@@ -91,8 +91,7 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
 - **NAV-3.13.** Too many items for the space: the rest go to a "more" menu that states their
   count; nothing is cut.
 - **NAV-3.14.** The side bar has its own search when the tree has more than 12 tabs (matching by
-  CNV-4). It remembers per person and dashboard which tab groups are open and its width (200 to
-  480 px), set by dragging or by "Width…" (DSG-5.9), in `preferences.side_bar` (CON-19.6).
+  CNV-4). It remembers per person its width (200 to 480 px) and whether it is collapsed, set by dragging or by "Width…" (DSG-5.9), in `preferences.side_bar` (CON-19.6).
 - **NAV-3.15.** On a phone (LAY-1.11) the path on top opens the whole tree, and a sideways swipe
   goes to the neighboring tab; previous and next buttons do the same (DSG-5.9). The long page
   stays a long page.
@@ -123,8 +122,8 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
 
 | Layout | How it shows the tree | Best for |
 |---|---|---|
-| Tabs on top (`tabs`) | First level in a row; the children of the chosen tab group in a second row; a third level in a menu. | Up to 12 tabs in one or two levels. |
-| Side bar (`side_bar`) | The whole tree, with tab groups that open and close. Collapses to icons; pointing at or focusing an icon opens its children (DSG-6.1). | More than 12 tabs, or three levels. |
+| Tabs on top (`tabs`) | First level in a row; the tabs of the chosen tab group in a second row. | Up to 12 tabs. |
+| Side bar (`side_bar`) | Every tab, always in view: each tab group is a section, its name above its tabs, with a line between sections; nothing opens or closes. Collapses to icons, the lines between sections kept; pointing at or focusing an icon shows its name (DSG-6.1). | More than 12 tabs, or many tab groups. |
 | Pages (`pages`) | One tab at a time, in tree order: previous and next (each named), points to jump (each a target of DSG-5.4, named after its tab), "n of N". | Going through in order; presenting. |
 | One long page (`long_page`) | Every tab as a section of one page; tab groups are headings. An outline marks the current section and jumps to any. | Dashboards read top to bottom and printed. |
 
@@ -132,9 +131,9 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   under each tab, its section containers (LAY-1.6). The entry of the section that holds the top
   of the viewport is marked (`aria-current`).
 - **NAV-3.25.** The structure of a dashboard is one tree of tab groups and tabs (`structure`,
-  CON-2.13). A tab group has a name and an optional icon and holds tabs or other tab groups.
+  CON-2.13). A tab group has a name and an optional icon and holds tabs, never another tab group.
   Grouping is optional: a dashboard can be a flat list of tabs, or mix loose tabs and tab
-  groups. The tree has at most three levels.
+  groups. The tree has at most two levels: tab groups and the tabs in them.
 - **NAV-3.26.** The author chooses one of the four layouts (`navigation.layout`, CON-2). A reader
   may choose another for themselves unless the author fixed the layout (`reader_may_change` =
   `false`); the choice is kept per person and per dashboard (`preferences.navigation`, CON-19.6)
@@ -190,7 +189,9 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
 - **NAV-6.3.** The title of the browser page is "tab · dashboard · Ceyx", so history and open tabs
   are readable.
 - **NAV-6.4.** The navigation of a dashboard is a `navigation` landmark named after the dashboard,
-  holding nested lists of links. A tab group is a disclosure button (`aria-expanded`); the
+  holding lists of links. In tabs on top a tab group is a disclosure button (`aria-expanded`);
+  in the side bar it is a section: a list of links named by the tab group's name, which is its
+  visible title, and nothing opens or closes. The
   current tab has `aria-current="page"`. Pages adds the links "Previous: <name>" and "Next:
   <name>" and the text "n of N". The `tree` role is used only in the structure view of the
   editor (EDT-9.1).
@@ -386,7 +387,7 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 |---|---|---|---|
 | 1 | A reader opens the address of the editor of a dashboard they may only view; of one that does not exist | The same notice screen and text in both | NAV-1.3 |
 | 2 | Paste into the public-link password field | Accepted | NAV-1.4 |
-| 3 | Tree of 14 tabs in the editor; of 8 tabs in one level | Side bar suggested; not suggested | NAV-3.5 |
+| 3 | Tree of 14 tabs in the editor; of 8 tabs | Side bar suggested; not suggested | NAV-3.5 |
 | 4 | A tab with `visible_when` false; a tab group whose tabs are all hidden | Both absent from the four layouts and the palette | NAV-3.4, NAV-3.10 |
 | 5 | Pointer over a tab never opened in this visit | Thumbnail of NAV-12.4 after 300 ms; no query | NAV-3.12 |
 | 6 | Back to a tab after "Refresh" on another tab | Its panels ask again; nothing of the old opening shown | NAV-3.18 |
