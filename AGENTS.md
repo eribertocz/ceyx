@@ -30,7 +30,9 @@ module of the platform, is named anywhere (FLU-10.2).
   An implementer writes its pull request link, blockers and answers on the issue or the pull
   request; the specification author follows them there. The specification author starts an
   implementation session with everything it needs in its first message, and does not ask it
-  to report back.
+  to report back. An implementer subscribes to the activity of its pull request, so review and
+  CI reach it there; a session stopped on a blocker is replaced by a new one once the blocker
+  is settled.
 
 ## 2. What to read (token budget)
 
