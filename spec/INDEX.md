@@ -280,6 +280,7 @@ Where every chapter and every rule lives.
 | RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
+| RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
 | ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2, ROL-2.3, ROL-2.4, ROL-2.5, ROL-2.6 |
 | ROL-3 | Folder permissions | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.5, ROL-3.6, ROL-3.7 |

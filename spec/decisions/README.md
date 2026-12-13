@@ -454,3 +454,12 @@ The maintainer's approval is the merge of the specification and of each mileston
 them, starts and follows the implementation sessions and reviews their pull requests without
 asking again (FLU-4.2, FLU-4.9, FLU-12). The maintainer still merges every pull request,
 approves the reference images, and is consulted on product, scope, risk and cost (FLU-11).
+
+## D-38 Release policy (2026-12-12, maintainer)
+Versions are cut by theme and by date (RDM-8): each minor version has one theme and a target
+date set when its plan is approved; on that date it ships with what is complete, and what is
+not moves to a later version with its rules. Only complete items reach `main`; one week of
+freeze before the date; patches only fix; no maintenance branches; breaking changes only in a
+major version, announced one minor version ahead (before 1.0.0 the minor version takes that
+place, RDM-1.1); a request of another project waits for the next planned release of its kind;
+every release has notes for its users.
