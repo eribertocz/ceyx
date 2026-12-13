@@ -294,7 +294,7 @@ use = "Rendering and querying Svelte components in unit tests (9.4)"
 name = "@playwright/test"
 kind = "devDependencies"
 door = "tool"
-version = "1.65.2"
+version = "1.66.0"
 licence = "Apache-2.0"
 use = "Image, keyboard and interaction tests (9.4)"
 
