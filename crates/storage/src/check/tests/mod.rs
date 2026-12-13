@@ -4,6 +4,7 @@
 mod check;
 mod memory_store;
 mod repair;
+mod sealed;
 
 use std::time::Duration;
 

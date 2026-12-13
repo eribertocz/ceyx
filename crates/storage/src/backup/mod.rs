@@ -8,8 +8,10 @@
 //! archive into an empty store. Neither registers a feed identity, and backup writes nothing to
 //! the store.
 //!
-//! What is kept in 0.1.0 (STO-11.16): every step of every sequence but `registry` and the
-//! sequences under `feeds/`, and the content objects those steps name; nothing under `proof/`.
+//! What is kept (STO-11.16): every step of every sequence but `registry`, the sequences under
+//! `feeds/` and, from 0.2.0, the sealed sequences under `sessions/`, `sign_in_attempts/` and
+//! `renewal_claims/` (STO-7.6), and the content objects those steps name; nothing under
+//! `proof/`. An archive holds no sealed step, and a restore refuses one.
 //!
 //! Nothing here logs a step, a body or a content.
 
