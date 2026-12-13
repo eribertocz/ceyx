@@ -25,6 +25,12 @@ module of the platform, is named anywhere (FLU-10.2).
   Questions, blockers and findings go in the issue or the pull request, for the specification
   author. Only the specification author talks to the maintainer, and every consultation
   carries a recommendation (FLU-11.3).
+- **GitHub is the only channel between sessions.** No session sends a message to another
+  session (`send_message` or any tool like it): each one stops for the maintainer's approval.
+  An implementer writes its pull request link, blockers and answers on the issue or the pull
+  request; the specification author follows them there. The specification author starts an
+  implementation session with everything it needs in its first message, and does not ask it
+  to report back.
 
 ## 2. What to read (token budget)
 

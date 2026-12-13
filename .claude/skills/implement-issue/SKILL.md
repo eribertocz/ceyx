@@ -19,4 +19,4 @@ Do not narrate in the chat (AGENTS.md section 3).
 9. Commit with Conventional Commits and the issue number, each commit with the `Co-Authored-By` trailer. Push the branch. To bring `main` in, merge it (with the trailer); never rebase, amend or force-push a pushed branch.
 10. Open the pull request with `gh api repos/{owner}/{repo}/pulls -X POST -f title=... -f head=<branch> -f base=main -F body=@<file>`, filling every section of the template. Add the label `impl` with `gh api repos/{owner}/{repo}/issues/<pr>/labels -X POST -f "labels[]=impl"`.
 11. When review arrives, answer each finding with a new commit and a reply of one or two lines.
-12. End with one line: `PR: <link>`. Do not merge.
+12. End with one line: `PR: <link>`. Do not merge. Never send a message to another session: the pull request is the report, and a blocker is a comment on the issue.
