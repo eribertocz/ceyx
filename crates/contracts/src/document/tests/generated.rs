@@ -1,12 +1,15 @@
 //! The readers and writers generated from the schemas: the examples, the test kits and the
 //! findings of each keyword (CON-1.13, CON-1.16, CON-1.18, CON-1.26).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use super::schema_check::check::{Known, check_schema};
 use super::{codes_and_places, every_text_is_nfc, limits, version};
+use crate::document::patterns::{is_brand_path, is_color, is_sha256_hex};
 use crate::document::{
     AcceptedValue, ContractName, Finding, LimitName, Node, ReadDocument, Rejection,
     canonical_bytes, read_document,
@@ -188,9 +191,117 @@ fn con_1_26_every_schema_has_a_reader_and_writer() {
 
 #[test]
 fn con_1_26_a_contract_without_a_schema_has_no_reader() {
-    let bytes = br#"{"contract": "ceyx.capabilities", "contract_version": "1.0.0"}"#;
-    let document = read_envelope(bytes, ContractName::Capabilities).unwrap();
+    let bytes = br#"{"contract": "ceyx.reference", "contract_version": "1.0.0"}"#;
+    let document = read_envelope(bytes, ContractName::Reference).unwrap();
     assert!(read_and_write(&document).is_none());
+}
+
+/// Reads a document whose `contract` is `name`, finding its contract by that name alone.
+fn read_by_name(name: &str) -> ReadDocument {
+    let contract =
+        ContractName::from_name(name).unwrap_or_else(|| panic!("not a contract name: {name}"));
+    let text = format!(r#"{{"contract": "{name}", "contract_version": "1.0.0"}}"#);
+    let document = read_envelope(text.as_bytes(), contract).unwrap();
+    assert_eq!(document.contract().as_str(), name);
+    document
+}
+
+#[test]
+fn con_43_2_ceyx_installation_is_a_known_contract_name() {
+    read_by_name("ceyx.installation");
+}
+
+#[test]
+fn con_44_2_ceyx_sessions_is_a_known_contract_name() {
+    read_by_name("ceyx.sessions");
+}
+
+/// A pattern of the table of CON-1.26, as JSON gives it, its function, texts the function
+/// accepts and texts it refuses.
+type PatternCase = (&'static str, fn(&str) -> bool, Vec<String>, Vec<String>);
+
+/// The patterns added to the table of CON-1.26.
+fn added_patterns() -> [PatternCase; 3] {
+    let digits = "0123456789abcdef".repeat(4);
+    let upper = digits.to_uppercase();
+    [
+        (
+            "^[0-9a-f]{64}$",
+            is_sha256_hex,
+            vec![digits.clone(), "0".repeat(64)],
+            vec![
+                String::new(),
+                digits[1..].to_owned(),
+                format!("{digits}0"),
+                upper.clone(),
+                format!("sha256:{digits}"),
+                format!("{}g", &digits[1..]),
+            ],
+        ),
+        (
+            "^#[0-9a-f]{6}$",
+            is_color,
+            vec![
+                "#000000".to_owned(),
+                "#a1b2c3".to_owned(),
+                "#ffffff".to_owned(),
+            ],
+            [
+                "", "#", "000000", "#00000", "#0000000", "#A1B2C3", "#a1b2cg", "##00000",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        ),
+        (
+            "^/brand/[0-9a-f]{64}$",
+            is_brand_path,
+            vec![format!("/brand/{digits}")],
+            vec![
+                String::new(),
+                "/brand/".to_owned(),
+                format!("brand/{digits}"),
+                format!("/brand/{}", &digits[1..]),
+                format!("/brand/{digits}0"),
+                format!("/brand/{upper}"),
+                format!("/brand/sha256:{digits}"),
+                format!("/brands/{digits}"),
+                format!("/brand/{digits}/"),
+            ],
+        ),
+    ]
+}
+
+#[test]
+fn con_1_26_each_added_pattern_has_its_own_function() {
+    for (pattern, matches, valid, invalid) in added_patterns() {
+        for text in valid {
+            assert!(matches(&text), "{pattern} refused {text:?}");
+        }
+        for text in invalid {
+            assert!(!matches(&text), "{pattern} accepted {text:?}");
+        }
+    }
+}
+
+#[test]
+fn con_1_26_each_added_pattern_is_accepted_by_the_build() {
+    let known = Known {
+        contracts: ContractName::ALL
+            .iter()
+            .map(|contract| contract.as_str().to_owned())
+            .collect(),
+        schemas: Vec::new(),
+        forms: BTreeMap::new(),
+        codes: Vec::new(),
+    };
+    for (pattern, ..) in added_patterns() {
+        let schema = format!(
+            r#"{{"type":"object","additionalProperties":false,"properties":{{"a":{{"type":"string","pattern":"{pattern}"}}}}}}"#
+        );
+        if let Err(refusal) = check_schema("ceyx.error.schema.json", &schema, &known) {
+            panic!("{pattern}: {}: {}", refusal.pointer, refusal.reason);
+        }
+    }
 }
 
 #[test]
