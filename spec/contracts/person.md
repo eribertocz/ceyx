@@ -73,6 +73,30 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   its limit is `CYX_PERSON_TOO_MANY`; a count with an "oldest dropped" rule drops the oldest
   and is never refused.
 
+## CON-44 `ceyx.sessions`
+
+- **CON-44.1.** The answer of `GET /me/sessions` (CON-27.3): the sessions of the person who
+  asks, from every server, each as SGN-4.6 shows it. It needs `own_activity` (ROL-2.5) and is
+  never kept by a cache (`Cache-Control: no-store`).
+- **CON-44.2.** The fields:
+
+| Field | Type | Detail |
+|---|---|---|
+| `contract`, `contract_version` | | `ceyx.sessions` |
+| `sessions` | list of 0 to 100 objects | Ordered by `last_used`, latest first, then by `handle` |
+| `sessions[].handle` | 64 lowercase hexadecimal digits | The name of the session's sequence (STO-2.3): the SHA-256 of its identifier, never the identifier |
+| `sessions[].kind` | `person` or `screen` | SGN-4.9 |
+| `sessions[].device` | `computer`, `tablet`, `phone` or `unknown` | SGN-4.15 |
+| `sessions[].started`, `sessions[].last_used` | instant | SGN-4.2, to the minute |
+| `sessions[].current` | boolean | True only for the session that asks |
+
+- **CON-44.3.** `DELETE /me/sessions/{handle}` ends that session as SGN-4.3 ends one, on every
+  server, and answers 204. A handle that is not one of the person's own sessions answers 404,
+  the same as one that does not exist (PRI-8). Ending the current session is signing out of
+  this device (SGN-7.1).
+- **CON-44.4.** Limits (constants): the document is at most 64 KiB; a person with more than
+  100 sessions sees the 100 used last.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -102,3 +126,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 14 | A record with 501 favorites; 21 pinned items; 51 recents; 11 pinned tabs of one dashboard | `CYX_CON_LIMIT` at `/favorites`, `/pinned`, `/recent`, that dashboard's `pinned_tabs` | CON-19.5, CON-19.11 |
 | 15 | A record without `preferences`; `last_sign_in` written as an instant | `CYX_CON_FIELD_MISSING` at `/preferences`; `CYX_CON_VALUE_INVALID` at `/last_sign_in` | CON-19.5 |
 | 16 | A change of `theme` to `sepia`; the 501st favorite added | `CYX_PERSON_PREFERENCE_INVALID`; `CYX_PERSON_TOO_MANY` | CON-19.11 |
+| 17 | A person with sessions on a phone and on a computer asks `GET /me/sessions` from the computer | `ceyx.sessions` with two entries, the computer's first and `current` true only for it; no identifier, token or header in it | CON-44.1, CON-44.2 |
+| 18 | `DELETE /me/sessions/{handle}` of the phone's session | 204; the phone's next request is answered as signed out; its streams receive `session_ended` | CON-44.3 |
+| 19 | `DELETE /me/sessions/{handle}` of another person's session; of 64 zeros | 404 both, the same answer | CON-44.3 |
+| 20 | A person with 101 sessions | 100 entries, without the one used first | CON-44.4 |

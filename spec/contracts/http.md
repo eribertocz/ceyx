@@ -61,7 +61,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /capabilities` | — | `ceyx.capabilities` | — | 0.2.0 |
 | `GET /me` | — | `ceyx.person` | — | 0.2.0 |
 | `PATCH /me` | `on` and the preferences, favorites or pinned items changed | `ceyx.person` | — | 0.2.0 |
-| `GET /me/sessions`; `DELETE /me/sessions/{session}` | — | The person's sessions (SGN-4.6); 204 | `own_activity` | 0.2.0 |
+| `GET /me/sessions`; `DELETE /me/sessions/{handle}` | — | `ceyx.sessions` (CON-44); 204 | `own_activity` | 0.2.0 |
 | `GET /folders`; `GET /folders/{folder}` | — | List of `ceyx.folder` (CON-31); `ceyx.folder` | `view` | 0.3.0 |
 | `POST /folders` | `create_folder` (CON-17.10) | `ceyx.folder`, 201 | `folders` | 0.3.0 |
 | `POST /folders/{folder}/acts` | An act of CON-17.10, `on`, `try` | `ceyx.folder`, or the `try` answer | Per act | 0.3.0 |

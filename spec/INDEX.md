@@ -148,6 +148,7 @@ Where every chapter and every rule lives.
 | CON-41 | `ceyx.activity_group` | [`contracts/storage.md`](contracts/storage.md) | CON-41.1 |
 | CON-42 | `ceyx.layout` | [`contracts/storage.md`](contracts/storage.md) | CON-42.1 |
 | CON-43 | `ceyx.installation` | [`contracts/service.md`](contracts/service.md) | CON-43.1, CON-43.2, CON-43.3, CON-43.4 |
+| CON-44 | `ceyx.sessions` | [`contracts/person.md`](contracts/person.md) | CON-44.1, CON-44.2, CON-44.3, CON-44.4 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |
@@ -299,7 +300,7 @@ Where every chapter and every rule lives.
 | SGN-1 | Principles | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-1.1, SGN-1.2, SGN-1.3, SGN-1.4, SGN-1.5, SGN-1.6 |
 | SGN-2 | What the administrator configures | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-2.1, SGN-2.2, SGN-2.3, SGN-2.4, SGN-2.5, SGN-2.6, SGN-2.7, SGN-2.8, SGN-2.9, SGN-2.10, SGN-2.11, SGN-2.12 |
 | SGN-3 | Signing in | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-3.1, SGN-3.2, SGN-3.3, SGN-3.4, SGN-3.5, SGN-3.6, SGN-3.7, SGN-3.8, SGN-3.9, SGN-3.10, SGN-3.11, SGN-3.12, SGN-3.13, SGN-3.14, SGN-3.15, SGN-3.16, SGN-3.17, SGN-3.18, SGN-3.19 |
-| SGN-4 | The session | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.4, SGN-4.5, SGN-4.6, SGN-4.7, SGN-4.8, SGN-4.9, SGN-4.10, SGN-4.11, SGN-4.12, SGN-4.13, SGN-4.14 |
+| SGN-4 | The session | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.4, SGN-4.5, SGN-4.6, SGN-4.7, SGN-4.8, SGN-4.9, SGN-4.10, SGN-4.11, SGN-4.12, SGN-4.13, SGN-4.14, SGN-4.15 |
 | SGN-5 | Tokens for Accipiter | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-5.1, SGN-5.2, SGN-5.3, SGN-5.4, SGN-5.5, SGN-5.6, SGN-5.7 |
 | SGN-6 | Roles from groups | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-6.1, SGN-6.2, SGN-6.3, SGN-6.4, SGN-6.5, SGN-6.6 |
 | SGN-7 | Signing out | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-7.1, SGN-7.2, SGN-7.3 |

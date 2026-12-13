@@ -174,7 +174,14 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-4.13.** Before the longest life, "Continue" (SGN-4.7) first saves the unsaved edits
   (10.8); after signing in again they are still there.
 - **SGN-4.14.** Screen mode (NAV-3.22) never sets the mark of SGN-4.8.
-
+- **SGN-4.15.** **Device kind.** At sign-in the server reads the device kind of the new
+  session once, from the request header `User-Agent`, and keeps only the kind, never the
+  header. The first test that holds, in this order, gives it: `tablet` when the header
+  contains `iPad`, or contains `Android` without `Mobile`; `phone` when it contains `Mobile`
+  or `iPhone`; `computer` when it contains `Windows NT`, `Macintosh`, `X11` or `CrOS`;
+  otherwise `unknown`, which is also the kind without the header or with one longer than
+  1 024 bytes. The tests compare bytes, with case. The kind is only shown to the person
+  (SGN-4.6); nothing is allowed or refused by it.
 ## SGN-5 Tokens for Accipiter
 
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
@@ -407,6 +414,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 47 | `keys.sessions` holds the key of 46 written in upper case; of 63 digits; followed by a space; the key of 46 twice | One finding `CYX_ADM_CONFIG_INVALID` each, at `/keys/sessions/0` for the first three and at `/keys/sessions/1` for the last; no finding holds the value | SGN-4.12 |
 | 48 | `keys.sessions` is the key of 46, then the keys `[K2, K]` with K2 the bytes 0x40 to 0x5f | Every new step carries the identifier `a63219ee96588a82`; the steps sealed before still open with K; with `[K2]` alone they do not open and their sessions end | SGN-4.12, STO-7.6 |
 | 49 | An attempt whose stored step does not open | `CYX_SIGN_FAILED`; no session | SGN-3.2, SGN-3.5 |
+| 50 | Sign-in with the `User-Agent` of an iPhone; of an Android tablet; of a desktop browser on Windows; without the header | The sessions are kept with the device kinds `phone`, `tablet`, `computer` and `unknown`; the header is in no step | SGN-4.15 |
+| 51 | Sign-in with a `User-Agent` of 1 025 bytes that contains `iPhone` | `unknown` | SGN-4.15 |
 
 ## Verification
 
