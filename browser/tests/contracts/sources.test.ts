@@ -46,8 +46,12 @@ const decoder = new TextDecoder();
 
 test("con_1_21_the_contract_names_are_those_of_the_rust_module_in_order", async () => {
   const files = await fileSystem();
-  const rust = decoder.decode(files.readFileSync(inRepository("crates/contracts/src/document/contract_name.rs")));
-  const names = [...rust.matchAll(/^ {4}[A-Za-z]+ => "(ceyx\.[a-z_]+)",$/gm)].map((match) => match[1]);
+  const rust = decoder.decode(
+    files.readFileSync(inRepository("crates/contracts/src/document/contract_name.rs")),
+  );
+  const names = [...rust.matchAll(/^ {4}[A-Za-z]+ => "(ceyx\.[a-z_]+)",$/gm)].map(
+    (match) => match[1],
+  );
   expect(names).toHaveLength(31);
   expect([...ALL_CONTRACT_NAMES]).toEqual(names);
   for (const name of ALL_CONTRACT_NAMES) {
@@ -61,7 +65,17 @@ test("con_1_21_the_contract_names_are_those_of_the_rust_module_in_order", async 
 test("con_1_2_only_a_three_part_version_without_leading_zeros_is_a_version", () => {
   expect(parseContractVersion("1.0.0")?.text).toBe("1.0.0");
   expect(parseContractVersion("4294967295.10.0")?.text).toBe("4294967295.10.0");
-  const invalid = ["01.0.0", "1.0", "1.0.0-rc1", "4294967296.0.0", "1.0.0.0", "", "1..0", "a.b.c", "+1.0.0"];
+  const invalid = [
+    "01.0.0",
+    "1.0",
+    "1.0.0-rc1",
+    "4294967296.0.0",
+    "1.0.0.0",
+    "",
+    "1..0",
+    "a.b.c",
+    "+1.0.0",
+  ];
   for (const text of invalid) {
     expect(parseContractVersion(text)).toBeUndefined();
   }
@@ -69,7 +83,9 @@ test("con_1_2_only_a_three_part_version_without_leading_zeros_is_a_version", () 
 
 test("con_1_19_every_error_code_is_a_row_of_the_registry", async () => {
   const files = await fileSystem();
-  const registry = decoder.decode(files.readFileSync(inRepository("spec/reference/error-codes.md")));
+  const registry = decoder.decode(
+    files.readFileSync(inRepository("spec/reference/error-codes.md")),
+  );
   expect(ALL_ERROR_CODES).toHaveLength(16);
   for (const code of ALL_ERROR_CODES) {
     expect(registry.includes(`\n| \`${code}\` |`), code).toBe(true);

@@ -18,10 +18,14 @@ ceyx-text = { path = "crates/text", version = "=0.1.0" }
 ceyx-crypto = { path = "crates/crypto", version = "=0.1.0" }
 ceyx-http-client = { path = "crates/http_client", version = "=0.1.0" }
 ceyx-http-server = { path = "crates/http_server", version = "=0.1.0" }
+ceyx-images = { path = "crates/images", version = "=0.1.0" }
 ceyx-archive = { path = "crates/archive", version = "=0.1.0" }
 ceyx-storage = { path = "crates/storage", version = "=0.1.0" }
 ceyx-index = { path = "crates/index", version = "=0.1.0" }
 ceyx-activity-log = { path = "crates/activity_log", version = "=0.1.0" }
+ceyx-roles = { path = "crates/roles", version = "=0.1.0" }
+ceyx-sign-in = { path = "crates/sign_in", version = "=0.1.0" }
+ceyx-events = { path = "crates/events", version = "=0.1.0" }
 ceyx-maintenance = { path = "crates/maintenance", version = "=0.1.0" }
 ceyx-web-door = { path = "crates/web_door", version = "=0.1.0" }
 ceyx-commands = { path = "crates/commands", version = "=0.1.0" }
@@ -46,6 +50,9 @@ tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_
 axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "tokio"] }
 flate2 = "1.1.11"
 zip = { version = "9.9.0", default-features = false }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+brotli-decompressor = "6.4.2"
+read-fonts = { version = "0.47.0", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

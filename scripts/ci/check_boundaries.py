@@ -4,9 +4,10 @@
 Fails when a `.rs` file under `crates/`, outside the folder of the port Clock and randomness,
 reads the time or makes randomness in code (outside comments and string literals; test code
 counts); when a crate manifest outside the port sets a feature of `uuid` other than `serde`, or
-the feature `time` of `tokio`; and when a `.ts`, `.js` or `.svelte` file under `browser/src/`
-reads the time or makes randomness outside comments, while the Shell and the Server client
-have no folders.
+the feature `time` of `tokio`; and when a `.ts`, `.js` or `.svelte` file under `browser/src/`,
+outside the folders of the Shell and the Server client (`browser/src/<name>/` of the browser
+module of `architecture/order.toml` with its title), reads the time or makes randomness outside
+comments.
 
 The folder of the port is the module of `architecture/order.toml` with its title. The real
 randomness source, `aws_lc_rs::rand`, is also allowed in the folder of the door Crypto, and
@@ -24,6 +25,8 @@ from rust_source import code_only
 
 RULE = "ENG-4.2"
 PORT_TITLE = "Clock and randomness"
+# The browser logic takes time and randomness as arguments; only these modules read them (ENG-4.2).
+BROWSER_READER_TITLES = ["Shell", "Server client"]
 SERVER_TOKENS = [
     "SystemTime",
     "Instant::now",
@@ -88,7 +91,10 @@ def find_problems(root):
     for relative in files_under(root, "crates", ["Cargo.toml"]):
         if len(relative.split("/")) == 3 and not in_folder(relative, port_folder):
             problems += manifest_problems(relative, tomllib.loads(read_text(root, relative)))
+    readers = browser_reader_folders(root)
     for relative in files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES):
+        if any(in_folder(relative, folder) for folder in readers):
+            continue
         code = without_comments(read_text(root, relative))
         problems += token_problems(relative, code, BROWSER_PATTERNS, BROWSER_PLACE)
     return problems
@@ -106,6 +112,16 @@ def module_folders(root):
         module["title"]: f"crates/{module['name']}/"
         for module in order.get("server", {}).get("modules", [])
     }
+
+
+def browser_reader_folders(root):
+    """Return the folders `browser/src/<name>/` of the browser modules that read time."""
+    order = tomllib.loads(read_text(root, "architecture/order.toml"))
+    return [
+        f"browser/src/{module['name']}/"
+        for module in order.get("browser", {}).get("modules", [])
+        if module["title"] in BROWSER_READER_TITLES
+    ]
 
 
 def token_problems(relative, code, patterns, place):

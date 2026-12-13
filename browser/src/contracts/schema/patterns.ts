@@ -47,7 +47,11 @@ export function isDraftIdentifier(text: string): boolean {
 /** Whether `text` matches `^sha256:[0-9a-f]{64}$`, the form `identity` (CON-1.5). */
 export function isIdentity(text: string): boolean {
   const digits = text.slice("sha256:".length);
-  return text.startsWith("sha256:") && digits.length === IDENTITY_DIGITS && everyCharacter(digits, isLowerHex);
+  return (
+    text.startsWith("sha256:") &&
+    digits.length === IDENTITY_DIGITS &&
+    everyCharacter(digits, isLowerHex)
+  );
 }
 
 /**
@@ -233,12 +237,17 @@ function isWholeNumber(text: string): boolean {
 
 /** Whether `text` matches `[A-Z][a-z]{3}`, a script. */
 function isScript(text: string): boolean {
-  return text.length === 4 && isUppercase(text.charAt(0)) && everyCharacter(text.slice(1), isLowercase);
+  return (
+    text.length === 4 && isUppercase(text.charAt(0)) && everyCharacter(text.slice(1), isLowercase)
+  );
 }
 
 /** Whether `text` matches `[A-Z]{2}|[0-9]{3}`, a region. */
 function isRegion(text: string): boolean {
-  return (text.length === 2 && everyCharacter(text, isUppercase)) || (text.length === 3 && everyCharacter(text, isDigit));
+  return (
+    (text.length === 2 && everyCharacter(text, isUppercase)) ||
+    (text.length === 3 && everyCharacter(text, isDigit))
+  );
 }
 
 /** Whether the first ten characters of `text` match the pattern of `date`. */

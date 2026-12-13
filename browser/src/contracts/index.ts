@@ -20,7 +20,11 @@
  */
 
 export type { TypedContract } from "../../generated/contracts/index";
-export { type AccipiterProperty, type AccipiterValue, accipiterNumberText } from "./document/accipiter-value";
+export {
+  type AccipiterProperty,
+  type AccipiterValue,
+  accipiterNumberText,
+} from "./document/accipiter-value";
 export { canonicalBytes, documentIdentity } from "./document/canonical";
 export { ALL_CONTRACT_NAMES, type ContractName, contractNameFrom } from "./document/contract-name";
 export { type ContractVersion, parseContractVersion } from "./document/contract-version";

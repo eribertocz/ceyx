@@ -1,4 +1,4 @@
-"""Tests of the check `doors` (ENG-1.2; standards.md test cases 13 and 25; issue #30 cases)."""
+"""Tests of the check `doors` (ENG-1.2; standards.md test cases 13 and 25; issue #30 and #225 cases)."""
 import shutil
 import unittest
 
@@ -105,18 +105,58 @@ class DoorsCheckTest(unittest.TestCase):
                               '/* import z from "w" */\nexport { x };\n')
         self.assertEqual(self.problems(), [])
 
-    def test_eng_1_2_browser_package_imports_fail(self):
-        self.repository.write("browser/src/a.ts", 'import * as d3 from "d3-array";\n')
-        self.repository.write("browser/src/b.ts", 'const m = await import("echarts");\n')
-        self.repository.write("browser/src/c.svelte",
-                              '<script lang="ts">\nimport "svelte";\nexport * from "lucide";\n'
-                              "</script>\n")
+    def test_eng_1_2_browser_library_outside_its_door_fails(self):
+        self.repository.write("browser/src/router/a.ts", 'import { mount } from "svelte";\n')
+        self.repository.write("browser/src/state/b.ts", 'const m = await import("echarts");\n')
+        self.repository.write("browser/src/main.ts", 'export * from "@ark-ui/svelte/menu";\n')
         self.assertEqual(self.problems(), [
-            "ENG-1.2: browser/src/a.ts: imports d3-array before the browser doors have folders",
-            "ENG-1.2: browser/src/b.ts: imports echarts before the browser doors have folders",
-            "ENG-1.2: browser/src/c.svelte: imports svelte before the browser doors have folders",
-            "ENG-1.2: browser/src/c.svelte: imports lucide before the browser doors have folders",
+            "ENG-1.2: browser/src/main.ts: imports @ark-ui/svelte, behind the door base_components",
+            "ENG-1.2: browser/src/router/a.ts: imports svelte, behind the door base_components",
+            "ENG-1.2: browser/src/state/b.ts: imports echarts, behind the door engines",
         ])
+
+    def test_eng_1_2_browser_libraries_behind_their_own_doors_pass(self):
+        self.repository.write("browser/src/base_components/a.ts",
+                              'import { mount } from "svelte";\nimport "@ark-ui/svelte/menu";\n')
+        self.repository.write("browser/src/design_layer/b.ts", 'import "@fontsource/inter/400.css";\n')
+        self.repository.write("browser/src/engines/own/c.ts", 'import { scaleLinear } from "d3-scale";\n')
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_1_4_component_files_may_import_svelte_and_nothing_else_of_a_door(self):
+        self.repository.write("browser/src/shell/a.svelte",
+                              '<script lang="ts">\nimport { onMount } from "svelte";\n'
+                              'import "@ark-ui/svelte";\n</script>\n')
+        self.repository.write("browser/src/shell/b.svelte.ts", 'import { untrack } from "svelte";\n')
+        self.assertEqual(self.problems(), [
+            "ENG-1.2: browser/src/shell/a.svelte: imports @ark-ui/svelte, behind the door base_components",
+            "ENG-1.2: browser/src/shell/b.svelte.ts: imports svelte, behind the door base_components",
+        ])
+
+    def test_eng_1_2_browser_unapproved_package_and_tool_imports_fail(self):
+        self.repository.write("browser/src/state/a.ts", 'import * as x from "left-pad";\n')
+        self.repository.write("browser/src/state/b.ts", 'import { defineConfig } from "vite";\n')
+        self.repository.write("browser/src/state/c.ts", 'import { readFile } from "node:fs";\n')
+        self.assertEqual(self.problems(), [
+            "ENG-1.2: browser/src/state/a.ts: imports left-pad, which is not in the approved list",
+            "ENG-1.2: browser/src/state/b.ts: imports vite, a tool that no module imports",
+            "ENG-1.2: browser/src/state/c.ts: imports node:fs, which is not in the approved list",
+        ])
+
+    def test_eng_7_1_images_naming_a_crate_outside_the_approved_list_fails(self):
+        self.crate("images", "image.workspace = true\nresvg.workspace = true\n")
+        self.assertEqual(self.problems(), [
+            "ENG-1.2: crates/images/Cargo.toml: resvg is not in the approved list"])
+
+    def test_eng_1_2_images_libraries_behind_their_door_pass(self):
+        self.crate("images", "image.workspace = true\nbrotli-decompressor.workspace = true\n"
+                   "read-fonts.workspace = true\n")
+        self.crate("web_door", "ceyx-images.workspace = true\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_1_2_read_fonts_outside_images_fails(self):
+        self.crate("web_door", "read-fonts.workspace = true\n")
+        self.assertEqual(self.problems(), [
+            "ENG-1.2: crates/web_door/Cargo.toml: read-fonts is behind the door Images"])
 
     def test_eng_1_2_browser_door_that_names_no_module_fails(self):
         self.repository.write("browser-dependencies.toml",

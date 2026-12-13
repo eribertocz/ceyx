@@ -24,6 +24,8 @@ const ADDRESS_PATTERN: &str = "^https?://";
 const HTTPS_PATTERN: &str = "^https://";
 /// The pattern of a bucket and of a region.
 const STORAGE_NAME_PATTERN: &str = "^[a-z0-9.-]{1,63}$";
+/// The pattern of a color (CFG-1.7).
+const COLOR_PATTERN: &str = "^#[0-9a-f]{6}$";
 /// The pattern of the name of an environment variable (CFG-1.4).
 const VARIABLE_PATTERN: &str = "^[A-Z_][A-Z0-9_]*$";
 
@@ -99,11 +101,10 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
         ValueKind::Duration { .. } => string_pattern(DURATION_PATTERN),
         ValueKind::Size { .. } => string_pattern(SIZE_PATTERN),
         ValueKind::Choice(words) => vec![member("enum", words_node(words))],
-        ValueKind::List { item, most } => vec![
-            member("type", text("array")),
-            member("maxItems", integer(i64::from(*most))),
-            member("items", Node::Object(kind_members(item))),
-        ],
+        ValueKind::List { item, least, most } => list_members(item, *least, *most),
+        ValueKind::Subset(words) => subset_members(words),
+        ValueKind::ListeningAddress | ValueKind::Network => vec![member("type", text("string"))],
+        ValueKind::Color => string_pattern(COLOR_PATTERN),
         ValueKind::Secret => secret_members(),
         ValueKind::Path => path_members(),
         ValueKind::Address => string_pattern(ADDRESS_PATTERN),
@@ -125,6 +126,32 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
             member("maxLength", integer(i64::from(LONGEST_PREFIX))),
         ],
     }
+}
+
+/// The members of the schema of a list of `least` to `most` items of the kind `item`;
+/// `minItems` only when a list must have items.
+fn list_members(item: &ValueKind, least: u32, most: u32) -> Vec<(String, Node)> {
+    let mut members = vec![member("type", text("array"))];
+    if least > 0 {
+        members.push(member("minItems", integer(i64::from(least))));
+    }
+    members.push(member("maxItems", integer(i64::from(most))));
+    members.push(member("items", Node::Object(kind_members(item))));
+    members
+}
+
+/// The members of the schema of a subset of `words`: an array of at least one of them, each
+/// once.
+fn subset_members(words: &[&str]) -> Vec<(String, Node)> {
+    vec![
+        member("type", text("array")),
+        member("minItems", integer(1)),
+        member("uniqueItems", Node::Boolean(true)),
+        member(
+            "items",
+            Node::Object(vec![member("enum", words_node(words))]),
+        ),
+    ]
 }
 
 /// The members of the schema of a secret (ADM-7.8).

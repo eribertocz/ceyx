@@ -1,4 +1,4 @@
-//! The metrics of 0.1.0 (ADM-6.4, ADM-6.11, ADM-6.14): one method per metric, and no label but
+//! The metrics of 0.1.0 and 0.2.0 (ADM-6.4, ADM-6.11, ADM-6.14): one method per metric, and no label but
 //! `door`, `route`, `outcome`, `operation` and `signal`.
 
 use std::sync::Arc;
@@ -40,7 +40,7 @@ impl StorageOperation {
     }
 }
 
-/// The instruments of the metrics of 0.1.0.
+/// The instruments of the metrics of 0.1.0 and 0.2.0.
 struct Instruments {
     /// `ceyx_requests_total`.
     requests: Counter<u64>,
@@ -62,6 +62,10 @@ struct Instruments {
     index_entries: Gauge<u64>,
     /// `ceyx_servers_alive`.
     servers_alive: Gauge<u64>,
+    /// `ceyx_sign_ins_total`.
+    sign_ins: Counter<u64>,
+    /// `ceyx_sessions_open`.
+    sessions_open: Gauge<u64>,
 }
 
 /// A histogram in seconds named `name`, with the bounds of ADM-6.14.
@@ -89,11 +93,13 @@ impl Instruments {
             feeds_round_age: meter.f64_gauge("ceyx_feeds_round_age_seconds").build(),
             index_entries: meter.u64_gauge("ceyx_index_entries").build(),
             servers_alive: meter.u64_gauge("ceyx_servers_alive").build(),
+            sign_ins: meter.u64_counter("ceyx_sign_ins_total").build(),
+            sessions_open: meter.u64_gauge("ceyx_sessions_open").build(),
         }
     }
 }
 
-/// The handle that records the metrics of 0.1.0; a disabled one records nothing.
+/// The handle that records the metrics of 0.1.0 and 0.2.0; a disabled one records nothing.
 #[derive(Clone)]
 pub struct Metrics(Option<Arc<Instruments>>);
 
@@ -183,6 +189,22 @@ impl Metrics {
     pub fn servers_alive(&self, count: u64) {
         if let Some(instruments) = &self.0 {
             instruments.servers_alive.record(count, &[]);
+        }
+    }
+
+    /// A sign-in ended with `outcome`: `ceyx_sign_ins_total` + 1.
+    pub fn sign_in_done(&self, outcome: Outcome) {
+        if let Some(instruments) = &self.0 {
+            instruments
+                .sign_ins
+                .add(1, &[KeyValue::new("outcome", outcome.name())]);
+        }
+    }
+
+    /// `ceyx_sessions_open` is `count`.
+    pub fn sessions_open(&self, count: u64) {
+        if let Some(instruments) = &self.0 {
+            instruments.sessions_open.record(count, &[]);
         }
     }
 }

@@ -72,6 +72,30 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   role or of grants reaches them as CON-14.9 says.
 - **CON-12.11.** For a public link the `accipiter` limits are those of the public identity
   (one user of Accipiter for every visitor, CON-18.12).
+- **CON-12.12.** **The fields by version.** Each field of CON-12.5 is filled from the version
+  that brings its function; before it, the field has the value below, so a reader never meets a
+  field that is missing when CON-12.5 requires it, and never meets one that names what does not
+  exist (RDM-4.1). The schema of each version allows exactly the values of this table.
+
+| Field | Filled from | Its value before |
+|---|---|---|
+| `contract`, `contract_version`, `ceyx_version`, `keep_until`, `role` | 0.2.0 | — |
+| `contracts` | 0.2.0: one entry per contract of the table "Contracts Ceyx owns" that this Ceyx serves, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date) | — |
+| `accipiter` | 0.2.0: `version`, the configured version (ADM-4.1), no `in_matrix`, `contract_versions` empty and `functions` empty; 0.4.0 fills the last three from Accipiter with the person's token (CON-12.6) | — |
+| `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
+| `themes` | 0.2.0: the four themes | — |
+| `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.12), `language` and `locale` in use | — |
+| `unicode_version` | 0.2.0 | — |
+| `design_defaults` | 0.3.0 | `sets` empty and no `current` |
+| `panel_types` | 0.4.0 | Empty |
+| `palettes` | 0.5.0 (`ceyx`); 0.14.0 (the others, DSG-3.10, DSG-3.11) | Empty |
+| `size_classes`, `commands`, `typefaces` | 0.6.0 | Empty |
+| `export_formats` | 0.7.0 | Empty |
+| `operators`, `limits` | 0.8.0 | Empty; `limits` with its three groups empty |
+| `operations`, `suggestion`, `check` | 0.9.0 | Absent |
+| `link_hosts` | 0.9.0 | Empty |
+| `intent`, `scopes` | 0.14.0 | Absent |
+| `host` | 0.16.0 | Absent |
 
 ## CON-13 `ceyx.error`
 
@@ -188,6 +212,47 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 - **CON-14.11.** The first events. From the first version with a stream, the stream carries
   `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
   other event of CON-14.9 enters with the function that causes it.
+- **CON-14.12.** The carriers of the first events. A server that holds streams of a session
+  reads that session again when a notice `session_step` names it (STO-5.11, STO-7.7), and the
+  server that wrote the step does so at once, without waiting for its feed. When the step ends
+  the session, it sends `session_ended` on each of those streams and closes them (SGN-4.3).
+  When the step holds another role or other groups than those the server held, a change of
+  roles at renewal included (SGN-6.6), it sends `capabilities_changed`. A step that changes
+  only "last used" or the tokens sends nothing.
+
+## CON-43 `ceyx.installation`
+
+- **CON-43.1.** What the browser receives before a session (S9): the values the sign-in page,
+  the notice screens and the frame need before anyone is signed in. It is served by
+  `GET /installation` (CON-27.3) to anyone, with no session and no header of CON-29.1, with
+  `Cache-Control: no-cache`; it holds nothing that is not shown on the sign-in page.
+- **CON-43.2.** The fields. Those marked "If set" are absent when their key is not configured
+  (`null` is never written, CON-1.12); the others are required:
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | | Yes | `ceyx.installation` |
+| `name` | text(64) | If set | `brand.name`; absent: the frame shows "Ceyx" (ADM-10.3) |
+| `logo_light`, `logo_dark` | path | If set | `/brand/{identity}` of the logo written again (ADM-10.2). Without `logo_dark` the dark themes use `logo_light` |
+| `scale` | list of 9 colors `#rrggbb` | If set | The brand scale of DSG-2.5, lightest first; absent without `brand.color` |
+| `typeface` | list of 2 to 4 objects | If set | Each `weight` (`regular` or `bold`), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
+| `help` | https address | If set | `help.address` (CFG-9.5) |
+| `development` | boolean | Yes | `server.development` (ADM-8.8) |
+| `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
+
+- **CON-43.3.** `GET /brand/{identity}` serves the bytes of a logo or a typeface file, where
+  `{identity}` is the 64 lowercase hexadecimal digits of the SHA-256 of the bytes served. The
+  answer is `immutable` with a year of cache (ADM-8.7), has the type of the file and the policy
+  of "Any other file" (ADM-8.9), and needs no session. Any other identity answers 404.
+- **CON-43.4.** **A failed sign-in reaches the screen.** When `GET /signin` or
+  `GET /signin/return` fails, Ceyx answers the page of SGN-3.18, which navigates to
+  `/#signin` followed by `?code=`, the code of the error, `&request=`, the request identifier
+  (CON-13), and, for `CYX_SIGN_TOO_MANY_ATTEMPTS` only, `&retry=`, the seconds to wait. The
+  page navigates with `<meta http-equiv="refresh">`, so no script runs on it. The fragment is
+  never sent to a server nor logged. The application reads it once, removes it from the
+  address, and shows the screen of SGN-10.1 for the code: `CYX_SIGN_TOO_MANY_ATTEMPTS` "Too
+  many attempts", `CYX_SIGN_NO_ROLE` "No role", every other code "Could not sign in". A
+  fragment that does not have this form is ignored.
 
 ## Errors
 
@@ -221,6 +286,17 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 18 | A program's stream reaches the `exp` of its token | Closed | CON-14.6 |
 | 19 | `draft_opened` for a reader of the dashboard | Not delivered | CON-14.3 |
 | 20 | A receiver that ignores every event and asks again | Sees the correct state | CON-14.2 |
+| 21 | Server A ends a session whose stream is held by server B | B reads the session on the notice `session_step`, sends `session_ended` and closes the stream | CON-14.12 |
+| 22 | A renewal on server A brings a group that changes the role; B holds a stream of that session | B sends `capabilities_changed` | CON-14.12 |
+| 23 | A step that changes only "last used" | No event | CON-14.12 |
+| 24 | `GET /installation` without a cookie, with brand name, light logo and help address configured | 200, `ceyx.installation` with `name`, `logo_light` a `/brand/` path, no `logo_dark`, `help` set, `development` false; `Cache-Control: no-cache` | CON-43.1, CON-43.2 |
+| 25 | `GET /installation` with no table `brand` | No `name`, `logo_light`, `logo_dark`, `scale` nor `typeface` | CON-43.2 |
+| 26 | `GET /brand/{identity}` of the light logo; with the identity of no file | The bytes, whose SHA-256 is the identity, `immutable`; 404 | CON-43.3 |
+| 27 | `GET /signin/return` with an unknown `state` | The page of SGN-3.18 navigating to `/#signin?code=CYX_SIGN_FAILED&request=…`; no script in it | CON-43.4 |
+| 28 | `GET /signin` over the start limit | The page navigating to `/#signin?code=CYX_SIGN_TOO_MANY_ATTEMPTS&request=…&retry=…` | CON-43.4 |
+| 29 | The application opened at `/#signin?code=CYX_SIGN_NO_ROLE&request=r1`; at `/#signin?code=<script>` | The screen "No role" and the fragment removed; the screen "Could not sign in" | CON-43.4 |
+| 30 | The capabilities of 0.2.0 for an author | `may` is `["own_activity"]`; `panel_types`, `palettes`, `commands` empty; no `operations`; no `accipiter.in_matrix`; valid against the schema | CON-12.12 |
+| 31 | A capabilities document of 0.2.0 with one entry in `panel_types`, or with `operations` | Refused by the schema of 0.2.0 | CON-12.12 |
 
 ## Verification
 

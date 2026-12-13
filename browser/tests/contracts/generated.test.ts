@@ -50,7 +50,10 @@ async function filesOf(part: string, folder: string): Promise<[string, Uint8Arra
     .readdirSync(inRepository(`contracts/${part}/${folder}/`))
     .filter((name) => name.endsWith(".json"))
     .sort()
-    .map((name) => [name, new Uint8Array(files.readFileSync(inRepository(`contracts/${part}/${folder}/${name}`)))]);
+    .map((name) => [
+      name,
+      new Uint8Array(files.readFileSync(inRepository(`contracts/${part}/${folder}/${name}`))),
+    ]);
 }
 
 /** The folders of `contracts/<part>/`, sorted. */
@@ -64,12 +67,19 @@ async function generatedFiles(): Promise<Map<string, string>> {
   const files = await fileSystem();
   const found = new Map<string, string>();
   const walk = (path: string): void => {
-    for (const name of files.readdirSync(inRepository(`browser/generated/contracts/${path}`)).sort()) {
+    for (const name of files
+      .readdirSync(inRepository(`browser/generated/contracts/${path}`))
+      .sort()) {
       const inner = `${path}${name}`;
       if (files.statSync(inRepository(`browser/generated/contracts/${inner}`)).isDirectory()) {
         walk(`${inner}/`);
       } else {
-        found.set(inner, new TextDecoder().decode(files.readFileSync(inRepository(`browser/generated/contracts/${inner}`))));
+        found.set(
+          inner,
+          new TextDecoder().decode(
+            files.readFileSync(inRepository(`browser/generated/contracts/${inner}`)),
+          ),
+        );
       }
     }
   };
@@ -78,7 +88,9 @@ async function generatedFiles(): Promise<Map<string, string>> {
 }
 
 /** Whether `value` is an object of entries `{pointer, code}`, by file name. */
-function isExpected(value: unknown): value is Record<string, { readonly pointer: string; readonly code: string }> {
+function isExpected(
+  value: unknown,
+): value is Record<string, { readonly pointer: string; readonly code: string }> {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -100,7 +112,10 @@ describe("the readers generated from the schemas", () => {
     for (const folder of await foldersOf("examples")) {
       const contract = contractOf(folder);
       for (const [name, bytes] of await filesOf("examples", folder)) {
-        expect(findingsOf(bytes, contract).map((finding) => [finding.code, finding.place.text]), `${folder}/${name}`).toEqual([]);
+        expect(
+          findingsOf(bytes, contract).map((finding) => [finding.code, finding.place.text]),
+          `${folder}/${name}`,
+        ).toEqual([]);
         count += 1;
       }
     }
@@ -111,11 +126,15 @@ describe("the readers generated from the schemas", () => {
     let kits = 0;
     for (const folder of await foldersOf("test-kit")) {
       const contract = contractOf(folder);
-      const expected: unknown = JSON.parse(await textOf(`contracts/test-kit/${folder}/expected.json`));
+      const expected: unknown = JSON.parse(
+        await textOf(`contracts/test-kit/${folder}/expected.json`),
+      );
       if (!isExpected(expected)) {
         throw new Error(`${folder}/expected.json has another form`);
       }
-      const files = (await filesOf("test-kit", folder)).filter(([name]) => name !== "expected.json");
+      const files = (await filesOf("test-kit", folder)).filter(
+        ([name]) => name !== "expected.json",
+      );
       expect(files.length, folder).toBe(Object.keys(expected).length);
       for (const [name, bytes] of files) {
         const wanted = expected[name];
@@ -137,7 +156,9 @@ describe("the readers generated from the schemas", () => {
     if (version === undefined || limits === undefined) {
       throw new Error("invalid test setup");
     }
-    const bytes = new TextEncoder().encode('{"contract":"ceyx.reference","contract_version":"1.0.0"}');
+    const bytes = new TextEncoder().encode(
+      '{"contract":"ceyx.reference","contract_version":"1.0.0"}',
+    );
     const read = readDocument(bytes, "ceyx.reference", [version], limits, () => true);
     if (!read.ok) {
       throw new Error("the document was refused");
@@ -167,12 +188,24 @@ describe("the contracts added to the closed list", () => {
 const DIGITS = "0123456789abcdef".repeat(4);
 
 /** The patterns added to the table of CON-1.26, each with its function, texts it accepts and texts it refuses. */
-const ADDED_PATTERNS: readonly [string, (text: string) => boolean, readonly string[], readonly string[]][] = [
+const ADDED_PATTERNS: readonly [
+  string,
+  (text: string) => boolean,
+  readonly string[],
+  readonly string[],
+][] = [
   [
     "^[0-9a-f]{64}$",
     isSha256Hex,
     [DIGITS, "0".repeat(64)],
-    ["", DIGITS.slice(1), `${DIGITS}0`, DIGITS.toUpperCase(), `sha256:${DIGITS}`, `${DIGITS.slice(1)}g`],
+    [
+      "",
+      DIGITS.slice(1),
+      `${DIGITS}0`,
+      DIGITS.toUpperCase(),
+      `sha256:${DIGITS}`,
+      `${DIGITS.slice(1)}g`,
+    ],
   ],
   [
     "^#[0-9a-f]{6}$",
@@ -199,18 +232,24 @@ const ADDED_PATTERNS: readonly [string, (text: string) => boolean, readonly stri
 ];
 
 describe("the patterns added to the table of CON-1.26", () => {
-  test.each(ADDED_PATTERNS)("con_1_26_the_pattern_%s_has_its_own_function", (_, matches, valid, invalid) => {
-    for (const text of valid) {
-      expect(matches(text), text).toBe(true);
-    }
-    for (const text of invalid) {
-      expect(matches(text), text).toBe(false);
-    }
-  });
+  test.each(ADDED_PATTERNS)(
+    "con_1_26_the_pattern_%s_has_its_own_function",
+    (_, matches, valid, invalid) => {
+      for (const text of valid) {
+        expect(matches(text), text).toBe(true);
+      }
+      for (const text of invalid) {
+        expect(matches(text), text).toBe(false);
+      }
+    },
+  );
 
-  test.each(ADDED_PATTERNS)("con_1_26_the_pattern_%s_is_accepted_by_the_schema_subset", (pattern, matches) => {
-    expect(PATTERNS.get(pattern)).toBe(matches.name);
-  });
+  test.each(ADDED_PATTERNS)(
+    "con_1_26_the_pattern_%s_is_accepted_by_the_schema_subset",
+    (pattern, matches) => {
+      expect(PATTERNS.get(pattern)).toBe(matches.name);
+    },
+  );
 });
 
 describe("the generator", () => {
@@ -243,7 +282,10 @@ describe("the generator", () => {
   });
 
   test.each([
-    ["format", "format.schema.json: /properties/day/format: a keyword the table of CON-1.26 does not accept here"],
+    [
+      "format",
+      "format.schema.json: /properties/day/format: a keyword the table of CON-1.26 does not accept here",
+    ],
     [
       "pattern",
       "pattern.schema.json: /properties/word/pattern: a form of the keyword the table of CON-1.26 does not accept",
@@ -260,11 +302,18 @@ describe("the generator", () => {
       "map_without_names",
       "map_without_names.schema.json: /properties/counts/additionalProperties: an `additionalProperties` schema is a map: in an object schema with `propertyNames` and without `properties`, `required`, `dependentRequired` or `allOf`",
     ],
-  ])("con_1_26_a_schema_outside_the_subset_fails_the_generator_naming_its_keyword: %s", async (name, line) => {
-    const before = await generatedFiles();
-    const run = await runNode([GENERATOR, ...TEST_SCHEMA_ARGUMENTS, `tests/contracts/invalid-schemas/${name}.schema.json`]);
-    expect(run.status).toBe(1);
-    expect(run.stderr).toBe(`${line}\n`);
-    expect(await generatedFiles()).toEqual(before);
-  });
+  ])(
+    "con_1_26_a_schema_outside_the_subset_fails_the_generator_naming_its_keyword: %s",
+    async (name, line) => {
+      const before = await generatedFiles();
+      const run = await runNode([
+        GENERATOR,
+        ...TEST_SCHEMA_ARGUMENTS,
+        `tests/contracts/invalid-schemas/${name}.schema.json`,
+      ]);
+      expect(run.status).toBe(1);
+      expect(run.stderr).toBe(`${line}\n`);
+      expect(await generatedFiles()).toEqual(before);
+    },
+  );
 });

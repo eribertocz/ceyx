@@ -226,7 +226,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **CIN-3.5.** A pull request names its one issue (`Closes #<number>`); it fails when it
   changes a path its issue does not list under "Files". The check reads "Files" from the
   revision of the issue that was approved (FLU-4.9), never from its current body, and
-  fails when the issue lacks the label `approved`.
+  fails when the issue is not approved: its number is not in `.github/approved-issues.txt` of
+  `main` (nor, until that check is taught the list, does it carry the label `approved`).
 - **CIN-3.6.** Every pull request with visible work has a preview the maintainer can open
   (FLU-6.4). The pull request's own workflow builds it without any secret, as static files with
   a test implementation of the Server client and invented data, and uploads it as an artifact.
@@ -249,7 +250,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
   `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
   `.github/PULL_REQUEST_TEMPLATE.md`. `platforms` builds only the server, so it also does not
-  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`.
+  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`;
+  on a pull request it runs on Windows only. Its two macOS targets, whose runners are few and
+  slow to come, run on `main`, in a release and at night, and a failure there makes `main` red
+  (CIN-3.7).
   A check that does not run reports as skipped, never as
   pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
   that starts reading a text path takes it out of this list in the same pull request, and
@@ -261,6 +265,14 @@ what a product with an interface adds: image tests, real browsers, accessibility
   the two kinds; a median over its budget opens an issue with the label `spec-defect`, or adds
   to the open one, naming the slowest checks and their waits. A faster run never comes from a
   check removed or weakened (CIN-3.1).
+- **CIN-3.11.** A paired pull request. When the code of an issue and a change of the
+  specification can each pass CI only with the other, the specification author pairs them:
+  a line `<issue number> spec/<topic>` in `.github/paired-branches.txt`, merged into `main` by
+  the maintainer. The issue's branch then merges that `spec/` branch and carries its commits;
+  `scope` accepts a path outside "Files" when it is in the specification scope and its content
+  at the head of the pull request is the content at the head of the paired branch, and fails
+  on any other. The paired branch's own pull request is merged first or closed, never changed
+  after the pairing. A line is removed once its pull request is merged.
 
 ## CIN-4 Releasing a version
 
@@ -342,3 +354,10 @@ This chapter defines no error code.
 | 18 | `ceyx check` against an Accipiter older than the matrix states | Says so | CIN-5.1 |
 | 19 | The maintainer publishes the release `v0.1.0` on a commit of `main` whose workspace version is 0.1.0 | Every asset of CIN-4.5 from 0.1.0 is attached to that release, once, `SHA256SUMS` matches them, and its body is `spec/releases/0.1.0.md` | CIN-4.1, CIN-4.3, CIN-4.5 |
 | 20 | A tag whose version differs from the workspace version, or on a commit outside `main`; one build that fails | Nothing is published | CIN-4.3, CIN-4.4 |
+| 21 | A pull request whose issue is in `.github/approved-issues.txt` of `main` and carries no label `approved` | `scope` reads "Files" from the revision current at the merge that listed it | CIN-3.5, FLU-4.9 |
+| 22 | The issue edited after that merge to add a path the pull request changes | `scope` fails | CIN-3.5, FLU-4.9 |
+| 23 | An issue neither listed nor labeled | `scope` fails: not approved | CIN-3.5 |
+| 24 | An issue paired with `spec/a`; its branch carries `spec/a`'s change of `spec/x.md` | `scope` passes | CIN-3.11 |
+| 25 | The same branch changes `spec/x.md` differently from `spec/a`, or changes `spec/y.md`, which `spec/a` does not | `scope` fails, naming the path | CIN-3.11 |
+| 26 | An issue not paired whose branch changes a path of the specification scope | `scope` fails (FLU-5.1) | CIN-3.11, FLU-5.1 |
+| 27 | A pull request that changes `crates/` | `platforms` runs on Windows only; on macOS after the merge, on `main` | CIN-3.9 |

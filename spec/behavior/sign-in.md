@@ -42,6 +42,18 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | SGN-2.10 | Session | Idle time 2 hours [Default]; longest life 12 hours [Default]; warning before an idle end 2 minutes [Default; never under 20 seconds] and before the longest life 5 minutes [Default]. For wall displays: SGN-4.9 |
 | SGN-2.11 | Keys | The key that protects stored sessions and the key that signs (SGN-11), each read from a file or the environment, each replaceable without stopping |
 
+- **SGN-2.12.** **The client assertion** (`private_key_jwt`, with `identity.client_key`,
+  CFG-3.25). Each request to the token endpoint carries a new one, never reused: a JWT whose
+  header has `alg` by the key (RSA `RS256`, P-256 `ES256`, Ed25519 `EdDSA`), `typ` `JWT` and
+  `kid`, the JWK thumbprint of the public key (RFC 7638); and whose claims are `iss` and `sub`
+  the client identifier, `aud` the token endpoint of the discovery document, `jti` 128 random
+  bits as 32 lowercase hexadecimal digits, `iat` now and `exp` 60 seconds later, both from the
+  clock port. When the discovery document lists `token_endpoint_auth_methods_supported`
+  without `private_key_jwt`, or `token_endpoint_auth_signing_alg_values_supported` without the
+  algorithm of the key, the step `identity.discovery` of `ceyx check` fails and Ceyx does not
+  start: `CYX_ADM_CONFIG_INVALID` at `/identity/client_key`, accepting the algorithms the
+  provider lists that a key of CFG-3.25 gives.
+
 ## SGN-3 Signing in
 
 - **SGN-3.1.** Authorization code with PKCE (`S256`), always (8.2). No other grant is used
@@ -50,7 +62,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
   by the server for 10 minutes [Default] and usable once. The attempt is bound to the browser
   that started it by a cookie with the prefix `__Host-`, `Secure`, `HttpOnly`,
   `SameSite=Lax`, path `/`, a life of 10 minutes and 256 random bits; the server keeps its
-  SHA-256 with the attempt. A stored attempt is named and sealed as a session is (SGN-4.2).
+  SHA-256 with the attempt. A stored attempt is named and sealed as a session is (SGN-4.2):
+  its sequence is named by the SHA-256 of its `state` (STO-2.3, STO-7.6).
 - **SGN-3.3.** The return address is one fixed address of the configuration. The place the
   person was going to is kept by the server with the attempt, as a path inside Ceyx; it is
   never read from the provider's answer, so sign-in cannot be used to send someone elsewhere.
@@ -73,7 +86,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 |---|---|
 | SGN-3.9 | It is at most 16 KiB and a signed JWT in compact form |
 | SGN-3.10 | Its algorithm is one the configuration accepts (SGN-2.3); never `none`, never symmetric |
-| SGN-3.11 | Its signature is valid with the key of the issuer found by `kid`; a key the token carries (`jwk`, `jku`, `x5u`, `x5c`) is never used |
+| SGN-3.11 | Its signature is valid with the key of the issuer found by `kid`; a key the token carries (`jwk`, `jku`, `x5u`, `x5c`) is never used. No key is found when the header has no `kid`, when two signing keys of the set share it, when the key's `use` is not `sig` or its `alg` names another algorithm, or when its type does not fit `alg`; a header with `crit` is refused. A key of the set Ceyx cannot use (another type or curve, a key for encryption) is left out, and the others stay usable |
 | SGN-3.12 | `iss` equals the configured issuer, by exact text |
 | SGN-3.13 | `aud` contains the client identifier of Ceyx |
 | SGN-3.14 | `azp`, when present, equals the client identifier |
@@ -98,11 +111,12 @@ a program identifies itself, and the identity of the public. It builds on sectio
   or a body.
 - **SGN-4.2.** The server keeps, per session: the person, the role, the groups used, the
   kind (`person` or `screen`, SGN-4.9), the device kind, the tokens, when it started, when
-  it was last used, and the provider's own session identifier (`sid`) when given. The object
-  is named by the SHA-256 of the session identifier, never by the identifier. Each step is
-  sealed with AES-256-GCM (`aws-lc-rs`) under the key of SGN-2.11, with a random 96-bit nonce
-  and, as associated data, the object name, the step number and the key identifier. Reading
-  or copying storage is not enough to use a session; a step that does not open ends it.
+  it was last used, and the provider's own session identifier (`sid`) when given. Its
+  sequence is named by the SHA-256 of the session identifier (STO-2.3), never by the
+  identifier. Each step is sealed with AES-256-GCM (`aws-lc-rs`) under a key of SGN-4.12, with
+  a random 96-bit nonce and, as associated data, the sequence name, the step number and the key
+  identifier, in the bytes of STO-7.6. Reading or copying storage is not enough to use a
+  session; a step that does not open ends it.
 - **SGN-4.3.** A session ends when it is idle longer than the idle time, when it reaches its
   longest life, when the person signs out, when the provider says so (SGN-7), when renewal
   fails (SGN-5.5), when the person's groups give no role any more, when its stored step does
@@ -139,7 +153,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   and makes no storage request; the first sight of a session costs at most 3. A held session
   is read again from storage at most every 5 minutes, and at once on a feed step about it.
   Session creation and end travel in the feed (STO-5), and the index holds, per session, the
-  person, the `sid`, the kind and when it started, under the object name of SGN-4.2: this is
+  person, the `sid`, the kind and when it started, under the sequence name of SGN-4.2: this is
   how SGN-4.6, SGN-7.2 and the administrator find the sessions of a person or of a `sid`.
 - **SGN-4.11.** When a session ends, the browser application drops every result it holds in
   memory at once; only unsaved edits are kept, as 10.8 says. When the next sign-in in that
@@ -149,10 +163,25 @@ a program identifies itself, and the identity of the public. It builds on sectio
   stopping: each key has an identifier, the first key of the configuration seals every new
   step, and every key still configured opens the steps sealed with it while their sessions
   live. A step sealed with a key no longer configured does not open, and its session ends.
+  - **The form of a key.** Each item of `keys.sessions` is a secret (CFG-1.4) whose value is
+    exactly 64 lowercase hexadecimal digits (`0`–`9`, `a`–`f`): the 32 bytes of the key, the
+    first byte first. Any other value is a finding `CYX_ADM_CONFIG_INVALID` at the item
+    (`/keys/sessions/0` for the first), with `accepted` empty and never the value (CFG-1.2).
+  - **The identifier of a key.** It is never configured: it is the first 8 bytes of the
+    SHA-256 of the 18 ASCII bytes `ceyx.keys.sessions` followed by the 32 bytes of the key.
+    Two items with the same identifier (the same key written twice) are a finding
+    `CYX_ADM_CONFIG_INVALID` at the later item, with `accepted` empty.
 - **SGN-4.13.** Before the longest life, "Continue" (SGN-4.7) first saves the unsaved edits
   (10.8); after signing in again they are still there.
 - **SGN-4.14.** Screen mode (NAV-3.22) never sets the mark of SGN-4.8.
-
+- **SGN-4.15.** **Device kind.** At sign-in the server reads the device kind of the new
+  session once, from the request header `User-Agent`, and keeps only the kind, never the
+  header. The first test that holds, in this order, gives it: `tablet` when the header
+  contains `iPad`, or contains `Android` without `Mobile`; `phone` when it contains `Mobile`
+  or `iPhone`; `computer` when it contains `Windows NT`, `Macintosh`, `X11` or `CrOS`;
+  otherwise `unknown`, which is also the kind without the header or with one longer than
+  1 024 bytes. The tests compare bytes, with case. The kind is only shown to the person
+  (SGN-4.6); nothing is allowed or refused by it.
 ## SGN-5 Tokens for Accipiter
 
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
@@ -381,6 +410,12 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 43 | A signed-in person, a program and an administrator's act while the public token exists | None of their requests to Accipiter carries the public token | SGN-9.2 |
 | 44 | "Continue" before the longest life, with unsaved edits | The edits are saved first and are there after signing in again | SGN-4.13 |
 | 45 | A page in screen mode for two hours, no act of the person | No request moves "last used"; the session ends by idle time | SGN-4.14 |
+| 46 | `keys.sessions` holds the key `202122…3f` (the bytes 0x20 to 0x3f) | Its identifier is `212112aa83f9d24b` | SGN-4.12 |
+| 47 | `keys.sessions` holds the key of 46 written in upper case; of 63 digits; followed by a space; the key of 46 twice | One finding `CYX_ADM_CONFIG_INVALID` each, at `/keys/sessions/0` for the first three and at `/keys/sessions/1` for the last; no finding holds the value | SGN-4.12 |
+| 48 | `keys.sessions` is the key of 46, then the keys `[K2, K]` with K2 the bytes 0x40 to 0x5f | Every new step carries the identifier `a63219ee96588a82`; the steps sealed before still open with K; with `[K2]` alone they do not open and their sessions end | SGN-4.12, STO-7.6 |
+| 49 | An attempt whose stored step does not open | `CYX_SIGN_FAILED`; no session | SGN-3.2, SGN-3.5 |
+| 50 | Sign-in with the `User-Agent` of an iPhone; of an Android tablet; of a desktop browser on Windows; without the header | The sessions are kept with the device kinds `phone`, `tablet`, `computer` and `unknown`; the header is in no step | SGN-4.15 |
+| 51 | Sign-in with a `User-Agent` of 1 025 bytes that contains `iPhone` | `unknown` | SGN-4.15 |
 
 ## Verification
 

@@ -1,4 +1,9 @@
-//! Secrets: their references in the file and their reading (CFG-1.4, ADM-2.1).
+//! Secrets: their references in the file and their reading (CFG-1.4, ADM-2.1), and the forms
+//! of those of 0.2.0 (`form`, CFG-2.14, CFG-3.24, CFG-3.25).
+
+mod der;
+mod form;
+mod pem;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -115,49 +120,98 @@ impl fmt::Debug for SecretValue {
 
 /// The secrets of a configuration, by the key that references them.
 #[derive(Debug, Default)]
-pub struct Secrets(BTreeMap<KeyPath, SecretValue>);
+pub struct Secrets {
+    /// The secret of each key that holds one.
+    single: BTreeMap<KeyPath, SecretValue>,
+    /// The secrets of each key that holds a list of them, in its order (CFG-3.24).
+    lists: BTreeMap<KeyPath, Vec<SecretValue>>,
+}
 
 impl Secrets {
     /// The secret of the key `path`, when the configuration references one there.
     #[must_use]
     pub fn get(&self, path: &KeyPath) -> Option<&SecretValue> {
-        self.0.get(path)
+        self.single.get(path)
+    }
+
+    /// The secrets of the list of the key `path`, in its order, when the configuration
+    /// references a list of them there (`keys.sessions`, CFG-3.24).
+    #[must_use]
+    pub fn list(&self, path: &KeyPath) -> Option<&[SecretValue]> {
+        self.lists.get(path).map(Vec::as_slice)
     }
 }
 
-/// Reads every secret the configuration references, from `source`. A file that cannot be
-/// read or a variable that is not set or is not valid Unicode is a finding
-/// `CYX_ADM_SECRET_UNREADABLE` at its key; all of them are reported (ADM-2.1). A value keeps
-/// its exact bytes except one final `\n` or `\r\n`, which is removed.
+/// Reads every secret the configuration references, from `source`, the items of a list of
+/// secrets included. A file that cannot be read or a variable that is not set or is not valid
+/// Unicode is a finding `CYX_ADM_SECRET_UNREADABLE` at its key or item; all of them are
+/// reported (ADM-2.1). A value keeps its exact bytes except one final `\n` or `\r\n`, which
+/// is removed. A secret read whose key gives it a form and that fails it is a finding
+/// `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted` empty (CFG-2.14, CFG-3.24,
+/// CFG-3.25).
 ///
 /// # Errors
 ///
-/// The refusal holding every secret that cannot be read.
+/// The refusal holding every secret that cannot be read and every one that fails its form.
 pub fn read_secrets(
     configuration: &Configuration,
     source: &dyn SecretSource,
 ) -> Result<Secrets, ConfigurationRefusal> {
-    let mut secrets = BTreeMap::new();
+    let mut secrets = Secrets::default();
     let mut findings = Vec::new();
     for (path, value) in configuration.values() {
-        let Value::Secret(reference) = value else {
-            continue;
-        };
-        match reference.read(source) {
-            Some(bytes) => {
-                secrets.insert(path.clone(), SecretValue(without_final_line_end(bytes)));
+        match value {
+            Value::Secret(reference) => {
+                if let Some(secret) = read_one(reference, source, path.pointer(), &mut findings) {
+                    findings.extend(form::secret_finding(path, secret.expose()));
+                    secrets.single.insert(path.clone(), secret);
+                }
             }
-            None => findings.push(Finding::new(
-                ConfigurationCode::SecretUnreadable,
-                path.pointer(),
-                Vec::new(),
-            )),
+            Value::List(items) => {
+                let read: Vec<SecretValue> = items
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, item)| match item {
+                        Value::Secret(reference) => {
+                            let place = format!("{}/{index}", path.pointer());
+                            read_one(reference, source, place, &mut findings)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if read.is_empty() || read.len() != items.len() {
+                    continue;
+                }
+                let values: Vec<&[u8]> = read.iter().map(SecretValue::expose).collect();
+                findings.extend(form::list_findings(path, &values));
+                secrets.lists.insert(path.clone(), read);
+            }
+            _ => {}
         }
     }
     match ConfigurationRefusal::from_findings(findings) {
         Some(refusal) => Err(refusal),
-        None => Ok(Secrets(secrets)),
+        None => Ok(secrets),
     }
+}
+
+/// The secret of `reference` read from `source`, or `None` after adding to `findings` the
+/// finding `CYX_ADM_SECRET_UNREADABLE` at `place`.
+fn read_one(
+    reference: &SecretReference,
+    source: &dyn SecretSource,
+    place: String,
+    findings: &mut Vec<Finding>,
+) -> Option<SecretValue> {
+    let bytes = reference.read(source);
+    if bytes.is_none() {
+        findings.push(Finding::new(
+            ConfigurationCode::SecretUnreadable,
+            place,
+            Vec::new(),
+        ));
+    }
+    bytes.map(|bytes| SecretValue(without_final_line_end(bytes)))
 }
 
 /// `bytes` without one final `\r\n` or `\n`.

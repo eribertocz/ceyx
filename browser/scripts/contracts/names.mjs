@@ -25,7 +25,10 @@ export function targetOf(target) {
   if (target === "#") {
     return { kind: "itself" };
   }
-  return { kind: "contract", name: target.endsWith(SCHEMA_SUFFIX) ? target.slice(0, -SCHEMA_SUFFIX.length) : target };
+  return {
+    kind: "contract",
+    name: target.endsWith(SCHEMA_SUFFIX) ? target.slice(0, -SCHEMA_SUFFIX.length) : target,
+  };
 }
 
 /**
@@ -33,7 +36,9 @@ export function targetOf(target) {
  * @param {string} name
  */
 export function upperName(name) {
-  return [...name].map((character) => (/[A-Za-z0-9]/.test(character) ? character.toUpperCase() : "_")).join("");
+  return [...name]
+    .map((character) => (/[A-Za-z0-9]/.test(character) ? character.toUpperCase() : "_"))
+    .join("");
 }
 
 /**
@@ -173,7 +178,9 @@ export class Names {
    */
   claim(name, pointer, generated) {
     const reader = `read_${snakeCase(name)}`;
-    const items = { type: [name], functions: [reader], typeAndFunctions: [name, reader] }[generated];
+    const items = { type: [name], functions: [reader], typeAndFunctions: [name, reader] }[
+      generated
+    ];
     for (const item of items) {
       const first = this.kept.get(item);
       if (first !== undefined && first !== pointer) {

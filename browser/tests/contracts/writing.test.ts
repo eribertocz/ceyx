@@ -31,16 +31,16 @@ function sample(reversed: boolean): ObjectNode {
   const outer: [string, Node][] = [
     ["b", { kind: "list", items: [integer(1), integer(-2), integer(0)] }],
     ["a", object(reversed ? [...inner].reverse() : inner)],
-    ["c", { kind: "text", value: "\u0007 \"\\é" }],
+    ["c", { kind: "text", value: '\u0007 "\\é' }],
   ];
   return object(reversed ? [...outer].reverse() : outer);
 }
 
 /** The bytes of `con_1_5_the_canonical_form_sorts_by_utf16_and_escapes_as_rfc_8785` in Rust. */
 const SAMPLE_CANONICAL = new Uint8Array([
-  123, 34, 97, 34, 58, 123, 34, 92, 114, 34, 58, 51, 44, 34, 240, 159, 152, 128, 34, 58, 49, 44,
-  34, 238, 128, 128, 34, 58, 50, 125, 44, 34, 98, 34, 58, 91, 49, 44, 45, 50, 44, 48, 93, 44, 34,
-  99, 34, 58, 34, 92, 117, 48, 48, 48, 55, 226, 128, 168, 92, 34, 92, 92, 195, 169, 34, 125,
+  123, 34, 97, 34, 58, 123, 34, 92, 114, 34, 58, 51, 44, 34, 240, 159, 152, 128, 34, 58, 49, 44, 34,
+  238, 128, 128, 34, 58, 50, 125, 44, 34, 98, 34, 58, 91, 49, 44, 45, 50, 44, 48, 93, 44, 34, 99,
+  34, 58, 34, 92, 117, 48, 48, 48, 55, 226, 128, 168, 92, 34, 92, 92, 195, 169, 34, 125,
 ]);
 
 const encoder = new TextEncoder();
@@ -81,7 +81,9 @@ function sameNode(left: Node, right: Node): boolean {
       )
     );
   }
-  return left.kind === right.kind && "value" in left && "value" in right && left.value === right.value;
+  return (
+    left.kind === right.kind && "value" in left && "value" in right && left.value === right.value
+  );
 }
 
 test("con_1_5_the_canonical_form_sorts_by_utf16_and_escapes_as_rfc_8785", () => {
@@ -93,7 +95,11 @@ test("con_1_5_the_canonical_form_escapes_every_control_character", () => {
   expect(decoder.decode(canonicalBytes(text))).toBe('"\\b\\t\\n\\f\\r\\u0000\\u001f\u007f"');
   const scalars: Node = {
     kind: "list",
-    items: [{ kind: "boolean", value: true }, { kind: "boolean", value: false }, integer(-9007199254740991)],
+    items: [
+      { kind: "boolean", value: true },
+      { kind: "boolean", value: false },
+      integer(-9007199254740991),
+    ],
   };
   expect(decoder.decode(canonicalBytes(scalars))).toBe("[true,false,-9007199254740991]");
   expect(decoder.decode(canonicalBytes(object([])))).toBe("{}");
@@ -103,7 +109,9 @@ test("con_1_5_the_canonical_form_escapes_every_control_character", () => {
 test("con_1_5_the_same_content_in_another_order_gives_the_same_bytes", () => {
   expect(canonicalBytes(sample(true))).toEqual(SAMPLE_CANONICAL);
   const first = read(
-    encoder.encode('{"contract":"ceyx.error","contract_version":"1.0.0","b":[1,-2,0],"a":{"x":1,"y":"z"}}'),
+    encoder.encode(
+      '{"contract":"ceyx.error","contract_version":"1.0.0","b":[1,-2,0],"a":{"x":1,"y":"z"}}',
+    ),
   );
   const second = read(
     encoder.encode(

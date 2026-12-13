@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 
-import { SAMPLE_BROWSER_VALUES_MARKS, readSampleBrowserValues } from "../../generated/contracts/samples/browser_values";
-import { type Finding, canonicalBytes, documentLimits, parseContractVersion } from "../../src/contracts/index";
+import {
+  SAMPLE_BROWSER_VALUES_MARKS,
+  readSampleBrowserValues,
+} from "../../generated/contracts/samples/browser_values";
+import {
+  type Finding,
+  canonicalBytes,
+  documentLimits,
+  parseContractVersion,
+} from "../../src/contracts/index";
 import { type ReadDocument, readMarked } from "../../src/contracts/document/read";
 
 /** Whether `text` is in NFC, for the tests: no combining acute accent. */
@@ -10,7 +18,9 @@ function isNfc(text: string): boolean {
 }
 
 /** The outcome of reading: the document, or the findings of strict reading without a schema. */
-type Outcome = { readonly ok: true; readonly document: ReadDocument } | { readonly ok: false; readonly findings: readonly Finding[] };
+type Outcome =
+  | { readonly ok: true; readonly document: ReadDocument }
+  | { readonly ok: false; readonly findings: readonly Finding[] };
 
 /** Reads `{<rest>}`, with the envelope of `ceyx.error`, with the places the test schema marks. */
 function readValues(rest: string, depth = 100): Outcome {
@@ -20,7 +30,14 @@ function readValues(rest: string, depth = 100): Outcome {
     throw new Error("invalid test setup");
   }
   const body = `{"contract":"ceyx.error","contract_version":"1.0.0",${rest}}`;
-  const read = readMarked(new TextEncoder().encode(body), "ceyx.error", [version], limits, isNfc, SAMPLE_BROWSER_VALUES_MARKS);
+  const read = readMarked(
+    new TextEncoder().encode(body),
+    "ceyx.error",
+    [version],
+    limits,
+    isNfc,
+    SAMPLE_BROWSER_VALUES_MARKS,
+  );
   return read.ok ? read : { ok: false, findings: read.findings.items };
 }
 
@@ -57,7 +74,9 @@ describe("the values of Accipiter", () => {
   test("con_1_27_null_numbers_texts_and_objects_are_read_and_written_as_values", () => {
     const rest = '"rows":[[null,12.5,1e-7,"NaN",{"months":1,"days":0,"nanoseconds":"0"}]]';
     const expected = '{"rows":[[null,12.5,1e-7,"NaN",{"days":0,"months":1,"nanoseconds":"0"}]]}';
-    expect(written(rest)).toBe(`{"contract":"ceyx.error","contract_version":"1.0.0",${expected.slice(1)}`);
+    expect(written(rest)).toBe(
+      `{"contract":"ceyx.error","contract_version":"1.0.0",${expected.slice(1)}`,
+    );
   });
 
   test("con_1_27_the_test_case_39_numbers_are_written_in_the_form_of_rfc_8785", () => {
@@ -83,7 +102,9 @@ describe("the values of Accipiter", () => {
         continue;
       }
       const text = written(`"member":${read}`);
-      expect(text, read).toBe(`{"contract":"ceyx.error","contract_version":"1.0.0","member":${expected}}`);
+      expect(text, read).toBe(
+        `{"contract":"ceyx.error","contract_version":"1.0.0","member":${expected}}`,
+      );
     }
   });
 
@@ -107,7 +128,9 @@ describe("the values of Accipiter", () => {
 
   test("con_1_5_con_1_27_an_object_value_is_written_with_its_names_in_canonical_order", () => {
     const text = written('"member":{"b":null,"a":[1.5,true]}');
-    expect(text).toBe('{"contract":"ceyx.error","contract_version":"1.0.0","member":{"a":[1.5,true],"b":null}}');
+    expect(text).toBe(
+      '{"contract":"ceyx.error","contract_version":"1.0.0","member":{"a":[1.5,true],"b":null}}',
+    );
   });
 
   test("con_1_27_null_and_numbers_outside_the_values_are_refused_as_before", () => {
@@ -126,7 +149,9 @@ describe("the values of Accipiter", () => {
     if (outcome.ok) {
       throw new Error("the document was accepted");
     }
-    expect(outcome.findings.map((finding) => [finding.code, finding.place.text])).toEqual([["CYX_CON_LIMIT", "/member/0/0"]]);
+    expect(outcome.findings.map((finding) => [finding.code, finding.place.text])).toEqual([
+      ["CYX_CON_LIMIT", "/member/0/0"],
+    ]);
     expect(outcome.findings[0]?.limit?.name).toBe("depth");
   });
 });

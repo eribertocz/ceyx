@@ -4,6 +4,13 @@
 //! CON-27 and CON-28 with the version that brings it (CON-26.7). No route is served yet: the
 //! checks of `ceyx_http_server` answer each with `CYX_NOT_YET_AVAILABLE`.
 
+pub mod capabilities;
+pub mod events;
+pub mod health;
+pub mod me;
+pub mod sign_in;
+pub mod sign_out;
+
 mod routes;
 
 pub use routes::route_table;

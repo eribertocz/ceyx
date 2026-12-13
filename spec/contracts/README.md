@@ -228,6 +228,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `^1\.[0-9]+\.[0-9]+$` | A contract version of major 1 |
 | `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` | A version `MAJOR.MINOR.PATCH` |
 | `^CYX_[A-Z0-9_]*[A-Z0-9]$` | An error code of Ceyx |
+| `^[0-9a-f]{64}$` | A SHA-256 in lowercase hexadecimal (CON-44.2) |
+| `^#[0-9a-f]{6}$` | A color `#rrggbb` in lowercase (CON-43.2) |
+| `^/brand/[0-9a-f]{64}$` | The path of a brand file (CON-43.3) |
 
   A pattern is written in a schema with JSON escapes: `\\.` in the file is `\.` in the table.
   A schema file that repeats a property name fails the build. A `$ref` to `id` or to `draft_id` gives
@@ -298,11 +301,13 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Service | `ceyx.capabilities` | What this Ceyx can do for the identity that asks: versions, contracts, panel types and their places, edit operations, rules of the check, limits, languages. The command palette and the editor are built from it | Server | Browser, programs | No |
 | Service | `ceyx.error` | Every error, through any door: code of the registry, place, message, what to do | Server | All | No |
 | Service | `ceyx.event` | What the server tells an open browser or program without being asked: the events of CON-14.1 | Server | Browser, programs | No |
+| Service | `ceyx.installation` (CON-43) | What the browser receives before a session: brand, help address, development mode, default language and locale | Server | Browser | No |
 | Service | `ceyx.activity_record` | One record of the activity log | Server | Administration | Yes |
 | Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in the Trash bin) | Server | Browser, programs | Yes |
 | Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
+| Library | `ceyx.sessions` (CON-44) | The sessions of the person who asks, as they see them | Server | Browser | No |
 | Storage | `ceyx.step` (11.11) | One step of a sequence: its place, its writer and act, its body or what it settles, its checksum | Server, commands | Server, commands | Yes |
 | Storage | `ceyx.feed_records` (11.11) | The records of one step of a server's feed: announcements, ends of acts, notices, signs of life | Server | Server | Yes |
 | Storage | `ceyx.server_registration` (11.11) | One step of the registry: a feed identity that starts to serve | Server | Server | Yes |

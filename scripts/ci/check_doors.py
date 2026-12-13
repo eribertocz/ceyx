@@ -11,7 +11,9 @@ that list, or that is neither a foundation library nor behind the crate's own mo
 composition root declares foundation libraries only); when a library behind two doors is used
 in one crate with a feature of the other door's role; when a `door` of
 `browser-dependencies.toml` is neither `tool` nor a browser module; and when a file under
-`browser/src/` imports anything but a relative path, while the browser doors have no folders.
+`browser/src/` imports a package that is not in `browser-dependencies.toml`, that is a tool, or
+whose door is another folder than `browser/src/<door>/`. Svelte is also imported by component
+files (`.svelte`), wherever they are (technology 9.2, ENG-1.4).
 
 Usage: python3 scripts/ci/check_doors.py
 """
@@ -38,6 +40,10 @@ IMPORT_PATTERNS = [
     re.compile(r"\bimport\s*\(\s*([\"'])([^\"'\n]+)\1"),
 ]
 MARKUP_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+BROWSER_SOURCE_FOLDER = "browser/src"
+SCOPE_PREFIX = "@"
+FRAMEWORK = "svelte"
+COMPONENT_SUFFIX = ".svelte"
 
 
 def find_problems(root):
@@ -47,7 +53,7 @@ def find_problems(root):
     doors, problems = rust_doors(root, server_modules)
     problems += crate_problems(root, doors, server_modules, order)
     problems += browser_door_problems(root, order)
-    problems += browser_import_problems(root)
+    problems += browser_import_problems(root, browser_doors(root))
     return problems
 
 
@@ -208,16 +214,45 @@ def browser_door_problems(root, order):
     ]
 
 
-def browser_import_problems(root):
-    """Check that every file under `browser/src/` imports relative paths only."""
+def browser_doors(root):
+    """Return the door of every package of `browser-dependencies.toml`, by name."""
+    packages = tomllib.loads(read_text(root, "browser-dependencies.toml")).get("package", [])
+    return {package.get("name"): package.get("door") for package in packages}
+
+
+def browser_import_problems(root, doors):
+    """Check that every file under `browser/src/` imports each package only inside its door."""
     problems = []
-    for relative in files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES):
+    for relative in files_under(root, BROWSER_SOURCE_FOLDER, BROWSER_SOURCE_SUFFIXES):
         for specifier in imports(read_text(root, relative)):
-            if not specifier.startswith(RELATIVE_IMPORT_PREFIXES):
-                problems.append(
-                    f"{RULE}: {relative}: imports {specifier} before the browser doors have folders"
-                )
+            if specifier.startswith(RELATIVE_IMPORT_PREFIXES):
+                continue
+            problem = browser_package_problem(relative, package_name(specifier), doors)
+            if problem:
+                problems.append(f"{RULE}: {relative}: {problem}")
     return problems
+
+
+def package_name(specifier):
+    """Return the package a bare specifier names: `@scope/name` or `name`, without its path."""
+    parts = specifier.split("/")
+    if specifier.startswith(SCOPE_PREFIX) and len(parts) > 1:
+        return "/".join(parts[:2])
+    return parts[0]
+
+
+def browser_package_problem(relative, package, doors):
+    """Return the problem of one imported package, or None when the file may import it."""
+    if package not in doors:
+        return f"imports {package}, which is not in the approved list"
+    door = doors[package]
+    if door == BROWSER_TOOL_DOOR:
+        return f"imports {package}, a tool that no module imports"
+    if relative.startswith(f"{BROWSER_SOURCE_FOLDER}/{door}/"):
+        return None
+    if package == FRAMEWORK and relative.endswith(COMPONENT_SUFFIX):
+        return None
+    return f"imports {package}, behind the door {door}"
 
 
 def imports(source):

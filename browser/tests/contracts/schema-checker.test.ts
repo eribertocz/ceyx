@@ -23,7 +23,13 @@ function readEnvelope(text: string, contract: ContractName): ReadDocument {
   if (version === undefined || limits === undefined) {
     throw new Error("invalid test setup");
   }
-  const read = readDocument(new TextEncoder().encode(text), contract, [version], limits, () => true);
+  const read = readDocument(
+    new TextEncoder().encode(text),
+    contract,
+    [version],
+    limits,
+    () => true,
+  );
   if (!read.ok) {
     throw new Error(`refused: ${read.findings.items.map((finding) => finding.code).join(", ")}`);
   }
@@ -56,13 +62,20 @@ async function example(contract: string, name: string): Promise<Record<string, u
 /** A sample reader: a tree and the positions of its places. */
 type SampleReader = (
   tree: ReadDocument["tree"],
-  positionOf: (place: Parameters<ReadDocument["positionOf"]>[0]) => ReturnType<ReadDocument["positionOf"]>,
-) => { readonly ok: true } | { readonly ok: false; readonly findings: { readonly items: readonly Finding[] } };
+  positionOf: (
+    place: Parameters<ReadDocument["positionOf"]>[0],
+  ) => ReturnType<ReadDocument["positionOf"]>,
+) =>
+  | { readonly ok: true }
+  | { readonly ok: false; readonly findings: { readonly items: readonly Finding[] } };
 
 /** The findings of `{<rest>}`, with the envelope of `ceyx.error`, read by the sample reader `reader`. */
 function sampleFindings(reader: SampleReader, rest: string): readonly Finding[] {
   const tail = rest === "" ? "" : `,${rest}`;
-  const document = readEnvelope(`{"contract":"ceyx.error","contract_version":"1.0.0"${tail}}`, "ceyx.error");
+  const document = readEnvelope(
+    `{"contract":"ceyx.error","contract_version":"1.0.0"${tail}}`,
+    "ceyx.error",
+  );
   const read = reader(document.tree, (place) => document.positionOf(place));
   return read.ok ? [] : read.findings.items;
 }
@@ -70,7 +83,10 @@ function sampleFindings(reader: SampleReader, rest: string): readonly Finding[] 
 describe("the checker of the schema part", () => {
   test("con_1_13_con_1_26_a_message_over_its_length_is_the_limit_of_its_field", async () => {
     const document = await example("ceyx.error", "internal.json");
-    const findings = findingsOf(JSON.stringify({ ...document, message: "m".repeat(10_001) }), "ceyx.error");
+    const findings = findingsOf(
+      JSON.stringify({ ...document, message: "m".repeat(10_001) }),
+      "ceyx.error",
+    );
     expect(findings).toHaveLength(1);
     expect(codesAndPlaces(findings)).toEqual([["CYX_CON_LIMIT", "/message"]]);
     expect(findings[0]?.limit).toEqual({ name: "message_length", value: 10_000 });
@@ -79,14 +95,20 @@ describe("the checker of the schema part", () => {
 
   test("con_1_13_an_item_of_a_list_over_its_length_is_the_limit_of_the_list", async () => {
     const document = await example("ceyx.error", "internal.json");
-    const findings = findingsOf(JSON.stringify({ ...document, accepted: ["a".repeat(10_001)] }), "ceyx.error");
+    const findings = findingsOf(
+      JSON.stringify({ ...document, accepted: ["a".repeat(10_001)] }),
+      "ceyx.error",
+    );
     expect(codesAndPlaces(findings)).toEqual([["CYX_CON_LIMIT", "/accepted/0"]]);
     expect(findings[0]?.limit?.name).toBe("accepted_length");
   });
 
   test("con_1_26_a_value_of_the_wrong_type_is_one_finding", async () => {
     const document = await example("ceyx.error", "internal.json");
-    const findings = findingsOf(JSON.stringify({ ...document, retry_after_seconds: "5" }), "ceyx.error");
+    const findings = findingsOf(
+      JSON.stringify({ ...document, retry_after_seconds: "5" }),
+      "ceyx.error",
+    );
     expect(codesAndPlaces(findings)).toEqual([["CYX_CON_VALUE_INVALID", "/retry_after_seconds"]]);
   });
 
@@ -104,11 +126,14 @@ describe("the checker of the schema part", () => {
     const findings = findingsOf(JSON.stringify({ ...step, kind: "other" }), "ceyx.step");
     const kind = findings.find((finding) => finding.place.text === "/kind");
     expect(kind?.code).toBe("CYX_CON_VALUE_INVALID");
-    expect(kind?.accepted).toEqual(["state", "change", "void"].map((value) => ({ kind: "text", value })));
+    expect(kind?.accepted).toEqual(
+      ["state", "change", "void"].map((value) => ({ kind: "text", value })),
+    );
   });
 
   test("con_1_26_x_ceyx_code_gives_its_code_and_a_max_items_without_limit", () => {
-    const rest = '"kind":"pie","places":{"main":"a","side":"b"},"slots":["a","b","c"],"hidden":true';
+    const rest =
+      '"kind":"pie","places":{"main":"a","side":"b"},"slots":["a","b","c"],"hidden":true';
     const findings = sampleFindings(readSampleCodes, rest);
     expect(codesAndPlaces(findings)).toEqual([
       ["CYX_CON_TYPE_UNKNOWN", "/kind"],
@@ -122,12 +147,18 @@ describe("the checker of the schema part", () => {
   });
 
   test("con_1_26_a_schema_that_names_itself_checks_the_nested_document", () => {
-    const findings = sampleFindings(readSampleCodes, '"nested":{"kind":"chart","nested":{"other":1}}');
+    const findings = sampleFindings(
+      readSampleCodes,
+      '"nested":{"kind":"chart","nested":{"other":1}}',
+    );
     expect(codesAndPlaces(findings)).toEqual([["CYX_CON_UNKNOWN_FIELD", "/nested/nested/other"]]);
   });
 
   test("con_1_26_fields_named_after_keywords_are_read", () => {
-    const document = readEnvelope('{"contract":"ceyx.error","contract_version":"1.0.0","do":"a","yield":2,"type":true}', "ceyx.error");
+    const document = readEnvelope(
+      '{"contract":"ceyx.error","contract_version":"1.0.0","do":"a","yield":2,"type":true}',
+      "ceyx.error",
+    );
     const read = readSampleKeywords(document.tree, (place) => document.positionOf(place));
     if (!read.ok) {
       throw new Error("refused");
@@ -136,14 +167,17 @@ describe("the checker of the schema part", () => {
   });
 
   test("con_1_26_minimums_of_lists_and_properties", () => {
-    expect(codesAndPlaces(sampleFindings(readSampleMinimums, '"list":[],"pair":{"a":1,"b":2}'))).toEqual([
+    expect(
+      codesAndPlaces(sampleFindings(readSampleMinimums, '"list":[],"pair":{"a":1,"b":2}')),
+    ).toEqual([
       ["CYX_CON_VALUE_INVALID", "/list"],
       ["CYX_CON_VALUE_INVALID", "/pair"],
     ]);
   });
 
   test("con_1_13_con_1_26_maps_check_names_then_entries", () => {
-    const rest = '"counts":{"ab":10,"Bad Name":{"x":1}},"labels":{"alpha":"abcd"},"parts":{"one":{}}';
+    const rest =
+      '"counts":{"ab":10,"Bad Name":{"x":1}},"labels":{"alpha":"abcd"},"parts":{"one":{}}';
     const findings = sampleFindings(readSampleMaps, rest);
     expect(codesAndPlaces(findings)).toEqual([
       ["CYX_CON_VALUE_INVALID", "/counts/ab"],
@@ -155,7 +189,10 @@ describe("the checker of the schema part", () => {
   });
 
   test("con_1_26_a_map_is_read_with_its_names_sorted", () => {
-    const document = readEnvelope('{"contract":"ceyx.error","contract_version":"1.0.0","counts":{"zz":1,"ab":2}}', "ceyx.error");
+    const document = readEnvelope(
+      '{"contract":"ceyx.error","contract_version":"1.0.0","counts":{"zz":1,"ab":2}}',
+      "ceyx.error",
+    );
     const read = readSampleMaps(document.tree, (place) => document.positionOf(place));
     if (!read.ok) {
       throw new Error("refused");
@@ -167,7 +204,11 @@ describe("the checker of the schema part", () => {
   });
 
   test("con_1_26_a_tagged_choice_gives_the_findings_of_the_form_chosen", () => {
-    expect(codesAndPlaces(sampleFindings(readSampleTaggedChoice, '"item":{"link":"abcdefghijk","enabled":false}'))).toEqual([
+    expect(
+      codesAndPlaces(
+        sampleFindings(readSampleTaggedChoice, '"item":{"link":"abcdefghijk","enabled":false}'),
+      ),
+    ).toEqual([
       ["CYX_CON_LIMIT", "/item/link"],
       ["CYX_CON_VALUE_INVALID", "/item/enabled"],
     ]);
@@ -175,11 +216,16 @@ describe("the checker of the schema part", () => {
       ["CYX_CON_UNKNOWN_FIELD", "/item/other"],
       ["CYX_CON_FIELD_MISSING", "/item/title"],
     ]);
-    expect(codesAndPlaces(sampleFindings(readSampleTaggedChoice, ""))).toEqual([["CYX_CON_FIELD_MISSING", "/item"]]);
+    expect(codesAndPlaces(sampleFindings(readSampleTaggedChoice, ""))).toEqual([
+      ["CYX_CON_FIELD_MISSING", "/item"],
+    ]);
   });
 
   test("con_1_26_a_tagged_choice_is_read_as_its_form", () => {
-    const document = readEnvelope('{"contract":"ceyx.error","contract_version":"1.0.0","item":{"title":"t"}}', "ceyx.error");
+    const document = readEnvelope(
+      '{"contract":"ceyx.error","contract_version":"1.0.0","item":{"title":"t"}}',
+      "ceyx.error",
+    );
     const read = readSampleTaggedChoice(document.tree, (place) => document.positionOf(place));
     if (!read.ok) {
       throw new Error("refused");

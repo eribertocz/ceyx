@@ -41,10 +41,13 @@ export function repeatedName(text) {
         /** @type {string} */
         const name = JSON.parse(text.slice(index, end));
         if (frame.names.includes(name)) {
-          const outer = frames.slice(0, -1).reduce(
-            (pointer, open) => child(pointer, open.kind === "object" ? open.current : String(open.index)),
-            "",
-          );
+          const outer = frames
+            .slice(0, -1)
+            .reduce(
+              (pointer, open) =>
+                child(pointer, open.kind === "object" ? open.current : String(open.index)),
+              "",
+            );
           return child(outer, name);
         }
         frame.names.push(name);

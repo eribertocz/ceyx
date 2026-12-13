@@ -20,7 +20,10 @@ export interface RawProperty {
 }
 
 /** A raw object: its properties in document order, each name once. */
-export type RawObject = Ranks & { readonly kind: "object"; readonly properties: readonly RawProperty[] };
+export type RawObject = Ranks & {
+  readonly kind: "object";
+  readonly properties: readonly RawProperty[];
+};
 
 /** One value of the raw tree. */
 export type Raw = Ranks &

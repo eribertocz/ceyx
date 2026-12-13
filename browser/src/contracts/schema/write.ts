@@ -48,11 +48,17 @@ export function writeList<T>(items: readonly T[], write: (item: T) => Node): Nod
 
 /** The object of the map `entries`: one property per entry, its name the key, its value written by `write`. */
 export function writeMap<T>(entries: ReadonlyMap<string, T>, write: (entry: T) => Node): Node {
-  return { kind: "object", properties: [...entries].map(([name, entry]) => ({ name, node: write(entry) })) };
+  return {
+    kind: "object",
+    properties: [...entries].map(([name, entry]) => ({ name, node: write(entry) })),
+  };
 }
 
 /** The node of `value` written by `write`, or `undefined` when `value` is absent. */
-export function writeOptional<T>(value: T | undefined, write: (value: T) => Node): Node | undefined {
+export function writeOptional<T>(
+  value: T | undefined,
+  write: (value: T) => Node,
+): Node | undefined {
   return value === undefined ? undefined : write(value);
 }
 

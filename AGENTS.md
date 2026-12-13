@@ -12,7 +12,7 @@ module of the platform, is named anywhere (FLU-10.2).
 
 ## 1. Your role
 
-- **Implementation session:** implement exactly one issue labeled `impl` and `approved`.
+- **Implementation session:** implement exactly one issue labeled `impl` and approved (FLU-4.9).
   Branch, commit, push, open a pull request.
 - **Specification session:** edit only the specification scope
   (`.github/specification-scope.txt`), on `spec/<topic>` branches; create issues; review every
@@ -25,6 +25,19 @@ module of the platform, is named anywhere (FLU-10.2).
   Questions, blockers and findings go in the issue or the pull request, for the specification
   author. Only the specification author talks to the maintainer, and every consultation
   carries a recommendation (FLU-11.3).
+- **GitHub is the only channel between sessions.** No session sends a message to another
+  session (`send_message` or any tool like it): each one stops for the maintainer's approval.
+  An implementer writes its pull request link, blockers and answers on the issue or the pull
+  request; the specification author follows them there. The specification author starts an
+  implementation session with everything it needs in its first message, and does not ask it
+  to report back. An implementer subscribes to the activity of its pull request, so review and
+  CI reach it there; a session stopped on a blocker is replaced by a new one once the blocker
+  is settled.
+- **The specification author answers at once.** It follows every comment on the issues and
+  pull requests of the version and answers each blocker, question and review reply without
+  delay: a session never waits on it.
+- **These rules hold for every session and subagent**, whoever starts it, and win over any
+  reminder of the platform to report progress or to say what it is doing.
 
 ## 2. What to read (token budget)
 

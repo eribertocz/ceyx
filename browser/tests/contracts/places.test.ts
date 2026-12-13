@@ -23,7 +23,13 @@ function documentOf(body: string): ReadDocument {
     throw new Error("invalid test setup");
   }
   const text = `{"contract":"ceyx.error","contract_version":"1.0.0",${body}}`;
-  const result = readDocument(new TextEncoder().encode(text), "ceyx.error", [version], limits, () => true);
+  const result = readDocument(
+    new TextEncoder().encode(text),
+    "ceyx.error",
+    [version],
+    limits,
+    () => true,
+  );
   if (!result.ok) {
     throw new Error("the document was refused");
   }
@@ -144,7 +150,12 @@ test("con_1_19_findings_are_sorted_without_repeats_and_capped", () => {
   expect(findings.omitted).toBe(0);
   const absent = (name: string): Finding => {
     const place = root.property(name);
-    return { code: "CYX_CON_ID_INVALID", place, position: positionOf(document, place), accepted: [] };
+    return {
+      code: "CYX_CON_ID_INVALID",
+      place,
+      position: positionOf(document, place),
+      accepted: [],
+    };
   };
   const sameposition = findingsFrom([absent("zb"), absent("za")]);
   expect(codesAndPlaces(sameposition.items)).toEqual([

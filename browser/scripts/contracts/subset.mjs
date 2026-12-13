@@ -86,9 +86,30 @@ export const TYPES = new Map([
 
 /** The keywords of a schema of a value, wherever it is. */
 export const VALUE_KEYWORDS = [
-  "type", "properties", "additionalProperties", "propertyNames", "required", "const", "enum", "minLength",
-  "minimum", "maximum", "maxLength", "maxItems", "items", "pattern", "oneOf", "allOf", "if", "then", "else",
-  "dependentRequired", "minItems", "minProperties", "maxProperties", "x-ceyx-code",
+  "type",
+  "properties",
+  "additionalProperties",
+  "propertyNames",
+  "required",
+  "const",
+  "enum",
+  "minLength",
+  "minimum",
+  "maximum",
+  "maxLength",
+  "maxItems",
+  "items",
+  "pattern",
+  "oneOf",
+  "allOf",
+  "if",
+  "then",
+  "else",
+  "dependentRequired",
+  "minItems",
+  "minProperties",
+  "maxProperties",
+  "x-ceyx-code",
 ];
 
 /**
@@ -114,7 +135,9 @@ export const NUMBER_KEYWORDS = [
 export function allows(place, keyword) {
   switch (place) {
     case "root":
-      return VALUE_KEYWORDS.includes(keyword) || ["$schema", "$id", "$defs", "title"].includes(keyword);
+      return (
+        VALUE_KEYWORDS.includes(keyword) || ["$schema", "$id", "$defs", "title"].includes(keyword)
+      );
     case "form":
     case "inner":
       return VALUE_KEYWORDS.includes(keyword) || keyword === VALUES_KEYWORD;
@@ -187,7 +210,9 @@ export function combinations(object, pointer) {
       throw new Refusal(child(pointer, keyword), "only on an object schema");
     }
   }
-  const carries = object.additionalProperties === false || ["enum", "const", "maxItems"].some((keyword) => keyword in object);
+  const carries =
+    object.additionalProperties === false ||
+    ["enum", "const", "maxItems"].some((keyword) => keyword in object);
   if ("x-ceyx-code" in object && !carries) {
     throw new Refusal(
       child(pointer, "x-ceyx-code"),
@@ -202,7 +227,9 @@ export function combinations(object, pointer) {
  */
 export function isIdentifierNames(inner) {
   const names = asObject(inner);
-  return names !== undefined && Object.keys(names).length === 1 && names.$ref === IDENTIFIER_REFERENCE;
+  return (
+    names !== undefined && Object.keys(names).length === 1 && names.$ref === IDENTIFIER_REFERENCE
+  );
 }
 
 /**
@@ -213,10 +240,15 @@ export function isIdentifierNames(inner) {
 export function mapForm(object, pointer) {
   const entries = asObject(object.additionalProperties) !== undefined;
   if ("propertyNames" in object && !entries) {
-    throw new Refusal(child(pointer, "propertyNames"), "`propertyNames` goes with an `additionalProperties` schema");
+    throw new Refusal(
+      child(pointer, "propertyNames"),
+      "`propertyNames` goes with an `additionalProperties` schema",
+    );
   }
   const isObject = object.type === "object";
-  const beside = ["properties", "required", "dependentRequired", "allOf"].some((keyword) => keyword in object);
+  const beside = ["properties", "required", "dependentRequired", "allOf"].some(
+    (keyword) => keyword in object,
+  );
   if (entries && (!("propertyNames" in object) || !isObject || beside)) {
     throw new Refusal(
       child(pointer, "additionalProperties"),
@@ -249,6 +281,8 @@ export function dependenciesValid(inner, fields) {
   const dependencies = asObject(inner);
   return (
     dependencies !== undefined &&
-    Object.entries(dependencies).every(([name, needed]) => fields.includes(name) && namesOf(needed, fields, false))
+    Object.entries(dependencies).every(
+      ([name, needed]) => fields.includes(name) && namesOf(needed, fields, false),
+    )
   );
 }

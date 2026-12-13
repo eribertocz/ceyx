@@ -210,6 +210,7 @@
           "enum": [
             "draft_step",
             "work_step",
+            "session_step",
             "presence"
           ]
         }
@@ -243,6 +244,21 @@
           },
           "then": {
             "$ref": "#/$defs/notice_work_step"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "topic": {
+                "const": "session_step"
+              }
+            },
+            "required": [
+              "topic"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/notice_session_step"
           }
         },
         {
@@ -305,6 +321,34 @@
         },
         "topic": {
           "const": "work_step"
+        },
+        "sequence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 489
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999999999999
+        }
+      }
+    },
+    "notice_session_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "topic",
+        "sequence",
+        "number"
+      ],
+      "properties": {
+        "kind": {
+          "const": "notice"
+        },
+        "topic": {
+          "const": "session_step"
         },
         "sequence": {
           "type": "string",
@@ -406,11 +450,13 @@
                   "ceyx.capabilities",
                   "ceyx.error",
                   "ceyx.event",
+                  "ceyx.installation",
                   "ceyx.activity_record",
                   "ceyx.entry",
                   "ceyx.folder",
                   "ceyx.public_link",
                   "ceyx.person",
+                  "ceyx.sessions",
                   "ceyx.step",
                   "ceyx.feed_records",
                   "ceyx.server_registration",

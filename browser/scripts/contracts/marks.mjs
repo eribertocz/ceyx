@@ -5,7 +5,14 @@
 
 import { asList, asObject, asText, sortedEntries } from "./json.mjs";
 import { Module, SOURCE, documented } from "./module.mjs";
-import { collectTargets, contractUpper, entryStatic, holdsKeyword, reachedEntries, targetOf } from "./names.mjs";
+import {
+  collectTargets,
+  contractUpper,
+  entryStatic,
+  holdsKeyword,
+  reachedEntries,
+  targetOf,
+} from "./names.mjs";
 import { LOCAL_REFERENCE, VALUES_KEYWORD } from "./subset.mjs";
 import { conditionsOf } from "./tables.mjs";
 
@@ -33,10 +40,18 @@ export class Marks {
    * @param {JsonObject} schema
    */
   writeAll(name, schema) {
-    this.write(`${this.upper}_MARKS`, `The places the schema of \`${name}\` marks (CON-1.27).`, schema);
+    this.write(
+      `${this.upper}_MARKS`,
+      `The places the schema of \`${name}\` marks (CON-1.27).`,
+      schema,
+    );
     for (const entry of reachedEntries(schema, LOCAL_REFERENCE)) {
       const documentation = `The places the entry \`${entry}\` of the \`$defs\` of \`${name}\` marks (CON-1.27).`;
-      this.write(`${entryStatic(this.prefix, entry)}_MARKS`, documentation, asObject(asObject(schema.$defs)?.[entry]) ?? {});
+      this.write(
+        `${entryStatic(this.prefix, entry)}_MARKS`,
+        documentation,
+        asObject(asObject(schema.$defs)?.[entry]) ?? {},
+      );
     }
   }
 
@@ -48,7 +63,9 @@ export class Marks {
    */
   write(name, documentation, schema) {
     const type = this.module.use(SOURCE.accipiter, "MarkedPlaces", true);
-    this.module.push(`${documented(documentation)}\nexport const ${name}: ${type} = ${this.literal(schema)};\n`);
+    this.module.push(
+      `${documented(documentation)}\nexport const ${name}: ${type} = ${this.literal(schema)};\n`,
+    );
   }
 
   /**
@@ -68,8 +85,13 @@ export class Marks {
     const branches = conditionsOf(object)
       .flatMap((condition) => [condition.then, condition.else])
       .filter((branch) => asObject(branch)?.$ref !== undefined);
-    const also = [...(asList(object.oneOf) ?? []), ...branches].flatMap((alternative) => this.reference(alternative ?? {}) ?? []);
-    const fields = [`marked: ${String(VALUES_KEYWORD in object)}`, `properties: [${properties.join(", ")}]`];
+    const also = [...(asList(object.oneOf) ?? []), ...branches].flatMap(
+      (alternative) => this.reference(alternative ?? {}) ?? [],
+    );
+    const fields = [
+      `marked: ${String(VALUES_KEYWORD in object)}`,
+      `properties: [${properties.join(", ")}]`,
+    ];
     const items = inner("items");
     if (items !== undefined) {
       fields.push(`items: ${items}`);
@@ -105,7 +127,9 @@ export class Marks {
     if (named.kind === "itself") {
       return `() => ${this.upper}_MARKS`;
     }
-    return this.holding.has(named.name) ? `() => ${this.module.use("marks", `${contractUpper(named.name)}_MARKS`)}` : undefined;
+    return this.holding.has(named.name)
+      ? `() => ${this.module.use("marks", `${contractUpper(named.name)}_MARKS`)}`
+      : undefined;
   }
 }
 
@@ -117,13 +141,17 @@ export class Marks {
  * @returns {Set<string>}
  */
 export function holdingValues(schemas, named) {
-  const holding = new Set(schemas.filter(([, schema]) => holdsKeyword(schema, VALUES_KEYWORD)).map(([name]) => name));
+  const holding = new Set(
+    schemas.filter(([, schema]) => holdsKeyword(schema, VALUES_KEYWORD)).map(([name]) => name),
+  );
   for (;;) {
     const found = schemas
       .filter(([name, schema]) => {
         const reaches = collectTargets(schema, "").some((target) => {
           const reached = targetOf(target);
-          return reached.kind === "contract" && (named.has(reached.name) || holding.has(reached.name));
+          return (
+            reached.kind === "contract" && (named.has(reached.name) || holding.has(reached.name))
+          );
         });
         return !holding.has(name) && reaches;
       })

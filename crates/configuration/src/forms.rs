@@ -1,9 +1,14 @@
-//! The forms of values of 0.1.0: path, address, https address, destination, credentials,
-//! bucket, region and prefix (CFG-1.7).
+//! The forms of values of CFG-1.7: path, address, https address, destination, credentials,
+//! bucket, region and prefix (0.1.0); listening address, network and color (0.2.0, in
+//! `network`).
+
+mod network;
 
 use std::path::{Path, PathBuf};
 
 use crate::kind::{Value, ValueKind};
+
+pub(crate) use network::{LONGEST_PORT, is_loopback, listening_address};
 
 /// The longest path, in bytes (CFG-1.7).
 const LONGEST_PATH: usize = 4_096;
@@ -69,6 +74,9 @@ pub(crate) fn check_form(text: &str, kind: &ValueKind) -> Option<Value> {
         }
         ValueKind::Bucket | ValueKind::Region => is_storage_name(text),
         ValueKind::Prefix => is_prefix(text),
+        ValueKind::ListeningAddress => listening_address(text).is_some(),
+        ValueKind::Network => network::is_network(text),
+        ValueKind::Color => network::is_color(text),
         _ => false,
     };
     accepted.then(|| match kind {
@@ -108,6 +116,17 @@ fn is_address(text: &str, schemes: &[&str], any_path: bool) -> bool {
         } else {
             path.is_empty() || path == "/"
         }
+}
+
+/// The host of the address `text`, already checked as an address: what is between `://` and
+/// the port or the path, without the brackets of an IPv6 address.
+pub(crate) fn address_host(text: &str) -> &str {
+    let rest = text.split_once("://").map_or(text, |(_, rest)| rest);
+    let authority = rest.split('/').next().unwrap_or(rest);
+    if let Some(inner) = authority.strip_prefix('[') {
+        return inner.split(']').next().unwrap_or(inner);
+    }
+    authority.split(':').next().unwrap_or(authority)
 }
 
 /// Whether `authority` is a host, a name or an IP address in brackets, with an optional port.

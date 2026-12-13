@@ -17,6 +17,8 @@
 //!
 //! `toml` is used only in this crate (its door, 9.2).
 
+pub mod brand;
+
 mod amount;
 mod check;
 mod configuration;
