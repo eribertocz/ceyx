@@ -1,0 +1,29 @@
+[package]
+name = "ceyx-sign-in"
+description = "Sign-in (8.5, number 18): OpenID Connect with authorization code and PKCE; Ceyx sessions; token renewal; program tokens."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-telemetry.workspace = true
+ceyx-text.workspace = true
+ceyx-crypto.workspace = true
+ceyx-http-client.workspace = true
+ceyx-http-server.workspace = true
+ceyx-storage.workspace = true
+ceyx-index.workspace = true
+ceyx-activity-log.workspace = true
+ceyx-roles.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true

@@ -1,0 +1,25 @@
+[package]
+name = "ceyx-images"
+description = "Images (8.5, number 9): images and typefaces of the brand: the door of image decoding and writing again, and of reading a company typeface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-telemetry.workspace = true
+ceyx-text.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+image.workspace = true
+brotli-decompressor.workspace = true
+read-fonts.workspace = true

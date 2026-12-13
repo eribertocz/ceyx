@@ -4,12 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "vite build",
     "generate": "node scripts/generate-contracts.mjs",
     "typecheck": "npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && tsc --noEmit",
     "test": "npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && vitest run"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@testing-library/svelte": "5.4.2",
+    "jsdom": "31.2.0",
     "typescript": "7.0.2",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@ark-ui/svelte": "5.25.2",
+    "@fontsource/inter": "5.3.1",
+    "svelte": "5.60.2"
   }
 }
