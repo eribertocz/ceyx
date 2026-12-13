@@ -243,6 +243,13 @@ what a product with an interface adds: image tests, real browsers, accessibility
   pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
   that starts reading a text path takes it out of this list in the same pull request, and
   changing the list is changing a check (CIN-3.1).
+- **CIN-3.10.** CI has a time budget, from the push to the last check of the commit, waiting
+  in the queue included: 10 minutes for a pull request whose paths are all text paths
+  (CIN-3.9), 30 minutes for any other. Every run writes to its summary how long each check
+  waited and ran. Each night a job takes the median of the runs of the last 7 days for each of
+  the two kinds; a median over its budget opens an issue with the label `spec-defect`, or adds
+  to the open one, naming the slowest checks and their waits. A faster run never comes from a
+  check removed or weakened (CIN-3.1).
 
 ## CIN-4 Releasing a version
 
