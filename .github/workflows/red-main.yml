@@ -1,8 +1,8 @@
 # `main` is red (CIN-3.7): when the workflow `ci`, the one that runs on a push, fails on a push
-# to `main`, or the scheduled workflow `storage-load` (CIN-2.1) fails on a scheduled run on
-# `main`, this workflow adds the name of the workflow and the link of the failed run to the open
-# issue labeled `red-main`, or opens one, titled "main is red". While it is open no
-# implementation pull request is merged except the one that repairs it (FLU-12.2).
+# to `main`, or one of the scheduled workflows `storage-load` and `full-matrix` (CIN-2.1) fails
+# on a scheduled run on `main`, this workflow adds the name of the workflow and the link of the
+# failed run to the open issue labeled `red-main`, or opens one, titled "main is red". While it
+# is open no implementation pull request is merged except the one that repairs it (FLU-12.2).
 #
 # It runs no code of a pull request: it checks nothing out and only calls the GitHub API with
 # the automatic token, allowed to write issues and read runs, nothing else (CIN-1.3, CIN-3.4).
@@ -10,7 +10,7 @@ name: red-main
 
 on:
   workflow_run:
-    workflows: [ci, storage-load]
+    workflows: [ci, storage-load, full-matrix]
     types: [completed]
 
 permissions:
@@ -22,7 +22,8 @@ jobs:
     if: >-
       (
         (github.event.workflow_run.name == 'ci' && github.event.workflow_run.event == 'push') ||
-        (github.event.workflow_run.name == 'storage-load' && github.event.workflow_run.event == 'schedule')
+        (github.event.workflow_run.name == 'storage-load' && github.event.workflow_run.event == 'schedule') ||
+        (github.event.workflow_run.name == 'full-matrix' && github.event.workflow_run.event == 'schedule')
       ) &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'failure'

@@ -1,5 +1,5 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7,
-CIN-3.8, CIN-3.9, CIN-3.10).
+CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret.
@@ -54,10 +54,11 @@ GUARDS = {
     "rule-coverage-issue": "python3 scripts/ci/check_rule_coverage.py --pull-request",
 }
 MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
-PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml")
-PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml")
+PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml",
+                          "end-to-end.yml")
+PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml")
 LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
-                    "release.yml", "ci-time.yml")
+                    "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml")
 CONCURRENCY = (
     "\nconcurrency:\n"
     "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}\n"
@@ -72,6 +73,17 @@ ONLY_FULL = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' &
 RUN_SUMMARY = "python3 scripts/ci/ci_time.py --summary"
 NIGHTLY = "python3 scripts/ci/ci_time.py --nightly"
 TIMING_PERMISSIONS = "    permissions:\n      contents: read\n      actions: read\n"
+PLAYWRIGHT_CONTAINER = (
+    "mcr.microsoft.com/playwright:v1.66.0-noble"
+    "@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe"
+)
+IN_CONTAINER = (f"    container:\n      image: {PLAYWRIGHT_CONTAINER}\n"
+                "      options: --user 1001\n")
+END_TO_END = {
+    kind: ["npm --prefix browser ci --no-audit --no-fund", f"npm --prefix browser run {kind}"]
+    for kind in ("image", "interaction", "accessibility", "full-matrix")
+}
+END_TO_END_CONFIGURATION = "playwright test --config tests/end-to-end/playwright.config.ts"
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -97,16 +109,16 @@ def run_blocks(text):
     blocks = []
     lines = text.split("\n")
     for index, line in enumerate(lines):
-        match = re.match(r"^(\s*)(?:- )?run: ?(.*)$", line)
+        match = re.match(r"^(\s*(?:- )?)run: ?(.*)$", line)
         if not match:
             continue
         if match.group(2) not in ("|", ">"):
             blocks.append(match.group(2))
             continue
-        indent = len(match.group(1))
+        key_column = len(match.group(1))
         following = []
         for next_line in lines[index + 1:]:
-            if next_line.strip() and len(next_line) - len(next_line.lstrip()) <= indent + 2:
+            if next_line.strip() and len(next_line) - len(next_line.lstrip()) <= key_column:
                 break
             following.append(next_line)
         blocks.append("\n".join(following))
@@ -222,11 +234,13 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_3_7_red_main_opens_or_comments_an_issue(self):
         text = workflow("red-main.yml")
-        self.assertIn("workflow_run:\n    workflows: [ci, storage-load]\n    types: [completed]",
-                      text)
+        self.assertIn("workflow_run:\n    workflows: [ci, storage-load, full-matrix]\n"
+                      "    types: [completed]", text)
         for condition in ("(github.event.workflow_run.name == 'ci' && "
                           "github.event.workflow_run.event == 'push')",
                           "(github.event.workflow_run.name == 'storage-load' && "
+                          "github.event.workflow_run.event == 'schedule')",
+                          "(github.event.workflow_run.name == 'full-matrix' && "
                           "github.event.workflow_run.event == 'schedule')",
                           "github.event.workflow_run.head_branch == 'main'",
                           "github.event.workflow_run.conclusion == 'failure'"):
@@ -235,6 +249,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertNotIn("actions/checkout", text)
         self.assertIn("main is red", text)
         self.assertIn("name: ci\n", workflow("ci.yml"))
+        self.assertIn("name: full-matrix\n", workflow("full-matrix.yml"))
 
     def test_cin_4_1_cin_4_5_publish_attaches_to_the_release_of_the_maintainer(self):
         for path in sorted(WORKFLOWS.glob("*.yml")):
@@ -327,6 +342,60 @@ class WorkflowsTest(unittest.TestCase):
                       "      issues: write\n", nightly)
         self.assertIn(NIGHTLY, run_blocks(nightly))
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", nightly)
+
+    def test_tst_2_5_cin_1_4_end_to_end_runs_each_check_in_the_pinned_container(self):
+        found = jobs(workflow("end-to-end.yml"))
+        self.assertEqual(list(found), ["changes", "image", "interaction", "accessibility",
+                                       "timing"])
+        found_recipes = recipes()
+        for check in ("image", "interaction", "accessibility"):
+            with self.subTest(check=check):
+                body = found[check]
+                self.assertIn(f"    name: {check}\n", body)
+                self.assertIn(IN_CONTAINER, body)
+                self.assertEqual(found_recipes[check], END_TO_END[check])
+                self.assertEqual([block for block in run_blocks(body)], END_TO_END[check])
+                self.assertNotIn(f'run "{check}"', "\n".join(found_recipes["check"]))
+
+    def test_tst_2_5_cin_1_4_pull_requests_run_chromium_in_english(self):
+        scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))[
+            "scripts"]
+        for kind in ("image", "interaction", "accessibility"):
+            with self.subTest(kind=kind):
+                script = scripts[kind]
+                self.assertTrue(script.startswith(END_TO_END_CONFIGURATION + " "))
+                self.assertIn(f"--project '{kind}-chromium-*-en'", script)
+                self.assertNotIn("--retries", script)
+                self.assertEqual("--pass-with-no-tests" in script, kind == "image")
+        self.assertEqual(scripts["full-matrix"], END_TO_END_CONFIGURATION)
+
+    def test_tst_2_5_image_comparison_is_exact_and_nothing_is_retried(self):
+        configuration = (ROOT / "browser" / "tests" / "end-to-end" /
+                         "playwright.config.ts").read_text(encoding="utf-8")
+        for setting in ("retries: 0", "forbidOnly: true", 'updateSnapshots: "none"',
+                        "maxDiffPixels: 0", "threshold: 0"):
+            with self.subTest(setting=setting):
+                self.assertIn(setting, configuration)
+        matrix = (ROOT / "browser" / "tests" / "end-to-end" / "matrix.ts").read_text(
+            encoding="utf-8")
+        for name in ('"chromium"', '"firefox"', '"webkit"', '"light"', '"dark"',
+                     '"high-contrast"', '"forced-colors"', '"en"', '"es"'):
+            with self.subTest(name=name):
+                self.assertIn(name, matrix)
+
+    def test_tst_2_5_cin_2_1_full_matrix_runs_every_case_nightly_in_the_pinned_container(self):
+        text = workflow("full-matrix.yml")
+        self.assertIn("\non:\n  schedule:\n    - cron: ", text)
+        self.assertIn("\n  workflow_dispatch:\n", text)
+        self.assertIn("\npermissions:\n  contents: read\n", text)
+        found = jobs(text)
+        self.assertEqual(list(found), ["end-to-end", "conformance"])
+        self.assertIn(IN_CONTAINER, found["end-to-end"])
+        self.assertEqual(recipes()["full-matrix"], END_TO_END["full-matrix"])
+        self.assertEqual(run_blocks(found["end-to-end"]), END_TO_END["full-matrix"])
+        self.assertIn("conformance/run --check", run_blocks(found["conformance"]))
+        self.assertIn('conformance/run "${case}"', "\n".join(run_blocks(found["conformance"])))
+
 
 if __name__ == "__main__":
     unittest.main()
