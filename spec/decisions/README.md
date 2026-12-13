@@ -489,3 +489,14 @@ and a line before the next, and collapses to icons with the lines kept; it is no
 opens and closes (NAV-3.23). A dashboard has at most two levels, tab groups and their tabs
 (NAV-3.25, CON-2.13), so every layout shows it without hiding anything; the preference of the
 open tab groups is gone (CON-19.6). No dashboard was stored before this change.
+
+## D-42 The way of building a dashboard (2026-12-13, maintainer)
+A dashboard is built as one object seen at three distances (the whole tab, the reader's size,
+the panel alone in the workshop), never as separate charts or pages put together afterwards
+(EDT-26, EDT-27). It starts from a question; every panel the author may see is a source without
+anybody having saved it, a copy remembers its origin and is told when the original changes, and
+copies become one linked panel in one step (EDT-28). Ceyx proposes whole arrangements by fixed
+rules (EDT-29), and every answer offers the next question, whose answer is a new panel beside it
+(EDT-30). A reader explores in the same place, within what the author allowed (DSH-10.7,
+DSH-10.8). All of it is decided by written rules, with no assistant, and is carried by the edit
+operations a program can use too (PRI-24).
