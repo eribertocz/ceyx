@@ -1,6 +1,7 @@
 //! Checking one value of the file against the kind of its key (CFG-1.2, CFG-1.3, CFG-1.4,
-//! CFG-1.7).
+//! CFG-1.7), and the brand color against the tests of DSG-2.5 (ADM-2.5).
 
+use crate::brand::{BrandColor, check_brand_color};
 use crate::duration::Duration;
 use crate::finding::{ConfigurationCode, Finding};
 use crate::forms::{Credentials, check_form, path};
@@ -23,6 +24,7 @@ pub(crate) fn check_value(
         }
         ValueKind::Subset(words) => check_subset(value, words, place, kind),
         ValueKind::Credentials => check_credentials(value, place),
+        ValueKind::Color => check_color(value, place),
         _ => check_single(value, kind).ok_or_else(|| vec![invalid(place, kind)]),
     }
 }
@@ -62,6 +64,21 @@ fn check_single(value: &toml::Value, kind: &ValueKind) -> Option<Value> {
             .and_then(secret_reference)
             .map(Value::Secret),
         _ => value.as_str().and_then(|text| check_form(text, kind)),
+    }
+}
+
+/// The brand color `value` written at `place`, or its finding: `CYX_ADM_CONFIG_INVALID` when
+/// it is not a color, `CYX_DSG_BRAND_REFUSED` when it fails a test of DSG-2.5 (ADM-2.5).
+fn check_color(value: &toml::Value, place: &str) -> Result<Value, Vec<Finding>> {
+    let color = check_single(value, &ValueKind::Color)
+        .ok_or_else(|| vec![invalid(place, &ValueKind::Color)])?;
+    let brand = match &color {
+        Value::Text(text) => BrandColor::parse(text),
+        _ => None,
+    };
+    match brand.map(check_brand_color) {
+        Some(Err(refusal)) => Err(vec![Finding::brand_refused(place.to_owned(), refusal)]),
+        Some(Ok(())) | None => Ok(color),
     }
 }
 

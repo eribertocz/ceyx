@@ -26,13 +26,18 @@ a program identifies itself, and the identity of the public. It builds on sectio
   that names an issuer without HTTPS, a symmetric or absent signature algorithm, a secret
   written in the file, or a role given to no group.
 - **SGN-2.2.** The provider's addresses and keys come from its discovery document. Requests
-  to it take at most the time PRF-4 gives and 1 MiB, follow no redirect to another server,
-  and its keys are kept and refreshed as Accipiter does (Accipiter IDN-4): at least every 24
-  hours, at most once every 30 seconds for an unknown key.
+  to it take at most the time PRF-4 gives and 1 MiB and follow no redirect (an answer 3xx is a
+  failure), and its keys are kept and refreshed as Accipiter does (Accipiter IDN-4): at least
+  every 24 hours, at most once every 30 seconds for an unknown key. The discovery document is
+  read at start and again with each refresh of the keys. It must hold `issuer`, equal to the
+  configured issuer by exact text (SGN-1.4), and `authorization_endpoint`, `token_endpoint` and
+  `jwks_uri`, each an HTTPS address; `pushed_authorization_request_endpoint`, when present, is
+  an HTTPS address; `code_challenge_methods_supported`, when present, holds `S256`. A document
+  that fails any of these is a failure of the provider.
 
 | Rule | Item | Detail |
 |---|---|---|
-| SGN-2.3 | Issuer of people | Address (HTTPS), client identifier, how Ceyx proves itself (`private_key_jwt`, or a client secret read from a file or the environment, never written in the configuration), accepted signature algorithms [Default: `RS256`, `PS256`, `ES256`, `EdDSA`], whether the provider accepts `logout_hint` [Default: no] |
+| SGN-2.3 | Issuer of people | Address (HTTPS), client identifier, how Ceyx proves itself (`private_key_jwt`, or a client secret read from a file or the environment, never written in the configuration, sent as `client_secret_basic` at the token and pushed authorization request endpoints), accepted signature algorithms [Default: `RS256`, `PS256`, `ES256`, `EdDSA`], whether the provider accepts `logout_hint` [Default: no] |
 | SGN-2.4 | Groups | The claim that carries the person's groups (a name or a path) [Default: `groups`] and whether it is read from the ID token or from the user information endpoint [Default: ID token] |
 | SGN-2.5 | Roles | Which group gives which role (2.1), which groups dashboards can be shared with, and which groups are wall displays (SGN-4.9) [Default: none] |
 | SGN-2.6 | Accipiter | Its resource identifier, so that Ceyx asks for an access token whose audience contains it, and the scopes: always `accipiter:discover` and `accipiter:query`; `accipiter:background` when long exports and background work are used (Accipiter JOB-4.1). Ceyx never asks for `accipiter:export`: its server builds every file (EXP-6.3). The `max_scopes` of the issuer in Accipiter must hold them (Accipiter IDN-6.3) |
@@ -67,12 +72,20 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-3.3.** The return address is one fixed address of the configuration. The place the
   person was going to is kept by the server with the attempt, as a path inside Ceyx; it is
   never read from the provider's answer, so sign-in cannot be used to send someone elsewhere.
+  The place is kept when it is a path of 1 to 2 048 bytes of printable ASCII that starts with
+  `/` and whose second byte is neither `/` nor `\`; any other place is kept as `/`.
 - **SGN-3.4.** When the provider offers pushed authorization requests (RFC 9126), Ceyx uses
-  them. When the answer carries `iss` (RFC 9207), it must equal the configured issuer.
+  them. When the answer carries `iss` (RFC 9207), it must equal the configured issuer. When
+  the discovery document declares `authorization_response_iss_parameter_supported: true`, an
+  answer without `iss` is refused (`CYX_SIGN_FAILED`, RFC 9207 section 2.4).
 - **SGN-3.5.** The answer is refused (`CYX_SIGN_FAILED`) when `state` is unknown, used or
   expired, when the attempt's cookie is absent or different, when the answer carries an
   error, or when the code cannot be exchanged. The person sees the screen "Could not sign
-  in" of SGN-10.1; the reason goes to the log.
+  in" of SGN-10.1; the reason goes to the log. At the return, every failure of the exchange of
+  the code, the provider unreachable included, is `CYX_SIGN_FAILED`. At the start, any failure
+  of discovery or of the pushed authorization request (no answer, an error answer, an answer
+  that is not one) is `CYX_SIGN_PROVIDER_UNAVAILABLE` with `retry_after_seconds` 30, and no
+  attempt is stored.
 - **SGN-3.6.** The ID token is validated before anything else is done with it, by the nine
   checks SGN-3.9 to SGN-3.17, in that order. The first that fails ends the attempt
   (`CYX_SIGN_FAILED`); the log names the check, never the token.
@@ -102,7 +115,12 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-3.19.** Starting a sign-in is limited to 20 per minute per client address (the
   address as ADM-8.3 gives it) [Default] and to 10 000 pending attempts per installation
   [Default]. Over either the answer is `CYX_SIGN_TOO_MANY_ATTEMPTS` with
-  `retry_after_seconds`, and no attempt is stored.
+  `retry_after_seconds`, and no attempt is stored. The minute is a sliding window of 60
+  seconds; its wait is the whole seconds, rounded up, until the oldest start in the window is
+  60 seconds old. The wait of the pending limit is the whole seconds, rounded up, until the
+  first pending attempt expires. Both waits are at least 1. Each server counts the starts it
+  serves and the attempts it stored that are neither used nor expired, against its share of
+  each limit (ADM-5.3), as SGN-5.7 does.
 
 ## SGN-4 The session
 
@@ -174,11 +192,21 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-4.13.** Before the longest life, "Continue" (SGN-4.7) first saves the unsaved edits
   (10.8); after signing in again they are still there.
 - **SGN-4.14.** Screen mode (NAV-3.22) never sets the mark of SGN-4.8.
-
+- **SGN-4.15.** **Device kind.** At sign-in the server reads the device kind of the new
+  session once, from the request header `User-Agent`, and keeps only the kind, never the
+  header. The first test that holds, in this order, gives it: `tablet` when the header
+  contains `iPad`, or contains `Android` without `Mobile`; `phone` when it contains `Mobile`
+  or `iPhone`; `computer` when it contains `Windows NT`, `Macintosh`, `X11` or `CrOS`;
+  otherwise `unknown`, which is also the kind without the header or with one longer than
+  1 024 bytes. The tests compare bytes, with case. The kind is only shown to the person
+  (SGN-4.6); nothing is allowed or refused by it.
 ## SGN-5 Tokens for Accipiter
 
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
-  identifier, with the scopes of SGN-2.6 and no more. Ceyx does not depend on resource
+  identifier, with the scopes of SGN-2.6 and no more: the `scope` of the authorization request
+  is `openid accipiter:discover accipiter:query`, in that order, with `accipiter:background`
+  added by the version that uses it; never `profile` or `email` (SGN-3.7 copies the name and
+  e-mail when the provider gives them). Ceyx does not depend on resource
   indicators (RFC 8707): the audience is set at the provider. What a missing
   `accipiter:background` takes away is CON-12.6.
 - **SGN-5.2.** At sign-in and after every renewal Ceyx checks, without trusting it for
@@ -407,6 +435,13 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 47 | `keys.sessions` holds the key of 46 written in upper case; of 63 digits; followed by a space; the key of 46 twice | One finding `CYX_ADM_CONFIG_INVALID` each, at `/keys/sessions/0` for the first three and at `/keys/sessions/1` for the last; no finding holds the value | SGN-4.12 |
 | 48 | `keys.sessions` is the key of 46, then the keys `[K2, K]` with K2 the bytes 0x40 to 0x5f | Every new step carries the identifier `a63219ee96588a82`; the steps sealed before still open with K; with `[K2]` alone they do not open and their sessions end | SGN-4.12, STO-7.6 |
 | 49 | An attempt whose stored step does not open | `CYX_SIGN_FAILED`; no session | SGN-3.2, SGN-3.5 |
+| 50 | Sign-in with the `User-Agent` of an iPhone; of an Android tablet; of a desktop browser on Windows; without the header | The sessions are kept with the device kinds `phone`, `tablet`, `computer` and `unknown`; the header is in no step | SGN-4.15 |
+| 51 | Sign-in with a `User-Agent` of 1 025 bytes that contains `iPhone` | `unknown` | SGN-4.15 |
+| 52 | 20 starts from one address at 0 s, 0.5 s … 9.5 s, a 21st at 10 s | The 21st: `CYX_SIGN_TOO_MANY_ATTEMPTS` with `retry_after_seconds` 50 | SGN-3.19 |
+| 53 | Discovery answers 302, or a document whose `issuer` differs by a final `/` | The start: `CYX_SIGN_PROVIDER_UNAVAILABLE` with `retry_after_seconds` 30; nothing stored | SGN-2.2, SGN-3.5 |
+| 54 | The provider declares `authorization_response_iss_parameter_supported: true`; the answer has no `iss` | `CYX_SIGN_FAILED`; no session | SGN-3.4 |
+| 55 | The place asked for is `//other.example/x`, `/\other`, or 2 049 bytes | The place kept is `/` | SGN-3.3 |
+| 56 | A sign-in starts | The `scope` sent is `openid accipiter:discover accipiter:query` | SGN-5.1 |
 
 ## Verification
 
