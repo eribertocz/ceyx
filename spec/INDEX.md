@@ -73,14 +73,14 @@ Where every chapter and every rule lives.
 | ADM-3 | The Administration screen | [`behavior/administration.md`](behavior/administration.md) | ADM-3.1, ADM-3.2, ADM-3.3, ADM-3.4, ADM-3.5, ADM-3.6, ADM-3.7, ADM-3.8, ADM-3.9, ADM-3.10, ADM-3.11, ADM-3.12 |
 | ADM-4 | Versions and neighbors | [`behavior/administration.md`](behavior/administration.md) | ADM-4.1, ADM-4.2, ADM-4.3, ADM-4.4 |
 | ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5 |
-| ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15 |
+| ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15, ADM-6.16 |
 | ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12 |
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
 | CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8 |
 | CFG-2 | Server and network | [`behavior/configuration.md`](behavior/configuration.md) | CFG-2.1, CFG-2.2, CFG-2.3, CFG-2.4, CFG-2.5, CFG-2.6, CFG-2.7, CFG-2.8, CFG-2.9 |
-| CFG-3 | Sign-in and people | [`behavior/configuration.md`](behavior/configuration.md) | CFG-3.1, CFG-3.2, CFG-3.3, CFG-3.4, CFG-3.5, CFG-3.6, CFG-3.7, CFG-3.8, CFG-3.9, CFG-3.10, CFG-3.11, CFG-3.12, CFG-3.13, CFG-3.14, CFG-3.15, CFG-3.16, CFG-3.17, CFG-3.18, CFG-3.19, CFG-3.20, CFG-3.21, CFG-3.22, CFG-3.23 |
+| CFG-3 | Sign-in and people | [`behavior/configuration.md`](behavior/configuration.md) | CFG-3.1, CFG-3.2, CFG-3.3, CFG-3.4, CFG-3.5, CFG-3.6, CFG-3.7, CFG-3.8, CFG-3.9, CFG-3.10, CFG-3.11, CFG-3.12, CFG-3.13, CFG-3.14, CFG-3.15, CFG-3.16, CFG-3.17, CFG-3.18, CFG-3.19, CFG-3.20, CFG-3.21, CFG-3.22, CFG-3.23, CFG-3.24 |
 | CFG-4 | Accipiter | [`behavior/configuration.md`](behavior/configuration.md) | CFG-4.1, CFG-4.2, CFG-4.3, CFG-4.4, CFG-4.5, CFG-4.6, CFG-4.7, CFG-4.8 |
 | CFG-5 | Storage | [`behavior/configuration.md`](behavior/configuration.md) | CFG-5.1, CFG-5.2, CFG-5.3, CFG-5.4, CFG-5.5, CFG-5.6, CFG-5.7, CFG-5.8, CFG-5.9, CFG-5.10, CFG-5.11, CFG-5.12, CFG-5.13, CFG-5.14 |
 | CFG-6 | Keeping times | [`behavior/configuration.md`](behavior/configuration.md) | CFG-6.1, CFG-6.2, CFG-6.3, CFG-6.4, CFG-6.5, CFG-6.6, CFG-6.7, CFG-6.8, CFG-6.9, CFG-6.10 |
@@ -133,7 +133,7 @@ Where every chapter and every rule lives.
 | CON-26 | General | [`contracts/http.md`](contracts/http.md) | CON-26.1, CON-26.2, CON-26.3, CON-26.4, CON-26.5, CON-26.6, CON-26.7, CON-26.8 |
 | CON-27 | Routes of the web door | [`contracts/http.md`](contracts/http.md) | CON-27.1, CON-27.2, CON-27.3 |
 | CON-28 | Routes of the program door | [`contracts/http.md`](contracts/http.md) | CON-28.1, CON-28.2, CON-28.3, CON-28.4, CON-28.5, CON-28.6 |
-| CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11 |
+| CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11, CON-29.12 |
 | CON-30 | Status codes | [`contracts/http.md`](contracts/http.md) | CON-30.1, CON-30.2, CON-30.3, CON-30.4, CON-30.5 |
 | CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4 |
 | CON-32 | A panel call | [`contracts/http.md`](contracts/http.md) | CON-32.1, CON-32.2, CON-32.3, CON-32.4, CON-32.5, CON-32.6 |
@@ -147,13 +147,13 @@ Where every chapter and every rule lives.
 | CON-40 | `ceyx.server_registration` | [`contracts/storage.md`](contracts/storage.md) | CON-40.1 |
 | CON-41 | `ceyx.activity_group` | [`contracts/storage.md`](contracts/storage.md) | CON-41.1 |
 | CON-42 | `ceyx.layout` | [`contracts/storage.md`](contracts/storage.md) | CON-42.1 |
-| DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8 |
+| DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |
-| DSG-4 | Type | [`interface/design-system.md`](interface/design-system.md) | DSG-4.1, DSG-4.2, DSG-4.3, DSG-4.4, DSG-4.5, DSG-4.6, DSG-4.7, DSG-4.8 |
-| DSG-5 | Space, shape, layers | [`interface/design-system.md`](interface/design-system.md) | DSG-5.1, DSG-5.2, DSG-5.3, DSG-5.4, DSG-5.5, DSG-5.6, DSG-5.7, DSG-5.8, DSG-5.9, DSG-5.10 |
+| DSG-4 | Type | [`interface/design-system.md`](interface/design-system.md) | DSG-4.1, DSG-4.2, DSG-4.3, DSG-4.4, DSG-4.5, DSG-4.6, DSG-4.7, DSG-4.8, DSG-4.9, DSG-4.10, DSG-4.11 |
+| DSG-5 | Space, shape, layers | [`interface/design-system.md`](interface/design-system.md) | DSG-5.1, DSG-5.2, DSG-5.3, DSG-5.4, DSG-5.5, DSG-5.6, DSG-5.7, DSG-5.8, DSG-5.9, DSG-5.10, DSG-5.11 |
 | DSG-6 | States every component has | [`interface/design-system.md`](interface/design-system.md) | DSG-6.1, DSG-6.2, DSG-6.3, DSG-6.4 |
-| DSG-7 | Motion | [`interface/design-system.md`](interface/design-system.md) | DSG-7.1, DSG-7.2, DSG-7.3, DSG-7.4 |
+| DSG-7 | Motion | [`interface/design-system.md`](interface/design-system.md) | DSG-7.1, DSG-7.2, DSG-7.3, DSG-7.4, DSG-7.5 |
 | DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1 |
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
@@ -203,7 +203,7 @@ Where every chapter and every rule lives.
 | ERR-2 | Classes | [`behavior/errors.md`](behavior/errors.md) | ERR-2.1, ERR-2.2, ERR-2.3 |
 | ERR-3 | Errors that come from Accipiter and Menura | [`behavior/errors.md`](behavior/errors.md) | ERR-3.1, ERR-3.2, ERR-3.3, ERR-3.4, ERR-3.5, ERR-3.6, ERR-3.7 |
 | ERR-4 | The registry by area | [`behavior/errors.md`](behavior/errors.md) | ERR-4.1, ERR-4.2, ERR-4.3 |
-| ERR-5 | What the person sees | [`behavior/errors.md`](behavior/errors.md) | ERR-5.1, ERR-5.2, ERR-5.3, ERR-5.4, ERR-5.5, ERR-5.6, ERR-5.7, ERR-5.8 |
+| ERR-5 | What the person sees | [`behavior/errors.md`](behavior/errors.md) | ERR-5.1, ERR-5.2, ERR-5.3, ERR-5.4, ERR-5.5, ERR-5.6, ERR-5.7, ERR-5.8, ERR-5.9 |
 | ERR-6 | The technical side | [`behavior/errors.md`](behavior/errors.md) | ERR-6.1, ERR-6.2, ERR-6.3 |
 | EXP-1 | Principles | [`behavior/export.md`](behavior/export.md) | EXP-1.1, EXP-1.2, EXP-1.3, EXP-1.4, EXP-1.5, EXP-1.6 |
 | EXP-2 | What is exported | [`behavior/export.md`](behavior/export.md) | EXP-2.1, EXP-2.2, EXP-2.3, EXP-2.4, EXP-2.5, EXP-2.6, EXP-2.7, EXP-2.8 |
@@ -245,7 +245,7 @@ Where every chapter and every rule lives.
 | NAV-3 | Navigation inside a dashboard | [`interface/navigation.md`](interface/navigation.md) | NAV-3.1, NAV-3.2, NAV-3.3, NAV-3.4, NAV-3.5, NAV-3.6, NAV-3.7, NAV-3.8, NAV-3.9, NAV-3.10, NAV-3.11, NAV-3.12, NAV-3.13, NAV-3.14, NAV-3.15, NAV-3.16, NAV-3.17, NAV-3.18, NAV-3.19, NAV-3.20, NAV-3.21, NAV-3.22, NAV-3.23, NAV-3.24, NAV-3.25, NAV-3.26, NAV-3.27, NAV-3.28, NAV-3.29 |
 | NAV-4 | One application, nothing is redrawn without need | [`interface/navigation.md`](interface/navigation.md) | NAV-4.1, NAV-4.2, NAV-4.3, NAV-4.4, NAV-4.5, NAV-4.6 |
 | NAV-5 | Never losing the place | [`interface/navigation.md`](interface/navigation.md) | NAV-5.1, NAV-5.2, NAV-5.3 |
-| NAV-6 | Accessibility of navigation | [`interface/navigation.md`](interface/navigation.md) | NAV-6.1, NAV-6.2, NAV-6.3, NAV-6.4, NAV-6.5, NAV-6.6 |
+| NAV-6 | Accessibility of navigation | [`interface/navigation.md`](interface/navigation.md) | NAV-6.1, NAV-6.2, NAV-6.3, NAV-6.4, NAV-6.5, NAV-6.6, NAV-6.7, NAV-6.8, NAV-6.9 |
 | NAV-7 | Command palette | [`interface/navigation.md`](interface/navigation.md) | NAV-7.1, NAV-7.2, NAV-7.3, NAV-7.4, NAV-7.5, NAV-7.6 |
 | NAV-8 | The address holds the state | [`interface/navigation.md`](interface/navigation.md) | NAV-8.1, NAV-8.2, NAV-8.3, NAV-8.4, NAV-8.5, NAV-8.6 |
 | NAV-9 | Transitions | [`interface/navigation.md`](interface/navigation.md) | NAV-9.1, NAV-9.2, NAV-9.3 |
@@ -298,7 +298,7 @@ Where every chapter and every rule lives.
 | SGN-1 | Principles | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-1.1, SGN-1.2, SGN-1.3, SGN-1.4, SGN-1.5, SGN-1.6 |
 | SGN-2 | What the administrator configures | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-2.1, SGN-2.2, SGN-2.3, SGN-2.4, SGN-2.5, SGN-2.6, SGN-2.7, SGN-2.8, SGN-2.9, SGN-2.10, SGN-2.11 |
 | SGN-3 | Signing in | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-3.1, SGN-3.2, SGN-3.3, SGN-3.4, SGN-3.5, SGN-3.6, SGN-3.7, SGN-3.8, SGN-3.9, SGN-3.10, SGN-3.11, SGN-3.12, SGN-3.13, SGN-3.14, SGN-3.15, SGN-3.16, SGN-3.17, SGN-3.18, SGN-3.19 |
-| SGN-4 | The session | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.4, SGN-4.5, SGN-4.6, SGN-4.7, SGN-4.8, SGN-4.9, SGN-4.10, SGN-4.11 |
+| SGN-4 | The session | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.4, SGN-4.5, SGN-4.6, SGN-4.7, SGN-4.8, SGN-4.9, SGN-4.10, SGN-4.11, SGN-4.12, SGN-4.13, SGN-4.14 |
 | SGN-5 | Tokens for Accipiter | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-5.1, SGN-5.2, SGN-5.3, SGN-5.4, SGN-5.5, SGN-5.6, SGN-5.7 |
 | SGN-6 | Roles from groups | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-6.1, SGN-6.2, SGN-6.3, SGN-6.4, SGN-6.5, SGN-6.6 |
 | SGN-7 | Signing out | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-7.1, SGN-7.2, SGN-7.3 |

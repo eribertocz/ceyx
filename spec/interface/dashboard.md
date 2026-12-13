@@ -222,13 +222,10 @@ A person must never wonder which panels a filter touches.
 - **DSH-6.8.** When a call for several panels fails in part, the panels that got their answer
   show it; only the others show an error.
 - **DSH-6.9.** Every change of state reaches assistive technology once, as DSH-6.10 says.
-- **DSH-6.10.** Announcements. Each screen has one polite live region. A change that affects
+- **DSH-6.10.** Announcements, through the live region of NAV-6.9. A change that affects
   several panels is announced once when it starts ("Updating 12 panels") and once when all have
   settled ("12 panels updated, 1 with no results, 1 failed: <titles>"). The state of a single
-  panel is announced on its own only while that panel has the focus. `role="alert"` is used only
-  for the end of the sign-in session (SGN-4.7) and for a risk of losing work. A notice stays
-  until it is dismissed, or at least 10 s, can be reached by a shortcut (NAV-10.3) and never
-  takes the focus.
+  panel is announced on its own only while that panel has the focus.
 - **DSH-6.11.** A panel is in exactly one of these eight states. "Set by" says who decides it:
   the server, through `state` of the panel result (CON-10.1), or the browser.
 

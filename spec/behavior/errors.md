@@ -151,12 +151,12 @@ ERR).
   the same four parts as ERR-5.1 and nothing else that needs what failed.
 - **ERR-5.3.** While saving in the editor: the change stays on screen marked "not saved",
   with the reason; nothing typed is lost (10.8).
-- **ERR-5.4.** Connection lost: one notice for the screen; figures already shown keep their
-  "data as of" (SC-12); requests are tried again when it returns, as PRF-5 allows.
+- **ERR-5.4.** Connection lost: one notice for the screen; requests are tried again when it
+  returns, as PRF-5 allows. Figures already shown follow ERR-5.9.
 - **ERR-5.5.** Texts never blame the person, never show a code as the main message, and
   never say "error" alone.
 - **ERR-5.6.** Errors are announced to screen readers once, where they happen, through the
-  live region of DSH-6.10, without moving focus unless the whole screen changed.
+  live region of NAV-6.9, without moving focus unless the whole screen changed.
 - **ERR-5.7.** One state, one text. Every text a person can read is a key of the text
   catalog (ENG-3.17), and one state has one key: the same words wherever that state is
   shown, on every screen and at every door. A text quoted in this specification is the
@@ -166,6 +166,8 @@ ERR).
 - **ERR-5.8.** The codes of ERR-3.5 that forbid a retry show no "Retry" and no countdown that
   ends in a retry: they show their text and, when given, the time at which asking again can
   work.
+- **ERR-5.9.** While the connection is lost (ERR-5.4), figures already shown keep their "data as
+  of" (SC-12).
 
 ## ERR-6 The technical side
 
@@ -205,6 +207,8 @@ ERR).
 | 15 | A publication withdrawn while a dashboard is open | Panels "not current" with the withdrawn text | ERR-3.5 |
 | 16 | A code with the prefix `CYX_FOO_` in the code base | The check fails | ERR-4.2 |
 | 17 | A code used by the code base that no Errors table defines | The check fails | ERR-4.1 |
-| 18 | The same state shown on two screens and at the program door | One key; identical text | ERR-5.7 |
+| 18 | The same state shown on two screens | One key; identical text | ERR-5.7 |
 | 19 | A query refused by Accipiter for the person's permissions | "Not available with your permissions"; no name | ERR-3.3 |
 | 20 | `CYX_EXP_EXPIRED` after `ACC_JOB_EXPIRED` | Ceyx code, `source` accipiter, `upstream` whole | ERR-3.6 |
+| 21 | The connection is lost with figures on screen | The notice; each figure keeps its "data as of" | ERR-5.9 |
+| 22 | The connection is lost on a screen, then returns | One notice; requests tried again as PRF-5 allows | ERR-5.4 |

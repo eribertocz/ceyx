@@ -203,7 +203,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 3 | A program with `ceyx:read` for an author | `may` has no `edit`, `create` or `publish`; `scopes` says why | CON-12.7 |
 | 4 | Capabilities asked before any person signed in | `accipiter` holds only the configured version | CON-12.6 |
 | 5 | A person without `accipiter:background` | `functions` lacks it; long exports are not offered | CON-12.6 |
-| 6 | A text link to a host outside `link_hosts` | Refused by the check (CON-3.3) | CON-12.5 |
+| 6 | A text link to a host outside `link_hosts` | Refused by the check | CON-3.3 |
 | 7 | A dashboard of someone else and one that does not exist | Same class, body and timing class | CON-13.4 |
 | 8 | An Accipiter error with `location` and `diagnostics` | `upstream` keeps code, class, `request_id`, `location` and `diagnostics` | CON-13.9 |
 | 9 | Any error message, with hostile values in the request | No value, name, address or token in it | CON-13.2 |

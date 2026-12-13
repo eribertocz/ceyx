@@ -261,7 +261,9 @@ Motion has one purpose: that the eye follows what changed.
   tokens, in the fixed order of the colors, and follow the member as color does. None is
   diagonal hatching or a plain dash, which mean only "in progress" (VIS-5.5). They are on under
   forced colors (DSG-1.7), in high contrast (DSG-1.6) and when the person chooses "patterns" in
-  Preferences (CON-19) or in the print dialog (LAY-2); the legend shows them.
+  Preferences (CON-19) or in the print dialog (LAY-2); the legend shows them. They enter the
+  tokens document (CON-23.4) with this rule, as the group `pattern`: `pattern.1` to `pattern.8`
+  and `dash.1` to `dash.8`.
 
 ## VIS-15 Never drawn
 

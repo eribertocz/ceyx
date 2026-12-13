@@ -27,14 +27,14 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-1.7.** Forced colors are a separate mode. Under `forced-colors: active` Ceyx uses system
   colors only: text `CanvasText`, surfaces `Canvas`, links and actions `LinkText`, controls
   `ButtonFace` and `ButtonText`, focus and selection `Highlight` with `HighlightText`, disabled
-  `GrayText`. Focus rings are `outline`, never a shadow. The chart, table and map engines read the
-  system colors when they draw (canvas included) and draw again when they change. Series are told
-  apart by the patterns of VIS-14.7 and by direct labels; magnitude by labelled classes
-  (DSG-3.9).
+  `GrayText`. Focus rings are `outline`, never a shadow. What the engines draw follows DSG-1.9.
 - **DSG-1.8.** Precedence, strongest first: forced colors; the person's high contrast; the
   dashboard's `look.theme` (CON-2); the person's theme. `look.density` is only the default of a
   dashboard: the person's density wins when the person set one. A dashboard never turns off high
   contrast, reduced motion (DSG-7.3), patterns (VIS-14.7) or a person's density.
+- **DSG-1.9.** Under forced colors the chart, table and map engines read the system colors when
+  they draw (canvas included) and draw again when they change. Series are told apart by the
+  patterns of VIS-14.7 and by direct labels; magnitude by labelled classes (DSG-3.9).
 
 ## DSG-2 Color
 - **DSG-2.1.** Text has a contrast of at least 4.5:1 on its surface (WCAG 2.2 formula); large text
@@ -136,8 +136,10 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   gray, `#c2410c #d37d63 #deb2a6 #e3e6ea #9cb2d1 #587eb6 #0e4a99`, the same order in every theme.
   With fewer classes, steps are taken evenly spaced and always include the ends (and the middle,
   for two directions). Never a rainbow.
-- **DSG-3.5.** The palette check runs in CI for the four themes: DSG-3.2, DSG-3.6, DSG-3.8 and
-  DSG-3.9. It is the authority: a palette value that fails it is rejected, and the values of the
+- **DSG-3.5.** The palette check (`palette`, CIN-1.4) runs in CI for the four themes on the
+  values of the tokens document: the contrast of the pairs of DSG-2.4, the separations of
+  DSG-3.2, the outline steps of DSG-3.6, the distances of DSG-3.8 and the text color of each
+  step of DSG-3.9. It is the authority: a palette value that fails it is rejected, and the values of the
   tokens document are corrected until it passes, before 0.2.0 is released (see "To verify").
 - **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
   contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
@@ -193,8 +195,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   5. Weeks are ISO weeks (Monday first; Menura QRY-4.1). Labels of week and quarter are Ceyx
      texts ("S05 2026", "T1 2026"; "W05 2026", "Q1 2026"); the year of a week is its ISO year.
   6. A column that holds more than one currency shows the code in every cell.
-  7. A public view uses the dashboard's `language` and the installation's default locale.
-  8. Files: CSV and Parquet are never formatted by locale; the options are those of EXP-3.
+  7. A public view: DSG-4.9.
+  8. Files: DSG-4.10.
   9. The text produced for a value, a locale and the pinned browser versions of CIN-5 is fixed by
      the test cases below; a difference between browsers is a defect.
 - **DSG-4.6.** Minus sign and the clipboard. Display replaces the `minusSign` part of
@@ -214,10 +216,16 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   installed by configuration (CFG-9.3, ADM-10.5). Each has one fallback stack: `system-ui, sans-serif` for `sans`, `condensed` and
   `company`; `ui-serif, serif`; `ui-monospace, monospace`. Text of the data in a script the
   typeface lacks uses the fallback and is wrapped in `<bdi dir="auto">`. A company typeface is
-  accepted only with tabular figures, U+2212, U+2026, U+00A0, U+202F and every letter of the
-  interface languages (DSG-9.1), else `CYX_DSG_TYPEFACE_REFUSED`; when its line metrics differ
-  from Inter's by more than 5 %, Ceyx sets `size-adjust` so that they match. Hosted pieces
-  receive the font files by CON-20; map labels by MAP-3.
+  accepted as DSG-4.11 says. Hosted pieces receive the font files by CON-20; map labels by
+  MAP-3.
+- **DSG-4.9.** A public view uses the dashboard's `language` and the installation's default
+  locale (DSG-4.5).
+- **DSG-4.10.** Files: CSV and Parquet are never formatted by locale; the options are those of
+  EXP-3 (DSG-4.5).
+- **DSG-4.11.** A company typeface (ADM-10.5) is accepted only with tabular figures, U+2212,
+  U+2026, U+00A0, U+202F and every letter of the interface languages (DSG-9.1), else
+  `CYX_DSG_TYPEFACE_REFUSED`; when its line metrics differ from Inter's by more than 5 %, Ceyx
+  sets `size-adjust` so that they match.
 
 ## DSG-5 Space, shape, layers
 - **DSG-5.1.** Spacing: 2, and multiples of 4: 4, 8, 12, 16, 24, 32, 48.
@@ -236,8 +244,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   1439, wide 1440 or more. A width only rearranges; it never removes a function. What "phone"
   means for a function is LAY-1.11.
 - **DSG-5.7.** A focused element is never fully covered by a sticky, frozen, pinned or floating
-  area: the scroll padding of a scrolling area equals the size of those areas, and a grid scrolls
-  the focused cell clear of its frozen panes.
+  area: the scroll padding of a scrolling area equals the size of those areas. A grid: DSG-5.11.
 - **DSG-5.8.** When the focused element is removed (a chip, a panel, a row), focus moves to its
   next sibling, else the previous one, else the heading of its container. Closing a layer (menu,
   sheet, dialog, detail window, full screen) returns focus to the element that opened it. Dialogs
@@ -269,8 +276,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `breakpoint` | 640, 1024, 1440 px (DSG-5.6) |
 | `grid.row`, `grid.gap` | 16 px, 8 px (LAY-1.1) |
 | `size-class` | The bounds of LAY-1.12 |
-| `pattern.1` to `pattern.8`, `dash.1` to `dash.8` | The patterns of VIS-14.7 |
 | `map.land`, `map.water`, `map.boundary`, `map.road`, `map.label` | Per theme: `surface-sunken`; blue step 1 (light themes) or step 9 (dark themes); `border-control`; `border`; `text-muted` (MAP-3.1) |
+
+- **DSG-5.11.** A grid scrolls the focused cell clear of its frozen panes (DSG-5.7).
 
 ## DSG-6 States every component has
 - **DSG-6.1.** Anything shown when the pointer is over an element (a tooltip, a preview, the
@@ -307,13 +315,14 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   `easing.enter`.
 - **DSG-7.3.** With reduced motion (the system's `prefers-reduced-motion: reduce`, or
   `preferences.reduced_motion` = `on`, CON-19.6) no position, size or shape is animated, DSG-7.2
-  included. A change may cross-fade opacity for at most 120 ms. The progress line and skeletons
-  are static.
-  Maps jump to the new view; a globe does not turn by itself. View transitions (NAV-9.1) are
-  off. Screen mode still changes tab, without movement.
+  included (DSG-7.5). A change may cross-fade opacity for at most 120 ms. The progress line and
+  skeletons are static. View transitions (NAV-9.1) are off. Maps: MAP-7.7; screen mode:
+  NAV-3.22.
 - **DSG-7.4.** Nothing flashes more than three times in any second. A movement that starts by
   itself, lasts more than 5 s and is shown beside other content can be paused, stopped or
   hidden (screen mode: NAV-3.22).
+- **DSG-7.5.** With reduced motion, chart marks take their new value without moving (DSG-7.2):
+  at most a cross-fade of opacity of 120 ms.
 
 ## DSG-8 Icons
 - **DSG-8.1.** Lucide (9.8), 1.5 px stroke, sizes 16, 20 and 24, in the color of the text beside
@@ -349,7 +358,7 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 1 | A component with a literal color or a pair not declared | CI fails and names it | DSG-1.3, DSG-2.4 |
 | 2 | Every declared pair, four themes | All at or above 4.5:1 / 3:1; 7:1 / 4.5:1 in high contrast | DSG-2.1, DSG-1.5, DSG-2.4 |
 | 3 | `prefers-contrast: more`, person's theme dark, `high_contrast` = `system` | High-contrast dark | DSG-1.5, DSG-1.6 |
-| 4 | `forced-colors: active`, bar chart of three series on a canvas | System colors only; series by pattern and label; focus ring is an outline | DSG-1.7 |
+| 4 | `forced-colors: active`, bar chart of three series on a canvas | System colors only; series by pattern and label; focus ring is an outline | DSG-1.9 |
 | 5 | Dashboard `look.theme` = `light`, person in high-contrast dark; then person in dark | High-contrast dark stays; then light | DSG-1.8 |
 | 6 | Dashboard `look.density` = `compact`, person set comfortable | Comfortable | DSG-1.8 |
 | 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
@@ -364,19 +373,22 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 16 | 1234, `formats` `es-ES` | "1.234" | DSG-4.5 |
 | 17 | 2 500 000 000 short, language `es`, `en` | "2,5 mil M", "2.5 B" by `formats` | DSG-4.5 |
 | 18 | Copy the cell "−1.234,5" (`es-ES`) whose exact value is −1234.5678 | `text/plain` "-1234,5678"; `text/html` "−1.234,5" | DSG-4.6 |
-| 19 | Public view of a dashboard with `language` `en`, browser in Spanish | English words, installation default locale | DSG-4.5 |
+| 19 | Public view of a dashboard with `language` `en`, browser in Spanish | English words, installation default locale | DSG-4.9 |
 | 20 | Text spacing of WCAG 1.4.12; default font size 200 % | No text cut or overlapping; rows and headers grow | DSG-4.7 |
 | 21 | Member name in a script Inter lacks | Fallback stack, inside `<bdi dir="auto">`; nothing shifts after load | DSG-4.8 |
-| 22 | Company typeface without U+2212 | `CYX_DSG_TYPEFACE_REFUSED` | DSG-4.8 |
+| 22 | Company typeface without U+2212 | `CYX_DSG_TYPEFACE_REFUSED` | DSG-4.11 |
 | 23 | 16 px icon button, fine pointer; coarse pointer, compact density | Target 24 × 24; 44 × 44 | DSG-5.4 |
-| 24 | Tab through a dashboard with a sticky header and frozen columns | The focused element is never fully covered | DSG-5.7 |
-| 25 | Remove the focused chip (last of the row); close a dialog | Focus on the previous chip; on the button that opened it | DSG-5.8 |
+| 24 | Tab through a dashboard with a sticky header and frozen columns | The focused element is never fully covered | DSG-5.11 |
+| 25 | End the focused session, the last of the list of sessions (SGN-4.6); close a dialog | Focus on the session before it; on the button that opened the dialog | DSG-5.8 |
 | 26 | Tooltip by pointer, by focus; Escape; pointer moved onto it | Shown in both; closes; stays | DSG-6.1 |
 | 27 | A dimmed, operable value in a list | `text-dimmed` at 4.5:1 or more, with a word or an icon; no opacity | DSG-6.2 |
-| 28 | Reduced motion, a filter changes a bar chart | No bar moves; a cross-fade of 120 ms at most | DSG-7.3 |
+| 28 | Reduced motion, a filter changes a bar chart | No bar moves; a cross-fade of 120 ms at most | DSG-7.5 |
 | 29 | First sign-in, browser languages `fr`, `en-GB`, `es` | Language `en`, formats `en-GB` | DSG-9.2, DSG-4.5 |
 | 30 | `preferences.formats` = `fr-FR` | `CYX_PERSON_PREFERENCE_INVALID` | DSG-4.5 |
 | 31 | Interface in English, dashboard `language` `es`, catalog in Spanish | Interface English; author texts and model names unchanged | DSG-9.3, DSG-9.4 |
+| 32 | `forced-colors: active` on the frame and the Preferences screen | System colors only; focus ring is an outline, never a shadow | DSG-1.7 |
+| 33 | Narrow width, focus moved to the last control above the bottom bar | The control is scrolled clear of the bar | DSG-5.7, NAV-2.3 |
+| 34 | Reduced motion, moving between two screens | No view transition and nothing moves | DSG-7.3, NAV-9.2 |
 
 ## To verify
 - The categorical values of DSG-3.1 against DSG-3.2 and DSG-3.8. Computed on 2026-12-09 with

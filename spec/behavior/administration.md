@@ -104,8 +104,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   figure as current (SC-12). There is no retry for `ACC_LIM_QUOTA`, `ACC_JOB_USER_QUOTA` and
   `ACC_IDN_TOO_MANY_FAILURES`: the panel shows their own text with the time Accipiter states.
   `ACC_LIM_CONCURRENCY` and `ACC_LIM_RATE` go back to the queue (PRF-6.15).
-- **ADM-4.3.** When a neighbor is down, 6.6 applies, and the Health area and the health
-  checks say which.
+- **ADM-4.3.** When a neighbor is down, 6.6 applies, and the Health area says which (ADM-3.12).
+  The health checks say only "ready" or "not ready" (ADM-6.1).
 - **ADM-4.4.** Upgrading Ceyx: a newer version reads the storage of an older one (STO-11.2)
   and the documents of older contract versions (CON-1.4). The release notes list every
   change of contract, default and rule. Servers of two consecutive versions serve together
@@ -145,9 +145,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 - **ADM-6.1.** Two health checks without sign-in. "Alive": the process answers. "Ready": the
   configuration is valid; the proof of storage passed at start (STO-4.2); the index is loaded
-  and not behind (STO-5.16, STO-5.10); the layout is known (STO-11.2); from 0.2.0 the identity
-  keys are loaded; from 0.4.0 Accipiter was reached at least once; the server is not over
-  PRF-6.13 and not stopping (ADM-8.6). They reveal no version, address or name.
+  and not behind (STO-5.16, STO-5.10); the layout is known (STO-11.2); the identity keys are
+  loaded (SGN-2.2); the server is not stopping (ADM-8.6); and what ADM-6.16 adds. They reveal no
+  version, address or name: they answer the status code only (CON-27.3).
 - **ADM-6.2.** Logs, traces and metrics follow OpenTelemetry (8.8). Each request has one
   identifier, given to the person in every error (SC-12), found in the log, and passed to
   Accipiter so both sides can be joined.
@@ -253,6 +253,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   ignored, and Ceyx sends none to its neighbors: the request identifier joins the two sides
   (ADM-6.2). Times come from the clock port. Nothing else enters a span (ADM-6.3), and the calls
   of OTLP itself are never traced.
+- **ADM-6.16.** From 0.4.0 "ready" also needs Accipiter reached at least once, and the server not
+  over PRF-6.13 (ADM-6.1).
 
 
 ## ADM-8 Deployment
@@ -267,8 +269,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   proxy that does; in the second case the configuration names the proxies it trusts for the
   client's address, and no other source of that address is believed. Outside development mode
   Ceyx refuses to start with a public address that is not `https`.
-- **ADM-8.4.** Every answer carries exactly these headers; a test reads them on every route and
-  compares them byte for byte:
+- **ADM-8.4.** Every answer carries exactly these headers, and a public page also
+  `X-Robots-Tag` (ADM-8.10); a test reads them on every route and compares them byte for byte:
 
 | Header | Value |
 |---|---|
@@ -293,11 +295,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   error (EXP-6.4). No act is left half done (STO-1.7).
 - **ADM-8.7.** Static files of the browser application carry their hash in their name and are
   cached for a year (`Cache-Control: public, max-age=31536000, immutable`); the entry document
-  is never cached (`no-store`). Any server serves the hashed files of any version alive
-  (STO-11.7), so a browser with an older or newer application than the server it reaches keeps
+  is revalidated at every load (`no-cache`, CON-29.7). Any server serves the hashed files of any
+  version alive as STO-11.7 says, so a browser with an older or newer application than the server it reaches keeps
   working through an upgrade (CON-1.4) and is offered a reload.
-- **ADM-8.8.** Development mode is one explicit setting, says so on every screen and in every
-  health answer, and never starts with a public address.
+- **ADM-8.8.** Development mode is one explicit setting, says so on every screen, and never
+  starts with a public address.
 - **ADM-8.9.** The content security policy is one of these, by the kind of answer:
 
 | Kind of answer | Policy |
@@ -317,9 +319,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   connection is too old for Ceyx" and opens no dashboard. A proxy must pass event streams
   (CON-14) without buffering them; the installation guide says how (ADM-9.1).
 - **ADM-8.12.** Compression. The static files are compressed when the application is built,
-  with Brotli and gzip, and served by `Accept-Encoding`. An answer in JSON above 1 KiB is
-  compressed with gzip. Arrow streams pass as Accipiter sent them, and event streams are never
-  compressed.
+  with Brotli and gzip, and served by `Accept-Encoding`. An answer in JSON of 1 KiB or more is
+  compressed with gzip when the caller accepts it (CON-29.8). Event streams are never
+  compressed; Arrow streams and exports: CON-29.12.
 
 ## ADM-9 The installation guide
 
@@ -371,7 +373,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-10.4.** The color is one sRGB value written `#rrggbb`. Its scale, the tests it must pass
   and what it never changes are DSG-2.5 (ADM-2.5).
 - **ADM-10.5.** The typeface is two to four WOFF2 files (regular and bold; optionally their
-  italics), each at most 1 MiB. What it must hold and where it is used are DSG-4.8; one that
+  italics), each at most 1 MiB. What it must hold is DSG-4.11 and where it is used DSG-4.8; one that
   fails is refused with `CYX_DSG_TYPEFACE_REFUSED`. It is served by Ceyx only (ADM-8.9).
 
 ## Errors
@@ -403,7 +405,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 6 | A configured Accipiter version outside the matrix; capabilities that state another one | Does not start; maintenance within 5 minutes, no query sent | ADM-4.1 |
 | 7 | Accipiter answers "try in 3 seconds" three times; answers `ACC_LIM_QUOTA` | Two retries, then its error; no retry, its text with the time | ADM-4.2 |
 | 8 | Marked secrets and values through every path | None in logs, traces or metrics | ADM-6.3 |
-| 9 | "Ready" while the index loads; behind by 11 seconds; over 95 % of requests in progress | Not ready, each | ADM-6.1 |
+| 9 | "Ready" while the index loads; behind by 11 seconds; identity keys not loaded; while stopping | Not ready, each; the status code only | ADM-6.1 |
 | 10 | A person forgotten by the administrator | Gone; history shows "former member"; act recorded | ADM-3.7, CON-19.3 |
 | 11 | A reader asks an administration act | `CYX_ADM_NOT_ADMINISTRATOR`, class `not_allowed`; recorded | ADM-3.1 |
 | 12 | Two servers with different role configurations | Shown in Health within 2 minutes | ADM-2.4 |
@@ -416,11 +418,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 19 | The hourly proof fails on a running server | Read-only: lists and dashboards answer, saving answers `CYX_STO_READ_ONLY`, still ready; it leaves the mode when the proof passes | ADM-6.6 |
 | 20 | Storage unreachable for 11 seconds | Not ready; not read-only | ADM-6.7 |
 | 21 | A public address with `http` outside development mode; a client address sent by an untrusted proxy | Does not start; ignored | ADM-8.3 |
-| 22 | The headers of every route, of a public page, of an image | Byte for byte those of ADM-8.4 and ADM-8.9 | ADM-8.4, ADM-8.9 |
+| 22 | The headers of every route and of an image | Byte for byte those of ADM-8.4 and ADM-8.9 | ADM-8.4, ADM-8.9 |
 | 23 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
-| 24 | The cookies after sign-in and after a link password | The three of ADM-8.5 and no other, with their attributes | ADM-8.5 |
-| 25 | The signal to stop during requests, a stream and an export | "Leaving" written; requests finish; the stream reconnects elsewhere; the export ends with an error | ADM-8.6 |
-| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.7 |
+| 24 | The cookies after a sign-in starts and after it ends | `__Host-ceyx-signin`, then `__Host-Http-ceyx-session`, with their attributes, and no other | ADM-8.5 |
+| 25 | The signal to stop during requests and an event stream | "Leaving" written; requests finish; the stream reconnects elsewhere | ADM-8.6 |
+| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | STO-11.7 |
 | 27 | Development mode with a public address | Does not start | ADM-8.8 |
 | 28 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
 | 29 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |
@@ -428,6 +430,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 31 | A logo in SVG; of 2 000 pixels; a PNG with location metadata | `CYX_ADM_BRAND_LOGO` twice; stored without metadata | ADM-10.2 |
 | 32 | No logo; a logo of 400 × 100 pixels | The name as text; drawn 128 × 32 | ADM-10.3 |
 | 33 | A typeface without tabular figures | `CYX_DSG_TYPEFACE_REFUSED` | ADM-10.5 |
+| 34 | "Ready" before Accipiter was ever reached; over 95 % of requests in progress | Not ready, each | ADM-6.16 |
+| 35 | A hashed static file and the entry document | `public, max-age=31536000, immutable`; `no-cache` | ADM-8.7 |
+| 36 | The headers of a public page | Those of ADM-8.4, the policy of ADM-8.9 for the page of a public link, and `X-Robots-Tag: noindex, nofollow` | ADM-8.10 |
 
 ## To verify
 

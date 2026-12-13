@@ -18,8 +18,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | | | The model through Ceyx | CON-35 |
 
 - **CON-26.2.** Ceyx serves HTTP/1.1 and HTTP/2 over TLS (ADM-8.3). The browser application
-  needs HTTP/2 between the browser and Ceyx or its proxy: with HTTP/1.1 it works, and Health
-  (ADM-6) warns that event streams and panel calls will exhaust the connections of a browser.
+  needs HTTP/2 between the browser and Ceyx or its proxy: with HTTP/1.1 it shows the notice of
+  ADM-8.11 and opens no dashboard.
 - **CON-26.3.** Bodies are JSON in UTF-8 (`application/json`), one document of the contract
   the route names, except where a route names another type (CON-32, CON-33, CON-34). A body
   of a contract carries `contract` and `contract_version` (CON-1.1). A request body is at
@@ -189,8 +189,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   is used.
 - **CON-29.8.** Compression. Static files are compressed at build time (Brotli and gzip) and
   served by `Accept-Encoding`. A JSON answer of 1 KiB or more is compressed with gzip when
-  the caller accepts it. Arrow frames, exports and event streams are never compressed by
-  Ceyx.
+  the caller accepts it. Event streams are never compressed by Ceyx; Arrow frames and exports
+  follow CON-29.12.
 - **CON-29.9.** Language. `Accept-Language` chooses nothing in an answer of a contract: errors
   carry the fixed English message and the interface writes the words (CON-13.6). The server
   passes the person's interface language to Accipiter for the labels of the model (Accipiter
@@ -203,6 +203,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   at most 32 KiB; a path at most 2 048 characters. Over them: 431 or 414 with no body. The
   path is checked first, then each line, then the total; a header line is its name, `: ` and
   its value.
+- **CON-29.12.** Arrow frames and exports are never compressed by Ceyx: Arrow streams pass as
+  Accipiter sent them.
 
 ## CON-30 Status codes
 

@@ -108,8 +108,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
   fails (SGN-5.5), when the person's groups give no role any more, when its stored step does
   not open, or when an administrator ends it. An ended session is refused by every server
   within 5 seconds (the constant of STO-5.3; a server that cannot follow the feed refuses
-  everything, STO-5.10). Within the same 5 seconds every open stream of it is closed (events,
-  results) and a running export ends in error (EXP-6.4).
+  everything, STO-5.10). Within the same 5 seconds every event stream of it is closed; its
+  result streams and a running export end as CON-14.6 and EXP-6.4 say.
 - **SGN-4.4.** Before a session ends by time the person is warned as SGN-4.7 says and may
   continue. The page and unsaved work stay (10.8).
 - **SGN-4.5.** Every request that changes something or reads data passes the checks of 8.2
@@ -122,13 +122,14 @@ a program identifies itself, and the identity of the public. It builds on sectio
   idle end and before the longest life. It is shown as an alert dialog that takes focus,
   with the time left written as text and one action, "Continue". Before an idle end,
   "Continue" is an act of the person (SGN-4.8) and nothing else happens. Before the longest
-  life, "Continue" saves the unsaved edits (10.8) and signs in again in the same tab
-  (SGN-3): no popup window and no frame; with a live session at the provider the person
+  life, "Continue" signs in again in the same tab (SGN-3), after saving the unsaved edits as
+  SGN-4.13 says: no popup window and no frame; with a live session at the provider the person
   types nothing. A warning not answered changes nothing: the session ends at its time
   (SGN-10.1).
 - **SGN-4.8.** "Use", for the idle time. Only a request caused by an act of the person moves
   "last used". The browser application marks such requests in the header `Ceyx-Request` (CON-29.1);
-  timers, reconnection, retries, automatic updates and screen mode never set the mark.
+  timers, reconnection, retries and automatic updates never set the mark, nor does screen mode
+  (SGN-4.14).
 - **SGN-4.9.** Session kind `screen`, for a wall display. A person whose groups include one
   the configuration names as wall display (SGN-2.5) gets sessions of kind `screen`: the role
   is Reader whatever their other groups, export is not offered, and the idle time and
@@ -144,14 +145,20 @@ a program identifies itself, and the identity of the public. It builds on sectio
   memory at once; only unsaved edits are kept, as 10.8 says. When the next sign-in in that
   tab is by another person (another issuer or `sub`), the page is discarded and loaded again
   before anything is shown or sent, and the kept edits are discarded.
+- **SGN-4.12.** The key that protects stored sessions (SGN-2.11, CFG-3.24) is replaced without
+  stopping: each key has an identifier, the first key of the configuration seals every new
+  step, and every key still configured opens the steps sealed with it while their sessions
+  live. A step sealed with a key no longer configured does not open, and its session ends.
+- **SGN-4.13.** Before the longest life, "Continue" (SGN-4.7) first saves the unsaved edits
+  (10.8); after signing in again they are still there.
+- **SGN-4.14.** Screen mode (NAV-3.22) never sets the mark of SGN-4.8.
 
 ## SGN-5 Tokens for Accipiter
 
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
   identifier, with the scopes of SGN-2.6 and no more. Ceyx does not depend on resource
-  indicators (RFC 8707): the audience is set at the provider. Without `accipiter:background`
-  the functions that need it are not offered (capabilities, CON-12)
-  and a long export is refused with the limit (EXP-6).
+  indicators (RFC 8707): the audience is set at the provider. What a missing
+  `accipiter:background` takes away is CON-12.6.
 - **SGN-5.2.** At sign-in and after every renewal Ceyx checks, without trusting it for
   anything else, that the access token is one Accipiter will take, in two steps. First by
   itself: `aud` contains Accipiter's resource identifier, `exp` is not passed, and `exp`
@@ -286,7 +293,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | Moment | Text | What else |
 |---|---|---|
 | Not signed in | (none) | Straight to the provider; after signing in, back to where they were going (SGN-3.3) |
-| Could not sign in | "Could not sign in." | One screen, no detail, the action "Try again" |
+| Could not sign in | "Could not sign in." | One screen, without the reason; the action "Try again" and the request identifier under "Details" (ERR-5.2) |
 | Too many attempts | "Too many attempts. Try again in a moment." | The seconds to wait |
 | No role | "You do not have access to Ceyx. Ask your administrator." | Nothing about what exists |
 | Signed in, Accipiter refuses the token | "You are signed in, but the data cannot be read with your account. Ask your administrator." | The frame and the library work; panels show no data |
@@ -303,8 +310,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
   keys are published at `/.well-known/ceyx-keys` (CON-27.3) as a key set, each with a `kid`.
 - **SGN-11.2.** Replacing a key: the new one is published before it is used and the old one
   stays published until every statement signed with it has expired, and for as long as a
-  digest signed with it is kept. The same for the key that protects stored sessions: each
-  has an identifier (SGN-4.2), and both are accepted for reading while the old sessions live.
+  digest signed with it is kept. The key that protects stored sessions is replaced as SGN-4.12
+  says.
 - **SGN-11.3.** Private keys and secrets are read from files or the environment, never from
   storage, and never leave the server.
 
@@ -346,16 +353,16 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 15 | Program with a valid token and `ceyx:edit`, person is a Reader | Edits refused | SGN-8.3 |
 | 16 | Program token without Accipiter in its audience asks for the catalog | `CYX_SIGN_ACCIPITER_AUDIENCE` | SGN-8.4 |
 | 17 | Public link while the public issuer is down; an unknown link at the same time | The first: "not available for now"; the second: as CON-18.3; people unaffected | SGN-9.3 |
-| 18 | Any failure above | No token in any log, trace, error or address | SGN-1.3 |
-| 19 | Key replaced while sessions are open | Sessions go on; new ones use the new key | SGN-11.2 |
+| 18 | Each failure of rows 2 to 14, 19 to 27, 29 and 35 to 38 | No token in any log, trace, error or address | SGN-1.3 |
+| 19 | Key replaced while sessions are open | Sessions go on; new ones use the new key | SGN-4.12 |
 | 20 | Configuration with an `http` issuer, with `HS256`, with a secret in the file, with a role without group | Ceyx does not start, each | SGN-2.1 |
 | 21 | A valid answer of the provider opened in a browser that did not start the attempt | `CYX_SIGN_FAILED`; no session | SGN-3.2, SGN-3.5 |
 | 22 | The return from the provider, and arriving from a link on another site | A page of Ceyx, status 200; then the kept path with the session; no loop | SGN-3.18 |
 | 23 | 21 sign-in starts in a minute from one address | The 21st: `CYX_SIGN_TOO_MANY_ATTEMPTS`; nothing stored | SGN-3.19 |
 | 24 | The session steps of one person copied under the object of another session | The copied step does not open; that session ends | SGN-4.2 |
-| 25 | A page left open two hours with its event stream, retries and screen mode | The session ends by idle time | SGN-4.8 |
+| 25 | A page left open two hours with its event stream and retries | The session ends by idle time | SGN-4.8 |
 | 26 | Idle for the idle time less 2 minutes | An alert dialog with the time left and "Continue"; no popup window | SGN-4.4, SGN-4.7 |
-| 27 | "Continue" before the longest life, provider session alive | Same tab signs in again; same place; unsaved edits kept | SGN-4.7 |
+| 27 | "Continue" before the longest life, provider session alive | Same tab signs in again; same place | SGN-4.7 |
 | 28 | A person of a wall-display group, 13 hours without acts | Session alive, kind `screen`, role Reader, no export | SGN-4.9 |
 | 29 | 1 000 requests on a held session | No storage request | SGN-4.10 |
 | 30 | Session ends; another person signs in on the same tab | No figure of the first is shown; page loaded again; edits discarded | SGN-4.11 |
@@ -372,6 +379,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 41 | A program's event stream at the `exp` of its token | Closed | SGN-8.6 |
 | 42 | An administrator ends a person's sessions; a program token issued before | Refused on every server within 5 seconds; one issued after is accepted | SGN-8.8 |
 | 43 | A signed-in person, a program and an administrator's act while the public token exists | None of their requests to Accipiter carries the public token | SGN-9.2 |
+| 44 | "Continue" before the longest life, with unsaved edits | The edits are saved first and are there after signing in again | SGN-4.13 |
+| 45 | A page in screen mode for two hours, no act of the person | No request moves "last used"; the session ends by idle time | SGN-4.14 |
 
 ## Verification
 

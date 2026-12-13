@@ -171,7 +171,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `receipt` | TST-2.5 kind 6 | Yes, from 0.4.0 |
 | `parity` | TST-2.5 kind 7 | Yes, from 0.9.0 |
 | `image`, `interaction`, `accessibility` | TST-2.5 kinds 9 to 11, as CIN-1.2 | Yes, from 0.2.0 |
-| `palette` | Every declared pair of the design tokens meets its contrast threshold in every appearance (DSG-2.4, DSG-3.6); this check is the authority on whether a color passes | Yes, from 0.2.0 |
+| `palette` | The checks of DSG-3.5 on the values of the design tokens, in every appearance; this check is the authority on whether a color passes | Yes, from 0.2.0 |
 | `size-budget` | ENG-7.4, PRF-3.16 to PRF-3.25 | Yes |
 | `speed-budgets` | PRF-7.2 | Yes, each count from the version of its target (PRF-1.2) |
 | `platforms` | The server on the four platforms, same bytes (ENG-4.1) | Yes |
