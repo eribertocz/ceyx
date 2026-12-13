@@ -235,7 +235,7 @@ Motion has one purpose: that the eye follows what changed.
 - **VIS-14.2.** Every theme has its own palette (light, dark and the high contrast of DSG-1.6)
   and each is validated (DSG-3.5).
 - **VIS-14.3.** The accessible name of a chart is its title. Its description is, in this order:
-  the author's `description` (CON-3), in the language of the dashboard (NAV-6.5); then one
+  the author's `description` (CON-3), in the language of the dashboard (NAV-6.7); then one
   sentence in the language of the interface, made by a fixed template of the text catalog
   (ENG-3.17) from: the type, the metrics, the "by" field, the number of marks, the first and the
   last date, the first and the last value of a time series, and the largest and the smallest
@@ -262,8 +262,8 @@ Motion has one purpose: that the eye follows what changed.
   diagonal hatching or a plain dash, which mean only "in progress" (VIS-5.5). They are on under
   forced colors (DSG-1.7), in high contrast (DSG-1.6) and when the person chooses "patterns" in
   Preferences (CON-19) or in the print dialog (LAY-2); the legend shows them. They enter the
-  tokens document (CON-23.4) with this rule, as the group `pattern`: `pattern.1` to `pattern.8`
-  and `dash.1` to `dash.8`.
+  tokens document as the tokens `pattern.1` to `pattern.8` and `dash.1` to `dash.8` of the group
+  `pattern` (CON-23.4), with the values this rule gives them.
 
 ## VIS-15 Never drawn
 

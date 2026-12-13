@@ -57,7 +57,7 @@ lives outside them.
 | `kind` | enum | No | `dashboard` (default) or `pattern` (CON-2.25) |
 | `name` | text(200) | Yes | Shown in lists and search |
 | `description` | text(2 000) | No | Shown in lists and search |
-| `language` | language | Yes | Language of the author's texts; it is the `lang` of those texts on screen (NAV-6.5) |
+| `language` | language | Yes | Language of the author's texts; it is the `lang` of those texts on screen (NAV-6.7) |
 | `design_defaults` | integer 1..9 999 | Yes | CON-2.3 |
 | `look` | object | No | CON-2.12 |
 | `navigation` | object | No | `layout`: enum `tabs` (default), `side_bar`, `pages`, `long_page` (NAV-3); `reader_may_change`: boolean, default `true` |

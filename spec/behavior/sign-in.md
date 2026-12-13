@@ -39,7 +39,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | SGN-2.7 | Public identity | Only when public links are used: its own issuer and machine client (6.5) |
 | SGN-2.8 | Programs | Only when the program door is on: the resource identifier of this Ceyx |
 | SGN-2.9 | Hosted modules | Which group has which permission of each installed module (ROL-2.4, CON-20) |
-| SGN-2.10 | Session | Idle time 2 hours [Default]; longest life 12 hours [Default]; warning before an idle end 2 minutes [Default; never under 20 seconds] and before the longest life 5 minutes [Default]. For wall displays: no idle end and a longest life of 30 days [Default] |
+| SGN-2.10 | Session | Idle time 2 hours [Default]; longest life 12 hours [Default]; warning before an idle end 2 minutes [Default; never under 20 seconds] and before the longest life 5 minutes [Default]. For wall displays: SGN-4.9 |
 | SGN-2.11 | Keys | The key that protects stored sessions and the key that signs (SGN-11), each read from a file or the environment, each replaceable without stopping |
 
 ## SGN-3 Signing in
@@ -106,7 +106,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-4.3.** A session ends when it is idle longer than the idle time, when it reaches its
   longest life, when the person signs out, when the provider says so (SGN-7), when renewal
   fails (SGN-5.5), when the person's groups give no role any more, when its stored step does
-  not open, or when an administrator ends it. An ended session is refused by every server
+  not open, or when an administrator ends it (ADM-3.7). An ended session is refused by every server
   within 5 seconds (the constant of STO-5.3; a server that cannot follow the feed refuses
   everything, STO-5.10). Within the same 5 seconds every event stream of it is closed; its
   result streams and a running export end as CON-14.6 and EXP-6.4 say.
@@ -132,8 +132,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
   (SGN-4.14).
 - **SGN-4.9.** Session kind `screen`, for a wall display. A person whose groups include one
   the configuration names as wall display (SGN-2.5) gets sessions of kind `screen`: the role
-  is Reader whatever their other groups, export is not offered, and the idle time and
-  longest life are those of SGN-2.10 for wall displays. Every other rule of this chapter
+  is Reader whatever their other groups, export is not offered, there is no idle end, and the
+  longest life is 30 days [Default] (CFG-3.14). Every other rule of this chapter
   applies: renewal, groups, sign-out and ending by an administrator.
 - **SGN-4.10.** A request on a session the server already holds is validated from memory
   and makes no storage request; the first sight of a session costs at most 3. A held session
@@ -293,7 +293,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | Moment | Text | What else |
 |---|---|---|
 | Not signed in | (none) | Straight to the provider; after signing in, back to where they were going (SGN-3.3) |
-| Could not sign in | "Could not sign in." | One screen, without the reason; the action "Try again" and the request identifier under "Details" (ERR-5.2) |
+| Could not sign in | "Could not sign in." | One screen, without the reason (ERR-5.2): the title, "Try signing in again. If it happens again, ask your administrator.", the action "Retry" and the request identifier under "Details" |
 | Too many attempts | "Too many attempts. Try again in a moment." | The seconds to wait |
 | No role | "You do not have access to Ceyx. Ask your administrator." | Nothing about what exists |
 | Signed in, Accipiter refuses the token | "You are signed in, but the data cannot be read with your account. Ask your administrator." | The frame and the library work; panels show no data |

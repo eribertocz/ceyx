@@ -261,6 +261,7 @@ are in 8.5 and 8.6.
 |---|---|---|
 | `color` | The semantic roles; the declared pairs of text and surface | DSG-2.3, DSG-2.4 |
 | `color.chart` | Categorical, sequential and diverging palettes; states; highlight and dimmed | DSG-3, DSG-6.2 |
+| `pattern` | The patterns that tell series apart without color | VIS-14.7 |
 | `font` | Families (interface, content set, fallback), the six sizes with their weight and line height | DSG-4.2, DSG-4.8, DSG-5.10 |
 | `space` | The spacing scale, `space.2` included | DSG-5.1, DSG-5.10 |
 | `radius` | Controls, panels, marks, full | DSG-5.2, DSG-5.10 |

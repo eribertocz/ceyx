@@ -295,9 +295,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   error (EXP-6.4). No act is left half done (STO-1.7).
 - **ADM-8.7.** Static files of the browser application carry their hash in their name and are
   cached for a year (`Cache-Control: public, max-age=31536000, immutable`); the entry document
-  is revalidated at every load (`no-cache`, CON-29.7). Any server serves the hashed files of any
-  version alive as STO-11.7 says, so a browser with an older or newer application than the server it reaches keeps
-  working through an upgrade (CON-1.4) and is offered a reload.
+  is revalidated at every load (`no-cache`, CON-29.7). Through an upgrade: ADM-8.13.
 - **ADM-8.8.** Development mode is one explicit setting, says so on every screen, and never
   starts with a public address.
 - **ADM-8.9.** The content security policy is one of these, by the kind of answer:
@@ -322,6 +320,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   with Brotli and gzip, and served by `Accept-Encoding`. An answer in JSON of 1 KiB or more is
   compressed with gzip when the caller accepts it (CON-29.8). Event streams are never
   compressed; Arrow streams and exports: CON-29.12.
+- **ADM-8.13.** Any server serves the hashed files of any version alive as STO-11.7 says, so a
+  browser with an older or newer application than the server it reaches keeps working through
+  an upgrade (CON-1.4) and is offered a reload.
 
 ## ADM-9 The installation guide
 
@@ -422,7 +423,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 23 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
 | 24 | The cookies after a sign-in starts and after it ends | `__Host-ceyx-signin`, then `__Host-Http-ceyx-session`, with their attributes, and no other | ADM-8.5 |
 | 25 | The signal to stop during requests and an event stream | "Leaving" written; requests finish; the stream reconnects elsewhere | ADM-8.6 |
-| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | STO-11.7 |
+| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.13, STO-11.7 |
 | 27 | Development mode with a public address | Does not start | ADM-8.8 |
 | 28 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
 | 29 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |

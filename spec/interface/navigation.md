@@ -116,7 +116,8 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   hidden after 5 s without it: pause and resume, previous and next. The interval is at least
   5 s per tab. It pauses by itself while any element has keyboard focus or a menu, dialog or
   detail window is open. It starts only for a session of kind `screen` (SGN-4.9) or from the
-  dashboard menu by a person, and Escape leaves it (NAV-10.2).
+  dashboard menu by a person, and Escape leaves it (NAV-10.2). With reduced motion it still
+  changes tab, without movement (DSG-7.3).
 - **NAV-3.23.** The four layouts show the same tree in these ways; changing the layout never
   changes or loses anything:
 
@@ -402,7 +403,7 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 17 | Heading outline of a tab with a section and two panels | h1 dashboard, h2 tab, h3 section, h4 panels; no skipped level | NAV-6.8 |
 | 18 | Address with tab, a filter, a choice, a table view and a drill; opened by another person | The same view, under their permissions | NAV-8.1 |
 | 19 | "Copy link", both forms, opened after a new publication | "Live view" shows the new data; "These exact figures" the same figures, marked as past data | NAV-8.6 |
-| 20 | Enter on a bar; Alt+Down; Escape with a menu open over a full-screen panel | Actions open; drills down; only the menu closes | NAV-10.1 |
+| 20 | Enter on a bar; Alt+Down | Actions open; drills down | NAV-10.1 |
 | 21 | Every default shortcut against the reserved list, three systems | None on it | NAV-10.3 |
 | 22 | Remap "Open filters" to Ctrl+T; to Ctrl+B | `CYX_NAV_SHORTCUT_REFUSED` both times | NAV-10.4 |
 | 23 | Single-key shortcuts off; press F | Nothing | NAV-10.4 |

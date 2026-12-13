@@ -75,7 +75,7 @@ Where every chapter and every rule lives.
 | ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15, ADM-6.16 |
 | ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12 |
-| ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12 |
+| ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
 | CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8 |
@@ -118,7 +118,7 @@ Where every chapter and every rule lives.
 | CON-11 | `ceyx.export_request` | [`contracts/results.md`](contracts/results.md) | CON-11.1, CON-11.2, CON-11.3, CON-11.4, CON-11.5, CON-11.6, CON-11.7, CON-11.8, CON-11.9 |
 | CON-12 | `ceyx.capabilities` | [`contracts/service.md`](contracts/service.md) | CON-12.1, CON-12.2, CON-12.3, CON-12.4, CON-12.5, CON-12.6, CON-12.7, CON-12.8, CON-12.9, CON-12.10, CON-12.11 |
 | CON-13 | `ceyx.error` | [`contracts/service.md`](contracts/service.md) | CON-13.1, CON-13.2, CON-13.3, CON-13.4, CON-13.5, CON-13.6, CON-13.7, CON-13.8, CON-13.9, CON-13.10, CON-13.11, CON-13.12 |
-| CON-14 | `ceyx.event` | [`contracts/service.md`](contracts/service.md) | CON-14.1, CON-14.2, CON-14.3, CON-14.4, CON-14.5, CON-14.6, CON-14.7, CON-14.8, CON-14.9, CON-14.10 |
+| CON-14 | `ceyx.event` | [`contracts/service.md`](contracts/service.md) | CON-14.1, CON-14.2, CON-14.3, CON-14.4, CON-14.5, CON-14.6, CON-14.7, CON-14.8, CON-14.9, CON-14.10, CON-14.11 |
 | CON-15 | `ceyx.activity_record` | [`contracts/activity.md`](contracts/activity.md) | CON-15.1, CON-15.2, CON-15.3, CON-15.4, CON-15.5, CON-15.6, CON-15.7, CON-15.8, CON-15.9, CON-15.10, CON-15.11, CON-15.12, CON-15.13, CON-15.14 |
 | CON-16 | `ceyx.entry` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.5, CON-16.6, CON-16.7, CON-16.8, CON-16.9, CON-16.10, CON-16.11, CON-16.12, CON-16.13, CON-16.14, CON-16.15, CON-16.16, CON-16.17, CON-16.18, CON-16.19, CON-16.20, CON-16.21, CON-16.22, CON-16.23 |
 | CON-17 | `ceyx.folder` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-17.1, CON-17.2, CON-17.3, CON-17.4, CON-17.5, CON-17.6, CON-17.7, CON-17.8, CON-17.9, CON-17.10, CON-17.11 |
@@ -150,7 +150,7 @@ Where every chapter and every rule lives.
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |
-| DSG-4 | Type | [`interface/design-system.md`](interface/design-system.md) | DSG-4.1, DSG-4.2, DSG-4.3, DSG-4.4, DSG-4.5, DSG-4.6, DSG-4.7, DSG-4.8, DSG-4.9, DSG-4.10, DSG-4.11 |
+| DSG-4 | Type | [`interface/design-system.md`](interface/design-system.md) | DSG-4.1, DSG-4.2, DSG-4.3, DSG-4.4, DSG-4.5, DSG-4.6, DSG-4.7, DSG-4.8, DSG-4.9, DSG-4.10, DSG-4.11, DSG-4.12 |
 | DSG-5 | Space, shape, layers | [`interface/design-system.md`](interface/design-system.md) | DSG-5.1, DSG-5.2, DSG-5.3, DSG-5.4, DSG-5.5, DSG-5.6, DSG-5.7, DSG-5.8, DSG-5.9, DSG-5.10, DSG-5.11 |
 | DSG-6 | States every component has | [`interface/design-system.md`](interface/design-system.md) | DSG-6.1, DSG-6.2, DSG-6.3, DSG-6.4 |
 | DSG-7 | Motion | [`interface/design-system.md`](interface/design-system.md) | DSG-7.1, DSG-7.2, DSG-7.3, DSG-7.4, DSG-7.5 |
@@ -312,7 +312,7 @@ Where every chapter and every rule lives.
 | STO-4 | What Ceyx needs from the store | [`behavior/storage-store.md`](behavior/storage-store.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15, STO-4.16, STO-4.17, STO-4.18, STO-4.19, STO-4.20, STO-4.21 |
 | STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
-| STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8 |
+| STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8, STO-7.9 |
 | STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5, STO-8.6 |
 | STO-9 | Removing | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4, STO-9.5, STO-9.6, STO-9.7, STO-9.8, STO-9.9 |
 | STO-10 | Protection | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-10.1, STO-10.2, STO-10.3, STO-10.4 |

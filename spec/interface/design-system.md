@@ -179,12 +179,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.4.** Numbers and dates are formatted with `Intl` as DSG-4.5 decides; the minus sign shown
   is U+2212 (DSG-4.6).
 - **DSG-4.5.** Who decides a format. This rule is the only authority; other rules cite it.
-  1. `preferences.language` (`es` or `en`, DSG-9) decides the words. `preferences.formats`, a
-     BCP 47 locale with a region from the closed list capabilities publish (CON-12) [Default:
-     `es-ES`, `es-MX`, `es-AR`, `es-BO`, `es-CL`, `es-CO`, `es-PE`, `es-US`, `en-US`, `en-GB`],
-     decides decimal mark, grouping mark, date order and where a currency stands. At first sign-in
-     it is the first of the browser's languages found in the list, else the installation's
-     default locale [Default `es-ES`]; the person changes it in Preferences.
+  1. The words and the locale: DSG-4.12.
   2. The unit and the currency code come only from the catalog (`business.unit`); the default
      number of decimals is the scale of the result's type. The author may only lower the decimals
      shown and choose a short form (EDT-5.9); never a unit, a currency or a scale.
@@ -226,6 +221,12 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   U+2026, U+00A0, U+202F and every letter of the interface languages (DSG-9.1), else
   `CYX_DSG_TYPEFACE_REFUSED`; when its line metrics differ from Inter's by more than 5 %, Ceyx
   sets `size-adjust` so that they match.
+- **DSG-4.12.** `preferences.language` (`es` or `en`, DSG-9) decides the words.
+  `preferences.formats`, a BCP 47 locale with a region from the closed list capabilities publish
+  (CON-12) [Default: `es-ES`, `es-MX`, `es-AR`, `es-BO`, `es-CL`, `es-CO`, `es-PE`, `es-US`,
+  `en-US`, `en-GB`], decides decimal mark, grouping mark, date order and where a currency stands
+  (DSG-4.5). At first sign-in it is the first of the browser's languages found in the list, else
+  the installation's default locale [Default `es-ES`]; the person changes it in Preferences.
 
 ## DSG-5 Space, shape, layers
 - **DSG-5.1.** Spacing: 2, and multiples of 4: 4, 8, 12, 16, 24, 32, 48.
@@ -316,8 +317,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-7.3.** With reduced motion (the system's `prefers-reduced-motion: reduce`, or
   `preferences.reduced_motion` = `on`, CON-19.6) no position, size or shape is animated, DSG-7.2
   included (DSG-7.5). A change may cross-fade opacity for at most 120 ms. The progress line and
-  skeletons are static. View transitions (NAV-9.1) are off. Maps: MAP-7.7; screen mode:
-  NAV-3.22.
+  skeletons are static. View transitions (NAV-9.1) are off. Maps: MAP-7.7 and MAP-3.5; screen
+  mode: NAV-3.22.
 - **DSG-7.4.** Nothing flashes more than three times in any second. A movement that starts by
   itself, lasts more than 5 s and is shown beside other content can be paused, stopped or
   hidden (screen mode: NAV-3.22).
@@ -347,7 +348,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
 | `CYX_DSG_BRAND_REFUSED` | The brand color of the configuration fails a test of DSG-2.5 | `invalid_document` | The brand color cannot be used. | DSG-2.5 |
-| `CYX_DSG_TYPEFACE_REFUSED` | A company typeface lacks tabular figures or a required character | `invalid_document` | The typeface lacks characters Ceyx needs. | DSG-4.8 |
+| `CYX_DSG_TYPEFACE_REFUSED` | A company typeface lacks tabular figures or a required character | `invalid_document` | The typeface lacks characters Ceyx needs. | DSG-4.11 |
 
 A language or a `formats` locale outside its closed list is refused as any preference is
 (`CYX_PERSON_PREFERENCE_INVALID`, CON-19.6).
@@ -383,8 +384,8 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 26 | Tooltip by pointer, by focus; Escape; pointer moved onto it | Shown in both; closes; stays | DSG-6.1 |
 | 27 | A dimmed, operable value in a list | `text-dimmed` at 4.5:1 or more, with a word or an icon; no opacity | DSG-6.2 |
 | 28 | Reduced motion, a filter changes a bar chart | No bar moves; a cross-fade of 120 ms at most | DSG-7.5 |
-| 29 | First sign-in, browser languages `fr`, `en-GB`, `es` | Language `en`, formats `en-GB` | DSG-9.2, DSG-4.5 |
-| 30 | `preferences.formats` = `fr-FR` | `CYX_PERSON_PREFERENCE_INVALID` | DSG-4.5 |
+| 29 | First sign-in, browser languages `fr`, `en-GB`, `es` | Language `en`, formats `en-GB` | DSG-9.2, DSG-4.12 |
+| 30 | `preferences.formats` = `fr-FR` | `CYX_PERSON_PREFERENCE_INVALID` | DSG-4.12 |
 | 31 | Interface in English, dashboard `language` `es`, catalog in Spanish | Interface English; author texts and model names unchanged | DSG-9.3, DSG-9.4 |
 | 32 | `forced-colors: active` on the frame and the Preferences screen | System colors only; focus ring is an outline, never a shadow | DSG-1.7 |
 | 33 | Narrow width, focus moved to the last control above the bottom bar | The control is scrolled clear of the bar | DSG-5.7, NAV-2.3 |

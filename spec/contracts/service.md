@@ -185,6 +185,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 
 - **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session
   [Default], a fifth is refused with `CYX_EVENT_TOO_MANY_STREAMS`.
+- **CON-14.11.** The first events. From the first version with a stream, the stream carries
+  `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
+  other event of CON-14.9 enters with the function that causes it.
 
 ## Errors
 

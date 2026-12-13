@@ -4,7 +4,10 @@ The version in which each section enters (RDM-2). Written by hand; the files per
 generated from it by `scripts/build_index.py`. A row for a single rule overrides the row of
 its section. A rule whose parts arrive over several versions is listed in the version that
 completes it; earlier versions deliver the part RDM-2 names, never under a looser rule
-(RDM-4.2). `exempt` marks what a check of CI or a review covers instead of a case.
+(RDM-4.2). A part of a rule that only names another rule of a later version (a cookie, a
+screen, a route, an event, an export) is not a part of it: it is built and tested with that
+rule, and until then RDM-4.1 applies. `exempt` marks what a check of CI or a review covers
+instead of a case.
 
 | Section | Version | Covered by |
 |---|---|---|
@@ -161,6 +164,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | STO-7 | 0.2.0 |
 | STO-7.3 | 0.9.0 |
 | STO-7.4 | 0.3.0 |
+| STO-7.9 | 0.4.0 |
 | CON-12 | 0.2.0 |
 | CON-12.2 | 0.15.0 |
 | CON-12.6 | 0.7.0 |
@@ -209,12 +213,14 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | ADM-4 | 0.2.0 |
 | ADM-8 | 0.2.0 |
 | ADM-8.10 | 0.15.0 |
+| ADM-8.13 | 0.3.0 |
 | ADM-10 | 0.2.0 |
 | PRF-4.9 | 0.2.0 |
 | CON-14 | 0.3.0 |
 | CON-14.5 | 0.2.0 |
 | CON-14.8 | 0.2.0 |
 | CON-14.10 | 0.2.0 |
+| CON-14.11 | 0.2.0 |
 | CON-15 | 0.3.0 |
 | CON-16 | 0.3.0 |
 | CON-17 | 0.3.0 |
@@ -260,6 +266,8 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | DSG-4.9 | 0.15.0 |
 | DSG-4.10 | 0.7.0 |
 | DSG-4.11 | 0.2.0 |
+| DSG-4.4 | 0.4.0 |
+| DSG-4.12 | 0.2.0 |
 | DSG-9.3 | 0.4.0 |
 | DSG-9.4 | 0.4.0 |
 | CHT-1 | 0.5.0 |
@@ -292,11 +300,13 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CON-38 | 0.6.0 |
 | CON-8 | 0.6.0 |
 | PRF-5.6 | 0.6.0 |
+| PRF-5.2 | 0.2.0 |
+| PRF-5.5 | 0.2.0 |
 | PRF-7.4 | 0.6.0 |
 | SGN-4.9 | 0.6.0 |
 | ROL-2.6 | 0.6.0 |
 | DSG-1.8 | 0.6.0 |
-| DSG-1.9 | 0.5.0 |
+| DSG-1.9 | 0.13.0 |
 | RCT-4 | 0.7.0 |
 | RCT-5 | 0.7.0 |
 | DSH-8 | 0.7.0 |
@@ -319,7 +329,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | KPI-1.19 | 0.7.0 |
 | ADM-4.1 | 0.8.0 |
 | ADM-4.2 | 0.4.0 |
-| ADM-4.3 | 0.3.0 |
+| ADM-4.3 | 0.4.0 |
 | ADM-4.4 | 0.3.0 |
 | DSH-2 | 0.8.0 |
 | DSH-3 | 0.8.0 |
@@ -457,7 +467,7 @@ completes it; earlier versions deliver the part RDM-2 names, never under a loose
 | CFG-8 | 0.13.0 |
 | CFG-9 | 0.16.0 |
 | CFG-9.1 | 0.2.0 |
-| CFG-9.2 | 0.4.0 |
+| CFG-9.2 | 0.2.0 |
 | CFG-9.3 | 0.2.0 |
 | CFG-9.5 | 0.2.0 |
 | PRI | exempt | Review of every specification and implementation pull request (FLU-5); each principle is enforced by the rules that cite it |
