@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use crate::duration::Duration;
 use crate::forms::{
-    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PREFIX, STANDARD_OUTPUT,
+    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PORT, LONGEST_PREFIX, STANDARD_OUTPUT,
     storage_name_accepted,
 };
 use crate::key::KeyPath;
@@ -47,13 +47,19 @@ pub enum ValueKind {
     },
     /// A TOML string equal to one of the words, given in their order.
     Choice(&'static [&'static str]),
-    /// A TOML array of at most `most` items, each of the kind `item`.
+    /// A TOML array of `least` to `most` items, each of the kind `item`. A repeated item is
+    /// not a finding (CFG-1.7).
     List {
         /// The kind of every item.
         item: Box<ValueKind>,
+        /// The least number of items accepted.
+        least: u32,
         /// The greatest number of items accepted.
         most: u32,
     },
+    /// A TOML array of a subset of the words, never empty and with no word twice
+    /// (CFG-1.7, CFG-3.3).
+    Subset(&'static [&'static str]),
     /// A reference to a secret, `{ file = "<path>" }` or `{ env = "<NAME>" }` (CFG-1.4).
     Secret,
     /// A path: 1 to 4 096 bytes, absolute on the platform (CFG-1.7).
@@ -69,6 +75,14 @@ pub enum ValueKind {
         /// Whether `stdout` is accepted: only for `observability.logs`.
         standard_output: bool,
     },
+    /// A listening address: `<IPv4>:<port>` or `[<IPv6>]:<port>`, the port 1 to 65 535
+    /// (CFG-1.7).
+    ListeningAddress,
+    /// A network: an IPv4 or IPv6 address, or a network in CIDR form whose bits after the
+    /// prefix are zero; never a name (CFG-1.7).
+    Network,
+    /// A color: `#` and six lowercase hexadecimal digits (CFG-1.7).
+    Color,
     /// The credentials of object storage: a word or `{ file = "<path>" }` (CFG-1.7).
     Credentials,
     /// A bucket: 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and `.` (CFG-1.7).
@@ -97,8 +111,10 @@ impl ValueKind {
             }
             Self::Choice(words) => words.iter().map(|word| (*word).to_owned()).collect(),
             Self::List { most, .. } => vec![most.to_string()],
+            Self::Subset(words) => words.iter().map(|word| (*word).to_owned()).collect(),
+            Self::ListeningAddress => vec!["1".to_owned(), LONGEST_PORT.to_string()],
             Self::Secret => vec!["env".to_owned(), "file".to_owned()],
-            Self::Path => Vec::new(),
+            Self::Path | Self::Network | Self::Color => Vec::new(),
             Self::Address => vec!["http".to_owned(), "https".to_owned()],
             Self::HttpsAddress
             | Self::Destination {
@@ -123,8 +139,9 @@ impl ValueKind {
 }
 
 /// A checked value: one variant for each [`ValueKind`], except that an address and an https
-/// address are both [`Value::Address`], and a bucket, a region and a prefix are
-/// [`Value::Text`].
+/// address are both [`Value::Address`]; a bucket, a region, a prefix, a listening address, a
+/// network and a color are [`Value::Text`]; and a subset is a [`Value::List`] of
+/// [`Value::Choice`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Value {
     /// The value of a [`ValueKind::Boolean`].

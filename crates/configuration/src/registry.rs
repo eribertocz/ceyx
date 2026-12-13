@@ -9,7 +9,7 @@ use crate::configuration::Configuration;
 use crate::effective::to_toml;
 use crate::finding::Finding;
 use crate::key::KeyPath;
-use crate::kind::{KeyDefault, KeySpec, ValueKind};
+use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
 
 /// A rule over several keys, checked only when every single key is valid: the findings it
 /// returns, none when the configuration follows it.
@@ -61,6 +61,7 @@ impl Registry {
                 return Err(RegistryError::BoundOutsideSchema(key.path.clone()));
             }
             if let KeyDefault::Constant(default) = &key.default
+                && !is_left_out_list(default, &key.kind)
                 && check_value(&to_toml(default), &key.kind, "").is_err()
             {
                 return Err(RegistryError::DefaultOutOfBounds(key.path.clone()));
@@ -124,6 +125,12 @@ impl Registry {
     pub(crate) fn completions(&self) -> &[Completion] {
         &self.completions
     }
+}
+
+/// Whether `default` is the empty list of a list kind: the default of a list left out, which
+/// a list that must have items takes too (CFG-1.7, CFG-3.7).
+fn is_left_out_list(default: &Value, kind: &ValueKind) -> bool {
+    matches!((default, kind), (Value::List(items), ValueKind::List { .. }) if items.is_empty())
 }
 
 /// Whether every integer bound of `kind`, and of its items, is a safe integer (CON-1.9).

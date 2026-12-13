@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 /// A key of the file, `table.key` (CFG-1.2): two parts, each one or more lower-case words
-/// `[a-z][a-z0-9]*` joined by single `_`.
+/// `[a-z0-9]+` joined by single `_`, the first starting with a letter.
 /// Paths are ordered by table, then by key, each in byte order.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct KeyPath {
@@ -68,15 +68,20 @@ impl KeyPath {
     }
 }
 
-/// Whether `part` is one or more lower-case words joined by single `_`.
+/// Whether `part` is one or more words joined by single `_`: the first a lower-case word that
+/// starts with a letter, each other one of lower-case letters and digits (`tls_1_2`,
+/// CFG-2.12).
 fn is_name(part: &str) -> bool {
-    part.split('_').all(|word| {
-        let mut characters = word.chars();
-        characters
-            .next()
-            .is_some_and(|first| first.is_ascii_lowercase())
-            && characters.all(|rest| rest.is_ascii_lowercase() || rest.is_ascii_digit())
-    })
+    let is_word = |word: &str| {
+        !word.is_empty()
+            && word
+                .chars()
+                .all(|character| character.is_ascii_lowercase() || character.is_ascii_digit())
+    };
+    part.chars()
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase())
+        && part.split('_').all(is_word)
 }
 
 /// The JSON Pointer (RFC 6901) of the names `parts`, each escaped.
