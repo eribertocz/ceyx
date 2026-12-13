@@ -36,6 +36,7 @@ check:
     run "types"
     run "spec-structure"
     run "ci-scripts"
+    run "size-budget"
     exit "${failed}"
 
 # ENG-3.3: Rust code is formatted.
@@ -101,6 +102,11 @@ spec-structure:
 # TST-1.7: the tests of the checks themselves.
 ci-scripts:
     python3 -m unittest discover -s scripts/ci/tests -t .
+
+# ENG-7.4, PRF-3.16: every chunk of the build of the browser application within its budget.
+size-budget:
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run size-budget
 
 # CIN-2.1, STO-12: the measurement of storage against the S3-compatible store of the
 # environment (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the workflow

@@ -38,6 +38,8 @@ CHECKS = {
     ],
     "spec-structure": ["python3 scripts/build_index.py --check"],
     "ci-scripts": ["python3 -m unittest discover -s scripts/ci/tests -t ."],
+    "size-budget": ["npm --prefix browser ci --no-audit --no-fund",
+                    "npm --prefix browser run size-budget"],
 }
 GUARDS = {
     "scope": "python3 scripts/ci/check_scope.py",
