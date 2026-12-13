@@ -168,7 +168,8 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   column of RDM-2), set when the maintainer approves its plan (RDM-2.2), before work starts;
   "—" means not planned yet. On that date the version ships with what is complete; any
   unfinished item moves to the next version (RDM-8.11). The date moves only for a defect that
-  would make the release unsafe.
+  would make the release unsafe. When every item planned for the version is complete and
+  tested before the date, the version may ship earlier.
 - **RDM-8.3.** **Release only complete items.** An item ships only when it is merged, tested
   and documented. A single feature never justifies a release by itself.
 - **RDM-8.4.** **Accumulate on main.** Between releases, finished work stays on `main`
