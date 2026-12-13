@@ -140,6 +140,10 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.30 | Menura, through Accipiter | Forecast and anomalies for a series | KPI trend (KPI-1.26) | Not offered |
 | RDM-5.32 | Menura | How Ceyx runs `validate` and `describe` on a draft model: a library linked into the server, or a function of Accipiter; the release to pin | The model editor (6.9) | Not offered: the model is written as a file (6.9) |
 | RDM-5.33 | Mergus | How it receives a published model from Ceyx: a branch or pull request on `ossie/`, or an intake of its own; who signs it | The model editor (6.9) | Not offered: the model is written as a file (6.9) |
+| RDM-5.34 | Menura, through Accipiter | Groups of equal width for a number field (bins), with their limits, as a field of the model | A histogram (CHT-2.3) | Not offered; the author uses a field of ranges the model already has |
+| RDM-5.35 | Menura, through Accipiter | A fitted trend for a series (the line and its two limits), computed by the model and named in the catalog as such | A trend line over `line`, `bar` and `scatter` | Not offered; Ceyx fits nothing (PRI-2, VIS-11.1) |
+| RDM-5.36 | Menura, through Accipiter | Percentiles as metrics marked in the catalog as one family (lowest, lower quartile, median, upper quartile, highest) of the same base | A box plot (CHT-2.3) filled by picking one metric | Not offered until the catalog names the family; Menura already computes percentiles |
+| RDM-5.37 | Menura | Rows defined by the model over members (sums, differences and ratios of named rows), for statements such as a profit and loss | Statement rows in the pivot table (TBL-5.9) | Not offered |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
