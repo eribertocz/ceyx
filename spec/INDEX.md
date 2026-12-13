@@ -129,7 +129,7 @@ Where every chapter and every rule lives.
 | CON-20 | Rules of hosting | [`contracts/host.md`](contracts/host.md) | CON-20.1, CON-20.2, CON-20.3, CON-20.4, CON-20.5, CON-20.6, CON-20.7, CON-20.8, CON-20.9, CON-20.10, CON-20.11, CON-20.12, CON-20.13, CON-20.14, CON-20.15 |
 | CON-21 | `ceyx.ui_manifest` | [`contracts/host.md`](contracts/host.md) | CON-21.1, CON-21.2, CON-21.3, CON-21.4, CON-21.5 |
 | CON-22 | `ceyx.ui_message` | [`contracts/host.md`](contracts/host.md) | CON-22.1, CON-22.2, CON-22.3, CON-22.4, CON-22.5, CON-22.6, CON-22.7, CON-22.8, CON-22.9, CON-22.10, CON-22.11 |
-| CON-23 | `ceyx.design_tokens` | [`contracts/host.md`](contracts/host.md) | CON-23.1, CON-23.2, CON-23.3, CON-23.4 |
+| CON-23 | `ceyx.design_tokens` | [`contracts/host.md`](contracts/host.md) | CON-23.1, CON-23.2, CON-23.3, CON-23.4, CON-23.5 |
 | CON-24 | `ceyx.search_entry` | [`contracts/host.md`](contracts/host.md) | CON-24.1, CON-24.2, CON-24.3, CON-24.4 |
 | CON-25 | `ceyx.reference` | [`contracts/host.md`](contracts/host.md) | CON-25.1, CON-25.2, CON-25.3, CON-25.4, CON-25.5, CON-25.6 |
 | CON-26 | General | [`contracts/http.md`](contracts/http.md) | CON-26.1, CON-26.2, CON-26.3, CON-26.4, CON-26.5, CON-26.6, CON-26.7, CON-26.8 |
