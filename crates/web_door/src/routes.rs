@@ -142,7 +142,7 @@ const PUBLIC_LINK_ROUTES: [RouteRow; 14] = [
 ];
 
 /// The routes outside `/api` (CON-27.3), besides the screen paths.
-const OUTSIDE_API_ROUTES: [RouteRow; 14] = [
+const OUTSIDE_API_ROUTES: [RouteRow; 16] = [
     (Get, "/assets/{file}", V0_2),
     (Get, "/public", V0_15),
     (Get, "/signin", V0_2),
@@ -151,6 +151,8 @@ const OUTSIDE_API_ROUTES: [RouteRow; 14] = [
     (Post, "/backchannel-logout", V0_2),
     (Get, "/healthz", V0_2),
     (Get, "/readyz", V0_2),
+    (Get, "/installation", V0_2),
+    (Get, "/brand/{identity}", V0_2),
     (Get, "/.well-known/oauth-protected-resource", V0_14),
     (Get, "/.well-known/ceyx-keys", V0_7),
     (Get, "/contracts/{version}/…", V0_2),

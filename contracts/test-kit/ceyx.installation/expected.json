@@ -1,0 +1,26 @@
+{
+  "scale_of_8.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/scale"
+  },
+  "color_upper_case.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/scale/0"
+  },
+  "logo_outside_brand.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/logo_light"
+  },
+  "name_65.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/name"
+  },
+  "without_development.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/development"
+  },
+  "weight_500.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/typeface/0/weight"
+  }
+}

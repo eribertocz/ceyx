@@ -70,6 +70,9 @@ export const PATTERNS = new Map([
   ["^1\\.[0-9]+\\.[0-9]+$", "isContractVersionOfMajor1"],
   ["^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", "isVersion"],
   ["^CYX_[A-Z0-9_]*[A-Z0-9]$", "isErrorCode"],
+  ["^[0-9a-f]{64}$", "isSha256Hex"],
+  ["^#[0-9a-f]{6}$", "isColor"],
+  ["^/brand/[0-9a-f]{64}$", "isBrandPath"],
 ]);
 
 /** The values of `type`, each with the kind of node that has it. */
