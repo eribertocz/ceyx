@@ -110,6 +110,30 @@ size-budget:
     npm --prefix browser ci --no-audit --no-fund
     npm --prefix browser run size-budget
 
+# TST-2.5 kinds 9 to 11, CIN-1.4: the checks in a real browser, inside the container of
+# Playwright pinned by its digest, as the workflow `end-to-end` runs them (TST-2.1, CIN-1.1):
+# Chromium, English, the four appearances (CIN-1.2). They are not part of `check`, which runs
+# outside that container. `image` passes empty until the first reference image is approved.
+image:
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run image
+
+# TST-2.5 kind 10: each function by pointer, by touch and by keyboard.
+interaction:
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run interaction
+
+# TST-2.5 kind 11: the automatic checker with its WCAG 2.2 AA rule set, and names.
+accessibility:
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run accessibility
+
+# CIN-2.1: the three checks above in the three browsers, every language and the four
+# appearances, as the nightly workflow `full-matrix` runs them inside the same container.
+full-matrix:
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run full-matrix
+
 # CIN-2.1, STO-12: the measurement of storage against the S3-compatible store of the
 # environment (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the workflow
 # `storage-load` runs it.

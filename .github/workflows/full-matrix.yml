@@ -1,0 +1,62 @@
+# The scheduled check `full-matrix` (CIN-2.1): every case of `image`, `interaction` and
+# `accessibility` in Chromium, Firefox and WebKit, in every interface language and in the four
+# appearances (TST-2.3, TST-2.5 kinds 9 to 11), inside the container of Playwright 1.66.0 pinned
+# by its digest, as an unprivileged user (TST-2.1, TST-3.4, CIN-1.1); and every case of the
+# conformance suite. Image tests run in Chromium alone, the one pinned browser of TST-2.1. It
+# runs nightly against `main` and on demand.
+#
+# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret is used
+# (CIN-3.4). Nothing is retried (TST-1.3) and nothing is cancelled (CIN-3.8). A failure of a
+# scheduled run on `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7).
+name: full-matrix
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  end-to-end:
+    name: end-to-end
+    # TST-2.5 kinds 9 to 11, TST-2.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run full-matrix
+  conformance:
+    name: conformance
+    # CFS-1: every case of the suite, not only the smoke list.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the runner's packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Validate every case
+        run: conformance/run --check
+      - name: Every case
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for path in conformance/cases/*/*.json; do
+            case="$(basename "${path}" .json)"
+            conformance/run "${case}"
+          done
