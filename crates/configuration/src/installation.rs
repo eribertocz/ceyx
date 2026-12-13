@@ -1,5 +1,10 @@
-//! The registry of keys of 0.1.0: the tables `observability` (CFG-2.9) and `storage` (CFG-5)
-//! and the rules over several keys (CFG-1.8).
+//! The registries of keys of the versions: 0.1.0, the tables `observability` (CFG-2.9) and
+//! `storage` (CFG-5) and the rules over several keys of CFG-1.8; 0.2.0, which adds the keys of
+//! `server`, `content` and `people` and the rules of CFG-1.9.
+
+mod content;
+mod people;
+mod server;
 
 use crate::configuration::Configuration;
 use crate::duration::{Duration, DurationUnit};
@@ -46,6 +51,76 @@ impl Registry {
             vec![STORAGE],
         )
     }
+
+    /// The registry of 0.2.0: that of 0.1.0 with the keys of CFG-2.1 to CFG-2.4, CFG-2.10 to
+    /// CFG-2.13, CFG-3.1 to CFG-3.7, CFG-3.10 to CFG-3.13, CFG-3.15 to CFG-3.17, CFG-3.24,
+    /// CFG-3.25, CFG-4.2, CFG-7.6, CFG-7.19, CFG-9.1 to CFG-9.3 and CFG-9.5; the rules of
+    /// CFG-1.8, then those of CFG-1.9 and CFG-3.11, in their order; and the tables `storage`,
+    /// `server`, `identity`, `keys` and `accipiter` required. The rules that only Crypto can
+    /// check, the key of the first certificate (CFG-2.14), are not in it.
+    #[must_use]
+    pub fn installation_0_2_0() -> Self {
+        let mut keys = [
+            observability_keys(),
+            storage_keys(),
+            storage_bounded_keys(),
+            server::server_keys(),
+            people::identity_keys(),
+            people::role_keys(),
+            people::session_keys(),
+            people::key_keys(),
+            content::accipiter_and_limit_keys(),
+            content::content_keys(),
+        ]
+        .concat();
+        keys.sort_by(|first, second| first.path.cmp(&second.path));
+        let mut required_tables = vec![
+            STORAGE,
+            server::SERVER,
+            people::IDENTITY,
+            people::KEYS,
+            content::ACCIPITER,
+        ];
+        required_tables.sort_unstable();
+        Self::of_version(
+            keys,
+            vec![
+                storage_is_written,
+                one_kind_of_storage,
+                object_storage_has_a_bucket,
+                folder_has_no_object_storage_key,
+                tables_of_0_2_0_are_written,
+                people::one_client_proof,
+                server::address_is_https_outside_development,
+                server::development_is_local,
+                people::longest_not_under_idle,
+            ],
+            vec![complete_storage],
+            required_tables,
+        )
+    }
+}
+
+/// Rule 1 of CFG-1.9: the tables `server`, `identity`, `keys` and `accipiter` are required;
+/// each missing one is a finding at its table, accepting its required keys.
+fn tables_of_0_2_0_are_written(configuration: &Configuration) -> Vec<Finding> {
+    let tables: [(&str, &[&str]); 4] = [
+        (server::SERVER, &server::REQUIRED),
+        (people::IDENTITY, &people::IDENTITY_REQUIRED),
+        (people::KEYS, &people::KEYS_REQUIRED),
+        (content::ACCIPITER, &content::ACCIPITER_REQUIRED),
+    ];
+    tables
+        .into_iter()
+        .filter(|(table, _)| !configuration.is_table_written(table))
+        .map(|(table, required)| {
+            Finding::new(
+                ConfigurationCode::ConfigInvalid,
+                pointer(&[table]),
+                required.iter().map(|key| (*key).to_owned()).collect(),
+            )
+        })
+        .collect()
 }
 
 /// The key `key` of `storage`.
