@@ -1,7 +1,7 @@
 //! The checks every request passes, in the order of CON-26.8: the limits, the anti-forgery
 //! header and the origin, the route, the contract version and the version of the route.
 
-use ceyx_contracts::error::ErrorCode;
+use ceyx_contracts::error::{ErrorCode, Failure};
 use uuid::Uuid;
 
 use crate::answer::{AnswerFrame, CONTRACT_VERSION_HEADER, ErrorDetail, bare_answer, error_answer};
@@ -69,7 +69,13 @@ pub fn check<'table>(
         request_id,
         under_contract: under_api || is_under(path, PROGRAM_SEGMENT),
     };
-    let refuse = |code| Err(error_answer(frame, code, ErrorDetail::Nothing));
+    let refuse = |code| {
+        Err(error_answer(
+            frame,
+            Failure::new(code),
+            ErrorDetail::Nothing,
+        ))
+    };
     if let Some(status) = limit_breached(path, head) {
         return Err(bare_answer(frame, status));
     }
@@ -89,7 +95,11 @@ pub fn check<'table>(
     let contract_major = if frame.under_contract {
         let Some(major) = contract_major(head) else {
             let code = ErrorCode::HTTP_VERSION_UNSUPPORTED;
-            return Err(error_answer(frame, code, ErrorDetail::AcceptedMajors));
+            return Err(error_answer(
+                frame,
+                Failure::new(code),
+                ErrorDetail::AcceptedMajors,
+            ));
         };
         Some(major)
     } else {
@@ -97,7 +107,8 @@ pub fn check<'table>(
     };
     if from > CURRENT_VERSION {
         let detail = ErrorDetail::AvailableIn(from);
-        return Err(error_answer(frame, ErrorCode::NOT_YET_AVAILABLE, detail));
+        let code = Failure::new(ErrorCode::NOT_YET_AVAILABLE);
+        return Err(error_answer(frame, code, detail));
     }
     Ok(Accepted {
         route,

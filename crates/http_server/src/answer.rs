@@ -2,7 +2,7 @@
 //! ERR-2.1 (CON-30.1), with the headers of CON-29.5, CON-29.7 and CON-29.4.
 
 use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
-use ceyx_contracts::error::ErrorCode;
+use ceyx_contracts::error::Failure;
 use uuid::Uuid;
 
 use crate::request::{Answer, ContractMajor};
@@ -68,26 +68,26 @@ pub(crate) fn bare_answer(frame: AnswerFrame, status: u16) -> Answer {
     }
 }
 
-/// The error answer of `code` with `detail` (CON-30.1, ERR-2.1, CON-13.10).
-pub(crate) fn error_answer(frame: AnswerFrame, code: ErrorCode, detail: ErrorDetail) -> Answer {
-    let status = code.class().http_status();
+/// The error answer of `failure` with `detail` (CON-30.1, ERR-2.1, CON-13.10).
+pub(crate) fn error_answer(frame: AnswerFrame, failure: Failure, detail: ErrorDetail) -> Answer {
+    let status = failure.class().http_status();
     Answer {
         status,
         headers: headers(frame, true),
-        body: canonical_bytes(&error_body(frame.request_id, code, detail, status)),
+        body: canonical_bytes(&error_body(frame.request_id, failure, detail, status)),
     }
 }
 
-/// The body of the error of `code`: the members of `ceyx.error` and those of RFC 9457.
-fn error_body(request_id: Uuid, code: ErrorCode, detail: ErrorDetail, status: u16) -> Node {
+/// The body of the error of `failure`: the members of `ceyx.error` and those of RFC 9457.
+fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u16) -> Node {
     let text = |value: &str| Node::Text(value.to_owned());
     let mut members = vec![
         ("contract", text(ERROR_CONTRACT)),
         ("contract_version", text(ERROR_CONTRACT_VERSION)),
-        ("code", text(code.as_str())),
-        ("class", text(code.class().name())),
+        ("code", text(failure.code_text())),
+        ("class", text(failure.class().name())),
         ("source", text(SOURCE)),
-        ("message", text(code.message())),
+        ("message", text(failure.message())),
         (
             "request_id",
             Node::Text(request_id.hyphenated().to_string()),
@@ -107,9 +107,9 @@ fn error_body(request_id: Uuid, code: ErrorCode, detail: ErrorDetail, status: u1
             members.push(("available_in", Node::Text(version.to_string())));
         }
     }
-    let error_type = format!("{TYPE_PREFIX}{}", code.as_str().to_ascii_lowercase());
+    let error_type = format!("{TYPE_PREFIX}{}", failure.code_text().to_ascii_lowercase());
     members.push(("type", Node::Text(error_type)));
-    members.push(("title", text(code.message())));
+    members.push(("title", text(failure.message())));
     if let Some(status) = SafeInteger::new(i64::from(status)) {
         members.push(("status", Node::Integer(status)));
     }
