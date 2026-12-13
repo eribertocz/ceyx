@@ -9,22 +9,32 @@ use tokio::net::{TcpListener, TcpSocket, TcpStream};
 use super::neighbor::client;
 use crate::{Method, OutboundCall, OutboundFailure, OutboundRequest};
 
-/// A neighbor that completes no new connection: a listener whose queue of connections is full
-/// and that accepts none. Linux and macOS drop the next attempt, so connecting waits; Windows
-/// refuses it at once. Either way the call ends `Unreachable` within the bound, and only where
-/// connecting waits does the bound prove the limit of 2 s. Gives its base address, the listener and the connection that fills
-/// the queue; both stay open while the test holds them.
-async fn full_neighbor() -> (String, TcpListener, TcpStream) {
+/// The most connections tried to fill the queue of the listener.
+const MOST_FILLING_CONNECTIONS: usize = 256;
+
+/// How long a filling connection may take before the queue counts as full.
+const FILLING_WAIT: Duration = Duration::from_millis(200);
+
+/// A neighbor that completes no new connection: a listener that accepts none, whose queue is
+/// filled until one more connection does not complete within [`FILLING_WAIT`] (where the system
+/// drops it) or is refused (where the system refuses it). How many connections fill the queue
+/// depends on the system, so it is found, not assumed. Gives its base address, the listener and
+/// the connections that fill the queue; all stay open while the test holds them.
+async fn full_neighbor() -> (String, TcpListener, Vec<TcpStream>) {
     let socket = TcpSocket::new_v4().expect("socket");
     socket
         .bind("127.0.0.1:0".parse().expect("address"))
         .expect("bind");
     let address = socket.local_addr().expect("address");
     let listener = socket.listen(0).expect("listen");
-    let filling = TcpStream::connect(address)
-        .await
-        .expect("filling connection");
-    (format!("http://{address}"), listener, filling)
+    let mut filling = Vec::new();
+    for _ in 0..MOST_FILLING_CONNECTIONS {
+        match within(&SystemClock, FILLING_WAIT, TcpStream::connect(address)).await {
+            Ok(Ok(connection)) => filling.push(connection),
+            Ok(Err(_)) | Err(_) => return (format!("http://{address}"), listener, filling),
+        }
+    }
+    panic!("the queue of the listener did not fill");
 }
 
 /// Sends `call` to a neighbor that completes no connection, on a clock that never moves, so
