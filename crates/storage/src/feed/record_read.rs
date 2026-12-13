@@ -48,6 +48,10 @@ fn notice_of(fields: &Fields) -> Option<Notice> {
             sequence: sequence_of(fields, "sequence")?,
             number: number_of(fields)?,
         }),
+        "session_step" => Some(Notice::SessionStep {
+            sequence: sequence_of(fields, "sequence")?,
+            number: number_of(fields)?,
+        }),
         "presence" => Some(Notice::Presence {
             draft: sequence_of(fields, "sequence")?,
             session: Identity::parse(text_of(fields, "session")?)?,
