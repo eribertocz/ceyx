@@ -1,0 +1,22 @@
+{
+  "session_ending_without_detail.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/detail"
+  },
+  "detail_on_another_event.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/detail"
+  },
+  "an_event_of_a_later_version.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/event"
+  },
+  "id_513.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/id"
+  },
+  "end_other.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/detail/end"
+  }
+}

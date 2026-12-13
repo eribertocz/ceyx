@@ -1,0 +1,84 @@
+{
+  "contract": "ceyx.capabilities",
+  "contract_version": "1.0.0",
+  "ceyx_version": "0.2.0",
+  "keep_until": "2026-12-14T10:05:00Z",
+  "contracts": [
+    {
+      "contract": "ceyx.capabilities",
+      "major": 1
+    },
+    {
+      "contract": "ceyx.error",
+      "major": 1
+    },
+    {
+      "contract": "ceyx.event",
+      "major": 1
+    },
+    {
+      "contract": "ceyx.installation",
+      "major": 1
+    },
+    {
+      "contract": "ceyx.person",
+      "major": 1
+    },
+    {
+      "contract": "ceyx.sessions",
+      "major": 1
+    }
+  ],
+  "accipiter": {
+    "version": "0.8.0",
+    "contract_versions": {},
+    "functions": []
+  },
+  "role": "author",
+  "may": [
+    "own_activity"
+  ],
+  "panel_types": [],
+  "size_classes": [],
+  "operators": [],
+  "design_defaults": {
+    "sets": []
+  },
+  "palettes": [],
+  "themes": [
+    "light",
+    "dark",
+    "high-contrast-light",
+    "high-contrast-dark"
+  ],
+  "typefaces": [],
+  "unicode_version": "16.0.0",
+  "export_formats": [],
+  "link_hosts": [],
+  "limits": {
+    "contracts": {},
+    "use": {},
+    "accipiter": {}
+  },
+  "languages": {
+    "interface": [
+      "es",
+      "en"
+    ],
+    "locales": [
+      "es-ES",
+      "es-MX",
+      "es-AR",
+      "es-BO",
+      "es-CL",
+      "es-CO",
+      "es-PE",
+      "es-US",
+      "en-US",
+      "en-GB"
+    ],
+    "language": "es",
+    "locale": "es-BO"
+  },
+  "commands": []
+}

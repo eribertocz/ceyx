@@ -1,0 +1,22 @@
+{
+  "contract": "ceyx.sessions",
+  "contract_version": "1.0.0",
+  "sessions": [
+    {
+      "handle": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+      "kind": "person",
+      "device": "computer",
+      "started": "2026-12-14T08:02:00Z",
+      "last_used": "2026-12-14T09:41:00Z",
+      "current": true
+    },
+    {
+      "handle": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "kind": "person",
+      "device": "watch",
+      "started": "2026-12-13T19:15:00Z",
+      "last_used": "2026-12-13T22:03:00Z",
+      "current": false
+    }
+  ]
+}
