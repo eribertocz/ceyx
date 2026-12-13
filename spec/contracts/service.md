@@ -202,18 +202,19 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   the notice screens and the frame need before anyone is signed in. It is served by
   `GET /installation` (CON-27.3) to anyone, with no session and no header of CON-29.1, with
   `Cache-Control: no-cache`; it holds nothing that is not shown on the sign-in page.
-- **CON-43.2.** The fields, all required:
+- **CON-43.2.** The fields. Those marked "If set" are absent when their key is not configured
+  (`null` is never written, CON-1.12); the others are required:
 
-| Field | Type | Detail |
-|---|---|---|
-| `contract`, `contract_version` | | `ceyx.installation` |
-| `name` | text(64) or null | `brand.name`; null: the frame shows "Ceyx" (ADM-10.3) |
-| `logo_light`, `logo_dark` | path or null | `/brand/{identity}` of the logo written again (ADM-10.2); null when not configured. Without `logo_dark` the dark themes use `logo_light` |
-| `scale` | list of 9 colors `#rrggbb`, or null | The brand scale of DSG-2.5, lightest first; null without `brand.color` |
-| `typeface` | list of 2 to 4 objects, or null | Each `weight` (400 or 700), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and `size_adjust` (a percentage with one decimal, or null), as DSG-4.11 sets it; null without `brand.typeface` |
-| `help` | https address or null | `help.address` (CFG-9.5) |
-| `development` | boolean | `server.development` (ADM-8.8) |
-| `language`, `locale` | language; locale | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | | Yes | `ceyx.installation` |
+| `name` | text(64) | If set | `brand.name`; absent: the frame shows "Ceyx" (ADM-10.3) |
+| `logo_light`, `logo_dark` | path | If set | `/brand/{identity}` of the logo written again (ADM-10.2). Without `logo_dark` the dark themes use `logo_light` |
+| `scale` | list of 9 colors `#rrggbb` | If set | The brand scale of DSG-2.5, lightest first; absent without `brand.color` |
+| `typeface` | list of 2 to 4 objects | If set | Each `weight` (400 or 700), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
+| `help` | https address | If set | `help.address` (CFG-9.5) |
+| `development` | boolean | Yes | `server.development` (ADM-8.8) |
+| `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
 
 - **CON-43.3.** `GET /brand/{identity}` serves the bytes of a logo or a typeface file, where
   `{identity}` is the 64 lowercase hexadecimal digits of the SHA-256 of the bytes served. The
@@ -264,8 +265,8 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 21 | Server A ends a session whose stream is held by server B | B reads the session on the notice `session_step`, sends `session_ended` and closes the stream | CON-14.12 |
 | 22 | A renewal on server A brings a group that changes the role; B holds a stream of that session | B sends `capabilities_changed` | CON-14.12 |
 | 23 | A step that changes only "last used" | No event | CON-14.12 |
-| 24 | `GET /installation` without a cookie, with brand name, light logo and help address configured | 200, `ceyx.installation` with `name`, `logo_light` a `/brand/` path, `logo_dark` null, `help` set, `development` false; `Cache-Control: no-cache` | CON-43.1, CON-43.2 |
-| 25 | `GET /installation` with no table `brand` | `name`, `logo_light`, `logo_dark`, `scale` and `typeface` null | CON-43.2 |
+| 24 | `GET /installation` without a cookie, with brand name, light logo and help address configured | 200, `ceyx.installation` with `name`, `logo_light` a `/brand/` path, no `logo_dark`, `help` set, `development` false; `Cache-Control: no-cache` | CON-43.1, CON-43.2 |
+| 25 | `GET /installation` with no table `brand` | No `name`, `logo_light`, `logo_dark`, `scale` nor `typeface` | CON-43.2 |
 | 26 | `GET /brand/{identity}` of the light logo; with the identity of no file | The bytes, whose SHA-256 is the identity, `immutable`; 404 | CON-43.3 |
 | 27 | `GET /signin/return` with an unknown `state` | The page of SGN-3.18 navigating to `/#signin?code=CYX_SIGN_FAILED&request=…`; no script in it | CON-43.4 |
 | 28 | `GET /signin` over the start limit | The page navigating to `/#signin?code=CYX_SIGN_TOO_MANY_ATTEMPTS&request=…&retry=…` | CON-43.4 |
