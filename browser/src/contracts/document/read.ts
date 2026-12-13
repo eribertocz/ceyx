@@ -87,7 +87,10 @@ export function readMarked(
   marked: MarkedPlaces | undefined,
 ): ReadResult {
   if (bytes.length > limits.bytes) {
-    return stop("CYX_CON_LIMIT", JsonPointer.root(), { name: "document_bytes", value: limits.bytes });
+    return stop("CYX_CON_LIMIT", JsonPointer.root(), {
+      name: "document_bytes",
+      value: limits.bytes,
+    });
   }
   const parsed = parseDocument(bytes, limits.depth);
   if (parsed.kind === "not_json") {
@@ -115,11 +118,7 @@ export function readMarked(
 }
 
 /** The refusal of the one finding `code` at `place`, with the limit `limit` when one is over. */
-function stop(
-  code: ErrorCode,
-  place: JsonPointer,
-  limit: LimitBreach | undefined,
-): ReadResult {
+function stop(code: ErrorCode, place: JsonPointer, limit: LimitBreach | undefined): ReadResult {
   const position = new DocumentPosition(0, false);
   const finding: Finding =
     limit === undefined

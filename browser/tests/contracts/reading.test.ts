@@ -250,9 +250,11 @@ describe("values and envelope", () => {
         { kind: "text", value: "1.1.0" },
       ]);
     }
-    expect(read('{"contract":"ceyx.error","contract_version":"1.1.0"}', {
-      supported: ["1.0.0", "1.1.0"],
-    }).ok).toBe(true);
+    expect(
+      read('{"contract":"ceyx.error","contract_version":"1.1.0"}', {
+        supported: ["1.0.0", "1.1.0"],
+      }).ok,
+    ).toBe(true);
   });
 
   test("con_1_2_a_null_contract_gives_only_its_value_finding", () => {

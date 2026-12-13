@@ -3,7 +3,6 @@
  * The JSON values of a schema, and why a schema is refused.
  */
 
-
 /**
  * @typedef {import("./subset.mjs").Known} Known
  * @typedef {import("./subset.mjs").Place} Place
@@ -99,7 +98,9 @@ export function asText(value) {
  * @returns {[string, Json][]}
  */
 export function sortedEntries(object) {
-  return object === undefined ? [] : Object.entries(object).sort(([left], [right]) => compareTexts(left, right));
+  return object === undefined
+    ? []
+    : Object.entries(object).sort(([left], [right]) => compareTexts(left, right));
 }
 
 /**

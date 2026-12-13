@@ -38,10 +38,13 @@ export function checkEnvelope(
   const versionText = textOf("contract_version");
   const version = supportedVersions.find((supported) => supported.text === versionText);
   if (version === undefined) {
-    const accepted = supportedVersions.map(
-      (supported): AcceptedValue => ({ kind: "text", value: supported.text }),
-    );
+    const accepted = supportedVersions.map((supported): AcceptedValue => ({
+      kind: "text",
+      value: supported.text,
+    }));
     findings.push(at("contract_version", "CYX_CON_VERSION_UNSUPPORTED", accepted));
   }
-  return version !== undefined && findings.length === 0 ? { ok: true, version } : { ok: false, findings };
+  return version !== undefined && findings.length === 0
+    ? { ok: true, version }
+    : { ok: false, findings };
 }

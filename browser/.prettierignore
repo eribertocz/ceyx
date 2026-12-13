@@ -1,0 +1,5 @@
+# Files the format check (ENG-3.3) does not read: what tools write, and test data read as bytes.
+generated/
+package-lock.json
+tests/contracts/schemas/
+tests/contracts/invalid-schemas/

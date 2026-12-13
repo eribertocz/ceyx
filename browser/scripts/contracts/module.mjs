@@ -90,7 +90,9 @@ export class Module {
         if (sorted.every(([, typeOnly]) => typeOnly)) {
           return `import type { ${sorted.map(([name]) => name).join(", ")} } from ${JSON.stringify(specifier)};`;
         }
-        const listed = sorted.map(([name, typeOnly]) => (typeOnly ? `type ${name}` : name)).join(", ");
+        const listed = sorted
+          .map(([name, typeOnly]) => (typeOnly ? `type ${name}` : name))
+          .join(", ");
         return `import { ${listed} } from ${JSON.stringify(specifier)};`;
       });
     const head = imports.length === 0 ? [GENERATED_HEADER] : [GENERATED_HEADER, "", ...imports];

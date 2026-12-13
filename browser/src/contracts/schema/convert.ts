@@ -21,7 +21,11 @@ function fieldOf(object: ObjectNode, name: string): Node | undefined {
 }
 
 /** The value of the field `name` of `object`, converted by `read`; `undefined` when absent or unreadable. */
-export function required<T>(object: ObjectNode, name: string, read: (node: Node) => T | undefined): T | undefined {
+export function required<T>(
+  object: ObjectNode,
+  name: string,
+  read: (node: Node) => T | undefined,
+): T | undefined {
   const node = fieldOf(object, name);
   return node === undefined ? undefined : read(node);
 }
@@ -78,7 +82,10 @@ export function convertClosed<T extends string>(node: Node, values: readonly T[]
 }
 
 /** The items of the list `node`, each converted by `read`. */
-export function convertList<T>(node: Node, read: (node: Node) => T | undefined): readonly T[] | undefined {
+export function convertList<T>(
+  node: Node,
+  read: (node: Node) => T | undefined,
+): readonly T[] | undefined {
   if (node.kind !== "list") {
     return undefined;
   }
@@ -97,7 +104,10 @@ export function convertList<T>(node: Node, read: (node: Node) => T | undefined):
  * The entries of the map `node`, each name an identifier and each value converted by `read`, in
  * the order of their names (CON-1.5).
  */
-export function convertMap<T>(node: Node, read: (node: Node) => T | undefined): ReadonlyMap<string, T> | undefined {
+export function convertMap<T>(
+  node: Node,
+  read: (node: Node) => T | undefined,
+): ReadonlyMap<string, T> | undefined {
   if (node.kind !== "object") {
     return undefined;
   }

@@ -4,7 +4,11 @@
  * (CON-1.18).
  */
 
-import { type TypedContract, readGenerated, writeGenerated } from "../../../generated/contracts/index";
+import {
+  type TypedContract,
+  readGenerated,
+  writeGenerated,
+} from "../../../generated/contracts/index";
 import type { ReadDocument } from "../document/read";
 import type { Node } from "../document/tree";
 import type { Reading } from "./check";

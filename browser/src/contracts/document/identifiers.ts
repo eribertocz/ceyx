@@ -21,7 +21,10 @@ export interface IdentifierItem {
  * later of two equal identifiers, whatever their kinds (CON-1.6). The findings come in the
  * order of `items`.
  */
-export function checkIdentifiers(document: ReadDocument, items: readonly IdentifierItem[]): Finding[] {
+export function checkIdentifiers(
+  document: ReadDocument,
+  items: readonly IdentifierItem[],
+): Finding[] {
   const seen = new Set<string>();
   const findings: Finding[] = [];
   for (const { place, text } of items) {

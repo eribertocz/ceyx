@@ -38,7 +38,9 @@ export class Statics {
   write(name, documentation, schema, identifier) {
     const failure = identifier ? "CYX_CON_ID_INVALID" : "CYX_CON_VALUE_INVALID";
     const type = this.module.use(SOURCE.schema, "Schema", true);
-    this.module.push(`${documented(documentation)}\nexport const ${name}: ${type} = ${this.literal(schema, failure)};\n`);
+    this.module.push(
+      `${documented(documentation)}\nexport const ${name}: ${type} = ${this.literal(schema, failure)};\n`,
+    );
   }
 
   /**
@@ -123,7 +125,9 @@ export class Statics {
     const fields = [];
     const properties = asObject(object.properties);
     if (properties !== undefined) {
-      const entries = sortedEntries(properties).map(([name, schema]) => `[${JSON.stringify(name)}, ${this.reference(schema)}]`);
+      const entries = sortedEntries(properties).map(
+        ([name, schema]) => `[${JSON.stringify(name)}, ${this.reference(schema)}]`,
+      );
       fields.push(`properties: [${entries.join(", ")}]`);
     }
     if (object.additionalProperties === false) {
@@ -139,7 +143,9 @@ export class Statics {
     }
     const dependencies = asObject(object.dependentRequired);
     if (dependencies !== undefined) {
-      const entries = sortedEntries(dependencies).map(([name, needed]) => `[${JSON.stringify(name)}, ${texts(strings(needed))}]`);
+      const entries = sortedEntries(dependencies).map(
+        ([name, needed]) => `[${JSON.stringify(name)}, ${texts(strings(needed))}]`,
+      );
       fields.push(`dependentRequired: [${entries.join(", ")}]`);
     }
     const conditions = conditionsOf(object).map((condition) => this.condition(condition));
@@ -156,12 +162,15 @@ export class Statics {
   condition(object) {
     const when = asObject(object.if) ?? {};
     const values = sortedEntries(asObject(when.properties)).map(
-      ([name, property]) => `[${JSON.stringify(name)}, ${closedList(asObject(property) ?? {}) ?? "{ texts: [] }"}]`,
+      ([name, property]) =>
+        `[${JSON.stringify(name)}, ${closedList(asObject(property) ?? {}) ?? "{ texts: [] }"}]`,
     );
     const branches = [
       ["then", object.then],
       ["otherwise", object.else],
-    ].flatMap(([key, branch]) => (branch === undefined ? [] : [`${String(key)}: ${this.branch(asObject(branch) ?? {})}`]));
+    ].flatMap(([key, branch]) =>
+      branch === undefined ? [] : [`${String(key)}: ${this.branch(asObject(branch) ?? {})}`],
+    );
     return `{ ${[`whenPresent: ${texts(strings(when.required))}`, `whenValues: [${values.join(", ")}]`, ...branches].join(", ")} }`;
   }
 

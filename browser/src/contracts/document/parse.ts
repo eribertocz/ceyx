@@ -104,7 +104,9 @@ class Parser {
     }
     if (character === "-" || (character !== undefined && character >= "0" && character <= "9")) {
       const number = scanNumber(cursor);
-      return number === undefined ? NOT_JSON : this.#scalar({ kind: "number", integer: number.integer, binary: number.binary });
+      return number === undefined
+        ? NOT_JSON
+        : this.#scalar({ kind: "number", integer: number.integer, binary: number.binary });
     }
     if (scanWord(cursor, "true")) {
       return this.#scalar({ kind: "boolean", value: true });
@@ -145,7 +147,9 @@ class Parser {
       return { kind: "value", raw: this.#close(frame) };
     }
     this.#stack.push(frame);
-    return frame.kind === "list" ? { kind: "expect", place: place.index(0) } : this.#readName(frame);
+    return frame.kind === "list"
+      ? { kind: "expect", place: place.index(0) }
+      : this.#readName(frame);
   }
 
   /** Reads a property name and its `:`, and expects its value. */
