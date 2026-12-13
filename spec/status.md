@@ -16,23 +16,111 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   created, approved and followed by the specification author without asking again (D-37). Quality is
   never traded for speed (D-7); every part is always complete.
 
-## Where the work stands (2026-12-12)
+## Where the work stands (2026-12-13)
 
-- Milestone 0.1.0: every row of the plan below is merged or running, except 16b (moved to
-  0.3.0) and 19l and 19m (not in 0.1.0, see their rows). The release gate
-  (`check_rule_coverage.py --version 0.1.0`, CIN-4.2) failed on 2026-12-12 for 79 rules of
-  `coverage/0.1.0.md`. With the maintainer's approval (2026-12-12), 59 of them moved in
-  `coverage/sections.md` to the version that builds them, and 8 are covered by a check of CI or
-  a review. Three more moved with the same approval: CON-13.12 to 0.2.0, where a reader of
-  `ceyx.error` arrives, and ADM-7.3 and STO-11.12 to 0.13.0, where `ceyx install`, the command of
-  their test cases, arrives. The 9 left are closed by two issues: #195 (STO-12.8, STO-12.11,
-  STO-12.13) and the tests of STO-1.2, STO-1.3, STO-1.4, STO-1.7, STO-1.8 and CON-13.9. 0.1.0 is
-  released when the gate passes.
-- Next milestone: 0.2.0 (`roadmap.md`, RDM-2). Its plan is written here and approved by the
-  maintainer before any of its issues is created (D-37).
+- 0.1.0 was released on 2026-12-12 (20:08 in Bolivia): every job of the release workflow passed
+  and its assets were checked from the artifact of the run (the releases API is denied).
+- The release policy is RDM-8 (D-38, pull request #215). The rules of 0.2.0 were cleaned with the
+  maintainer's approval (pull request #216): what only names a later subject moved to the
+  version that builds it, and the convention is written at the top of `coverage/sections.md`.
+  0.2.0 has 214 rules.
+- Next: the plan of 0.2.0 below, approved by merging the pull request that brings it (D-37).
+  Its issues are then created by wave, as in 0.1.0.
 - Rule of the maintainer (2026-12-12): no issue, pull request or branch is created outside the
   plan the maintainer approved. Anything else is first proposed to the maintainer, with a
   recommendation, and created only after their yes (`lessons.md`, Authorization).
+
+## Plan of 0.2.0 (presented 2026-12-13)
+
+Theme: sign-in and frame (RDM-2). 214 rules (`coverage/0.2.0.md`), each named by exactly one row
+below; a script on a copy checks it before each change of this plan. As in 0.1.0: each issue is
+one session; the issues of a wave touch disjoint files and run at once (FLU-4.4, FLU-4.5); issue 1
+creates every crate and browser module of 0.2.0 with its dependencies and empty module files, so no
+later issue touches a manifest, a lock file, `lib.rs` or `package.json`; no issue uses what an issue
+of its own wave delivers. Ceyx 0.2.0 calls no Accipiter (RDM-4.4).
+
+### Specification work first (the specification author, on `spec/` branches)
+
+| # | Work | Before |
+|---|---|---|
+| S1 | The new dependencies, after `cargo deny`: PNG and WebP decoding and writing for the door Images, a Brotli decoder for reading WOFF2, in `deny.toml` (technology 9.1); the browser's for the Svelte application, if any is missing, in `browser-dependencies.toml` | 1 |
+| S2 | The bytes of the associated data of a sealed session and attempt, the form of the key identifier and of `keys.sessions` (SGN-4.2, SGN-4.12, STO-7.6, CFG-3.24) | 3, 6 |
+| S3 | The default of `server.name` (CFG-2.2): the host name, read on the four platforms without `unsafe` and without a new dependency, or a stated other default | 3 |
+| S4 | The schemas `ceyx.capabilities`, `ceyx.event` and `ceyx.design_tokens`, and the answer of `GET /me/sessions` with its permission (`own_activity`, ROL-2.5) | 9, 10, 11, B2 |
+| S5 | The tokens document of DSG in `contracts/`, every value from the tables of DSG; the categorical values of DSG-3.1 corrected until `palette` passes (DSG "To verify") | B2; after C4 for the correction |
+| S6 | The texts of every 0.2.0 screen in Spanish and English, as catalog keys, in the chapters that own them | B1, B6, B7 |
+| S7 | The "To verify" of 0.2.0: SSE read with `fetch` streaming in the three browsers (http); the Keycloak and Ory Hydra points (sign-in), closed with the results of C5 | Release |
+
+### Issues
+
+| Wave | # | Issue | Rules | Files | Depends on |
+|---|---|---|---|---|---|
+| 1 | 1 | The workspace of 0.2.0: the crates `roles`, `sign_in`, `events`, `images`; their dependencies; empty module files; the Svelte application package with the modules State, Texts, Design layer, Server client, Base components, Router, Shell; the build of the application into the executable | ENG-2.1 (not a 0.2.0 rule) | Manifests, lock files, `crates/*/src/lib.rs`, `browser/package.json`, `browser/src/*/index.ts`, `browser/vite.config.ts` | S1 |
+| 2 | 2 | CI for the browser application: the checks `texts`, styles from tokens only (`boundaries`), the component checker (`types`), unit tests of Svelte | ENG-3.14, ENG-3.15, ENG-3.17 (checks; not 0.2.0 rules) | `scripts/ci/`, `ci.yml`, `justfile` | 1 |
+| 2 | 3 | Configuration: the keys of 0.2.0, their forms and the rules over several keys | CFG-2.1 to CFG-2.4, CFG-3.1 to CFG-3.7, CFG-3.10 to CFG-3.13, CFG-3.15 to CFG-3.17, CFG-3.24, CFG-4.2, CFG-7.6, CFG-7.19, CFG-9.1 to CFG-9.3, CFG-9.5, SGN-2.1, SGN-2.3 to SGN-2.6, SGN-2.10, SGN-2.11, SGN-11.3, ADM-1.5, ADM-10.1 | `crates/configuration/src/` | 1, S2, S3 |
+| 2 | 5 | Crypto: JSON Web Keys (RSA, P-256, Ed25519), verifying `RS256`, `PS256`, `ES256` and `EdDSA`, signing the client assertion of `private_key_jwt` | SGN-3.10, SGN-3.11 | `crates/crypto/src/` | 1 |
+| 2 | 7 | HTTP client: the calls to the identity provider and their time limits | PRF-4.2, PRF-4.9 | `crates/http_client/src/` | 1 |
+| 2 | 12a | HTTP server: TLS 1.3 and 1.2, HTTP/2 and HTTP/1.1, trusted proxies, the headers of every answer, cookies, the content security policy, compression | ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.9, ADM-8.11, ADM-8.12, CON-26.1, CON-26.2, CON-26.3, CON-29.8, CON-30.3 | `crates/http_server/src/` | 1 |
+| 2 | 14a | Images: the logo read and written again without metadata | ADM-10.2 | `crates/images/src/` | 1 |
+| 2 | B1 | Texts: the catalog per language, the ICU MessageFormat subset, the pseudo-language, one state one text | DSG-9.1, ERR-5.7 | `browser/src/texts/` | 1, S6 |
+| 3 | C2 | CI end to end: Playwright in Chromium, Firefox and WebKit inside the pinned container; the checks `image`, `interaction`, `accessibility`; the nightly `full-matrix` | TST-2.5 kinds 9 to 11, CIN-1.4 (not 0.2.0 rules) | `.github/workflows/end-to-end.yml`, `.github/workflows/full-matrix.yml`, `browser/tests/end-to-end/`, `justfile` | 1; 2 (same `justfile`) |
+| 3 | 4 | Roles: groups to roles, closed by default, the highest role, the groups claim | ROL-1.1 to ROL-1.4, SGN-6.1, SGN-6.2, SGN-6.3 | `crates/roles/src/` | 3 |
+| 3 | 6 | Storage: sessions and sign-in attempts sealed and named by digest, key replacement, renewal claims, signs of life, "leaving", sessions from memory | STO-7.1, STO-7.2, STO-7.5 to STO-7.8, SGN-4.12 | `crates/storage/src/session/` | 1, S2 |
+| 3 | 8a | Sign-in: discovery, the attempt (`state`, `nonce`, PKCE), pushed authorization requests, the return address and its page, the start limit, the audience of the access token | SGN-1.1, SGN-1.4, SGN-2.2, SGN-3.1 to SGN-3.5, SGN-3.18, SGN-3.19, SGN-5.1 | `crates/sign_in/src/attempt/` | 3, 5, 7 |
+| 3 | 12b | Web door: the routes of 0.2.0, the exempt list, identity of answers, the version a client speaks, static files, development mode, the checks of every request | CON-1.17, CON-29.2, CON-29.6, ADM-8.7, ADM-8.8, SGN-1.5, SGN-4.5 | `crates/web_door/src/` (but `brand/`) | 12a |
+| 3 | 14b | Brand: the color checked and its scale derived in OKLCH; the logo and the typeface served | ADM-2.5, ADM-10.4, DSG-2.2, DSG-2.5 | `crates/web_door/src/brand/` (but `typeface.rs`) | 3, 14a |
+| 3 | 14c | Brand: the company typeface accepted or refused | ADM-10.5, DSG-4.11 | `crates/web_door/src/brand/typeface.rs` | 1 |
+| 3 | B2a | Design layer: the CSS of the door `design/` generated from the tokens document; every value a token and the reverse | CON-23.1, CON-23.4, DSG-1.1 to DSG-1.4, DSG-2.3, DSG-2.4, DSG-2.6, DSG-3.1, DSG-4.2, DSG-5.1, DSG-5.2, DSG-5.3, DSG-5.10, DSG-7.1 | `browser/src/design_layer/tokens/`, `browser/scripts/` | 1, S4, S5 |
+| 3 | B4 | Server client: the version header, `ceyx.error` read within its limits, one retry of a read, the event stream read with `fetch` and its reconnection | CON-13.6, CON-13.12, PRF-5.2, PRF-5.5, CON-33.4 | `browser/src/server_client/` | 1, S4 |
+| 3 | B5 | Base components: focus ring, focus never covered, focus after removal, hover content, states, empty against error, icons, Escape, reserved combinations, everything without a pointer | DSG-5.5, DSG-5.7, DSG-5.8, DSG-6.1, DSG-6.3, DSG-6.4, DSG-8.1, NAV-10.2, NAV-10.3, NAV-10.6 | `browser/src/base_components/` | 1, B1 |
+| 4 | C4 | The check `palette` | DSG-3.2, DSG-3.5 | `scripts/ci/check_palette.py` and its tests, `ci.yml`, `justfile` | 2, C2 (same files); S5 (first values) |
+| 4 | 8b | Sign-in: the ID token validated, the person, roles before the session, closed on any doubt | SGN-1.2, SGN-3.6 to SGN-3.9, SGN-3.12 to SGN-3.17 | `crates/sign_in/src/id_token/` | 4, 5, 8a |
+| 4 | 10 | Capabilities: the document for the identity that asks, its identity and keeping, its limits, true both ways | CON-12.1, CON-12.3, CON-12.4, CON-12.5, CON-12.9 | `crates/web_door/src/capabilities/` | 4, 12b, S4 |
+| 4 | B2b | Design layer: themes, high contrast, forced colors, densities, widths, Inter, sizes in `rem`, language and formats, reduced motion, no flashing | DSG-1.5, DSG-1.6, DSG-1.7, DSG-2.1, DSG-4.1, DSG-4.7, DSG-4.12, DSG-5.4, DSG-5.6, DSG-7.3, DSG-7.4 | `browser/src/design_layer/` (but `tokens/`) | B2a |
+| 4 | B3 | Router: addresses, focus after a navigation, view transitions | NAV-6.2, NAV-9.1, NAV-9.2 | `browser/src/router/` | B2a |
+| 5 | 8c | Sign-in: sessions: identifier, what is kept, ends, use, several servers, the clock and randomness ports | SGN-1.6, SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.8, SGN-4.10 | `crates/sign_in/src/session/` | 6, 8b |
+| 5 | B6a | Shell: the screens of 0.2.0, the bar and the bottom bar, Help, skip link, headings and landmarks, the logo | NAV-1.1, NAV-1.5, NAV-2.1, NAV-2.3, NAV-6.1, NAV-6.6, ADM-10.3 | `browser/src/shell/frame/` | B3, B5 |
+| 6 | 8d | Sign-in: renewal of the access token, one at a time, refusal and failure, the same person, groups at renewal | SGN-5.3, SGN-5.4, SGN-5.5, SGN-6.5, SGN-6.6, ROL-1.7, ROL-8.2 | `crates/sign_in/src/renewal/` | 8c |
+| 6 | 8e | Sign-in: sign-out on every server and back-channel sign-out | SGN-7.1, SGN-7.2 | `crates/sign_in/src/sign_out/` | 8c |
+| 6 | 9 | Events: `GET /events`, the first events, replay, keep-alive, limits, `session_ending` | CON-14.1, CON-14.2, CON-14.5, CON-14.8, CON-14.10, CON-14.11, CON-33.1, CON-33.2, CON-33.3, CON-33.5 | `crates/events/src/`, `crates/web_door/src/events.rs` | 8c, S4 |
+| 6 | 11 | The person: the record and its preferences, `GET` and `PATCH /me`, the sessions list | CON-19.1, CON-19.6, CON-19.8, CON-19.9, CON-19.10, ROL-8.4, SGN-4.6 | `crates/storage/src/person/`, `crates/web_door/src/me/` | 8c, S4 |
+| 6 | B6b | Shell: the sign-in page, "Could not sign in" and the notice screens; the language of the page | SGN-10.1, ERR-1.7, ERR-5.2, ERR-5.5, NAV-6.5 | `browser/src/shell/notices/` | B6a, B4 |
+| 6 | B6c | Shell: the live region, errors announced, connection lost | NAV-6.9, ERR-5.4, ERR-5.6 | `browser/src/shell/announce/` | B6a, B4 |
+| 7 | 13 | The composition root: `ceyx serve`, health checks, stopping, nothing else to run | ADM-6.1, ADM-8.2, ADM-8.6 | `crates/ceyx/src/`, `crates/web_door/src/health.rs` | 8d, 8e, 9, 10, 11, 14b, 14c |
+| 7 | B6d | Shell: the session warning, "Continue", and nothing kept after sign-out | SGN-4.4, SGN-4.7, SGN-7.3 | `browser/src/shell/session/` | 9, B6c |
+| 7 | B7 | Preferences: language, formats, theme, contrast, density, motion, the sessions list | DSG-9.2 | `browser/src/shell/preferences/` | 11, B2b, B6a |
+| 8 | C3 | The check `security` (TST-2.5 kind 3) on the server of 13 | SGN-1.3 | `.github/workflows/security.yml`, `conformance/security/` | 13 |
+| 8 | C5 | Conformance against Keycloak and Ory Hydra in CI (TST-3) | — (the cases of the rules above, against real providers) | `.github/workflows/conformance.yml`, `conformance/identity/` | 13 |
+| 8 | M1 | The sessions measurement | STO-12.12, STO-12.14 | `crates/activity_log/examples/storage_load/`, `.github/workflows/storage-load.yml` | 8d |
+| 9 | R1 | Release workflow of 0.2.0: the application inside the executable, the container image (minimal, without privileges, read-only, signed, with its bill of materials), the design tokens, `compatibility.json`; in CI on every release a restore of the 0.1.0 backup | ADM-8.1, STO-11.11 | `.github/workflows/release.yml`, `scripts/release/` | 13 |
+
+### Release rows
+
+| # | Step | Who |
+|---|---|---|
+| R2 | The gates of CIN-4.2: `check_rule_coverage.py --version 0.2.0` passes; every check of CIN-1.4 from 0.2.0 green (`security`, `image`, `interaction`, `accessibility`, `palette`, `conformance` with identity, `full-matrix`) | Specification author |
+| R3 | The reference images of 0.2.0 approved (FLU-6.5) | Maintainer |
+| R4 | The manual checklist TST-2.2 signed, in Spanish and English, for the path "sign-in", and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
+| R5 | `spec/releases/0.2.0.md`: every change of contract, default and rule | Specification author |
+| R6 | The tag `v0.2.0` and the release | Maintainer |
+
+### When the maintainer is needed
+
+- Each pull request: merging it, from its page (about 40 in all, one or two minutes each).
+- S1: the new dependencies are in a specification pull request; merging it approves them.
+- R3, after B6a, B6b, B6d and B7 merge (waves 6 and 7): the reference images of the screens of
+  0.2.0 in the four appearances and two languages, shown in one pull request; about 30 minutes.
+- R4, after wave 8: the checklist of TST-2.2 for sign-in, with NVDA and Firefox and JAWS and
+  Chrome on Windows, VoiceOver with Safari on macOS and iOS, TalkBack with Chrome on Android,
+  and the pass on real phones; about two hours, by the maintainer or someone they name.
+- R6: the tag and the release, as for 0.1.0.
+
+### Open points of the specification author
+
+Settled before the issue that needs them: S2 to S7; whether a panel call's framed answers are
+compressed (0.4.0); C10: the display names of ROL-1.5 against CFG-3.8 (0.3.0); SGN-5.2 test
+case 32 against Accipiter 0.8.0 (0.4.0); whether Ceyx 0.3.0 needs Accipiter for model
+validation (RDM-5.32); the pattern values of VIS-14.7 (0.5.0).
 
 ## Plan of 0.1.0 (presented 2026-12-10; revised 2026-12-10, see `lessons.md`)
 
