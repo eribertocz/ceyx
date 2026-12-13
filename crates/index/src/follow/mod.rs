@@ -6,8 +6,8 @@
 //! read at the same time, each ahead by batches, and taken feed after feed. It settles
 //! announcements by reading their step, by "done" `abandoned`, or after 30 seconds by a void
 //! step (STO-5.8); it closes the feed of a server silent for more than 90 seconds and stops
-//! reading a feed that ended (STO-5.9); it says which servers are alive ([`Follower::alive`],
-//! STO-7.5, STO-7.8) and whether the index is behind ([`Follower::behind`], STO-5.10). Every
+//! reading a feed that ended (STO-5.9); it says which servers are alive, with their version and
+//! hash of roles and keys ([`Follower::alive`], STO-7.5, STO-7.8) and whether the index is behind ([`Follower::behind`], STO-5.10). Every
 //! duration is measured on the monotonic time of this server's clock, never with an instant
 //! read from a step. When to go round is the caller's.
 //!
@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::Uuid;
+use ceyx_contracts::generated::{Identity, Uuid};
 use ceyx_storage::feed::{FeedRecord, Version, read_registry_step};
 use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace, StepRead, read_step};
 use ceyx_storage::store::ObjectStore;
@@ -49,6 +49,17 @@ pub trait FeedSink: Send + Sync {
     /// An announcement of step `place` is settled: its step exists, it was abandoned, or a void
     /// step took its number (STO-5.8).
     fn settled(&self, place: &StepPlace);
+}
+
+/// A server alive for this one (STO-7.5), as its last sign of life read gave it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AliveServer {
+    /// Its feed identity.
+    pub identity: Uuid,
+    /// Its Ceyx version.
+    pub version: Version,
+    /// The hash of its configuration of roles and keys.
+    pub configuration: Identity,
 }
 
 /// The follower of the registry and of every feed of one server (STO-5.3).
@@ -138,22 +149,26 @@ impl<'a> Follower<'a> {
         }
     }
 
-    /// The feeds alive (STO-7.5): those whose last sign of life this server read in the last 90
-    /// seconds, with the version it gave, sorted by feed identity. A feed read to "leaving" or
-    /// "closed" is not alive (STO-7.8).
+    /// The servers alive (STO-7.5): those whose last sign of life this server read in the last
+    /// 90 seconds, with the version and the hash of roles and keys it gave, sorted by feed
+    /// identity. A feed read to "leaving" or "closed" is not alive from the round that read it
+    /// (STO-7.8).
     #[must_use]
-    pub fn alive(&self) -> Vec<(Uuid, Version)> {
-        let mut alive: Vec<(Uuid, Version)> = self
+    pub fn alive(&self) -> Vec<AliveServer> {
+        let mut alive: Vec<AliveServer> = self
             .feeds
             .iter()
             .filter(|feed| !feed.ended)
             .filter_map(|feed| {
                 let sign = feed.sign.as_ref()?;
-                (self.ports.since(sign.at) <= STALE_AFTER)
-                    .then(|| (feed.identity.clone(), sign.version.clone()))
+                (self.ports.since(sign.at) <= STALE_AFTER).then(|| AliveServer {
+                    identity: feed.identity.clone(),
+                    version: sign.version.clone(),
+                    configuration: sign.configuration.clone(),
+                })
             })
             .collect();
-        alive.sort_by(|left, right| left.0.as_str().cmp(right.0.as_str()));
+        alive.sort_by(|left, right| left.identity.as_str().cmp(right.identity.as_str()));
         alive
     }
 

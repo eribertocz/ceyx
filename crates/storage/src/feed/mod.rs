@@ -5,9 +5,11 @@
 //! STO-5.1, STO-5.9). Its records ([`FeedRecord`], STO-5.15, CON-39.2) are written in groups
 //! of at most 1 000 records and 1 MiB, one `change` step each ([`FeedWriter::write`],
 //! STO-5.14); a feed another server closed is left for a new identity (STO-5.9); "leaving" is
-//! its last record ([`FeedWriter::leave`], STO-7.8). The steps of a feed and of the registry
-//! are read strictly by [`read_feed_step`] and [`read_registry_step`] (CON-39, CON-40). When
-//! to write is the caller's.
+//! its last record ([`FeedWriter::leave`], STO-7.8). A sign of life is due at start and 30
+//! seconds after the last one written ([`FeedWriter::sign_of_life_due`], STO-7.5). The steps of
+//! a feed and of the registry are read strictly by [`read_feed_step`] and [`read_registry_step`]
+//! (CON-39, CON-40). When to write, and the hash of roles and keys a sign of life carries, are
+//! the caller's.
 //!
 //! Nothing here logs a record, a body or a step.
 
