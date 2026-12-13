@@ -23,7 +23,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - The release policy is RDM-8 (D-38, pull request #215). The rules of 0.2.0 were cleaned with the
   maintainer's approval (pull request #217): what only names a later subject moved to the
   version that builds it, and the convention is written at the top of `coverage/sections.md`.
-  0.2.0 has 214 rules.
+  0.2.0 has 215 rules (DSG-3.12 added on 2026-12-13, D-39).
 - Next: the plan of 0.2.0 below, approved by merging the pull request that brings it (D-37).
   Its issues are then created by wave, as in 0.1.0.
 - Rule of the maintainer (2026-12-12): no issue, pull request or branch is created outside the
@@ -32,7 +32,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 ## Plan of 0.2.0 (presented 2026-12-13)
 
-Theme: sign-in and frame (RDM-2). 214 rules (`coverage/0.2.0.md`), each named by exactly one row
+Theme: sign-in and frame (RDM-2). 215 rules (`coverage/0.2.0.md`), each named by exactly one row
 below; a script on a copy checks it before each change of this plan. As in 0.1.0: each issue is
 one session; the issues of a wave touch disjoint files and run at once (FLU-4.4, FLU-4.5); issue 1
 creates every crate and browser module of 0.2.0 with its dependencies and empty module files, so no
@@ -55,7 +55,7 @@ when every route of 0.2.0 has its handler.
 | S2 | The bytes of the associated data of a sealed session, attempt and renewal claim, the form of the key identifier and of `keys.sessions` (SGN-4.2, SGN-4.12, STO-7.6, CFG-3.24); the names of their sequences (STO-2.3) and how backup and `ceyx storage check` treat sealed steps (STO-11.4, STO-11.13) | 3, 6 |
 | S3 | The default of `server.name` (CFG-2.2): the host name, read on the four platforms without `unsafe` and without a new dependency, or a stated other default | 3 |
 | S4 | The schemas `ceyx.capabilities` (each field with the version that fills it), `ceyx.event` and `ceyx.design_tokens`; the answer of `GET /me/sessions` and its permission (`own_activity`, ROL-2.5); the values of the device kind of a session and the request header they come from (SGN-4.2, SGN-4.6) | 9, 10, 11a, B2a, B4, C1 |
-| S5 | The tokens document of DSG in `contracts/`, every value from the tables of DSG; the categorical values of DSG-3.1 corrected until `palette` passes (DSG "To verify") | 14b, B2a; after C4 for the correction |
+| S5 | The tokens document of DSG in `contracts/`, every value from the tables of DSG; the palette `ceyx` of DSG-3.1 made again in OKLCH as DSG-3.12 says, its values corrected until `palette` passes, and its sheet approved by the maintainer (DSG "To verify") | 14b, B2a; after C4 for the correction |
 | S6 | The texts of every 0.2.0 screen and of every error code of the registry (CON-13.6), in Spanish and English, as catalog keys, in the chapters that own them | B1, B4, B6a |
 | S7 | The "To verify" of 0.2.0: SSE read with `fetch` streaming in the three browsers (http); the Keycloak and Ory Hydra points (sign-in), closed with the results of C5; the shortcut table of navigation dated with NAV-10.5 (0.11.0) | Release |
 | S8 | The configuration keys 0.2.0 needs and CFG lacks: the listening address, the TLS certificate and key and the opt-in to TLS 1.2 (ADM-8.3), development mode (ADM-8.8), the private key of `private_key_jwt` (SGN-2.3); the names of the steps of `ceyx check` that 0.2.0 brings (ADM-2.3) | 3, 5, 15 |
@@ -90,7 +90,7 @@ when every route of 0.2.0 has its handler.
 | 4 | B4b | Server client: the calls of 0.2.0: the installation values, `/me` and `PATCH /me` (one write every 2 seconds, read again on `STATE_CHANGED`), the sessions, `/capabilities` (asked again on `capabilities_changed`, revalidated by identity), sign-out | — (the browser halves of the rules of 10 and 11b) | `browser/src/server_client/calls/`, `browser/tests/server_client/calls/` | B4, S9 |
 | 4 | B5 | Base components: focus ring, focus never covered, focus after removal, hover content, states, empty against error, icons, Escape, reserved combinations, everything without a pointer | DSG-5.5, DSG-5.7, DSG-5.8, DSG-6.1, DSG-6.3, DSG-6.4, DSG-8.1, NAV-10.2, NAV-10.3, NAV-10.6 | `browser/src/base_components/`, `browser/tests/base_components/`, `browser/tests/end-to-end/base_components/` | B1, B2a, C2 |
 | 4 | C1 | The pull-request preview (CIN-3.6, FLU-6.4): built by the pull request with the test implementation of the Server client and invented data, published by a workflow of `main` to the host the maintainer chose | — (CIN-3.6) | `.github/workflows/preview.yml`, `.github/workflows/preview-publish.yml`, `browser/src/server_client/test_server/` | B4, S4 |
-| 4 | C4 | The checks `palette`, `texts`, and styles only from tokens with the CSS of `design/` equal to the tokens document | DSG-1.4, DSG-2.4, DSG-3.2, DSG-3.5 | `scripts/ci/check_palette.py`, `scripts/ci/check_texts.py`, `scripts/ci/check_styles.py` and their tests, `ci.yml`, `justfile`, `scripts/ci/tests/test_workflows.py` | 2, C2 (same files); B1, B2a; S5 (first values) |
+| 4 | C4 | The checks `palette` (with the palette sheet of DSG-3.12), `texts`, and styles only from tokens with the CSS of `design/` equal to the tokens document | DSG-1.4, DSG-2.4, DSG-3.2, DSG-3.5, DSG-3.12 | `scripts/ci/check_palette.py`, `scripts/ci/check_texts.py`, `scripts/ci/check_styles.py` and their tests, `ci.yml`, `justfile`, `scripts/ci/tests/test_workflows.py` | 2, C2 (same files); B1, B2a; S5 (first values) |
 | 5 | 8b | Sign-in: the ID token validated, the person and its record at sign-in, roles before the session, closed on any doubt | SGN-1.2, SGN-3.6 to SGN-3.9, SGN-3.12 to SGN-3.17, ROL-8.4 | `crates/sign_in/src/id_token/` | 4, 5, 8a, 11a, T1 |
 | 5 | B3 | Router: addresses and view transitions | NAV-9.1, NAV-9.2 | `browser/src/router/`, `browser/tests/router/` | B2b |
 | 6 | 8c | Sign-in: sessions: identifier, what is kept, ends, use, the checks of every request, several servers and the index per session, the clock and randomness ports | SGN-1.6, SGN-4.1, SGN-4.2, SGN-4.5, SGN-4.8, SGN-4.10 | `crates/sign_in/src/session/`, `crates/index/src/session/` | 6, 6b, 8b, 12a |
@@ -129,7 +129,7 @@ when every route of 0.2.0 has its handler.
 | # | Step | Who |
 |---|---|---|
 | R2 | The gates of CIN-4.2: `check_rule_coverage.py --version 0.2.0` passes; every check of CIN-1.4 from 0.2.0 green (`security`, `image`, `interaction`, `accessibility`, `palette`, `conformance` with identity, `full-matrix`) | Specification author |
-| R3 | The reference images of 0.2.0 approved (FLU-6.5) | Maintainer |
+| R3 | The reference images of 0.2.0 approved (FLU-6.5), the palette sheet of `ceyx` first (DSG-3.12) | Maintainer |
 | R4 | The manual checklist TST-2.2 signed, in Spanish and English, for the path "sign-in", and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
 | R5 | `spec/releases/0.2.0.md`: every change of contract, default and rule | Specification author |
 | R6 | The tag `v0.2.0` and the release | Maintainer |

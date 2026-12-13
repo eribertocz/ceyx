@@ -207,6 +207,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-9.8 | `modules.request_body`, `modules.messages_per_second` | size; integer | `1MiB`; 50 | `64KiB`–`16MiB`; 5–500 | CON-22.10 |
 | CFG-9.9 | `public.link_requests`, `public.address_requests`, `public.queries` | integers per minute | 600; 60; 20 | 10–10 000; 5–1 000; 1–600 | CON-18.12 |
 | CFG-9.10 | `public.password_life`, `public.password_failures`, `public.password_hashes` | duration; integer per 15 minutes; integer | `12h`; 10; 4 | `10m`–`7d`; 3–100; 1–32 | CON-18.9, CON-18.11 |
+| CFG-9.11 | `brand.chart_palette_light`, `brand.chart_palette_dark` | lists of colors | None (no `company` palette) | Eight `#rrggbb` each, both or neither; accepted by DSG-3.11 | DSG-3.11 |
 
 ## Errors
 
