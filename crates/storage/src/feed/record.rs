@@ -92,6 +92,14 @@ pub enum Notice {
         /// The step.
         number: StepNumber,
     },
+    /// `session_step`: a step of a session after its first, the step that ends it included
+    /// (CON-39.2, CON-14.12).
+    SessionStep {
+        /// The sequence of the session.
+        sequence: SequenceName,
+        /// The step.
+        number: StepNumber,
+    },
     /// `presence`: a session present in a draft (STO-7.3).
     Presence {
         /// The sequence of the draft.
@@ -261,6 +269,11 @@ fn notice_fields(notice: &Notice) -> Option<Vec<(&'static str, Node)>> {
         Notice::WorkStep { sequence, number } => {
             step_fields(vec![kind, ("topic", text("work_step"))], sequence, *number)
         }
+        Notice::SessionStep { sequence, number } => step_fields(
+            vec![kind, ("topic", text("session_step"))],
+            sequence,
+            *number,
+        ),
         Notice::Presence { draft, session, at } => Some(vec![
             kind,
             ("topic", text("presence")),
