@@ -2,6 +2,7 @@
 //! the kept sequences, and the largest object of each kind.
 
 use crate::sequence::{ContentName, SequenceName, StepNumber};
+use crate::session::is_sealed;
 use crate::store::ObjectName;
 
 /// The first segment of the name of a content object (STO-3.1).
@@ -61,9 +62,12 @@ pub(super) fn limit_of(text: &str) -> u64 {
 }
 
 /// Whether an archive keeps the steps of `sequence` (STO-11.16): every sequence but the
-/// registry and the feeds.
+/// registry, the feeds and the sealed sequences of sessions, sign-in attempts and renewal
+/// claims (STO-7.6).
 fn is_kept(sequence: &SequenceName) -> bool {
-    sequence.as_str() != REGISTRY && !sequence.as_str().starts_with(FEEDS_PREFIX)
+    sequence.as_str() != REGISTRY
+        && !sequence.as_str().starts_with(FEEDS_PREFIX)
+        && !is_sealed(sequence)
 }
 
 /// The content `name` names, when it is `content/`, 64 lowercase hexadecimal digits, `/` and a

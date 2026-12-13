@@ -4,6 +4,7 @@
 mod backup;
 mod memory_store;
 mod restore;
+mod sealed;
 
 use std::io::Cursor;
 use std::path::{Path, PathBuf};

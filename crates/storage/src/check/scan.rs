@@ -8,6 +8,7 @@ use super::named::named_content;
 use super::names::Listing;
 use super::report::StoreReport;
 use crate::sequence::{ContentName, SequenceName, StepNumber, StepRead, read_content, read_step};
+use crate::session::{LONGEST_SEALED_STEP, SHORTEST_SEALED_STEP, is_sealed};
 use crate::store::{ObjectName, ObjectStore, ReadOutcome, corrupt};
 
 /// What reading a listed content object found.
@@ -23,7 +24,9 @@ enum ContentHealth {
 /// content object is read and verified against its name; the steps of every sequence are read
 /// from 1 in the order of their numbers. A step is unusable when it is absent while a higher
 /// one is listed, damaged (CON-37.3), or names content that is absent or damaged; the first
-/// unusable step of a sequence and every listed step after it are dropped. Proof objects and
+/// unusable step of a sequence and every listed step after it are dropped. A step of a sealed
+/// sequence (STO-7.6) is never opened: it is damaged only when shorter than 37 or longer than
+/// 5 000 036 bytes, and it names no content (STO-11.19); no key is held. Proof objects and
 /// other names are not read. Nothing is created, written or deleted.
 ///
 /// # Errors
@@ -101,12 +104,10 @@ async fn first_unusable(
         if numbers.binary_search(&number).is_err() {
             return Ok(Some(number));
         }
-        let usable = match read_step(store, sequence, number).await {
-            Ok(StepRead::Found(step)) => named_content(&step)
-                .is_none_or(|content| health.get(&content) == Some(&ContentHealth::Verified)),
-            Ok(StepRead::Absent) => false,
-            Err(failure) if failure == corrupt() => false,
-            Err(failure) => return Err(failure),
+        let usable = if is_sealed(sequence) {
+            sealed_step_usable(store, sequence, number).await?
+        } else {
+            step_usable(store, sequence, number, health).await?
         };
         if !usable {
             return Ok(Some(number));
@@ -117,4 +118,40 @@ async fn first_unusable(
         }
     }
     Ok(None)
+}
+
+/// Whether step `number` of `sequence` is usable (STO-11.13): present, not damaged
+/// (CON-37.3), and naming no content, or verified content.
+async fn step_usable(
+    store: &dyn ObjectStore,
+    sequence: &SequenceName,
+    number: StepNumber,
+    health: &BTreeMap<ObjectName, ContentHealth>,
+) -> Result<bool, Failure> {
+    match read_step(store, sequence, number).await {
+        Ok(StepRead::Found(step)) => Ok(named_content(&step)
+            .is_none_or(|content| health.get(&content) == Some(&ContentHealth::Verified))),
+        Ok(StepRead::Absent) => Ok(false),
+        Err(failure) if failure == corrupt() => Ok(false),
+        Err(failure) => Err(failure),
+    }
+}
+
+/// Whether step `number` of the sealed `sequence` is usable (STO-11.19): present and of 37 to
+/// 5 000 036 bytes. It is never opened, and it names no content.
+async fn sealed_step_usable(
+    store: &dyn ObjectStore,
+    sequence: &SequenceName,
+    number: StepNumber,
+) -> Result<bool, Failure> {
+    match store
+        .read(&sequence.step_object(number)?, LONGEST_SEALED_STEP)
+        .await
+    {
+        Ok(ReadOutcome::Found(bytes)) => Ok(u64::try_from(bytes.len())
+            .is_ok_and(|length| (SHORTEST_SEALED_STEP..=LONGEST_SEALED_STEP).contains(&length))),
+        Ok(ReadOutcome::Absent) => Ok(false),
+        Err(failure) if failure == corrupt() => Ok(false),
+        Err(failure) => Err(failure),
+    }
 }
