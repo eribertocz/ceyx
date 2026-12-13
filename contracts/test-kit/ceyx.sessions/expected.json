@@ -1,0 +1,22 @@
+{
+  "handle_upper_case.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/sessions/0/handle"
+  },
+  "device_watch.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/sessions/1/device"
+  },
+  "sessions_101.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/sessions"
+  },
+  "without_current.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/sessions/0/current"
+  },
+  "with_identifier.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/sessions/0/identifier"
+  }
+}

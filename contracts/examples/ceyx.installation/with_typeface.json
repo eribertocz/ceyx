@@ -1,0 +1,20 @@
+{
+  "contract": "ceyx.installation",
+  "contract_version": "1.0.0",
+  "typeface": [
+    {
+      "weight": "regular",
+      "style": "normal",
+      "file": "/brand/1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d",
+      "size_adjust": "97.5"
+    },
+    {
+      "weight": "bold",
+      "style": "normal",
+      "file": "/brand/2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e"
+    }
+  ],
+  "development": false,
+  "language": "es",
+  "locale": "es-ES"
+}
