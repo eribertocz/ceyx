@@ -8,6 +8,10 @@ import { Identifier } from "../document/identifier";
 
 /** The length of the digits of an identity. */
 const IDENTITY_DIGITS = 64;
+/** The length of a color `#rrggbb`, its `#` included. */
+const COLOR_LENGTH = 7;
+/** The start of the path of a brand file. */
+const BRAND_PATH_START = "/brand/";
 /** The length of a UUID. */
 const UUID_LENGTH = 36;
 /** The places of the four hyphens of a UUID. */
@@ -169,6 +173,21 @@ export function isErrorCode(text: string): boolean {
     everyCharacter(rest, (character) => isCodeCharacter(character) || character === "_") &&
     isCodeCharacter(rest.charAt(rest.length - 1))
   );
+}
+
+/** Whether `text` matches `^[0-9a-f]{64}$`, a SHA-256 in lowercase hexadecimal (CON-44.2). */
+export function isSha256Hex(text: string): boolean {
+  return text.length === IDENTITY_DIGITS && everyCharacter(text, isLowerHex);
+}
+
+/** Whether `text` matches `^#[0-9a-f]{6}$`, a color `#rrggbb` in lowercase (CON-43.2). */
+export function isColor(text: string): boolean {
+  return text.length === COLOR_LENGTH && text.startsWith("#") && everyCharacter(text.slice(1), isLowerHex);
+}
+
+/** Whether `text` matches `^/brand/[0-9a-f]{64}$`, the path of a brand file (CON-43.3). */
+export function isBrandPath(text: string): boolean {
+  return text.startsWith(BRAND_PATH_START) && isSha256Hex(text.slice(BRAND_PATH_START.length));
 }
 
 /** Whether every character of `text` satisfies `test`. */
