@@ -1,0 +1,92 @@
+/**
+ * The values the catalogs must hold, read from the specification: the registry of codes
+ * (`spec/reference/error-codes.md`), the table "The texts of the codes" (ERR-5.10) and the table
+ * "The texts of the screens of 0.2.0" (NAV-1.6).
+ */
+import { textOf } from "../contracts/node";
+
+/** One row of a table of the specification: its cells, trimmed. */
+type Row = readonly string[];
+
+/** The rows of the first table under the heading `heading` of `text`, its header skipped. */
+function tableRows(text: string, heading: string): readonly Row[] {
+  const start = text.indexOf(`\n${heading}\n`);
+  if (start < 0) {
+    throw new Error(`no heading ${heading}`);
+  }
+  const lines = text.slice(start).split("\n");
+  const first = lines.findIndex((line) => line.startsWith("|"));
+  const rows: Row[] = [];
+  for (const line of lines.slice(first + 2)) {
+    if (!line.startsWith("|")) {
+      break;
+    }
+    rows.push(
+      line
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim()),
+    );
+  }
+  return rows;
+}
+
+/** A cell written as code, without its backticks. */
+function code(cell: string | undefined): string {
+  return (cell ?? "").replaceAll("`", "");
+}
+
+/** One code of the registry that has texts (ERR-5.10). */
+export interface CodeTexts {
+  /** The code. */
+  readonly code: string;
+  /** The message of the registry: the English title. */
+  readonly message: string;
+  /** The Spanish title. */
+  readonly titleSpanish: string;
+  /** What to do, in English. */
+  readonly actionEnglish: string;
+  /** What to do, in Spanish. */
+  readonly actionSpanish: string;
+}
+
+/** Every code of the registry that is not a finding of the check, with its texts. */
+export async function codeTexts(): Promise<readonly CodeTexts[]> {
+  const registry = tableRows(await textOf("spec/reference/error-codes.md"), "# Error codes");
+  const errors = await textOf("spec/behavior/errors.md");
+  const texts = new Map(
+    tableRows(errors, "## The texts of the codes").map((row) => [code(row[0]), row]),
+  );
+  return registry
+    .filter((row) => !(row[1] ?? "").startsWith("finding:"))
+    .map((row) => {
+      const values = texts.get(code(row[0])) ?? [];
+      return {
+        code: code(row[0]),
+        message: row[3] ?? "",
+        titleSpanish: values[1] ?? "",
+        actionEnglish: values[2] ?? "",
+        actionSpanish: values[3] ?? "",
+      };
+    });
+}
+
+/** One key of the table of the screens of 0.2.0. */
+export interface ScreenText {
+  /** The key. */
+  readonly key: string;
+  /** The English value. */
+  readonly english: string;
+  /** The Spanish value. */
+  readonly spanish: string;
+}
+
+/** Every key of the table "The texts of the screens of 0.2.0", in its order. */
+export async function screenTexts(): Promise<readonly ScreenText[]> {
+  const text = await textOf("spec/interface/navigation-texts.md");
+  return tableRows(text, "## The texts of the screens of 0.2.0").map((row) => ({
+    key: code(row[0]),
+    english: row[1] ?? "",
+    spanish: row[2] ?? "",
+  }));
+}
