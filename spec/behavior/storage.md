@@ -82,6 +82,7 @@ the measurement (STO-8 to STO-12).
 | The feed of a server (STO-5.1) | `feeds/<server>`, `<server>` its feed identity (a uuid) | `ceyx.feed_records` (CON-39) |
 | A chain of the activity log (STO-8.1) | `activity/<day>/<server>`, `<day>` the UTC day as `YYYY-MM-DD` | `ceyx.activity_group` (CON-41) |
 | The digests of the activity log (STO-8.4) | `activity/digests` | `ceyx.activity_record`, one `day_closed` per step |
+| A session (STO-7.1) | `sessions/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of its identifier (STO-7.6) | Sealed (STO-7.6) |
 
   Everything under `activity/` is the activity prefix of CON-15.13. The names of the other
   sequences enter with the rows of the plan that write them.

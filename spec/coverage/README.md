@@ -7,7 +7,7 @@ One file per version with the rules that enter it, and `exempt.md`. The source i
 | Version | Rules |
 |---|---|
 | [0.1.0](0.1.0.md) | 186 |
-| [0.2.0](0.2.0.md) | 215 |
+| [0.2.0](0.2.0.md) | 216 |
 | [0.3.0](0.3.0.md) | 166 |
 | [0.4.0](0.4.0.md) | 199 |
 | [0.5.0](0.5.0.md) | 125 |
@@ -25,4 +25,4 @@ One file per version with the rules that enter it, and `exempt.md`. The source i
 | [0.17.0](0.17.0.md) | 19 |
 | [1.0.0](1.0.0.md) | 5 |
 | [Exempt](exempt.md) | 252 |
-| **Total** | **2138** |
+| **Total** | **2139** |

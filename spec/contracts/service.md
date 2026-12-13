@@ -188,6 +188,13 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 - **CON-14.11.** The first events. From the first version with a stream, the stream carries
   `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
   other event of CON-14.9 enters with the function that causes it.
+- **CON-14.12.** The carriers of the first events. A server that holds streams of a session
+  reads that session again when a notice `session_step` names it (STO-5.11, STO-7.7), and the
+  server that wrote the step does so at once, without waiting for its feed. When the step ends
+  the session, it sends `session_ended` on each of those streams and closes them (SGN-4.3).
+  When the step holds another role or other groups than those the server held, a change of
+  roles at renewal included (SGN-6.6), it sends `capabilities_changed`. A step that changes
+  only "last used" or the tokens sends nothing.
 
 ## Errors
 
@@ -221,6 +228,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 18 | A program's stream reaches the `exp` of its token | Closed | CON-14.6 |
 | 19 | `draft_opened` for a reader of the dashboard | Not delivered | CON-14.3 |
 | 20 | A receiver that ignores every event and asks again | Sees the correct state | CON-14.2 |
+| 21 | Server A ends a session whose stream is held by server B | B reads the session on the notice `session_step`, sends `session_ended` and closes the stream | CON-14.12 |
+| 22 | A renewal on server A brings a group that changes the role; B holds a stream of that session | B sends `capabilities_changed` | CON-14.12 |
+| 23 | A step that changes only "last used" | No event | CON-14.12 |
 
 ## Verification
 
