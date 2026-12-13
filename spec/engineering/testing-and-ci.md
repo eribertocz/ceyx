@@ -250,7 +250,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
   `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
   `.github/PULL_REQUEST_TEMPLATE.md`. `platforms` builds only the server, so it also does not
-  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`.
+  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`;
+  on a pull request it runs on Windows only. Its two macOS targets, whose runners are few and
+  slow to come, run on `main`, in a release and at night, and a failure there makes `main` red
+  (CIN-3.7).
   A check that does not run reports as skipped, never as
   pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
   that starts reading a text path takes it out of this list in the same pull request, and
@@ -346,3 +349,4 @@ This chapter defines no error code.
 | 21 | A pull request whose issue is in `.github/approved-issues.txt` of `main` and carries no label `approved` | `scope` reads "Files" from the revision current at the merge that listed it | CIN-3.5, FLU-4.9 |
 | 22 | The issue edited after that merge to add a path the pull request changes | `scope` fails | CIN-3.5, FLU-4.9 |
 | 23 | An issue neither listed nor labeled | `scope` fails: not approved | CIN-3.5 |
+| 27 | A pull request that changes `crates/` | `platforms` runs on Windows only; on macOS after the merge, on `main` | CIN-3.9 |
