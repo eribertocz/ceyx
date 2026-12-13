@@ -25,9 +25,6 @@
       "collapsed": false,
       "dashboards": {
         "d_sales_overview": {
-          "open_groups": [
-            "g_regions"
-          ],
           "pinned_tabs": [
             "t_tab_0",
             "t_tab_1",

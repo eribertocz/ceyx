@@ -91,8 +91,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-2.5.** Brand derivation. The brand color is converted to OKLCH (L, C, h). The nine steps
   of the brand scale have the lightness of the blue scale, 0.955, 0.906, 0.822, 0.721, 0.621,
   0.515, 0.422, 0.358, 0.303; hue h; and chroma 0.018, 0.039, 0.075, 0.119, 0.158, 0.175, 0.142,
-  0.117, 0.093 multiplied by C ÷ 0.175 (at most 1.25), then lowered in steps of 0.001 until the
-  color is inside sRGB; each channel is rounded to the nearest of its 256 levels. Same input, same
+  0.117, 0.093 multiplied by C ÷ 0.175 (at most 1.25), then brought inside sRGB by the gamut mapping of CSS
+  Color Module Level 4 (its binary search on chroma in OKLCH, until the clipped color is within
+  an OKLab distance of 0.02 of the searched one, with a search tolerance of 0.0001); each channel is rounded to the nearest of its 256 levels. Same input, same
   bytes. The brand scale takes the place of the blue scale in `action`, `focus`, `selection`,
   `chip-filter` and `text-on-action` of DSG-2.3, step for step. It is accepted only if, in the four
   themes, the pairs of DSG-2.4 that use those values pass, and `action` differs from `positive`,
@@ -121,13 +122,15 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.1.** Categorical, eight slots in fixed order, never cycled. Light: `#257de0 #f47230
   #00b894 #f2a600 #ee7fac #008a17 #6a4ce2 #ec4647`. Dark and high-contrast dark: `#338ced #e76624
   #00a888 #d28e05 #e24d8b #0aac23 #9887ef #eb6263`. High-contrast light: `#1b75d7 #c85101 #04866b
-  #9f6c03 #bc5280 #008a17 #6a4ce2 #dc353a`. It is the one palette of 1.0, named `ceyx`
-  (`look.palette`, CON-2.12). What happens with a ninth series is VIS-4.2.
+  #9f6c03 #bc5280 #008a17 #6a4ce2 #dc353a`. It is the default palette, named `ceyx`
+  (`look.palette`, CON-2.12); DSG-3.10 and DSG-3.11 give the others. What happens with a ninth
+  series is VIS-4.2.
 - **DSG-3.2.** Separation. In every theme, every pair of the eight slots (28 pairs, since color
   follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 15
   under normal vision and at least 8 under simulated protan, deutan and tritan vision (Machado,
-  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB). The check of DSG-3.5 prints
-  the four matrices per theme.
+  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB), and at least 10 under the
+  same three simulations at severity 0.6, the partial forms most people with color blindness
+  have. The check of DSG-3.5 prints the seven matrices per theme.
 - **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard
   (TBL-10.7), by the assignment of DSG-3.7.
 - **DSG-3.4.** Magnitude: one hue, eight steps, `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9
@@ -140,7 +143,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   values of the tokens document: the contrast of the pairs of DSG-2.4, the separations of
   DSG-3.2, the outline steps of DSG-3.6, the distances of DSG-3.8 and the text color of each
   step of DSG-3.9. It is the authority: a palette value that fails it is rejected, and the values of the
-  tokens document are corrected until it passes, before 0.2.0 is released (see "To verify").
+  tokens document are corrected until it passes, before 0.2.0 is released (see "To verify"). It
+  also prints the APCA lightness contrast (Lc) of each pair of DSG-2.4, from the working draft of
+  WCAG 3, as information that fails nothing, until a published version of WCAG adopts it.
 - **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
   contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
   `chart.N.outline`); lines, points and text in a series color use the outline step. A slot
@@ -168,6 +173,30 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   a 1 px `border-control` outline, so the lightest class is seen on its surface. "No data" is a
   pattern of dots in `no-data` on `surface`, distinct from every class in forced colors and in
   gray print. The legend of a scale always states the range of each class as text.
+- **DSG-3.10.** Predefined palettes. Besides `ceyx`, the design system offers three categorical
+  palettes of eight slots, each with its values for the four themes: `soft` (lower chroma, for
+  dense dashboards), `vivid` (higher chroma, for screens on a wall) and `color_safe` (a
+  separation of at least 12 under each simulation of DSG-3.2). Each passes every check of
+  DSG-3.5, as `ceyx` does, and its values are tokens (CON-23.4). The author chooses one per
+  dashboard (`look.palette`, CON-2.12); the palette colors every chart, KPI card, table and map of
+  the dashboard that uses categorical color, and nothing else changes: the magnitude and
+  two-direction scales (DSG-3.4), the state colors and `highlight` stay those of DSG-2.6.
+- **DSG-3.11.** The company's palette. The administrator may give one categorical palette of
+  eight colors for the light themes and eight for the dark themes (CFG-9.11). Ceyx derives the
+  outline steps of DSG-3.6 in each of the four themes and accepts the palette only if every
+  check of DSG-3.5 passes in all four; otherwise Ceyx does not start (ADM-1.5) and the refusal
+  (`CYX_DSG_PALETTE_REFUSED`) names the theme, the check and the slots that fail. An accepted
+  palette is offered as `company`, and a new dashboard starts with it; without it, with `ceyx`.
+  A dashboard whose palette is not offered (a palette removed, or a dashboard imported from
+  another installation) is drawn with `ceyx`, and its check names the missing palette (CON-2.9).
+- **DSG-3.12.** How a palette is made. Every palette of DSG-3.1 and DSG-3.10 is built in OKLCH:
+  eight hues spread around the circle, never two of the same family; a chroma and a lightness
+  chosen per theme so that no slot stands out from the others more than its neighbors do; in the
+  dark themes the values are raised in lightness and lowered in chroma, never inverted; the
+  order of the slots puts the most distant colors next to each other. Before a palette enters,
+  the palette check (DSG-3.5) draws its sheet, the eight slots in the four themes with sample
+  bars, lines and points, and the maintainer approves it from that sheet as a reference image
+  (FLU-6.5); a change of its values needs the same approval.
 
 ## DSG-4 Type
 - **DSG-4.1.** Interface typeface: Inter, variable, self-hosted (9.8).
@@ -349,6 +378,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 |---|---|---|---|---|
 | `CYX_DSG_BRAND_REFUSED` | The brand color of the configuration fails a test of DSG-2.5 | `invalid_document` | The brand color cannot be used. | DSG-2.5 |
 | `CYX_DSG_TYPEFACE_REFUSED` | A company typeface lacks tabular figures or a required character | `invalid_document` | The typeface lacks characters Ceyx needs. | DSG-4.11 |
+| `CYX_DSG_PALETTE_REFUSED` | The company's chart palette fails a check of DSG-3.5 in a theme | `invalid_document` | The chart palette cannot be used. | DSG-3.11 |
 
 A language or a `formats` locale outside its closed list is refused as any preference is
 (`CYX_PERSON_PREFERENCE_INVALID`, CON-19.6).
@@ -390,15 +420,27 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 32 | `forced-colors: active` on the frame and the Preferences screen | System colors only; focus ring is an outline, never a shadow | DSG-1.7 |
 | 33 | Narrow width, focus moved to the last control above the bottom bar | The control is scrolled clear of the bar | DSG-5.7, NAV-2.3 |
 | 34 | Reduced motion, moving between two screens | No view transition and nothing moves | DSG-7.3, NAV-9.2 |
+| 35 | The palettes `soft`, `vivid` and `color_safe` in the four themes | Every check of DSG-3.5 passes; `color_safe` at 12 or more under each simulation | DSG-3.10 |
+| 36 | A dashboard with `look.palette` `vivid`: a bar chart, a KPI card and a table colored by member | All three in the slots of `vivid`; the magnitude scale and the state colors unchanged | DSG-3.10 |
+| 37 | A company palette whose slots 2 and 4 are 9 apart in the dark theme; then one that passes | `CYX_DSG_PALETTE_REFUSED` naming the dark theme, the separation and slots 2 and 4; then `company` offered and chosen for a new dashboard | DSG-3.11 |
+| 38 | The palette sheet of `ceyx` | The eight slots in the four themes with sample bars, lines and points; the same image as the approved one | DSG-3.12 |
+| 39 | Two slots 12 apart at severity 1.0 of deutan and 9 at severity 0.6 | `palette` fails, naming the pair, the simulation and the severity | DSG-3.2 |
+| 40 | A pair of DSG-2.4 at 4.6:1 whose APCA Lc is 52 | `palette` passes and prints Lc 52 beside the pair | DSG-3.5 |
 
 ## To verify
+- The expected scales and nearest colors of test cases 7 and 8, computed again with the gamut
+  mapping of CSS Color 4 (DSG-2.5) by the specification author in S5, before 14b.
+- The values of the palettes `soft`, `vivid` and `color_safe` of DSG-3.10, made as DSG-3.12
+  says and written here by the specification author with the check of DSG-3.5 before 0.14.0
+  starts.
 - The categorical values of DSG-3.1 against DSG-3.2 and DSG-3.8. Computed on 2026-12-09 with
   the method of DSG-3.2, they do not pass for every pair (adjacent slots do, at 20 or more under
   normal vision). Pairs under 15 with normal vision: light 1–7, 2–4, 2–5, 2–8, 5–8; dark the
   same and 3–6, 4–8. Lowest under simulation: light 3.6 (2–6, protan), dark 0.4 (3–5, deutan).
   Slots within 15 of a state color: light 6 (`positive`) and 8 (`negative`); dark 2, 3, 4, 5, 6
-  and 8. Slot 2 of the light theme equals `highlight`. The values are corrected in the tokens
-  document until the check of DSG-3.5 passes, before 0.2.0; until then identity never rests on
+  and 8. Slot 2 of the light theme equals `highlight`. The palette is made again as DSG-3.12 says, and
+  its values are corrected in the tokens document until the check of DSG-3.5 passes and the
+  maintainer approves its sheet, before 0.2.0; until then identity never rests on
   color (VIS-14.1).
 - The default list of `formats` locales (DSG-4.5) against the first installations.
 - The line metrics of Source Serif 4, IBM Plex Sans Condensed and IBM Plex Mono against the

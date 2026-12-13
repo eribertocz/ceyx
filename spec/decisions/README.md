@@ -464,3 +464,28 @@ freeze before the date; patches only fix; no maintenance branches; breaking chan
 major version, announced one minor version ahead (before 1.0.0 the minor version takes that
 place, RDM-1.1); a request of another project waits for the next planned release of its kind;
 every release has notes for its users.
+
+## D-39 Chart palettes (2026-12-13, maintainer)
+Besides the default palette `ceyx`, Ceyx offers predefined chart palettes the author chooses per
+dashboard, and the administrator may give one palette of the company (DSG-3.10, DSG-3.11). Every
+palette passes the checks of DSG-3.5 in the four themes, and a company palette that fails one is
+refused, saying which. Before, own chart palettes were left for after 1.0; the checks now carry
+the risk to legibility that kept them out. They enter with Editor II (0.14.0). The interface's
+colors (actions, focus, selection) remain the brand color of DSG-2.5. Every palette is made in
+OKLCH by one method and approved by the maintainer from its sheet (DSG-3.12); the default
+palette `ceyx` is made again that way before 0.2.0. The colorimetry is that of current
+standards: gamut mapping by CSS Color 4, color blindness simulated also at partial severity,
+and the APCA contrast of WCAG 3 printed as information beside the contrast of WCAG 2.2.
+
+## D-40 Observation with people (2026-12-13, maintainer)
+From 0.6.0 every release is tried by three to five people of its audience, watched by the
+maintainer with a guide the specification author writes (TST-2.6). The specification already
+holds the rules of interaction, visual design, data visualization, accessibility, interface
+writing, color and motion; watching real people is the one practice no rule replaces.
+
+## D-41 Side bar in sections, two levels (2026-12-13, maintainer)
+The side bar of a dashboard shows every tab at once, each tab group as a section with its name
+and a line before the next, and collapses to icons with the lines kept; it is not a tree that
+opens and closes (NAV-3.23). A dashboard has at most two levels, tab groups and their tabs
+(NAV-3.25, CON-2.13), so every layout shows it without hiding anything; the preference of the
+open tab groups is gone (CON-19.6). No dashboard was stored before this change.

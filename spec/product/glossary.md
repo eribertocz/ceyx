@@ -110,7 +110,7 @@ synonym is a defect of the specification.
 | **Statement of an export** | What every exported file says about itself: what, from where, when, filtered how, with which receipts | EXP-2.7 |
 | **Storage** | Where Ceyx keeps everything of STO-2: S3-compatible object storage or a local folder | 6.2; 13 |
 | **Tab** | One screen of a dashboard's content, reached from its navigation | SC-7; NAV-3 |
-| **Tab group** | A named node of a dashboard's structure that holds tabs or other tab groups; at most three levels | NAV-3 |
+| **Tab group** | A named node of a dashboard's structure that holds tabs, never another tab group: two levels at most | NAV-3 |
 | **Then** | The publication of the person's last visit on another publication, or a moment the person names; the "before" of What changed | CHG-1.2 |
 | **Thumbnail** | A small drawing of a dashboard made from its definition, never from data | NAV-12.4 |
 | **To repair** | The list, for those who may edit, of dashboards whose references the model broke | NAV-12.5 |

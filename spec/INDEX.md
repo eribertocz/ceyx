@@ -86,7 +86,7 @@ Where every chapter and every rule lives.
 | CFG-6 | Keeping times | [`behavior/configuration.md`](behavior/configuration.md) | CFG-6.1, CFG-6.2, CFG-6.3, CFG-6.4, CFG-6.5, CFG-6.6, CFG-6.7, CFG-6.8, CFG-6.9, CFG-6.10 |
 | CFG-7 | Limits of use | [`behavior/configuration.md`](behavior/configuration.md) | CFG-7.1, CFG-7.2, CFG-7.3, CFG-7.4, CFG-7.5, CFG-7.6, CFG-7.7, CFG-7.8, CFG-7.9, CFG-7.10, CFG-7.11, CFG-7.12, CFG-7.13, CFG-7.14, CFG-7.15, CFG-7.16, CFG-7.17, CFG-7.18, CFG-7.19, CFG-7.20, CFG-7.21, CFG-7.22 |
 | CFG-8 | Drawing, maps and the browser | [`behavior/configuration.md`](behavior/configuration.md) | CFG-8.1, CFG-8.2, CFG-8.3, CFG-8.4, CFG-8.5, CFG-8.6, CFG-8.7, CFG-8.8, CFG-8.9, CFG-8.10 |
-| CFG-9 | Content of the installation | [`behavior/configuration.md`](behavior/configuration.md) | CFG-9.1, CFG-9.2, CFG-9.3, CFG-9.4, CFG-9.5, CFG-9.6, CFG-9.7, CFG-9.8, CFG-9.9, CFG-9.10 |
+| CFG-9 | Content of the installation | [`behavior/configuration.md`](behavior/configuration.md) | CFG-9.1, CFG-9.2, CFG-9.3, CFG-9.4, CFG-9.5, CFG-9.6, CFG-9.7, CFG-9.8, CFG-9.9, CFG-9.10, CFG-9.11 |
 | CFS-1 | The conformance suite | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CFS-1.1, CFS-1.2, CFS-1.3, CFS-1.4 |
 | CHG-1 | Rules | [`behavior/what-changed.md`](behavior/what-changed.md) | CHG-1.1, CHG-1.2, CHG-1.3, CHG-1.4, CHG-1.5, CHG-1.6, CHG-1.7, CHG-1.8, CHG-1.9, CHG-1.10, CHG-1.11, CHG-1.12, CHG-1.13, CHG-1.14, CHG-1.15, CHG-1.16 |
 | CHT-1 | Principles | [`behavior/charts.md`](behavior/charts.md) | CHT-1.1, CHT-1.2, CHT-1.3, CHT-1.4, CHT-1.5, CHT-1.6, CHT-1.7, CHT-1.8, CHT-1.9, CHT-1.10 |
@@ -149,7 +149,7 @@ Where every chapter and every rule lives.
 | CON-42 | `ceyx.layout` | [`contracts/storage.md`](contracts/storage.md) | CON-42.1 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
-| DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9 |
+| DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |
 | DSG-4 | Type | [`interface/design-system.md`](interface/design-system.md) | DSG-4.1, DSG-4.2, DSG-4.3, DSG-4.4, DSG-4.5, DSG-4.6, DSG-4.7, DSG-4.8, DSG-4.9, DSG-4.10, DSG-4.11, DSG-4.12 |
 | DSG-5 | Space, shape, layers | [`interface/design-system.md`](interface/design-system.md) | DSG-5.1, DSG-5.2, DSG-5.3, DSG-5.4, DSG-5.5, DSG-5.6, DSG-5.7, DSG-5.8, DSG-5.9, DSG-5.10, DSG-5.11 |
 | DSG-6 | States every component has | [`interface/design-system.md`](interface/design-system.md) | DSG-6.1, DSG-6.2, DSG-6.3, DSG-6.4 |
@@ -330,7 +330,7 @@ Where every chapter and every rule lives.
 | TBL-10 | Drill: base rules | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-10.1, TBL-10.2, TBL-10.3, TBL-10.4, TBL-10.5, TBL-10.6, TBL-10.7, TBL-10.8, TBL-10.9, TBL-10.10, TBL-10.11, TBL-10.12 |
 | TBL-11 | Where a reader's change is kept | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-11.1 |
 | TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7 |
-| TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5 |
+| TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6 |
 | TST-3 | What tests run against | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |
