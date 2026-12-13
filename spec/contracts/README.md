@@ -298,6 +298,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Service | `ceyx.capabilities` | What this Ceyx can do for the identity that asks: versions, contracts, panel types and their places, edit operations, rules of the check, limits, languages. The command palette and the editor are built from it | Server | Browser, programs | No |
 | Service | `ceyx.error` | Every error, through any door: code of the registry, place, message, what to do | Server | All | No |
 | Service | `ceyx.event` | What the server tells an open browser or program without being asked: the events of CON-14.1 | Server | Browser, programs | No |
+| Service | `ceyx.installation` (CON-43) | What the browser receives before a session: brand, help address, development mode, default language and locale | Server | Browser | No |
 | Service | `ceyx.activity_record` | One record of the activity log | Server | Administration | Yes |
 | Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in the Trash bin) | Server | Browser, programs | Yes |
 | Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |

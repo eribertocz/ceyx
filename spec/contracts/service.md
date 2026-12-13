@@ -189,6 +189,39 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
   other event of CON-14.9 enters with the function that causes it.
 
+## CON-43 `ceyx.installation`
+
+- **CON-43.1.** What the browser receives before a session (S9): the values the sign-in page,
+  the notice screens and the frame need before anyone is signed in. It is served by
+  `GET /installation` (CON-27.3) to anyone, with no session and no header of CON-29.1, with
+  `Cache-Control: no-cache`; it holds nothing that is not shown on the sign-in page.
+- **CON-43.2.** The fields, all required:
+
+| Field | Type | Detail |
+|---|---|---|
+| `contract`, `contract_version` | | `ceyx.installation` |
+| `name` | text(64) or null | `brand.name`; null: the frame shows "Ceyx" (ADM-10.3) |
+| `logo_light`, `logo_dark` | path or null | `/brand/{identity}` of the logo written again (ADM-10.2); null when not configured. Without `logo_dark` the dark themes use `logo_light` |
+| `scale` | list of 9 colors `#rrggbb`, or null | The brand scale of DSG-2.5, lightest first; null without `brand.color` |
+| `typeface` | list of 2 to 4 objects, or null | Each `weight` (400 or 700), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and `size_adjust` (a percentage with one decimal, or null), as DSG-4.11 sets it; null without `brand.typeface` |
+| `help` | https address or null | `help.address` (CFG-9.5) |
+| `development` | boolean | `server.development` (ADM-8.8) |
+| `language`, `locale` | language; locale | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
+
+- **CON-43.3.** `GET /brand/{identity}` serves the bytes of a logo or a typeface file, where
+  `{identity}` is the 64 lowercase hexadecimal digits of the SHA-256 of the bytes served. The
+  answer is `immutable` with a year of cache (ADM-8.7), has the type of the file and the policy
+  of "Any other file" (ADM-8.9), and needs no session. Any other identity answers 404.
+- **CON-43.4.** **A failed sign-in reaches the screen.** When `GET /signin` or
+  `GET /signin/return` fails, Ceyx answers the page of SGN-3.18, which navigates to
+  `/#signin` followed by `?code=`, the code of the error, `&request=`, the request identifier
+  (CON-13), and, for `CYX_SIGN_TOO_MANY_ATTEMPTS` only, `&retry=`, the seconds to wait. The
+  page navigates with `<meta http-equiv="refresh">`, so no script runs on it. The fragment is
+  never sent to a server nor logged. The application reads it once, removes it from the
+  address, and shows the screen of SGN-10.1 for the code: `CYX_SIGN_TOO_MANY_ATTEMPTS` "Too
+  many attempts", `CYX_SIGN_NO_ROLE` "No role", every other code "Could not sign in". A
+  fragment that does not have this form is ignored.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -221,6 +254,12 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 18 | A program's stream reaches the `exp` of its token | Closed | CON-14.6 |
 | 19 | `draft_opened` for a reader of the dashboard | Not delivered | CON-14.3 |
 | 20 | A receiver that ignores every event and asks again | Sees the correct state | CON-14.2 |
+| 24 | `GET /installation` without a cookie, with brand name, light logo and help address configured | 200, `ceyx.installation` with `name`, `logo_light` a `/brand/` path, `logo_dark` null, `help` set, `development` false; `Cache-Control: no-cache` | CON-43.1, CON-43.2 |
+| 25 | `GET /installation` with no table `brand` | `name`, `logo_light`, `logo_dark`, `scale` and `typeface` null | CON-43.2 |
+| 26 | `GET /brand/{identity}` of the light logo; with the identity of no file | The bytes, whose SHA-256 is the identity, `immutable`; 404 | CON-43.3 |
+| 27 | `GET /signin/return` with an unknown `state` | The page of SGN-3.18 navigating to `/#signin?code=CYX_SIGN_FAILED&request=…`; no script in it | CON-43.4 |
+| 28 | `GET /signin` over the start limit | The page navigating to `/#signin?code=CYX_SIGN_TOO_MANY_ATTEMPTS&request=…&retry=…` | CON-43.4 |
+| 29 | The application opened at `/#signin?code=CYX_SIGN_NO_ROLE&request=r1`; at `/#signin?code=<script>` | The screen "No role" and the fragment removed; the screen "Could not sign in" | CON-43.4 |
 
 ## Verification
 
