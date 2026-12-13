@@ -1,0 +1,30 @@
+{
+  "a_panel_type.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/panel_types"
+  },
+  "operations.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/operations"
+  },
+  "may_edit.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/may/0"
+  },
+  "role_public.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/role"
+  },
+  "in_matrix.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/accipiter/in_matrix"
+  },
+  "without_themes.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/themes"
+  },
+  "unknown_contract.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/contracts/6/contract"
+  }
+}

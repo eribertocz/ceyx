@@ -34,6 +34,14 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
   the sign-in, notice and public screens: always the same place, the same name and the same
   order. It opens the help address of the configuration and the list of shortcuts (NAV-10.6).
 
+- **NAV-1.6.** **The texts of 0.2.0.** The screens and the frame of 0.2.0 use exactly the keys of
+  the table "The texts of the screens of 0.2.0" (`interface/navigation-texts.md`), with these values; the texts of the codes
+  are those of ERR-5.10: each text of SGN-10.1 that is the message of a code is that code's
+  title (`error.sign_failed.title`, `error.sign_no_role.title`…), and "Your session ends in
+  <time>." is `session.ending.minutes` or, under one minute, `session.ending.seconds`. A text a later version adds enters the table with its rule. Spanish addresses the
+  person as *usted*. A screen's name is one key, `screen.<name>`, for its title and every place that opens it. A name of a language is written in that language (`language.es`
+  "Español" in both catalogs); the names of the `formats` locales are written in the language
+  of the interface.
 ## NAV-2 App frame
 
 - **NAV-2.1.** Width of 640 px or more (DSG-5.6): a bar on the left, 56 px wide (Home, Folders,
@@ -370,6 +378,7 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   catalog at each request, never stored, and is also a filter of the Folders list.
 - **NAV-12.6.** Search, on Home and in the top bar, follows CON-16.5 and CNV-4.
 
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -422,6 +431,8 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 35 | The Preferences screen, its headings and landmarks | One `h1`, no skipped level; `banner`, `navigation` and `main` | NAV-6.6 |
 | 36 | Escape with a menu open inside a dialog, then Escape again | The menu closes, then the dialog; focus returns to what opened each | NAV-10.2, DSG-5.8 |
 | 37 | A notice on a screen, with a screen reader | Announced once by the polite live region; stays at least 10 s; the focus does not move | NAV-6.9 |
+| 38 | The catalogs `es` and `en` of 0.2.0 | Each holds exactly the keys of `interface/navigation-texts.md` and of ERR-5.10, with these values; `texts` fails on a key missing in one language | NAV-1.6 |
+| 39 | The Home screen in Spanish | The bar item and the title are the one key `screen.home`, "Inicio" | NAV-1.6, ERR-5.7 |
 
 ## To verify
 

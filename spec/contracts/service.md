@@ -72,6 +72,30 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   role or of grants reaches them as CON-14.9 says.
 - **CON-12.11.** For a public link the `accipiter` limits are those of the public identity
   (one user of Accipiter for every visitor, CON-18.12).
+- **CON-12.12.** **The fields by version.** Each field of CON-12.5 is filled from the version
+  that brings its function; before it, the field has the value below, so a reader never meets a
+  field that is missing when CON-12.5 requires it, and never meets one that names what does not
+  exist (RDM-4.1). The schema of each version allows exactly the values of this table.
+
+| Field | Filled from | Its value before |
+|---|---|---|
+| `contract`, `contract_version`, `ceyx_version`, `keep_until`, `role` | 0.2.0 | — |
+| `contracts` | 0.2.0: one entry per contract of the table "Contracts Ceyx owns" that this Ceyx serves, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date) | — |
+| `accipiter` | 0.2.0: `version`, the configured version (ADM-4.1), no `in_matrix`, `contract_versions` empty and `functions` empty; 0.4.0 fills the last three from Accipiter with the person's token (CON-12.6) | — |
+| `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
+| `themes` | 0.2.0: the four themes | — |
+| `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.12), `language` and `locale` in use | — |
+| `unicode_version` | 0.2.0 | — |
+| `design_defaults` | 0.3.0 | `sets` empty and no `current` |
+| `panel_types` | 0.4.0 | Empty |
+| `palettes` | 0.5.0 (`ceyx`); 0.14.0 (the others, DSG-3.10, DSG-3.11) | Empty |
+| `size_classes`, `commands`, `typefaces` | 0.6.0 | Empty |
+| `export_formats` | 0.7.0 | Empty |
+| `operators`, `limits` | 0.8.0 | Empty; `limits` with its three groups empty |
+| `operations`, `suggestion`, `check` | 0.9.0 | Absent |
+| `link_hosts` | 0.9.0 | Empty |
+| `intent`, `scopes` | 0.14.0 | Absent |
+| `host` | 0.16.0 | Absent |
 
 ## CON-13 `ceyx.error`
 
@@ -211,7 +235,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `name` | text(64) | If set | `brand.name`; absent: the frame shows "Ceyx" (ADM-10.3) |
 | `logo_light`, `logo_dark` | path | If set | `/brand/{identity}` of the logo written again (ADM-10.2). Without `logo_dark` the dark themes use `logo_light` |
 | `scale` | list of 9 colors `#rrggbb` | If set | The brand scale of DSG-2.5, lightest first; absent without `brand.color` |
-| `typeface` | list of 2 to 4 objects | If set | Each `weight` (400 or 700), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
+| `typeface` | list of 2 to 4 objects | If set | Each `weight` (`regular` or `bold`), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
 | `help` | https address | If set | `help.address` (CFG-9.5) |
 | `development` | boolean | Yes | `server.development` (ADM-8.8) |
 | `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
@@ -271,6 +295,8 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 27 | `GET /signin/return` with an unknown `state` | The page of SGN-3.18 navigating to `/#signin?code=CYX_SIGN_FAILED&request=…`; no script in it | CON-43.4 |
 | 28 | `GET /signin` over the start limit | The page navigating to `/#signin?code=CYX_SIGN_TOO_MANY_ATTEMPTS&request=…&retry=…` | CON-43.4 |
 | 29 | The application opened at `/#signin?code=CYX_SIGN_NO_ROLE&request=r1`; at `/#signin?code=<script>` | The screen "No role" and the fragment removed; the screen "Could not sign in" | CON-43.4 |
+| 30 | The capabilities of 0.2.0 for an author | `may` is `["own_activity"]`; `panel_types`, `palettes`, `commands` empty; no `operations`; no `accipiter.in_matrix`; valid against the schema | CON-12.12 |
+| 31 | A capabilities document of 0.2.0 with one entry in `panel_types`, or with `operations` | Refused by the schema of 0.2.0 | CON-12.12 |
 
 ## Verification
 
