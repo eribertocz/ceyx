@@ -238,6 +238,29 @@ what a product with an interface adds: image tests, real browsers, accessibility
   open one. While that issue is open no implementation pull request is merged except the one
   that repairs it, and no new wave starts (FLU-12.2). The failed check is not run again until a
   change claims to repair it (TST-1.3).
+- **CIN-3.8.** A push to the branch of a pull request cancels the runs of that branch's earlier
+  commits that are still queued or running; the new commit runs every check in full. Nothing is
+  cancelled on `main`, in a release or in the nightly runs of CIN-2.1.
+- **CIN-3.9.** The checks of a pull request depend on the paths it changes; this is the one
+  exception to CIN-1.4 running every check. Its first job reads the changed paths. When every one
+  is a text path, only `scope`, `co-author`, `issue-label`, `language`, `rule-coverage-issue`,
+  `spec-structure`, `rule-coverage` and `error-registry` run; otherwise every check of CIN-1.4
+  runs. The text paths are `spec/` and `drafts/` except `spec/reference/error-codes.md`,
+  `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
+  `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
+  `.github/PULL_REQUEST_TEMPLATE.md`. `platforms` builds only the server, so it also does not
+  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`.
+  A check that does not run reports as skipped, never as
+  pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
+  that starts reading a text path takes it out of this list in the same pull request, and
+  changing the list is changing a check (CIN-3.1).
+- **CIN-3.10.** CI has a time budget, from the push to the last check of the commit, waiting
+  in the queue included: 10 minutes for a pull request whose paths are all text paths
+  (CIN-3.9), 30 minutes for any other. Every run writes to its summary how long each check
+  waited and ran. Each night a job takes the median of the runs of the last 7 days for each of
+  the two kinds; a median over its budget opens an issue with the label `spec-defect`, or adds
+  to the open one, naming the slowest checks and their waits. A faster run never comes from a
+  check removed or weakened (CIN-3.1).
 
 ## CIN-4 Releasing a version
 
