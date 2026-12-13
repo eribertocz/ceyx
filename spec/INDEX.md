@@ -330,7 +330,7 @@ Where every chapter and every rule lives.
 | TBL-10 | Drill: base rules | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-10.1, TBL-10.2, TBL-10.3, TBL-10.4, TBL-10.5, TBL-10.6, TBL-10.7, TBL-10.8, TBL-10.9, TBL-10.10, TBL-10.11, TBL-10.12 |
 | TBL-11 | Where a reader's change is kept | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-11.1 |
 | TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7 |
-| TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5 |
+| TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6 |
 | TST-3 | What tests run against | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |

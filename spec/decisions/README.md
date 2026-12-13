@@ -476,3 +476,9 @@ OKLCH by one method and approved by the maintainer from its sheet (DSG-3.12); th
 palette `ceyx` is made again that way before 0.2.0. The colorimetry is that of current
 standards: gamut mapping by CSS Color 4, color blindness simulated also at partial severity,
 and the APCA contrast of WCAG 3 printed as information beside the contrast of WCAG 2.2.
+
+## D-40 Observation with people (2026-12-13, maintainer)
+From 0.6.0 every release is tried by three to five people of its audience, watched by the
+maintainer with a guide the specification author writes (TST-2.6). The specification already
+holds the rules of interaction, visual design, data visualization, accessibility, interface
+writing, color and motion; watching real people is the one practice no rule replaces.
