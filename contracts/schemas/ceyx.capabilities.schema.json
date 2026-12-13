@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.capabilities.schema.json",
+  "title": "`ceyx.capabilities` (CON-12), the fields of 0.2.0 (CON-12.12)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "ceyx_version",
+    "keep_until",
+    "contracts",
+    "accipiter",
+    "role",
+    "may",
+    "panel_types",
+    "size_classes",
+    "operators",
+    "design_defaults",
+    "palettes",
+    "themes",
+    "typefaces",
+    "unicode_version",
+    "export_formats",
+    "link_hosts",
+    "limits",
+    "languages",
+    "commands"
+  ],
+  "$defs": {
+    "contract_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "major"
+      ],
+      "properties": {
+        "contract": {
+          "enum": [
+            "ceyx.activity_group",
+            "ceyx.activity_record",
+            "ceyx.capabilities",
+            "ceyx.change_summary",
+            "ceyx.check_report",
+            "ceyx.dashboard",
+            "ceyx.design_tokens",
+            "ceyx.edit",
+            "ceyx.entry",
+            "ceyx.error",
+            "ceyx.event",
+            "ceyx.export_request",
+            "ceyx.feed_records",
+            "ceyx.folder",
+            "ceyx.installation",
+            "ceyx.intent",
+            "ceyx.layout",
+            "ceyx.opening",
+            "ceyx.panel",
+            "ceyx.panel_request",
+            "ceyx.panel_result",
+            "ceyx.person",
+            "ceyx.public_link",
+            "ceyx.reference",
+            "ceyx.search_entry",
+            "ceyx.server_registration",
+            "ceyx.sessions",
+            "ceyx.step",
+            "ceyx.ui_manifest",
+            "ceyx.ui_message",
+            "ceyx.view_state"
+          ]
+        },
+        "major": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "stops": {
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      }
+    },
+    "empty_group": {
+      "type": "object",
+      "maxProperties": 0,
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "empty_versions": {
+      "type": "object",
+      "maxProperties": 0,
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/id"
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.capabilities"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "ceyx_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "keep_until": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "contracts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/contract_entry"
+      }
+    },
+    "accipiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "contract_versions",
+        "functions"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "contract_versions": {
+          "$ref": "#/$defs/empty_versions"
+        },
+        "functions": {
+          "type": "array",
+          "maxItems": 0,
+          "items": {
+            "type": "string",
+            "maxLength": 1
+          }
+        }
+      }
+    },
+    "role": {
+      "enum": [
+        "reader",
+        "author",
+        "administrator"
+      ]
+    },
+    "may": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "enum": [
+          "own_activity"
+        ]
+      }
+    },
+    "panel_types": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "size_classes": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "operators": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "design_defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sets"
+      ],
+      "properties": {
+        "sets": {
+          "type": "array",
+          "maxItems": 0,
+          "items": {
+            "type": "string",
+            "maxLength": 1
+          }
+        }
+      }
+    },
+    "palettes": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "themes": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "enum": [
+          "light",
+          "dark",
+          "high-contrast-light",
+          "high-contrast-dark"
+        ]
+      }
+    },
+    "typefaces": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "unicode_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "export_formats": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "link_hosts": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contracts",
+        "use",
+        "accipiter"
+      ],
+      "properties": {
+        "contracts": {
+          "$ref": "#/$defs/empty_group"
+        },
+        "use": {
+          "$ref": "#/$defs/empty_group"
+        },
+        "accipiter": {
+          "$ref": "#/$defs/empty_group"
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interface",
+        "locales",
+        "language",
+        "locale"
+      ],
+      "properties": {
+        "interface": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "enum": [
+              "es",
+              "en"
+            ]
+          }
+        },
+        "locales": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "$ref": "common.schema.json#/$defs/language"
+          }
+        },
+        "language": {
+          "enum": [
+            "es",
+            "en"
+          ]
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/language"
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "maxItems": 0,
+      "items": {
+        "type": "string",
+        "maxLength": 1
+      }
+    }
+  }
+}

@@ -84,7 +84,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `accipiter` | 0.2.0: `version`, the configured version (ADM-4.1), no `in_matrix`, `contract_versions` empty and `functions` empty; 0.4.0 fills the last three from Accipiter with the person's token (CON-12.6) | — |
 | `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
 | `themes` | 0.2.0: the four themes | — |
-| `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.5), `language` and `locale` in use | — |
+| `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.12), `language` and `locale` in use | — |
 | `unicode_version` | 0.2.0 | — |
 | `design_defaults` | 0.3.0 | `sets` empty and no `current` |
 | `panel_types` | 0.4.0 | Empty |
@@ -235,7 +235,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `name` | text(64) | If set | `brand.name`; absent: the frame shows "Ceyx" (ADM-10.3) |
 | `logo_light`, `logo_dark` | path | If set | `/brand/{identity}` of the logo written again (ADM-10.2). Without `logo_dark` the dark themes use `logo_light` |
 | `scale` | list of 9 colors `#rrggbb` | If set | The brand scale of DSG-2.5, lightest first; absent without `brand.color` |
-| `typeface` | list of 2 to 4 objects | If set | Each `weight` (400 or 700), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
+| `typeface` | list of 2 to 4 objects | If set | Each `weight` (`regular` or `bold`), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
 | `help` | https address | If set | `help.address` (CFG-9.5) |
 | `development` | boolean | Yes | `server.development` (ADM-8.8) |
 | `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
