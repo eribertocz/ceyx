@@ -100,6 +100,18 @@ class ReadIssueTest(unittest.TestCase):
             record.approved_revision(), ("2026-12-03T10:30:00Z", "## Files\n\n- `a.rs`\n")
         )
 
+    def test_flu_4_9_revision_at_the_time_of_a_commit_of_main(self):
+        record = read_issue(RecordedClient(self), "owner", "name", 7)
+        self.assertEqual(
+            record.revision_at("2026-12-03T11:30:00+01:00"),
+            ("2026-12-03T10:30:00Z", "## Files\n\n- `a.rs`\n"),
+        )
+        self.assertEqual(
+            record.revision_at("2026-12-03T11:29:59+01:00"),
+            ("2026-12-01T09:00:00Z", "## Files\n\n- `z.rs`\n"),
+        )
+        self.assertIsNone(record.revision_at("2026-11-30T09:00:00Z"))
+
     def test_cin_3_5_rest_pages_until_a_short_page(self):
         requested = []
         pages = {1: [{"n": index} for index in range(100)], 2: [{"n": 100}]}
