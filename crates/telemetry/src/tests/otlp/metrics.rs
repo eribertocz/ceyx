@@ -1,4 +1,4 @@
-//! The metrics of 0.1.0, their labels and their buckets (ADM-6.4, ADM-6.11, ADM-6.14).
+//! The metrics of 0.1.0 and 0.2.0, their labels and their buckets (ADM-6.4, ADM-6.11, ADM-6.14).
 
 use ceyx_contracts::error::ErrorClass;
 
@@ -20,8 +20,11 @@ const NAMES_OF_0_1_0: [&str; 11] = [
     "ceyx_telemetry_dropped_total",
 ];
 
-/// The names of the metrics whose "From" is after 0.1.0 (ADM-6.11).
-const LATER_NAMES: [&str; 11] = [
+/// The names of the metrics of 0.2.0 (ADM-6.11).
+const NAMES_OF_0_2_0: [&str; 2] = ["ceyx_sign_ins_total", "ceyx_sessions_open"];
+
+/// The names of the metrics whose "From" is after 0.2.0 (ADM-6.11).
+const LATER_NAMES: [&str; 9] = [
     "ceyx_requests_refused_total",
     "ceyx_event_streams_open",
     "ceyx_person_queue_length",
@@ -29,8 +32,6 @@ const LATER_NAMES: [&str; 11] = [
     "ceyx_accipiter_query_duration_seconds",
     "ceyx_accipiter_retries_total",
     "ceyx_receipts_refused_total",
-    "ceyx_sign_ins_total",
-    "ceyx_sessions_open",
     "ceyx_exports_running",
     "ceyx_refusals_without_session_total",
 ];
@@ -56,6 +57,8 @@ async fn body_of_every_method() -> Vec<u8> {
     metrics.feeds_round_age(12.5);
     metrics.index_entries(42);
     metrics.servers_alive(2);
+    metrics.sign_in_done(Outcome::Error(ErrorClass::NotSignedIn));
+    metrics.sessions_open(5);
     harness.advance(60).await;
     let bodies = harness.metrics_bodies();
     assert_eq!(bodies.len(), 1);
@@ -104,6 +107,44 @@ async fn adm_6_11_every_metric_of_0_1_0_is_sent() {
     ] {
         assert!(holds(&body, bytes), "{}", String::from_utf8_lossy(bytes));
     }
+}
+
+#[tokio::test]
+async fn adm_6_11_every_metric_of_0_2_0_is_sent() {
+    let body = body_of_every_method().await;
+    for name in NAMES_OF_0_2_0 {
+        assert!(holds(&body, name.as_bytes()), "{name}");
+    }
+    assert!(holds(&body, b"not_signed_in"));
+}
+
+#[tokio::test]
+async fn adm_6_11_a_sign_in_and_its_outcome() {
+    let harness = Harness::metrics(&[]);
+    harness.export.metrics().sign_in_done(Outcome::Ok);
+    harness.advance(60).await;
+    let bodies = harness.metrics_bodies();
+    assert_eq!(bodies.len(), 1);
+    for bytes in [&b"ceyx_sign_ins_total"[..], b"outcome", b"ok"] {
+        assert!(
+            holds(&bodies[0], bytes),
+            "{}",
+            String::from_utf8_lossy(bytes)
+        );
+    }
+    assert!(!holds(&bodies[0], b"door"));
+    assert!(!holds(&bodies[0], b"ceyx_sessions_open"));
+}
+
+#[tokio::test]
+async fn adm_6_11_the_sessions_open() {
+    let harness = Harness::metrics(&[]);
+    harness.export.metrics().sessions_open(7);
+    harness.advance(60).await;
+    let bodies = harness.metrics_bodies();
+    assert_eq!(bodies.len(), 1);
+    assert!(holds(&bodies[0], b"ceyx_sessions_open"));
+    assert!(!holds(&bodies[0], b"ceyx_sign_ins_total"));
 }
 
 #[tokio::test]
@@ -160,12 +201,16 @@ async fn adm_6_11_a_disabled_handle_records_nothing() {
     let metrics = crate::Metrics::disabled();
     metrics.request_done(Door::Host, "GET /folders/{folder}", Outcome::Ok, 0.2);
     metrics.servers_alive(1);
+    metrics.sign_in_done(Outcome::Ok);
+    metrics.sessions_open(1);
     let harness = Harness::metrics(&[Answer::Status(200)]);
     harness.advance(60).await;
     let bodies = harness.metrics_bodies();
     assert_eq!(bodies.len(), 1);
     assert!(!holds(&bodies[0], b"ceyx_requests_total"));
     assert!(!holds(&bodies[0], b"ceyx_servers_alive"));
+    assert!(!holds(&bodies[0], b"ceyx_sign_ins_total"));
+    assert!(!holds(&bodies[0], b"ceyx_sessions_open"));
 }
 
 /// The keys of every label the code of the metrics writes.
