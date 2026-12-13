@@ -342,6 +342,11 @@ pub(super) fn abandoned(number: u64) -> FeedRecord {
 
 /// A sign of life of Ceyx `text`.
 pub(super) fn alive(text: &str) -> FeedRecord {
+    configured(text, '7')
+}
+
+/// A sign of life of Ceyx `text` whose hash of roles and keys is 64 digits `digit`.
+pub(super) fn configured(text: &str, digit: char) -> FeedRecord {
     FeedRecord::Alive {
         version: version(text),
         layouts: vec![Layout::new(1).unwrap()],
@@ -349,8 +354,22 @@ pub(super) fn alive(text: &str) -> FeedRecord {
             contract: ContractName::Step,
             version: version("1.0.0"),
         }],
-        configuration: Identity::parse(&format!("sha256:{}", "7".repeat(64))).unwrap(),
+        configuration: configuration(digit),
     }
+}
+
+/// The hash of roles and keys of 64 digits `digit`.
+pub(super) fn configuration(digit: char) -> Identity {
+    Identity::parse(&format!("sha256:{}", String::from(digit).repeat(64))).unwrap()
+}
+
+/// The feed identities and versions of the servers `follower` counts alive, in its order.
+pub(super) fn living(follower: &Follower<'_>) -> Vec<(Uuid, Version)> {
+    follower
+        .alive()
+        .into_iter()
+        .map(|server| (server.identity, server.version))
+        .collect()
 }
 
 /// Writes `records` in one step of `writer`'s feed.

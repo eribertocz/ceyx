@@ -2,7 +2,7 @@
 
 use ceyx_clock_and_randomness::MonotonicInstant;
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::Uuid;
+use ceyx_contracts::generated::{Identity, Uuid};
 use ceyx_storage::feed::{FeedRecord, Outcome, Version, read_feed_step};
 use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace};
 
@@ -20,6 +20,8 @@ pub(super) struct SignOfLife {
     pub(super) at: MonotonicInstant,
     /// The Ceyx version it gave.
     pub(super) version: Version,
+    /// The hash of its configuration of roles and keys it gave.
+    pub(super) configuration: Identity,
 }
 
 /// A feed this server follows.
@@ -161,10 +163,15 @@ impl Reading<'_, '_> {
                     self.sink.settled(&place);
                 }
             }
-            FeedRecord::Alive { version, .. } => {
+            FeedRecord::Alive {
+                version,
+                configuration,
+                ..
+            } => {
                 feed.sign = Some(SignOfLife {
                     at: now,
                     version: version.clone(),
+                    configuration: configuration.clone(),
                 });
             }
             FeedRecord::Done { .. }

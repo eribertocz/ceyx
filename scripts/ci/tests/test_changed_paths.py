@@ -3,7 +3,14 @@ import unittest
 
 import scripts.ci.tests.support  # Puts scripts/ci on the import path.
 
-from changed_paths import BROWSER, FULL, TEXT, kind_of_change
+from changed_paths import (
+    BROWSER,
+    FULL,
+    TEXT,
+    kind_of_change,
+    platform_targets,
+    platform_targets_output,
+)
 
 PULL_REQUEST = "pull_request"
 
@@ -65,6 +72,32 @@ class ChangedPathsTest(unittest.TestCase):
         for event in ("push", "schedule", "workflow_dispatch", "merge_group"):
             with self.subTest(event=event):
                 self.assert_kind(event, ["AGENTS.md"], FULL)
+
+
+class PlatformTargetsTest(unittest.TestCase):
+    def test_cin_3_9_case_27_a_pull_request_runs_platforms_on_windows_only(self):
+        self.assertEqual(kind_of_change(PULL_REQUEST, ["crates/contracts/build.rs"]), FULL)
+        self.assertEqual(platform_targets(PULL_REQUEST), ["windows-2025"])
+
+    def test_cin_3_9_case_27_a_push_to_main_runs_platforms_on_macos_too(self):
+        self.assertEqual(
+            platform_targets("push"), ["macos-15-intel", "macos-15", "windows-2025"]
+        )
+
+    def test_cin_3_9_every_other_event_runs_platforms_on_every_target(self):
+        for event in ("push", "schedule", "workflow_dispatch", "release", "merge_group"):
+            with self.subTest(event=event):
+                self.assertIn("macos-15", platform_targets(event))
+                self.assertIn("macos-15-intel", platform_targets(event))
+
+    def test_cin_3_9_case_27_the_output_excludes_macos_from_the_matrix_of_a_pull_request(self):
+        self.assertEqual(
+            platform_targets_output(PULL_REQUEST),
+            'platforms_exclude=[{"os":"macos-15-intel"},{"os":"macos-15"}]',
+        )
+
+    def test_cin_3_9_case_27_the_output_excludes_nothing_on_main(self):
+        self.assertEqual(platform_targets_output("push"), "platforms_exclude=[]")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,10 @@
 //! The writer of the feed of one server: its registration, its records in groups and its
-//! leaving (STO-2.3, STO-5.1, STO-5.9, STO-5.14, STO-7.8).
+//! leaving, and when its next sign of life is due (STO-2.3, STO-5.1, STO-5.9, STO-5.14, STO-7.5,
+//! STO-7.8).
 
-use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
+use std::time::Duration;
+
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness, new_identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{FeedRecordsRecord, StepBody, Uuid};
 
@@ -18,6 +21,9 @@ const REGISTRY: &str = "registry";
 
 /// The prefix of the name of a feed, before its feed identity (STO-2.3).
 const FEED_PREFIX: &str = "feeds/";
+
+/// How long after the last sign of life written the next one is due (STO-7.5).
+const SIGN_OF_LIFE_EVERY: Duration = Duration::from_secs(30);
 
 /// What the writer knows of the end of its feed.
 enum Position {
@@ -57,6 +63,8 @@ pub struct FeedWriter<'a> {
     feed: SequenceName,
     /// What the writer knows of the end of the feed.
     position: Position,
+    /// The monotonic instant the last sign of life was written at, `None` before the first.
+    last_sign: Option<MonotonicInstant>,
 }
 
 impl<'a> FeedWriter<'a> {
@@ -85,6 +93,7 @@ impl<'a> FeedWriter<'a> {
             identity,
             feed,
             position: Position::Unregistered,
+            last_sign: None,
         };
         writer.register().await?;
         Ok(writer)
@@ -94,6 +103,18 @@ impl<'a> FeedWriter<'a> {
     #[must_use]
     pub const fn identity(&self) -> &Uuid {
         &self.identity
+    }
+
+    /// Whether a sign of life is due (STO-7.5): none was written since the start, or the last
+    /// one was written at least 30 seconds ago on the monotonic time of the clock.
+    #[must_use]
+    pub fn sign_of_life_due(&self) -> bool {
+        self.last_sign.is_none_or(|written| {
+            self.clock
+                .monotonic()
+                .duration_since(written)
+                .is_some_and(|elapsed| elapsed >= SIGN_OF_LIFE_EVERY)
+        })
     }
 
     /// Writes `records`, in the order the server made them, in steps of the feed after its
@@ -119,6 +140,13 @@ impl<'a> FeedWriter<'a> {
             Err(failure) => Err(failure),
         };
         report.failure = outcome.err();
+        if records
+            .iter()
+            .take(report.written)
+            .any(|record| matches!(record, FeedRecord::Alive { .. }))
+        {
+            self.last_sign = Some(self.clock.monotonic());
+        }
         report
     }
 
