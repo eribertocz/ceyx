@@ -58,11 +58,16 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   dashboard fell out of `recent`, it is not offered (`no_earlier_visit`, CON-10.12). A public
   visitor has no visits.
 - **CON-19.8.** Preferences follow the person, not the device: they are read at sign-in and
-  written when changed, one write per change at most every 2 seconds. A preference never
+  written when changed, one write per change at most every 2 seconds: a change made less
+  than 2 seconds after the last write was sent waits, the changes that wait are sent together
+  in one `PATCH /me` when the 2 seconds end, and a later change of the same preference
+  replaces the one that waits. A write that fails keeps its changes for the next one
+  (CON-13.11). A preference never
   overrides a system accessibility setting toward less accessibility (DSG-1.8).
 - **CON-19.9.** A person's own record is changed without an activity record (CON-15.1); a
   change is made on the state read (`on`) and a stale one answers `CYX_PERSON_STATE_CHANGED`,
-  which the browser resolves by reading again and applying the one preference changed.
+  which the browser resolves by reading again (`GET /me`) and sending once more, on the state
+  read, only the changes that were refused.
 - **CON-19.10.** Limits (constants): the document is at most 256 KiB; the counts of CON-19.5
   and CON-19.6. Over a count that has no "oldest dropped" rule: `CYX_PERSON_TOO_MANY`.
 - **CON-19.11.** Reading the document and changing it. A stored record is read with the
