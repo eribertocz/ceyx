@@ -8,9 +8,24 @@ import { knownOf, read, sampleFiles, schemaFiles } from "./files.mjs";
 import { Refusal, asObject, asText, inFile, sortedEntries } from "./json.mjs";
 import { Marks, holdingValues } from "./marks.mjs";
 import { Module, SOURCE, contractModule, documented } from "./module.mjs";
-import { contractUpper, entryStatic, pascalCase, reachedEntries, shortName, snakeCase, upperName } from "./names.mjs";
+import {
+  contractUpper,
+  entryStatic,
+  pascalCase,
+  reachedEntries,
+  shortName,
+  snakeCase,
+  upperName,
+} from "./names.mjs";
 import { SAMPLES, SCHEMAS } from "./node.mjs";
-import { COMMON_FILE, FORM_PREFIX, IDENTIFIER_FAILURE_FORMS, IDENTIFIER_FORM, LOCAL_REFERENCE, SCHEMA_SUFFIX } from "./subset.mjs";
+import {
+  COMMON_FILE,
+  FORM_PREFIX,
+  IDENTIFIER_FAILURE_FORMS,
+  IDENTIFIER_FORM,
+  LOCAL_REFERENCE,
+  SCHEMA_SUFFIX,
+} from "./subset.mjs";
 import { Statics } from "./tables.mjs";
 import { limitIdentifiers } from "./text.mjs";
 import { Types } from "./types.mjs";
@@ -29,11 +44,19 @@ export function writeForms(forms) {
     const object = asObject(schema) ?? {};
     if (form !== IDENTIFIER_FORM && object.type === "string") {
       const title = asText(object.title);
-      const documentation = title === undefined ? `The common form \`${form}\` of \`${COMMON_FILE}\` (CON-1.23).` : `${title}.`;
+      const documentation =
+        title === undefined
+          ? `The common form \`${form}\` of \`${COMMON_FILE}\` (CON-1.23).`
+          : `${title}.`;
       module.push(`${documented(documentation)}\nexport type ${pascalCase(form)} = string;\n`);
     }
     const identifier = IDENTIFIER_FAILURE_FORMS.includes(form);
-    statics.write(entryStatic(FORM_PREFIX, form), `The schema of the common form \`${form}\`.`, object, identifier);
+    statics.write(
+      entryStatic(FORM_PREFIX, form),
+      `The schema of the common form \`${form}\`.`,
+      object,
+      identifier,
+    );
   }
   return module;
 }
@@ -51,9 +74,20 @@ export function writeSchema(module, source) {
   statics.write(own, `The schema of \`${source.name}\`.`, source.schema, false);
   for (const entry of reachedEntries(source.schema, LOCAL_REFERENCE)) {
     const documentation = `The entry \`${entry}\` of the \`$defs\` of \`${source.name}\`.`;
-    statics.write(entryStatic(statics.prefix, entry), documentation, asObject(asObject(source.schema.$defs)?.[entry]) ?? {}, false);
+    statics.write(
+      entryStatic(statics.prefix, entry),
+      documentation,
+      asObject(asObject(source.schema.$defs)?.[entry]) ?? {},
+      false,
+    );
   }
-  const types = new Types(module, { name: source.name, base: source.base, root: source.schema, forms: source.forms, statics });
+  const types = new Types(module, {
+    name: source.name,
+    base: source.base,
+    root: source.schema,
+    forms: source.forms,
+    statics,
+  });
   types.writeRoot();
   return { own, root: types.rootType };
 }
@@ -67,7 +101,13 @@ export function writeSchema(module, source) {
 export function writeContract(contract, schema, forms) {
   const module = new Module(`${contractModule(contract)}.ts`);
   const base = pascalCase(shortName(contract));
-  const { own, root } = writeSchema(module, { name: contract, base, upper: contractUpper(contract), schema, forms });
+  const { own, root } = writeSchema(module, {
+    name: contract,
+    base,
+    upper: contractUpper(contract),
+    schema,
+    forms,
+  });
   const document = module.use(SOURCE.read, "ReadDocument", true);
   const reading = module.use(SOURCE.check, "Reading", true);
   const readTree = module.use(SOURCE.check, "readTree");
@@ -127,7 +167,9 @@ export function writeMarks(contracts, holding) {
   }
   const type = module.use(SOURCE.accipiter, "MarkedPlaces", true);
   const name = module.use(SOURCE.contractName, "ContractName", true);
-  const rows = held.map(([contract]) => `[${JSON.stringify(contract)}, ${contractUpper(contract)}_MARKS]`);
+  const rows = held.map(
+    ([contract]) => `[${JSON.stringify(contract)}, ${contractUpper(contract)}_MARKS]`,
+  );
   module.push(
     `${documented("The places each contract marks as values of Accipiter (CON-1.27).")}\n` +
       `const MARKED_PLACES: readonly (readonly [${name}, ${type}])[] = [${rows.join(", ")}];\n\n` +
@@ -157,7 +199,9 @@ export function writeIndex(contracts) {
     const writer = module.use(contractModule(contract), `write${base}`);
     const name = JSON.stringify(contract);
     members.push(`  | { readonly contract: ${name}; readonly value: ${type} }`);
-    cases.push(`    case ${name}:\n      return tagged(${reader}(document), (value) => ({ contract: ${name}, value }));`);
+    cases.push(
+      `    case ${name}:\n      return tagged(${reader}(document), (value) => ({ contract: ${name}, value }));`,
+    );
     writers.push(`    case ${name}:\n      return ${writer}(typed.value);`);
   }
   module.push(
@@ -183,31 +227,40 @@ export function writeIndex(contracts) {
 export function generate(arguments_) {
   const names = schemaFiles(SCHEMAS);
   const known = knownOf(names);
-  const common = inFile(COMMON_FILE, () => checkText(read(new URL(COMMON_FILE, SCHEMAS)), { common: true, own: undefined }, known));
+  const common = inFile(COMMON_FILE, () =>
+    checkText(read(new URL(COMMON_FILE, SCHEMAS)), { common: true, own: undefined }, known),
+  );
   const forms = asObject(common.$defs) ?? {};
-  known.forms = new Map(sortedEntries(forms).flatMap(([name, form]) => {
-    const type = asText(asObject(form)?.type);
-    return type === undefined ? [] : [[name, type]];
-  }));
+  known.forms = new Map(
+    sortedEntries(forms).flatMap(([name, form]) => {
+      const type = asText(asObject(form)?.type);
+      return type === undefined ? [] : [[name, type]];
+    }),
+  );
   /** @type {[string, JsonObject][]} */
   const contracts = names
     .filter((file) => file !== COMMON_FILE)
     .map((file) => {
       const contract = file.slice(0, -SCHEMA_SUFFIX.length);
-      return [contract, inFile(file, () => {
-        if (!known.contracts.includes(contract)) {
-          throw new Refusal("", "the file names no contract of `ContractName`");
-        }
-        return checkText(read(new URL(file, SCHEMAS)), { common: false, own: contract }, known);
-      })];
+      return [
+        contract,
+        inFile(file, () => {
+          if (!known.contracts.includes(contract)) {
+            throw new Refusal("", "the file names no contract of `ContractName`");
+          }
+          return checkText(read(new URL(file, SCHEMAS)), { common: false, own: contract }, known);
+        }),
+      ];
     });
   const holding = holdingValues(contracts, new Set());
   const modules = [writeForms(forms)];
   for (const [contract, schema] of contracts) {
-    modules.push(inFile(`${contract}${SCHEMA_SUFFIX}`, () => {
-      limitIdentifiers(schema, "", "");
-      return writeContract(contract, schema, forms);
-    }));
+    modules.push(
+      inFile(`${contract}${SCHEMA_SUFFIX}`, () => {
+        limitIdentifiers(schema, "", "");
+        return writeContract(contract, schema, forms);
+      }),
+    );
   }
   modules.push(writeMarks(contracts, holding), writeIndex(contracts.map(([contract]) => contract)));
   /** @type {[string, JsonObject][]} */
@@ -217,10 +270,12 @@ export function generate(arguments_) {
   ]);
   const samplesHolding = holdingValues(samples, holding);
   for (const [name, schema] of samples) {
-    modules.push(inFile(`${name}${SCHEMA_SUFFIX}`, () => {
-      limitIdentifiers(schema, "", "");
-      return writeSample(name, schema, forms, { holds: samplesHolding.has(name), holding });
-    }));
+    modules.push(
+      inFile(`${name}${SCHEMA_SUFFIX}`, () => {
+        limitIdentifiers(schema, "", "");
+        return writeSample(name, schema, forms, { holds: samplesHolding.has(name), holding });
+      }),
+    );
   }
   return modules;
 }

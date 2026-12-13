@@ -3,12 +3,26 @@
  * applied to a document the part without a schema accepted, with the findings of CON-1.19.
  */
 
-import type { AcceptedValue, DocumentPosition, ErrorCode, Finding, LimitName } from "../document/finding";
+import type {
+  AcceptedValue,
+  DocumentPosition,
+  ErrorCode,
+  Finding,
+  LimitName,
+} from "../document/finding";
 import { type Findings, findingsFrom } from "../document/findings";
 import { Identifier } from "../document/identifier";
 import { JsonPointer } from "../document/pointer";
 import type { Node, Property } from "../document/tree";
-import { type Branch, type Condition, type Schema, type SchemaReference, hasType, isOneOf, resolveSchema } from "./schema";
+import {
+  type Branch,
+  type Condition,
+  type Schema,
+  type SchemaReference,
+  hasType,
+  isOneOf,
+  resolveSchema,
+} from "./schema";
 
 /** The fields of the envelope, which the envelope check of strict reading checked at the root. */
 const ENVELOPE = ["contract", "contract_version"];
@@ -17,7 +31,8 @@ const ENVELOPE = ["contract", "contract_version"];
 export type PositionOf = (place: JsonPointer) => DocumentPosition;
 
 /** The outcome of the schema part: the typed value, or its findings (at least one). */
-export type Reading<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly findings: Findings };
+export type Reading<T> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly findings: Findings };
 
 /**
  * Checks `tree`, whose places have the positions `positionOf`, with `schema`, and converts it
@@ -41,7 +56,12 @@ export function readTree<T>(
   const value = convert(tree);
   if (value === undefined) {
     const root = JsonPointer.root();
-    const finding: Finding = { code: "CYX_CON_VALUE_INVALID", place: root, position: positionOf(root), accepted: [] };
+    const finding: Finding = {
+      code: "CYX_CON_VALUE_INVALID",
+      place: root,
+      position: positionOf(root),
+      accepted: [],
+    };
     return { ok: false, findings: findingsFrom([finding]) };
   }
   return { ok: true, value };
@@ -93,7 +113,10 @@ class Checker {
       return;
     }
     if (schema.accepted !== undefined && !isOneOf(schema.accepted, node)) {
-      const accepted: AcceptedValue[] = schema.accepted.texts.map((value) => ({ kind: "text", value }));
+      const accepted: AcceptedValue[] = schema.accepted.texts.map((value) => ({
+        kind: "text",
+        value,
+      }));
       if (schema.accepted.boolean !== undefined) {
         accepted.push({ kind: "boolean", value: schema.accepted.boolean });
       }
@@ -119,7 +142,13 @@ class Checker {
   }
 
   /** `oneOf`: the findings of the alternative of the type of `node`, or one finding when none has it. */
-  #oneOf(schema: Schema, alternatives: readonly SchemaReference[], node: Node, place: JsonPointer, field: string): void {
+  #oneOf(
+    schema: Schema,
+    alternatives: readonly SchemaReference[],
+    node: Node,
+    place: JsonPointer,
+    field: string,
+  ): void {
     const alternative = alternatives
       .map(resolveSchema)
       .find((candidate) => candidate.valueType !== undefined && hasType(candidate.valueType, node));
@@ -174,11 +203,22 @@ class Checker {
    * named (CON-1.13), or `code`, from `x-ceyx-code`, without it. A limit that is not an
    * identifier (a field at the root, which has no name) is not named.
    */
-  #overLimit(place: JsonPointer, limit: LimitName, maximum: number, code: ErrorCode | undefined): void {
+  #overLimit(
+    place: JsonPointer,
+    limit: LimitName,
+    maximum: number,
+    code: ErrorCode | undefined,
+  ): void {
     const accepted: AcceptedValue[] = [{ kind: "integer", value: maximum }];
     const position = this.#positionOf(place);
     if (code === undefined && Identifier.parse(limit) !== undefined) {
-      this.findings.push({ code: "CYX_CON_LIMIT", place, position, accepted, limit: { name: limit, value: maximum } });
+      this.findings.push({
+        code: "CYX_CON_LIMIT",
+        place,
+        position,
+        accepted,
+        limit: { name: limit, value: maximum },
+      });
     } else {
       this.findings.push({ code: code ?? "CYX_CON_LIMIT", place, position, accepted });
     }
@@ -212,7 +252,13 @@ class Checker {
    * each other one unknown where `additionalProperties` is `false`, or an entry of a map where
    * it is a schema.
    */
-  #fields(schema: Schema, properties: readonly Property[], place: JsonPointer, field: string, atRoot: boolean): void {
+  #fields(
+    schema: Schema,
+    properties: readonly Property[],
+    place: JsonPointer,
+    field: string,
+    atRoot: boolean,
+  ): void {
     for (const { name, node } of properties) {
       if (atRoot && ENVELOPE.includes(name)) {
         continue;

@@ -85,7 +85,9 @@ them are listed in TST-1.7.
 
 - **FLU-5.1.** A specification session changes only the specification scope
   (`.github/specification-scope.txt`); an implementation session never changes it. CI
-  checks the branch name against the files changed.
+  checks the branch name against the files changed. The one exception is a paired pull
+  request (CIN-3.11): it carries, unchanged, the commits of the `spec/` branch it is paired
+  with, written by the specification author.
 - **FLU-5.2.** Implementers and the specification author are denied, by
   `.claude/settings.json`: merge, approve, tag, release, and changing repository settings.
 - **FLU-5.3.** If a command or a tool is denied, the session stops. It never reaches the same

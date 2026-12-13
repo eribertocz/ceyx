@@ -3,8 +3,32 @@
  * The check of one schema file against the closed subset of JSON Schema of CON-1.26.
  */
 
-import { Refusal, asList, asObject, asText, child, isCount, objectsOf, sortedEntries } from "./json.mjs";
-import { FORM_REFERENCE, LOCAL_REFERENCE, PATTERNS, SCHEMA_SUFFIX, TYPES, VALUES_FORM, VALUES_KEYWORD, allows, combinations, dependenciesValid, isIdentifierNames, isValuePlace, namesOf, requiredKeywords } from "./subset.mjs";
+import {
+  Refusal,
+  asList,
+  asObject,
+  asText,
+  child,
+  isCount,
+  objectsOf,
+  sortedEntries,
+} from "./json.mjs";
+import {
+  FORM_REFERENCE,
+  LOCAL_REFERENCE,
+  PATTERNS,
+  SCHEMA_SUFFIX,
+  TYPES,
+  VALUES_FORM,
+  VALUES_KEYWORD,
+  allows,
+  combinations,
+  dependenciesValid,
+  isIdentifierNames,
+  isValuePlace,
+  namesOf,
+  requiredKeywords,
+} from "./subset.mjs";
 import { repeatedName } from "./text.mjs";
 
 /**
@@ -27,7 +51,10 @@ export function checkText(text, file, known) {
   try {
     schema = JSON.parse(text);
   } catch (error) {
-    throw new Refusal("", `the schema is not valid JSON: ${error instanceof Error ? error.message : ""}`);
+    throw new Refusal(
+      "",
+      `the schema is not valid JSON: ${error instanceof Error ? error.message : ""}`,
+    );
   }
   const repeated = repeatedName(text);
   if (repeated !== undefined) {
@@ -69,8 +96,15 @@ export class Checker {
     if (object === undefined) {
       throw new Refusal(pointer, "a schema is an object");
     }
-    if (allows(place, VALUES_KEYWORD) && VALUES_KEYWORD in object && Object.keys(object).length > 1) {
-      throw new Refusal(child(pointer, VALUES_KEYWORD), "`x-ceyx-values` stands alone in its schema");
+    if (
+      allows(place, VALUES_KEYWORD) &&
+      VALUES_KEYWORD in object &&
+      Object.keys(object).length > 1
+    ) {
+      throw new Refusal(
+        child(pointer, VALUES_KEYWORD),
+        "`x-ceyx-values` stands alone in its schema",
+      );
     }
     if ("$ref" in object) {
       this.reference(object, pointer, place);
@@ -217,7 +251,10 @@ export class Checker {
       case "required":
         return namesOf(inner, fields, place === "negation");
       case "enum":
-        return (asList(inner)?.length ?? 0) > 0 && (asList(inner) ?? []).every((value) => typeof value === "string");
+        return (
+          (asList(inner)?.length ?? 0) > 0 &&
+          (asList(inner) ?? []).every((value) => typeof value === "string")
+        );
       case "minLength":
       case "maxLength":
       case "maxItems":

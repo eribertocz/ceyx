@@ -9,6 +9,7 @@ mod secret;
 mod forms;
 mod installation;
 mod schema;
+mod version_0_2_0;
 
 use crate::{
     Configuration, ConfigurationRefusal, Duration, Finding, KeyDefault, KeyPath, KeySpec, Registry,
@@ -117,6 +118,7 @@ fn people_keys() -> Vec<KeySpec> {
                     least: 1,
                     most: 256,
                 }),
+                least: 0,
                 most: 3,
             },
             default: KeyDefault::Constant(Value::List(Vec::new())),

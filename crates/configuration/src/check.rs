@@ -18,7 +18,10 @@ pub(crate) fn check_value(
     place: &str,
 ) -> Result<Value, Vec<Finding>> {
     match kind {
-        ValueKind::List { item, most } => check_list(value, item, *most, place, kind),
+        ValueKind::List { item, least, most } => {
+            check_list(value, item, (*least, *most), place, kind)
+        }
+        ValueKind::Subset(words) => check_subset(value, words, place, kind),
         ValueKind::Credentials => check_credentials(value, place),
         _ => check_single(value, kind).ok_or_else(|| vec![invalid(place, kind)]),
     }
@@ -99,13 +102,14 @@ fn check_credentials(value: &toml::Value, place: &str) -> Result<Value, Vec<Find
     }
 }
 
-/// The list `value` written at `place`, of items of the kind `item` and at most `most` of
-/// them, or every finding: one at `place` when it is not an array or is too long, and one at
-/// `place/<index>` for each wrong item.
+/// The list `value` written at `place`, of items of the kind `item` and from `least` to
+/// `most` of them, or every finding: one at `place` when it is not an array or has too few or
+/// too many items, and one at `place/<index>` for each wrong item. An empty list that must
+/// have items is a finding with `accepted` empty, as CFG-1.7 says of a role list.
 fn check_list(
     value: &toml::Value,
     item: &ValueKind,
-    most: u32,
+    (least, most): (u32, u32),
     place: &str,
     kind: &ValueKind,
 ) -> Result<Value, Vec<Finding>> {
@@ -113,7 +117,13 @@ fn check_list(
         return Err(vec![invalid(place, kind)]);
     };
     let mut findings = Vec::new();
-    if u32::try_from(items.len()).map_or(true, |length| length > most) {
+    if items.is_empty() && least > 0 {
+        findings.push(Finding::new(
+            ConfigurationCode::ConfigInvalid,
+            place.to_owned(),
+            Vec::new(),
+        ));
+    } else if u32::try_from(items.len()).map_or(true, |length| !(least..=most).contains(&length)) {
         findings.push(invalid(place, kind));
     }
     let mut checked = Vec::with_capacity(items.len());
@@ -125,6 +135,36 @@ fn check_list(
     }
     if findings.is_empty() {
         Ok(Value::List(checked))
+    } else {
+        Err(findings)
+    }
+}
+
+/// The subset of `words` written at `place` (CFG-1.7), or every finding, each accepting the
+/// words: one at `place` when it is not an array or is empty, one at `place/<index>` for each
+/// item that is not one of the words, and one at each item that repeats an earlier one.
+fn check_subset(
+    value: &toml::Value,
+    words: &'static [&'static str],
+    place: &str,
+    kind: &ValueKind,
+) -> Result<Value, Vec<Finding>> {
+    let Some(items) = value.as_array().filter(|items| !items.is_empty()) else {
+        return Err(vec![invalid(place, kind)]);
+    };
+    let mut findings = Vec::new();
+    let mut chosen: Vec<&'static str> = Vec::with_capacity(items.len());
+    for (index, written) in items.iter().enumerate() {
+        let word = written
+            .as_str()
+            .and_then(|text| words.iter().find(|word| **word == text));
+        match word {
+            Some(word) if !chosen.contains(word) => chosen.push(word),
+            _ => findings.push(invalid(&format!("{place}/{index}"), kind)),
+        }
+    }
+    if findings.is_empty() {
+        Ok(Value::List(chosen.into_iter().map(Value::Choice).collect()))
     } else {
         Err(findings)
     }

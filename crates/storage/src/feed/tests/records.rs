@@ -14,7 +14,7 @@ use super::{
     example_records, feed_of, large_alive, put_first, sequence, start, steps_of, version,
 };
 use crate::feed::body::registration_body;
-use crate::feed::{FeedRecord, read_feed_step, read_registry_step};
+use crate::feed::{FeedRecord, Notice, read_feed_step, read_registry_step};
 use crate::sequence::{NewStep, StepHolding, StepPlace, WriteOutcome};
 use crate::store::corrupt;
 
@@ -213,4 +213,62 @@ async fn con_40_1_a_registry_step_of_another_contract_or_not_a_change_is_corrupt
         panic!("taken");
     };
     assert_eq!(read_registry_step(&written).unwrap(), server);
+}
+
+/// The sequence of a session, as a `session_step` notice names it.
+const SESSION_SEQUENCE: &str = "sessions/0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0b40";
+
+/// A feed body holding the one record `record`, written as JSON.
+fn one_record_body(record: &str) -> StepBody {
+    let text = format!(
+        r#"{{"contract":"ceyx.feed_records","contract_version":"1.0.0","records":[{record}]}}"#
+    );
+    raw_body(read_json_object(text.as_bytes(), step_limits()).unwrap())
+}
+
+#[tokio::test]
+async fn con_39_2_a_session_step_notice_is_written_and_read_back() {
+    let store = TestStore::default();
+    let ports = Ports::new(5);
+    let mut writer = start(&store, &ports).await;
+    let notices = vec![
+        FeedRecord::Notice(Notice::SessionStep {
+            sequence: sequence(SESSION_SEQUENCE),
+            number: super::number(2),
+        }),
+        FeedRecord::Notice(Notice::SessionStep {
+            sequence: sequence(SESSION_SEQUENCE),
+            number: super::number(3),
+        }),
+    ];
+    let report = writer.write(notices.clone()).await;
+    assert_eq!((report.written, report.failure), (2, None));
+    let steps = steps_of(&store.inner, &feed_of(writer.identity())).await;
+    assert_eq!(read_feed_step(&steps[0]).unwrap(), notices);
+    let expected = one_record_body(&format!(
+        r#"{{"kind":"notice","topic":"session_step","sequence":"{SESSION_SEQUENCE}","number":2}},{{"kind":"notice","topic":"session_step","sequence":"{SESSION_SEQUENCE}","number":3}}"#
+    ));
+    assert_eq!(body_bytes(&steps[0]), canonical_bytes(&expected.as_read));
+    assert_identifiers_only(&store.inner).await;
+}
+
+#[tokio::test]
+async fn con_39_2_a_session_step_notice_without_number_or_with_session_is_corrupt() {
+    let store = TestStore::default();
+    let records = [
+        format!(r#"{{"kind":"notice","topic":"session_step","sequence":"{SESSION_SEQUENCE}"}}"#),
+        format!(
+            r#"{{"kind":"notice","topic":"session_step","sequence":"{SESSION_SEQUENCE}","number":2,"session":"sha256:{}"}}"#,
+            "4".repeat(64)
+        ),
+    ];
+    for (index, record) in records.iter().enumerate() {
+        let feed = sequence(&format!(
+            "feeds/01938f2a-0000-7000-8000-{:012}",
+            100 + index
+        ));
+        let step = put_first(&store.inner, &feed, one_record_body(record)).await;
+        let failure = read_feed_step(&step).unwrap_err();
+        assert_eq!(code(&failure), code(&corrupt()), "{record}");
+    }
 }

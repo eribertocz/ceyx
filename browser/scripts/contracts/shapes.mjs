@@ -86,7 +86,8 @@ export function oneOfType(types, schema, alternatives, name, pointer) {
   types.names.claim(name, pointer, "typeAndFunctions");
   const node = types.module.use(SOURCE.tree, "Node", true);
   const members = variants.map(
-    (variant) => `  | { readonly kind: ${JSON.stringify(variant.variant)}; readonly value: ${variant.type.name} }`,
+    (variant) =>
+      `  | { readonly kind: ${JSON.stringify(variant.variant)}; readonly value: ${variant.type.name} }`,
   );
   const cases = variants.map(
     (variant) =>
@@ -98,7 +99,13 @@ export function oneOfType(types, schema, alternatives, name, pointer) {
       `${documented(`The \`${name}\` of a checked node.`)}\nfunction convert${name}(node: ${node}): ${name} | undefined {\n` +
       `  switch (node.kind) {\n${cases.join("\n")}\n    default:\n      return undefined;\n  }\n}\n`,
   );
-  types.module.push(variantWriter(types.module, name, variants.map((variant) => ({ variant: variant.variant, writer: variant.type.writer }))));
+  types.module.push(
+    variantWriter(
+      types.module,
+      name,
+      variants.map((variant) => ({ variant: variant.variant, writer: variant.type.writer })),
+    ),
+  );
   return { name, reader: `convert${name}`, writer: `write${name}` };
 }
 
@@ -157,7 +164,8 @@ export function choiceType(types, object, name, pointer) {
   const holds = types.module.use(SOURCE.check, "holds");
   const node = types.module.use(SOURCE.tree, "Node", true);
   const members = variants.map(
-    (variant) => `  | { readonly kind: ${JSON.stringify(variant.variant)}; readonly value: ${variant.type.name} }`,
+    (variant) =>
+      `  | { readonly kind: ${JSON.stringify(variant.variant)}; readonly value: ${variant.type.name} }`,
   );
   const [first, second] = variants.map(
     (variant) =>
@@ -169,7 +177,13 @@ export function choiceType(types, object, name, pointer) {
       `${documented(`The \`${name}\` of a checked node.`)}\nfunction convert${name}(node: ${node}): ${name} | undefined {\n` +
       `  if (${holds}(${conditionStatic}, node)) {\n    ${first ?? ""}\n  }\n  {\n    ${second ?? ""}\n  }\n}\n`,
   );
-  types.module.push(variantWriter(types.module, name, variants.map((variant) => ({ variant: variant.variant, writer: variant.type.writer }))));
+  types.module.push(
+    variantWriter(
+      types.module,
+      name,
+      variants.map((variant) => ({ variant: variant.variant, writer: variant.type.writer })),
+    ),
+  );
   return { name, reader: `convert${name}`, writer: `write${name}` };
 }
 
@@ -187,5 +201,7 @@ export function variantOfTarget(target) {
  * @param {string} valueType
  */
 export function variantOfType(valueType) {
-  return { object: "Object", integer: "Integer", boolean: "Boolean", array: "List" }[valueType] ?? "Text";
+  return (
+    { object: "Object", integer: "Integer", boolean: "Boolean", array: "List" }[valueType] ?? "Text"
+  );
 }

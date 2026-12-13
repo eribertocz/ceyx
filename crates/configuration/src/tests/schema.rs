@@ -25,6 +25,7 @@ fn list_kind() -> ValueKind {
             least: 1,
             most: 256,
         }),
+        least: 0,
         most: 3,
     }
 }

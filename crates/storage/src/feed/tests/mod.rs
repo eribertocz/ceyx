@@ -305,7 +305,7 @@ fn assert_record_identifiers_only(record: &Node) {
 /// Fails unless `node` is a number, or a text of a closed list or of the form of an identifier,
 /// a sequence, a version or an instant, or a list or object of them.
 fn assert_identifier_or_number(node: &Node) {
-    const CLOSED: [&str; 11] = [
+    const CLOSED: [&str; 12] = [
         "announcement",
         "done",
         "notice",
@@ -314,6 +314,7 @@ fn assert_identifier_or_number(node: &Node) {
         "closed",
         "draft_step",
         "work_step",
+        "session_step",
         "presence",
         "abandoned",
         "done",

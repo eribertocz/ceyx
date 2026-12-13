@@ -35,7 +35,10 @@ export class JsonPointer {
 
   /** The pointer to the item `index` of the list this pointer names. */
   index(index: number): JsonPointer {
-    return new JsonPointer(`${this.text}/${String(index)}`, [...this.steps, { kind: "index", index }]);
+    return new JsonPointer(`${this.text}/${String(index)}`, [
+      ...this.steps,
+      { kind: "index", index },
+    ]);
   }
 
   /** Whether this pointer is `ancestor` or a place inside it. */

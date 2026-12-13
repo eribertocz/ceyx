@@ -1,5 +1,5 @@
 //! The limit of a call counts on the given clock, to the last byte of the answer (PRF-4.6,
-//! PRF-4.7).
+//! PRF-4.7, PRF-4.9).
 
 use std::time::Duration;
 
@@ -59,6 +59,30 @@ async fn prf_4_6_the_limit_counts_to_the_last_byte_of_the_answer() {
         Behavior::Part(b"HTTP/1.1 200 OK\r\ncontent-length: 10\r\n\r\n12345"),
         Duration::ZERO,
         Duration::from_secs(5),
+    )
+    .await;
+    assert_eq!(outcome.err(), Some(OutboundFailure::TimedOut));
+}
+
+#[tokio::test]
+async fn prf_4_9_a_call_to_the_identity_provider_without_answer_ends_at_five_seconds() {
+    let outcome = expire(
+        OutboundCall::IdentityProvider,
+        Behavior::Silence,
+        Duration::from_millis(4_999),
+        Duration::from_millis(1),
+    )
+    .await;
+    assert_eq!(outcome.err(), Some(OutboundFailure::TimedOut));
+}
+
+#[tokio::test]
+async fn prf_4_9_a_call_to_the_identity_provider_counts_to_the_last_byte_of_the_answer() {
+    let outcome = expire(
+        OutboundCall::IdentityProvider,
+        Behavior::Part(b"HTTP/1.1 200 OK\r\ncontent-length: 10\r\n\r\n12345"),
+        Duration::from_millis(4_999),
+        Duration::from_millis(1),
     )
     .await;
     assert_eq!(outcome.err(), Some(OutboundFailure::TimedOut));

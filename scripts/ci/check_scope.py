@@ -11,6 +11,10 @@ paths it changes.
   its revision is the one current at the commit of `main` that listed it. An issue not listed
   is approved only by the label `approved`, its revision the one current when the label was
   last added.
+- An `issue-` branch paired with a `spec/` branch in `.github/paired-branches.txt` of `main`
+  (CIN-3.11) may change a path of the specification scope, outside its `## Files`, only when the
+  content of the path at the head of the pull request is its content at the head of the paired
+  branch.
 
 Usage: python3 scripts/ci/check_scope.py (in a pull request run of GitHub Actions)
 """
@@ -19,6 +23,7 @@ import sys
 import approved_issues
 import git_history
 import github_api
+import paired_branches
 import pull_request
 from github_issue import APPROVED, read_issue
 from issue_files import files_entries, is_covered, read_scope_entries
@@ -27,11 +32,16 @@ from repository_files import read_text, report, repository_root
 SCOPE_FILE = ".github/specification-scope.txt"
 
 
-def find_problems(branch, body, paths, scope_entries, read_issue_record, read_approved_list):
+def find_problems(
+    branch, body, paths, scope_entries, read_issue_record, read_approved_list, read_paired_list,
+    revisions,
+):
     """Return one line per problem.
 
     `read_issue_record(number)` gives an IssueRecord; `read_approved_list()` gives the
-    ApprovedList of `main`, read only for an `issue-` branch.
+    ApprovedList of `main` and `read_paired_list()` its PairedList, both read only for an
+    `issue-` branch naming one issue; `revisions` compares the head with a paired branch
+    (PairedRevisions).
     """
     kind = pull_request.branch_kind(branch)
     if kind is None:
@@ -40,13 +50,42 @@ def find_problems(branch, body, paths, scope_entries, read_issue_record, read_ap
         ]
     issues = pull_request.closed_issues(body)
     problems = issue_count_problems(kind, issues)
-    problems += scope_problems(kind, paths, scope_entries)
-    if kind == pull_request.ISSUE and len(issues) == 1:
-        approved_list = read_approved_list()
-        problems += approved_list.problems
-        record = read_issue_record(issues[0])
-        problems += files_problems(record, approved_list.listed_at(record.number), paths)
+    if kind != pull_request.ISSUE or len(issues) != 1:
+        return problems + scope_problems(kind, paths, scope_entries)
+    paired_list = read_paired_list()
+    problems += paired_list.problems
+    found, accepted = paired_problems(
+        issues[0], paths, scope_entries, paired_list.branch_of(issues[0]), revisions
+    )
+    problems += found
+    approved_list = read_approved_list()
+    problems += approved_list.problems
+    record = read_issue_record(issues[0])
+    remaining = [path for path in paths if path not in accepted]
+    problems += files_problems(record, approved_list.listed_at(record.number), remaining)
     return problems
+
+
+def paired_problems(number, paths, scope_entries, paired_branch, revisions):
+    """Check the paths of the specification scope an `issue-` branch changes (CIN-3.11, FLU-5.1).
+
+    Return (problems, accepted paths). Without a paired branch every such path is a problem.
+    """
+    in_scope = [path for path in paths if is_covered(path, scope_entries)]
+    if paired_branch is None or not in_scope:
+        return scope_problems(pull_request.ISSUE, in_scope, scope_entries), set()
+    if not revisions.branch_exists(paired_branch):
+        return [
+            f"CIN-3.11: the branch {paired_branch}, paired with issue #{number} in"
+            f" {paired_branches.LIST_PATH} of main, cannot be read"
+        ], set()
+    accepted = {path for path in in_scope if revisions.same_content(paired_branch, path)}
+    return [
+        f"CIN-3.11: {path} at the head of the pull request differs from its content at the"
+        f" head of {paired_branch}, paired with issue #{number}"
+        for path in in_scope
+        if path not in accepted
+    ], accepted
 
 
 def issue_count_problems(kind, issues):
@@ -136,6 +175,8 @@ def main():
             scope_entries,
             lambda number: read_issue(client, owner, name, number),
             lambda: approved_issues.read_approved_list(approved_issues.MAIN, repository_root()),
+            lambda: paired_branches.read_paired_list(paired_branches.MAIN, repository_root()),
+            paired_branches.PairedRevisions(root=str(repository_root()), head=pull.head),
         )
     )
 

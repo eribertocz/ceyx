@@ -5,7 +5,9 @@
 # `scope` (FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9): the branch name; one issue named with
 # `Closes #<number>`; a spec/ branch changes only the specification scope and an issue- branch
 # none of it; an issue- branch changes only the paths of its issue's "Files", read from the
-# revision approved last. `co-author` (FLU-3.4): every commit names the AI. `issue-label`
+# revision approved last; a path of the specification scope only on an issue- branch paired in
+# `.github/paired-branches.txt` of `main`, with the content of the head of that spec/ branch
+# (CIN-3.11). `co-author` (FLU-3.4): every commit names the AI. `issue-label`
 # (FLU-4.1): the issue has exactly one of `spec` and `impl`, matching the branch. `language`
 # (FLU-10.1): warns about text not in English and never fails. `rule-coverage-issue` (CIN-1.4):
 # every rule the issue names has a test or a case, and no rule loses its last test.
@@ -36,10 +38,12 @@ concurrency:
 jobs:
   scope:
     name: scope
-    # FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9
+    # FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9, CIN-3.11
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # The whole history of every branch: `main` for its lists, and the head of a paired
+      # spec/ branch, read as origin/spec/<topic> (CIN-3.11).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

@@ -54,7 +54,9 @@ export class Types {
     if (title !== undefined) {
       return `${title}.`;
     }
-    return pointer === "" ? `The whole document of \`${this.name}\`.` : `\`${this.name}\` at \`${pointer}\`.`;
+    return pointer === ""
+      ? `The whole document of \`${this.name}\`.`
+      : `\`${this.name}\` at \`${pointer}\`.`;
   }
 
   /** Writes the type of the whole document. */
@@ -72,7 +74,12 @@ export class Types {
   typeOf(schema, name, pointer) {
     const object = asObject(schema) ?? {};
     if (VALUES_KEYWORD in object) {
-      return this.source(SOURCE.accipiter, "AccipiterValue", "convertAccipiterValue", "writeAccipiterValue");
+      return this.source(
+        SOURCE.accipiter,
+        "AccipiterValue",
+        "convertAccipiterValue",
+        "writeAccipiterValue",
+      );
     }
     const target = asText(object.$ref);
     if (target !== undefined) {
@@ -161,7 +168,11 @@ export class Types {
       return this.entry(named.name);
     }
     if (named.kind === "itself") {
-      return { name: this.rootType, reader: `convert${this.rootType}`, writer: `write${this.rootType}` };
+      return {
+        name: this.rootType,
+        reader: `convert${this.rootType}`,
+        writer: `write${this.rootType}`,
+      };
     }
     const module = contractModule(named.name);
     const type = `${pascalCase(shortName(named.name))}Document`;
@@ -259,7 +270,8 @@ export class Types {
   writeStructure(name, documentation, fields, kept) {
     const node = this.module.use(SOURCE.tree, "Node", true);
     const members = fields.map(
-      (field) => `  ${documented(field.documentation)}\n  readonly ${JSON.stringify(field.name)}${field.optional ? "?" : ""}: ${field.type.name};`,
+      (field) =>
+        `  ${documented(field.documentation)}\n  readonly ${JSON.stringify(field.name)}${field.optional ? "?" : ""}: ${field.type.name};`,
     );
     if (kept) {
       const objectNode = this.module.use(SOURCE.tree, "ObjectNode", true);
@@ -268,7 +280,12 @@ export class Types {
       );
     }
     const objectOf = this.module.use(SOURCE.convert, "objectOf");
-    const lines = [`  const object = ${objectOf}(node);`, "  if (object === undefined) {", "    return undefined;", "  }"];
+    const lines = [
+      `  const object = ${objectOf}(node);`,
+      "  if (object === undefined) {",
+      "    return undefined;",
+      "  }",
+    ];
     /** @type {string[]} */
     const built = [];
     fields.forEach((field, index) => {
