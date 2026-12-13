@@ -53,7 +53,7 @@ uses it.
 | `arrow` | Arrow |
 | `parquet`, `rust_xlsxwriter` | Export |
 | `zip` | Archive (`archive/`) |
-| `image` | Images (`images/`) |
+| `image`, `brotli-decompressor`, `read-fonts` | Images (`images/`) |
 | Ark UI, Zag.js, TanStack Table and Virtual, Pragmatic drag and drop | Base components (`ui/`) |
 | Lucide | Base components (`icons/`) |
 | D3 modules | Engines (`charts/engine-own/`) |
@@ -89,7 +89,8 @@ A library that another library uses inside itself (for example `aws-lc-rs` insid
 | Sign-in (OpenID Connect, authorization code with PKCE) | Written inside Ceyx over `hyper`; signatures checked with `aws-lc-rs` | Ceyx | As Accipiter does for tokens |
 | Exact decimal arithmetic (the four calculations of PRI-2: difference, percentage difference, percentage of one over another, rank) | Written inside Ceyx on `i128` with a scale, the form of Arrow's 38-digit decimals. Addition, subtraction and comparison are exact; division follows the one rule of ENG-4.5 (scale, rounding, zero and negative base); a value that does not fit is never rounded further | Ceyx | No dependency: `rust_decimal` holds only 28 digits |
 | Unicode: NFC check, case and accent folding, collation (CNV-4) | `icu_normalizer` and `icu_collator` of ICU4X, with their data compiled in, behind the door `text/`. The server rejects text that is not NFC; it never changes it. The Unicode version is the one of the pinned release and is stated in the capabilities | Unicode Consortium | Version fixed when it enters the approved list (9.1) |
-| Decoding and writing images again (CON-3.3) | `image`, with only its PNG, JPEG and WebP decoders and encoders enabled, behind the door `images/`. No other format is compiled in; SVG is never read | image-rs organization | Version fixed when it enters the approved list (9.1) |
+| Decoding and writing images again (CON-3.3) | `image`, with only its PNG, JPEG and WebP decoders and encoders enabled, behind the door `images/`. No other format is compiled in; SVG is never read | image-rs organization | 0.25.10, MIT OR Apache-2.0 |
+| Reading a company typeface (ADM-10.5, DSG-4.11) | The WOFF2 container is read inside Ceyx: its header, its table directory and its one Brotli stream, which is read to no more than the size the header declares and at most 16 MiB. Only the tables `head`, `hhea`, `cmap`, `hmtx` and `GSUB` are read; none of them is ever transformed in WOFF2 except `hmtx`, whose advance widths stay as stored, so no glyph is reconstructed or drawn. Brotli by `brotli-decompressor`, the tables by `read-fonts`, both behind the door `images/`. The file served is the file received (ADM-8.9) | Dropbox; Google Fonts (fontations) | `brotli-decompressor` 6.4.2, BSD-3-Clause OR MIT; `read-fonts` 0.47.0, MIT OR Apache-2.0 |
 | Compression of answers | Static files of the browser application are compressed when the application is built, with Brotli and gzip, by a build script that uses the `zlib` module of Node.js; the server sends the file that `Accept-Encoding` allows and compresses none of them itself. JSON answers of 1 KiB or more are compressed with gzip, when the caller accepts it, by `flate2` (pure Rust back end), behind the door HTTP server; Arrow frames, exports and event streams never are (CON-29.8, CON-29.12). Reason: `flate2` is already in the dependency tree through `zip`, so this adds no crate; Brotli at run time and Accipiter's zstd would each add one, and no browser reads zstd without one more library | rust-lang (flate2); Node.js project | Version fixed when it enters the approved list (9.1) |
 | Hash of public link passwords | PBKDF2-HMAC-SHA256 of `aws-lc-rs`, at least 600 000 iterations, random salt | AWS | OWASP Password Storage Cheat Sheet (checked 2026-12-07). OWASP prefers Argon2id, but `aws-lc-rs` does not offer it; PBKDF2 keeps one cryptographic library, FIPS-validated |
 
@@ -145,7 +146,7 @@ checked that way in 0.1.0, before any code depends on it.
 |---|---|---|---|
 | Language | TypeScript, strict mode | Microsoft | — |
 | Framework | Svelte 5, runes mode forced by the compiler (`runes: true`), without SvelteKit | Svelte core team, funded by Vercel | 5.60.2 (2026-12-04), MIT |
-| Build | Vite 8, with `@sveltejs/vite-plugin-svelte` | Vite team (VoidZero); Svelte team | 8.4.1 (2026-12-02), MIT; the plugin's version fixed when it enters the approved list (9.1) |
+| Build | Vite 8, with `@sveltejs/vite-plugin-svelte` | Vite team (VoidZero); Svelte team | 8.4.1 (2026-12-02), MIT; the plugin 7.3.3 (2026-12-03), MIT |
 | Base components (menus, dialogs, date pickers, combo boxes, tooltips) | Ark UI, inside the door `ui/` | Chakra Systems Inc.; behavior in Zag.js, shared by four frameworks | `@ark-ui/svelte` 5.25.2 (2026-11-23), MIT |
 | Fallback for base components | Zag.js directly, inside the same door | Chakra Systems Inc. | `@zag-js/svelte` 1.49.0 (2026-11-22), MIT |
 | Table logic; long lists | TanStack Table v9 and TanStack Virtual (framework-agnostic cores) | TanStack | `@tanstack/table-core` 9.3.1 (2026-10-12); `@tanstack/virtual-core` 3.19.17 (2026-12-03); MIT |
@@ -158,7 +159,7 @@ checked that way in 0.1.0, before any code depends on it.
 | Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing); a click or tap alternative to every drag (move and size buttons on the selected chart), as WCAG 2.2 success criterion 2.5.7 asks separately from keyboard use. A test of keyboard, single-pointer and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
 | Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
 | Interface texts in Spanish and English | Written inside Ceyx: one catalog per language in the message format of ENG-3.17, checked by `texts` (CIN-1.4) | Ceyx | No dependency |
-| Tests | Vitest; Playwright (screenshot comparison, keyboard tests); axe-core, through `@axe-core/playwright`, for automatic accessibility checks | Vitest team (VoidZero); Microsoft; Deque | Vitest 5.1.2 (2026-11-25); Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
+| Tests | Vitest; Svelte components rendered in `jsdom` with `@testing-library/svelte`; Playwright (screenshot comparison, keyboard tests); axe-core, through `@axe-core/playwright`, for automatic accessibility checks | Vitest team (VoidZero); jsdom and Testing Library maintainers; Microsoft; Deque | Vitest 5.1.2 (2026-11-25); `jsdom` 31.2.0 (2026-12-11), MIT; `@testing-library/svelte` 5.4.2 (2026-08-07), MIT; Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
 
 Reasons for Svelte 5:
 1. The lightest and fastest of the mainstream frameworks: it compiles to small, direct code.
@@ -223,9 +224,13 @@ Reasons for plain CSS without Tailwind:
    change of values only.
 
 ## Verification
-Versions, dates and licenses read from the npm registry and crates.io on 2026-12-07.
+Versions, dates and licenses read from the npm registry and crates.io on 2026-12-07; those of
+`image`, `brotli-decompressor`, `read-fonts`, `jsdom`, `@testing-library/svelte` and
+`@sveltejs/vite-plugin-svelte` with `cargo info` and `npm view` on 2026-12-13.
 
 ## To verify
+- The release dates of `image`, `brotli-decompressor` and `read-fonts` (9.1, item 1):
+  `cargo info` does not give them. The specification author reads them before issue 1 adds them.
 - That `rust_xlsxwriter` in its default mode creates no temporary file, and that saving to a
   buffer is supported by the pinned version. Read in its documentation and proven by a test that
   runs an export on a read-only file system, before 0.7.0 starts.
