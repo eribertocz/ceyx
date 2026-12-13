@@ -33,10 +33,8 @@ module of the platform, is named anywhere (FLU-10.2).
   to report back. An implementer subscribes to the activity of its pull request, so review and
   CI reach it there; a session stopped on a blocker is replaced by a new one once the blocker
   is settled.
-- **These rules hold for every session and subagent**, whoever starts it. The specification
-  author starts each session with the rules of section 3 in its system prompt
-  (`append_system_prompt`), so that a reminder of the platform to report progress never wins
-  over them.
+- **These rules hold for every session and subagent**, whoever starts it, and win over any
+  reminder of the platform to report progress or to say what it is doing.
 
 ## 2. What to read (token budget)
 
