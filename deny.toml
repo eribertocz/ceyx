@@ -80,7 +80,9 @@ allow-git = []
 # - jiff: Dates: calendar arithmetic and time zones (9.8)
 # - aws-lc-rs: Crypto: the only cryptographic library (ENG-7.2)
 # - arrow: Arrow: reading results (9.3)
-# - image: Images: PNG, JPEG and WebP only (CON-3.3)
+# - image: Images: PNG, JPEG and WebP only (CON-3.3); the logo of the brand (ADM-10.2)
+# - brotli-decompressor: Images: the Brotli stream of a WOFF2 company typeface, read to the declared size and at most 16 MiB (9.3)
+# - read-fonts: Images: the tables head, hhea, cmap, hmtx and GSUB of a company typeface (9.3)
 # - zip: Archive: written and read under Ceyx's limits (EXP-7)
 # - hyper: HTTP client and HTTP server: HTTP/1.1 and HTTP/2
 # - hyper-util: HTTP client and HTTP server: the client and the tokio glue of hyper
