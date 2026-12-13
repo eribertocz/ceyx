@@ -188,12 +188,24 @@ describe("the contracts added to the closed list", () => {
 const DIGITS = "0123456789abcdef".repeat(4);
 
 /** The patterns added to the table of CON-1.26, each with its function, texts it accepts and texts it refuses. */
-const ADDED_PATTERNS: readonly [string, (text: string) => boolean, readonly string[], readonly string[]][] = [
+const ADDED_PATTERNS: readonly [
+  string,
+  (text: string) => boolean,
+  readonly string[],
+  readonly string[],
+][] = [
   [
     "^[0-9a-f]{64}$",
     isSha256Hex,
     [DIGITS, "0".repeat(64)],
-    ["", DIGITS.slice(1), `${DIGITS}0`, DIGITS.toUpperCase(), `sha256:${DIGITS}`, `${DIGITS.slice(1)}g`],
+    [
+      "",
+      DIGITS.slice(1),
+      `${DIGITS}0`,
+      DIGITS.toUpperCase(),
+      `sha256:${DIGITS}`,
+      `${DIGITS.slice(1)}g`,
+    ],
   ],
   [
     "^#[0-9a-f]{6}$",
@@ -220,18 +232,24 @@ const ADDED_PATTERNS: readonly [string, (text: string) => boolean, readonly stri
 ];
 
 describe("the patterns added to the table of CON-1.26", () => {
-  test.each(ADDED_PATTERNS)("con_1_26_the_pattern_%s_has_its_own_function", (_, matches, valid, invalid) => {
-    for (const text of valid) {
-      expect(matches(text), text).toBe(true);
-    }
-    for (const text of invalid) {
-      expect(matches(text), text).toBe(false);
-    }
-  });
+  test.each(ADDED_PATTERNS)(
+    "con_1_26_the_pattern_%s_has_its_own_function",
+    (_, matches, valid, invalid) => {
+      for (const text of valid) {
+        expect(matches(text), text).toBe(true);
+      }
+      for (const text of invalid) {
+        expect(matches(text), text).toBe(false);
+      }
+    },
+  );
 
-  test.each(ADDED_PATTERNS)("con_1_26_the_pattern_%s_is_accepted_by_the_schema_subset", (pattern, matches) => {
-    expect(PATTERNS.get(pattern)).toBe(matches.name);
-  });
+  test.each(ADDED_PATTERNS)(
+    "con_1_26_the_pattern_%s_is_accepted_by_the_schema_subset",
+    (pattern, matches) => {
+      expect(PATTERNS.get(pattern)).toBe(matches.name);
+    },
+  );
 });
 
 describe("the generator", () => {
