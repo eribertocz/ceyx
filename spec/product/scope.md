@@ -26,7 +26,7 @@
 | Public | Public links with optional expiry, password and export; preview as public; list of links; "Public" mark. All public visitors are one identity for Accipiter, in its `external` lane, whose limits bound every link | 2.6, SC-11, CON-18 |
 | Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
-| Company brand | The administrator sets the logo, the main color and the company typeface; Ceyx derives the scale by a fixed method, checks contrast and color blindness and refuses a color that fails, saying why. Chart palettes, the magnitude scale and state colors stay Ceyx's own | DSG-2.5, ADM-2 |
+| Company brand | The administrator sets the logo, the main color and the company typeface; Ceyx derives the scale by a fixed method, checks contrast and color blindness and refuses a color that fails, saying why. The magnitude scale and state colors stay Ceyx's own. Chart palettes: Ceyx's predefined ones, chosen per dashboard, and one palette of the company, accepted only when it passes the same checks | DSG-2.5, DSG-3.10, DSG-3.11, ADM-2 |
 | Languages | Interface in Spanish and English; numbers and dates in the format of the chosen language; the texts an author writes in a dashboard are in one language; names of metrics and fields as the Menura model gives them; separators and date order from the person's chosen format (a locale) | DSG-9, DSG-4.5, NAV-6.5 |
 | Speed | Measured on a reference machine with reference dashboards, as PRF-1 defines each target: first opening under 1.5 s on a computer and under 3 s on a phone over 4G; the Ceyx server adds under 50 ms per query of up to 500 rows (95th percentile); the screen answers a filter or a selection in under 100 ms and each chart appears as soon as its result arrives; 60 frames per second scrolling tables, pivot tables and maps; points on a map up to the limit of MAP-6 (250 000 on a computer by default, 1 000 000 at most). A tab holds up to 60 panels; the check warns over 25 panels or 50 queries in its default view | PRF-1, RDM-3 |
 | Accessibility | WCAG 2.2 level AA, reflow at 400 % included; every chart readable as a table; keyboard use of every function; light, dark and high contrast; colors that work for color blindness | 9.5, 10 |
@@ -36,7 +36,7 @@
 ## 4.2 Later (after 1.0)
 | Function | Why not now |
 |---|---|
-| Full themes: own chart palettes, a theme per dashboard | Risk to legibility and accessibility; the basic brand covers 1.0 |
+| Full themes: a theme per dashboard beyond light and dark | Risk to legibility and accessibility; the brand and the chart palettes cover 1.0 |
 | Dashboard texts in several languages (the author adds translations; each reader sees their language, or the original when one is missing) | Most companies work in one language; adds work to the editor, tests and dashboard files |
 | Comments between people on a dashboard or a chart (replies, mentions, resolved; each comment keeps the filters and the data time it was written on) | A whole function of its own (storage, permissions, notices, moderation); worth most together with email; author notes cover 1.0 |
 | The assistant's panel: context of what is on screen, actions it may ask for, proposed changes accepted or rejected one by one, the assistant's part shown in the history | Waits for Nucifraga 1.0 |

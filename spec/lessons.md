@@ -121,6 +121,11 @@ here never weakens the specification; it says how to apply it.
 10. **No byte cache in a commit.** Every Python command of a specification branch runs with
     `PYTHONDONTWRITEBYTECODE=1`, and a commit adds named paths, never `git add -A`; `git status`
     is read before each commit.
+11. **No link without a merge.** When nothing can be merged now, the message gives no link and
+    names no pending pull request.
+12. **The ordered list, carried.** When pull requests must be merged in an order, every message
+    gives the whole list of those ready to merge, numbered in that order; after each merge the
+    rest is given again.
 
 ## Milestones
 
@@ -211,3 +216,13 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-12 | Release of 0.1.0 | The plan of 0.1.0 had no release workflow (CIN-4.3) and no release notes: once the gate passed, the tag would have attached nothing | Milestones 3 |
 | 2026-12-12 | Release of 0.1.0 | The release workflow created the release itself, but the maintainer releases from the page of the code host, which creates the release before the workflow runs: its last step would have failed and left the tag without assets | Milestones 4 |
 | 2026-12-12 | Pull requests #110, #112 | A browser test of #110 reads every example, and the schema of `ceyx.panel_result` (#112) brings `null` cells the browser cannot read yet; #112 had to wait for issue #113 | Before a schema with a new form enters, check that both readers, server and browser, already read that form |
+| 2026-12-12 | Coverage of 0.2.0 | The gate listed 229 rules of 0.2.0, many of which only named subjects of later versions (results, exports, dashboards, public links); 118 moved with the maintainer's approval | `coverage/sections.md` states the convention: a rule enters the version that completes it; a part that only names a later rule is tested with that rule |
+| 2026-12-13 | Pull request #216 (replaced by #217) | The second review of the split found a requirement lost from DSG-7.3, stale references and parts of one rule left in two versions | Every split of a rule keeps a pointer from the old place to the new rule, and a fresh review reads every split before the pull request |
+| 2026-12-12 | Check of the release 0.1.0 | The releases API is denied; the assets were checked from the artifact and the check runs of the release workflow | A release is checked from its workflow's artifact, never through a denied command |
+| 2026-12-13 | Pull request #216 | The branch `spec/coverage-0.2.0` had dots; `scope` and `issue-label` failed (FLU-3.3: `spec/[a-z0-9-]+`), and the pull request was replaced by #217 | Before pushing a branch, check its name against FLU-3.3: lowercase letters, digits and hyphens only, so a version is written `0-2-0` |
+| 2026-12-13 | Chat with the maintainer | Two messages were written in English | Every message to the maintainer is in Spanish, whatever the language of the work just done |
+| 2026-12-13 | Plan of 0.2.0 | The first review found 25 defects: routes without an owner, configuration keys and contracts 0.2.0 needs that the specification lacks, issues that needed one of their own wave | Before a plan is reviewed, list every route, key, contract, metric and check its version brings, and give each one an owner |
+| 2026-12-13 | Plan of 0.2.0 | The second review found 20 more defects: steps no row wired together (the sign-in return, the brand check in the reader, the version), browser halves of server rules, test cases that need a later row | Each plan names who wires what several rows build, and lists the test cases written by a later row |
+| 2026-12-13 | Chart palettes (D-39) | I edited eleven files of the specification after the maintainer answered "exactly" to an explanation, which is not an authorization; nothing was pushed, and the maintainer then authorized the change | No file of the repository is changed until the maintainer answers yes to a question that names the change |
+| 2026-12-13 | Chat with the maintainer | Links were given for pull requests that could not be merged yet, and one at a time when an order mattered; the maintainer found it confusing | Follow-up 11, 12 |
+| 2026-12-13 | Pull request #218 | CI was designed for what it checks and never for how long it takes: every push left its runs queued, and a change of text built and tested the code on four platforms; a merge waited about an hour | CIN-3.8, CIN-3.9, CIN-3.10 |

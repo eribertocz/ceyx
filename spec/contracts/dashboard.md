@@ -88,7 +88,7 @@ lives outside them.
   of `tab` (the `id` of a tab) or `tab_group` (`id`, `name` text(200), `icon` (a name of the
   icon set in `ceyx.capabilities`, optional), `own_tab` (the `id` of the tab shown when the tab
   group itself is chosen, optional) and `children`, a list of nodes, required). The tree has at most
-  three levels (NAV-3). A tab appears at most once; a tab that appears nowhere must be a
+  two levels (NAV-3.25): a node in `children` is a `tab`, never a `tab_group`. A tab appears at most once; a tab that appears nowhere must be a
   detail tab.
 - **CON-2.14.** A tab and its placements:
 
@@ -169,7 +169,7 @@ lives outside them.
   (enum `on_new_data` (default: it updates when the "new data" notice would show, DSH-7),
   `interval`, `off`) and, with `interval`, `seconds` (integer 60..86 400).
 - **CON-2.22.** A document is rejected when it is valid field by field but: names a tab twice
-  in `structure` or passes three levels (`CYX_CON_STRUCTURE_INVALID`); places a panel twice
+  in `structure` or puts a tab group inside another (`CYX_CON_STRUCTURE_INVALID`); places a panel twice
   (`CYX_CON_PLACEMENT_OVERLAP`); or gives a choice, a view, a target or a condition a value
   its own lists do not have (`CYX_CON_REFERENCE_UNRESOLVED`).
 - **CON-2.23.** An image file is added to a dashboard before a panel names it and is kept
@@ -314,7 +314,7 @@ The codes of 11.1 apply to every field. These are added:
 |---|---|---|---|---|
 | `CYX_CON_DESIGN_DEFAULTS_UNKNOWN` | `design_defaults` names a set this Ceyx does not have | `invalid_document` | The set of design defaults is not known. | CON-2.3 |
 | `CYX_CON_PLACEMENT_OVERLAP` | Two placements of one tab or container overlap, one passes column 24, or a panel is placed twice | `invalid_document` | Two panels would overlap or a panel is outside the grid. | CON-2.4, CON-2.22 |
-| `CYX_CON_STRUCTURE_INVALID` | `structure` names a tab twice, passes three levels, or leaves out a tab that is not a detail tab | `invalid_document` | The structure of tabs is not valid. | CON-2.13, CON-2.22 |
+| `CYX_CON_STRUCTURE_INVALID` | `structure` names a tab twice, puts a tab group inside another, or leaves out a tab that is not a detail tab | `invalid_document` | The structure of tabs is not valid. | CON-2.13, CON-2.22 |
 | `CYX_CON_FILTER_CYCLE` | The `parent` fields of filters form a cycle | `invalid_document` | Filters depend on each other in a circle. | CON-2.16 |
 | `CYX_CON_INTENT_NOT_SATISFIABLE` | The items of an intent cannot be combined, or fit no row of CON-4.7 for its purpose | `invalid_document` | The intent cannot be turned into a panel. | CON-4.4, CON-4.9 |
 | `CYX_CON_INTENT_ITEM_UNKNOWN` | An intent names an item that is not in the person's catalog | `model_changed` | The intent names something that is not in the catalog. | CON-4.4 |
@@ -331,7 +331,7 @@ The codes of 11.1 apply to every field. These are added:
 | 6 | A condition with a test `value_above` | `CYX_CON_UNKNOWN_FIELD` | CON-2.7 |
 | 7 | A panel in `panels` placed nowhere | Stored; finding `CYX_CHECK_PANEL_UNPLACED` | CON-2.8 |
 | 8 | A dashboard exported and imported into an installation without its palette and without one metric | Stored unchanged; `needs` lists the palette and the check reports the broken reference | CON-2.9 |
-| 9 | `structure` with four levels; a tab named twice | `CYX_CON_STRUCTURE_INVALID` | CON-2.13 |
+| 9 | `structure` with a tab group inside another; a tab named twice | `CYX_CON_STRUCTURE_INVALID` | CON-2.13 |
 | 10 | Filter A with parent B and B with parent A | `CYX_CON_FILTER_CYCLE` | CON-2.16 |
 | 11 | A drill that opens a detail tab | The target is in `interactions.drill_targets`; the panel body names no tab | CON-2.18, CON-3.5 |
 | 12 | A button "apply a view" | Its target is the `id` of a view of `views`; a personal view cannot be named | CON-2.19 |

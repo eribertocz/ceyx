@@ -87,6 +87,15 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code |
 | 16 | Upgrade | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
 
+- **TST-2.6.** Observation with people. From 0.6.0, before each release, the maintainer watches
+  three to five people of the audience of Ceyx (people who read or build dashboards) do tasks of
+  that version, one person at a time, from a written guide that the specification author
+  prepares: the task in plain words, what counts as done, nothing more. The maintainer helps
+  only when a person gives up, and notes where each one hesitated, erred or gave up. Each note
+  becomes an issue, or a change of the specification, before the next release; a note that
+  stops a task gates the release as a failed check does. The guide and the notes, without names
+  of people, go in the release notes of the version.
+
 ## TST-3 What tests run against
 
 - **TST-3.1.** Accipiter: the real version each Ceyx version names (RDM-2), with DuckDB and
@@ -258,7 +267,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **CIN-4.2.** Before tagging: every gate of the version green on that commit (RDM-3), which
   includes `rule-coverage` over the whole scope of the version, the last `full-matrix`,
   `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; its
-  reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); the
+  reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); from
+  0.6.0, the observation with people done and its stopping notes closed (TST-2.6); the
   release notes written, with every change of contract, default and rule.
 - **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main`
   and the version; builds the server for the four platforms with the browser application
