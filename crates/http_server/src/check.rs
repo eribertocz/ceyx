@@ -1,7 +1,7 @@
 //! The checks every request passes, in the order of CON-26.8: the limits, the anti-forgery
 //! header and the origin, the route, the contract version and the version of the route.
 
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure};
 use uuid::Uuid;
 
 use crate::answer::{AnswerFrame, CONTRACT_VERSION_HEADER, ErrorDetail, bare_answer, error_answer};
@@ -63,21 +63,47 @@ pub fn check<'table>(
     own_origin: &str,
     request_id: Uuid,
 ) -> Result<Accepted<'table>, Answer> {
+    check_request(table, head, own_origin, request_id).map_err(|refusal| refusal.answer)
+}
+
+/// The refusal of a check: its answer, and the class of its error, the outcome of the
+/// request (ADM-6.11).
+#[derive(Debug)]
+pub(crate) struct Refusal {
+    /// The answer.
+    pub(crate) answer: Answer,
+    /// The class of the error; `limit` for an answer of CON-29.11.
+    pub(crate) class: ErrorClass,
+}
+
+/// The refusal of the error `code` with `detail`.
+fn refusal(frame: AnswerFrame, code: ErrorCode, detail: ErrorDetail) -> Refusal {
+    Refusal {
+        answer: error_answer(frame, Failure::new(code), detail),
+        class: code.class(),
+    }
+}
+
+/// What [`check`] does, with the class of a refusal.
+pub(crate) fn check_request<'table>(
+    table: &'table RouteTable,
+    head: &RequestHead,
+    own_origin: &str,
+    request_id: Uuid,
+) -> Result<Accepted<'table>, Refusal> {
     let path = path_of(&head.target);
     let under_api = is_under(path, API_SEGMENT);
     let frame = AnswerFrame {
         request_id,
         under_contract: under_api || is_under(path, PROGRAM_SEGMENT),
     };
-    let refuse = |code| {
-        Err(error_answer(
-            frame,
-            Failure::new(code),
-            ErrorDetail::Nothing,
-        ))
-    };
+    let refuse = |code| Err(refusal(frame, code, ErrorDetail::Nothing));
     if let Some(status) = limit_breached(path, head) {
-        return Err(bare_answer(frame, status));
+        let answer = bare_answer(frame, status);
+        return Err(Refusal {
+            answer,
+            class: ErrorClass::Limit,
+        });
     }
     if under_api {
         if !has_request_header(head) {
@@ -95,11 +121,7 @@ pub fn check<'table>(
     let contract_major = if frame.under_contract {
         let Some(major) = contract_major(head) else {
             let code = ErrorCode::HTTP_VERSION_UNSUPPORTED;
-            return Err(error_answer(
-                frame,
-                Failure::new(code),
-                ErrorDetail::AcceptedMajors,
-            ));
+            return Err(refusal(frame, code, ErrorDetail::AcceptedMajors));
         };
         Some(major)
     } else {
@@ -107,8 +129,7 @@ pub fn check<'table>(
     };
     if from > CURRENT_VERSION {
         let detail = ErrorDetail::AvailableIn(from);
-        let code = Failure::new(ErrorCode::NOT_YET_AVAILABLE);
-        return Err(error_answer(frame, code, detail));
+        return Err(refusal(frame, ErrorCode::NOT_YET_AVAILABLE, detail));
     }
     Ok(Accepted {
         route,
