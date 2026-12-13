@@ -86,7 +86,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 |---|---|
 | SGN-3.9 | It is at most 16 KiB and a signed JWT in compact form |
 | SGN-3.10 | Its algorithm is one the configuration accepts (SGN-2.3); never `none`, never symmetric |
-| SGN-3.11 | Its signature is valid with the key of the issuer found by `kid`; a key the token carries (`jwk`, `jku`, `x5u`, `x5c`) is never used |
+| SGN-3.11 | Its signature is valid with the key of the issuer found by `kid`; a key the token carries (`jwk`, `jku`, `x5u`, `x5c`) is never used. No key is found when the header has no `kid`, when two signing keys of the set share it, when the key's `use` is not `sig` or its `alg` names another algorithm, or when its type does not fit `alg`; a header with `crit` is refused. A key of the set Ceyx cannot use (another type or curve, a key for encryption) is left out, and the others stay usable |
 | SGN-3.12 | `iss` equals the configured issuer, by exact text |
 | SGN-3.13 | `aud` contains the client identifier of Ceyx |
 | SGN-3.14 | `azp`, when present, equals the client identifier |

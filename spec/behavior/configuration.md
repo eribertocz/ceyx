@@ -45,6 +45,17 @@ through the key named here; a limit not listed here is a constant of the specifi
 | credentials | One of the words `environment`, `web_identity` and `instance`, or the table `{ file = "<path>" }` naming the file of static keys of STO-4.17, a path; the table holds only `file` | `environment`, `web_identity`, `instance`, `file` |
 | bucket, region | 1 to 63 characters of `a`–`z`, `0`–`9`, `-` and `.` | `1`, `63` |
 | prefix | Empty, or 1 to 256 characters in the form of an object name (STO-4.11) | `0`, `256` |
+| network | An IPv4 or IPv6 address, or a network in CIDR form (`192.0.2.0/24`, `2001:db8::/32`) whose bits after the prefix are zero; never a name | Empty |
+| group | A string of 1 to 256 characters, compared by exact text (SGN-6.1) | `1`, `256` |
+| text | A string of 1 to 64 characters | `1`, `64` |
+| color | `#` and six lowercase hexadecimal digits, `#rrggbb` | Empty |
+| locale | One of the list of DSG-4.12, in its order: `es-ES`, `es-MX`, `es-AR`, `es-BO`, `es-CL`, `es-CO`, `es-PE`, `es-US`, `en-US`, `en-GB` | The ten, in that order |
+
+A list is checked item by item; an item that fails is a finding at the item (`/server/trusted_proxies/3`).
+A list of the subset of a closed set (`identity.algorithms`) refuses an item written twice, at the
+later item, and an empty list, at the key, accepting the set. In other lists a repeated item is
+not a finding. A role list (CFG-3.7) that is written and empty is a finding at its key, with
+`accepted` empty (SGN-2.1); one left out has its default.
 
 - **CFG-1.8.** **Rules over several keys of 0.1.0.** They are checked once every single key is
   valid, in this order, and each that is broken is one finding `CYX_ADM_CONFIG_INVALID`:
@@ -80,7 +91,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 |---|---|---|---|---|---|
 | CFG-2.1 | `server.address` | address | Required | Absolute, no path; `https` as CFG-1.9 says | ADM-8.3 |
 | CFG-2.2 | `server.name` | text | The server's feed identity (CFG-2.15) | 1–64 characters | STO-5.1 |
-| CFG-2.3 | `server.trusted_proxies` | list of addresses or networks | Empty | At most 32 | ADM-8.3 |
+| CFG-2.3 | `server.trusted_proxies` | list of networks | Empty | At most 32 | ADM-8.3 |
 | CFG-2.4 | `server.drain` | duration | `30s` | `5s`–`300s` | ADM-8.6 |
 | CFG-2.5 | `server.requests_in_progress` | integer | 2 000 | 100–100 000 | PRF-6.2 |
 | CFG-2.6 | `server.event_streams` | integer | 10 000 | 100–100 000 | PRF-6.3 |
@@ -98,7 +109,10 @@ through the key named here; a limit not listed here is a constant of the specifi
   8 192 bits, P-256, P-384 or Ed25519, and the key of the first certificate. Each is at most
   64 KiB; the dates of the certificate are not checked. Both are read in the step `secrets`
   (ADM-2.3): one that cannot be read is `CYX_ADM_SECRET_UNREADABLE`, one that fails its form
-  `CYX_ADM_CONFIG_INVALID` at its key, with `accepted` empty. TLS 1.3 only, and also 1.2 when
+  `CYX_ADM_CONFIG_INVALID` at its key, with `accepted` empty. Configuration reads the form, the
+  algorithm, the curve and the size from the DER; whether the key is the key of the first
+  certificate is checked by Crypto (ENG-2.1) right after the step `secrets`, at start and in
+  `ceyx check` alike, and one that is not is the same finding at `/server/tls_key`. TLS 1.3 only, and also 1.2 when
   `server.tls_1_2` is true.
 - **CFG-2.15.** The default of `server.name` is the server's feed identity (STO-5.1), the 36
   characters of its uuid, new at each start: Rust's standard library cannot read the host
@@ -115,7 +129,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-3.4 | `identity.logout_hint` | boolean | `false` | — | SGN-2.3, SGN-7.1 |
 | CFG-3.5 | `identity.groups_claim` | text | `groups` | 1–64 characters | SGN-2.4 |
 | CFG-3.6 | `identity.groups_from` | `id_token` or `userinfo` | `id_token` | — | SGN-2.4 |
-| CFG-3.7 | `roles.administrators`, `.authors`, `.readers` | lists of groups | Empty | At most 1 000 groups each | ROL-1, SGN-2.5 |
+| CFG-3.7 | `roles.administrators`, `.authors`, `.readers` | lists of groups | Empty (left out); written, at least one group (CFG-1.7) | At most 1 000 groups each | ROL-1, SGN-2.5 |
 | CFG-3.8 | `roles.shareable_groups` | list of groups | Empty | At most 10 000 | ROL-3, SGN-2.5 |
 | CFG-3.9 | `roles.wall_displays` | list of groups | Empty | At most 100 | SGN-4.9 |
 | CFG-3.10 | `session.idle` | duration | `2h` | `5m`–`24h` | SGN-2.10 |
@@ -229,8 +243,8 @@ through the key named here; a limit not listed here is a constant of the specifi
 | Rule | Key | Type | Default | Bounds | Used by |
 |---|---|---|---|---|---|
 | CFG-9.1 | `language.default` | language | `es` | A language of DSG-9 | DSG-9.2 |
-| CFG-9.2 | `language.locale` | locale | `es-ES` | One of the `formats` list of DSG-4.5 | DSG-4.5 |
-| CFG-9.3 | `brand.name`, `brand.logo_light`, `brand.logo_dark`, `brand.color`, `brand.typeface` | text; files; color; files | None (Ceyx's own look) | As ADM-10 and DSG-2.5 | ADM-10 |
+| CFG-9.2 | `language.locale` | locale | `es-ES` | One of the list of DSG-4.12 | DSG-4.5, DSG-4.12 |
+| CFG-9.3 | `brand.name`, `brand.logo_light`, `brand.logo_dark`, `brand.color`, `brand.typeface` | text; path; path; color; list of 2 to 4 paths | None (Ceyx's own look) | As ADM-10 and DSG-2.5 | ADM-10 |
 | CFG-9.4 | `links.allowed_hosts` | list of host names | Empty | At most 200 | ADM-2.2, CON-3.12 |
 | CFG-9.5 | `help.address` | https address | None (the Help entry is not shown) | — | NAV-1.5 |
 | CFG-9.6 | `modules.manifests` | list of manifest addresses | Empty | At most 20 | CON-20.4 |
@@ -268,7 +282,11 @@ ADM-2.1: `CYX_ADM_CONFIG_INVALID` and `CYX_ADM_SECRET_UNREADABLE`.
 | 9h | A certificate file of 11 blocks; of 65 KiB | `CYX_ADM_CONFIG_INVALID` at `/server/tls_certificate`, each | CFG-2.14 |
 | 9i | No `server.name` | The effective configuration shows the feed identity of this start | CFG-2.15 |
 | 9j | `identity.client_key` holding a P-384 key | `CYX_ADM_CONFIG_INVALID` at `/identity/client_key` | CFG-3.25 |
-| 10 | `storage.region = "EU West"`; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
+| 9k | `server.trusted_proxies = ["10.0.0.1/8", "proxy.example.com", "10.0.0.0/8"]` | Findings at `/server/trusted_proxies/0` and `/1`; the third accepted | CFG-1.7 |
+| 9l | `identity.algorithms = ["RS256", "RS256"]`; `= []` | A finding at `/identity/algorithms/1`; one at `/identity/algorithms` accepting the four | CFG-1.7, CFG-3.3 |
+| 9m | `roles.authors = []`; `roles.readers = ["", "Sales"]`; the three role keys left out | A finding at `/roles/authors`; one at `/roles/readers/0`; accepted | CFG-1.7, CFG-3.7, SGN-2.1 |
+| 9n | `language.locale = "es-UY"`; `brand.color = "#1A73E8"`; `brand.typeface` with one path | Refused at each key; the first accepting the ten locales | CFG-1.7, CFG-9.2, CFG-9.3 |
+| 10 | `storage.region = "EU West"; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
 | 11 | No table `storage`; both `storage.folder` and `storage.endpoint`; `storage.endpoint` without `storage.bucket`; `storage.folder` with `storage.region` | One finding each, at `/storage`, `/storage`, `/storage/bucket` and `/storage/region` | CFG-1.8 |
 | 12 | `observability.traces = "http://collector:4318"` outside development mode; `observability.metrics = "stdout"` | Refused at each key | CFG-1.7 |
 
