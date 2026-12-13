@@ -1,0 +1,205 @@
+//! The binding through the server (CON-26.1), bodies (CON-26.3), the error answer of a reply
+//! (CON-30.1) and the only redirects (CON-30.3).
+
+use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
+use uuid::Uuid;
+
+use super::serving::{send, start};
+use super::{REQUEST_ID, REQUEST_ID_TEXT};
+use crate::answer::AnswerFrame;
+use crate::encoding::AcceptedCodings;
+use crate::finish::finish;
+use crate::{
+    BodyLimit, RedirectAddress, Reply, ReplyBody, RequestBody, RequestHead, Status, TlsVersions,
+    TrustedProxies,
+};
+
+/// The header lines of a JSON request of the browser application.
+const JSON_REQUEST: [(&str, &str); 2] = [
+    ("Ceyx-Request", "act"),
+    ("Content-Type", "application/json"),
+];
+
+/// The code in the error body `body`.
+fn code_in(body: &[u8]) -> String {
+    let body = std::str::from_utf8(body).unwrap();
+    let from = body.find("\"code\":\"").unwrap() + 8;
+    body[from..from + body[from..].find('"').unwrap()].to_owned()
+}
+
+#[tokio::test]
+async fn con_26_1_a_request_reaches_its_handler_only_through_the_checks_of_the_binding() {
+    let server = start(TlsVersions::Only1_3, TrustedProxies::default()).await;
+    for (method, target, lines) in [
+        ("GET", "/api/v1/nothing", vec![("Ceyx-Request", "act")]),
+        ("GET", "/api/v1/document/10", vec![]),
+        ("PATCH", "/healthz", vec![]),
+        (
+            "GET",
+            "/api/v1/document/10",
+            vec![("Ceyx-Request", "act"), ("Ceyx-Contract-Version", "2")],
+        ),
+    ] {
+        let received = send(server.address, method, target, &lines, b"").await;
+        assert!(received.status >= 400, "{method} {target}");
+    }
+    assert!(server.handler.clients.lock().unwrap().is_empty());
+    let received = send(
+        server.address,
+        "GET",
+        "/api/v1/document/10",
+        &[("Ceyx-Request", "auto")],
+        b"",
+    )
+    .await;
+    assert_eq!(received.status, 200);
+    assert_eq!(received.values("ceyx-contract-version"), ["1"]);
+    assert_eq!(received.values("cache-control"), ["no-store"]);
+    assert_eq!(received.values("ceyx-request-id").len(), 1);
+    assert_eq!(server.handler.clients.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn con_26_3_a_body_is_json_in_utf_8_and_nfc_within_its_limit() {
+    let server = start(TlsVersions::Only1_3, TrustedProxies::default()).await;
+    let post = |lines: Vec<(&'static str, &'static str)>, body: Vec<u8>| {
+        let address = server.address;
+        async move { send(address, "POST", "/api/v1/document", &lines, &body).await }
+    };
+    let received = post(JSON_REQUEST.to_vec(), b"{\"a\":\"caf\xc3\xa9\"}".to_vec()).await;
+    assert_eq!(received.status, 201);
+    assert_eq!(received.body, b"{\"a\":\"caf\xc3\xa9\"}");
+    let charset = vec![
+        ("Ceyx-Request", "act"),
+        ("Content-Type", "Application/JSON; charset=UTF-8"),
+    ];
+    assert_eq!(post(charset, b"{}".to_vec()).await.status, 201);
+    let mut over = b"{\"a\":\"".to_vec();
+    over.resize(63, b'a');
+    over.extend_from_slice(b"\"}");
+    let received = post(JSON_REQUEST.to_vec(), over).await;
+    assert_eq!(received.status, 422);
+    assert_eq!(code_in(&received.body), "CYX_HTTP_BODY_TOO_LARGE");
+    for (lines, body) in [
+        (
+            vec![("Ceyx-Request", "act"), ("Content-Type", "text/plain")],
+            b"{}".to_vec(),
+        ),
+        (vec![("Ceyx-Request", "act")], b"{}".to_vec()),
+        (
+            vec![
+                ("Ceyx-Request", "act"),
+                ("Content-Type", "application/json; charset=latin1"),
+            ],
+            b"{}".to_vec(),
+        ),
+        (JSON_REQUEST.to_vec(), b"{\"a\":\"\xff\"}".to_vec()),
+        (
+            JSON_REQUEST.to_vec(),
+            "{\"a\":\"cafe\u{301}\"}".as_bytes().to_vec(),
+        ),
+    ] {
+        let received = post(lines, body).await;
+        assert_eq!(received.status, 400);
+        assert_eq!(code_in(&received.body), "CYX_HTTP_BODY_INVALID");
+        assert_eq!(
+            received.values("content-type"),
+            ["application/problem+json"]
+        );
+    }
+}
+
+#[tokio::test]
+async fn con_26_3_a_body_over_its_limit_is_refused_and_the_limit_is_at_most_4_mib() {
+    assert_eq!(BodyLimit::LARGEST.bytes(), 4 * 1_024 * 1_024);
+    assert_eq!(BodyLimit::new(4 * 1_024 * 1_024), Some(BodyLimit::LARGEST));
+    assert_eq!(BodyLimit::new(4 * 1_024 * 1_024 + 1), None);
+    assert_eq!(BodyLimit::new(0), None);
+    let limit = BodyLimit::new(3).unwrap();
+    let read = RequestBody::from_bytes(b"abc".to_vec()).read(limit).await;
+    assert_eq!(read.unwrap(), b"abc");
+    let refused = RequestBody::from_bytes(b"abcd".to_vec()).read(limit).await;
+    assert_eq!(refused.unwrap_err().code_text(), "CYX_HTTP_BODY_TOO_LARGE");
+}
+
+#[test]
+fn con_30_3_no_redirect_but_toward_the_identity_provider() {
+    let address = || RedirectAddress::new("https://id.example/a?b=c".to_owned()).unwrap();
+    let statuses = [
+        (Status::Ok, 200),
+        (Status::Created, 201),
+        (Status::Accepted, 202),
+        (Status::NoContent, 204),
+        (Status::NotModified, 304),
+        (Status::ToIdentityProvider(address()), 302),
+        (Status::ToProviderSignOut(address()), 303),
+    ];
+    for (status, code) in statuses {
+        assert_eq!(status.code(), code);
+        assert_eq!(status.location().is_some(), matches!(code, 302 | 303));
+    }
+    for text in [
+        "",
+        "https://id.example/a b",
+        "https://id.example/\r\nSet-Cookie: a",
+        "https://id.example/é",
+    ] {
+        assert_eq!(RedirectAddress::new(text.to_owned()), None, "{text:?}");
+    }
+}
+
+#[tokio::test]
+async fn con_30_3_the_two_redirects_carry_their_address() {
+    let server = start(TlsVersions::Only1_3, TrustedProxies::default()).await;
+    let received = send(server.address, "GET", "/signin", &[], b"").await;
+    assert_eq!(received.status, 302);
+    assert_eq!(
+        received.values("location"),
+        ["https://id.example/authorize"]
+    );
+    let received = send(server.address, "POST", "/signout", &[], b"").await;
+    assert_eq!(received.status, 303);
+    assert_eq!(received.values("location"), ["https://id.example/logout"]);
+}
+
+#[test]
+fn con_30_1_a_failure_of_a_handler_is_its_error_answer_with_its_wait() {
+    let frame = AnswerFrame {
+        request_id: REQUEST_ID,
+        under_contract: true,
+    };
+    let wait = RetryAfterSeconds::new(3).unwrap();
+    let failure = Failure::retry_after(RetryAfterErrorCode::ADM_TOO_MANY_REQUESTS, wait);
+    let reply = Reply::failure(failure).with_caching(crate::Caching::Immutable);
+    let codings = AcceptedCodings::of(&RequestHead {
+        method: "GET".to_owned(),
+        target: "/".to_owned(),
+        headers: Vec::new(),
+    });
+    let (answer, _) = finish(reply, frame, codings);
+    assert_eq!(answer.status, 429);
+    let lines: Vec<(&str, &str)> = answer
+        .headers
+        .iter()
+        .take(5)
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            ("Ceyx-Request-Id", REQUEST_ID_TEXT),
+            ("Cache-Control", "no-store"),
+            ("Ceyx-Contract-Version", "1"),
+            ("Content-Type", "application/problem+json"),
+            ("Retry-After", "3"),
+        ]
+    );
+    let body = String::from_utf8(answer.body).unwrap();
+    assert!(body.contains("\"retry_after_seconds\":3"));
+    assert!(body.contains("\"type\":\"urn:ceyx:error:cyx_adm_too_many_requests\""));
+    assert_ne!(REQUEST_ID, Uuid::nil());
+    assert!(matches!(
+        Reply::new(Status::Ok, ReplyBody::Empty).outcome,
+        Ok(Status::Ok)
+    ));
+}

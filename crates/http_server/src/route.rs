@@ -155,6 +155,9 @@ pub struct Route {
     pub pattern: PathPattern,
     /// The version that brings it (CON-26.7).
     pub from: ReleaseVersion,
+    /// Its method and path as CON-27 and CON-28 write them, the `route` of its metrics
+    /// (ADM-6.11).
+    label: &'static str,
 }
 
 impl Route {
@@ -168,10 +171,21 @@ impl Route {
         pattern_text: &'static str,
         from: ReleaseVersion,
     ) -> Result<Self, Failure> {
+        let pattern = PathPattern::parse(pattern_text)?;
+        let label = format!("{} {pattern_text}", method.as_str()).leak();
         Ok(Self {
             method,
-            pattern: PathPattern::parse(pattern_text)?,
+            pattern,
             from,
+            label,
         })
+    }
+
+    /// Its method and path as CON-27 and CON-28 write them (`GET /api/v1/folders`), the
+    /// `route` of its metrics (ADM-6.11). A table is made once, at start, so the text of each
+    /// route lives as long as the server.
+    #[must_use]
+    pub const fn label(&self) -> &'static str {
+        self.label
     }
 }
