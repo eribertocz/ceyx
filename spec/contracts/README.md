@@ -228,6 +228,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `^1\.[0-9]+\.[0-9]+$` | A contract version of major 1 |
 | `^(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)\.(0\|[1-9][0-9]*)$` | A version `MAJOR.MINOR.PATCH` |
 | `^CYX_[A-Z0-9_]*[A-Z0-9]$` | An error code of Ceyx |
+| `^[0-9a-f]{64}$` | A SHA-256 in lowercase hexadecimal (CON-44.2) |
+| `^#[0-9a-f]{6}$` | A color `#rrggbb` in lowercase (CON-43.2) |
+| `^/brand/[0-9a-f]{64}$` | The path of a brand file (CON-43.3) |
 
   A pattern is written in a schema with JSON escapes: `\\.` in the file is `\.` in the table.
   A schema file that repeats a property name fails the build. A `$ref` to `id` or to `draft_id` gives
