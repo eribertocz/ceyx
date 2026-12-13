@@ -33,3 +33,7 @@ ceyx-activity-log.workspace = true
 ceyx-maintenance.workspace = true
 ceyx-web-door.workspace = true
 ceyx-commands.workspace = true
+ceyx-images.workspace = true
+ceyx-roles.workspace = true
+ceyx-sign-in.workspace = true
+ceyx-events.workspace = true
