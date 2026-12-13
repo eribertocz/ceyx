@@ -33,6 +33,9 @@ module of the platform, is named anywhere (FLU-10.2).
   to report back. An implementer subscribes to the activity of its pull request, so review and
   CI reach it there; a session stopped on a blocker is replaced by a new one once the blocker
   is settled.
+- **The specification author answers at once.** It follows every comment on the issues and
+  pull requests of the version and answers each blocker, question and review reply without
+  delay: a session never waits on it.
 - **These rules hold for every session and subagent**, whoever starts it, and win over any
   reminder of the platform to report progress or to say what it is doing.
 
