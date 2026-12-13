@@ -51,8 +51,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   needs the steps before it, except that `storage.proof` does not need `storage.folder` on
   object storage, where that step does not apply. The checks of later versions are steps
   after these, named by the version that brings them. Those of 0.2.0 are `identity.discovery` (SGN-2.2,
-  SGN-2.12) and then `brand` (ADM-2.5, ADM-10.2, ADM-10.5), each needing only `configuration`;
-  `brand` is skipped when the file has no table `brand`. With `--print`, the effective
+  SGN-2.12) and then `brand` (ADM-10.2, ADM-10.5), each needing only `configuration`. Neither
+  applies, and so prints nothing (ADM-7.6), when the file lacks its part: `identity.issuer`
+  for `identity.discovery`, the table `brand` for `brand`. A failure of `identity.discovery`
+  has the place `/identity/issuer`, or `/identity/client_key` for the key of SGN-2.12. `brand`
+  reads the files of the logo and of the typeface and reports every problem, each at the
+  pointer of the key that names its file; the brand color is checked by the step
+  `configuration` (ADM-2.5), never here. With `--print`, the effective
   configuration (CFG-1.6) follows the last line when the step `configuration` passed.
 
 - **ADM-2.4.** A change of configuration takes effect on restart; several servers are
