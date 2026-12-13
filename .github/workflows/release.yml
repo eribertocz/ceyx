@@ -4,8 +4,9 @@
 # one twice, byte-identical), with its bill of materials; `attest` signs a build provenance of
 # each executable; `assets` writes the archives of `contracts/` and `conformance/`, the
 # traceability table and `SHA256SUMS`, and uploads every asset as the artifact `release`;
-# `publish` creates the release with all of them at once, in one last step after every other
-# succeeded, so nothing partial is attached (CIN-4.4).
+# `publish` attaches all of them at once to the release the maintainer published, and sets its
+# body to the release notes, in one last step after every other succeeded, without replacing
+# an asset, so nothing partial is attached (CIN-4.4, CIN-4.5).
 #
 # On a pull request that changes this workflow or `scripts/release/`, every job runs but
 # `attest` and `publish`: the artifact `release` shows what the release would attach (CIN-4.5).
@@ -197,7 +198,7 @@ jobs:
 
   publish:
     name: publish
-    # CIN-4.4: the release with every asset at once, in one last step, only on a tag.
+    # CIN-4.4, CIN-4.5: every asset at once to the maintainer's release, in one last step.
     needs: [check-tag, attest, assets]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
@@ -215,12 +216,16 @@ jobs:
         with:
           name: release
           path: release
-      - name: Create the release
+      - name: Attach the assets
         run: |
           notes="spec/releases/$VERSION.md"
           if [ ! -f "$notes" ]; then
             echo "CIN-4.3: the release notes $notes do not exist"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Ceyx $VERSION" \
-            --notes-file "$notes" release/*
+          if ! gh release view "$GITHUB_REF_NAME" --json tagName > /dev/null; then
+            echo "CIN-4.1: the release $GITHUB_REF_NAME was not published by the maintainer"
+            exit 1
+          fi
+          gh release edit "$GITHUB_REF_NAME" --title "Ceyx $VERSION" --notes-file "$notes"
+          gh release upload "$GITHUB_REF_NAME" release/*

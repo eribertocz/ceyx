@@ -194,6 +194,22 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("main is red", text)
         self.assertIn("name: ci\n", workflow("ci.yml"))
 
+    def test_cin_4_1_cin_4_5_publish_attaches_to_the_release_of_the_maintainer(self):
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for command in ("gh release create", "git tag", "git push"):
+                with self.subTest(workflow=path.name, command=command):
+                    self.assertFalse(command in path.read_text(encoding="utf-8"))
+        publish = jobs(workflow("release.yml"))["publish"]
+        positions = [publish.find(command) for command in
+                     ('gh release view "$GITHUB_REF_NAME"', 'gh release edit "$GITHUB_REF_NAME"',
+                      'gh release upload "$GITHUB_REF_NAME"')]
+        self.assertNotIn(-1, positions, publish)
+        self.assertEqual(positions, sorted(positions))
+        edit = publish[positions[1]:positions[2]]
+        self.assertIn("--notes-file", edit)
+        upload = publish[positions[2]:].split("\n", 1)[0]
+        self.assertNotIn("--clobber", upload)
+
 
 if __name__ == "__main__":
     unittest.main()
