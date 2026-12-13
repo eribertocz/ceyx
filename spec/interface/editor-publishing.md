@@ -158,6 +158,10 @@ build on the first part; the identifiers continue.
   | Duplicate; delete; copy look | EDT-7.4, EDT-7.5, EDT-7.8 | `duplicate_panel`; `remove_panel`; `copy_look` |
   | Options of Look; accept a warning | EDT-8, EDT-21.6 | `set_option`; `accept_finding`, `withdraw_acceptance` |
   | Format by value | EDT-16.3 | `set_format_rules` |
+  | Take an existing panel; the same one in both; "Make them one" | EDT-28.4, EDT-28.5, EDT-28.9 | `add_panel` (a panel body); act `save_library_panel` (CON-16.11) and `link_library_panel` |
+  | Take the change of the original; keep mine; forget the origin | EDT-28.7 | `set_panel`; `set_origin` (the addition `interface/editor-way.md` lists) |
+  | Arrange | EDT-29 | `place_panel` |
+  | Next question | EDT-30 | `add_panel` (an intent), `set_data` |
   | Tabs and tab groups: add, remove, rename, reorder | EDT-9.1 | `add_tab`, `remove_tab`, `add_tab_group`, `remove_tab_group`, `rename`, `move_in_structure` |
   | Properties of a tab; containers | EDT-9.5 | `set_tab`; `add_panel` with a container type, `set_option` |
   | Name, description, language, look, navigation, screen mode | EDT-9.2, EDT-16.1, EDT-16.2 | `set_dashboard`; `use_design_defaults` |
@@ -173,8 +177,8 @@ build on the first part; the identifiers continue.
   | Apply a fix of the check; accept a proposal | EDT-21.1, EDT-23.2 | The `ceyx.edit` of the fix (CON-6.4); a normal edit by the person (CON-5.10) |
   | Publish; restore a version; import | EDT-22.2, EDT-22.4, EDT-23.1 | Acts `publish` (a person only), `restore` (CON-16.12); `import` (CON-16.11) |
 
-- **EDT-25.2.** These change nothing in the draft and need no operation: selection, zoom, widths of
-  the side areas, "see the states", "Speed", screen preview, "View as reader", "View definition".
+- **EDT-25.2.** These change nothing in the draft and need no operation: selection, zoom, the workshop (EDT-27), the
+  proposals of "Arrange" before one is accepted, widths of the side areas, "see the states", "Speed", screen preview, "View as reader", "View definition".
 
 ## Errors
 

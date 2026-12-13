@@ -1,0 +1,237 @@
+# 10.8 The dashboard editor (third part): the way of building
+
+The third part of 10.8, split from `interface/editor.md` only for length (CNV-1). It says how a
+dashboard is built from the first question to the finished arrangement. Its rules build on the
+first two parts; the identifiers continue. Every step is an edit operation that already exists
+(EDT-25); what the contracts still lack is listed at the end.
+
+## EDT-26 The way of building
+
+- **EDT-26.1.** **One object, three distances.** There is one thing to build, the dashboard, and
+  nothing to assemble first: no separate charts, sheets or pages that are later put together. A
+  panel is born in its dashboard and is seen at three distances, each with one key (EDT-7.12): the
+  whole tab (`0`), the reader's size (`1`) and the panel alone, in the workshop (`2`, EDT-27). It
+  is the same panel, the same data and the same definition at the three.
+- **EDT-26.2.** **It starts from a question, never from a blank page.** The empty canvas (EDT-3.1)
+  shows the box of "add by typing" (EDT-4.5) with focus, and under it "from a metric" (EDT-3.3),
+  the patterns (EDT-3.2) and "what exists" (EDT-28). The first panel is one sentence or one
+  choice away.
+- **EDT-26.3.** **Nothing is built twice.** Every panel the author may see, in any dashboard, is a
+  source for a new one, without anybody having saved it for that purpose (EDT-28).
+- **EDT-26.4.** **The arrangement is Ceyx's work until the author takes it.** A panel added finds
+  its place and size (CON-5.4); the others make room (EDT-7.3); "Arrange" proposes whole
+  arrangements (EDT-29); tablet and phone follow by themselves (EDT-18). The author changes what
+  they want and nothing else.
+- **EDT-26.5.** **Every answer suggests the next question.** From a panel or from one of its marks
+  the author asks the next question in one step, and the answer is a new panel beside it
+  (EDT-30). Analysis leaves a trail of panels, not a memory of clicks.
+- **EDT-26.6.** **Fixed rules, no assistant.** Everything of this chapter is decided by the rules
+  written here: the same draft, catalog, language and rules version give the same proposal, the
+  same order and the same panel. Nothing is guessed and nothing is learned from use (EDT-24).
+- **EDT-26.7.** Every action of this chapter has a button and a keyboard path (EDT-7.11, DSG-5.9)
+  and is undone with one step (EDT-20.2).
+
+## EDT-27 The workshop: the panel alone
+
+- **EDT-27.1.** **Opening.** A double click on a panel, the button "Work on it" of its small bar
+  (EDT-7.4) or the key `2` opens the selected panel in the workshop: the panel grows from its
+  place to take the canvas, with the motion of VIS-12. Escape, the button "Back to the dashboard"
+  or the key `1` return it to its place, and focus returns to the panel. Opening and closing
+  change nothing in the draft (EDT-25.2).
+- **EDT-27.2.** **The places around the chart.** The places of the type (CHT-2.5) are drawn beside
+  the chart: the value places at its left, "By" under it, "Split by" and the small multiples at
+  its right, the panel filters above it. Each shows its items as chips, says what it accepts
+  (CHT-3.1) and takes an item by dragging, by its "+" button or by Enter on a catalog item
+  (EDT-5.1). They are the same places Properties lists under Data; both stay in step.
+- **EDT-27.3.** **Same figures.** The panel in the workshop is the panel of the dashboard: the
+  filters, choices and selections that reach it keep applying, and the filter bar stays in view
+  with the ones that reach it outlined (EDT-10.2). No figure differs from the one the dashboard
+  shows.
+- **EDT-27.4.** **Two sizes.** The workshop shows the panel either large or "at its size in the
+  dashboard", the exact box of its placement; the author switches with one button. The states and
+  size classes of EDT-7.10 are offered here too.
+- **EDT-27.5.** **Alternatives in view.** The fitting types of EDT-5.3 are a row under the chart.
+  An alternative whose queries are the ones the panel already made (CHT-4) is drawn with that
+  result; any other shows its icon and name, and asks its data only when chosen. No alternative
+  is drawn with sample data (EDT-1.5).
+- **EDT-27.6.** **Before and after.** "Compare with how it was" shows, side by side, the panel as
+  it was when the workshop opened and as it is now, each with its own query and receipt. "Leave
+  it as it was" undoes every change made since the workshop opened, as one step of undo.
+- **EDT-27.7.** **Without leaving.** "Previous panel" and "Next panel" move through the panels of
+  the tab in reading order; a new panel can be started in the workshop and is placed by CON-5.4
+  when the author returns.
+- **EDT-27.8.** **Keyboard.** F6 walks the parts in this order: editor bar, Add, the places, the
+  chart, the alternatives, Properties. Inside the places, the arrows move between places and
+  chips; Delete removes the chip in focus; Alt+Shift+Arrows moves it to the next place that
+  accepts it. Every change is announced with the place and the item (DSH-6.10).
+- **EDT-27.9.** The workshop needs a computer (EDT-1.7). It keeps every function at 400 % zoom:
+  the places then stack above the chart, in the order of EDT-27.2.
+
+## EDT-28 What exists is the source
+
+- **EDT-28.1.** **A fourth list.** "Add" holds a fourth list, "Existing" (EDT-2.1): the panels of
+  every dashboard and every library panel the author may view (PRI-8). It is searched with the
+  search of the library (CON-16.5): by the title of the panel, the name of its dashboard and the
+  names of the metrics and fields it uses, with the silence of CON-16.15. Results are grouped by
+  dashboard, library panels first, in the order `changed` of CON-16.4.
+- **EDT-28.2.** **What a result shows.** The icon of its type, its title, its metrics and fields
+  as chips, its dashboard and who published it and when. The panel itself is drawn, with the
+  author's identity and its receipt, only for the result in focus or under the pointer after
+  `delay.rest` (DSG-5.10): one query at a time, never one per result. Only published versions are
+  listed, and the author's own drafts.
+- **EDT-28.3.** **From the catalog too.** "Where is it used" (EDT-4.6) lists, after the panels of
+  this dashboard, the panels of the other dashboards the author may view that use the item; each
+  can be taken like a result of "Existing". An author who picks a metric sees first how it was
+  already shown.
+- **EDT-28.4.** **Taking a panel.** A result is added by dragging it to the canvas or with Enter,
+  like a catalog item (EDT-5.1). It arrives as a **copy**: independent, and it remembers its
+  origin (EDT-28.6). A library panel offers linked or copy as EDT-6.2 says. Pasting a panel
+  copied in another dashboard (EDT-7.5) is the same act with the same result.
+- **EDT-28.5.** **The same one in both.** For a panel that is not yet a library panel, "Use the
+  same one in both" is offered when the author has "Edit" on the dashboard it comes from and the
+  action `library` on a folder: the panel becomes a library panel (`save_library_panel`) and both
+  dashboards link to it (EDT-6.3), each by an edit of its draft. The author is told, before
+  accepting, that the other dashboard changes when its draft is published. Without those
+  permissions only the copy is offered, and nothing says why.
+- **EDT-28.6.** **A copy remembers its origin:** the entry it came from, the panel, the published
+  version taken and the identity of the body taken (CON-1.5). The origin belongs to the dashboard,
+  not to the panel body. A copy taken from a draft, a panel duplicated inside its dashboard and a
+  dashboard duplicated whole (EDT-3.4) carry no origin of their own; a duplicate keeps the origin
+  its source had.
+- **EDT-28.7.** **When the original changes.** When the editor opens a draft, it reads once the
+  last published version of each origin. A copy whose original now has another body carries the
+  mark "The original changed" in the canvas and in the structure, and offers:
+  1. **See the difference:** the summary of changes (CON-7) between the body taken and the body
+     of today; when the copy was changed too, the three versions (CON-7.4), with the body taken
+     as the base.
+  2. **Take the change:** the body of today replaces the copy's, as one step of undo. The title,
+     the placement and everything the dashboard holds outside the body stay (CON-3.8). When the
+     copy was changed too, the author is told first which of their changes are replaced.
+  3. **Keep mine:** the mark goes, until the original changes again.
+  4. **Forget the origin:** the copy is on its own from then on.
+  Only authors see the mark; it is not a finding of the check and never blocks publishing.
+- **EDT-28.8.** **Silent.** An origin the author may no longer view, one that no longer exists
+  and one whose panel was removed look the same: no mark, no offer, and the copy keeps working
+  (PRI-8). An original that Delivery does not hand over whole to this author (CON-1.25) is not
+  compared.
+- **EDT-28.9.** **From copies to one.** For a copy whose body still equals its original's, the
+  editor offers "Make them one": the act of EDT-28.5. So panels that were copied and pasted for
+  months become one linked panel in one step, and nobody had to plan it.
+- **EDT-28.10.** Taking a panel never takes data: a copy is a definition, queried again with the
+  author's identity (PRI-4, PRI-14). An item of the copy outside the author's catalog is a broken
+  reference like any other (EDT-5.10).
+
+## EDT-29 The arrangement
+
+- **EDT-29.1.** **"Arrange"** proposes up to three arrangements of the open tab. Each is shown as
+  a small drawing of the tab (boxes with the icon of the type and the title, no figures); the one
+  in focus or under the pointer is previewed on the canvas with the real panels and the motion of
+  VIS-12. Accepting one is one edit of `place_panel` operations and one step of undo; leaving
+  changes nothing.
+- **EDT-29.2.** **Common rules.** A proposal moves and resizes only the panels placed directly in
+  the tab; a container moves as one panel and keeps its inside. A locked panel (EDT-7.9) keeps
+  its box. Panels are placed one after another, in the order the proposal gives, at the first
+  free gap of CON-5.4 on a tab that holds only the locked panels. No panel goes under the minimum
+  of its type (LAY-1.12). The arrangements by hand of tablet and phone (EDT-18.2) are not
+  touched.
+- **EDT-29.3.** **"Tidy up":** every panel keeps its reading order and its size. Gaps close.
+- **EDT-29.4.** **"By kind":** offered when every panel that is not locked is a chart of CHT-2.5
+  or a map. The order is by group, and inside a group the reading order of today:
+  1. `kpi` and `bullet`. The KPI cards share rows of at most six: with `k` cards in a row each is
+     `24 ÷ k` columns wide, rounded down, and the columns left over go one each to the first
+     cards; all take the suggested height.
+  2. The panels whose first "By" is a time field, at 24 columns and their suggested height.
+  3. Every other chart and the maps, at 12 columns and their suggested height; the last one takes
+     24 columns when it would be alone in its row.
+  4. `table` and `pivot`, at 24 columns and their suggested height.
+- **EDT-29.5.** **"Main and side":** offered when exactly one panel is selected and the tab has
+  two to seven panels that are not locked. The selected panel takes columns 1 to 16; the others
+  take columns 17 to 24, one under another in reading order, each at the suggested height of its
+  type, or its minimum width when that is more than 8 columns, in which case this proposal is not
+  offered. The selected panel is as high as the others together, and at least its suggested
+  height.
+- **EDT-29.6.** A proposal equal to the arrangement of today, or to a proposal listed before it,
+  is not offered. The order of the list is the order of these rules. When none is left, "Arrange"
+  says the tab is already tidy.
+- **EDT-29.7.** **As it grows.** Adding the first panels follows the same order: a KPI card added
+  to a tab is placed after the last KPI card when the gap beside it is free, else by CON-5.4. No
+  operation moves a panel the author placed by hand without being asked (CON-5.4).
+
+## EDT-30 The next question
+
+- **EDT-30.1.** A panel, and each of its marks (a bar, a point, a slice, a cell, a row), offers
+  "Next question" in its menu (Shift+F10) and in the small bar. The list is closed and in this
+  order; an entry that cannot be built is dimmed with the reason (DSG-6.2), never hidden:
+
+  | Entry | Intent built (CON-4) |
+  |---|---|
+  | Break down by… (the author picks a field) | `breakdown`: the metrics of the panel, `by` the field |
+  | See over time | `trend`: the metrics, `by` the time field and level of EDT-3.3 |
+  | See the detail | `table`: the metrics, `by` the fields of the panel and one more the author picks |
+  | Compare with… (the author picks a metric) | The purpose of the panel, with its metrics and the new one |
+
+- **EDT-30.2.** The fields and metrics offered are the ones the catalog says can be combined
+  with the panel's (Accipiter DIS-3.2), in the order of the catalog; the others are dimmed
+  (EDT-4.3).
+- **EDT-30.3.** **From a mark, its values come along.** The new panel carries, as panel filters,
+  the value of each field of the mark ("Region: North"), plus the panel filters of the source.
+  They are ordinary panel filters: in view as chips on the panel (DSH-4), editable and removable.
+  The field of a filter is not offered again as "By".
+- **EDT-30.4.** **Beside it.** The new panel is placed in the first free gap after its source in
+  reading order (CON-5.4, tried from the row of the source), at its suggested size, selected, and
+  scrolled into view. It is one edit and one step of undo: `add_panel` with the intent and, for
+  the filters, `set_data` on the new panel (CON-5.19).
+- **EDT-30.5.** **The trail.** A panel born from a next question remembers its source like a copy
+  (EDT-28.6), with the question asked. The workshop shows "Comes from: Sales by region, North",
+  and choosing it goes to the source. Removing the source removes no panel; the trail of the
+  others simply ends there.
+- **EDT-30.6.** The same rules hold in the workshop (EDT-27): the answer opens there, and
+  "Previous panel" returns to the source.
+
+## Contract additions these rules need
+
+The rules above use the operations of CON-5.13 as they are, except for the origin. These
+additions are changes of their contracts (CON-1.3) and enter `spec/contracts/` and
+`contracts/schemas/` in the planning of the version that delivers the rule; until then the rule
+is not built (RDM-4.1).
+
+| Addition | Contract | For |
+|---|---|---|
+| `origin` on an item of `panels`, outside the body: `kind` (`panel`, `library_panel`, `question`), `entry`, `panel`, `version`, `body` (identity), `question` (the entry of EDT-30.1) | `ceyx.dashboard` (CON-2.15) | EDT-28.6, EDT-30.5 |
+| `origin` accepted by `add_panel` with a `body` or an `intent`; the operation `set_origin` (`panel`, [`origin`]: absent forgets it) | `ceyx.edit` (CON-5.13) | EDT-28.4, EDT-28.7 |
+| A search that answers panels, not only entries, so "Existing" needs no reading of each dashboard | `ceyx.search_entry` (CON-16.5) | EDT-28.1 |
+
+## Errors
+
+This part defines no error code. A refusal it shows is the answer of an edit (11.3) or of an act
+on an entry (11.6), with their code (ERR-5).
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | A new empty dashboard opened | Focus in the box of "add by typing"; metric, patterns and "Existing" offered under it | EDT-26.2 |
+| 2 | The keys `0`, `1`, `2` on a selected panel | Whole tab, reader's size, workshop; the draft version does not change | EDT-26.1, EDT-27.1 |
+| 3 | "Arrange" twice on the same draft | The same proposals in the same order, byte for byte | EDT-26.6, EDT-29.6 |
+| 4 | Workshop opened with a filter of the dashboard set; a figure read in both | Equal figures; the filter outlined in the bar | EDT-27.3 |
+| 5 | A bar with one metric and one field; the alternatives row | Types with the same query drawn with data, no new query; the others icon and name only | EDT-27.5 |
+| 6 | Three changes in the workshop, then "Leave it as it was" | The panel as before; one undo step brings the three back | EDT-27.6 |
+| 7 | Workshop with the keyboard only: add an item to "By", move it to "Split by", remove it | Done; each step announced with place and item | EDT-27.8 |
+| 8 | "Existing" searched by a metric that is not in the author's catalog | No panel found by it | EDT-28.1 |
+| 9 | Forty results listed | No query until one is in focus; then one query, with its receipt | EDT-28.2 |
+| 10 | A result taken; the definition read | A copy with its origin: entry, panel, version, identity of the body | EDT-28.4, EDT-28.6 |
+| 11 | "Use the same one in both" without "Edit" on the source; with it | Not offered, no reason given; a library panel and two drafts linked to it | EDT-28.5 |
+| 12 | The original is published with another body; the draft opens | "The original changed"; difference, take, keep, forget offered | EDT-28.7 |
+| 13 | "Take the change" on a copy with its own title and placement | Body of today; title and placement kept; one undo step | EDT-28.7 |
+| 14 | "Keep mine"; the draft opens again; the original changes again | No mark; then the mark | EDT-28.7 |
+| 15 | The origin moved to a folder the author may not view; the origin deleted | The same in both: no mark, no offer, the copy works | EDT-28.8 |
+| 16 | A copy never changed, original unchanged | "Make them one" offered; after it both link to one library panel | EDT-28.9 |
+| 17 | "Tidy up" on a tab with gaps and one locked panel | Order and sizes kept, gaps closed, the locked panel in its box | EDT-29.2, EDT-29.3 |
+| 18 | "By kind" with five KPI cards, one trend, three bars and a table | Cards 5, 5, 5, 5, 4 wide in one row; the trend at 24; bars at 12, 12 and 24; the table at 24 | EDT-29.4 |
+| 19 | "By kind" on a tab with a text panel | Not offered | EDT-29.4 |
+| 20 | "Main and side" with one panel selected and three others | Selected at columns 1 to 16; the others stacked at 17 to 24; equal heights of both sides | EDT-29.5 |
+| 21 | "Arrange" on a tab already equal to "Tidy up" | "Tidy up" not listed | EDT-29.6 |
+| 22 | "See over time" on a panel whose metric has no time field | Dimmed, with the reason | EDT-30.1 |
+| 23 | "Break down by" from the bar "North" of a panel with a panel filter | A panel with both filters as chips; Region not offered as "By" | EDT-30.3 |
+| 24 | A next question, then undo | One edit; the panel placed after its source; one step removes it | EDT-30.4 |
+| 25 | The source of a next question removed | The answer stays; no "Comes from" | EDT-30.5 |

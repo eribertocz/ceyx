@@ -27,7 +27,7 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   | Part | Place | Holds |
   |---|---|---|
   | Editor bar | Top | Name, draft state ("Saved", "Saving", "Not saved: no connection"), undo, redo, screen preview (computer, tablet, phone), "Check", "View as reader", "Publish" |
-  | Add | Left, collapsible | Three lists: Data (catalog), Panels (types), Patterns |
+  | Add | Left, collapsible | Four lists: Data (catalog), Panels (types), Patterns, Existing (EDT-28) |
   | Canvas | Center | The dashboard itself, with the grid of 10.2 |
   | Properties | Right, collapsible | What is selected: a panel, a filter, a tab, a tab group or the dashboard |
   | Structure | Left, second view | The tree of tab groups, tabs and panels of the dashboard |
@@ -193,7 +193,7 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   | Copy, cut, paste; delete | Ctrl+C, Ctrl+X, Ctrl+V; Delete or Backspace |
   | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
   | Menu of the panel | Shift+F10 |
-  | Reader's size; whole tab | 1; 0 |
+  | Reader's size; whole tab; the panel alone (EDT-27) | 1; 0; 2 |
 
 ## EDT-8 Properties
 
