@@ -132,7 +132,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | CFG-3.21 | `programs.invalid_tokens`, `programs.refusal` | integer per 60 s; duration | 20; `5m` | 5–1 000; `1m`–`1h` | SGN-8.6 |
 | CFG-3.22 | `public.enabled`, `public.issuer`, `public.client_id`, `public.client_secret` | boolean; address; text; secret | `false`; the rest required when enabled | — | SGN-2.7, SGN-9 |
 | CFG-3.23 | `keys.signing` | list of secrets | Required | 1–4 keys, the first signs | SGN-11 |
-| CFG-3.24 | `keys.sessions` | list of secrets | Required | 1–4 keys of 256 bits, the first seals | SGN-4.2, SGN-4.12 |
+| CFG-3.24 | `keys.sessions` | list of secrets | Required | 1–4 keys of 256 bits, each 64 lowercase hexadecimal digits, no two with one identifier; the first seals (SGN-4.12) | SGN-4.2, SGN-4.12 |
 | CFG-3.25 | `identity.client_key` | secret | None; exactly one of it and `identity.client_secret` (CFG-1.9) | One PKCS#8 `PRIVATE KEY` block, at most 64 KiB: RSA of 2 048 to 8 192 bits, P-256 or Ed25519 | SGN-2.3, SGN-2.12 |
 
 ## CFG-4 Accipiter
