@@ -7,7 +7,7 @@ use super::{Refusal, child, refuse};
 
 /// The table of patterns of CON-1.26, as JSON gives them, each with the function of
 /// `crate::document::patterns` that matches it.
-pub const PATTERNS: [(&str, &str); 11] = [
+pub const PATTERNS: [(&str, &str); 14] = [
     ("^[a-z][a-z0-9_]{1,63}$", "is_identifier"),
     (
         "^(\\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$",
@@ -37,6 +37,9 @@ pub const PATTERNS: [(&str, &str); 11] = [
         "is_version",
     ),
     ("^CYX_[A-Z0-9_]*[A-Z0-9]$", "is_error_code"),
+    ("^[0-9a-f]{64}$", "is_sha256_hex"),
+    ("^#[0-9a-f]{6}$", "is_color"),
+    ("^/brand/[0-9a-f]{64}$", "is_brand_path"),
 ];
 
 /// The common forms whose findings of a wrong `type` or a broken `pattern` are

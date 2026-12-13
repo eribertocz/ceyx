@@ -147,6 +147,25 @@ pub fn is_error_code(text: &str) -> bool {
     })
 }
 
+/// Whether `text` matches `^[0-9a-f]{64}$`, a SHA-256 in lowercase hexadecimal (CON-44.2).
+#[must_use]
+pub fn is_sha256_hex(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(is_lower_hex)
+}
+
+/// Whether `text` matches `^#[0-9a-f]{6}$`, a color `#rrggbb` in lowercase (CON-43.2).
+#[must_use]
+pub fn is_color(text: &str) -> bool {
+    text.strip_prefix('#')
+        .is_some_and(|digits| digits.len() == 6 && digits.bytes().all(is_lower_hex))
+}
+
+/// Whether `text` matches `^/brand/[0-9a-f]{64}$`, the path of a brand file (CON-43.3).
+#[must_use]
+pub fn is_brand_path(text: &str) -> bool {
+    text.strip_prefix("/brand/").is_some_and(is_sha256_hex)
+}
+
 /// Whether `byte` is one of `0` to `9` and `a` to `f`.
 fn is_lower_hex(byte: u8) -> bool {
     byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)

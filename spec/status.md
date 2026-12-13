@@ -255,8 +255,7 @@ is written from its table without a choice; `ceyx.capabilities` and `ceyx.event`
 ## Waiting for the maintainer
 
 - Merging the plan of 0.2.0 (D-37), after pull request #217.
-- Then, one at a time, each with options and a recommendation: the target date of 0.2.0 (RDM-8.2);
-  the host of the previews (CIN-3.6, before C1); who signs the checklist of TST-2.2 and makes the
+- Then, one at a time, each with options and a recommendation: the host of the previews (CIN-3.6, before C1); who signs the checklist of TST-2.2 and makes the
   pass on real phones, and with which devices; the container image as an asset of the release
   or in a registry (ADM-8.1, before R1).
 

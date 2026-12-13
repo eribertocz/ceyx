@@ -1,0 +1,221 @@
+//! The server: it listens on its address, serves TLS on every connection (ADM-8.3), HTTP/2
+//! when the client chooses it by ALPN and HTTP/1.1 otherwise (CON-26.2), and answers each
+//! request through its [`Handler`].
+
+use std::convert::Infallible;
+use std::future::Future;
+use std::net::{IpAddr, SocketAddr};
+use std::pin::Pin;
+use std::sync::Arc;
+use std::sync::atomic::AtomicU64;
+use std::task::{Context, Poll};
+
+use ceyx_clock_and_randomness::{Clock, Randomness};
+use ceyx_contracts::error::Failure;
+use ceyx_telemetry::Metrics;
+use hyper::body::{Body, Bytes, Frame, Incoming, SizeHint};
+use hyper::server::conn::{http1, http2};
+use hyper::service::service_fn;
+use hyper::{Request, Response};
+use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
+use tokio::net::{TcpListener, TcpStream};
+use tokio_rustls::TlsAcceptor;
+
+use crate::body::RequestBody;
+use crate::exchange::{Exchange, internal_answer};
+use crate::handler::Handler;
+use crate::request::{Answer, RequestHead};
+use crate::settings::ServerSettings;
+use crate::table::RouteTable;
+use crate::tls::HTTP_2;
+
+/// The most bytes of the header list of an HTTP/2 request the connection takes: above the
+/// limit of CON-29.11, so that the check answers it.
+const HTTP_2_HEADER_LIST_BYTES: u32 = 64 * 1_024;
+
+/// What a server is made of besides its settings.
+pub struct ServerParts {
+    /// The closed table of routes (CON-26.5).
+    pub table: RouteTable,
+    /// The handler of every request that passes the checks.
+    pub handler: Arc<dyn Handler>,
+    /// The clock (ENG-4.2).
+    pub clock: Arc<dyn Clock>,
+    /// The randomness (ENG-4.2).
+    pub randomness: Arc<dyn Randomness>,
+    /// The request metrics (ADM-6.11).
+    pub metrics: Metrics,
+}
+
+/// A server, ready to serve.
+pub struct Server {
+    /// What every request shares.
+    exchange: Arc<Exchange>,
+    /// The TLS of every connection.
+    acceptor: TlsAcceptor,
+}
+
+/// Listens on `address`.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when the address cannot be listened on.
+pub async fn listen(address: SocketAddr) -> Result<TcpListener, Failure> {
+    TcpListener::bind(address)
+        .await
+        .map_err(|_| Failure::internal())
+}
+
+impl Server {
+    /// The server of `settings` and `parts`.
+    #[must_use]
+    pub fn new(settings: ServerSettings, parts: ServerParts) -> Self {
+        let exchange = Exchange {
+            table: parts.table,
+            handler: parts.handler,
+            clock: parts.clock,
+            randomness: parts.randomness,
+            metrics: parts.metrics,
+            own_origin: settings.own_origin,
+            trusted_proxies: settings.trusted_proxies,
+            in_progress: AtomicU64::new(0),
+        };
+        Self {
+            exchange: Arc::new(exchange),
+            acceptor: TlsAcceptor::from(settings.tls),
+        }
+    }
+
+    /// Serves the connections of `listener` until `stop` ends; each connection is served on
+    /// its own task.
+    pub async fn serve(self, listener: TcpListener, stop: impl Future<Output = ()>) {
+        let mut stop = std::pin::pin!(stop);
+        loop {
+            tokio::select! {
+                () = &mut stop => return,
+                accepted = listener.accept() => {
+                    let Ok((stream, peer)) = accepted else {
+                        continue;
+                    };
+                    let acceptor = self.acceptor.clone();
+                    let exchange = Arc::clone(&self.exchange);
+                    tokio::spawn(serve_connection(acceptor, exchange, stream, peer.ip()));
+                }
+            }
+        }
+    }
+}
+
+/// Serves the connection `stream` from `peer`: TLS first, then HTTP/2 when ALPN chose it and
+/// HTTP/1.1 otherwise. A connection that fails its handshake or breaks ends here. The library
+/// writes no `Date`: time is read only through the port Clock and randomness (ENG-4.2).
+async fn serve_connection(
+    acceptor: TlsAcceptor,
+    exchange: Arc<Exchange>,
+    stream: TcpStream,
+    peer: IpAddr,
+) {
+    let Ok(stream) = acceptor.accept(stream).await else {
+        return;
+    };
+    let is_http_2 = stream.get_ref().1.alpn_protocol() == Some(HTTP_2);
+    let service = service_fn(move |request: Request<Incoming>| {
+        let exchange = Arc::clone(&exchange);
+        async move { Ok::<_, Infallible>(answer(&exchange, request, peer).await) }
+    });
+    let connection = TokioIo::new(stream);
+    let served = if is_http_2 {
+        http2::Builder::new(TokioExecutor::new())
+            .timer(TokioTimer::new())
+            .auto_date_header(false)
+            .max_header_list_size(HTTP_2_HEADER_LIST_BYTES)
+            .serve_connection(connection, service)
+            .await
+    } else {
+        http1::Builder::new()
+            .timer(TokioTimer::new())
+            .auto_date_header(false)
+            .serve_connection(connection, service)
+            .await
+    };
+    drop(served);
+}
+
+/// The answer to `request` from `peer`.
+async fn answer(
+    exchange: &Exchange,
+    request: Request<Incoming>,
+    peer: IpAddr,
+) -> Response<AnswerBody> {
+    let (parts, incoming) = request.into_parts();
+    let head = RequestHead {
+        method: parts.method.as_str().to_owned(),
+        target: parts
+            .uri
+            .path_and_query()
+            .map(|target| target.as_str().to_owned())
+            .unwrap_or_default(),
+        headers: parts
+            .headers
+            .iter()
+            .map(|(name, value)| (name.as_str().to_owned(), value.as_bytes().to_vec()))
+            .collect(),
+    };
+    let answer = exchange
+        .answer(head, RequestBody::incoming(incoming), peer)
+        .await;
+    response(answer)
+}
+
+/// The response of `answer`; when one of its lines cannot be written, the answer of an
+/// unexpected failure: 500 with no body, with the headers of ADM-8.4.
+fn response(answer: Answer) -> Response<AnswerBody> {
+    written(answer)
+        .or_else(|()| written(internal_answer()))
+        .unwrap_or_else(|()| {
+            let mut failed = Response::new(AnswerBody(None));
+            *failed.status_mut() = hyper::StatusCode::INTERNAL_SERVER_ERROR;
+            failed
+        })
+}
+
+/// The response of `answer`, or `Err` when a line of it cannot be written.
+fn written(answer: Answer) -> Result<Response<AnswerBody>, ()> {
+    let mut builder = Response::builder().status(answer.status);
+    for (name, value) in &answer.headers {
+        builder = builder.header(name.as_str(), value.as_str());
+    }
+    builder
+        .body(AnswerBody(Some(Bytes::from(answer.body))))
+        .map_err(|_| ())
+}
+
+/// The body of an answer: all its bytes in one frame.
+#[derive(Debug)]
+pub(crate) struct AnswerBody(Option<Bytes>);
+
+impl Body for AnswerBody {
+    type Data = Bytes;
+    type Error = Infallible;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        _context: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Bytes>, Infallible>>> {
+        Poll::Ready(
+            self.0
+                .take()
+                .filter(|bytes| !bytes.is_empty())
+                .map(|bytes| Ok(Frame::data(bytes))),
+        )
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.0.as_ref().is_none_or(Bytes::is_empty)
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        let length = self.0.as_ref().map_or(0, Bytes::len);
+        SizeHint::with_exact(u64::try_from(length).unwrap_or(u64::MAX))
+    }
+}
