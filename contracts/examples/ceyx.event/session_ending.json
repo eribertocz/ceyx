@@ -1,0 +1,11 @@
+{
+  "contract": "ceyx.event",
+  "contract_version": "1.0.0",
+  "id": "f1:0000000000000042",
+  "event": "session_ending",
+  "at": "2026-12-14T09:55:00Z",
+  "detail": {
+    "seconds_left": 300,
+    "end": "idle"
+  }
+}

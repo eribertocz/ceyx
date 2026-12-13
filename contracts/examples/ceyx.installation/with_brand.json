@@ -1,0 +1,21 @@
+{
+  "contract": "ceyx.installation",
+  "contract_version": "1.0.0",
+  "name": "Andes Logística",
+  "logo_light": "/brand/5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c",
+  "scale": [
+    "#eef3fb",
+    "#dbe6f6",
+    "#b9cdee",
+    "#8daee2",
+    "#628fd6",
+    "#3a6fc4",
+    "#2c569b",
+    "#23447b",
+    "#1c375f"
+  ],
+  "help": "https://ayuda.example.com/ceyx",
+  "development": false,
+  "language": "es",
+  "locale": "es-BO"
+}
