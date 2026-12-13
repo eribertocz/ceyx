@@ -473,4 +473,6 @@ refused, saying which. Before, own chart palettes were left for after 1.0; the c
 the risk to legibility that kept them out. They enter with Editor II (0.14.0). The interface's
 colors (actions, focus, selection) remain the brand color of DSG-2.5. Every palette is made in
 OKLCH by one method and approved by the maintainer from its sheet (DSG-3.12); the default
-palette `ceyx` is made again that way before 0.2.0.
+palette `ceyx` is made again that way before 0.2.0. The colorimetry is that of current
+standards: gamut mapping by CSS Color 4, color blindness simulated also at partial severity,
+and the APCA contrast of WCAG 3 printed as information beside the contrast of WCAG 2.2.

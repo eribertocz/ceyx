@@ -91,8 +91,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-2.5.** Brand derivation. The brand color is converted to OKLCH (L, C, h). The nine steps
   of the brand scale have the lightness of the blue scale, 0.955, 0.906, 0.822, 0.721, 0.621,
   0.515, 0.422, 0.358, 0.303; hue h; and chroma 0.018, 0.039, 0.075, 0.119, 0.158, 0.175, 0.142,
-  0.117, 0.093 multiplied by C ÷ 0.175 (at most 1.25), then lowered in steps of 0.001 until the
-  color is inside sRGB; each channel is rounded to the nearest of its 256 levels. Same input, same
+  0.117, 0.093 multiplied by C ÷ 0.175 (at most 1.25), then brought inside sRGB by the gamut mapping of CSS
+  Color Module Level 4 (its binary search on chroma in OKLCH, until the clipped color is within
+  an OKLab distance of 0.02 of the searched one, with a search tolerance of 0.0001); each channel is rounded to the nearest of its 256 levels. Same input, same
   bytes. The brand scale takes the place of the blue scale in `action`, `focus`, `selection`,
   `chip-filter` and `text-on-action` of DSG-2.3, step for step. It is accepted only if, in the four
   themes, the pairs of DSG-2.4 that use those values pass, and `action` differs from `positive`,
@@ -127,8 +128,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.2.** Separation. In every theme, every pair of the eight slots (28 pairs, since color
   follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 15
   under normal vision and at least 8 under simulated protan, deutan and tritan vision (Machado,
-  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB). The check of DSG-3.5 prints
-  the four matrices per theme.
+  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB), and at least 10 under the
+  same three simulations at severity 0.6, the partial forms most people with color blindness
+  have. The check of DSG-3.5 prints the seven matrices per theme.
 - **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard
   (TBL-10.7), by the assignment of DSG-3.7.
 - **DSG-3.4.** Magnitude: one hue, eight steps, `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9
@@ -141,7 +143,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   values of the tokens document: the contrast of the pairs of DSG-2.4, the separations of
   DSG-3.2, the outline steps of DSG-3.6, the distances of DSG-3.8 and the text color of each
   step of DSG-3.9. It is the authority: a palette value that fails it is rejected, and the values of the
-  tokens document are corrected until it passes, before 0.2.0 is released (see "To verify").
+  tokens document are corrected until it passes, before 0.2.0 is released (see "To verify"). It
+  also prints the APCA lightness contrast (Lc) of each pair of DSG-2.4, from the working draft of
+  WCAG 3, as information that fails nothing, until a published version of WCAG adopts it.
 - **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
   contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
   `chart.N.outline`); lines, points and text in a series color use the outline step. A slot
@@ -420,8 +424,12 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 36 | A dashboard with `look.palette` `vivid`: a bar chart, a KPI card and a table colored by member | All three in the slots of `vivid`; the magnitude scale and the state colors unchanged | DSG-3.10 |
 | 37 | A company palette whose slots 2 and 4 are 9 apart in the dark theme; then one that passes | `CYX_DSG_PALETTE_REFUSED` naming the dark theme, the separation and slots 2 and 4; then `company` offered and chosen for a new dashboard | DSG-3.11 |
 | 38 | The palette sheet of `ceyx` | The eight slots in the four themes with sample bars, lines and points; the same image as the approved one | DSG-3.12 |
+| 39 | Two slots 12 apart at severity 1.0 of deutan and 9 at severity 0.6 | `palette` fails, naming the pair, the simulation and the severity | DSG-3.2 |
+| 40 | A pair of DSG-2.4 at 4.6:1 whose APCA Lc is 52 | `palette` passes and prints Lc 52 beside the pair | DSG-3.5 |
 
 ## To verify
+- The expected scales and nearest colors of test cases 7 and 8, computed again with the gamut
+  mapping of CSS Color 4 (DSG-2.5) by the specification author in S5, before 14b.
 - The values of the palettes `soft`, `vivid` and `color_safe` of DSG-3.10, made as DSG-3.12
   says and written here by the specification author with the check of DSG-3.5 before 0.14.0
   starts.
