@@ -229,6 +229,9 @@ what a product with an interface adds: image tests, real browsers, accessibility
   open one. While that issue is open no implementation pull request is merged except the one
   that repairs it, and no new wave starts (FLU-12.2). The failed check is not run again until a
   change claims to repair it (TST-1.3).
+- **CIN-3.8.** A push to the branch of a pull request cancels the runs of that branch's earlier
+  commits that are still queued or running; the new commit runs every check in full. Nothing is
+  cancelled on `main`, in a release or in the nightly runs of CIN-2.1.
 
 ## CIN-4 Releasing a version
 
