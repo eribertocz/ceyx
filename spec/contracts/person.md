@@ -90,10 +90,10 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | `sessions[].started`, `sessions[].last_used` | instant | SGN-4.2, to the minute |
 | `sessions[].current` | boolean | True only for the session that asks |
 
-- **CON-44.3.** `DELETE /me/sessions/{handle}` ends that session as SGN-4.3 ends one, on every
-  server, and answers 204. A handle that is not one of the person's own sessions answers 404,
-  the same as one that does not exist (PRI-8). Ending the current session is signing out of
-  this device (SGN-7.1).
+- **CON-44.3.** `DELETE /me/sessions/{session}`, where `{session}` is a `handle`, ends that
+  session as SGN-4.3 ends one, on every server, and answers 204. A handle that is not one of the
+  person's own sessions answers 404, the same as one that does not exist (PRI-8). Ending the
+  current session is signing out of this device (SGN-7.1).
 - **CON-44.4.** Limits (constants): the document is at most 64 KiB; a person with more than
   100 sessions sees the 100 used last.
 

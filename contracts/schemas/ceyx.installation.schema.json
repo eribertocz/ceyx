@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.installation.schema.json",
+  "title": "`ceyx.installation` (CON-43)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "development",
+    "language",
+    "locale"
+  ],
+  "$defs": {
+    "brand_file": {
+      "type": "string",
+      "pattern": "^/brand/[0-9a-f]{64}$"
+    },
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "weight",
+        "style",
+        "file"
+      ],
+      "properties": {
+        "weight": {
+          "enum": [
+            "regular",
+            "bold"
+          ]
+        },
+        "style": {
+          "enum": [
+            "normal",
+            "italic"
+          ]
+        },
+        "file": {
+          "$ref": "#/$defs/brand_file"
+        },
+        "size_adjust": {
+          "type": "string",
+          "maxLength": 6,
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.installation"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "logo_light": {
+      "$ref": "#/$defs/brand_file"
+    },
+    "logo_dark": {
+      "$ref": "#/$defs/brand_file"
+    },
+    "scale": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "string",
+        "pattern": "^#[0-9a-f]{6}$"
+      }
+    },
+    "typeface": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/face"
+      }
+    },
+    "help": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 2000
+    },
+    "development": {
+      "type": "boolean"
+    },
+    "language": {
+      "enum": [
+        "es",
+        "en"
+      ]
+    },
+    "locale": {
+      "$ref": "common.schema.json#/$defs/language"
+    }
+  }
+}
