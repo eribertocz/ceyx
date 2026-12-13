@@ -152,7 +152,9 @@ when every route of 0.2.0 has its handler.
 Settled before the issue that needs them: S2 to S10; whether a panel call's framed answers are
 compressed (0.4.0); C10: the display names of ROL-1.5 against CFG-3.8 (0.3.0); SGN-5.2 test
 case 32 against Accipiter 0.8.0 (0.4.0); whether Ceyx 0.3.0 needs Accipiter for model
-validation (RDM-5.32); the pattern values of VIS-14.7 (0.5.0).
+validation (RDM-5.32); the pattern values of VIS-14.7 (0.5.0); test case 1 of the workspace
+(WSP-1.1) at phone size against EDT-1.7, by which a phone only shows a draft (0.3.0; the maintainer
+confirmed on 2026-12-13 that the phone is for viewing, not for editing).
 
 ## Plan of 0.1.0 (presented 2026-12-10; revised 2026-12-10, see `lessons.md`)
 
