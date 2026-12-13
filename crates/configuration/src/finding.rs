@@ -1,17 +1,21 @@
 //! The findings of reading a configuration and the refusal that holds them (CFG-1.2,
-//! ADM-1.5, ADM-2.1).
+//! ADM-1.5, ADM-2.1, ADM-2.5).
 
 use ceyx_contracts::error::{ErrorCode, RetryAfterErrorCode};
 
+use crate::brand::BrandRefusal;
 use crate::key::KeyPath;
 
-/// The code of a finding of the configuration: one of the two codes of ADM-2.1.
+/// The code of a finding of the configuration: one of the two codes of ADM-2.1, or the
+/// refusal of the brand color of ADM-2.5.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ConfigurationCode {
     /// `CYX_ADM_CONFIG_INVALID`: the file, a key or a value is not valid.
     ConfigInvalid,
     /// `CYX_ADM_SECRET_UNREADABLE`: a secret's file or variable cannot be read.
     SecretUnreadable,
+    /// `CYX_DSG_BRAND_REFUSED`: the brand color fails a test of DSG-2.5 (ADM-2.5).
+    BrandRefused,
 }
 
 impl ConfigurationCode {
@@ -21,6 +25,7 @@ impl ConfigurationCode {
         match self {
             Self::ConfigInvalid => ErrorCode::ADM_CONFIG_INVALID.as_str(),
             Self::SecretUnreadable => RetryAfterErrorCode::ADM_SECRET_UNREADABLE.as_str(),
+            Self::BrandRefused => ErrorCode::DSG_BRAND_REFUSED.as_str(),
         }
     }
 
@@ -30,12 +35,14 @@ impl ConfigurationCode {
         match self {
             Self::ConfigInvalid => ErrorCode::ADM_CONFIG_INVALID.message(),
             Self::SecretUnreadable => RetryAfterErrorCode::ADM_SECRET_UNREADABLE.message(),
+            Self::BrandRefused => ErrorCode::DSG_BRAND_REFUSED.message(),
         }
     }
 }
 
-/// One problem of a configuration: its code, its place and what is accepted there. A finding
-/// never holds the value that was written (CFG-1.2).
+/// One problem of a configuration: its code, its place, what is accepted there and, for a
+/// brand color refused, the test that failed. A finding never holds the value that was
+/// written (CFG-1.2).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
     /// The code.
@@ -44,6 +51,8 @@ pub struct Finding {
     place: String,
     /// The texts accepted at the place; empty when none is given.
     accepted: Vec<String>,
+    /// The name of the test of DSG-2.5 that failed; only for `CYX_DSG_BRAND_REFUSED`.
+    test: Option<String>,
 }
 
 impl Finding {
@@ -60,6 +69,23 @@ impl Finding {
             code,
             place,
             accepted,
+            test: None,
+        }
+    }
+
+    /// The finding `CYX_DSG_BRAND_REFUSED` at `place` of the brand color refused by `refusal`
+    /// (ADM-2.5): it names the first test that failed, and accepts the nearest color that
+    /// passes, or nothing when there is none.
+    pub(crate) fn brand_refused(place: String, refusal: BrandRefusal) -> Self {
+        Self {
+            code: ConfigurationCode::BrandRefused,
+            place,
+            accepted: refusal
+                .nearest()
+                .map(|nearest| nearest.to_string())
+                .into_iter()
+                .collect(),
+            test: Some(refusal.test().to_string()),
         }
     }
 
@@ -79,6 +105,13 @@ impl Finding {
     #[must_use]
     pub fn accepted(&self) -> &[String] {
         &self.accepted
+    }
+
+    /// The name of the test of DSG-2.5 that failed, written as DSG-2.5 writes it; `None` for
+    /// every finding but `CYX_DSG_BRAND_REFUSED`.
+    #[must_use]
+    pub fn test(&self) -> Option<&str> {
+        self.test.as_deref()
     }
 }
 

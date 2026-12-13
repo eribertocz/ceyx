@@ -1,6 +1,7 @@
 //! The registry of 0.2.0: its keys, the forms of CFG-1.7 it brings, the rules of CFG-1.9
 //! and CFG-3.11, and the forms of its secrets (CFG-2.14, CFG-3.24, CFG-3.25).
 
+mod brand;
 mod forms;
 mod keys;
 mod rules;
