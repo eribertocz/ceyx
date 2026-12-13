@@ -1,6 +1,10 @@
 # Conformance (CFS-1, CIN-1.2): the tests of the runner, the validation of every case and the
 # fixed smoke list conformance/smoke.txt. The selection of the cases of the rules an issue
 # names comes with the check rule-coverage.
+#
+# The first job, `changes`, skips the check when a pull request changes only text paths
+# (CIN-3.9); the last, `timing`, writes the wait and the run time of each job to the summary of
+# the run (CIN-3.10).
 name: conformance
 
 on:
@@ -11,9 +15,35 @@ on:
 permissions:
   contents: read
 
+# CIN-3.8: a push to the branch of a pull request cancels the runs of its earlier commits. Every
+# other run is alone in its group, so nothing is cancelled or queued on `main`.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: changes
+    # CIN-3.9: the kind of change of a pull request (`text`, `browser` or `full`), read from
+    # the paths it changes; `full` for every other event.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: kind
+        run: python3 scripts/ci/changed_paths.py
   conformance:
     name: conformance
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -34,3 +64,23 @@ jobs:
         run: conformance/run --check
       - name: Smoke list
         run: conformance/run --smoke
+  timing:
+    name: timing
+    # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
+    needs: [changes, conformance]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/ci_time.py --summary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

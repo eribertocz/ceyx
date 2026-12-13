@@ -9,6 +9,12 @@
 # from `rust-toolchain.toml`; `just` and `cargo-deny` are pinned and cached by version, and
 # `target/` is never cached. A failure of this workflow on `main` opens the `red-main` issue
 # (`red-main.yml`, CIN-3.7).
+#
+# The first job, `changes`, reads the paths a pull request changes (CIN-3.9): when they are all
+# text paths only `rule-coverage`, `error-registry` and `spec-structure` run, and when the rest are
+# only of the browser every check runs but `platforms`; a check that does not run reports as
+# skipped. On `main` every check runs. The last job, `timing`, writes the wait and the run time of
+# each job to the summary of the run (CIN-3.10).
 name: ci
 
 on:
@@ -19,9 +25,35 @@ on:
 permissions:
   contents: read
 
+# CIN-3.8: a push to the branch of a pull request cancels the runs of its earlier commits. Every
+# other run is alone in its group, so nothing is cancelled or queued on `main`.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: changes
+    # CIN-3.9: the kind of change of a pull request (`text`, `browser` or `full`), read from
+    # the paths it changes; `full` for every other event.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: kind
+        run: python3 scripts/ci/changed_paths.py
   format:
     name: format
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.3
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -43,6 +75,8 @@ jobs:
       - run: just format
   lint:
     name: lint
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.3, ENG-3.5
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -64,6 +98,8 @@ jobs:
       - run: just lint
   unsafe:
     name: unsafe
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -88,6 +124,8 @@ jobs:
       - run: just unsafe
   size:
     name: size
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.5
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -112,6 +150,8 @@ jobs:
       - run: just size
   test:
     name: test
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # CIN-1.4
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -133,6 +173,8 @@ jobs:
       - run: just test
   dependencies:
     name: dependencies
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-7.1, ENG-7.3
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -163,6 +205,8 @@ jobs:
       - run: just dependencies
   dependency-graph:
     name: dependency-graph
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-2.1
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -187,6 +231,8 @@ jobs:
       - run: just dependency-graph
   doors:
     name: doors
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-1.2
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -211,6 +257,8 @@ jobs:
       - run: just doors
   boundaries:
     name: boundaries
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-4.2
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -280,6 +328,8 @@ jobs:
       - run: just error-registry
   types:
     name: types
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.11
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -325,6 +375,8 @@ jobs:
       - run: just spec-structure
   ci-scripts:
     name: ci-scripts
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # TST-1.7
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -349,6 +401,8 @@ jobs:
       - run: just ci-scripts
   platforms:
     name: platforms
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.kind != 'browser' }}
     # ENG-4.1: the server on the other three platforms.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -367,3 +421,23 @@ jobs:
         run: rustup toolchain install
       - run: cargo build --locked
       - run: cargo test --locked --all-targets
+  timing:
+    name: timing
+    # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
+    needs: [changes, format, lint, unsafe, size, test, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, platforms]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/ci_time.py --summary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
