@@ -1,0 +1,110 @@
+/**
+ * The text catalog (ENG-3.17, DSG-9.1): one catalog per interface language, `es` and `en`, with
+ * the same keys. Every text a person reads is one of its keys, and one state has one key
+ * (ERR-5.7). The keys of 0.2.0 are those of NAV-1.6 and the two keys of each code of ERR-5.10.
+ */
+import { ENGLISH_ERRORS_ACT_TO_CON } from "./catalog/english/errors-act-to-con";
+import { ENGLISH_ERRORS_DSG_TO_LIB } from "./catalog/english/errors-dsg-to-lib";
+import { ENGLISH_ERRORS_LINK_TO_VIEW } from "./catalog/english/errors-link-to-view";
+import { ENGLISH_SCREENS } from "./catalog/english/screens";
+import { SPANISH_ERRORS_ACT_TO_CON } from "./catalog/spanish/errors-act-to-con";
+import { SPANISH_ERRORS_DSG_TO_LIB } from "./catalog/spanish/errors-dsg-to-lib";
+import { SPANISH_ERRORS_LINK_TO_VIEW } from "./catalog/spanish/errors-link-to-view";
+import { SPANISH_SCREENS } from "./catalog/spanish/screens";
+import { type FormatOutcome, type MessageArguments, formatMessage, pluralRuleOf } from "./format";
+import { parseMessage } from "./message";
+
+/** An interface language (DSG-9.1). */
+export type Language = "es" | "en";
+
+/** The interface languages. */
+export const LANGUAGES: readonly Language[] = ["es", "en"];
+
+const ENGLISH = {
+  ...ENGLISH_SCREENS,
+  ...ENGLISH_ERRORS_ACT_TO_CON,
+  ...ENGLISH_ERRORS_DSG_TO_LIB,
+  ...ENGLISH_ERRORS_LINK_TO_VIEW,
+} as const;
+
+/** A key of the text catalog. */
+export type TextKey = keyof typeof ENGLISH;
+
+/** The texts of one catalog, by key, in the subset of ICU MessageFormat of ENG-3.17. */
+export type Texts = Readonly<Record<TextKey, string>>;
+
+const SPANISH: Texts = {
+  ...SPANISH_SCREENS,
+  ...SPANISH_ERRORS_ACT_TO_CON,
+  ...SPANISH_ERRORS_DSG_TO_LIB,
+  ...SPANISH_ERRORS_LINK_TO_VIEW,
+};
+
+/** A catalog: its texts, and the language whose plural rules choose their cases. */
+export interface Catalog {
+  /** The language of the plural rules. */
+  readonly pluralLanguage: Language;
+  /** The texts, by key. */
+  readonly texts: Texts;
+}
+
+/** The catalog of `language`. */
+export function catalogOf(language: Language): Catalog {
+  return { pluralLanguage: language, texts: language === "es" ? SPANISH : ENGLISH };
+}
+
+/** The keys of the catalog, in the order of the English catalog. */
+export function textKeys(): readonly TextKey[] {
+  return Object.keys(ENGLISH).filter(isTextKey);
+}
+
+/** Whether `key` is a key of the catalog. */
+export function isTextKey(key: string): key is TextKey {
+  return Object.hasOwn(ENGLISH, key);
+}
+
+/** The outcome of formatting a text: a message not of the subset fails before its arguments. */
+export type TextOutcome =
+  | FormatOutcome
+  | { readonly ok: false; readonly problem: "invalid_message"; readonly key: TextKey };
+
+/** The text of `key` in `catalog`, formatted with `arguments_`. */
+export function formatText(
+  catalog: Catalog,
+  key: TextKey,
+  arguments_: MessageArguments = {},
+): TextOutcome {
+  const parsed = parseMessage(catalog.texts[key]);
+  if (!parsed.ok) {
+    return { ok: false, problem: "invalid_message", key };
+  }
+  return formatMessage(parsed.message, arguments_, pluralRuleOf(catalog.pluralLanguage));
+}
+
+/** The two keys of a code of the registry (ERR-5.10). */
+export interface ErrorTextKeys {
+  /** `error.<code>.title`: the title. */
+  readonly title: TextKey;
+  /** `error.<code>.action`: the one sentence of what to do. */
+  readonly action: TextKey;
+}
+
+const CODE_PREFIX = "CYX_";
+
+/**
+ * The keys of `code`, where `<code>` is the code in lower case without its prefix
+ * (`error.sign_failed.title`); none for a text that is not a code with texts, such as a finding
+ * of the check, whose texts come with the editor.
+ */
+export function errorTextKeys(code: string): ErrorTextKeys | undefined {
+  if (!code.startsWith(CODE_PREFIX)) {
+    return undefined;
+  }
+  const name = code.slice(CODE_PREFIX.length).toLowerCase();
+  const title = `error.${name}.title`;
+  const action = `error.${name}.action`;
+  if (!isTextKey(title) || !isTextKey(action)) {
+    return undefined;
+  }
+  return { title, action };
+}
