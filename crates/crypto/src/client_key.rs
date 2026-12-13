@@ -1,0 +1,148 @@
+//! The private key with which Ceyx proves itself to the provider (`private_key_jwt`,
+//! SGN-2.12): RSA, P-256 or Ed25519.
+
+use std::fmt;
+
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::signature::{
+    ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair, KeyPair, RSA_PKCS1_SHA256,
+    RsaKeyPair,
+};
+use ceyx_contracts::document::{Node, canonical_bytes};
+use ceyx_contracts::error::Failure;
+
+use crate::base64url;
+use crate::digest::sha256;
+use crate::json_web_key::PublicKey;
+use crate::signature_algorithm::SignatureAlgorithm;
+
+/// The key pair of the library, by type.
+enum KeyPairOfType {
+    /// An RSA key, which signs `RS256`.
+    Rsa(RsaKeyPair),
+    /// A P-256 key, which signs `ES256`.
+    P256(EcdsaKeyPair),
+    /// An Ed25519 key, which signs `EdDSA`.
+    Ed25519(Ed25519KeyPair),
+}
+
+/// A private key of RSA, P-256 or Ed25519, with the JWK thumbprint of its public key. It holds
+/// only the library's key: its private bytes cannot be read back, and its `Debug` never shows
+/// anything of it (ENG-3.10, SGN-11.3).
+pub struct ClientKey {
+    /// The key pair.
+    pair: KeyPairOfType,
+    /// The JWK thumbprint of the public key (RFC 7638), in base64url.
+    thumbprint: String,
+}
+
+/// The document is not the PKCS #8 document of an RSA key of 2048 to 8192 bits, a P-256 key or
+/// an Ed25519 key. An outcome, not a failure: the caller decides what it means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeyNotAccepted;
+
+impl ClientKey {
+    /// The key of the PKCS #8 document `document` (RFC 5208 or RFC 5958, DER).
+    ///
+    /// # Errors
+    ///
+    /// [`KeyNotAccepted`] when `document` is not the document of a key of those types.
+    pub fn from_pkcs8(document: &[u8]) -> Result<Self, KeyNotAccepted> {
+        let pair = RsaKeyPair::from_pkcs8(document)
+            .map(KeyPairOfType::Rsa)
+            .or_else(|_| {
+                EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, document)
+                    .map(KeyPairOfType::P256)
+            })
+            .or_else(|_| {
+                Ed25519KeyPair::from_pkcs8_maybe_unchecked(document).map(KeyPairOfType::Ed25519)
+            })
+            .map_err(|_| KeyNotAccepted)?;
+        let thumbprint = thumbprint_of(&public_key_of(&pair).ok_or(KeyNotAccepted)?);
+        Ok(Self { pair, thumbprint })
+    }
+
+    /// The algorithm the key signs with: `RS256`, `ES256` or `EdDSA` (SGN-2.12).
+    #[must_use]
+    pub const fn algorithm(&self) -> SignatureAlgorithm {
+        match self.pair {
+            KeyPairOfType::Rsa(_) => SignatureAlgorithm::Rs256,
+            KeyPairOfType::P256(_) => SignatureAlgorithm::Es256,
+            KeyPairOfType::Ed25519(_) => SignatureAlgorithm::EdDsa,
+        }
+    }
+
+    /// The JWK thumbprint of the public key (RFC 7638), with SHA-256, in base64url.
+    #[must_use]
+    pub fn thumbprint(&self) -> &str {
+        &self.thumbprint
+    }
+
+    /// The signature of `message` with the key, under [`ClientKey::algorithm`]; for `ES256`,
+    /// `r` then `s`, 32 bytes each (RFC 7518, section 3.4).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the library fails.
+    pub(crate) fn sign(&self, message: &[u8]) -> Result<Vec<u8>, Failure> {
+        let randomness = SystemRandom::new();
+        match &self.pair {
+            KeyPairOfType::Rsa(pair) => {
+                let mut signature = vec![0; pair.public_modulus_len()];
+                pair.sign(&RSA_PKCS1_SHA256, &randomness, message, &mut signature)
+                    .map_err(|_| Failure::internal())?;
+                Ok(signature)
+            }
+            KeyPairOfType::P256(pair) => pair
+                .sign(&randomness, message)
+                .map(|signature| signature.as_ref().to_vec())
+                .map_err(|_| Failure::internal()),
+            KeyPairOfType::Ed25519(pair) => Ok(pair.sign(message).as_ref().to_vec()),
+        }
+    }
+}
+
+impl fmt::Debug for ClientKey {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ClientKey(..)")
+    }
+}
+
+/// The public key of `pair`, or `None` when the library gives one of an unexpected form.
+fn public_key_of(pair: &KeyPairOfType) -> Option<PublicKey> {
+    match pair {
+        KeyPairOfType::Rsa(pair) => {
+            let public = pair.public_key();
+            Some(PublicKey::Rsa {
+                modulus: public.modulus().big_endian_without_leading_zero().to_vec(),
+                exponent: public.exponent().big_endian_without_leading_zero().to_vec(),
+            })
+        }
+        KeyPairOfType::P256(pair) => match pair.public_key().as_ref() {
+            [0x04, coordinates @ ..] if coordinates.len() == 64 => {
+                let (x, y) = coordinates.split_at(32);
+                Some(PublicKey::P256 {
+                    x: x.to_vec(),
+                    y: y.to_vec(),
+                })
+            }
+            _ => None,
+        },
+        KeyPairOfType::Ed25519(pair) => {
+            Some(PublicKey::Ed25519(pair.public_key().as_ref().to_vec()))
+        }
+    }
+}
+
+/// The JWK thumbprint of `key` (RFC 7638): the SHA-256 of the JSON object of its required
+/// members, in the lexicographic order of their names and without white space, in base64url.
+/// That object is the canonical form of RFC 8785 (CON-1.5), whose order and escaping are
+/// those of RFC 7638 for these names and values.
+fn thumbprint_of(key: &PublicKey) -> String {
+    let members = key
+        .required_members()
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), Node::Text(value)))
+        .collect();
+    base64url::encode(&sha256(&canonical_bytes(&Node::Object(members))))
+}
