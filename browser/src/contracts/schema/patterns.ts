@@ -182,7 +182,11 @@ export function isSha256Hex(text: string): boolean {
 
 /** Whether `text` matches `^#[0-9a-f]{6}$`, a color `#rrggbb` in lowercase (CON-43.2). */
 export function isColor(text: string): boolean {
-  return text.length === COLOR_LENGTH && text.startsWith("#") && everyCharacter(text.slice(1), isLowerHex);
+  return (
+    text.length === COLOR_LENGTH &&
+    text.startsWith("#") &&
+    everyCharacter(text.slice(1), isLowerHex)
+  );
 }
 
 /** Whether `text` matches `^/brand/[0-9a-f]{64}$`, the path of a brand file (CON-43.3). */
