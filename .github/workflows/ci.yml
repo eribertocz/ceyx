@@ -399,6 +399,29 @@ jobs:
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: cargo install --locked just --version 1.59.0
       - run: just ci-scripts
+  size-budget:
+    name: size-budget
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # ENG-7.4, PRF-3.16
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just size-budget
   platforms:
     name: platforms
     needs: changes
@@ -424,7 +447,7 @@ jobs:
   timing:
     name: timing
     # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
-    needs: [changes, format, lint, unsafe, size, test, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, platforms]
+    needs: [changes, format, lint, unsafe, size, test, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, platforms]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
