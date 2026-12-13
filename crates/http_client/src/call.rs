@@ -1,4 +1,5 @@
-//! The outbound calls of the server and their time limits (PRF-4.1, PRF-4.13 to PRF-4.16).
+//! The outbound calls of the server and their time limits (PRF-4.1, PRF-4.9, PRF-4.13 to
+//! PRF-4.16).
 
 use std::time::Duration;
 
@@ -18,24 +19,28 @@ pub enum OutboundCall {
     StorageTokenService,
     /// Storage: one call to the role endpoint of a container or an instance (PRF-4.16).
     StorageRoleEndpoint,
+    /// A call to the identity provider (PRF-4.9, SGN-2.2). An expired one ends as `unavailable`,
+    /// `CYX_SIGN_PROVIDER_UNAVAILABLE`, which its caller gives.
+    IdentityProvider,
     /// Sending telemetry to an OTLP destination (PRF-4.14).
     TelemetryExport,
 }
 
 impl OutboundCall {
     /// Every outbound call, once each.
-    pub const ALL: [OutboundCall; 7] = [
+    pub const ALL: [OutboundCall; 8] = [
         OutboundCall::StorageRead,
         OutboundCall::StorageCreate,
         OutboundCall::StorageDelete,
         OutboundCall::StorageList,
         OutboundCall::StorageTokenService,
         OutboundCall::StorageRoleEndpoint,
+        OutboundCall::IdentityProvider,
         OutboundCall::TelemetryExport,
     ];
 
     /// The time limit of the call, from its start to the last byte of its answer (PRF-4.1,
-    /// PRF-4.14, PRF-4.15, PRF-4.16).
+    /// PRF-4.9, PRF-4.14, PRF-4.15, PRF-4.16).
     #[must_use]
     pub const fn time_limit(self) -> Duration {
         match self {
@@ -43,6 +48,7 @@ impl OutboundCall {
             | OutboundCall::StorageCreate
             | OutboundCall::StorageDelete
             | OutboundCall::StorageTokenService
+            | OutboundCall::IdentityProvider
             | OutboundCall::TelemetryExport => Duration::from_secs(5),
             OutboundCall::StorageList => Duration::from_secs(10),
             OutboundCall::StorageRoleEndpoint => Duration::from_secs(2),
