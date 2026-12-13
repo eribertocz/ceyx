@@ -232,6 +232,17 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **CIN-3.8.** A push to the branch of a pull request cancels the runs of that branch's earlier
   commits that are still queued or running; the new commit runs every check in full. Nothing is
   cancelled on `main`, in a release or in the nightly runs of CIN-2.1.
+- **CIN-3.9.** The checks of a pull request depend on the paths it changes; this is the one
+  exception to CIN-1.4 running every check. Its first job reads the changed paths. When every one
+  is a text path, only `scope`, `co-author`, `issue-label`, `language`, `rule-coverage-issue`,
+  `spec-structure`, `rule-coverage` and `error-registry` run; otherwise every check of CIN-1.4
+  runs. The text paths are `spec/` and `drafts/` except `spec/reference/error-codes.md`,
+  `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
+  `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
+  `.github/PULL_REQUEST_TEMPLATE.md`. A check that does not run reports as skipped, never as
+  pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
+  that starts reading a text path takes it out of this list in the same pull request, and
+  changing the list is changing a check (CIN-3.1).
 
 ## CIN-4 Releasing a version
 
