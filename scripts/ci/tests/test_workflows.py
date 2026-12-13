@@ -1,4 +1,5 @@
-"""Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7).
+"""Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7,
+CIN-3.8, CIN-3.9, CIN-3.10).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret.
@@ -46,6 +47,24 @@ GUARDS = {
     "rule-coverage-issue": "python3 scripts/ci/check_rule_coverage.py --pull-request",
 }
 MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
+PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml")
+PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml")
+LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
+                    "release.yml", "ci-time.yml")
+CONCURRENCY = (
+    "\nconcurrency:\n"
+    "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}\n"
+    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"
+)
+ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
+              "spec-structure", "rule-coverage", "error-registry"}
+CHANGES = "python3 scripts/ci/changed_paths.py"
+UNLESS_TEXT = "    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}\n"
+ONLY_FULL = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && "
+             "needs.changes.outputs.kind != 'browser' }}\n")
+RUN_SUMMARY = "python3 scripts/ci/ci_time.py --summary"
+NIGHTLY = "python3 scripts/ci/ci_time.py --nightly"
+TIMING_PERMISSIONS = "    permissions:\n      contents: read\n      actions: read\n"
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -59,7 +78,7 @@ def jobs(text):
     """Return each job of a workflow, by its key, with the lines of its body."""
     body = text.split("\njobs:\n", 1)[1]
     found = {}
-    for block in re.split(r"\n(?=  [a-z][a-z0-9-]*:\n)", "\n" + body):
+    for block in re.split(r"(?<=\n)(?=  [a-z][a-z0-9-]*:\n)", "\n" + body):
         header = re.match(r"\n?  ([a-z][a-z0-9-]*):\n", block)
         if header:
             found[header.group(1)] = block[header.end():]
@@ -87,6 +106,11 @@ def run_blocks(text):
     return blocks
 
 
+def job_key(body, key):
+    """Tell whether a job body sets `key` at the level of the job, not of a step."""
+    return re.search(rf"(^|\n)    {key}:", body) is not None
+
+
 def recipes():
     """Return each recipe of the justfile, by name, with its command lines."""
     found = {}
@@ -105,7 +129,7 @@ def recipes():
 
 class WorkflowsTest(unittest.TestCase):
     def test_cin_1_3_every_action_is_pinned_by_hash_and_approved(self):
-        for name in ("ci.yml", "guards.yml", "red-main.yml", "release.yml"):
+        for name in LINTED_WORKFLOWS:
             for used in re.findall(r"uses: (.*)", workflow(name)):
                 with self.subTest(workflow=name, action=used):
                     self.assertIn(used.strip(), APPROVED_ACTIONS)
@@ -116,13 +140,13 @@ class WorkflowsTest(unittest.TestCase):
         guards = workflow("guards.yml")
         self.assertIn("\npermissions:\n  contents: read\n  issues: read\n"
                       "  pull-requests: read\n", guards)
-        for name in ("ci.yml", "guards.yml", "release.yml"):
+        for name in LINTED_WORKFLOWS:
             text = workflow(name)
             self.assertEqual(text.count("uses: actions/checkout@"),
                              text.count("persist-credentials: false"))
 
     def test_cin_1_3_every_job_has_a_runner_and_a_time_limit(self):
-        for name in ("ci.yml", "guards.yml", "red-main.yml", "release.yml"):
+        for name in LINTED_WORKFLOWS:
             for job, body in jobs(workflow(name)).items():
                 with self.subTest(workflow=name, job=job):
                     self.assertRegex(body, r"\n    timeout-minutes: \d+\n")
@@ -130,7 +154,7 @@ class WorkflowsTest(unittest.TestCase):
                         self.assertIn("    runs-on: ubuntu-24.04\n", body)
 
     def test_cin_3_4_no_secret_but_the_automatic_token(self):
-        for name in ("ci.yml", "guards.yml", "red-main.yml", "release.yml"):
+        for name in LINTED_WORKFLOWS:
             text = workflow(name)
             for secret in re.findall(r"secrets\.([A-Za-z_]+)", text):
                 self.assertEqual(secret, "GITHUB_TOKEN")
@@ -139,7 +163,7 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_1_4_ci_has_one_job_per_check_running_its_recipe(self):
         found = jobs(workflow("ci.yml"))
-        self.assertEqual(list(found), list(CHECKS) + ["platforms"])
+        self.assertEqual(list(found), ["changes"] + list(CHECKS) + ["platforms", "timing"])
         for check in CHECKS:
             with self.subTest(check=check):
                 self.assertIn(f"    name: {check}\n", found[check])
@@ -161,7 +185,7 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("guards.yml"))
-        self.assertEqual(list(found), list(GUARDS))
+        self.assertEqual(list(found), list(GUARDS) + ["timing"])
         for check, command in GUARDS.items():
             with self.subTest(check=check):
                 self.assertIn(command, run_blocks(found[check]))
@@ -210,6 +234,81 @@ class WorkflowsTest(unittest.TestCase):
         upload = publish[positions[2]:].split("\n", 1)[0]
         self.assertNotIn("--clobber", upload)
 
+
+    def test_cin_3_8_pull_requests_cancel_superseded_runs_and_nothing_else_does(self):
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(workflow=path.name):
+                if path.name in PULL_REQUEST_WORKFLOWS:
+                    self.assertEqual(text.count("concurrency:"), 1)
+                    self.assertIn(CONCURRENCY + "\njobs:\n", text)
+                else:
+                    self.assertNotIn("concurrency:", text)
+                    self.assertNotIn("cancel-in-progress", text)
+
+    def test_cin_3_9_the_first_job_reads_the_changed_paths(self):
+        for name in PATH_WORKFLOWS:
+            with self.subTest(workflow=name):
+                found = jobs(workflow(name))
+                self.assertEqual(list(found)[0], "changes")
+                changes = found["changes"]
+                self.assertIn(CHANGES, run_blocks(changes))
+                self.assertIn("          fetch-depth: 0\n", changes)
+                self.assertIn("    outputs:\n      kind: ${{ steps.kind.outputs.kind }}\n",
+                              changes)
+                self.assertFalse(job_key(changes, "needs"))
+                self.assertFalse(job_key(changes, "if"))
+
+    def test_cin_3_9_every_check_outside_the_list_needs_changes_and_skips_on_text(self):
+        for name in PATH_WORKFLOWS:
+            for job, body in jobs(workflow(name)).items():
+                if job in ("changes", "timing"):
+                    continue
+                with self.subTest(workflow=name, job=job):
+                    if job in ALWAYS_RUN:
+                        self.assertFalse(job_key(body, "needs"))
+                        self.assertFalse(job_key(body, "if"))
+                        continue
+                    self.assertIn("    needs: changes\n", body)
+                    self.assertIn(ONLY_FULL if job == "platforms" else UNLESS_TEXT, body)
+
+    def test_cin_3_9_guards_always_run_in_full(self):
+        found = jobs(workflow("guards.yml"))
+        self.assertNotIn("changes", found)
+        for job, body in found.items():
+            if job != "timing":
+                with self.subTest(job=job):
+                    self.assertFalse(job_key(body, "needs"))
+                    self.assertFalse(job_key(body, "if"))
+
+    def test_cin_3_9_no_pull_request_workflow_filters_paths(self):
+        for name in PULL_REQUEST_WORKFLOWS:
+            with self.subTest(workflow=name):
+                triggers = workflow(name).split("\non:\n", 1)[1].split("\njobs:\n", 1)[0]
+                self.assertNotRegex(triggers, r"\n\s+paths(-ignore)?:")
+
+    def test_cin_3_10_every_pull_request_workflow_ends_with_its_timing(self):
+        for name in PULL_REQUEST_WORKFLOWS:
+            with self.subTest(workflow=name):
+                found = jobs(workflow(name))
+                self.assertEqual(list(found)[-1], "timing")
+                timing = found["timing"]
+                others = ", ".join(job for job in found if job != "timing")
+                self.assertIn(f"    needs: [{others}]\n    if: always()\n", timing)
+                self.assertIn(TIMING_PERMISSIONS, timing)
+                self.assertIn(RUN_SUMMARY, run_blocks(timing))
+                self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", timing)
+
+    def test_cin_3_10_the_nightly_job_compares_the_medians_with_the_budgets(self):
+        text = workflow("ci-time.yml")
+        self.assertIn("\non:\n  schedule:\n    - cron: ", text)
+        self.assertIn("\n  workflow_dispatch:\n", text)
+        self.assertIn("\npermissions:\n  contents: read\n", text)
+        [nightly] = jobs(text).values()
+        self.assertIn("    permissions:\n      contents: read\n      actions: read\n"
+                      "      issues: write\n", nightly)
+        self.assertIn(NIGHTLY, run_blocks(nightly))
+        self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", nightly)
 
 if __name__ == "__main__":
     unittest.main()
