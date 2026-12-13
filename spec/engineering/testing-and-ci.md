@@ -250,7 +250,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
   `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
   `.github/PULL_REQUEST_TEMPLATE.md`. `platforms` builds only the server, so it also does not
-  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`.
+  run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`;
+  on a pull request it runs on Windows only. Its two macOS targets, whose runners are few and
+  slow to come, run on `main`, in a release and at night, and a failure there makes `main` red
+  (CIN-3.7).
   A check that does not run reports as skipped, never as
   pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
   that starts reading a text path takes it out of this list in the same pull request, and
@@ -357,3 +360,4 @@ This chapter defines no error code.
 | 24 | An issue paired with `spec/a`; its branch carries `spec/a`'s change of `spec/x.md` | `scope` passes | CIN-3.11 |
 | 25 | The same branch changes `spec/x.md` differently from `spec/a`, or changes `spec/y.md`, which `spec/a` does not | `scope` fails, naming the path | CIN-3.11 |
 | 26 | An issue not paired whose branch changes a path of the specification scope | `scope` fails (FLU-5.1) | CIN-3.11, FLU-5.1 |
+| 27 | A pull request that changes `crates/` | `platforms` runs on Windows only; on macOS after the merge, on `main` | CIN-3.9 |
