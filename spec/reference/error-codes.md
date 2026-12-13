@@ -157,7 +157,7 @@ Every code Ceyx can answer (ERR-1.2), with its fixed English message and the rul
 | `CYX_HTTP_HEADER_MISSING` | `not_allowed` | A request to `/api` without a valid `Ceyx-Request` | This request lacks a required header. | CON-29.1 | [`contracts/http.md`](../contracts/http.md) |
 | `CYX_HTTP_NOT_ACCEPTABLE` | `invalid_document` | A JSON answer was asked for a result that must travel as frames | This result is too large for a single JSON answer. | CON-28.5 | [`contracts/http.md`](../contracts/http.md) |
 | `CYX_HTTP_ORIGIN` | `not_allowed` | A request with a cookie that comes from another origin | This request came from another site. | CON-29.3 | [`contracts/http.md`](../contracts/http.md) |
-| `CYX_HTTP_ROUTE_NOT_FOUND` | `not_found` | A path or a method that is not in CON-27 or CON-28 | Not found. | CON-26.5 | [`contracts/http.md`](../contracts/http.md) |
+| `CYX_HTTP_ROUTE_NOT_FOUND` | `not_found` | A path or a method that is not in CON-27 or CON-28, or a file of `/assets`, `/brand`, `/contracts` or `/tokens` that does not exist | Not found. | CON-26.5 | [`contracts/http.md`](../contracts/http.md) |
 | `CYX_HTTP_VERSION_UNSUPPORTED` | `invalid_document` | `Ceyx-Contract-Version` names a major the server does not support | This contract version is not supported. | CON-29.4 | [`contracts/http.md`](../contracts/http.md) |
 | `CYX_INTERNAL` | `internal` | An unexpected failure | Something failed. | CON-13.7, ERR-4.3 | [`behavior/errors.md`](../behavior/errors.md) |
 | `CYX_LAY_PRINT_TOO_LARGE` | `limit` | What is to be printed has more panels than the limit of LAY-2.7 | Too many panels to print at once. Print one tab at a time. | LAY-2.7 | [`interface/layout.md`](../interface/layout.md) |

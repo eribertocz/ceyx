@@ -134,7 +134,7 @@ Where every chapter and every rule lives.
 | CON-24 | `ceyx.search_entry` | [`contracts/host.md`](contracts/host.md) | CON-24.1, CON-24.2, CON-24.3, CON-24.4 |
 | CON-25 | `ceyx.reference` | [`contracts/host.md`](contracts/host.md) | CON-25.1, CON-25.2, CON-25.3, CON-25.4, CON-25.5, CON-25.6 |
 | CON-26 | General | [`contracts/http.md`](contracts/http.md) | CON-26.1, CON-26.2, CON-26.3, CON-26.4, CON-26.5, CON-26.6, CON-26.7, CON-26.8 |
-| CON-27 | Routes of the web door | [`contracts/http.md`](contracts/http.md) | CON-27.1, CON-27.2, CON-27.3 |
+| CON-27 | Routes of the web door | [`contracts/http.md`](contracts/http.md) | CON-27.1, CON-27.2, CON-27.3, CON-27.4 |
 | CON-28 | Routes of the program door | [`contracts/http.md`](contracts/http.md) | CON-28.1, CON-28.2, CON-28.3, CON-28.4, CON-28.5, CON-28.6 |
 | CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11, CON-29.12 |
 | CON-30 | Status codes | [`contracts/http.md`](contracts/http.md) | CON-30.1, CON-30.2, CON-30.3, CON-30.4, CON-30.5 |
@@ -308,7 +308,7 @@ Where every chapter and every rule lives.
 | SEL-6 | Waiting for the model | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-6.1 |
 | SGN-1 | Principles | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-1.1, SGN-1.2, SGN-1.3, SGN-1.4, SGN-1.5, SGN-1.6 |
 | SGN-2 | What the administrator configures | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-2.1, SGN-2.2, SGN-2.3, SGN-2.4, SGN-2.5, SGN-2.6, SGN-2.7, SGN-2.8, SGN-2.9, SGN-2.10, SGN-2.11, SGN-2.12 |
-| SGN-3 | Signing in | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-3.1, SGN-3.2, SGN-3.3, SGN-3.4, SGN-3.5, SGN-3.6, SGN-3.7, SGN-3.8, SGN-3.9, SGN-3.10, SGN-3.11, SGN-3.12, SGN-3.13, SGN-3.14, SGN-3.15, SGN-3.16, SGN-3.17, SGN-3.18, SGN-3.19 |
+| SGN-3 | Signing in | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-3.1, SGN-3.2, SGN-3.3, SGN-3.4, SGN-3.5, SGN-3.6, SGN-3.7, SGN-3.8, SGN-3.9, SGN-3.10, SGN-3.11, SGN-3.12, SGN-3.13, SGN-3.14, SGN-3.15, SGN-3.16, SGN-3.17, SGN-3.18, SGN-3.19, SGN-3.20, SGN-3.21 |
 | SGN-4 | The session | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.4, SGN-4.5, SGN-4.6, SGN-4.7, SGN-4.8, SGN-4.9, SGN-4.10, SGN-4.11, SGN-4.12, SGN-4.13, SGN-4.14, SGN-4.15 |
 | SGN-5 | Tokens for Accipiter | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-5.1, SGN-5.2, SGN-5.3, SGN-5.4, SGN-5.5, SGN-5.6, SGN-5.7 |
 | SGN-6 | Roles from groups | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-6.1, SGN-6.2, SGN-6.3, SGN-6.4, SGN-6.5, SGN-6.6 |
