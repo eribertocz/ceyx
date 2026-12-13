@@ -2,8 +2,18 @@
 //! invented tables.
 
 mod checks;
+mod cookies;
+mod counting;
+mod encoding;
 mod limits;
+mod pki;
+mod proxies;
+mod replies;
 mod routes;
+mod security;
+mod serving;
+mod settings;
+mod transport;
 
 use uuid::Uuid;
 
@@ -21,6 +31,11 @@ const OWN_ORIGIN: &str = "https://ceyx.example";
 /// The route `method pattern` from `from`, which the test knows to be valid.
 fn route(method: HttpMethod, pattern: &'static str, from: ReleaseVersion) -> Route {
     Route::new(method, pattern, from).unwrap()
+}
+
+/// The table of `routes`, whose screens are served from 0.1.0.
+fn table_of(routes: Vec<Route>) -> RouteTable {
+    RouteTable::new(routes, ReleaseVersion::new(0, 1, 0)).unwrap()
 }
 
 /// An invented table with the routes of the real table the tests name.

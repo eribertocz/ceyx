@@ -1,0 +1,174 @@
+//! What a handler answers (the handler interface): a status of CON-30.2 or one of the two
+//! redirects of CON-30.3, or a failure (CON-30.1); a body; the cache directive (CON-29.7); and
+//! the cookies of ADM-8.5. The server writes every header from these, and nothing else.
+
+use ceyx_contracts::error::Failure;
+
+use crate::cookie::SetCookie;
+use crate::encoding::ContentCoding;
+use crate::security::ContentPolicy;
+
+/// An address an answer redirects to: no control character, no space.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RedirectAddress(String);
+
+impl RedirectAddress {
+    /// The address `text`, or `None` when it is empty or holds a control character, a space
+    /// or a character outside ASCII.
+    #[must_use]
+    pub fn new(text: String) -> Option<Self> {
+        let is_address = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_graphic());
+        is_address.then_some(Self(text))
+    }
+
+    /// The address.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The status of an answer that succeeded. No other redirect exists (CON-30.3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// 200: a document, a list, a file (CON-30.2).
+    Ok,
+    /// 201: an item was created; the body is its document (CON-30.2).
+    Created,
+    /// 202: a long export was accepted (CON-30.2).
+    Accepted,
+    /// 204: done, with no document to return (CON-30.2).
+    NoContent,
+    /// 304: the identity the request names is the current one (CON-29.6).
+    NotModified,
+    /// 302 of `GET /signin`, toward the identity provider (CON-30.3).
+    ToIdentityProvider(RedirectAddress),
+    /// 303 of `POST /signout`, toward the sign-out of the identity provider (CON-30.3).
+    ToProviderSignOut(RedirectAddress),
+}
+
+impl Status {
+    /// The status code.
+    #[must_use]
+    pub const fn code(&self) -> u16 {
+        match self {
+            Self::Ok => 200,
+            Self::Created => 201,
+            Self::Accepted => 202,
+            Self::NoContent => 204,
+            Self::NotModified => 304,
+            Self::ToIdentityProvider(_) => 302,
+            Self::ToProviderSignOut(_) => 303,
+        }
+    }
+
+    /// The address of a redirect.
+    pub(crate) const fn location(&self) -> Option<&RedirectAddress> {
+        match self {
+            Self::ToIdentityProvider(address) | Self::ToProviderSignOut(address) => Some(address),
+            _ => None,
+        }
+    }
+}
+
+/// The cache directive of an answer (CON-29.7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Caching {
+    /// `no-store`: every answer of `/api`, `/program`, `/downloads` and `/pieces`, and every
+    /// error.
+    NoStore,
+    /// `public, max-age=31536000, immutable`: a file named by its hash or checksum.
+    Immutable,
+    /// `no-cache`: an entry document.
+    Revalidate,
+}
+
+impl Caching {
+    /// The value of `Cache-Control`.
+    pub(crate) const fn header_value(self) -> &'static str {
+        match self {
+            Self::NoStore => "no-store",
+            Self::Immutable => "public, max-age=31536000, immutable",
+            Self::Revalidate => "no-cache",
+        }
+    }
+}
+
+/// A file served as it was built: its bytes, and the same bytes compressed at build time
+/// with each coding it has (ADM-8.12).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StaticFile {
+    /// The media type of the file.
+    pub media_type: String,
+    /// Its policy: [`ContentPolicy::Application`] for the entry document of the application,
+    /// [`ContentPolicy::File`] for every other file (ADM-8.9).
+    pub policy: ContentPolicy,
+    /// Its bytes, not compressed.
+    pub bytes: Vec<u8>,
+    /// Its bytes in each coding it was compressed with.
+    pub compressed: Vec<(ContentCoding, Vec<u8>)>,
+}
+
+/// The body of an answer that succeeded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReplyBody {
+    /// No body.
+    Empty,
+    /// A JSON document (`application/json`), compressed with gzip from 1 KiB (CON-29.8).
+    Json(Vec<u8>),
+    /// A file, served in the coding the caller accepts (ADM-8.12).
+    File(StaticFile),
+}
+
+/// What a handler answers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reply {
+    /// The status, or the failure of the request (CON-30.1).
+    pub(crate) outcome: Result<Status, Failure>,
+    /// The body of an answer that succeeded.
+    pub(crate) body: ReplyBody,
+    /// The cache directive of an answer that succeeded; a failure is always `no-store`.
+    pub(crate) caching: Caching,
+    /// The cookies the answer sets or clears, in order.
+    pub(crate) cookies: Vec<SetCookie>,
+}
+
+impl Reply {
+    /// The answer `status` with `body`, not stored by any cache.
+    #[must_use]
+    pub const fn new(status: Status, body: ReplyBody) -> Self {
+        Self {
+            outcome: Ok(status),
+            body,
+            caching: Caching::NoStore,
+            cookies: Vec::new(),
+        }
+    }
+
+    /// The error answer of `failure`, with the body of ERR-2.1 (CON-30.1).
+    #[must_use]
+    pub const fn failure(failure: Failure) -> Self {
+        Self {
+            outcome: Err(failure),
+            body: ReplyBody::Empty,
+            caching: Caching::NoStore,
+            cookies: Vec::new(),
+        }
+    }
+
+    /// The same answer with the cache directive `caching`; a failure keeps `no-store`.
+    #[must_use]
+    pub fn with_caching(mut self, caching: Caching) -> Self {
+        if self.outcome.is_ok() {
+            self.caching = caching;
+        }
+        self
+    }
+
+    /// The same answer, also setting or clearing a cookie (ADM-8.5).
+    #[must_use]
+    pub fn with_cookie(mut self, cookie: SetCookie) -> Self {
+        self.cookies.push(cookie);
+        self
+    }
+}
