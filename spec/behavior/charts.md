@@ -62,7 +62,8 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
 - **CHT-2.2.** The sparkline is not a type: it is what `line`, `area` and `bar` become at
   the smallest size class (LAY-1.12).
 - **CHT-2.3.** Not in the catalog, and why: histogram and box plot (they need groups or
-  percentiles the model must give; they come when the model offers them), gauge (the bullet
+  percentiles the model must give; they come when the model offers them, RDM-5.34 and
+  RDM-5.36), gauge (the bullet
   says the same in less space and with less distortion), 3D of any kind, word cloud
   (size of words cannot be compared).
 - **CHT-2.4.** A type moves from ECharts to the own engine only when the own version passes,

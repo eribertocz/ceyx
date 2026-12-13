@@ -134,7 +134,7 @@ the file is never authority: the authority is the approved reference image (CHT-
   positive to one side and negative to the other, with the number beside it. The author says
   whether "more" is good or bad for the metric; the state colors (DSG-2.3) follow that, always
   with the sign.
-- **TBL-5.9.** Waiting for the model (RDM-5.7): running total, moving average, groups of members
+- **TBL-5.9.** Waiting for the model (RDM-5.7, RDM-5.37): running total, moving average, groups of members
   made by hand, rows defined by a formula (statements such as a profit and loss), irregular
   hierarchies. None is offered.
 - **TBL-5.10.** Rank. Ceyx ranks only over a complete set that the server holds: all the
