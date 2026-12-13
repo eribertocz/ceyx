@@ -1,7 +1,7 @@
 """Tests of the check `scope` (FLU-3.3, FLU-3.5, FLU-4.9, FLU-5.1, CIN-3.5).
 
-Rows 1, 4, 5 and 6 of the test cases of development-workflow.md, row 14 of testing-and-ci.md,
-and the issue's test cases 1 and 4 to 9. The issue's edit history is a recorded answer: no
+Rows 1, 4, 5 and 6 of the test cases of development-workflow.md, rows 14 and 21 to 23 of
+testing-and-ci.md, and the issue's test cases 1 and 4 to 9. The issue's edit history is a recorded answer: no
 network.
 """
 import unittest
@@ -9,6 +9,7 @@ import unittest
 import scripts.ci.tests.support  # Puts scripts/ci on the import path.
 
 import check_scope
+from approved_issues import ApprovedList
 from github_issue import IssueRecord
 from issue_files import read_scope_entries
 
@@ -47,20 +48,26 @@ def issue(labels=("impl", "approved"), approvals=(APPROVED,), edits=(), body=APP
     )
 
 
+NOTHING_LISTED = ApprovedList.from_history([])
+LISTED = ApprovedList.from_history([(APPROVED, "# Approved.\n7\n")])
+LISTED_LATER = ApprovedList.from_history(
+    [(APPROVED, "# Approved.\n6\n"), (APPROVED_AGAIN, "# Approved.\n6\n7\n")]
+)
+
 EDITED_AFTER_APPROVAL = issue(
     edits=[(CREATED, APPROVED_BODY), (EDITED_LATER, LATER_BODY)], body=LATER_BODY
 )
 
 
 class ScopeCheckTest(unittest.TestCase):
-    def problems(self, branch, paths, record=None, body="Closes #7"):
+    def problems(self, branch, paths, record=None, body="Closes #7", listed=NOTHING_LISTED):
         record = record or issue()
 
         def read_issue(number):
             self.assertEqual(number, 7)
             return record
 
-        return check_scope.find_problems(branch, body, paths, SCOPE, read_issue)
+        return check_scope.find_problems(branch, body, paths, SCOPE, read_issue, lambda: listed)
 
     def test_flu_3_3_branch_feature_x_fails(self):
         problems = self.problems("feature/x", ["crates/text/src/lib.rs"])
@@ -134,12 +141,68 @@ class ScopeCheckTest(unittest.TestCase):
     def test_cin_3_5_issue_without_approved_fails(self):
         problems = self.problems("issue-7-text-fold", ["crates/text/src/lib.rs"],
                                  issue(labels=("impl",)))
-        self.assertEqual(problems, ["CIN-3.5: issue #7 does not carry the label approved"])
+        self.assertEqual(problems, [
+            "CIN-3.5: issue #7 is not in .github/approved-issues.txt of main"
+            " and does not carry the label approved"
+        ])
 
     def test_cin_3_5_issue_labeled_approved_but_never_labeled_fails(self):
         problems = self.problems("issue-7-text-fold", ["crates/text/src/lib.rs"],
                                  issue(approvals=()))
         self.assertEqual(problems, ["CIN-3.5: issue #7 was never labeled approved"])
+
+    def test_cin_3_5_flu_4_9_listed_issue_without_label_reads_files_at_the_listing(self):
+        record = issue(labels=("impl",), approvals=(),
+                       edits=[(CREATED, APPROVED_BODY), (EDITED_LATER, LATER_BODY)],
+                       body=LATER_BODY)
+        self.assertEqual(self.problems("issue-7-text-fold", ["crates/text/src/lib.rs"], record,
+                                       listed=LISTED), [])
+        self.assertEqual(self.problems("issue-7-text-fold", ["crates/text/src/other.rs"], record,
+                                       listed=LISTED), [
+            "CIN-3.5: crates/text/src/other.rs is not under the Files of issue #7"
+            f" (approved revision of {CREATED})"
+        ])
+
+    def test_cin_3_5_flu_4_9_path_added_after_the_listing_fails(self):
+        record = issue(labels=("impl",), approvals=(),
+                       edits=[(CREATED, APPROVED_BODY), (EDITED_LATER, LATER_BODY)],
+                       body=LATER_BODY)
+        problems = self.problems("issue-7-text-fold", ["justfile"], record, listed=LISTED)
+        self.assertEqual(problems, [
+            "CIN-3.5: justfile is not under the Files of issue #7"
+            f" (approved revision of {CREATED})"
+        ])
+
+    def test_flu_4_9_listing_wins_over_an_earlier_label(self):
+        record = issue(approvals=(APPROVED,),
+                       edits=[(CREATED, APPROVED_BODY), (EDITED_LATER, LATER_BODY)],
+                       body=LATER_BODY)
+        problems = self.problems("issue-7-text-fold", ["justfile"], record, listed=LISTED_LATER)
+        self.assertEqual(problems, [])
+
+    def test_cin_3_5_issue_neither_listed_nor_labeled_fails(self):
+        problems = self.problems("issue-7-text-fold", ["crates/text/src/lib.rs"],
+                                 issue(labels=("impl",), approvals=()))
+        self.assertEqual(problems, [
+            "CIN-3.5: issue #7 is not in .github/approved-issues.txt of main"
+            " and does not carry the label approved"
+        ])
+
+    def test_flu_4_9_bad_line_of_the_list_fails_the_check(self):
+        listed = ApprovedList.from_history([(APPROVED, "7\nseven\n")])
+        problems = self.problems("issue-7-text-fold", ["crates/text/src/lib.rs"], listed=listed)
+        self.assertEqual(problems, [
+            "FLU-4.9: line 2 of .github/approved-issues.txt of main is neither a number,"
+            " a comment nor blank: seven"
+        ])
+
+    def test_flu_4_9_spec_branch_does_not_read_the_list(self):
+        def unread():
+            raise AssertionError("the list is read")
+
+        problems = check_scope.find_problems("spec/text", "", ["spec/a.md"], SCOPE,
+                                             lambda number: issue(), unread)
+        self.assertEqual(problems, [])
 
     def test_cin_3_5_two_closed_issues_fail(self):
         problems = self.problems("issue-7-text-fold", ["crates/text/src/lib.rs"],
