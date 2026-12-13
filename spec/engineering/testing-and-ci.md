@@ -226,7 +226,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **CIN-3.5.** A pull request names its one issue (`Closes #<number>`); it fails when it
   changes a path its issue does not list under "Files". The check reads "Files" from the
   revision of the issue that was approved (FLU-4.9), never from its current body, and
-  fails when the issue lacks the label `approved`.
+  fails when the issue is not approved: its number is not in `.github/approved-issues.txt` of
+  `main` (nor, until that check is taught the list, does it carry the label `approved`).
 - **CIN-3.6.** Every pull request with visible work has a preview the maintainer can open
   (FLU-6.4). The pull request's own workflow builds it without any secret, as static files with
   a test implementation of the Server client and invented data, and uploads it as an artifact.
@@ -342,3 +343,6 @@ This chapter defines no error code.
 | 18 | `ceyx check` against an Accipiter older than the matrix states | Says so | CIN-5.1 |
 | 19 | The maintainer publishes the release `v0.1.0` on a commit of `main` whose workspace version is 0.1.0 | Every asset of CIN-4.5 from 0.1.0 is attached to that release, once, `SHA256SUMS` matches them, and its body is `spec/releases/0.1.0.md` | CIN-4.1, CIN-4.3, CIN-4.5 |
 | 20 | A tag whose version differs from the workspace version, or on a commit outside `main`; one build that fails | Nothing is published | CIN-4.3, CIN-4.4 |
+| 21 | A pull request whose issue is in `.github/approved-issues.txt` of `main` and carries no label `approved` | `scope` reads "Files" from the revision current at the merge that listed it | CIN-3.5, FLU-4.9 |
+| 22 | The issue edited after that merge to add a path the pull request changes | `scope` fails | CIN-3.5, FLU-4.9 |
+| 23 | An issue neither listed nor labeled | `scope` fails: not approved | CIN-3.5 |

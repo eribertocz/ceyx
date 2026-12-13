@@ -8,7 +8,7 @@ description: Implement one GitHub issue of this repository end to end, from read
 GitHub GraphQL is not available in cloud sessions: use the REST API through `gh api` only.
 Do not narrate in the chat (AGENTS.md section 3).
 
-1. Read the issue with `gh api repos/{owner}/{repo}/issues/<number>`. Confirm it has the labels `impl` and `approved` and every section of the template: version and file, rule IDs, "Read", "Files", reference images when the work is visible, acceptance criteria, out of scope, dependencies. If any is missing, comment on the issue naming what is missing, and stop.
+1. Read the issue with `gh api repos/{owner}/{repo}/issues/<number>`. Confirm it has the label `impl`, that it is approved (its number is in `.github/approved-issues.txt` of `main`, or it carries the label `approved`, FLU-4.9), and every section of the template: version and file, rule IDs, "Read", "Files", reference images when the work is visible, acceptance criteria, out of scope, dependencies. If any is missing, comment on the issue naming what is missing, and stop.
 2. Check that every issue under "Depends on" is closed. If not, comment which one is open, and stop.
 3. Read `spec/02-principles.md` and only the files under "Read". If they are not enough to implement without guessing observable behavior, open a `spec-defect` issue, link it in the issue, and stop (FLU-7.2).
 4. Create the branch: `git switch -c issue-<number>-<short-name>` from an up-to-date `main`.

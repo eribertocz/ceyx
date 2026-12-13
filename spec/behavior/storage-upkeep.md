@@ -181,7 +181,10 @@ and the measurement that proves the design.
   (ENG-4.1). It holds the content objects and the steps of the sequences that STO-11.4 keeps.
   In 0.1.0 these are the drafts (STO-6), the layout sequence and the activity log (`activity/`,
   STO-8); the sequences `registry` and `feeds/…` and the names under `proof/` are left out.
-  Each version that adds a sequence to STO-2.3 says here whether it is kept.
+  In 0.2.0 the sealed sequences (`sessions/…`, `sign_in_attempts/…` and `renewal_claims/…`,
+  STO-2.3) are left out too, so an archive holds no sealed step, and `ceyx restore` refuses an
+  entry under them (STO-11.18). Each version that adds a sequence to STO-2.3 says here whether
+  it is kept.
 - **STO-11.17.** **`ceyx backup`** writes the archive to the path of `--archive`. It refuses a
   path where a file exists with `CYX_STO_ARCHIVE_EXISTS` and writes nothing. It makes the cut
   of STO-11.9 from a local folder opened without the lock (STO-4.3) or from object storage,
@@ -198,6 +201,13 @@ and the measurement that proves the design.
   feed identity: no server can be alive on an empty store. A create that fails stops the
   restore with its failure; `ceyx storage check` then lists what is missing, and a restore
   into an emptied store runs again.
+- **STO-11.19.** **Sealed steps in `ceyx storage check`.** The steps of the sequences under
+  `sessions/`, `sign_in_attempts/` and `renewal_claims/` (STO-2.3) are sealed (STO-7.6). The
+  check holds no key: it never reads `keys.sessions` and never opens a sealed step, even when
+  its configuration gives the keys. A sealed step is sorted as a step by its name (STO-11.13);
+  it is damaged only when it is shorter than 37 or longer than 5 000 036 bytes, and it names no
+  content. The rule of gaps applies to it as to any step. So `--repair` (STO-11.14) deletes, in
+  a sealed sequence, the steps from a gap or a step of the wrong length on, and nothing else.
 
 ## STO-12 The measurement that closes this chapter
 
@@ -281,6 +291,8 @@ and the measurement that proves the design.
 | 31 | A damaged content object that a kept step names | Listed; never deleted by the repair | STO-11.13, STO-11.14 |
 | 32 | `ceyx check` on an empty store; on a store whose layout step names 1; names 2 | Passes, nothing written; passes; `CYX_STO_LAYOUT_NEWER` | STO-11.15 |
 | 33 | Two servers start at once on an empty store | One layout step 1, layout 1; both serve | STO-11.15, STO-3.3 |
+| 34 | A store with a session of 3 steps whose step 2 is 36 bytes, an attempt whose step 1 is absent and step 2 present, and a claim of one step of 37 bytes of noise; `keys.sessions` configured | Steps 2 and 3 of the session and step 2 of the attempt listed; the claim kept; no step opened, no key read, nothing written | STO-11.19, STO-11.13 |
+| 35 | `ceyx backup` of a store with sessions, attempts and claims; `ceyx restore` of an archive with the entry `sessions/630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd/000000000/000000000001` | No entry under `sessions/`, `sign_in_attempts/` or `renewal_claims/`; `CYX_STO_ARCHIVE_INVALID`, nothing written | STO-11.4, STO-11.16, STO-11.18 |
 | 34 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
 | 35 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
 | 36 | `ceyx backup` to a path where a file exists; a backup whose store fails during the copy | `CYX_STO_ARCHIVE_EXISTS`, the file unchanged; no file at the path | STO-11.17 |

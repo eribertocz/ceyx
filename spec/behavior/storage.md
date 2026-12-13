@@ -55,7 +55,7 @@ the measurement (STO-8 to STO-12).
 | Pending exports | Per person: the Accipiter job identifier, panel, version and format; never a result | Downloaded, cancelled or 7 days old [Default] |
 | Sessions | A sequence, sealed (STO-7.6) | Ended, plus one day; old steps, 24 hours |
 | Sign-in attempts | Two steps, sealed (STO-7.6) | 10 minutes (SGN-3.2), plus one day |
-| Renewal claims | A sequence per session and token generation (STO-7.2) | With their session |
+| Renewal claims | A sequence per session and token generation, sealed (STO-7.2, STO-7.6) | With their session |
 | Openings of dashboards | With the session that made them (CON-9.11) | With their session |
 | One-use download addresses and mount addresses | Their SHA-256, the session and the file or piece they name (CON-34.2, CON-20.11) | Used or 60 seconds old, plus one hour |
 | Activity log: chains, joined days | `ceyx.activity_record` (STO-8) | Its keeping time (CON-15.5) |
@@ -82,6 +82,9 @@ the measurement (STO-8 to STO-12).
 | The feed of a server (STO-5.1) | `feeds/<server>`, `<server>` its feed identity (a uuid) | `ceyx.feed_records` (CON-39) |
 | A chain of the activity log (STO-8.1) | `activity/<day>/<server>`, `<day>` the UTC day as `YYYY-MM-DD` | `ceyx.activity_group` (CON-41) |
 | The digests of the activity log (STO-8.4) | `activity/digests` | `ceyx.activity_record`, one `day_closed` per step |
+| A session (STO-7.1) | `sessions/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of its identifier (STO-7.6) | Sealed (STO-7.6) |
+| A sign-in attempt (SGN-3.2) | `sign_in_attempts/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of its identifier (STO-7.6) | Sealed (STO-7.6) |
+| A renewal claim (STO-7.2) | `renewal_claims/<session>/<generation>`, `<session>` the `<name>` of the session's sequence and `<generation>` the token generation it claims (STO-7.2), in decimal without leading zeros | Sealed (STO-7.6) |
 
   Everything under `activity/` is the activity prefix of CON-15.13. The names of the other
   sequences enter with the rows of the plan that write them.
@@ -297,9 +300,11 @@ the measurement (STO-8 to STO-12).
   once every 5 minutes, and only for use as SGN-4.8 defines it; the use that answers a
   warning (SGN-4.7) is written at once. The idle end is the recorded "last used" plus the idle
   time, so every server computes the same end and the warning of CON-14.8 is never early. Each step after the first is followed by a notice (STO-5.11).
-- **STO-7.2.** One renewal at a time (SGN-5.4). A renewal claim is a sequence per session and
-  token generation. The server that creates its first step renews and writes the session's step
-  with the next generation. The others read the session at every round for 30 seconds. If the
+- **STO-7.2.** One renewal at a time (SGN-5.4). The tokens a sign-in obtains are generation 1
+  of the session; each renewal writes, in the session's step, the generation one higher, up to
+  999 999 999 999. A renewal claim is a sequence per session and token generation, the
+  generation of the tokens it renews (STO-2.3). The server that creates its first step renews
+  and writes the session's step with the next generation. The others read the session at every round for 30 seconds. If the
   new generation has not come, one of them creates the next step of the claim and renews
   itself. This is the only case where Ceyx may use a refresh token twice; if the provider then
   refuses, the session ends (SGN-5.5).
@@ -319,10 +324,32 @@ the measurement (STO-8 to STO-12).
   from it in the last 90 seconds of its own clock. From them every server knows how many are
   alive (ADM-5.3), whether all run the same version (STO-11.5, STO-11.7) and whether their
   configurations differ (ADM-2.4).
-- **STO-7.6.** A session and a sign-in attempt are named by the SHA-256 of their identifier,
-  never by the identifier, and each step is sealed as SGN-4.2 says, bound to its name, its
-  number and its key. A sealed step is the 12 bytes of its nonce, then the ciphertext, then the
-  16-byte tag. A step that does not open, or shorter than 28 bytes, ends the session.
+- **STO-7.6.** **Sealed steps.** The steps of a session, a sign-in attempt and a renewal claim
+  are sealed as SGN-4.2 says, bound to their sequence name, their number and their key. Their
+  sequences are named as STO-2.3 says, never by an identifier: the identifier of a session is
+  its 32 bytes (SGN-4.1), not a text that carries them; that of an attempt is the bytes of its
+  `state` as sent to the provider (SGN-3.2).
+  1. **The plaintext** is the canonical bytes of the step's `ceyx.step` (CON-37.1, CON-37.4),
+     at most 5 000 000 bytes (CON-37.6).
+  2. **The key** is the first of `keys.sessions` and its identifier is that of SGN-4.12. **The
+     nonce** is 12 bytes of the randomness port.
+  3. **The associated data** is, in this order and with nothing between: the length of the
+     sequence name in bytes, 2 bytes, big-endian; the sequence name, one byte per character
+     (STO-4.11); the step number, 8 bytes, big-endian; the 8 bytes of the key identifier.
+  4. **The object** holds the 8 bytes of the key identifier, the 12 bytes of the nonce, the
+     ciphertext of AES-256-GCM (as long as the plaintext), then its 16-byte tag, and nothing
+     else: from 37 to 5 000 036 bytes. A step is sealed once: the bytes sent again after an
+     unclear create (STO-3.8) are the same bytes, never sealed again.
+  5. **Opening.** The reader takes the sequence name and the number from the name of the
+     object it read (STO-3.5), never from its bytes; takes the configured key whose identifier
+     is the first 8 bytes; computes the associated data with them, and opens. A step does not
+     open when it is shorter than 37 or longer than 5 000 036 bytes (it is read no further),
+     when no configured key has its identifier, or when the tag fails. What opens is a
+     `ceyx.step`, read as CON-37.3 says.
+
+  A session step that does not open ends the session (SGN-4.3); an attempt step that does not
+  open ends the attempt as an unknown `state` (`CYX_SIGN_FAILED`, SGN-3.5); a renewal claim
+  step that does not open ends its session.
 - **STO-7.7.** **Sessions from memory.** A request on a session the server holds makes no
   storage request. The first request on a session a server does not hold costs at most 3 reads.
   A held session is read again when a feed record names it, and at least every 5 minutes. A
@@ -397,6 +424,13 @@ the measurement (STO-8 to STO-12).
 | 36 | An author closes the editor without a word | Not present after 90 seconds; no object rewritten | STO-7.3 |
 | 37 | Two servers take the same work step | One does the work; with both doing it, the result is correct | STO-7.4 |
 | 38 | The names of session objects; a session step copied under another name | No identifier in a name; the copy does not open | STO-7.6 |
+| 38a | The session identifier of the bytes 0x00 to 0x1f; step 1 of its sequence sealed under the key of the bytes 0x20 to 0x3f | The sequence `sessions/630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd`; the key identifier `212112aa83f9d24b`; the associated data of 91 bytes `004973657373696f6e732f363330646364323936366334333336363931313235343438626262323562346666343132613439633733326462326338616263316238353831626437313064640000000000000001212112aa83f9d24b` | STO-2.3, STO-7.6, SGN-4.12 |
+| 38b | The 2 bytes `{}` sealed as step 1 of 38a with the nonce of the bytes 0x00 to 0x0b | The object of 38 bytes `212112aa83f9d24b000102030405060708090a0b272fd2b3ffaa78bff484c91db4657f02d90b`; it opens to `{}`, which is a damaged step (CON-37.3) | STO-7.6 |
+| 38c | The attempt of `state` `state-example-1`, step 2, under the key of 38a | The sequence `sign_in_attempts/8f95ce9d8a8c85faab7b75ea5055c33f356652616943c3073162a6036c2615f1`; associated data of 99 bytes whose SHA-256 is `27ede2792e0da78acad668801dde0fddc3f4be806d52e45b3ef73332dc163613` | STO-2.3, STO-7.6 |
+| 38d | The claim of generation 3 of the session of 38a, step 2, under the key of the bytes 0x40 to 0x5f | The sequence `renewal_claims/630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd/3`; the key identifier `a63219ee96588a82`; associated data of 99 bytes whose SHA-256 is `254db62eac589d8db2fa91c01e577117b1f35908b6b07920fca0471526e84bec` | STO-2.3, STO-7.2, STO-7.6 |
+| 38e | The object of 38b read as step 2 of its sequence; with its first byte changed; with one byte of its tag changed; cut to 36 bytes | Does not open, each; the session ends | STO-7.6 |
+| 38f | A renewal claim step that does not open | Its session ends | STO-7.6 |
+| 38g | A sealed step sent again after an unclear create | The same bytes, the same nonce | STO-7.6, STO-3.8 |
 | 39 | 1 000 requests on a held session | No storage request | STO-7.7 |
 | 40 | Every feed record | Identifiers and numbers only | STO-5.15 |
 

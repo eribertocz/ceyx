@@ -50,7 +50,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   `storage.clock` (STO-4.5, object storage only) and `storage.layout` (STO-11.2). Each step
   needs the steps before it, except that `storage.proof` does not need `storage.folder` on
   object storage, where that step does not apply. The checks of later versions are steps
-  after these, named by the version that brings them. With `--print`, the effective
+  after these, named by the version that brings them. Those of 0.2.0 are `identity.discovery` (SGN-2.2,
+  SGN-2.12) and then `brand` (ADM-2.5, ADM-10.2, ADM-10.5), each needing only `configuration`;
+  `brand` is skipped when the file has no table `brand`. With `--print`, the effective
   configuration (CFG-1.6) follows the last line when the step `configuration` passed.
 
 - **ADM-2.4.** A change of configuration takes effect on restart; several servers are
