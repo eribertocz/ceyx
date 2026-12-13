@@ -19,7 +19,12 @@
  * @typedef {{ resolve(...paths: string[]): string }} PathModule
  */
 /** The modules of Node.js, by specifiers the type checker of the browser does not resolve. */
-export const SPECIFIERS = { files: "node:fs", process: "node:process", url: "node:url", path: "node:path" };
+export const SPECIFIERS = {
+  files: "node:fs",
+  process: "node:process",
+  url: "node:url",
+  path: "node:path",
+};
 
 /** @type {FileSystem} */
 export const files = await import(SPECIFIERS.files);
@@ -43,7 +48,10 @@ export const SCHEMAS = new URL("contracts/schemas/", REPOSITORY);
 export const REGISTRY = new URL("spec/reference/error-codes.md", REPOSITORY);
 
 /** The closed list of the contract names (CON-1.21). */
-export const CONTRACT_NAMES = new URL("browser/src/contracts/document/contract-name.ts", REPOSITORY);
+export const CONTRACT_NAMES = new URL(
+  "browser/src/contracts/document/contract-name.ts",
+  REPOSITORY,
+);
 
 /** The folder of the generated files. */
 export const OUTPUT = new URL("browser/generated/contracts/", REPOSITORY);

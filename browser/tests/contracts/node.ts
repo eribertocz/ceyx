@@ -53,7 +53,12 @@ function isChildProcess(value: unknown): value is ChildProcess {
 
 /** Whether `value` has the path of the running Node.js. */
 function isProcess(value: unknown): value is Process {
-  return typeof value === "object" && value !== null && "execPath" in value && typeof value.execPath === "string";
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "execPath" in value &&
+    typeof value.execPath === "string"
+  );
 }
 
 /** `node:fs`. */
@@ -86,8 +91,14 @@ export async function runNode(arguments_: readonly string[]): Promise<Run> {
   if (!isProcess(process) || !isChildProcess(child)) {
     throw new Error("node:process or node:child_process is not available");
   }
-  return child.spawnSync(process.execPath, arguments_, { cwd: inRepository("browser/"), encoding: "utf8" });
+  return child.spawnSync(process.execPath, arguments_, {
+    cwd: inRepository("browser/"),
+    encoding: "utf8",
+  });
 }
 
 /** The arguments of the generator in `browser/package.json`: the test schemas it also generates. */
-export const TEST_SCHEMA_ARGUMENTS = ["tests/contracts/schemas", "../crates/contracts/build/test_schemas"] as const;
+export const TEST_SCHEMA_ARGUMENTS = [
+  "tests/contracts/schemas",
+  "../crates/contracts/build/test_schemas",
+] as const;

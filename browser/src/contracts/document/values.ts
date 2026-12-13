@@ -33,7 +33,12 @@ export function convertObject(
 }
 
 /** The object node of `raw` at `place`. */
-function objectOf(raw: RawObject, place: JsonPointer, conversion: Conversion, marks: MarksCursor): ObjectNode {
+function objectOf(
+  raw: RawObject,
+  place: JsonPointer,
+  conversion: Conversion,
+  marks: MarksCursor,
+): ObjectNode {
   const properties = [];
   for (const property of raw.properties) {
     const inside = marks.property(property.name);
@@ -53,7 +58,12 @@ function refuse(conversion: Conversion, raw: Raw, place: JsonPointer, code: Erro
 }
 
 /** The node of `raw` at `place`, whose marked places are `marks`, or `undefined` after its finding. */
-function nodeOf(raw: Raw, place: JsonPointer, conversion: Conversion, marks: MarksCursor): Node | undefined {
+function nodeOf(
+  raw: Raw,
+  place: JsonPointer,
+  conversion: Conversion,
+  marks: MarksCursor,
+): Node | undefined {
   if (!marks.isEmpty() && marks.isMarked()) {
     const value = valueOf(raw, place, conversion);
     return value === undefined ? undefined : { kind: "value", value };
@@ -107,7 +117,9 @@ function valueOf(raw: Raw, place: JsonPointer, conversion: Conversion): Accipite
         ? { kind: "text", value: raw.value }
         : refuse(conversion, raw, place, "CYX_CON_TEXT_NOT_NORMALIZED");
     case "list": {
-      const items = raw.items.map((item, index) => valueOf(item, place.index(index), conversion)).filter(isValue);
+      const items = raw.items
+        .map((item, index) => valueOf(item, place.index(index), conversion))
+        .filter(isValue);
       return items.length === raw.items.length ? { kind: "list", items } : undefined;
     }
     case "object": {
@@ -118,7 +130,9 @@ function valueOf(raw: Raw, place: JsonPointer, conversion: Conversion): Accipite
       const complete = properties.flatMap((property) =>
         property.value === undefined ? [] : [{ name: property.name, value: property.value }],
       );
-      return complete.length === properties.length ? { kind: "object", properties: complete } : undefined;
+      return complete.length === properties.length
+        ? { kind: "object", properties: complete }
+        : undefined;
     }
   }
 }

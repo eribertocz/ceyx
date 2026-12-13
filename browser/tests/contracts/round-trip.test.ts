@@ -1,13 +1,30 @@
 import { describe, expect, test } from "vitest";
 
 import type { ErrorDocument } from "../../generated/contracts/error";
-import { SAMPLE_BROWSER_VALUES_MARKS, readSampleBrowserValues, writeSampleBrowserValues } from "../../generated/contracts/samples/browser_values";
+import {
+  SAMPLE_BROWSER_VALUES_MARKS,
+  readSampleBrowserValues,
+  writeSampleBrowserValues,
+} from "../../generated/contracts/samples/browser_values";
 import { readSampleCodes, writeSampleCodes } from "../../generated/contracts/samples/codes";
-import { readSampleKeywords, writeSampleKeywords } from "../../generated/contracts/samples/keywords";
+import {
+  readSampleKeywords,
+  writeSampleKeywords,
+} from "../../generated/contracts/samples/keywords";
 import { readSampleMaps, writeSampleMaps } from "../../generated/contracts/samples/maps";
-import { readSampleMinimums, writeSampleMinimums } from "../../generated/contracts/samples/minimums";
-import { readSampleTaggedChoice, writeSampleTaggedChoice } from "../../generated/contracts/samples/tagged_choice";
-import { SAMPLE_VALUES_MARKS, readSampleValues, writeSampleValues } from "../../generated/contracts/samples/values";
+import {
+  readSampleMinimums,
+  writeSampleMinimums,
+} from "../../generated/contracts/samples/minimums";
+import {
+  readSampleTaggedChoice,
+  writeSampleTaggedChoice,
+} from "../../generated/contracts/samples/tagged_choice";
+import {
+  SAMPLE_VALUES_MARKS,
+  readSampleValues,
+  writeSampleValues,
+} from "../../generated/contracts/samples/values";
 import {
   type ContractName,
   type Node,
@@ -26,7 +43,10 @@ import type { PositionOf } from "../../src/contracts/schema/check";
 import { fileSystem, inRepository } from "./node";
 
 /** The folders of the test schemas, from the root of the repository. */
-const TEST_SCHEMA_FOLDERS = ["crates/contracts/build/test_schemas/", "browser/tests/contracts/schemas/"] as const;
+const TEST_SCHEMA_FOLDERS = [
+  "crates/contracts/build/test_schemas/",
+  "browser/tests/contracts/schemas/",
+] as const;
 
 /** `bytes` read by strict reading without a schema as `contract`, which the test knows to be accepted. */
 function accepted(bytes: Uint8Array, contract: ContractName, marked?: MarkedPlaces): ReadDocument {
@@ -56,7 +76,9 @@ function withoutEnvelope(document: ReadDocument): Node {
   if (tree.kind !== "object") {
     throw new Error("the document is not an object");
   }
-  const properties = tree.properties.filter(({ name }) => name !== "contract" && name !== "contract_version");
+  const properties = tree.properties.filter(
+    ({ name }) => name !== "contract" && name !== "contract_version",
+  );
   return { kind: "object", properties };
 }
 
@@ -67,8 +89,15 @@ type SampleReader<T> = (tree: Node, positionOf: PositionOf) => Reading<T>;
  * `{<rest>}`, with the envelope of `ceyx.error`, read with a test schema and written again: the
  * canonical text of what was written and of the tree read without its envelope.
  */
-function sampleRoundTrip<T>(rest: string, read: SampleReader<T>, write: (value: T) => Node, marked?: MarkedPlaces): [string, string] {
-  const bytes = new TextEncoder().encode(`{"contract":"ceyx.error","contract_version":"1.0.0",${rest}}`);
+function sampleRoundTrip<T>(
+  rest: string,
+  read: SampleReader<T>,
+  write: (value: T) => Node,
+  marked?: MarkedPlaces,
+): [string, string] {
+  const bytes = new TextEncoder().encode(
+    `{"contract":"ceyx.error","contract_version":"1.0.0",${rest}}`,
+  );
   const document = accepted(bytes, "ceyx.error", marked);
   const reading = read(document.tree, (place) => document.positionOf(place));
   if (!reading.ok) {
@@ -88,7 +117,11 @@ const SAMPLES: ReadonlyMap<string, () => [string, string]> = new Map([
         writeSampleCodes,
       ),
   ],
-  ["keywords", () => sampleRoundTrip('"do":"d","yield":3,"type":true', readSampleKeywords, writeSampleKeywords)],
+  [
+    "keywords",
+    () =>
+      sampleRoundTrip('"do":"d","yield":3,"type":true', readSampleKeywords, writeSampleKeywords),
+  ],
   [
     "maps",
     () =>
@@ -98,8 +131,24 @@ const SAMPLES: ReadonlyMap<string, () => [string, string]> = new Map([
         writeSampleMaps,
       ),
   ],
-  ["minimums", () => sampleRoundTrip('"list":["a"],"pair":{"any":[1,{"x":true}]}', readSampleMinimums, writeSampleMinimums)],
-  ["tagged_choice", () => sampleRoundTrip('"item":{"link":"a","enabled":true}', readSampleTaggedChoice, writeSampleTaggedChoice)],
+  [
+    "minimums",
+    () =>
+      sampleRoundTrip(
+        '"list":["a"],"pair":{"any":[1,{"x":true}]}',
+        readSampleMinimums,
+        writeSampleMinimums,
+      ),
+  ],
+  [
+    "tagged_choice",
+    () =>
+      sampleRoundTrip(
+        '"item":{"link":"a","enabled":true}',
+        readSampleTaggedChoice,
+        writeSampleTaggedChoice,
+      ),
+  ],
   [
     "values",
     () =>
@@ -152,7 +201,9 @@ describe("the generated writers", () => {
         expected += examples.length;
       }
       for (const name of examples) {
-        const bytes = new Uint8Array(files.readFileSync(inRepository(`contracts/examples/${folder}/${name}`)));
+        const bytes = new Uint8Array(
+          files.readFileSync(inRepository(`contracts/examples/${folder}/${name}`)),
+        );
         const document = accepted(bytes, contractOf(folder));
         const written = readAndWrite(document);
         if (written === undefined) {
@@ -161,7 +212,9 @@ describe("the generated writers", () => {
         if (!written.ok) {
           throw new Error(`${folder}/${name} was refused by its schema`);
         }
-        expect(canonicalText(written.value), `${folder}/${name}`).toBe(canonicalText(document.tree));
+        expect(canonicalText(written.value), `${folder}/${name}`).toBe(
+          canonicalText(document.tree),
+        );
         count += 1;
       }
     }
@@ -186,14 +239,25 @@ describe("the generated writers", () => {
   test("con_1_18_con_1_26_a_tagged_choice_reads_each_form_and_writes_it_again", () => {
     const error =
       '{"contract":"ceyx.error","contract_version":"1.0.0","code":"CYX_INTERNAL","class":"internal","source":"ceyx","message":"m","request_id":"01938f2a-5b6c-7d8e-9f01-23456789abcd"}';
-    for (const rest of ['"item":{"link":"a","enabled":true}', `"item":{"title":"t","error":${error}}`]) {
-      const [written, read] = sampleRoundTrip(rest, readSampleTaggedChoice, writeSampleTaggedChoice);
+    for (const rest of [
+      '"item":{"link":"a","enabled":true}',
+      `"item":{"title":"t","error":${error}}`,
+    ]) {
+      const [written, read] = sampleRoundTrip(
+        rest,
+        readSampleTaggedChoice,
+        writeSampleTaggedChoice,
+      );
       expect(written, rest).toBe(read);
     }
   });
 
   test("con_1_18_a_map_is_written_with_its_names_in_canonical_order", () => {
-    const [written] = sampleRoundTrip('"counts":{"gamma":1,"alpha":2}', readSampleMaps, writeSampleMaps);
+    const [written] = sampleRoundTrip(
+      '"counts":{"gamma":1,"alpha":2}',
+      readSampleMaps,
+      writeSampleMaps,
+    );
     expect(written).toBe('{"counts":{"alpha":2,"gamma":1}}');
     const [again] = sampleRoundTrip(written.slice(1, -1), readSampleMaps, writeSampleMaps);
     expect(again).toBe(written);
@@ -210,7 +274,8 @@ describe("the generated writers", () => {
       request_id: "01938f2a-5b6c-7d8e-9f01-23456789abcd",
     };
     const written = writeContract({ contract: "ceyx.error", value });
-    const names = written.kind === "object" ? written.properties.map((property) => property.name) : [];
+    const names =
+      written.kind === "object" ? written.properties.map((property) => property.name) : [];
     expect(names).toContain("message");
     expect(names).not.toContain("retried");
     expect(names).not.toContain("upstream");
@@ -236,7 +301,9 @@ describe("the generated writers", () => {
 
   test("con_1_5_a_typed_value_built_by_hand_gives_the_canonical_bytes_of_its_example", async () => {
     const files = await fileSystem();
-    const bytes = new Uint8Array(files.readFileSync(inRepository("contracts/examples/ceyx.error/internal.json")));
+    const bytes = new Uint8Array(
+      files.readFileSync(inRepository("contracts/examples/ceyx.error/internal.json")),
+    );
     const example = accepted(bytes, "ceyx.error");
     const value: ErrorDocument = {
       contract: "ceyx.error",
@@ -247,6 +314,8 @@ describe("the generated writers", () => {
       message: "Something failed.",
       request_id: "01938f2a-5b6c-7d8e-9f01-23456789abcd",
     };
-    expect(canonicalBytes(writeContract({ contract: "ceyx.error", value }))).toEqual(canonicalBytes(example.tree));
+    expect(canonicalBytes(writeContract({ contract: "ceyx.error", value }))).toEqual(
+      canonicalBytes(example.tree),
+    );
   });
 });

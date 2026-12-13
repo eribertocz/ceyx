@@ -29,7 +29,9 @@ export function structureWriter(module, name, fields, kept) {
       : `${field.type.writer}(value[${key}])`;
     return `    [${key}, ${written}],`;
   });
-  const build = kept ? `${module.use(SOURCE.write, "writeKeptObject")}(value.asRead, [` : `${module.use(SOURCE.write, "writeObject")}([`;
+  const build = kept
+    ? `${module.use(SOURCE.write, "writeKeptObject")}(value.asRead, [`
+    : `${module.use(SOURCE.write, "writeObject")}([`;
   const list = entries.length === 0 ? `${build}])` : `${build}\n${entries.join("\n")}\n  ])`;
   const argument = entries.length === 0 && !kept ? "_value" : "value";
   return (
@@ -72,7 +74,8 @@ export function mapWriter(module, name, entry) {
 export function variantWriter(module, name, variants) {
   const node = module.use(SOURCE.tree, "Node", true);
   const cases = variants.map(
-    (variant) => `    case ${JSON.stringify(variant.variant)}:\n      return ${variant.writer}(value.value);`,
+    (variant) =>
+      `    case ${JSON.stringify(variant.variant)}:\n      return ${variant.writer}(value.value);`,
   );
   return (
     `${documented(`Writes a \`${name}\`: the form it holds.`)}\nfunction write${name}(value: ${name}): ${node} {\n` +

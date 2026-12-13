@@ -29,7 +29,10 @@ export function read(path) {
  */
 export function schemaFiles(folder) {
   try {
-    return files.readdirSync(folder).filter((name) => name.endsWith(SCHEMA_SUFFIX)).sort(compareTexts);
+    return files
+      .readdirSync(folder)
+      .filter((name) => name.endsWith(SCHEMA_SUFFIX))
+      .sort(compareTexts);
   } catch (error) {
     throw new Failure(`${folder.pathname}: : ${error instanceof Error ? error.message : ""}`);
   }
@@ -41,7 +44,9 @@ export function schemaFiles(folder) {
  * @returns {Known}
  */
 export function knownOf(schemaNames) {
-  const contracts = [...read(CONTRACT_NAMES).matchAll(/^ {2}"(ceyx\.[a-z_]+)",$/gm)].flatMap((match) => match[1] ?? []);
+  const contracts = [...read(CONTRACT_NAMES).matchAll(/^ {2}"(ceyx\.[a-z_]+)",$/gm)].flatMap(
+    (match) => match[1] ?? [],
+  );
   const codes = read(REGISTRY)
     .split("\n")
     .filter((line) => line.startsWith("| `CYX_"))
@@ -66,7 +71,11 @@ export function sampleFiles(arguments_) {
     const address = urls.pathToFileURL(paths.resolve(process.cwd(), argument));
     if (files.existsSync(address) && files.statSync(address).isDirectory()) {
       const folder = new URL(`${address.href}/`);
-      found.push(...schemaFiles(folder).map((name) => /** @type {[string, URL]} */ ([name, new URL(name, folder)])));
+      found.push(
+        ...schemaFiles(folder).map(
+          (name) => /** @type {[string, URL]} */ ([name, new URL(name, folder)]),
+        ),
+      );
     } else {
       found.push([address.pathname.split("/").at(-1) ?? argument, address]);
     }
