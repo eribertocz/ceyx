@@ -40,7 +40,7 @@ fn sgn_3_3_a_place_outside_ceyx_is_not_kept() {
 }
 
 #[test]
-fn sgn_3_3_test_case_53_a_place_outside_ceyx_is_kept_as_the_start() {
+fn sgn_3_3_test_case_55_a_place_outside_ceyx_is_kept_as_the_start() {
     let long = format!("/{}", "a".repeat(2_048));
     for asked in ["//other.example/x", "/\\other", long.as_str()] {
         assert_eq!(KeptPlace::asked(asked).as_str(), "/", "{asked}");

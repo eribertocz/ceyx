@@ -131,7 +131,7 @@ fn sgn_3_4_the_document_says_whether_pushed_requests_and_iss_are_offered() {
 }
 
 #[tokio::test]
-async fn sgn_2_2_test_case_51_a_redirect_or_an_issuer_with_a_final_slash_is_unavailable() {
+async fn sgn_2_2_test_case_53_a_redirect_or_an_issuer_with_a_final_slash_is_unavailable() {
     let with_slash = discovery_document("").replace(
         &format!(r#""issuer":"{ISSUER}""#),
         &format!(r#""issuer":"{ISSUER}/""#),

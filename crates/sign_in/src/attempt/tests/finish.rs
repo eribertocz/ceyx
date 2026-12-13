@@ -216,7 +216,7 @@ async fn sgn_3_4_an_iss_other_than_the_issuer_is_refused() {
 }
 
 #[tokio::test]
-async fn sgn_3_4_test_case_52_an_answer_without_the_iss_the_provider_promises_is_refused() {
+async fn sgn_3_4_test_case_54_an_answer_without_the_iss_the_provider_promises_is_refused() {
     let setup = Setup::new(r#","authorization_response_iss_parameter_supported":true"#);
     let started = setup.start("/").await;
     let mut answer = answer_to(&started);

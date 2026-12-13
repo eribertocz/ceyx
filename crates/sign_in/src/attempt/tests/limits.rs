@@ -83,7 +83,7 @@ async fn sgn_3_19_an_attempt_that_is_not_stored_is_not_pending() {
 }
 
 #[tokio::test]
-async fn sgn_3_19_test_case_50_the_wait_counts_from_the_oldest_start_of_the_window() {
+async fn sgn_3_19_test_case_52_the_wait_counts_from_the_oldest_start_of_the_window() {
     let setup = Setup::new("");
     for _ in 0..20 {
         assert!(start_from(&setup, 1).await.is_none());

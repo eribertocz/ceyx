@@ -30,7 +30,7 @@ async fn sgn_3_1_the_request_asks_for_a_code_with_pkce_s256() {
 }
 
 #[tokio::test]
-async fn sgn_5_1_test_case_54_the_scopes_are_openid_and_those_of_accipiter_and_no_more() {
+async fn sgn_5_1_test_case_56_the_scopes_are_openid_and_those_of_accipiter_and_no_more() {
     let setup = Setup::new("");
     let started = setup.start("/").await;
     let query = query_of(started.address.as_str());
