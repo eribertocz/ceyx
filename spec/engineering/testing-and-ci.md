@@ -265,6 +265,14 @@ what a product with an interface adds: image tests, real browsers, accessibility
   the two kinds; a median over its budget opens an issue with the label `spec-defect`, or adds
   to the open one, naming the slowest checks and their waits. A faster run never comes from a
   check removed or weakened (CIN-3.1).
+- **CIN-3.11.** A paired pull request. When the code of an issue and a change of the
+  specification can each pass CI only with the other, the specification author pairs them:
+  a line `<issue number> spec/<topic>` in `.github/paired-branches.txt`, merged into `main` by
+  the maintainer. The issue's branch then merges that `spec/` branch and carries its commits;
+  `scope` accepts a path outside "Files" when it is in the specification scope and its content
+  at the head of the pull request is the content at the head of the paired branch, and fails
+  on any other. The paired branch's own pull request is merged first or closed, never changed
+  after the pairing. A line is removed once its pull request is merged.
 
 ## CIN-4 Releasing a version
 
@@ -349,4 +357,7 @@ This chapter defines no error code.
 | 21 | A pull request whose issue is in `.github/approved-issues.txt` of `main` and carries no label `approved` | `scope` reads "Files" from the revision current at the merge that listed it | CIN-3.5, FLU-4.9 |
 | 22 | The issue edited after that merge to add a path the pull request changes | `scope` fails | CIN-3.5, FLU-4.9 |
 | 23 | An issue neither listed nor labeled | `scope` fails: not approved | CIN-3.5 |
+| 24 | An issue paired with `spec/a`; its branch carries `spec/a`'s change of `spec/x.md` | `scope` passes | CIN-3.11 |
+| 25 | The same branch changes `spec/x.md` differently from `spec/a`, or changes `spec/y.md`, which `spec/a` does not | `scope` fails, naming the path | CIN-3.11 |
+| 26 | An issue not paired whose branch changes a path of the specification scope | `scope` fails (FLU-5.1) | CIN-3.11, FLU-5.1 |
 | 27 | A pull request that changes `crates/` | `platforms` runs on Windows only; on macOS after the merge, on `main` | CIN-3.9 |
