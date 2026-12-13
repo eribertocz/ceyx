@@ -3,6 +3,7 @@
 //! writing, and a closed feed and leaving.
 
 mod closed;
+mod life;
 mod records;
 mod start;
 mod write;
