@@ -205,7 +205,7 @@ Where every chapter and every rule lives.
 | ERR-2 | Classes | [`behavior/errors.md`](behavior/errors.md) | ERR-2.1, ERR-2.2, ERR-2.3 |
 | ERR-3 | Errors that come from Accipiter and Menura | [`behavior/errors.md`](behavior/errors.md) | ERR-3.1, ERR-3.2, ERR-3.3, ERR-3.4, ERR-3.5, ERR-3.6, ERR-3.7 |
 | ERR-4 | The registry by area | [`behavior/errors.md`](behavior/errors.md) | ERR-4.1, ERR-4.2, ERR-4.3 |
-| ERR-5 | What the person sees | [`behavior/errors.md`](behavior/errors.md) | ERR-5.1, ERR-5.2, ERR-5.3, ERR-5.4, ERR-5.5, ERR-5.6, ERR-5.7, ERR-5.8, ERR-5.9 |
+| ERR-5 | What the person sees | [`behavior/errors.md`](behavior/errors.md) | ERR-5.1, ERR-5.2, ERR-5.3, ERR-5.4, ERR-5.5, ERR-5.6, ERR-5.7, ERR-5.8, ERR-5.9, ERR-5.10 |
 | ERR-6 | The technical side | [`behavior/errors.md`](behavior/errors.md) | ERR-6.1, ERR-6.2, ERR-6.3 |
 | EXP-1 | Principles | [`behavior/export.md`](behavior/export.md) | EXP-1.1, EXP-1.2, EXP-1.3, EXP-1.4, EXP-1.5, EXP-1.6 |
 | EXP-2 | What is exported | [`behavior/export.md`](behavior/export.md) | EXP-2.1, EXP-2.2, EXP-2.3, EXP-2.4, EXP-2.5, EXP-2.6, EXP-2.7, EXP-2.8 |

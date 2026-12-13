@@ -83,7 +83,7 @@ when every route of 0.2.0 has its handler.
 | 2 | 7 | HTTP client: the calls to the identity provider and their time limits | PRF-4.2, PRF-4.9 | `crates/http_client/src/` | 1 |
 | 2 | 14a | Images: the logo read and written again without metadata; the company typeface read (WOFF2) and accepted or refused | ADM-10.2, ADM-10.5, DSG-4.11 | `crates/images/src/` | 1 |
 | 2 | T1 | Telemetry: the metrics of 0.2.0, `ceyx_sign_ins_total` and `ceyx_sessions_open` (ADM-6.11), counted by 8f and 8c | — (ADM-6.11, of 0.1.0) | `crates/telemetry/src/` | 1 |
-| 2 | B1 | Texts: the catalog per language, the ICU MessageFormat subset, the pseudo-language, one state one text | DSG-9.1, ERR-5.7 | `browser/src/texts/`, `browser/tests/texts/` | 1, S6 |
+| 2 | B1 | Texts: the catalog per language, the ICU MessageFormat subset, the pseudo-language, one state one text | DSG-9.1, ERR-5.7, ERR-5.10 | `browser/src/texts/`, `browser/tests/texts/` | 1, S6 |
 | 3 | 4 | Roles: groups to roles, closed by default, the highest role, the groups claim | ROL-1.1 to ROL-1.4, SGN-6.1, SGN-6.2, SGN-6.3 | `crates/roles/src/` | 3 |
 | 3 | 6 | Storage: sessions, sign-in attempts and renewal claims sealed and named by digest, key replacement, sessions from memory, the notice after each step; backup and `ceyx storage check` with sealed steps | STO-7.1, STO-7.2, STO-7.6, STO-7.7, SGN-4.12, STO-11.19 | `crates/storage/src/session/`, `crates/storage/src/backup/`, `crates/storage/src/check/` | 3, 6c, S2 |
 | 3 | 6b | Feeds: the sign of life every 30 seconds with its hash of roles and keys, "leaving" on stop, and the followers that stop counting a server | STO-7.5, STO-7.8 | `crates/storage/src/feed/` (but `record.rs`), `crates/index/src/follow/` | 3, 6c |

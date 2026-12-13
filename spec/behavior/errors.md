@@ -168,6 +168,14 @@ ERR).
   work.
 - **ERR-5.9.** While the connection is lost (ERR-5.4), figures already shown keep their "data as
   of" (SC-12).
+- **ERR-5.10.** **The texts of the codes.** Each code of the registry that is not a finding of
+  the check has two keys of the text catalog: `error.<code>.title`, the title, and
+  `error.<code>.action`, the one sentence of what to do (ERR-5.1), where `<code>` is the code
+  in lower case without `CYX_` (`error.sign_failed.title`). The English title is the message of
+  the registry; the other three values are in the table "The texts of the codes" below. The
+  texts address the person as *usted* in Spanish. A screen that adds a time, a limit or a name
+  to a text (ERR-5.8) does it with a message of its own, never by joining pieces (ENG-3.17).
+  The findings of the check have their texts with the editor (0.9.0).
 
 ## ERR-6 The technical side
 
@@ -178,6 +186,195 @@ ERR).
   rules of ADM-6.3. A neighbor's free text is never logged.
 - **ERR-6.3.** In the code every failure is a typed error with a code of the registry;
   nothing stops the process on purpose outside tests (ENG-3.1, ENG-3.2).
+
+
+## The texts of the codes
+
+The values of ERR-5.10. The English title of each code is its message in the registry
+(`reference/error-codes.md`).
+
+| Code | Title (es) | What to do (en) | What to do (es) |
+|---|---|---|---|
+| `CYX_ACT_CHAIN_BROKEN` | El registro de actividad no está completo. | Tell your administrator. | Avise a su administrador. |
+| `CYX_ACT_NOT_ALLOWED` | No puede leer estos registros de actividad. | You can read your own activity in Preferences. | Puede leer su propia actividad en Preferencias. |
+| `CYX_ACT_UNAVAILABLE` | El registro de actividad no está disponible. No se cambió nada. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_ADM_ACCIPITER_UNSUPPORTED` | Esta versión de Accipiter no es compatible. | Tell your administrator. | Avise a su administrador. |
+| `CYX_ADM_ARGUMENTS_INVALID` | Los argumentos del comando no son válidos. | Run the command with --help to see its arguments. | Ejecute el comando con --help para ver sus argumentos. |
+| `CYX_ADM_BRAND_LOGO` | El logotipo no se puede usar. | Use a PNG or WebP file within the limits of the logo. | Use un archivo PNG o WebP dentro de los límites del logotipo. |
+| `CYX_ADM_CALL_TIMEOUT` | Esto tardó más de lo permitido. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_ADM_CALL_TOO_LARGE` | Esta solicitud es demasiado grande. | Ask for less at once. | Pida menos a la vez. |
+| `CYX_ADM_CONFIG_INVALID` | La configuración no es válida. | Tell your administrator. | Avise a su administrador. |
+| `CYX_ADM_MAINTENANCE` | Ceyx está en mantenimiento. | Come back in a while. | Vuelva dentro de un rato. |
+| `CYX_ADM_NEIGHBOR_UNAVAILABLE` | Un servicio que Ceyx necesita no está disponible ahora. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_ADM_NOT_ADMINISTRATOR` | Solo un administrador puede hacer esto. | Ask your administrator. | Pídaselo a su administrador. |
+| `CYX_ADM_OVERLOADED` | Ceyx tiene demasiado trabajo ahora. Vuelva a intentarlo en un momento. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_ADM_RESOURCE_INVALID` | Este archivo no se puede instalar. | Check the file and try another one. | Revise el archivo y pruebe con otro. |
+| `CYX_ADM_RESOURCE_IN_USE` | Este recurso está en uso. | Choose what replaces it, then remove it. | Elija qué lo reemplaza y luego quítelo. |
+| `CYX_ADM_SECRET_UNREADABLE` | No se puede leer un secreto de la configuración. | Tell your administrator. | Avise a su administrador. |
+| `CYX_ADM_TOO_MANY_REQUESTS` | Demasiadas solicitudes. Espere un momento. | Wait a moment and try again. | Espere un momento y vuelva a intentarlo. |
+| `CYX_CHECK_SCOPE_UNKNOWN` | La revisión se pidió para un elemento que el tablero no tiene. | Check the whole dashboard again. | Revise de nuevo todo el tablero. |
+| `CYX_CHG_MODEL_INCOMPATIBLE` | El modelo de hoy no puede leer los datos de entonces. | Compare with a later date. | Compare con una fecha posterior. |
+| `CYX_CHG_NOT_OFFERED` | «Qué cambió» no se ofrece aquí. | Open the dashboard itself to see it. | Abra el propio tablero para verlo. |
+| `CYX_CHG_NO_EARLIER_VISIT` | No hay una visita anterior con la cual comparar. | Choose a date to compare with. | Elija una fecha con la cual comparar. |
+| `CYX_CHG_THEN_NOT_KEPT` | Los datos de entonces ya no se conservan. | Compare with a later date. | Compare con una fecha posterior. |
+| `CYX_CHT_COMPARISON_NO_RANGE` | La comparación necesita un rango de fechas. | Add a date range to the panel. | Agregue un rango de fechas al panel. |
+| `CYX_CHT_PLACE_INVALID` | Este lugar no acepta este elemento. | Put it in another place of the panel. | Póngalo en otro lugar del panel. |
+| `CYX_CON_CONTAINER_NESTED` | Aquí no se puede poner un contenedor. | Place it at the top level of the tab. | Póngalo en el primer nivel de la pestaña. |
+| `CYX_CON_DESIGN_DEFAULTS_UNKNOWN` | El conjunto de valores de diseño no es conocido. | Move the dashboard to a set this Ceyx has. | Pase el tablero a un conjunto que este Ceyx tenga. |
+| `CYX_CON_FIELD_MISSING` | Al documento le falta un campo obligatorio. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_FILTER_CYCLE` | Los filtros dependen unos de otros en círculo. | Remove one of the dependencies. | Quite una de las dependencias. |
+| `CYX_CON_ID_INVALID` | Un identificador no tiene la forma aceptada. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_ID_REPEATED` | Un identificador se usa dos veces. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_IMAGE_FORMAT` | La imagen no es un archivo PNG, JPEG o WebP. | Use a PNG, JPEG or WebP file. | Use un archivo PNG, JPEG o WebP. |
+| `CYX_CON_IMAGE_TOO_LARGE` | La imagen supera un límite. | Use a smaller image. | Use una imagen más pequeña. |
+| `CYX_CON_INTENT_ITEM_UNKNOWN` | La intención nombra algo que no está en el catálogo. | Ask again with what the catalog has. | Pida de nuevo con lo que el catálogo tiene. |
+| `CYX_CON_INTENT_NOT_SATISFIABLE` | La intención no se puede convertir en un panel. | Ask for something simpler. | Pida algo más simple. |
+| `CYX_CON_LIMIT` | El documento supera un límite del contrato. | Make it smaller and send it again. | Redúzcalo y envíelo de nuevo. |
+| `CYX_CON_LINK_SCHEME` | Un enlace debe ser una dirección https. | Write an address that starts with https://. | Escriba una dirección que empiece con https://. |
+| `CYX_CON_NOT_JSON` | El documento no es JSON válido. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_NUMBER_INVALID` | Un número del documento no es un entero dentro del rango aceptado. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_OPERATOR_TYPE` | El operador del filtro no corresponde al campo. | Choose another operator. | Elija otro operador. |
+| `CYX_CON_PLACEMENT_OVERLAP` | Dos paneles se superpondrían o un panel queda fuera de la cuadrícula. | Move the panel to a free place. | Mueva el panel a un lugar libre. |
+| `CYX_CON_PLACE_UNKNOWN` | El panel tiene un lugar o una opción que su tipo no tiene. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_REFERENCE_UNRESOLVED` | El documento nombra un elemento que no tiene. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_STRUCTURE_INVALID` | La estructura de pestañas no es válida. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_TEXT_NOT_NORMALIZED` | Un texto del documento no está en la forma NFC. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_TYPE_UNKNOWN` | El tipo del panel no es conocido. | Choose a panel type this Ceyx has. | Elija un tipo de panel que este Ceyx tenga. |
+| `CYX_CON_UNKNOWN_CONTRACT` | El contrato del documento no es conocido. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_UNKNOWN_FIELD` | El documento tiene un campo que el contrato no tiene. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_VALUE_INVALID` | Un valor del documento no se acepta. | Correct the document and send it again. | Corrija el documento y envíelo de nuevo. |
+| `CYX_CON_VERSION_UNSUPPORTED` | Esta versión del contrato no es compatible. | Reload the page to get the current version. | Vuelva a cargar la página para obtener la versión actual. |
+| `CYX_DSG_BRAND_REFUSED` | El color de la marca no se puede usar. | Choose another brand color. | Elija otro color de marca. |
+| `CYX_DSG_PALETTE_REFUSED` | La paleta de gráficos no se puede usar. | Choose other colors for the palette. | Elija otros colores para la paleta. |
+| `CYX_DSG_TYPEFACE_REFUSED` | A la tipografía le faltan caracteres que Ceyx necesita. | Choose a typeface with Spanish and English characters. | Elija una tipografía con los caracteres del español y del inglés. |
+| `CYX_EDIT_ACCEPT_REFUSED` | Este hallazgo no se puede aceptar. | Correct what it points to. | Corrija lo que señala. |
+| `CYX_EDIT_BASE_CHANGED` | Otra persona cambió el borrador primero. | Bring their changes, then try again. | Traiga sus cambios y vuelva a intentarlo. |
+| `CYX_EDIT_BASE_UNKNOWN` | El cambio se hizo sobre una versión que este borrador no tiene. | Open the draft again. | Abra de nuevo el borrador. |
+| `CYX_EDIT_IN_USE` | El elemento todavía se usa en este tablero. | Remove its uses first. | Quite primero sus usos. |
+| `CYX_EDIT_KEY_REUSED` | La clave del cambio ya se usó para otro cambio. | Send the change with a new key. | Envíe el cambio con una clave nueva. |
+| `CYX_EDIT_LINKED_PANEL` | Un panel de la biblioteca enlazado se cambia en la biblioteca o después de desenlazarlo. | Change it in the library, or unlink it first. | Cámbielo en la biblioteca, o desenlácelo primero. |
+| `CYX_EDIT_NOT_ALLOWED` | No puede hacer este cambio aquí. | Ask someone who can edit this folder. | Pídaselo a alguien que pueda editar esta carpeta. |
+| `CYX_EDIT_OPERATION_UNKNOWN` | El cambio tiene una operación que no existe. | Correct the change and send it again. | Corrija el cambio y envíelo de nuevo. |
+| `CYX_EDIT_OVERLAP` | El panel se superpondría con otro. | Move the panel to a free place. | Mueva el panel a un lugar libre. |
+| `CYX_EDIT_PLACEHOLDER_UNKNOWN` | El cambio usa un marcador para un elemento que no crea. | Correct the change and send it again. | Corrija el cambio y envíelo de nuevo. |
+| `CYX_EDIT_PROPOSAL_OUT_OF_DATE` | La propuesta está desactualizada y hay que pedirla de nuevo. | Ask for the proposal again. | Pida la propuesta de nuevo. |
+| `CYX_EDIT_RESULT_INVALID` | El cambio dejaría el tablero en una forma que no es válida. | Undo it, or change something else first. | Deshágalo, o cambie primero otra cosa. |
+| `CYX_EDIT_TARGET_UNKNOWN` | El cambio nombra un elemento que el borrador no tiene. | Open the draft again. | Abra de nuevo el borrador. |
+| `CYX_EVENT_TOO_MANY_STREAMS` | Demasiadas ventanas abiertas reciben avisos. | Close a window of Ceyx you no longer use. | Cierre una ventana de Ceyx que ya no use. |
+| `CYX_EXP_BACKGROUND_NOT_ALLOWED` | Esta exportación es demasiado grande para hacerla ahora. | Filter to less data and export again. | Filtre menos datos y exporte de nuevo. |
+| `CYX_EXP_EXPIRED` | El resultado de esta exportación ya no se conserva. | Export again. | Exporte de nuevo. |
+| `CYX_EXP_FAILED` | La exportación se interrumpió. | Export again. | Exporte de nuevo. |
+| `CYX_EXP_FORMAT` | Este formato no se ofrece para lo que se pidió. | Choose another format. | Elija otro formato. |
+| `CYX_EXP_IMPORT_BUSY` | Otra importación está en curso. | Wait until it ends. | Espere a que termine. |
+| `CYX_EXP_IMPORT_INVALID` | El archivo no es un archivo de tablero válido. | Check the file and try another one. | Revise el archivo y pruebe con otro. |
+| `CYX_EXP_IMPORT_TOO_LARGE` | El archivo es más grande de lo que un límite permite. | Use a smaller file. | Use un archivo más pequeño. |
+| `CYX_EXP_NOT_ALLOWED` | Aquí no se permite exportar. | Ask your administrator. | Pídaselo a su administrador. |
+| `CYX_EXP_NOT_CURRENT` | Los datos en pantalla ya no son actuales. Actualice y exporte de nuevo. | Update the data, then export again. | Actualice los datos y exporte de nuevo. |
+| `CYX_EXP_NOT_FOUND` | Exportación no encontrada. | Export again. | Exporte de nuevo. |
+| `CYX_EXP_PERMISSIONS_CHANGED` | Sus permisos cambiaron desde que pidió esta exportación. | Export again. | Exporte de nuevo. |
+| `CYX_EXP_TOO_LARGE` | La exportación es más grande de lo que un límite permite. | Filter to less data and export again. | Filtre menos datos y exporte de nuevo. |
+| `CYX_EXP_TOO_MANY` | Demasiadas exportaciones a la vez. | Wait until one ends. | Espere a que termine una. |
+| `CYX_HOST_FILE_HASH` | Esta parte de la aplicación no se pudo cargar. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_HOST_FILE_NOT_FOUND` | No encontrado. | Go back to the start. | Vuelva al inicio. |
+| `CYX_HOST_MANIFEST_REFUSED` | El manifiesto de un módulo no es válido. | Tell your administrator. | Avise a su administrador. |
+| `CYX_HOST_MESSAGE_REFUSED` | El mensaje no es válido. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_HOST_MODULE_TIMEOUT` | Esta parte de la aplicación tardó demasiado en responder. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_HOST_MODULE_UNAVAILABLE` | Esta parte de la aplicación no está disponible ahora. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_HOST_PIECE_NOT_READY` | Esta parte de la aplicación no arrancó a tiempo. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_HOST_PIECE_STOPPED` | Esta parte de la aplicación se detuvo. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_HOST_REFERENCE_INVALID` | La referencia no es válida. | Go back to the start. | Vuelva al inicio. |
+| `CYX_HOST_REQUEST_REFUSED` | Esta solicitud no está permitida. | Ask your administrator. | Pídaselo a su administrador. |
+| `CYX_HOST_REQUEST_TOO_LARGE` | La solicitud es más grande que el límite. | Ask for less at once. | Pida menos a la vez. |
+| `CYX_HOST_TOO_MANY_MESSAGES` | Demasiadas solicitudes. Vuelva a intentarlo en un momento. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_HTTP_BODY_INVALID` | No se puede leer el cuerpo de la solicitud. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_HTTP_BODY_TOO_LARGE` | La solicitud es demasiado grande. | Send less at once. | Envíe menos a la vez. |
+| `CYX_HTTP_CURSOR_INVALID` | Esta posición de la lista ya no es válida. Empiece la lista de nuevo. | Open the list again. | Abra la lista de nuevo. |
+| `CYX_HTTP_DOWNLOAD_NOT_FOUND` | Esta descarga no está disponible. | Ask for it again. | Pídala de nuevo. |
+| `CYX_HTTP_HEADER_MISSING` | A esta solicitud le falta un encabezado obligatorio. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_HTTP_NOT_ACCEPTABLE` | Este resultado es demasiado grande para una sola respuesta JSON. | Ask for it in parts. | Pídalo por partes. |
+| `CYX_HTTP_ORIGIN` | Esta solicitud vino de otro sitio. | Open Ceyx from its own address. | Abra Ceyx desde su propia dirección. |
+| `CYX_HTTP_ROUTE_NOT_FOUND` | No encontrado. | Go back to the start. | Vuelva al inicio. |
+| `CYX_HTTP_VERSION_UNSUPPORTED` | Esta versión del contrato no es compatible. | Reload the page to get the current version. | Vuelva a cargar la página para obtener la versión actual. |
+| `CYX_INTERNAL` | Algo falló. | Try again. If it happens again, give your administrator the request identifier. | Vuelva a intentarlo. Si vuelve a pasar, dé a su administrador el identificador de la solicitud. |
+| `CYX_LAY_PRINT_TOO_LARGE` | Demasiados paneles para imprimir a la vez. Imprima una pestaña a la vez. | Print one tab at a time. | Imprima una pestaña a la vez. |
+| `CYX_LIB_DEPTH` | Las carpetas no se pueden anidar más. | Put it in a folder higher up. | Póngala en una carpeta más arriba. |
+| `CYX_LIB_FOLDER_CYCLE` | Una carpeta no se puede mover dentro de sí misma. | Choose another folder. | Elija otra carpeta. |
+| `CYX_LIB_GROUP_UNKNOWN` | Este grupo no está declarado. | Choose a group of the list. | Elija un grupo de la lista. |
+| `CYX_LIB_NAME_TAKEN` | Ese nombre ya se usa aquí. | Choose another name. | Elija otro nombre. |
+| `CYX_LIB_NOT_ALLOWED` | No puede hacer esto aquí. | Ask someone who manages this folder. | Pídaselo a alguien que administre esta carpeta. |
+| `CYX_LIB_NOT_FOUND` | No encontrado. | Go back to the library. | Vuelva a la biblioteca. |
+| `CYX_LIB_NOT_PUBLISHABLE` | Este borrador no se puede publicar hasta que pase su revisión. | Correct what the check found. | Corrija lo que encontró la revisión. |
+| `CYX_LIB_PANEL_IN_USE` | Este panel de la biblioteca está en uso. | Unlink it from the dashboards that use it first. | Desenlácelo primero de los tableros que lo usan. |
+| `CYX_LIB_PROGRAM_NOT_ALLOWED` | Un programa no puede hacer esto. | Do it in Ceyx yourself. | Hágalo usted en Ceyx. |
+| `CYX_LIB_STATE_CHANGED` | Este elemento cambió. Cárguelo de nuevo. | Load it again. | Cárguelo de nuevo. |
+| `CYX_LIB_TOO_MANY` | Se alcanzó el límite de elementos. | Remove one you no longer need. | Quite uno que ya no necesite. |
+| `CYX_LINK_BUSY` | Este enlace está ocupado. Vuelva a intentarlo en breve. | Try again shortly. | Vuelva a intentarlo en breve. |
+| `CYX_LINK_LIMITS_EXCEED_LANE` | Los límites de los enlaces públicos superan lo que Accipiter permite. | Lower the limits of the links. | Baje los límites de los enlaces. |
+| `CYX_LINK_NOT_AVAILABLE` | Este enlace no está disponible. | Ask whoever shared it for a new one. | Pida uno nuevo a quien lo compartió. |
+| `CYX_LINK_PASSWORD_REQUIRED` | Este enlace necesita su contraseña. | Type the password of the link. | Escriba la contraseña del enlace. |
+| `CYX_LINK_QUOTA` | Este enlace llegó a su límite de hoy. | Come back tomorrow. | Vuelva mañana. |
+| `CYX_LINK_TOO_MANY_ATTEMPTS` | Demasiados intentos. Vuelva a intentarlo más tarde. | Wait, then try again. | Espere y vuelva a intentarlo. |
+| `CYX_LINK_VERSION_INVALID` | Un enlace público necesita una versión publicada. | Publish the dashboard first. | Publique primero el tablero. |
+| `CYX_MAP_BOUNDARIES_MISSING` | Los límites que usa este mapa no están instalados. | Tell your administrator. | Avise a su administrador. |
+| `CYX_MAP_FILE_INVALID` | El archivo del mapa no se puede leer. | Check the file and try another one. | Revise el archivo y pruebe con otro. |
+| `CYX_MAP_PROPERTY_MISSING` | Los límites ya no tienen la propiedad que usa este mapa. | Choose another property for the map. | Elija otra propiedad para el mapa. |
+| `CYX_MAP_RESOURCE_NOT_FOUND` | No encontrado. | Choose another map resource. | Elija otro recurso de mapa. |
+| `CYX_MAP_TOO_LARGE` | El archivo del mapa es más grande que el límite. | Use a smaller file. | Use un archivo más pequeño. |
+| `CYX_MDL_ITEM_NOT_FOUND` | No encontrado. | Go back to the model explorer. | Vuelva al explorador del modelo. |
+| `CYX_NAV_SHORTCUT_REFUSED` | Esta combinación de teclas no se puede usar. | Choose another combination. | Elija otra combinación. |
+| `CYX_NAV_VIEW_LIMIT` | Llegó al número de vistas de este tablero. | Delete a view you no longer use. | Borre una vista que ya no use. |
+| `CYX_NAV_VIEW_NAME_TAKEN` | Ya tiene una vista con ese nombre. | Choose another name. | Elija otro nombre. |
+| `CYX_NOT_YET_AVAILABLE` | Esta función no está disponible en esta versión. | It arrives in a later version of Ceyx. | Llega en una versión posterior de Ceyx. |
+| `CYX_PERSON_NOT_FOUND` | Persona no encontrada. | Go back to the list of people. | Vuelva a la lista de personas. |
+| `CYX_PERSON_PREFERENCE_INVALID` | Este valor de preferencia no se acepta. | Choose a value of the list. | Elija un valor de la lista. |
+| `CYX_PERSON_STATE_CHANGED` | Su configuración cambió en otra ventana. | Your settings were loaded again; make the change again. | Su configuración se cargó de nuevo; haga el cambio otra vez. |
+| `CYX_PERSON_TOO_MANY` | Se alcanzó el límite de elementos. | Remove one you no longer need. | Quite uno que ya no necesite. |
+| `CYX_PVT_BLOCK_RANGE` | El bloque pedido está fuera de la tabla. | Scroll back into the table. | Vuelva a desplazarse dentro de la tabla. |
+| `CYX_PVT_COPY_TOO_LARGE` | La selección tiene demasiadas celdas para copiar. | Select fewer cells, or export. | Seleccione menos celdas, o exporte. |
+| `CYX_PVT_ORDER_TOO_LARGE` | La tabla tiene demasiadas filas para ordenarla por una columna de valores. | Filter to fewer rows first. | Filtre primero menos filas. |
+| `CYX_PVT_TOO_MANY_COLUMNS` | La tabla tiene demasiadas columnas. | Filter to fewer columns. | Filtre menos columnas. |
+| `CYX_RCT_INVALID` | El resultado no se pudo verificar con su recibo. | The figure is not shown. Tell your administrator. | La cifra no se muestra. Avise a su administrador. |
+| `CYX_RCT_KEYS_UNAVAILABLE` | Las claves que verifican los recibos no están disponibles. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_RCT_NOT_FOUND` | Recibo no encontrado. | Open the figure again. | Abra la cifra de nuevo. |
+| `CYX_RCT_SUMMARY_UNAVAILABLE` | El recibo del tablero ya no está disponible. | Open the dashboard again. | Abra el tablero de nuevo. |
+| `CYX_SIGN_ACCIPITER_AUDIENCE` | Inició sesión, pero los datos no se pueden leer con su cuenta. Pregunte a su administrador. | Ask your administrator. | Pregunte a su administrador. |
+| `CYX_SIGN_ACCIPITER_BRAKED` | Los datos no están disponibles por ahora. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
+| `CYX_SIGN_FAILED` | No se pudo iniciar sesión. | Sign in again. | Inicie sesión de nuevo. |
+| `CYX_SIGN_NO_ROLE` | No tiene acceso a Ceyx. Pregunte a su administrador. | Ask your administrator for access. | Pida acceso a su administrador. |
+| `CYX_SIGN_PROVIDER_UNAVAILABLE` | Iniciar sesión no está disponible por ahora. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
+| `CYX_SIGN_PUBLIC_UNAVAILABLE` | Este enlace no está disponible por ahora. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
+| `CYX_SIGN_REQUIRED` | Inicie sesión para continuar. | Sign in. | Inicie sesión. |
+| `CYX_SIGN_SCOPE` | El token no permite esto. | Use a token with the scope this needs. | Use un token con el alcance que esto necesita. |
+| `CYX_SIGN_SESSION_ENDED` | Su sesión terminó. | Sign in again. | Inicie sesión de nuevo. |
+| `CYX_SIGN_TOKEN_INVALID` | El token no es válido. | Get a new token. | Obtenga un token nuevo. |
+| `CYX_SIGN_TOO_MANY_ATTEMPTS` | Demasiados intentos. Vuelva a intentarlo en un momento. | Wait, then sign in again. | Espere y luego inicie sesión de nuevo. |
+| `CYX_SIGN_TOO_MANY_FAILURES` | Demasiados intentos fallidos. Vuelva a intentarlo más tarde. | Wait, then try again. | Espere y vuelva a intentarlo. |
+| `CYX_STO_ARCHIVE_EXISTS` | El archivo de respaldo ya existe. | Choose another file name. | Elija otro nombre de archivo. |
+| `CYX_STO_ARCHIVE_INVALID` | El respaldo no se puede restaurar. | Use another backup. | Use otro respaldo. |
+| `CYX_STO_CLOCK_SKEW` | El reloj de este servidor está mal. | Tell your administrator. | Avise a su administrador. |
+| `CYX_STO_CONFLICT` | Otra persona cambió esto primero. | Load it again, then make your change. | Cárguelo de nuevo y haga su cambio. |
+| `CYX_STO_CORRUPT` | Un objeto guardado está dañado. | Tell your administrator. | Avise a su administrador. |
+| `CYX_STO_FOLDER_IN_USE` | Otro servidor de Ceyx está usando esta carpeta. | Tell your administrator. | Avise a su administrador. |
+| `CYX_STO_FOLDER_UNSUPPORTED` | Esta carpeta no se puede usar para guardar datos. | Tell your administrator. | Avise a su administrador. |
+| `CYX_STO_INDEX_BEHIND` | Este servidor se está poniendo al día. Vuelva a intentarlo. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_STO_LAYOUT_NEWER` | El almacén lo escribió un Ceyx más nuevo. | Tell your administrator. | Avise a su administrador. |
+| `CYX_STO_NOT_EMPTY` | El almacén no está vacío. | Use an empty store. | Use un almacén vacío. |
+| `CYX_STO_NOT_SUPPORTED` | Este almacén no hace lo que Ceyx necesita. | Tell your administrator. | Avise a su administrador. |
+| `CYX_STO_READ_ONLY` | Ceyx está en solo lectura ahora. No se puede guardar nada. | Try again later; what you read still works. | Vuelva a intentarlo más tarde; lo que lee sigue funcionando. |
+| `CYX_STO_ROLLBACK_REFUSED` | La vuelta atrás no se puede hacer ahora. | Stop every server first. | Detenga primero todos los servidores. |
+| `CYX_STO_STORE_IN_USE` | Un servidor está usando el almacén. | Stop every server first. | Detenga primero todos los servidores. |
+| `CYX_STO_UNAVAILABLE` | El almacenamiento no está disponible ahora. | Try again in a moment. | Vuelva a intentarlo en un momento. |
+| `CYX_VIEW_ASK_REPEATED` | Un identificador de consulta está repetido. | Reload the page. | Vuelva a cargar la página. |
+| `CYX_VIEW_NOT_ALLOWED` | Esta vista fija algo que aquí no está permitido. | Open the dashboard without the view. | Abra el tablero sin la vista. |
+| `CYX_VIEW_OPEN_NOT_FOUND` | Esta apertura no se encontró. | Open the dashboard again. | Abra el tablero de nuevo. |
+| `CYX_VIEW_PANEL_NOT_FOUND` | Este panel no se encontró. | Open the dashboard again. | Abra el tablero de nuevo. |
+| `CYX_VIEW_PART_INVALID` | Esta parte no se puede pedir a este panel. | Open the dashboard again. | Abra el tablero de nuevo. |
+| `CYX_VIEW_QUEUE_FULL` | Demasiadas consultas en espera. Vuelva a intentarlo más tarde. | Try again later. | Vuelva a intentarlo más tarde. |
+| `CYX_VIEW_SELECTION_TOO_LARGE` | La selección tiene demasiados miembros. | Select fewer members. | Seleccione menos miembros. |
+| `CYX_VIEW_STATE_INVALID` | El estado de la vista no es válido. | Open the dashboard without the view. | Abra el tablero sin la vista. |
+| `CYX_VIEW_STORED_NOT_FOUND` | Este estado guardado no se encontró. | Open the dashboard without it. | Abra el tablero sin él. |
+| `CYX_VIEW_TOO_LARGE` | El estado de la vista supera un límite. | Change fewer things at once. | Cambie menos cosas a la vez. |
+| `CYX_VIEW_TOO_MANY_ASKS` | Demasiadas consultas a la vez. | Try again in a moment. | Vuelva a intentarlo en un momento. |
 
 ## Errors
 
@@ -212,3 +409,5 @@ ERR).
 | 20 | `CYX_EXP_EXPIRED` after `ACC_JOB_EXPIRED` | Ceyx code, `source` accipiter, `upstream` whole | ERR-3.6 |
 | 21 | The connection is lost with figures on screen | The notice; each figure keeps its "data as of" | ERR-5.9 |
 | 22 | The connection is lost on a screen, then returns | One notice; requests tried again as PRF-5 allows | ERR-5.4 |
+| 23 | Every code of the registry that is not a finding | Its two keys in `es` and `en`; the English title equal to the message of the registry | ERR-5.10 |
+| 24 | `CYX_SIGN_TOO_MANY_ATTEMPTS` shown with 30 seconds to wait | One message with the seconds as an argument, not the title followed by a number | ERR-5.10, ERR-5.8 |
