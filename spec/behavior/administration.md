@@ -60,8 +60,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   configurations of roles or keys are found through their signs of life (STO-7.5) and shown
   in Health within 2 minutes.
 - **ADM-2.5.** The brand color is checked when the configuration is read, by the tests of
-  DSG-2.5. A color that fails is refused with `CYX_DSG_BRAND_REFUSED`, the test that failed and
-  the nearest color that passes.
+  DSG-2.5. A color that fails is refused with `CYX_DSG_BRAND_REFUSED`: one finding at
+  `/brand/color` that names the first test that failed, written as DSG-2.5 writes it, and the
+  nearest color that passes as `#rrggbb`, or none.
 
 ## ADM-3 The Administration screen
 
@@ -205,7 +206,10 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-6.11.** **The metrics** of ADM-6.4 and PRF-6.14, with these names, types and labels.
   `route` is the method and path of the route as CON-27 and CON-28 write them (`GET
   /folders/{folder}`), `door` the door (`web`, `program`, `public`, `host`), `outcome` `ok` or
-  the class of the error (ERR-2). A metric is published from the version in its column "From"
+  the class of the error (ERR-2). A screen path counts as `GET /`. A request refused before a
+  route is found counts with its method alone when that is `GET`, `HEAD`, `POST`, `PUT`,
+  `DELETE`, `CONNECT`, `OPTIONS`, `TRACE` or `PATCH`, and as `other` for any other method, so
+  that a client cannot create labels. A metric is published from the version in its column "From"
   and not before.
 
 | Metric | Type | Labels | From |
@@ -269,7 +273,12 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   (STO-4) and its neighbors (6.5). It has no database, no queue and no second process.
 - **ADM-8.3.** HTTPS. Ceyx serves TLS 1.3 itself (1.2 allowed by configuration) or sits behind a
   proxy that does; in the second case the configuration names the proxies it trusts for the
-  client's address, and no other source of that address is believed. Outside development mode
+  client's address, and no other source of that address is believed. Only when the peer is a
+  trusted proxy is `X-Forwarded-For` read: its lines are joined in order as one list (RFC 9110),
+  and its hops are read from right to left, skipping each trusted proxy; the first hop that is
+  not one is the client's address. With the header absent, or a hop that is not an IP address,
+  the address is the last trusted hop reached (the peer when none). No other header
+  (`Forwarded`, `X-Real-IP`) is ever read. Outside development mode
   Ceyx refuses to start with a public address that is not `https`.
 - **ADM-8.4.** Every answer carries exactly these headers, and a public page also
   `X-Robots-Tag` (ADM-8.10); a test reads them on every route and compares them byte for byte:
@@ -304,7 +313,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 | Kind of answer | Policy |
 |---|---|
-| The application and every answer in JSON | `default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'` |
+| The application, every answer in JSON and every answer that is not a file (no body, a redirect, an event stream) | `default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'` |
 | The page of a public link | The same with `frame-src 'none'` in place of `frame-src 'self'` |
 | A file of a piece | CON-20.9 |
 | Any other file: an image, a tile, a glyph, a typeface, a script, a style sheet | `default-src 'none'; frame-ancestors 'none'` |

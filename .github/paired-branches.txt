@@ -1,3 +1,4 @@
 # Paired pull requests (CIN-3.11): `<issue number> spec/<topic>`, one per line. The issue's
 # branch carries the commits of that specification branch unchanged; `scope` accepts them.
-230 spec/plan-0-2-0-rest
+230 spec/plan-0-2-0-content
+238 spec/plan-0-2-0-content
