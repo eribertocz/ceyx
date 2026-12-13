@@ -115,6 +115,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /public` | The entry document of a public page; the secret is in the fragment (CON-29.10) | 0.15.0 |
 | `GET /signin`, `GET /signin/return`, `POST /signout`, `POST /backchannel-logout` | Sign-in and sign-out (SGN-3, SGN-7) | 0.2.0 |
 | `GET /healthz`, `GET /readyz` | "Alive" and "ready" (ADM-6.1): the status code only | 0.2.0 |
+| `GET /installation` | `ceyx.installation` (CON-43) | 0.2.0 |
+| `GET /brand/{identity}` | A logo or typeface file of the brand (CON-43.3) | 0.2.0 |
 | `GET /.well-known/oauth-protected-resource` | The resource metadata of RFC 9728 for the program door (SGN-8) | 0.14.0 |
 | `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set | 0.7.0 |
 | `GET /contracts/{version}/…`, `GET /tokens/{version}/…` | The schemas, examples and test kit (CON-1.20); the design tokens (CON-23) | 0.2.0 |
@@ -161,7 +163,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /signin`, `GET /signin/return` | The attempt cookie and `state` (SGN-3.2, SGN-3.5) |
 | `POST /backchannel-logout` | The logout token only; never any cookie (SGN-7.2) |
 | `POST /signout` | The session cookie and a same-origin `Origin` header |
-| `GET /healthz`, `GET /readyz`, the two `/.well-known` routes, `/contracts`, `/tokens` | Public and read-only; no cookie is read |
+| `GET /healthz`, `GET /readyz`, the two `/.well-known` routes, `/contracts`, `/tokens`, `GET /installation`, `GET /brand/{identity}` | Public and read-only; no cookie is read |
 | `GET /`, the screen paths, `GET /public`, `GET /assets/{file}` | Static; no session is read and nothing depends on who asks |
 | `GET /pieces/{mount}/…` | The mount address (CON-20.11); no cookie is read |
 | `GET /downloads/{download}` | The one-use address (CON-34.2) |
