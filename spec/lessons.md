@@ -121,6 +121,11 @@ here never weakens the specification; it says how to apply it.
 10. **No byte cache in a commit.** Every Python command of a specification branch runs with
     `PYTHONDONTWRITEBYTECODE=1`, and a commit adds named paths, never `git add -A`; `git status`
     is read before each commit.
+11. **No link without a merge.** When nothing can be merged now, the message gives no link and
+    names no pending pull request.
+12. **The ordered list, carried.** When pull requests must be merged in an order, every message
+    gives the whole list of those ready to merge, numbered in that order; after each merge the
+    rest is given again.
 
 ## Milestones
 
@@ -219,3 +224,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-13 | Plan of 0.2.0 | The first review found 25 defects: routes without an owner, configuration keys and contracts 0.2.0 needs that the specification lacks, issues that needed one of their own wave | Before a plan is reviewed, list every route, key, contract, metric and check its version brings, and give each one an owner |
 | 2026-12-13 | Plan of 0.2.0 | The second review found 20 more defects: steps no row wired together (the sign-in return, the brand check in the reader, the version), browser halves of server rules, test cases that need a later row | Each plan names who wires what several rows build, and lists the test cases written by a later row |
 | 2026-12-13 | Chart palettes (D-39) | I edited eleven files of the specification after the maintainer answered "exactly" to an explanation, which is not an authorization; nothing was pushed, and the maintainer then authorized the change | No file of the repository is changed until the maintainer answers yes to a question that names the change |
+| 2026-12-13 | Chat with the maintainer | Links were given for pull requests that could not be merged yet, and one at a time when an order mattered; the maintainer found it confusing | Follow-up 11, 12 |
