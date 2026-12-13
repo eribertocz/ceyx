@@ -38,9 +38,11 @@ check:
     run "ci-scripts"
     exit "${failed}"
 
-# ENG-3.3: Rust code is formatted.
+# ENG-3.3: Rust and browser code are formatted (`rustfmt`; Prettier with its Svelte plugin).
 format:
     cargo fmt --check
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run format
 
 # ENG-3.3, ENG-3.5: clippy pedantic as errors, functions of at most 50 lines (`clippy.toml`).
 lint:

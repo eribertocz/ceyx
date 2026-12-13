@@ -4,6 +4,7 @@ CIN-3.8, CIN-3.9, CIN-3.10).
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret.
 """
+import json
 import re
 import unittest
 
@@ -20,7 +21,11 @@ APPROVED_ACTIONS = {
     "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2",
 }
 CHECKS = {
-    "format": ["cargo fmt --check"],
+    "format": [
+        "cargo fmt --check",
+        "npm --prefix browser ci --no-audit --no-fund",
+        "npm --prefix browser run format",
+    ],
     "lint": ["cargo clippy --all-targets --locked -- -D warnings"],
     "unsafe": ["python3 scripts/ci/check_unsafe.py"],
     "size": ["python3 scripts/ci/check_size.py"],
@@ -182,6 +187,17 @@ class WorkflowsTest(unittest.TestCase):
         check_lines = "\n".join(found["check"])
         positions = [check_lines.index(f'run "{check}"') for check in CHECKS]
         self.assertEqual(positions, sorted(positions))
+
+    def test_eng_3_3_format_runs_prettier_with_its_svelte_plugin_over_the_browser_code(self):
+        browser = ROOT / "browser"
+        scripts = json.loads((browser / "package.json").read_text(encoding="utf-8"))["scripts"]
+        self.assertEqual(scripts["format"], "prettier --check .")
+        configuration = (browser / "prettier.config.js").read_text(encoding="utf-8")
+        self.assertIn('plugins: ["prettier-plugin-svelte"]', configuration)
+        ignored = (browser / ".prettierignore").read_text(encoding="utf-8").split("\n")
+        for folder in ("src/", "scripts/", "tests/", "tests/components/"):
+            with self.subTest(folder=folder):
+                self.assertNotIn(folder, ignored)
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("guards.yml"))
