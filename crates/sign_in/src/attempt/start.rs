@@ -1,0 +1,177 @@
+//! Starting an attempt (SGN-3.1 to SGN-3.4, SGN-3.19, SGN-5.1): its values, its limits, the
+//! address the person is sent to and the attempt the server keeps.
+
+use std::net::IpAddr;
+use std::sync::Mutex;
+use std::time::Duration;
+
+use ceyx_contracts::error::Failure;
+use ceyx_crypto::sha256;
+use ceyx_http_server::{CookieName, CookieValue, RedirectAddress, SetCookie};
+use ceyx_storage::sequence::WriteOutcome;
+use ceyx_storage::session::{AttemptState, SealedSteps};
+
+use super::client::ClientIdentity;
+use super::discovery::ProviderMetadata;
+use super::encoding::form;
+use super::json::{Member, members, text};
+use super::limits::StartLimits;
+use super::place::{KeptPlace, ReturnAddress};
+use super::provider::{ProviderCalls, provider_unavailable};
+use super::record::AttemptRecord;
+use super::values::AttemptValues;
+
+/// The scopes asked for (SGN-5.1, SGN-2.6): `openid`, which `OpenID Connect` needs, and the
+/// scopes of Accipiter of 0.2.0.
+pub const SCOPE: &str = "openid accipiter:discover accipiter:query";
+
+/// The settings of the attempts of one installation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AttemptSettings {
+    /// The return address (SGN-3.3).
+    pub return_address: ReturnAddress,
+    /// How long an attempt is kept, `sign_in.attempt_life` [Default: 10 minutes] (SGN-3.2).
+    pub life: Duration,
+}
+
+/// The attempts of one server: its sealed steps, its provider and its limits.
+pub struct SignInAttempts<'a> {
+    /// The sealed steps of the server, with its clock and randomness ports (SGN-1.6).
+    pub steps: SealedSteps<'a>,
+    /// The calls to the provider.
+    pub calls: &'a dyn ProviderCalls,
+    /// The provider, as discovered (SGN-2.2).
+    pub provider: &'a ProviderMetadata,
+    /// Ceyx as its client (SGN-1.1).
+    pub client: &'a ClientIdentity,
+    /// The settings.
+    pub settings: &'a AttemptSettings,
+    /// The limits of starting (SGN-3.19).
+    pub limits: &'a Mutex<StartLimits>,
+}
+
+/// An attempt started: where the person is sent, and the cookie that binds the attempt to
+/// their browser (SGN-3.2).
+#[derive(Debug)]
+pub struct StartedAttempt {
+    /// The address of the provider's authorization endpoint for the attempt.
+    pub address: RedirectAddress,
+    /// The cookie `__Host-ceyx-signin` with 256 random bits.
+    pub cookie: SetCookie,
+}
+
+impl SignInAttempts<'_> {
+    /// Starts an attempt from `client_address` for a person going to `place` (SGN-3).
+    ///
+    /// The attempt is admitted by the limits first (SGN-3.19). Its authorization request asks
+    /// for the code with PKCE `S256` (SGN-3.1) and the scopes of [`SCOPE`] (SGN-5.1), with its
+    /// own `state` and `nonce` and the fixed return address (SGN-3.2, SGN-3.3); it is pushed
+    /// to the provider when the provider offers it (SGN-3.4). The attempt is then kept,
+    /// sealed, in the sequence named by its `state` (SGN-3.2).
+    ///
+    /// # Errors
+    ///
+    /// `CYX_SIGN_TOO_MANY_ATTEMPTS` over a limit (nothing is stored);
+    /// `CYX_SIGN_PROVIDER_UNAVAILABLE` when the pushed request fails (nothing is stored); the
+    /// failure of storage or of the randomness port, unchanged.
+    pub async fn start(
+        &self,
+        client_address: IpAddr,
+        place: KeptPlace,
+    ) -> Result<StartedAttempt, Failure> {
+        let values = AttemptValues::new(self.steps.randomness)?;
+        let cookie = CookieValue::new(self.steps.randomness)?;
+        let state_digest = sha256(values.state.expose().as_bytes());
+        let now = self.steps.clock.monotonic();
+        let expires = now
+            .checked_add(self.settings.life)
+            .ok_or_else(Failure::internal)?;
+        self.limits()?
+            .admit(client_address, state_digest, now, expires)?;
+        let started = self.keep(&values, &cookie, place).await;
+        if started.is_err() {
+            self.limits()?.settle(&state_digest);
+        }
+        started
+    }
+
+    /// Sends the authorization request of `values` and keeps the attempt.
+    async fn keep(
+        &self,
+        values: &AttemptValues,
+        cookie: &CookieValue,
+        place: KeptPlace,
+    ) -> Result<StartedAttempt, Failure> {
+        let address = self.authorization_address(values).await?;
+        let wall = self.steps.clock.wall_time();
+        let expires = (wall + self.settings.life).ok_or_else(Failure::internal)?;
+        let record = AttemptRecord {
+            nonce: values.nonce.clone(),
+            verifier: values.verifier.clone(),
+            cookie_digest: sha256(cookie.bits()),
+            place,
+            expires,
+        };
+        let step = record.step().ok_or_else(Failure::internal)?;
+        let sequence =
+            AttemptState::from_bytes(values.state.expose().as_bytes().to_vec()).sequence()?;
+        match self.steps.write(&sequence, None, step).await? {
+            Ok(WriteOutcome::Written(_)) => Ok(StartedAttempt {
+                address: RedirectAddress::new(address).ok_or_else(Failure::internal)?,
+                cookie: SetCookie::Set(CookieName::SignInAttempt, cookie.clone()),
+            }),
+            _ => Err(Failure::internal()),
+        }
+    }
+
+    /// The address the person is sent to: the authorization endpoint with the request, or with
+    /// the `request_uri` of the pushed request when the provider offers it (RFC 9126).
+    async fn authorization_address(&self, values: &AttemptValues) -> Result<String, Failure> {
+        let challenge = values.challenge();
+        let request = [
+            ("response_type", "code"),
+            ("client_id", self.client.client_id()),
+            ("redirect_uri", self.settings.return_address.as_str()),
+            ("scope", SCOPE),
+            ("state", values.state.expose()),
+            ("nonce", values.nonce.expose()),
+            ("code_challenge", challenge.as_str()),
+            ("code_challenge_method", "S256"),
+        ];
+        let query = match self.provider.pushed_authorization_request_endpoint() {
+            None => form(&request),
+            Some(endpoint) => {
+                let request_uri = self.push(endpoint, &request).await?;
+                form(&[
+                    ("client_id", self.client.client_id()),
+                    ("request_uri", &request_uri),
+                ])
+            }
+        };
+        let endpoint = self.provider.authorization_endpoint();
+        let separator = if endpoint.contains('?') { '&' } else { '?' };
+        Ok(format!("{endpoint}{separator}{query}"))
+    }
+
+    /// Pushes `request` to `endpoint` and answers its `request_uri` (RFC 9126 section 2).
+    async fn push(&self, endpoint: &str, request: &[(&str, &str)]) -> Result<String, Failure> {
+        let ports = (self.steps.clock, self.steps.randomness);
+        let call =
+            self.client
+                .form_request(endpoint, self.provider.token_endpoint(), request, ports)?;
+        let reply = match self.calls.call(call).await? {
+            Ok(reply) if matches!(reply.status, 200 | 201) => reply,
+            _ => return Err(provider_unavailable()),
+        };
+        let members = members(&reply.body).ok_or_else(provider_unavailable)?;
+        match text(&members, "request_uri") {
+            Member::Present(request_uri) if !request_uri.is_empty() => Ok(request_uri.to_owned()),
+            _ => Err(provider_unavailable()),
+        }
+    }
+
+    /// The limits, locked.
+    pub(super) fn limits(&self) -> Result<std::sync::MutexGuard<'_, StartLimits>, Failure> {
+        self.limits.lock().map_err(|_| Failure::internal())
+    }
+}

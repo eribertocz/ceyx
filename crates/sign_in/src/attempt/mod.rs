@@ -1,2 +1,51 @@
 //! The sign-in attempt: discovery of the identity provider, `state`, `nonce` and PKCE,
 //! pushed authorization requests, the return address and the start limit (SGN-3, SGN-5.1).
+//!
+//! Ceyx is a confidential client of the company's provider (SGN-1.1, [`ClientIdentity`]); it
+//! trusts only the configured issuer, compared by exact text (SGN-1.4). The provider's
+//! addresses come from its discovery document ([`discover`], [`ProviderMetadata`]) and its keys
+//! are kept and refreshed ([`ProviderKeys`], SGN-2.2); every call takes at most the time of
+//! PRF-4 and 1 MiB and follows no redirect ([`ProviderCalls`]).
+//!
+//! [`SignInAttempts::start`] admits a start by the limits of SGN-3.19 ([`StartLimits`]), asks
+//! for the code with PKCE `S256` and the scopes of [`SCOPE`] (SGN-3.1, SGN-5.1), pushes the
+//! request when the provider offers it (SGN-3.4), and keeps the attempt sealed, named by its
+//! `state`, bound to the browser by its cookie, with the place the person was going to
+//! ([`KeptPlace`], SGN-3.2, SGN-3.3). [`SignInAttempts::finish`] accepts the answer at the
+//! fixed [`ReturnAddress`] once, or refuses it with `CYX_SIGN_FAILED` and the reason for the
+//! log ([`AttemptRefusal`], SGN-3.5), and exchanges the code ([`ExchangedTokens`]).
+//!
+//! Nothing here logs or prints a token, a code, a `state`, a `nonce`, a verifier, a secret or
+//! a cookie (SGN-1.3, ENG-3.10).
+
+mod client;
+mod discovery;
+mod encoding;
+mod exchange;
+mod finish;
+mod json;
+mod keys;
+mod limits;
+mod place;
+mod provider;
+mod record;
+mod refusal;
+mod start;
+mod values;
+
+pub use client::{ClientIdentity, ClientProof};
+pub use discovery::{ProviderMetadata, discover};
+pub use exchange::ExchangedTokens;
+pub use finish::{AcceptedAttempt, ProviderAnswer};
+pub use keys::{KEYS_LONGEST_KEPT, ProviderKeys, UNKNOWN_KEY_PAUSE};
+pub use limits::StartLimits;
+pub use place::{KeptPlace, ReturnAddress};
+pub use provider::{
+    MOST_ANSWER_BYTES, ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest,
+};
+pub use refusal::{AttemptRefusal, FinishFailure};
+pub use start::{AttemptSettings, SCOPE, SignInAttempts, StartedAttempt};
+pub use values::SecretText;
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,208 @@
+//! The tests of the sign-in attempt (SGN-1.1, SGN-1.4, SGN-2.2, SGN-3.1 to SGN-3.5, SGN-3.19,
+//! SGN-5.1), one file per part.
+
+mod discovery;
+mod encoding;
+mod fakes;
+mod finish;
+mod keys;
+mod limits;
+mod place;
+mod start;
+
+use std::net::{IpAddr, Ipv4Addr};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+use ceyx_contracts::generated::Uuid;
+use ceyx_storage::session::{SealedSteps, SessionKeys};
+
+use super::{
+    AttemptSettings, ClientIdentity, ClientProof, KeptPlace, ProviderMetadata, ReturnAddress,
+    SecretText, SignInAttempts, StartLimits, StartedAttempt,
+};
+use fakes::{FakeProvider, MemoryStore};
+
+/// The invented issuer of the tests.
+const ISSUER: &str = "https://id.example.test/realms/ceyx";
+
+/// Its authorization endpoint.
+const AUTHORIZATION: &str = "https://id.example.test/realms/ceyx/protocol/openid-connect/auth";
+
+/// Its token endpoint.
+const TOKEN: &str = "https://id.example.test/realms/ceyx/protocol/openid-connect/token";
+
+/// Its pushed authorization request endpoint.
+const PUSHED: &str = "https://id.example.test/realms/ceyx/protocol/openid-connect/ext/par/request";
+
+/// The address of its keys.
+const KEYS_ADDRESS: &str = "https://id.example.test/realms/ceyx/protocol/openid-connect/certs";
+
+/// The invented client identifier of Ceyx.
+const CLIENT_ID: &str = "ceyx-client";
+
+/// The invented client secret.
+const CLIENT_SECRET: &str = "s3cret value";
+
+/// The invented address of Ceyx.
+const SERVER_ADDRESS: &str = "https://ceyx.example.test";
+
+/// The key of `keys.sessions` of the tests: the bytes 0x20 to 0x3f.
+const KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
+
+/// Another key: the bytes 0x40 to 0x5f.
+const OTHER_KEY: &str = "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f";
+
+/// 2026-12-10T09:00:12.500Z in nanoseconds since 1970.
+const START_NANOSECONDS: i128 = 1_796_893_212_500_000_000;
+
+/// A discovery document of the issuer, with `extra` members added.
+fn discovery_document(extra: &str) -> String {
+    format!(
+        r#"{{"issuer":"{ISSUER}","authorization_endpoint":"{AUTHORIZATION}","token_endpoint":"{TOKEN}","jwks_uri":"{KEYS_ADDRESS}","code_challenge_methods_supported":["plain","S256"]{extra}}}"#
+    )
+}
+
+/// The metadata of `discovery_document(extra)`.
+fn metadata(extra: &str) -> ProviderMetadata {
+    ProviderMetadata::read(discovery_document(extra).as_bytes(), ISSUER).unwrap()
+}
+
+/// One server of the tests: its store, keys, ports, provider and limits.
+struct Setup {
+    /// The store.
+    store: MemoryStore,
+    /// The keys of `keys.sessions`.
+    keys: SessionKeys,
+    /// The clock.
+    clock: ManualClock,
+    /// The randomness.
+    randomness: ScriptedRandomness,
+    /// The provider.
+    provider: FakeProvider,
+    /// The provider's metadata.
+    metadata: ProviderMetadata,
+    /// Ceyx as a client.
+    client: ClientIdentity,
+    /// The settings.
+    settings: AttemptSettings,
+    /// The limits.
+    limits: Mutex<StartLimits>,
+}
+
+impl Setup {
+    /// A server whose provider's discovery document has `extra` members.
+    fn new(extra: &str) -> Self {
+        let bytes = (0..400_000_u32)
+            .map(|index| u8::try_from((index * 7 + index / 251) % 251).unwrap())
+            .collect();
+        Self {
+            store: MemoryStore::default(),
+            keys: keys(KEY),
+            clock: ManualClock::new(WallTime::from_unix_nanoseconds(START_NANOSECONDS)),
+            randomness: ScriptedRandomness::new(bytes),
+            provider: FakeProvider::default(),
+            metadata: metadata(extra),
+            client: ClientIdentity::new(
+                CLIENT_ID.to_owned(),
+                ClientProof::Secret(SecretText::new(CLIENT_SECRET.to_owned())),
+            ),
+            settings: AttemptSettings {
+                return_address: ReturnAddress::of_server(SERVER_ADDRESS),
+                life: Duration::from_mins(10),
+            },
+            limits: Mutex::new(StartLimits::new(20, 10_000)),
+        }
+    }
+
+    /// The attempts of this server.
+    fn attempts(&self) -> SignInAttempts<'_> {
+        self.attempts_with(&self.keys)
+    }
+
+    /// The attempts of this server, its steps sealed and opened with `keys`.
+    fn attempts_with<'a>(&'a self, keys: &'a SessionKeys) -> SignInAttempts<'a> {
+        SignInAttempts {
+            steps: SealedSteps {
+                store: &self.store,
+                keys,
+                clock: &self.clock,
+                randomness: &self.randomness,
+                server: Uuid::parse("01938f2a-0000-7000-8000-000000000001").unwrap(),
+            },
+            calls: &self.provider,
+            provider: &self.metadata,
+            client: &self.client,
+            settings: &self.settings,
+            limits: &self.limits,
+        }
+    }
+
+    /// Starts an attempt from the address `192.0.2.1` toward `place`.
+    async fn start(&self, place: &str) -> StartedAttempt {
+        self.attempts()
+            .start(address(1), KeptPlace::new(place).unwrap())
+            .await
+            .unwrap()
+    }
+
+    /// Moves the clock on by `seconds`.
+    fn wait(&self, seconds: u64) {
+        self.clock.advance(Duration::from_secs(seconds));
+    }
+}
+
+/// The keys of `keys.sessions` holding `key`.
+fn keys(key: &str) -> SessionKeys {
+    SessionKeys::from_configured(&[key.as_bytes()]).unwrap()
+}
+
+/// The client address `192.0.2.<last>`.
+fn address(last: u8) -> IpAddr {
+    IpAddr::V4(Ipv4Addr::new(192, 0, 2, last))
+}
+
+/// The decoded parameters of the form or query `text`.
+fn parameters(text: &str) -> Vec<(String, String)> {
+    text.split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (name, value) = pair.split_once('=').unwrap();
+            (decode(name), decode(value))
+        })
+        .collect()
+}
+
+/// The value of the parameter `name` of `pairs`.
+fn parameter<'a>(pairs: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    pairs
+        .iter()
+        .find(|(found, _)| found == name)
+        .map(|(_, value)| value.as_str())
+}
+
+/// The parameters of the query of `address`.
+fn query_of(address: &str) -> Vec<(String, String)> {
+    parameters(address.split_once('?').unwrap().1)
+}
+
+/// `text` with its `+` and percent escapes decoded.
+fn decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut decoded = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => decoded.push(b' '),
+            b'%' => {
+                let digits = std::str::from_utf8(&bytes[index + 1..index + 3]).unwrap();
+                decoded.push(u8::from_str_radix(digits, 16).unwrap());
+                index += 2;
+            }
+            byte => decoded.push(byte),
+        }
+        index += 1;
+    }
+    String::from_utf8(decoded).unwrap()
+}
