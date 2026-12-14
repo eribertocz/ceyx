@@ -98,8 +98,13 @@ pub(super) fn application() -> Application {
 
 /// The minimal configuration of 0.2.0 followed by `more`, the lines of further tables.
 pub(super) fn configuration(more: &str) -> Configuration {
+    let folder = if cfg!(windows) {
+        "'C:\\srv\\ceyx'"
+    } else {
+        "'/srv/ceyx'"
+    };
     let text = format!(
-        "[storage]\nfolder = \"/srv/ceyx\"\n\n\
+        "[storage]\nfolder = {folder}\n\n\
          [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
          [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
