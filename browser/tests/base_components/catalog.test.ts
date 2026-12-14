@@ -8,6 +8,8 @@ import {
   COMPONENTS,
   FEWEST_SEGMENTS,
   MOST_SEGMENTS,
+  edgeOfKey,
+  edgeOption,
   elementsOutsideTheCatalog,
   segmentedOptions,
   type SegmentedOptions,
@@ -69,5 +71,17 @@ describe("a segmented control holds 2 to 5 options (DSG-10.3, components test ca
       const options = six.slice(0, count);
       expect(segmentedOptions(options)).toEqual({ ok: true, options });
     }
+  });
+});
+
+describe("Home and End in a segmented control (DSG-10.3)", () => {
+  test("dsg_10_3_home_and_end_choose_the_first_and_the_last_option_that_can_be_chosen", () => {
+    const options = [{ disabled: true }, {}, {}, { disabled: true }];
+    expect(edgeOfKey("Home")).toBe("first");
+    expect(edgeOfKey("End")).toBe("last");
+    expect(edgeOfKey("ArrowLeft")).toBeUndefined();
+    expect(edgeOption(options, "first")).toBe(1);
+    expect(edgeOption(options, "last")).toBe(2);
+    expect(edgeOption([{ disabled: true }], "first")).toBeUndefined();
   });
 });

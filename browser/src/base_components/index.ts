@@ -26,7 +26,10 @@ export {
 export {
   FEWEST_SEGMENTS,
   MOST_SEGMENTS,
+  edgeOfKey,
+  edgeOption,
   segmentedOptions,
+  type Choosable,
   type SegmentedOptions,
   type SegmentedOutcome,
 } from "./catalog/segmented";

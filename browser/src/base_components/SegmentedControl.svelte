@@ -8,7 +8,7 @@
   import { SegmentGroup } from "@ark-ui/svelte";
 
   import { Icon } from "../icons";
-  import type { SegmentedOptions } from "./catalog/segmented";
+  import { edgeOfKey, edgeOption, type SegmentedOptions } from "./catalog/segmented";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** An option of the control. */
@@ -44,19 +44,16 @@
 
   /** Home and End choose the first and the last option that can be chosen. */
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== "Home" && event.key !== "End") {
-      return;
-    }
-    const enabled = options.filter((option) => option.disabled !== true);
-    const target = event.key === "Home" ? enabled[0] : enabled[enabled.length - 1];
-    if (target === undefined) {
+    const edge = edgeOfKey(event.key);
+    const index = edge === undefined ? undefined : edgeOption(options, edge);
+    const target = index === undefined ? undefined : options[index];
+    if (index === undefined || target === undefined) {
       return;
     }
     event.preventDefault();
     onChoose(target.value);
     const group = event.currentTarget;
     if (group instanceof HTMLElement) {
-      const index = options.indexOf(target);
       group.querySelectorAll<HTMLInputElement>("input[type='radio']")[index]?.focus();
     }
   }

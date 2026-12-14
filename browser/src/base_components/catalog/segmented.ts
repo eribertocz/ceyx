@@ -36,3 +36,26 @@ export function segmentedOptions<Option>(options: readonly Option[]): SegmentedO
   }
   return { ok: false, problem: "two_to_five_options", count: options.length };
 }
+
+/** An option that can be turned off. */
+export interface Choosable {
+  /** Whether it cannot be chosen now. */
+  readonly disabled?: boolean;
+}
+
+/**
+ * The index of the option that Home (`first`) or End (`last`) chooses: the first or the last
+ * that can be chosen (DSG-10.3); none when no option can be.
+ */
+export function edgeOption(
+  options: readonly Choosable[],
+  edge: "first" | "last",
+): number | undefined {
+  const enabled = options.flatMap((option, index) => (option.disabled === true ? [] : [index]));
+  return edge === "first" ? enabled[0] : enabled[enabled.length - 1];
+}
+
+/** The edge a key chooses in a segmented control: Home the first, End the last. */
+export function edgeOfKey(key: string): "first" | "last" | undefined {
+  return key === "Home" ? "first" : key === "End" ? "last" : undefined;
+}
