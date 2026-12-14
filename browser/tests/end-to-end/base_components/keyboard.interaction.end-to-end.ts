@@ -91,6 +91,8 @@ test.describe("the components by keyboard alone (DSG-10.2, DSG-10.3, NAV-10.6)",
     await button.focus();
     await page.keyboard.press("ArrowDown");
     const item = (name: string) => page.getByRole("menuitem", { name });
+    // The menu takes the keys once its first item is highlighted.
+    await expect(item(t("frame.menu.help"))).toHaveAttribute("data-highlighted", "");
     await page.keyboard.press("ArrowDown");
     await expect(item(t("frame.menu.shortcuts"))).toHaveAttribute("data-highlighted", "");
     await page.keyboard.press("End");
@@ -124,7 +126,14 @@ test.describe("the components by keyboard alone (DSG-10.2, DSG-10.3, NAV-10.6)",
     const select = page.getByRole("combobox", { name: t("signin.language") });
     await select.focus();
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("listbox")).toBeVisible();
+    const list = page.getByRole("listbox");
+    await expect(list).toBeVisible();
+    // The list takes the keys once it holds the focus and its chosen option is highlighted.
+    await expect(list).toBeFocused();
+    await expect(page.getByRole("option", { name: t("language.es") })).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
     await page.keyboard.press("End");
     await expect(page.getByRole("option", { name: t("language.en") })).toHaveAttribute(
       "data-highlighted",
