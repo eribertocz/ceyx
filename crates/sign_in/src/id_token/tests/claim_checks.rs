@@ -175,6 +175,15 @@ fn sgn_3_15_iat_and_nbf_when_present_are_not_in_the_future_with_60_seconds_of_to
 }
 
 #[test]
+fn sgn_3_15_test_case_62_exactly_exp_plus_60_seconds_is_refused_and_iat_60_seconds_ahead_accepted()
+{
+    let claims = with(&[]);
+    assert_eq!(checked_at(&claims, 360, 0), Err(IdTokenCheck::Times));
+    let ahead = (NOW_SECONDS + 60).to_string();
+    assert_eq!(checked(&[("iat", Some(&ahead))]), Ok(()));
+}
+
+#[test]
 fn sgn_3_16_nonce_equals_the_nonce_of_the_attempt() {
     let listed = format!("[\"{NONCE}\"]");
     let longer = format!("\"{NONCE}-2\"");

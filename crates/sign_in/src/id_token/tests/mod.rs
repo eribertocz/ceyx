@@ -1,8 +1,12 @@
-//! The tests of the ID token, the person and the roles at sign-in (SGN-1.2, SGN-3.6 to
-//! SGN-3.9, SGN-3.12 to SGN-3.17, ROL-8.4), one file per part.
+//! The tests of the ID token, the person, the roles and the record at sign-in (SGN-1.2,
+//! SGN-3.6 to SGN-3.17, SGN-3.20, ROL-8.4), one file per part.
 
 mod claim_checks;
+mod display;
+mod display_tokens;
+mod memory_store;
 mod person;
+mod record;
 mod tokens;
 mod validation;
 
@@ -11,7 +15,7 @@ use ceyx_configuration::{Registry, read};
 use ceyx_crypto::{JsonWebKeySet, SignatureAlgorithm};
 use ceyx_roles::RoleGrants;
 
-use super::IdTokenExpectations;
+use super::{IdTokenExpectations, ValidatedIdToken, validate_id_token};
 use crate::attempt::SecretText;
 use tokens::{KEY_X, NOW_SECONDS};
 
@@ -64,6 +68,17 @@ fn expectations<'a>(
         nonce,
         now,
     }
+}
+
+/// The validated claims of `token`, now.
+fn validated(token: &str) -> ValidatedIdToken {
+    let keys = issuer_keys();
+    let nonce = nonce();
+    validate_id_token(
+        &SecretText::new(token.to_owned()),
+        &expectations(&keys, &nonce, after_now(0, 0)),
+    )
+    .expect("validated")
 }
 
 /// The `nonce` of the attempt.

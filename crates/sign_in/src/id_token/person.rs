@@ -1,11 +1,12 @@
-//! The person of a validated ID token and their role, worked out before any session exists
-//! (SGN-3.7, SGN-3.8).
+//! The person of a validated ID token, their name and e-mail for display, and their role,
+//! worked out before any session exists (SGN-3.7, SGN-3.8).
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_roles::{Groups, Role, RoleGrants};
 
 use super::claim_checks::subject_of;
 use super::claims::Claim;
+use super::display::{email_of, name_of};
 use super::validation::ValidatedIdToken;
 
 /// The person: the pair of the issuer and `sub` (SGN-3.7). Nothing else names a person.
@@ -55,6 +56,10 @@ pub struct SignedInPerson {
     role: Role,
     /// Their groups, as the provider sent them.
     groups: Groups,
+    /// Their name, for display only (SGN-3.7).
+    name: Option<String>,
+    /// Their e-mail, for display only (SGN-3.7).
+    email: Option<String>,
 }
 
 impl SignedInPerson {
@@ -74,6 +79,20 @@ impl SignedInPerson {
     #[must_use]
     pub const fn groups(&self) -> &Groups {
         &self.groups
+    }
+
+    /// The claim `name` of the token, for display only: `None` when it is not a text of 1 to
+    /// 200 characters in NFC (SGN-3.7).
+    #[must_use]
+    pub fn name(&self) -> Option<&str> {
+        self.name.as_deref()
+    }
+
+    /// The claim `email` of the token, for display only: `None` when it is not a text of 1 to
+    /// 320 characters in NFC (SGN-3.7).
+    #[must_use]
+    pub fn email(&self) -> Option<&str> {
+        self.email.as_deref()
     }
 }
 
@@ -98,8 +117,9 @@ impl ValidatedIdToken {
     }
 }
 
-/// The person of the validated token `token`, with the highest role `groups` give by `grants`,
-/// worked out before any session exists (SGN-3.7, SGN-3.8).
+/// The person of the validated token `token`, with their name and e-mail for display and the
+/// highest role `groups` give by `grants`, worked out before any session exists (SGN-3.7,
+/// SGN-3.8).
 ///
 /// # Errors
 ///
@@ -116,5 +136,7 @@ pub fn person_at_sign_in(
         identity,
         role,
         groups,
+        name: name_of(token.claims()),
+        email: email_of(token.claims()),
     })
 }

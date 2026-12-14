@@ -4,25 +4,13 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_roles::{Groups, Role};
 
 use super::tokens::{SINGLE_AUDIENCE, VALID};
-use super::{ISSUER, after_now, expectations, grants, issuer_keys, nonce};
-use crate::attempt::SecretText;
-use crate::id_token::{NoRoleAtSignIn, ValidatedIdToken, person_at_sign_in, validate_id_token};
+use super::{ISSUER, grants, validated};
+use crate::id_token::{NoRoleAtSignIn, person_at_sign_in};
 
 /// Every role given to one group of its own.
 const EACH_ROLE: &str = "administrators = [\"bi-admins\"]\n\
                          authors = [\"bi-authors\"]\n\
                          readers = [\"everyone\"]";
-
-/// The validated claims of `token`.
-fn validated(token: &str) -> ValidatedIdToken {
-    let keys = issuer_keys();
-    let nonce = nonce();
-    validate_id_token(
-        &SecretText::new(token.to_owned()),
-        &expectations(&keys, &nonce, after_now(0, 0)),
-    )
-    .expect("validated")
-}
 
 #[test]
 fn sgn_3_7_the_person_is_the_pair_of_the_issuer_and_sub() {
