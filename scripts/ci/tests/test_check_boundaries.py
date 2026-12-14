@@ -132,11 +132,13 @@ class BoundariesCheckTest(unittest.TestCase):
         self.repository.write("browser/src/shell/a.svelte",
                               "<p>{@html text}</p>\n<script lang=\"ts\">\nnode.outerHTML = t;\n"
                               "node.insertAdjacentHTML(\"beforeend\", t);\ndocument.write(t);\n"
-                              "eval(t);\nconst f = new Function(t);\n</script>\n")
+                              "eval(t);\nconst f = new Function(t);\nwindow.eval(t);\n"
+                              "globalThis.eval(t);\nglobalThis.Function(t)();\n</script>\n")
         self.assertEqual(self.problems(), [
             f"ENG-3.12: browser/src/shell/a.svelte:{line}: {token} reads a string as markup or code"
             for line, token in [(1, "{@html"), (3, "outerHTML"), (4, "insertAdjacentHTML"),
-                                (5, "document.write"), (6, "eval"), (7, "Function")]])
+                                (5, "document.write"), (6, "eval"), (7, "Function"),
+                                (8, "eval"), (9, "eval"), (10, "Function")]])
 
     def test_eng_3_12_longer_names_and_text_do_not_count(self):
         self.repository.write("browser/src/panels/a.ts",

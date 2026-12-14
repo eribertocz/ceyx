@@ -12,7 +12,8 @@ comments.
 
 It also fails when a `.ts`, `.js` or `.svelte` file anywhere under `browser/src/` uses, outside
 comments, an API that reads a string as markup or code: `{@html}`, `innerHTML`, `outerHTML`,
-`insertAdjacentHTML`, `document.write`, `eval` or a call of `Function` (ENG-3.12).
+`insertAdjacentHTML`, `document.write`, `eval` or a call of `Function`, qualified or not
+(ENG-3.12).
 
 The folder of the port is the module of `architecture/order.toml` with its title. The real
 randomness source, `aws_lc_rs::rand`, is also allowed in the folder of the door Crypto, and
@@ -61,7 +62,8 @@ BROWSER_TOKENS = [
     "crypto.getRandomValues",
     "crypto.randomUUID",
 ]
-# The APIs that read a string as markup or code (ENG-3.12, CIN-1.4); `Function` counts as a call.
+# The APIs that read a string as markup or code (ENG-3.12, CIN-1.4), qualified or not
+# (`window.eval`, `globalThis.Function`); `Function` counts as a call.
 MARKUP_PATTERNS = [
     ("{@html", re.compile(r"\{\s*@html(?![A-Za-z0-9_])")),
     ("innerHTML", re.compile(r"(?<![A-Za-z0-9_$])innerHTML(?![A-Za-z0-9_$])")),
@@ -70,8 +72,8 @@ MARKUP_PATTERNS = [
      re.compile(r"(?<![A-Za-z0-9_$])insertAdjacentHTML(?![A-Za-z0-9_$])")),
     ("document.write",
      re.compile(r"(?<![A-Za-z0-9_$])document\s*\.\s*write(?:ln)?(?![A-Za-z0-9_$])")),
-    ("eval", re.compile(r"(?<![A-Za-z0-9_$.])eval(?![A-Za-z0-9_$])")),
-    ("Function", re.compile(r"(?<![A-Za-z0-9_$.])Function\s*\(")),
+    ("eval", re.compile(r"(?<![A-Za-z0-9_$])eval(?![A-Za-z0-9_$])")),
+    ("Function", re.compile(r"(?<![A-Za-z0-9_$])Function\s*\(")),
 ]
 MARKUP_PLACE = "reads a string as markup or code"
 BROWSER_SOURCE_SUFFIXES = [".ts", ".js", ".svelte"]
