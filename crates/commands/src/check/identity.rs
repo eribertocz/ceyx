@@ -1,6 +1,7 @@
 //! The step `identity.discovery` of `ceyx check` (ADM-2.3, SGN-2.2, SGN-2.12): the issuer
 //! reachable and its discovery document valid and, for a client key, the method and the
-//! algorithm of the client assertion offered by the provider.
+//! algorithm of the client assertion offered by the provider, and the user information
+//! endpoint when groups come from it (SGN-3.21).
 
 use std::sync::OnceLock;
 
@@ -10,7 +11,7 @@ use ceyx_contracts::document::{
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_sign_in::attempt::{
-    MOST_ANSWER_BYTES, ProviderCalls, ProviderFuture, ProviderRequest, discover,
+    GroupsSource, MOST_ANSWER_BYTES, ProviderCalls, ProviderFuture, ProviderRequest, discover,
 };
 
 use super::client_key::client_key_algorithm;
@@ -22,6 +23,13 @@ const ISSUER_KEY: &str = "identity.issuer";
 
 /// The key of the client key (CFG-3.25).
 const CLIENT_KEY: &str = "identity.client_key";
+
+/// The key of the source of the groups (SGN-2.4, SGN-3.21).
+const GROUPS_FROM_KEY: &str = "identity.groups_from";
+
+/// The choice of `identity.groups_from` that reads the groups from the user information
+/// endpoint (SGN-3.21).
+const USER_INFORMATION: &str = "userinfo";
 
 /// The method of the client assertion (SGN-2.12).
 const PRIVATE_KEY_JWT: &str = "private_key_jwt";
@@ -87,7 +95,7 @@ pub(super) fn identity_discovery(
     };
     let problem = match provider {
         None => Some(at(&issuer_key, &Failure::internal(), Vec::new())),
-        Some(calls) => match read_document(calls, issuer) {
+        Some(calls) => match read_document(calls, issuer, groups_source(configuration)) {
             Err(failure) => Some(at(&issuer_key, &failure, Vec::new())),
             Ok(document) => client_key_problem(configuration, &client_key, secrets, &document),
         },
@@ -100,6 +108,17 @@ pub(super) fn identity_discovery(
     }
 }
 
+/// The source of the groups `configuration` chooses: the user information endpoint for
+/// `userinfo`, the ID token otherwise (its default, SGN-2.4).
+fn groups_source(configuration: &Configuration) -> GroupsSource {
+    let chosen = KeyPath::parse(GROUPS_FROM_KEY).and_then(|key| configuration.choice(&key));
+    if chosen == Some(USER_INFORMATION) {
+        GroupsSource::UserInformation
+    } else {
+        GroupsSource::IdToken
+    }
+}
+
 /// The problem of `failure` at the key `key`, accepting `accepted`.
 fn at(key: &KeyPath, failure: &Failure, accepted: Vec<String>) -> Problem {
     Problem {
@@ -109,17 +128,23 @@ fn at(key: &KeyPath, failure: &Failure, accepted: Vec<String>) -> Problem {
     }
 }
 
-/// The discovery document of `issuer`, read through `calls` and checked by [`discover`].
+/// The discovery document of `issuer`, read through `calls` and checked by [`discover`] for
+/// the groups from `groups_from`.
 ///
 /// # Errors
 ///
 /// The failure of [`discover`]; `CYX_INTERNAL` when the runtime cannot be built.
-fn read_document(calls: &dyn ProviderCalls, issuer: &str) -> Result<Vec<u8>, Failure> {
+fn read_document(
+    calls: &dyn ProviderCalls,
+    issuer: &str,
+    groups_from: GroupsSource,
+) -> Result<Vec<u8>, Failure> {
     let keeping = KeepingDocument {
         calls,
         document: OnceLock::new(),
     };
-    on_current_thread(discover(&keeping, issuer)).unwrap_or_else(|| Err(Failure::internal()))?;
+    on_current_thread(discover(&keeping, issuer, groups_from))
+        .unwrap_or_else(|| Err(Failure::internal()))?;
     keeping.document.into_inner().ok_or_else(Failure::internal)
 }
 

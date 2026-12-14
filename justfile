@@ -75,9 +75,13 @@ dependency-graph:
 doors:
     python3 scripts/ci/check_doors.py
 
-# ENG-4.2: time and randomness only through the port Clock and randomness.
+# ENG-4.2: time and randomness only through the port Clock and randomness. DSG-1.3, DSG-1.4,
+# DSG-2.4, ENG-3.15: styles only from the design tokens, with the custom properties the door
+# `design/` generates from the tokens document, and only pairs the document declares.
 boundaries:
     python3 scripts/ci/check_boundaries.py
+    python3 scripts/ci/check_styles.py
+    node browser/scripts/check-design-literals.mjs browser/src
 
 # TST-1.1, CFS-1.3: every test cites a rule, and every rule a test or a case cites exists.
 rule-coverage:
