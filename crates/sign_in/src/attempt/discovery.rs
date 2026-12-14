@@ -139,8 +139,9 @@ impl ProviderMetadata {
 }
 
 /// Reads the discovery document of the configured issuer `issuer`, whose groups are read from
-/// `groups_from` (SGN-2.2, SGN-3.21): one `GET` of the issuer, without its final `/`, followed by `/.well-known/openid-configuration`; at most the
-/// time of PRF-4 and 1 MiB; no redirect followed.
+/// `groups_from` (SGN-2.2, SGN-3.21): one `GET` of the issuer, without its final `/`,
+/// followed by `/.well-known/openid-configuration`; at most the time of PRF-4 and 1 MiB; no
+/// redirect followed.
 ///
 /// # Errors
 ///
