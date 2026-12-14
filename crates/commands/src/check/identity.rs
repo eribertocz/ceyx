@@ -35,7 +35,9 @@ const ALGORITHMS: &str = "token_endpoint_auth_signing_alg_values_supported";
 /// The algorithms a client key gives (CFG-3.25, SGN-2.12), in no particular order.
 const KEY_ALGORITHMS: [&str; 3] = ["RS256", "ES256", "EdDSA"];
 
-/// The deepest discovery document read.
+/// The deepest discovery document read. It must equal the depth sign-in reads the document
+/// with (`DEEPEST_ANSWER` of its JSON reader), or a document `discover` accepted would be read
+/// here as one without members.
 const DEEPEST_DOCUMENT: u32 = 32;
 
 /// The calls of `calls`, keeping the body of the answer 200 to the discovery request, so
