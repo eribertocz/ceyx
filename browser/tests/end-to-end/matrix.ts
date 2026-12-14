@@ -54,6 +54,12 @@ function browsersOf(kind: Kind): readonly Browser[] {
   return kind === "image" ? ["chromium"] : browsers;
 }
 
+/**
+ * Where the reference image `<arg>` of a project is: in `references/` beside its test file, so
+ * that `image/` keeps its own and each part of the application has its own.
+ */
+const REFERENCES = "{testDir}/{testFileDir}/references/{arg}/{projectName}{ext}";
+
 /** The patterns of the test files a kind runs: its own folder, and its files in the others. */
 function testFilesOf(kind: Kind): string[] {
   return [`${kind}/**/*.end-to-end.ts`, `*/**/*.${kind}.end-to-end.ts`];
@@ -83,6 +89,7 @@ function kindProjects(): Project[] {
           testDir: ".",
           testMatch: testFilesOf(kind),
           dependencies: [iconsProject.name ?? ""],
+          snapshotPathTemplate: REFERENCES,
           use: {
             ...browserDevices[browser],
             ...appearanceOptions[appearance],

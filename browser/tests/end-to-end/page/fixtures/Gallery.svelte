@@ -35,17 +35,21 @@
 <output data-testid="segment">{segment}</output>
 <output data-testid="language">{language}</output>
 
-<Button
-  text="common.continue"
-  icon="check"
-  onActivate={() => {
-    last = "continue";
-    presses += 1;
-  }}
-/>
-<Button text="common.details" status="disabled" onActivate={() => (last = "details")} />
-<Button text="common.retry" status="loading" onActivate={() => (last = "retry")} />
-<IconButton text="common.close" icon="x" onActivate={() => (last = "close")} />
+<div class="row" data-testid="buttons">
+  <Button
+    text="common.continue"
+    icon="check"
+    onActivate={() => {
+      last = "continue";
+      presses += 1;
+    }}
+  />
+  <Button text="common.details" status="disabled" onActivate={() => (last = "details")} />
+  <Button text="common.retry" status="loading" onActivate={() => (last = "retry")} />
+</div>
+<div class="row" data-testid="icon-button">
+  <IconButton text="common.close" icon="x" onActivate={() => (last = "close")} />
+</div>
 <SegmentedControl
   label="signin.language"
   options={[
@@ -78,12 +82,28 @@
 <Dialog title="screen.preferences" open={dialogOpen} onClose={() => (dialogOpen = false)}>
   <Button text="common.close" onActivate={() => (dialogOpen = false)} />
 </Dialog>
-{#each tones as tone (tone)}
-  <Notice {tone} message="notice.not_found.title" onClose={() => closeNotice(tone)} />
-{/each}
+<div class="column" data-testid="notices">
+  {#each tones as tone (tone)}
+    <Notice {tone} message="notice.not_found.title" onClose={() => closeNotice(tone)} />
+  {/each}
+</div>
 <EmptyState
   cause="notice.not_found.title"
   action="notice.go_home"
   onAction={() => (last = "go home")}
 />
 <ErrorState cause="notice.not_found.title" requestId="req-7" onRetry={() => (last = "retry")} />
+
+<style>
+  .row {
+    display: flex;
+    gap: var(--space-8);
+    padding: var(--space-4);
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+</style>
