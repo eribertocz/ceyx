@@ -1,0 +1,191 @@
+// The states of the components as DSG-6.3 draws them, empty never drawn like error (DSG-6.4), the
+// tooltip by pointer and by focus (DSG-6.1, design system test case 26), and the sizes of
+// DSG-10.4 (components test case 6).
+import type { Locator, Page } from "@playwright/test";
+
+import { expect, openFixture, test } from "./gallery";
+
+/** The computed value of the custom property `name` on the root, as a color or a length. */
+async function tokenColor(page: Page, name: string): Promise<string> {
+  return page.evaluate((property) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${property})`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, name);
+}
+
+/** The computed style `property` of `element`. */
+async function styleOf(element: Locator, property: string): Promise<string> {
+  return element.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+}
+
+test.describe("the states every component has (DSG-6.3)", () => {
+  // The colors of DSG-6.3 are those of the four themes; forced colors draws system colors.
+  test.use({ forcedColors: "none" });
+
+  test("dsg_6_3_hover_draws_surface_sunken_behind_a_control", async ({ page, t }) => {
+    await openFixture(page, "gallery");
+    const button = page.getByRole("button", { name: t("common.continue") });
+    await button.hover();
+    expect(await styleOf(button, "background-color")).toBe(
+      await tokenColor(page, "--color-surface-sunken"),
+    );
+  });
+
+  test("dsg_6_3_a_press_draws_selection_behind_it", async ({ page, t }) => {
+    await openFixture(page, "gallery");
+    const button = page.getByRole("button", { name: t("common.continue") });
+    await button.click();
+    await expect(button).toHaveAttribute("data-pressed", "");
+    expect(await styleOf(button, "background-color")).toBe(
+      await tokenColor(page, "--color-selection"),
+    );
+    await expect(button).not.toHaveAttribute("data-pressed", "");
+  });
+
+  test("dsg_6_3_disabled_is_text_muted_with_aria_disabled_and_loading_is_a_busy_skeleton", async ({
+    page,
+    t,
+  }) => {
+    await openFixture(page, "gallery");
+    const disabled = page.getByRole("button", { name: t("common.details") });
+    await expect(disabled).toHaveAttribute("aria-disabled", "true");
+    await expect(disabled).toBeDisabled();
+    expect(await styleOf(disabled, "color")).toBe(await tokenColor(page, "--color-text-muted"));
+    const loading = page.getByRole("button", { name: t("common.retry") }).first();
+    await expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(await styleOf(loading, "background-color")).toBe(
+      await tokenColor(page, "--color-skeleton"),
+    );
+  });
+
+  test("dsg_6_3_the_selected_segment_has_selection_behind_it_and_a_check_mark", async ({
+    page,
+  }) => {
+    await openFixture(page, "gallery");
+    const chosen = page.locator(
+      "[data-component='segmented-control'] [data-part='item'][data-state='checked']",
+    );
+    await expect(chosen).toHaveCount(1);
+    await expect(chosen.locator("[data-icon='check']")).toHaveCount(1);
+    expect(await styleOf(chosen, "background-color")).toBe(
+      await tokenColor(page, "--color-selection"),
+    );
+  });
+});
+
+test.describe("empty is never drawn like error (DSG-6.4)", () => {
+  // The colors of DSG-6.4 are those of the four themes; forced colors draws system colors.
+  test.use({ forcedColors: "none" });
+
+  test("dsg_6_4_empty_is_text_muted_and_error_is_negative_with_its_icon_and_word", async ({
+    page,
+    t,
+  }) => {
+    await openFixture(page, "gallery");
+    const empty = page.locator("[data-state='empty']");
+    const error = page.locator("[data-state='error']");
+    expect(await styleOf(empty, "color")).toBe(await tokenColor(page, "--color-text-muted"));
+    await expect(empty).toContainText(t("common.no_results"));
+    await expect(empty).not.toContainText(t("common.error"));
+    const word = error.locator(".word");
+    await expect(word).toHaveText(t("common.error"));
+    expect(await styleOf(word, "color")).toBe(await tokenColor(page, "--color-negative"));
+    await expect(word.locator("[data-icon='circle-exclamation-point']")).toHaveCount(1);
+    await expect(error).toContainText(t("common.request_id", { id: "req-7" }));
+    await expect(error.getByRole("button", { name: t("common.retry") })).toBeVisible();
+  });
+});
+
+test.describe("hover content (DSG-6.1)", () => {
+  test("dsg_6_1_a_tooltip_shows_by_pointer_and_by_focus_closes_on_escape_and_stays_when_pointed_at", async ({
+    page,
+    t,
+  }) => {
+    await openFixture(page, "gallery");
+    const button = page.getByRole("button", { name: t("common.close") }).first();
+    const tooltip = page
+      .getByRole("tooltip")
+      .and(page.getByText(t("common.close")))
+      .first();
+    await button.hover();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+    await page.mouse.move(0, 0);
+    await button.hover();
+    await expect(tooltip).toBeVisible();
+    await tooltip.hover();
+    await expect(tooltip).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(tooltip).toBeHidden();
+    await page.getByRole("button", { name: t("common.continue") }).focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await expect(tooltip).toBeVisible();
+  });
+});
+
+for (const [density, height] of [
+  ["comfortable", 44],
+  ["compact", 32],
+] as const) {
+  test.describe(`the sizes of the components, ${density} (DSG-10.4)`, () => {
+    test(`dsg_10_4_every_control_is_${height}_px_high_${density}`, async ({ page }) => {
+      await openFixture(page, "gallery", density);
+      const controls = page.locator(".ceyx-control:visible");
+      expect(await controls.count()).toBeGreaterThan(5);
+      for (const box of await controls.evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().height),
+      )) {
+        expect(box).toBe(height);
+      }
+    });
+  });
+}
+
+test.describe("the sizes on a coarse pointer (DSG-10.4, DSG-5.4)", () => {
+  test.use({ hasTouch: true, isMobile: false });
+
+  test("dsg_10_4_every_control_is_44_px_high_on_a_coarse_pointer_even_in_compact", async ({
+    page,
+  }) => {
+    await openFixture(page, "gallery", "compact");
+    // Only a browser that reports a coarse pointer for touch gives 44 px; the others keep 32.
+    const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    const height = coarse ? 44 : 32;
+    const controls = page.locator(".ceyx-control:visible");
+    for (const box of await controls.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect()),
+    )) {
+      expect(box.height).toBe(height);
+      expect(box.width).toBeGreaterThanOrEqual(height);
+    }
+  });
+});
+
+test.describe("the width of a dialog (DSG-10.4)", () => {
+  test("dsg_10_4_a_dialog_is_at_most_560_px_wide_on_a_wide_screen", async ({ page, t }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openFixture(page, "gallery");
+    await page.getByRole("button", { name: t("screen.preferences") }).click();
+    const box = await page.getByRole("dialog").boundingBox();
+    expect(box?.width).toBe(560);
+  });
+
+  test("dsg_10_4_a_dialog_is_the_whole_width_under_640_px_as_a_sheet_from_the_bottom", async ({
+    page,
+    t,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openFixture(page, "gallery");
+    await page.getByRole("button", { name: t("screen.preferences") }).click();
+    const box = await page.getByRole("dialog").boundingBox();
+    expect(box?.width).toBe(390);
+    expect(box === null ? 0 : box.y + box.height).toBe(700);
+  });
+});

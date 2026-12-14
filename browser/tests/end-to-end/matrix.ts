@@ -5,7 +5,11 @@
 // alone, the one pinned browser of TST-2.1.
 import { devices, type PlaywrightTestOptions, type Project } from "@playwright/test";
 
-/** The kinds of test that run in a real browser (TST-2.5), each with its folder of tests. */
+/**
+ * The kinds of test that run in a real browser (TST-2.5). A project of a kind runs the tests of
+ * the folder of that kind, `<kind>/`, and the files `<name>.<kind>.end-to-end.ts` of the folders
+ * of the parts of the application, at any depth (`base_components/`, `shell/`, ...).
+ */
 export const kinds = ["image", "interaction", "accessibility"] as const;
 
 /** A kind of test that runs in a real browser. */
@@ -50,6 +54,11 @@ function browsersOf(kind: Kind): readonly Browser[] {
   return kind === "image" ? ["chromium"] : browsers;
 }
 
+/** The patterns of the test files a kind runs: its own folder, and its files in the others. */
+function testFilesOf(kind: Kind): string[] {
+  return [`${kind}/**/*.end-to-end.ts`, `*/**/*.${kind}.end-to-end.ts`];
+}
+
 /** Return every project of the matrix, in the order kind, browser, appearance, language. */
 export function matrixProjects(): Project[] {
   return kinds.flatMap((kind) =>
@@ -57,7 +66,8 @@ export function matrixProjects(): Project[] {
       appearances.flatMap((appearance) =>
         languages.map((language) => ({
           name: `${kind}-${browser}-${appearance}-${language}`,
-          testDir: `./${kind}`,
+          testDir: ".",
+          testMatch: testFilesOf(kind),
           use: {
             ...browserDevices[browser],
             ...appearanceOptions[appearance],

@@ -1,0 +1,89 @@
+<!--
+  Every base component of 0.2.0 in each of its states, for the tests of the components by
+  keyboard, by pointer and by the automatic checker. `last` shows what was done last.
+-->
+<script lang="ts">
+  import {
+    Button,
+    Dialog,
+    EmptyState,
+    ErrorState,
+    IconButton,
+    MenuButton,
+    Notice,
+    SegmentedControl,
+    Select,
+  } from "../../../../src/base_components";
+
+  type Tone = "positive" | "warning" | "negative";
+
+  let last = $state("");
+  let presses = $state(0);
+  let segment = $state("en");
+  let language = $state("es");
+  let dialogOpen = $state(false);
+  let tones = $state<Tone[]>(["positive", "warning", "negative"]);
+
+  function closeNotice(tone: Tone): void {
+    tones = tones.filter((shown) => shown !== tone);
+    last = `closed ${tone}`;
+  }
+</script>
+
+<output data-testid="last">{last}</output>
+<output data-testid="presses">{presses}</output>
+<output data-testid="segment">{segment}</output>
+<output data-testid="language">{language}</output>
+
+<Button
+  text="common.continue"
+  icon="check"
+  onActivate={() => {
+    last = "continue";
+    presses += 1;
+  }}
+/>
+<Button text="common.details" status="disabled" onActivate={() => (last = "details")} />
+<Button text="common.retry" status="loading" onActivate={() => (last = "retry")} />
+<IconButton text="common.close" icon="x" onActivate={() => (last = "close")} />
+<SegmentedControl
+  label="signin.language"
+  options={[
+    { value: "es", text: "language.es" },
+    { value: "en", text: "language.en" },
+    { value: "more", text: "frame.more" },
+  ]}
+  value={segment}
+  onChoose={(value) => (segment = value)}
+/>
+<MenuButton
+  text="frame.more"
+  acts={[
+    { value: "help", text: "frame.menu.help" },
+    { value: "shortcuts", text: "frame.menu.shortcuts" },
+    { value: "sign-out", text: "frame.menu.sign_out" },
+  ]}
+  onAct={(value) => (last = value)}
+/>
+<Select
+  label="signin.language"
+  options={[
+    { value: "es", text: "language.es" },
+    { value: "en", text: "language.en" },
+  ]}
+  value={language}
+  onChoose={(value) => (language = value)}
+/>
+<Button text="screen.preferences" onActivate={() => (dialogOpen = true)} />
+<Dialog title="screen.preferences" open={dialogOpen} onClose={() => (dialogOpen = false)}>
+  <Button text="common.close" onActivate={() => (dialogOpen = false)} />
+</Dialog>
+{#each tones as tone (tone)}
+  <Notice {tone} message="notice.not_found.title" onClose={() => closeNotice(tone)} />
+{/each}
+<EmptyState
+  cause="notice.not_found.title"
+  action="notice.go_home"
+  onAction={() => (last = "go home")}
+/>
+<ErrorState cause="notice.not_found.title" requestId="req-7" onRetry={() => (last = "retry")} />
