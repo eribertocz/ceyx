@@ -96,8 +96,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   (10.8) and reported by the check (CON-36.3). A dangling reference is never kept in silence.
 - **CON-1.15.** A change is proven compatible. CI compares each schema with the one of the
   last release: a change that would reject a document valid before, or change its meaning,
-  fails unless the major version rises. Every example of every past release of the same major
-  version must still be read.
+  fails unless the major version of that contract rises. This holds before 1.0.0 too: a minor
+  version of Ceyx may raise the major version of a contract (RDM-1.1), announced in the roadmap
+  row of the version before it (RDM-8.8), and the previous major version is still read for one
+  minor version of Ceyx. From 1.0.0, a field or a value is first marked `deprecated: true` in the
+  schema for at least one minor version, and removed only in a major version. Every example of
+  every past release of the same major version must still be read.
 - **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
   and invalid ones with the code (of the Errors tables of this chapter) and the place each
   must give. A program or another module proves with them that it writes and reads the
