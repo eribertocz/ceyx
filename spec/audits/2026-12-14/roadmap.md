@@ -9,10 +9,10 @@ pull requests that the maintainer approves.
 
 0.2.0 is in its waves now and has a target date (RDM-8). The rows given to 0.2.0 change no
 product code: they are checks, configuration of checks and documents, so they run beside the
-waves without touching their files. The maintainer chooses between taking them into 0.2.0 or
-moving them to the start of 0.3.0; the recommendation is 0.2.0 for every row marked "0.2.0"
-below, because each one guards something 0.2.0 already ships (contracts after a release,
-parsers of outside input, sign-in).
+waves without touching their files. The maintainer took every row marked "0.2.0" into 0.2.0 on
+2026-12-14, because each one guards something 0.2.0 already ships (contracts after a release,
+parsers of outside input, sign-in). F-32 (CON-29.13) is the one row of 0.2.0 that changes
+product code, in the door HTTP server.
 
 ## 0.2.0: enforce what is already promised
 
@@ -34,6 +34,9 @@ parsers of outside input, sign-in).
 | F-19 | `SECURITY.md`; `SHA256SUMS` attested; a secret scanner in `guards` | A planted fake key in a fixture branch fails `guards` | Scanned commits: 0 → every pull request |
 | F-26, F-27, F-29 | The texts of SGN-3.3 and ADM-8.9 and the scope list corrected | Existing tests of SGN-3.3 and ADM-8.9 | — |
 | F-30 | No change: `drafts/` stays, as its README explains | — | — |
+| F-32 | The server closes a connection without a handshake after 10 s, holds at most 4 096, pauses 100 ms after a failed `accept` | Test case 30 of `contracts/http.md` | Connection limits: 0 → 3 |
+| F-33 | `boundaries` checks markup from strings and design literals, as CIN-1.4 states | A fixture with `innerHTML` and one with a literal color fail | Promised checks run: 1 of 4 → 3 of 3 |
+| F-34 | `lint` of TypeScript refuses `any` and non-null assertions; the literal check runs in `just check` and CI | Fixtures of each fail `lint` | Browser lints: 0 → 2 |
 
 ## 0.3.0: measure what the tests prove
 
@@ -47,6 +50,7 @@ parsers of outside input, sign-in).
 | F-24 | A model of announce, done and void steps over two servers explored exhaustively up to a bound; a write failure injected after each step | The model finds a planted lost update in a fixture | States explored: 0 → all up to the bound |
 | F-22 | Every crate has code by the end of the version that created it, or the convention of empty crates is written in FLU-4 | `dependency-graph` refuses a crate with no item outside its module comment, unless listed | Empty crates: 2 → 0 |
 | F-28 | Secrets cleared on drop; equality of secrets only in Crypto, in constant time | A test that a secret type has no `PartialEq` | — |
+| F-35 | `overflow-checks = true` in the release profile, within the budgets; a rule: a panic in a request task fails that request with `CYX_INTERNAL` and the server keeps serving | A test that a panicking handler gives 500 and the next request succeeds | Release overflow checks: off → on |
 
 ## 0.4.0 to 0.8.0: the numbers and the screens
 
