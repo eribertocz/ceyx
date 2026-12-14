@@ -156,19 +156,23 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.5.** The palette check (`palette`, CIN-1.4) runs in CI for the four themes on the
   values of the tokens document: the contrast of the pairs of DSG-2.4, the separations of
   DSG-3.2, the outline steps of DSG-3.6, the distances of DSG-3.8 and the text color of each
-  step of DSG-3.9. It is the authority: a palette value that fails it is rejected, and the values of the
+  step of DSG-3.9. While the tokens document holds no scale of DSG-3.4, it checks no step of
+  DSG-3.9 and prints `DSG-3.9: the tokens document holds no scale; nothing checked`. It is the authority: a palette value that fails it is rejected, and the values of the
   tokens document are corrected until it passes, before 0.2.0 is released (see "To verify"). It
   also prints the APCA lightness contrast (Lc) of each pair of DSG-2.4, from the working draft of
   WCAG 3, as information that fails nothing, until a published version of WCAG adopts it.
 - **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
   contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
-  `chart.N.outline`); lines, points and text in a series color use the outline step. A slot
+  `<theme>.color.chart.<palette>.outline.<N>`, beside the slots of its palette); lines, points and text in a series color use the outline step. A slot
   that passes by its fill has no outline step. The outline steps of the light theme are: slot 2
-  `#ef6d2a`, slot 3 `#02a887`, slot 4 `#c78805`, slot 5 `#de719e` (fills at 2.88, 2.54, 2.05 and
+  `#ef6d2a`, slot 3 `#00a885`, slot 4 `#ce8500`, slot 5 `#de719e` (fills at 2.88, 2.54, 2.05 and
   2.54 on `#ffffff`); `highlight` uses `highlight-outline`. The other themes need none (lowest
   fill: dark 4.76, high-contrast light 4.51, high-contrast dark 5.10). A step is found by
-  lowering the OKLCH lightness of the fill by 0.005 at a time (raising it, in a dark theme) until
-  the contrast is reached.
+  lowering the OKLCH lightness of the fill by 0.005 at a time (raising it, in a dark theme), each
+  step brought inside sRGB by the gamut mapping of CSS Color 4 (as DSG-2.5) and rounded to 8 bits
+  per channel, until the contrast is reached. `palette` checks, per theme and palette, that a
+  slot under the contrast has an outline step equal to this derivation, and that a slot that
+  passes by its fill has none; a failure names the theme, the palette and the slot.
 - **DSG-3.7.** Colors are assigned per dashboard and field, not per chart: first the members the
   author fixed (EDT-16.2); then the other members in the order the model gives the field, else in
   order of first appearance following the tree order of the dashboard (NAV-3.1) and, inside a
@@ -424,7 +428,7 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
 | 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#b82b82`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
 | 9 | Palette check, four themes | The four 8 × 8 matrices printed; fails under 15 / 8 | DSG-3.2, DSG-3.5 |
-| 10 | Light theme, bar in slot 4 on `#ffffff` | Fill `#f2a600` with a 1 px outline `#c78805`; a line in slot 4 is `#c78805` | DSG-3.6 |
+| 10 | Light theme, bar in slot 4 on `#ffffff` | Fill `#f2a600` with a 1 px outline `#ce8500`; a line in slot 4 is `#ce8500` | DSG-3.6 |
 | 11 | A field with 11 members over two panels (top 8 each, different sets) | No color by member: slot 1 with direct labels, or small multiples | DSG-3.7 |
 | 12 | The same member in two panels and in an exported image | Same slot in the three | DSG-3.3, DSG-3.7 |
 | 13 | Chart with one highlighted bar | That bar in `highlight`, the others in `mark-neutral` | DSG-3.8 |
