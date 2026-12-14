@@ -81,7 +81,10 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-2.4.** The tokens document declares every foreground and background pair in use, with its
   kind (text, large text, mark). CI computes the contrast of exactly those pairs in the four themes
   against DSG-2.1 and DSG-1.5, and fails when a pair fails or when a component uses a pair that is
-  not declared. At least these are declared: `text`, `text-muted`, `text-dimmed`, `action`,
+  not declared. A rule of a `.svelte` or `.css` file that sets `color`, `fill`, `stroke`,
+  `border-color` or `outline-color` and `background` or `background-color` to color tokens uses
+  that pair (foreground, background); a rule that sets one side only uses none. `boundaries` holds
+  this part. At least these are declared: `text`, `text-muted`, `text-dimmed`, `action`,
   `positive`, `negative` and `warning` on the four surfaces; `border-control`, `focus`, `axis`,
   `zero-line` and `no-data` on the four surfaces; `text` and `text-muted` on `selection`; `focus`
   on `selection`; `text-on-action` on `action`; each state color and `text` on its state surface;
@@ -207,10 +210,15 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   order of the slots puts the most distant colors next to each other. Before a palette enters,
   the palette check (DSG-3.5) draws its sheet, the eight slots in the four themes with sample
   bars, lines and points, and the maintainer approves it from that sheet as a reference image
-  (FLU-6.5); a change of its values needs the same approval.
+  (FLU-6.5); a change of its values needs the same approval. The sheet is an SVG written to the
+  path given on the command line, and CI keeps it as an artifact: one row per theme on its
+  `surface`, one column per slot in slot order, each cell a bar of 40 × 24 px, a line of 40 px at
+  2 px and a point of radius 4 px. The approved sheet is `spec/interface/reference/palette-ceyx.svg`,
+  compared byte for byte; while it does not exist, the check writes the sheet and passes on it.
 
 ## DSG-4 Type
-- **DSG-4.1.** Interface typeface: Inter, variable, self-hosted (9.8).
+- **DSG-4.1.** Interface typeface: Inter, self-hosted (9.8), in the four weights the design
+  system uses (400, 500, 600, 700), one static file each, from the approved package.
 - **DSG-4.2.** Six sizes and no other, as size/weight: 40/600 main figure; 28/700 screen title;
   18/600 panel title; 15/400 text; 14/400 table value; 12/500 label. No text below 12 px. The px
   values are at the browser's default font size (DSG-4.7).
@@ -462,9 +470,11 @@ A language or a `formats` locale outside its closed list is refused as any prefe
   same and 3–6, 4–8. Lowest under simulation: light 3.6 (2–6, protan), dark 0.4 (3–5, deutan).
   Slots within 15 of a state color: light 6 (`positive`) and 8 (`negative`); dark 2, 3, 4, 5, 6
   and 8. Slot 2 of the light theme equals `highlight`. The palette is made again as DSG-3.12 says, and
-  its values are corrected in the tokens document until the check of DSG-3.5 passes and the
-  maintainer approves its sheet, before 0.2.0; until then identity never rests on
-  color (VIS-14.1).
+  its values are corrected in the tokens document, with the `chart.N.outline` tokens DSG-3.6 needs,
+  by the specification author until the check of DSG-3.5 passes and the maintainer approves its
+  sheet, before 0.2.0; until then identity never rests on color (VIS-14.1). The check is built
+  and tested on invented documents by row C4 (#254), and enters `just check` and CI only once the
+  values pass, in its own row after them.
 - The default list of `formats` locales (DSG-4.5) against the first installations.
 - The line metrics of Source Serif 4, IBM Plex Sans Condensed and IBM Plex Mono against the
   panel-header heights of DSG-5.10, by image test.
