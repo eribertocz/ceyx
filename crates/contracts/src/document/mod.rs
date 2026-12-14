@@ -12,7 +12,9 @@
 //! writes its numbers in the form of RFC 8785.
 //!
 //! It also reads a JSON object that is not a contract, [`read_json_object`], for a caller that
-//! picks its members by name (technology 9.2).
+//! picks its members by name (technology 9.2), and [`read_open_json_object`], which also
+//! accepts `null` and every number, for JSON whose unread members may hold any value
+//! (SGN-3.6).
 //!
 //! The schema part of strict reading (CON-1.2: an unknown field, a missing field, a value of
 //! the wrong type or outside a closed list; the references of CON-1.14; the limits of each
@@ -32,6 +34,7 @@ mod findings;
 mod identifier;
 mod json_object;
 mod limits;
+mod open_json_object;
 mod parse;
 pub mod patterns;
 mod pointer;
@@ -48,6 +51,7 @@ pub use findings::{Findings, Rejection};
 pub use identifier::{Identifier, check_identifiers};
 pub use json_object::read_json_object;
 pub use limits::{DocumentLimits, MaxDepth, MaxDocumentBytes};
+pub use open_json_object::read_open_json_object;
 pub use pointer::JsonPointer;
 pub use read::{ReadDocument, read_document};
 pub use tree::{Node, SafeInteger};

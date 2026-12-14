@@ -5,6 +5,7 @@ mod generated;
 mod generated_names;
 mod json_object;
 mod names;
+mod open_json_object;
 mod patterns;
 mod reading;
 mod samples;
