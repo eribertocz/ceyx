@@ -113,7 +113,8 @@ issue = 386
 
 [palette]
 version = "0.2.0"
-issue = 385
+issue = 382
+test = "scripts/ci/tests/test_check_palette.py::PaletteCheckTest::test_dsg_2_4_text_under_4_5_fails_naming_the_pair"
 
 [size-budget]
 workflow = ".github/workflows/ci.yml"
@@ -144,7 +145,8 @@ job = "error-registry"
 test = "crates/contracts/src/error/tests.rs::err_4_2_err_4_1_the_check_finds_codes_outside_the_registry"
 
 [texts]
-issue = 385
+issue = 382
+test = "scripts/ci/tests/test_check_texts.py::TextsCheckTest::test_eng_3_17_key_missing_in_a_language_fails"
 
 [scope]
 workflow = ".github/workflows/guards.yml"
