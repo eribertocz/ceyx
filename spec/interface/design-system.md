@@ -406,7 +406,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
 | `CYX_DSG_BRAND_REFUSED` | The brand color of the configuration fails a test of DSG-2.5 | `invalid_document` | The brand color cannot be used. | DSG-2.5 |
-| `CYX_DSG_TYPEFACE_REFUSED` | A company typeface lacks tabular figures or a required character | `invalid_document` | The typeface lacks characters Ceyx needs. | DSG-4.11 |
+| `CYX_DSG_TYPEFACE_REFUSED` | A company typeface file is missing, unreadable or not a usable WOFF2 file, or lacks tabular figures or a required character | `invalid_document` | The typeface lacks characters Ceyx needs. | DSG-4.11 |
 | `CYX_DSG_PALETTE_REFUSED` | The company's chart palette fails a check of DSG-3.5 in a theme | `invalid_document` | The chart palette cannot be used. | DSG-3.11 |
 
 A language or a `formats` locale outside its closed list is refused as any preference is
