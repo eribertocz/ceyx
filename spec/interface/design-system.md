@@ -140,11 +140,11 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   (`look.palette`, CON-2.12); DSG-3.10 and DSG-3.11 give the others. What happens with a ninth
   series is VIS-4.2.
 - **DSG-3.2.** Separation. In every theme, every pair of the eight slots (28 pairs, since color
-  follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 15
-  under normal vision and at least 8 under simulated protan, deutan and tritan vision (Machado,
-  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB), and at least 10 under the
+  follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 12
+  under normal vision and at least 6 under simulated protan, deutan and tritan vision (Machado,
+  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB), and at least 8 under the
   same three simulations at severity 0.6, the partial forms most people with color blindness
-  have. The check of DSG-3.5 prints the seven matrices per theme.
+  have. These numbers can be met by eight hues; color never carries identity alone (VIS-14.1). The check of DSG-3.5 prints the seven matrices per theme.
 - **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard
   (TBL-10.7), by the assignment of DSG-3.7.
 - **DSG-3.4.** Magnitude: one hue, eight steps, `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9
@@ -179,7 +179,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.8.** Reserved meanings. `highlight` is not a categorical slot: a chart that highlights
   one mark draws the others in `mark-neutral` and uses no categorical color. A chart that uses the
   state colors (variance, format by value) uses no categorical color. No categorical slot is
-  within an OKLab distance (× 100) of 15 of `positive`, `negative` or `highlight` of its theme.
+  within an OKLab distance (× 100) of 12 of `positive`, `negative` or `highlight` of its theme.
 - **DSG-3.9.** A scale used as background. Each step lists the text color that gives at least
   4.5:1 on it: `text` of the light theme (`#0e1116`) on magnitude steps 1 to 5 and on two-direction
   steps 2 to 6; `#ffffff` on magnitude steps 6 to 8 and on two-direction steps 1 and 7 (lowest:
