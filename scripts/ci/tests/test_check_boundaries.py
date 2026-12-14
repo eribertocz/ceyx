@@ -1,5 +1,7 @@
-"""Tests of the check `boundaries` (ENG-4.2; standards.md test case 18; issue #30 and #225 cases)."""
+"""Tests of the check `boundaries` (ENG-4.2, ENG-3.12, ENG-3.15; standards.md test cases 5, 6
+and 18; issue #30, #225 and #362 cases)."""
 import shutil
+import subprocess
 import unittest
 
 from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
@@ -119,6 +121,46 @@ class BoundariesCheckTest(unittest.TestCase):
     def test_eng_4_2_a_folder_that_only_starts_like_the_shell_does_not_count(self):
         self.repository.write("browser/src/shell_extra/a.ts", "const a = Date.now();\n")
         self.assertEqual(len(self.problems()), 1)
+
+    def test_eng_3_12_a_string_set_as_markup_fails(self):
+        self.repository.write("browser/src/panels/a.ts",
+                              "// innerHTML is not used here\nnode.innerHTML = text;\n")
+        self.assertEqual(self.problems(), [
+            "ENG-3.12: browser/src/panels/a.ts:2: innerHTML reads a string as markup or code"])
+
+    def test_eng_3_12_each_markup_api_fails_even_in_the_shell(self):
+        self.repository.write("browser/src/shell/a.svelte",
+                              "<p>{@html text}</p>\n<script lang=\"ts\">\nnode.outerHTML = t;\n"
+                              "node.insertAdjacentHTML(\"beforeend\", t);\ndocument.write(t);\n"
+                              "eval(t);\nconst f = new Function(t);\n</script>\n")
+        self.assertEqual(self.problems(), [
+            f"ENG-3.12: browser/src/shell/a.svelte:{line}: {token} reads a string as markup or code"
+            for line, token in [(1, "{@html"), (3, "outerHTML"), (4, "insertAdjacentHTML"),
+                                (5, "document.write"), (6, "eval"), (7, "Function")]])
+
+    def test_eng_3_12_longer_names_and_text_do_not_count(self):
+        self.repository.write("browser/src/panels/a.ts",
+                              "const evaluate = 1;\nnode.textContent = text;\n"
+                              "type Handler = Function;\nconst html = myinnerHTML;\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_3_15_a_literal_color_in_a_style_fails(self):
+        self.repository.write("browser/src/panels/a.svelte",
+                              "<p>a</p>\n<style>\n  p {\n    color: #ff0000;\n  }\n</style>\n")
+        result = subprocess.run(
+            ["node", str(ROOT / "browser" / "scripts" / "check-design-literals.mjs"), "browser/src"],
+            cwd=self.repository.root, capture_output=True, text=True, check=False)
+        self.assertEqual((result.returncode, result.stderr),
+                         (1, "browser/src/panels/a.svelte:4: #ff0000\n"))
+
+    def test_eng_3_15_a_style_of_design_tokens_passes(self):
+        self.repository.write("browser/src/panels/a.svelte",
+                              "<p>a</p>\n<style>\n  p {\n    color: var(--color-text);\n  }\n"
+                              "</style>\n")
+        result = subprocess.run(
+            ["node", str(ROOT / "browser" / "scripts" / "check-design-literals.mjs"), "browser/src"],
+            cwd=self.repository.root, capture_output=True, text=True, check=False)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
 
     def test_eng_4_2_the_repository_itself_passes(self):
         self.assertEqual(check_boundaries.find_problems(ROOT), [])

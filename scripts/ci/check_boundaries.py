@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The check `boundaries` (ENG-4.2): time and randomness only through Clock and randomness.
+"""The check `boundaries` (ENG-4.2, ENG-3.12): time and randomness only through Clock and
+randomness, and no markup from strings.
 
 Fails when a `.rs` file under `crates/`, outside the folder of the port Clock and randomness,
 reads the time or makes randomness in code (outside comments and string literals; test code
@@ -8,6 +9,10 @@ the feature `time` of `tokio`; and when a `.ts`, `.js` or `.svelte` file under `
 outside the folders of the Shell and the Server client (`browser/src/<name>/` of the browser
 module of `architecture/order.toml` with its title), reads the time or makes randomness outside
 comments.
+
+It also fails when a `.ts`, `.js` or `.svelte` file anywhere under `browser/src/` uses, outside
+comments, an API that reads a string as markup or code: `{@html}`, `innerHTML`, `outerHTML`,
+`insertAdjacentHTML`, `document.write`, `eval` or a call of `Function` (ENG-3.12).
 
 The folder of the port is the module of `architecture/order.toml` with its title. The real
 randomness source, `aws_lc_rs::rand`, is also allowed in the folder of the door Crypto, and
@@ -24,6 +29,7 @@ from repository_files import files_under, read_text, report, repository_root
 from rust_source import code_only
 
 RULE = "ENG-4.2"
+MARKUP_RULE = "ENG-3.12"
 PORT_TITLE = "Clock and randomness"
 # The browser logic takes time and randomness as arguments; only these modules read them (ENG-4.2).
 BROWSER_READER_TITLES = ["Shell", "Server client"]
@@ -55,6 +61,19 @@ BROWSER_TOKENS = [
     "crypto.getRandomValues",
     "crypto.randomUUID",
 ]
+# The APIs that read a string as markup or code (ENG-3.12, CIN-1.4); `Function` counts as a call.
+MARKUP_PATTERNS = [
+    ("{@html", re.compile(r"\{\s*@html(?![A-Za-z0-9_])")),
+    ("innerHTML", re.compile(r"(?<![A-Za-z0-9_$])innerHTML(?![A-Za-z0-9_$])")),
+    ("outerHTML", re.compile(r"(?<![A-Za-z0-9_$])outerHTML(?![A-Za-z0-9_$])")),
+    ("insertAdjacentHTML",
+     re.compile(r"(?<![A-Za-z0-9_$])insertAdjacentHTML(?![A-Za-z0-9_$])")),
+    ("document.write",
+     re.compile(r"(?<![A-Za-z0-9_$])document\s*\.\s*write(?:ln)?(?![A-Za-z0-9_$])")),
+    ("eval", re.compile(r"(?<![A-Za-z0-9_$.])eval(?![A-Za-z0-9_$])")),
+    ("Function", re.compile(r"(?<![A-Za-z0-9_$.])Function\s*\(")),
+]
+MARKUP_PLACE = "reads a string as markup or code"
 BROWSER_SOURCE_SUFFIXES = [".ts", ".js", ".svelte"]
 ALLOWED_FEATURES = {"uuid": lambda feature: feature == "serde", "tokio": lambda feature: feature != "time"}
 SERVER_PLACE = "outside Clock and randomness"
@@ -93,10 +112,10 @@ def find_problems(root):
             problems += manifest_problems(relative, tomllib.loads(read_text(root, relative)))
     readers = browser_reader_folders(root)
     for relative in files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES):
-        if any(in_folder(relative, folder) for folder in readers):
-            continue
         code = without_comments(read_text(root, relative))
-        problems += token_problems(relative, code, BROWSER_PATTERNS, BROWSER_PLACE)
+        if not any(in_folder(relative, folder) for folder in readers):
+            problems += token_problems(relative, code, BROWSER_PATTERNS, BROWSER_PLACE)
+        problems += token_problems(relative, code, MARKUP_PATTERNS, MARKUP_PLACE, MARKUP_RULE)
     return problems
 
 
@@ -124,13 +143,13 @@ def browser_reader_folders(root):
     ]
 
 
-def token_problems(relative, code, patterns, place):
-    """Return one problem per token found on each line of `code`."""
+def token_problems(relative, code, patterns, place, rule=RULE):
+    """Return one problem of `rule` per token found on each line of `code`."""
     problems = []
     for line_number, line in enumerate(code.split("\n"), start=1):
         for token, pattern in patterns:
             if pattern.search(line):
-                problems.append(f"{RULE}: {relative}:{line_number}: {token} {place}")
+                problems.append(f"{rule}: {relative}:{line_number}: {token} {place}")
     return problems
 
 
