@@ -33,7 +33,11 @@ CHECKS = {
     "dependencies": ["cargo deny --log-level error check"],
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "doors": ["python3 scripts/ci/check_doors.py"],
-    "boundaries": ["python3 scripts/ci/check_boundaries.py"],
+    "boundaries": [
+        "python3 scripts/ci/check_boundaries.py",
+        "python3 scripts/ci/check_styles.py",
+        "node browser/scripts/check-design-literals.mjs browser/src",
+    ],
     "rule-coverage": ["python3 scripts/ci/check_rule_coverage.py --tests"],
     "error-registry": ["cargo test --locked -p ceyx-contracts --lib error::tests::"],
     "types": [

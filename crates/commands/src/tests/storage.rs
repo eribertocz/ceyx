@@ -62,7 +62,7 @@ fn adm_2_3_adm_7_6_test_case_4_a_region_with_a_space_skips_every_later_step() {
         outcome.output,
         "FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region accepted 1 63\n\
          skip secrets\nskip storage.folder\nskip storage.proof\nskip storage.clock\n\
-         skip storage.layout\nfailed\n"
+         skip storage.layout\nskip identity.discovery\nskip brand\nfailed\n"
     );
     assert_eq!(outcome.status, ExitStatus::Failed);
     assert_eq!(outcome.status.code(), 1);

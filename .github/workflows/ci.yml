@@ -263,7 +263,7 @@ jobs:
     name: boundaries
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
-    # ENG-4.2
+    # ENG-4.2; DSG-1.3, DSG-1.4, DSG-2.4, ENG-3.15
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
