@@ -1,8 +1,15 @@
 //! Web door (8.5, number 33): the routes for the browser, the browser application and the health checks.
 //!
-//! In 0.1.0 it holds the closed table of routes ([`route_table`], CON-26.5): every route of
-//! CON-27 and CON-28 with the version that brings it (CON-26.7). No route is served yet: the
-//! checks of `ceyx_http_server` answer each with `CYX_NOT_YET_AVAILABLE`.
+//! It holds the closed table of routes ([`route_table`], CON-26.5): every route of CON-27 and
+//! CON-28 with the version that brings it (CON-26.7), and the check of each ([`route_check`],
+//! CON-29.2).
+//!
+//! From 0.2.0 the [`WebDoor`] is the handler of that table. It serves itself the routes that
+//! need no other module: the browser application ([`Application`]: the entry document on
+//! every screen path and the hashed static files, ADM-8.7), `ceyx.installation`
+//! ([`InstallationValues`], CON-43.1) and the files of the brand ([`Brand`], CON-43.3). Every
+//! other route goes to the handler the composition root gives for it
+//! ([`WebDoor::with_handler`]).
 
 pub mod capabilities;
 pub mod events;
@@ -11,8 +18,20 @@ pub mod me;
 pub mod sign_in;
 pub mod sign_out;
 
+mod application;
+mod brand;
+mod contract_version;
+mod door;
+mod installation;
+mod route_check;
 mod routes;
 
+pub use application::Application;
+pub use brand::Brand;
+pub use contract_version::document_version;
+pub use door::WebDoor;
+pub use installation::InstallationValues;
+pub use route_check::{RouteCheck, route_check};
 pub use routes::route_table;
 
 #[cfg(test)]
