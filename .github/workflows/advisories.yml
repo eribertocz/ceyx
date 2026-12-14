@@ -1,0 +1,50 @@
+# The scheduled check `advisories` (CIN-2.1): every day, the security advisories against the
+# locked dependencies of `main`, `cargo deny check advisories` over `Cargo.lock` and `npm audit`
+# over `browser/package-lock.json`, reading only the lock files. The script opens one issue per
+# advisory and none for an advisory that already has an open issue; the run fails while an
+# advisory stands. It runs against `main` only, daily and on demand.
+#
+# It runs the code of `main` only, never that of a pull request. Actions are pinned by commit
+# hash; the automatic token may write issues, nothing else (CIN-1.3, CIN-3.4); nothing is
+# retried (CIN-3.3), and nothing is cancelled (CIN-3.8).
+name: advisories
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: advisories
+    # CIN-2.1
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache cargo-deny 0.22.3
+        id: cache-cargo-deny
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-deny
+          key: ${{ runner.os }}-cargo-deny-0.22.3
+      - name: Install cargo-deny 0.22.3
+        if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-deny --version 0.22.3
+      - run: python3 scripts/ci/advisories.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
