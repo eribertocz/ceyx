@@ -1,0 +1,210 @@
+# The map of the checks (TST-1.8): every check named by TST-1.7, by a rule of an exempt prefix
+# or by a rule marked `exempt` in `spec/coverage/sections.md`, with the workflow and the job
+# that run it and the test of its script that proves it fails on a violation. `spec-structure`
+# (`scripts/build_index.py --check`) fails when a named check has no entry, or when an entry
+# names a workflow, a job or a test that does not exist.
+#
+# Fields: `workflow` (a path of the repository), `job` (a job of that workflow), `test`
+# (`path::name`, each name found in the file). What is not there yet says when it comes:
+# `version` (the version of CIN-1.4 or CIN-2.1 that brings it) or `issue` (the issue that
+# brings it). Issue 386 is the specification defect that asks for the version of the checks
+# that have neither.
+
+# CIN-1.4: the checks of a pull request.
+
+[format]
+workflow = ".github/workflows/ci.yml"
+job = "format"
+issue = 386
+
+[lint]
+workflow = ".github/workflows/ci.yml"
+job = "lint"
+issue = 362
+
+[unsafe]
+workflow = ".github/workflows/ci.yml"
+job = "unsafe"
+test = "scripts/ci/tests/test_check_unsafe.py::UnsafeCheckTest::test_eng_3_1_unsafe_block_in_code_fails"
+
+[size]
+workflow = ".github/workflows/ci.yml"
+job = "size"
+test = "scripts/ci/tests/test_check_size.py::SizeCheckTest::test_eng_3_5_file_of_401_code_lines_without_exception_fails"
+
+[types]
+workflow = ".github/workflows/ci.yml"
+job = "types"
+issue = 286
+
+[test]
+workflow = ".github/workflows/ci.yml"
+job = "test"
+issue = 364
+
+[dependencies]
+workflow = ".github/workflows/ci.yml"
+job = "dependencies"
+issue = 363
+
+[coverage]
+version = "0.2.0"
+issue = 364
+
+[fuzz]
+version = "0.2.0"
+issue = 365
+
+[dependency-graph]
+workflow = ".github/workflows/ci.yml"
+job = "dependency-graph"
+test = "scripts/ci/tests/test_check_dependency_graph.py::DependencyGraphTest::test_eng_2_1_an_arrow_to_an_equal_or_higher_number_fails"
+
+[doors]
+workflow = ".github/workflows/ci.yml"
+job = "doors"
+test = "scripts/ci/tests/test_check_doors.py::DoorsCheckTest::test_eng_1_2_serde_json_outside_contracts_fails"
+
+[boundaries]
+workflow = ".github/workflows/ci.yml"
+job = "boundaries"
+test = "scripts/ci/tests/test_check_boundaries.py::BoundariesCheckTest::test_eng_4_2_tokio_timer_outside_the_port_fails"
+
+[contracts]
+workflow = ".github/workflows/contracts.yml"
+job = "contracts"
+test = "scripts/contracts/tests/test_check_contracts.py::ExampleTest::test_con_1_1_example_breaking_its_schema_fails"
+
+[conformance]
+workflow = ".github/workflows/conformance.yml"
+job = "conformance"
+test = "conformance/tests/test_runner.py::ValidationTests::test_cfs_1_1_case_without_rules_fails_before_running"
+
+[security]
+version = "0.2.0"
+issue = 272
+
+[isolation]
+version = "0.3.0"
+
+[silence]
+version = "0.3.0"
+
+[receipt]
+version = "0.4.0"
+
+[parity]
+version = "0.9.0"
+
+[image]
+workflow = ".github/workflows/end-to-end.yml"
+job = "image"
+issue = 386
+
+[interaction]
+workflow = ".github/workflows/end-to-end.yml"
+job = "interaction"
+issue = 386
+
+[accessibility]
+workflow = ".github/workflows/end-to-end.yml"
+job = "accessibility"
+issue = 386
+
+[palette]
+version = "0.2.0"
+issue = 385
+
+[size-budget]
+workflow = ".github/workflows/ci.yml"
+job = "size-budget"
+test = "scripts/ci/tests/test_check_size_budget.py::SizeBudgetTest::test_prf_3_17_entry_chunk_of_201_kb_fails"
+
+[speed-budgets]
+issue = 386
+
+[platforms]
+workflow = ".github/workflows/ci.yml"
+job = "platforms"
+issue = 386
+
+[rule-coverage]
+workflow = ".github/workflows/ci.yml"
+job = "rule-coverage"
+test = "scripts/ci/tests/test_check_rule_coverage.py::RuleCoverageTest::test_tst_1_1_cfs_1_3_a_rule_without_test_fails_the_version"
+
+[spec-structure]
+workflow = ".github/workflows/ci.yml"
+job = "spec-structure"
+test = "scripts/ci/tests/test_enforcement.py::EnforcementMapTest::test_tst_1_8_a_map_without_the_job_of_garbage_fails"
+
+[error-registry]
+workflow = ".github/workflows/ci.yml"
+job = "error-registry"
+test = "crates/contracts/src/error/tests.rs::err_4_2_err_4_1_the_check_finds_codes_outside_the_registry"
+
+[texts]
+issue = 385
+
+[scope]
+workflow = ".github/workflows/guards.yml"
+job = "scope"
+test = "scripts/ci/tests/test_check_scope.py::ScopeCheckTest::test_flu_3_5_cin_3_5_path_not_under_files_fails"
+
+[co-author]
+workflow = ".github/workflows/guards.yml"
+job = "co-author"
+test = "scripts/ci/tests/test_pull_request_checks.py::CoAuthorCheckTest::test_flu_3_4_commit_without_trailer_fails"
+
+[issue-label]
+workflow = ".github/workflows/guards.yml"
+job = "issue-label"
+test = "scripts/ci/tests/test_pull_request_checks.py::IssueLabelCheckTest::test_flu_4_1_issue_with_both_labels_fails"
+
+[language]
+workflow = ".github/workflows/guards.yml"
+job = "language"
+test = "scripts/ci/tests/test_pull_request_checks.py::LanguageCheckTest::test_flu_10_1_spanish_description_warns"
+
+# CIN-2.1: the checks that run on a schedule; each exists only when its workflow has a
+# `schedule` trigger.
+
+[advisories]
+version = "0.2.0"
+issue = 363
+
+[full-matrix]
+workflow = ".github/workflows/full-matrix.yml"
+job = "end-to-end"
+issue = 386
+
+[garbage]
+version = "0.2.0"
+issue = 365
+
+[failures]
+version = "0.4.0"
+
+[storage-load]
+workflow = ".github/workflows/storage-load.yml"
+job = "storage-load"
+test = "crates/activity_log/examples/storage_load/tests/verdict.rs::sto_12_3_an_edit_saved_but_missing_fails_the_row"
+
+[speed-absolute]
+issue = 386
+
+[soak]
+version = "0.6.0"
+
+[upgrade]
+version = "0.3.0"
+
+[upstream-watch]
+issue = 386
+
+# The exempt row CIN of `spec/coverage/sections.md`: the check of the CI definition itself.
+
+[ci-meta]
+workflow = ".github/workflows/ci.yml"
+job = "ci-scripts"
+test = "scripts/ci/tests/test_workflows.py::WorkflowsTest::test_cin_1_3_every_action_is_pinned_by_hash_and_approved"
