@@ -40,6 +40,8 @@ STYLE_BLOCK = re.compile(r"<style[^>]*>(.*?)</style>", re.DOTALL)
 RULE_BODY = re.compile(r"\{([^{}]*)\}")
 DECLARATION = re.compile(r"(--[\w-]+|[a-z-]+)\s*:\s*([^;]*)")
 VARIABLE = re.compile(r"var\(\s*(--[\w-]+)")
+# A value that is one color token and nothing else; `var(--color-text) !important` is not one,
+# so a rule that sets it uses no pair.
 TOKEN_ALONE = re.compile(r"var\(\s*(--[\w-]+)\s*\)")
 
 

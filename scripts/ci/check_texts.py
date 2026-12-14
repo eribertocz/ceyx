@@ -7,7 +7,10 @@ The check fails on:
 
 - a key missing in a language;
 - a text that is not a message of the subset of ENG-3.17 (the parser of `browser/src/texts`);
-- placeholders that differ between languages, by name and kind;
+- placeholders that differ between languages, by name and kind. This is how a count without
+  `plural` is found: when one language writes it as a plain argument and another as a
+  `plural`. A count that is a plain argument in every language passes, since the catalog alone
+  does not tell a count from another argument;
 - a `plural` without every category of its language (Unicode CLDR: English `one`, `other`;
   Spanish `one`, `many`, `other`);
 - a key no code uses: no `.ts` or `.svelte` file of `browser/src` outside the catalog names it
