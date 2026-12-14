@@ -59,8 +59,22 @@ function testFilesOf(kind: Kind): string[] {
   return [`${kind}/**/*.end-to-end.ts`, `*/**/*.${kind}.end-to-end.ts`];
 }
 
-/** Return every project of the matrix, in the order kind, browser, appearance, language. */
+/**
+ * The project every other one depends on: it copies the icons into `src/icons/svg/` before the
+ * test page is first asked for, as the build does (technology 9.4).
+ */
+const iconsProject: Project = { name: "icons", testDir: "./page", testMatch: "icons.setup.ts" };
+
+/**
+ * Return every project of the matrix, in the order kind, browser, appearance, language, after
+ * the project that copies the icons.
+ */
 export function matrixProjects(): Project[] {
+  return [iconsProject, ...kindProjects()];
+}
+
+/** The projects of the kinds, in the order kind, browser, appearance, language. */
+function kindProjects(): Project[] {
   return kinds.flatMap((kind) =>
     browsersOf(kind).flatMap((browser) =>
       appearances.flatMap((appearance) =>
@@ -68,6 +82,7 @@ export function matrixProjects(): Project[] {
           name: `${kind}-${browser}-${appearance}-${language}`,
           testDir: ".",
           testMatch: testFilesOf(kind),
+          dependencies: [iconsProject.name ?? ""],
           use: {
             ...browserDevices[browser],
             ...appearanceOptions[appearance],
