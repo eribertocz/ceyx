@@ -4,7 +4,8 @@ standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret. The limit of booleans is proven by running clippy, with the
-`clippy.toml`, the toolchain and the lints of the workspace, on an invented crate.
+`clippy.toml`, the toolchain and the lints of the workspace, on an invented crate, so these
+tests need the Rust toolchain, which the job `ci-scripts` installs.
 """
 import json
 import os
