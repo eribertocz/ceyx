@@ -37,11 +37,12 @@ RESERVED = ("positive", "negative", "highlight")
 # The least contrast of each kind of pair: in the themes of DSG-2.1, and in high contrast.
 LEAST_CONTRAST = {"text": (4.5, 7.0), "large_text": (3.0, 7.0), "mark": (3.0, 4.5)}
 
-# The least separation (OKLab distance x 100) of two slots under each vision (DSG-3.2).
+# The least separation (OKLab distance x 100) of two slots under each vision (DSG-3.2), and
+# of a slot from a reserved color (DSG-3.8), as the maintainer chose them (#380).
 VISIONS = (NORMAL,) + tuple((kind, severity) for severity in (1.0, 0.6)
                             for kind in ("protan", "deutan", "tritan"))
-LEAST_SEPARATION = {None: 15.0, 1.0: 8.0, 0.6: 10.0}
-LEAST_RESERVED_DISTANCE = 15.0
+LEAST_SEPARATION = {None: 12.0, 1.0: 6.0, 0.6: 8.0}
+LEAST_RESERVED_DISTANCE = 12.0
 
 # The geometry of a cell of the sheet (DSG-3.12), in px.
 CELL_WIDTH, CELL_HEIGHT, PADDING = 56, 72, 8
@@ -66,13 +67,23 @@ def resolve(document, value):
 
 
 def colors_of(document, theme):
-    """Return the hex of every color token of the color group of `theme`, by its name."""
-    group = document.get(theme, {}).get("color", {})
-    return {
-        name: resolve(document, token.get("$value"))
-        for name, token in group.items()
-        if isinstance(token, dict) and "$value" in token
-    }
+    """Return the hex of every color token of the color group of `theme`, at any depth.
+
+    A color is named by its path under `color` joined by `.` (`text`, `chart.ceyx.1`), as the
+    pairs name it and as `check_styles.py` reads it.
+    """
+    colors = {}
+    pending = [((), document.get(theme, {}).get("color", {}))]
+    while pending:
+        path, group = pending.pop(0)
+        for name, node in group.items():
+            if not isinstance(node, dict) or name.startswith("$"):
+                continue
+            if "$value" in node:
+                colors[".".join(path + (name,))] = resolve(document, node["$value"])
+            else:
+                pending.append((path + (name,), node))
+    return colors
 
 
 def palettes_of(document, theme):

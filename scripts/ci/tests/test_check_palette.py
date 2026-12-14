@@ -137,6 +137,16 @@ class PaletteCheckTest(unittest.TestCase):
         lines = self.run_check()[0]
         self.assertIn("DSG-2.4 light: text on surface (text): 5.44:1 (at least 4.5:1), Lc 77", lines)
 
+    def test_dsg_2_4_a_pair_names_a_nested_color_by_its_dotted_path(self):
+        self.document["light"]["$extensions"]["ceyx"]["pairs"] = [
+            {"foreground": "chart.invented.1", "background": "surface", "kind": "mark"}
+        ]
+        lines = self.run_check()[0]
+        self.assertIn(
+            "DSG-2.4 light: chart.invented.1 on surface (mark): 6.81:1 (at least 3:1), Lc 83", lines
+        )
+        self.assertEqual(self.problems("DSG-2.4"), [])
+
     def test_dsg_3_5_pair_at_4_6_whose_lc_is_52_passes_and_prints_lc_52(self):
         set_color(self.document, "light", ["text"], "#7f13aa")
         set_color(self.document, "light", ["surface-mint"], "#78d1d5")
@@ -163,26 +173,26 @@ class PaletteCheckTest(unittest.TestCase):
     def test_dsg_3_2_slots_under_15_with_normal_vision_fail(self):
         set_color(self.document, "light", ["chart", "invented", "2"], "#613ad6")
         self.assertIn(
-            "DSG-3.2: light: invented slots 1 and 2 are 0.0 apart under normal vision, under 15",
+            "DSG-3.2: light: invented slots 1 and 2 are 0.0 apart under normal vision, under 12",
             self.pair_problems("DSG-3.2", 1, 2),
         )
 
     def test_dsg_3_2_slots_failing_only_partial_deutan_name_pair_simulation_and_severity(self):
-        set_color(self.document, "dark", ["chart", "invented", "1"], "#891f94")
-        set_color(self.document, "dark", ["chart", "invented", "2"], "#6e5c72")
+        set_color(self.document, "dark", ["chart", "invented", "1"], "#99c34d")
+        set_color(self.document, "dark", ["chart", "invented", "2"], "#20ee78")
         self.assertEqual(
             self.pair_problems("DSG-3.2", 1, 2),
             [
-                "DSG-3.2: dark: invented slots 1 and 2 are 9.4 apart"
-                " under deutan at severity 0.6, under 10"
+                "DSG-3.2: dark: invented slots 1 and 2 are 7.5 apart"
+                " under deutan at severity 0.6, under 8"
             ],
         )
 
     def test_dsg_3_2_full_simulation_under_8_fails(self):
-        set_color(self.document, "light", ["chart", "invented", "1"], "#c62828")
-        set_color(self.document, "light", ["chart", "invented", "2"], "#5f6b00")
+        set_color(self.document, "light", ["chart", "invented", "1"], "#34d22d")
+        set_color(self.document, "light", ["chart", "invented", "2"], "#cac825")
         problems = " ".join(self.pair_problems("DSG-3.2", 1, 2))
-        self.assertIn("under protan at severity 1.0, under 8", problems)
+        self.assertIn("under protan at severity 1.0, under 6", problems)
 
     def test_dsg_3_6_slot_4_of_light_with_its_derived_outline_step_passes(self):
         set_color(self.document, "light", ["chart", "invented", "4"], "#f2a600")
@@ -231,7 +241,7 @@ class PaletteCheckTest(unittest.TestCase):
         set_color(self.document, "light", ["highlight"], "#aa48a9")
         self.assertEqual(
             self.problems("DSG-3.8"),
-            ["DSG-3.8: light: invented slot 3 is 0.0 from highlight, under 15"],
+            ["DSG-3.8: light: invented slot 3 is 0.0 from highlight, under 12"],
         )
 
     def test_dsg_3_12_sheet_has_the_eight_slots_in_the_four_themes(self):
