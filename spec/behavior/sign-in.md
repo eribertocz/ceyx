@@ -88,9 +88,14 @@ a program identifies itself, and the identity of the public. It builds on sectio
   attempt is stored.
 - **SGN-3.6.** The ID token is validated before anything else is done with it, by the nine
   checks SGN-3.9 to SGN-3.17, in that order. The first that fails ends the attempt
-  (`CYX_SIGN_FAILED`); the log names the check, never the token.
+  (`CYX_SIGN_FAILED`); the log names the check, never the token. The payload is one JSON
+  object with no name repeated; a member that no check and no rule reads may hold any JSON
+  value (`null`, a fraction, an object), and is ignored.
 - **SGN-3.7.** The person is the pair (issuer, `sub`) (CON-19). Name and e-mail are copied
-  for display only.
+  for display only: the claims `name` and `email` of the ID token, each only when it is a
+  text within the limits of CON-19.5 and in NFC; otherwise it is left out, never a reason to
+  refuse the sign-in. The record holds what the last sign-in brought: a claim left out
+  removes the member. `last_sign_in` is the UTC day of the clock at the sign-in.
 - **SGN-3.8.** Roles (SGN-6) are worked out before the session exists. Someone in no
   configured group gets no session (`CYX_SIGN_NO_ROLE`) and sees the "No role" screen of
   SGN-10.1, with nothing about what exists.
@@ -103,7 +108,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | SGN-3.12 | `iss` equals the configured issuer, by exact text |
 | SGN-3.13 | `aud` contains the client identifier of Ceyx |
 | SGN-3.14 | `azp`, when present, equals the client identifier |
-| SGN-3.15 | `exp` is present and not passed; `iat` and `nbf`, when present, are not in the future; each with 60 seconds of tolerance |
+| SGN-3.15 | `exp` is present and not passed; `iat` and `nbf`, when present, are not in the future; each with 60 seconds of tolerance: refused when now is at or after `exp` plus 60 seconds, and when `iat` or `nbf` is more than 60 seconds after now. Each is a JSON number, with or without a fraction, compared exactly |
 | SGN-3.16 | `nonce` equals the attempt's |
 | SGN-3.17 | `sub` is present, of 1 to 200 characters |
 
@@ -121,6 +126,19 @@ a program identifies itself, and the identity of the public. It builds on sectio
   first pending attempt expires. Both waits are at least 1. Each server counts the starts it
   serves and the attempts it stored that are neither used nor expired, against its share of
   each limit (ADM-5.3), as SGN-5.7 does.
+- **SGN-3.20.** **The record is written after the roles** (SGN-3.8): someone who gets no
+  role leaves no record. Its sequence is the one STO-2.3 names. No step is written when the
+  record would be equal to the one kept. When the record changed meanwhile
+  (`CYX_PERSON_STATE_CHANGED`) it is read again and the change made on it, at most 3 times;
+  after that, and on any failure of storage, there is no session and that failure is
+  answered unchanged (SGN-1.2).
+- **SGN-3.21.** **Groups from the user information endpoint at sign-in** (SGN-2.4,
+  `identity.groups_from` `userinfo`). The discovery document must then hold
+  `userinfo_endpoint`, an HTTPS address, under the rules of SGN-2.2. After the ID token is
+  validated Ceyx asks it once: `GET` with `Authorization: Bearer` and the access token, no
+  redirect followed, within the limits of SGN-2.2. A failure of the call, an answer that is
+  not one JSON object, and a `sub` that differs from the ID token's are each
+  `CYX_SIGN_FAILED`, with no session (SGN-1.2).
 
 ## SGN-4 The session
 
@@ -442,6 +460,12 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 54 | The provider declares `authorization_response_iss_parameter_supported: true`; the answer has no `iss` | `CYX_SIGN_FAILED`; no session | SGN-3.4 |
 | 55 | The place asked for is `//other.example/x`, `/\other`, or 2 049 bytes | The place kept is `/` | SGN-3.3 |
 | 56 | A sign-in starts | The `scope` sent is `openid accipiter:discover accipiter:query` | SGN-5.1 |
+| 57 | An ID token with `"middle_name": null` and `"updated_at": 1700000000.5`; one with the name `sub` twice | Accepted, both ignored; `CYX_SIGN_FAILED` | SGN-3.6 |
+| 58 | `email` of 321 characters, `name` not in NFC; then a sign-in whose token has no `name` | Signed in; neither member in the record; the record has no `name` | SGN-3.7 |
+| 59 | A person in no configured group signs in; a person signs in twice on one UTC day | No record; one step only | SGN-3.20 |
+| 60 | The record changes between the read and the write, once; four times | Written on the new record; no session, the failure of storage answered | SGN-3.20 |
+| 61 | `groups_from` `userinfo`: no `userinfo_endpoint` in the discovery document; the call fails; its `sub` differs | A failure of the provider; `CYX_SIGN_FAILED`; `CYX_SIGN_FAILED` | SGN-3.21 |
+| 62 | Now is exactly `exp` + 60 s; `iat` exactly 60 s ahead; `exp` with a fraction | Refused; accepted; compared exactly | SGN-3.15 |
 
 ## Verification
 

@@ -83,6 +83,7 @@ the measurement (STO-8 to STO-12).
 | A chain of the activity log (STO-8.1) | `activity/<day>/<server>`, `<day>` the UTC day as `YYYY-MM-DD` | `ceyx.activity_group` (CON-41) |
 | The digests of the activity log (STO-8.4) | `activity/digests` | `ceyx.activity_record`, one `day_closed` per step |
 | A session (STO-7.1) | `sessions/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of its identifier (STO-7.6) | Sealed (STO-7.6) |
+| The record of a person (SGN-3.20) | `people/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of the issuer, one line feed and the subject, in UTF-8 | `ceyx.person` (CON-19) |
 | A sign-in attempt (SGN-3.2) | `sign_in_attempts/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of its identifier (STO-7.6) | Sealed (STO-7.6) |
 | A renewal claim (STO-7.2) | `renewal_claims/<session>/<generation>`, `<session>` the `<name>` of the session's sequence and `<generation>` the token generation it claims (STO-7.2), in decimal without leading zeros | Sealed (STO-7.6) |
 

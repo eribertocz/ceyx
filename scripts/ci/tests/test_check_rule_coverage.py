@@ -135,6 +135,56 @@ class RuleCoverageTest(unittest.TestCase):
         )
         self.assertEqual(self.cited(), [["CON-5.7"]])
 
+    def test_tst_1_1_a_browser_test_counts(self):
+        self.repository.write(
+            "browser/tests/x/a.test.ts",
+            'import { describe, expect, it, test } from "vitest";\n\n'
+            'describe("a group", () => {\n'
+            '  test("con_5_7_refuses", () => {\n    expect(1).toBe(1);\n  });\n'
+            "  it('err_1_8_err_1_4_answers', async () => {});\n"
+            '  test("round trip", () => {});\n'
+            "});\n",
+        )
+        self.assertEqual(self.cited(), [["CON-5.7"], ["ERR-1.8", "ERR-1.4"], []])
+        self.assertEqual(self.check_version(), [])
+
+    def test_tst_1_1_only_named_browser_tests_of_browser_tests_count(self):
+        self.repository.write(
+            "browser/tests/x/a.test.ts",
+            "// test(\"con_5_7_a\", () => {});\n"
+            "/* it(\"con_5_7_b\", () => {}); */\n"
+            'const text = "test(\\"con_5_7_c\\")";\n'
+            "const pattern = /test\\(\"con_5_7_d\"/;\n"
+            "const template = `${it(\"con_5_7_e\".length)} test(\"con_5_7_f\")`;\n"
+            'test(`con_5_7_g`, () => {});\n'
+            'test(NAME, () => {});\n'
+            'helper.test("con_5_7_h", () => {});\n'
+            'test.each([["con_5_7_i"]])("%s", () => {});\n',
+        )
+        self.repository.write("browser/tests/x/b.ts", 'test("con_5_7_j", () => {});\n')
+        self.repository.write("browser/src/c.test.ts", 'test("con_5_7_k", () => {});\n')
+        self.assertEqual(self.cited(), [["CON-5.7"]])
+        self.assertEqual(
+            [citation.name for citation in rule_citations.citations(self.tree)], ["con_5_7_e"]
+        )
+
+    def test_tst_1_1_a_skipped_browser_test_does_not_count(self):
+        self.repository.write(
+            "browser/tests/x/a.test.ts",
+            'test.skip("con_5_7_a", () => {});\n'
+            'it.skip("con_5_7_b", () => {});\n'
+            'test.todo("con_5_7_c");\n'
+            'it.todo("con_5_7_d");\n'
+            'xtest("con_5_7_e", () => {});\n'
+            'xit("con_5_7_f", () => {});\n'
+            'describe.skip("a group", () => {\n  test("con_5_7_g", () => {});\n'
+            '  describe("inner", () => {\n    it("con_5_7_h", () => {});\n  });\n});\n'
+            'xdescribe("another group", () => {\n  test("con_5_7_i", () => {});\n});\n'
+            'describe("a group that runs", () => {\n  test("eng_4_2_x", () => {});\n});\n',
+        )
+        self.assertEqual(self.cited(), [["ENG-4.2"]])
+        self.assertEqual(self.check_version(), ["TST-1.1: CON-5.7 has no test and no case"])
+
     def test_tst_1_1_a_function_without_test_or_a_commented_test_does_not_count(self):
         self.repository.write(
             "crates/x/src/lib.rs", "fn con_5_7_x() {}\n// #[test] fn con_5_7_y() {}\n"
