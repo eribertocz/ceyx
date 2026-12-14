@@ -27,6 +27,7 @@ interface. This specification is normative for its reference implementation.
 | `coverage/` | The rules that enter each version |
 | `reference/` | Generated registries |
 | `decisions/` | The decisions log |
+| `audits/` | Audits of the whole project against an outside bar, one folder per date; not normative: what they propose enters only through later specification pull requests |
 
 Chapters keep the number they were written with (1 to 27). A reference such as "8.5" or
 "10.6" names a chapter and section; `INDEX.md` gives its file.
