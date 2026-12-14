@@ -46,6 +46,10 @@ pub(crate) enum Step {
     RestoreWrite,
     /// The schemas of this version (ADM-7.7).
     Schema,
+    /// The issuer reachable and its discovery valid (SGN-2.2, SGN-2.12).
+    IdentityDiscovery,
+    /// The files of the company brand (ADM-10.2, ADM-10.5).
+    Brand,
 }
 
 impl Step {
@@ -69,6 +73,8 @@ impl Step {
             Self::StorageEmpty => "storage.empty",
             Self::RestoreWrite => "restore.write",
             Self::Schema => "schema",
+            Self::IdentityDiscovery => "identity.discovery",
+            Self::Brand => "brand",
         }
     }
 }
