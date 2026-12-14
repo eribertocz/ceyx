@@ -1,6 +1,7 @@
 /*
  * The look the controls of the base components share: the height of a row of the density, and
- * 44 px on a coarse pointer (DSG-10.4, DSG-5.4); the body size of text; and the states of
+ * that of comfortable, 44 px, on a coarse pointer (DSG-10.4, DSG-5.4); at least 24 px wide; the
+ * body size of text; and the states of
  * DSG-6.3, with the focus ring of DSG-5.5. Every value is a design token (ENG-3.15).
  */
 
@@ -10,9 +11,8 @@
   justify-content: center;
   gap: var(--space-8);
   box-sizing: border-box;
-  block-size: var(--row-target);
-  min-block-size: var(--target);
-  min-inline-size: var(--target);
+  block-size: var(--row);
+  min-inline-size: var(--space-24);
   margin: 0;
   padding-block: 0;
   padding-inline: var(--space-12);
@@ -50,7 +50,7 @@
 }
 
 .ceyx-control[aria-busy="true"] {
-  border-color: var(--color-skeleton);
+  border-color: transparent;
   background-color: var(--color-skeleton);
   color: transparent;
   cursor: default;
@@ -83,7 +83,7 @@
   align-items: center;
   gap: var(--space-8);
   box-sizing: border-box;
-  min-block-size: var(--row-target);
+  min-block-size: var(--row);
   padding-inline: var(--space-12);
   cursor: pointer;
 }
@@ -104,8 +104,22 @@
 }
 
 .ceyx-icon-button {
-  inline-size: var(--row-target);
+  inline-size: var(--row);
   padding-inline: 0;
+}
+
+@media (pointer: coarse) {
+  .ceyx-control,
+  .ceyx-icon-button,
+  .ceyx-option {
+    block-size: var(--row-comfortable);
+    min-block-size: var(--row-comfortable);
+    min-inline-size: var(--row-comfortable);
+  }
+
+  .ceyx-icon-button {
+    inline-size: var(--row-comfortable);
+  }
 }
 
 @media (forced-colors: active) {
