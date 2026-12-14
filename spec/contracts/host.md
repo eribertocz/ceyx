@@ -278,7 +278,8 @@ are in 8.5 and 8.6.
 - **CON-23.5.** **The file.** The tokens document is
   `contracts/design-tokens/ceyx.design_tokens.json`. It has one group per theme (`light`, `dark`, `high-contrast-light`, `high-contrast-dark`)
   holding what changes with the theme: `color`, with the roles of DSG-2.3 (a pair "a / b" as two
-  tokens, `<role>-surface` and `<role>-text`), `color.chart.<palette>.<slot>` (DSG-3.1), and
+  tokens, `<role>-surface` and `<role>-text`), `color.chart.<palette>.<slot>` (DSG-3.1), `color.chart.<palette>.outline.<slot>` for the
+  slots that have an outline step (DSG-3.6), and
   `map` (DSG-5.10), whose tokens are aliases of that theme's roles where DSG-5.10 says so. Each
   theme group declares in `$extensions.ceyx.pairs` the pairs of DSG-2.4, each with
   `foreground`, `background` and `kind` (`text`, `large_text` or `mark`). Every other group is at

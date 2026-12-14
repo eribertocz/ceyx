@@ -33,6 +33,19 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | FLU | `scope`, `co-author`, `issue-label`, `language`, the repository's protection settings, and the test cases of chapter 23 |
 | RDM | `spec-structure` (every rule in exactly one version) and the release gate (CIN-4.2) |
 
+- **TST-1.8.** Every check named by TST-1.7, by a rule of an exempt prefix or by a rule marked
+  `exempt` in `coverage/sections.md` is listed in `scripts/ci/enforcement.toml` with the
+  workflow and the job that run it and the test of its script that proves it fails on a
+  violation. `spec-structure` fails when an exempt rule names a check with no entry, when an
+  entry names a workflow or a job that does not exist, or when its test does not exist. A check
+  of CIN-2.1 exists only when its workflow has a `schedule` trigger. A check that comes in a
+  later version says so in its entry, with the version.
+- **TST-1.9.** Coverage has a floor. `coverage` measures the lines and regions of the server and
+  the lines and branches of the browser application, and fails when a crate or a browser module
+  falls under its floor in `coverage-floors.toml`. A floor only rises. Sign-in, Crypto,
+  Contracts and the receipt check have a floor of 100 % of lines; every other crate starts at
+  the coverage it has when the check enters.
+
 ## TST-2 The kinds of test
 
 - **TST-2.1.** Image tests are exact: a case passes only when no pixel differs from its
@@ -84,7 +97,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | 12 | Speed | PRF-7: deterministic budgets, absolute budgets on the reference machine, and the soak of screen mode |
 | 13 | Storage | STO-12, with the latency it injects into every storage request |
 | 14 | Injected failures | One at a time: Accipiter, the identity provider, storage, a server among several, the connection of the browser, a lost graphics context. Ceyx reacts as 6.6, SC-12, PRF-4, PRF-5 and each rule say |
-| 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code |
+| 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code. Every function that reads bytes from outside the process (a request, an answer of another server, a stored object, the configuration, a secret, an uploaded file) has a fuzz target under `fuzz/targets/`, named by the function, with its corpus committed under `fuzz/corpus/<target>/`; a crash adds its input to the corpus and a unit test that fails first |
 | 16 | Upgrade | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
 
 - **TST-2.6.** Observation with people. From 0.6.0, before each release, the maintainer watches
@@ -170,9 +183,11 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `unsafe`, `size` | ENG-3.1, ENG-3.5 | Yes |
 | `types` | TypeScript strict and the component checker (ENG-3.11) | Yes |
 | `test` | Unit tests, server and browser | Yes |
-| `dependencies` | Approved lists, licences, sources, advisories; one cryptographic library; lock files (ENG-7) | Yes |
+| `dependencies` | Approved lists, licences, sources, advisories (`cargo deny` and `npm audit`), on every pull request; one cryptographic library; lock files (ENG-7) | Yes |
+| `coverage` | TST-1.9 | Yes, from 0.2.0 |
+| `fuzz` | On a pull request that changes a function with a fuzz target, that target for 5 minutes (TST-2.5 kind 15) | Yes, from 0.2.0 |
 | `dependency-graph`, `doors` | The order of 8.7; every library only behind its door; framework out of the logic (ENG-1, ENG-2) | Yes |
-| `boundaries` | Time and randomness only through the port; no result value to storage or logs; no markup from strings; styles only from design tokens (ENG-3, ENG-4) | Yes |
+| `boundaries` | Time and randomness only through the port (ENG-4.2); no markup from strings: no `{@html}`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `Function` in the browser application (ENG-3.12); styles only from design tokens: the literal check of DSG-1.3 (ENG-3.15). No result value to storage or logs (ENG-3.13) is proven by `silence` | Yes |
 | `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; compatibility with the last release (CON-1.11, CON-1.15) | Yes |
 | `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.4.0 |
 | `security` | TST-2.5 kind 3 | Yes, from 0.2.0 |
@@ -205,9 +220,9 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
 | Check | When | Does |
 |---|---|---|
-| `advisories` | Daily | New security advisories against the dependencies; one issue each |
+| `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`); one issue each, never two for one advisory |
 | `full-matrix` | Nightly, from 0.2.0 | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
-| `garbage` | Nightly | TST-2.5 kind 15, for 30 minutes |
+| `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.4.0 | TST-2.5 kind 14 |
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
 | `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target | PRF-7.3 |

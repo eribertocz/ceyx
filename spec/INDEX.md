@@ -136,7 +136,7 @@ Where every chapter and every rule lives.
 | CON-26 | General | [`contracts/http.md`](contracts/http.md) | CON-26.1, CON-26.2, CON-26.3, CON-26.4, CON-26.5, CON-26.6, CON-26.7, CON-26.8 |
 | CON-27 | Routes of the web door | [`contracts/http.md`](contracts/http.md) | CON-27.1, CON-27.2, CON-27.3, CON-27.4 |
 | CON-28 | Routes of the program door | [`contracts/http.md`](contracts/http.md) | CON-28.1, CON-28.2, CON-28.3, CON-28.4, CON-28.5, CON-28.6 |
-| CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11, CON-29.12 |
+| CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11, CON-29.12, CON-29.13 |
 | CON-30 | Status codes | [`contracts/http.md`](contracts/http.md) | CON-30.1, CON-30.2, CON-30.3, CON-30.4, CON-30.5 |
 | CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4 |
 | CON-32 | A panel call | [`contracts/http.md`](contracts/http.md) | CON-32.1, CON-32.2, CON-32.3, CON-32.4, CON-32.5, CON-32.6 |
@@ -206,7 +206,7 @@ Where every chapter and every rule lives.
 | ENG-2 | Dependencies point one way | [`engineering/standards.md`](engineering/standards.md) | ENG-2.1, ENG-2.2 |
 | ENG-3 | Code quality | [`engineering/standards.md`](engineering/standards.md) | ENG-3.1, ENG-3.2, ENG-3.3, ENG-3.4, ENG-3.5, ENG-3.6, ENG-3.7, ENG-3.8, ENG-3.9, ENG-3.10, ENG-3.11, ENG-3.12, ENG-3.13, ENG-3.14, ENG-3.15, ENG-3.16, ENG-3.17, ENG-3.18 |
 | ENG-4 | Determinism | [`engineering/standards.md`](engineering/standards.md) | ENG-4.1, ENG-4.2, ENG-4.3, ENG-4.4, ENG-4.5 |
-| ENG-5 | Testing | [`engineering/standards.md`](engineering/standards.md) | ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7 |
+| ENG-5 | Testing | [`engineering/standards.md`](engineering/standards.md) | ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7, ENG-5.8, ENG-5.9 |
 | ENG-6 | Decisions and changes | [`engineering/standards.md`](engineering/standards.md) | ENG-6.1, ENG-6.2, ENG-6.3, ENG-6.4 |
 | ENG-7 | Dependencies | [`engineering/standards.md`](engineering/standards.md) | ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4 |
 | ENG-8 | Never | [`engineering/standards.md`](engineering/standards.md) | ENG-8.1 |
@@ -340,7 +340,7 @@ Where every chapter and every rule lives.
 | TBL-9 | Drill: how it looks and moves | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-9.1, TBL-9.2, TBL-9.3, TBL-9.4, TBL-9.5, TBL-9.6, TBL-9.7, TBL-9.8, TBL-9.9, TBL-9.10, TBL-9.11, TBL-9.12, TBL-9.13, TBL-9.14, TBL-9.15, TBL-9.16, TBL-9.17, TBL-9.18, TBL-9.19, TBL-9.20, TBL-9.21 |
 | TBL-10 | Drill: base rules | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-10.1, TBL-10.2, TBL-10.3, TBL-10.4, TBL-10.5, TBL-10.6, TBL-10.7, TBL-10.8, TBL-10.9, TBL-10.10, TBL-10.11, TBL-10.12 |
 | TBL-11 | Where a reader's change is kept | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-11.1 |
-| TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7 |
+| TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7, TST-1.8, TST-1.9 |
 | TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6 |
 | TST-3 | What tests run against | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |

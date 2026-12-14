@@ -217,6 +217,11 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   its value.
 - **CON-29.12.** Arrow frames and exports are never compressed by Ceyx: Arrow streams pass as
   Accipiter sent them.
+- **CON-29.13.** Connections (constants). A connection that has not finished its TLS handshake
+  10 seconds after it was accepted is closed. At most 4 096 connections are open at once; while
+  that many are open, the server accepts no new one and leaves it in the queue of the system.
+  When accepting a connection fails, the server waits 100 milliseconds before it accepts again
+  and keeps serving the connections already open. None of these writes an answer.
 
 ## CON-30 Status codes
 
@@ -404,6 +409,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 27 | Sample values of a field in the model explorer | Shown only after the receipt verifies; at most 1 000; counted in the queue | CON-35.4 |
 | 28 | A public page | Its requests carry `Ceyx-Link`; the secret is in no log | CON-29.10 |
 | 29 | `GET /contracts/{version}/schemas/ceyx.error.schema.json` with the version of the server; with another version; a path that names no file; `/assets/` and `/brand/` with a name that is no file | The schema as `application/json` with `no-cache`; `CYX_HTTP_ROUTE_NOT_FOUND` for each of the others, with `no-store` | CON-27.4, CON-29.7, CON-43.3 |
+| 30 | A client that opens a TCP connection and sends nothing for 11 seconds; 4 097 connections held open; a failure of `accept` (descriptors exhausted) | Closed with no answer; the last one waits in the queue until one closes; the server pauses 100 ms, keeps serving, and does not spin | CON-29.13 |
 
 ## Verification
 

@@ -8,7 +8,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_crypto::JsonWebKeySet;
 use ceyx_http_client::Method;
 
-use super::discovery::{ProviderMetadata, discover};
+use super::discovery::{GroupsSource, ProviderMetadata, discover};
 use super::provider::{ProviderCalls, ProviderRequest, provider_unavailable};
 
 /// The longest the keys are kept before they are read again: 24 hours (SGN-2.2).
@@ -56,8 +56,9 @@ impl ProviderKeys {
         }
     }
 
-    /// Reads the discovery document of the configured issuer `issuer`, then the keys it names:
-    /// at start, and again at each refresh of the keys (SGN-2.2).
+    /// Reads the discovery document of the configured issuer `issuer`, whose groups are read
+    /// from `groups_from`, then the keys it names: at start, and again at each refresh of the
+    /// keys (SGN-2.2, SGN-3.21).
     ///
     /// # Errors
     ///
@@ -65,9 +66,10 @@ impl ProviderKeys {
     pub async fn read_provider(
         calls: &dyn ProviderCalls,
         issuer: &str,
+        groups_from: GroupsSource,
         clock: &dyn Clock,
     ) -> Result<(ProviderMetadata, Self), Failure> {
-        let metadata = discover(calls, issuer).await?;
+        let metadata = discover(calls, issuer, groups_from).await?;
         let keys = Self::read(calls, &metadata, clock).await?;
         Ok((metadata, keys))
     }

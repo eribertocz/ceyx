@@ -94,8 +94,10 @@ the checks are those of CIN-1.4.
 | ENG-5.3 | Unit tests live next to the code; conformance cases in the conformance suite (CFS-1) |
 | ENG-5.4 | The core is tested with test implementations of the interfaces; concrete components against the real neighbors of TST-3 |
 | ENG-5.5 | A defect fix adds a test that fails without the fix |
-| ENG-5.6 | Property tests cover determinism (ENG-4), the planner (same panel, same queries), edits and their inverses (CON-5.7), canonical form and round trip (CON-1.18), and the filter writer with hostile values (CON-3.7) |
+| ENG-5.6 | Property tests cover determinism (ENG-4), the planner (same panel, same queries), edits and their inverses (CON-5.7), canonical form and round trip (CON-1.18), and the filter writer with hostile values (CON-3.7), each from the version that builds its subject. Each subject has a test named `eng_5_6_<subject>_…` that `rule-coverage` finds; a property test runs at least 10 000 cases in `test` and prints its seed when it fails, and that seed becomes a fixed case |
 | ENG-5.7 | Every rule of 10.x that describes something visible has an image test or an interaction test in a real browser |
+| ENG-5.8 | Every public function of the Contracts module has an example in its documentation from 0.2.0, and of every door from 0.3.0; `test` runs the examples (`cargo test --doc`), and a public function of those modules without an example fails `lint` |
+| ENG-5.9 | Threats are mapped: `spec/architecture/threat-model.md` lists the assets, the trust boundaries and their attackers, and, for each route of CON-26 of the version, its threats, the rule that defends it and the case of `security` that attacks it. `spec-structure` fails when a route of the version has no row |
 
 ## ENG-6 Decisions and changes
 

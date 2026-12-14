@@ -75,3 +75,8 @@ fn sgn_1_2_nobody_is_signed_in_without_a_group_that_gives_a_role() {
         );
     }
 }
+
+#[test]
+fn sgn_3_21_the_sub_of_the_token_is_what_the_user_information_must_equal() {
+    assert_eq!(validated(VALID).subject(), Some("a1b2c3d4-person-0002"));
+}
