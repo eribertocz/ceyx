@@ -99,8 +99,11 @@
     justify-content: space-between;
   }
 
-  .select :global(.list) {
-    padding-block: var(--space-4);
+  .select :global(.list:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-8);
   }
 
   .select :global(.list:focus-visible) {

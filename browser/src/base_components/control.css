@@ -66,6 +66,7 @@
   border: var(--stroke-2) solid var(--color-action);
 }
 
+/* A list of options leaves room around them for the focus ring, 2 px away (DSG-5.5). */
 .ceyx-layer {
   box-sizing: border-box;
   border: var(--stroke-1) solid var(--color-border);
@@ -91,7 +92,7 @@
 .ceyx-option[data-highlighted] {
   background-color: var(--color-surface-sunken);
   outline: var(--stroke-focus) solid var(--color-focus);
-  outline-offset: calc(var(--stroke-focus) * -1);
+  outline-offset: var(--stroke-focus-offset);
 }
 
 .ceyx-option[data-state="checked"] {

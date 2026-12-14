@@ -64,9 +64,12 @@
     display: inline-flex;
   }
 
-  .menu-button :global(.menu) {
+  .menu-button :global(.menu:not([hidden])) {
     min-inline-size: var(--space-48);
-    padding-block: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-8);
   }
 
   .menu-button :global(.menu:focus-visible) {

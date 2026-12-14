@@ -54,7 +54,17 @@ test.describe("the focus ring (DSG-5.5)", () => {
     await page.keyboard.press("ArrowDown");
     const item = page.getByRole("menuitem", { name: t("frame.menu.help") });
     const ring = await ringOf(item);
-    expect([ring.style, ring.width, ring.color]).toEqual(["solid", "2px", ring.focus]);
+    expect([ring.style, ring.width, ring.offset, ring.color]).toEqual([
+      "solid",
+      "2px",
+      "2px",
+      ring.focus,
+    ]);
+    const option = await item.boundingBox();
+    const menu = await page.getByRole("menu").boundingBox();
+    // The ring, 2 px away and 2 px wide, fits inside the menu.
+    expect(option !== null && menu !== null && option.x - 4 >= menu.x).toBe(true);
+    expect(option !== null && menu !== null && option.y - 4 >= menu.y).toBe(true);
   });
 });
 
