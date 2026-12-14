@@ -1,8 +1,9 @@
 # Ceyx
 
-Ceyx is the module of the platform where people read and build dashboards. Every figure it
-shows is a result Accipiter delivered, with a receipt Ceyx verified before showing it: exact,
-or an error. Ceyx defines no metrics of its own and stores no results.
+Ceyx is the module of the platform where people read and build dashboards. Every aggregated
+figure comes from Accipiter, with a receipt Ceyx verified before showing it: exact, or an
+error. The few figures Ceyx derives from them are marked as calculated in Ceyx. Ceyx defines no
+metrics of its own and stores no results.
 
 ## Status
 
@@ -35,8 +36,8 @@ Without `--config`, the path is read from the environment variable `CEYX_CONFIG`
 
 ## Contribute
 
-Every check of CI runs locally with [`just`](https://github.com/casey/just), Node.js and
-`cargo-deny`:
+The checks of `just check` run locally with [`just`](https://github.com/casey/just),
+Python 3, Node.js and `cargo-deny`:
 
 ```sh
 just check
