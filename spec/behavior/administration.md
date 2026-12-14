@@ -54,10 +54,16 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   SGN-2.12) and then `brand` (ADM-10.2, ADM-10.5), each needing only `configuration`. Neither
   applies, and so prints nothing (ADM-7.6), when the file lacks its part: `identity.issuer`
   for `identity.discovery`, the table `brand` for `brand`. A failure of `identity.discovery`
-  has the place `/identity/issuer`, or `/identity/client_key` for the key of SGN-2.12. `brand`
-  reads the files of the logo and of the typeface and reports every problem, each at the
-  pointer of the key that names its file; the brand color is checked by the step
-  `configuration` (ADM-2.5), never here. With `--print`, the effective
+  has the place `/identity/issuer`, or `/identity/client_key` for the key of SGN-2.12. Every
+  failure of the provider (no answer, an answer that is not 200, a body over 1 MiB, a document
+  that fails SGN-2.2) is `CYX_SIGN_PROVIDER_UNAVAILABLE` at `/identity/issuer`. The algorithms
+  SGN-2.12 accepts are written in the provider's order, each name once; none when the document
+  lists no algorithm. When `secrets` failed, the step compares only the method of SGN-2.12, not
+  the algorithm of the key. `brand` reads the files of the logo and of the typeface and reports
+  every problem, each at the pointer of the key that names its file, an item of
+  `brand.typeface` at `/brand/typeface/<index>` (from 0). A file that is missing or cannot be
+  read is `CYX_ADM_BRAND_LOGO` for a logo and `CYX_DSG_TYPEFACE_REFUSED` for a typeface file.
+  The brand color is checked by the step `configuration` (ADM-2.5), never here. With `--print`, the effective
   configuration (CFG-1.6) follows the last line when the step `configuration` passed.
 
 - **ADM-2.4.** A change of configuration takes effect on restart; several servers are
@@ -406,7 +412,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `CYX_ADM_RESOURCE_INVALID` | A resource fails its validation | `invalid_document` | This file cannot be installed. | ADM-3.2 |
 | `CYX_ADM_RESOURCE_IN_USE` | A resource in use is removed without choosing | `conflict` | This resource is in use. | ADM-3.3 |
 | `CYX_ADM_TOO_MANY_REQUESTS` | A limit of use is passed | `too_many_requests` | Too many requests. Wait a moment. | ADM-5.2 |
-| `CYX_ADM_BRAND_LOGO` | The logo is not PNG or WebP, or is outside its limits | `invalid_document` | The logo cannot be used. | ADM-10.2 |
+| `CYX_ADM_BRAND_LOGO` | The logo file is missing or unreadable, is not PNG or WebP, or is outside its limits | `invalid_document` | The logo cannot be used. | ADM-10.2 |
 
 `CYX_ADM_OVERLOADED` is in PRF; `CYX_DSG_BRAND_REFUSED` and `CYX_DSG_TYPEFACE_REFUSED` in DSG;
 `CYX_STO_READ_ONLY` in STO.
@@ -451,6 +457,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 34 | "Ready" before Accipiter was ever reached; over 95 % of requests in progress | Not ready, each | ADM-6.16 |
 | 35 | A hashed static file and the entry document | `public, max-age=31536000, immutable`; `no-cache` | ADM-8.7 |
 | 36 | The headers of a public page | Those of ADM-8.4, the policy of ADM-8.9 for the page of a public link, and `X-Robots-Tag: noindex, nofollow` | ADM-8.10 |
+| 37 | `ceyx check` with a missing dark logo; the second typeface file unreadable | `FAIL brand CYX_ADM_BRAND_LOGO /brand/logo_dark`; `FAIL brand CYX_DSG_TYPEFACE_REFUSED /brand/typeface/1` | ADM-2.3 |
+| 38 | `ceyx check` with an issuer answering 302; a document listing `RS256 ES256 RS256` and an Ed25519 key | `FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer`; `FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted RS256 ES256` | ADM-2.3, SGN-2.12 |
+| 39 | `ceyx check` with an unreadable secret and a document without `private_key_jwt` | `secrets` fails; `identity.discovery` fails on the method only | ADM-2.3 |
 
 ## To verify
 
