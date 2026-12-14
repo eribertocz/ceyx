@@ -9,6 +9,8 @@ import {
   readContract,
   readDocument,
 } from "../../src/contracts/index";
+import { isBrandPath, isColor, isSha256Hex } from "../../src/contracts/schema/patterns";
+import { PATTERNS } from "../../scripts/contracts/subset.mjs";
 import { TEST_SCHEMA_ARGUMENTS, fileSystem, inRepository, runNode, textOf } from "./node";
 
 /** The generator, from the folder `browser/`. */
@@ -155,14 +157,99 @@ describe("the readers generated from the schemas", () => {
       throw new Error("invalid test setup");
     }
     const bytes = new TextEncoder().encode(
-      '{"contract":"ceyx.capabilities","contract_version":"1.0.0"}',
+      '{"contract":"ceyx.reference","contract_version":"1.0.0"}',
     );
-    const read = readDocument(bytes, "ceyx.capabilities", [version], limits, () => true);
+    const read = readDocument(bytes, "ceyx.reference", [version], limits, () => true);
     if (!read.ok) {
       throw new Error("the document was refused");
     }
     expect(readContract(read.document)).toBeUndefined();
   });
+});
+
+describe("the contracts added to the closed list", () => {
+  test.each([
+    ["con_43_2_ceyx_installation_is_a_known_contract_name", "ceyx.installation"],
+    ["con_44_2_ceyx_sessions_is_a_known_contract_name", "ceyx.sessions"],
+  ])("%s", (_, name) => {
+    const contract = contractOf(name);
+    const version = parseContractVersion("1.0.0");
+    const limits = documentLimits(1_048_576, 100);
+    if (version === undefined || limits === undefined) {
+      throw new Error("invalid test setup");
+    }
+    const bytes = new TextEncoder().encode(`{"contract":"${name}","contract_version":"1.0.0"}`);
+    const read = readDocument(bytes, contract, [version], limits, () => true);
+    expect(read.ok && read.document.contract).toBe(name);
+  });
+});
+
+/** The 64 hexadecimal digits of the tests of patterns. */
+const DIGITS = "0123456789abcdef".repeat(4);
+
+/** The patterns added to the table of CON-1.26, each with its function, texts it accepts and texts it refuses. */
+const ADDED_PATTERNS: readonly [
+  string,
+  (text: string) => boolean,
+  readonly string[],
+  readonly string[],
+][] = [
+  [
+    "^[0-9a-f]{64}$",
+    isSha256Hex,
+    [DIGITS, "0".repeat(64)],
+    [
+      "",
+      DIGITS.slice(1),
+      `${DIGITS}0`,
+      DIGITS.toUpperCase(),
+      `sha256:${DIGITS}`,
+      `${DIGITS.slice(1)}g`,
+    ],
+  ],
+  [
+    "^#[0-9a-f]{6}$",
+    isColor,
+    ["#000000", "#a1b2c3", "#ffffff"],
+    ["", "#", "000000", "#00000", "#0000000", "#A1B2C3", "#a1b2cg", "##00000"],
+  ],
+  [
+    "^/brand/[0-9a-f]{64}$",
+    isBrandPath,
+    [`/brand/${DIGITS}`],
+    [
+      "",
+      "/brand/",
+      `brand/${DIGITS}`,
+      `/brand/${DIGITS.slice(1)}`,
+      `/brand/${DIGITS}0`,
+      `/brand/${DIGITS.toUpperCase()}`,
+      `/brand/sha256:${DIGITS}`,
+      `/brands/${DIGITS}`,
+      `/brand/${DIGITS}/`,
+    ],
+  ],
+];
+
+describe("the patterns added to the table of CON-1.26", () => {
+  test.each(ADDED_PATTERNS)(
+    "con_1_26_the_pattern_%s_has_its_own_function",
+    (_, matches, valid, invalid) => {
+      for (const text of valid) {
+        expect(matches(text), text).toBe(true);
+      }
+      for (const text of invalid) {
+        expect(matches(text), text).toBe(false);
+      }
+    },
+  );
+
+  test.each(ADDED_PATTERNS)(
+    "con_1_26_the_pattern_%s_is_accepted_by_the_schema_subset",
+    (pattern, matches) => {
+      expect(PATTERNS.get(pattern)).toBe(matches.name);
+    },
+  );
 });
 
 describe("the generator", () => {

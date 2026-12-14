@@ -27,6 +27,7 @@ Where every chapter and every rule lives.
 | 10.6 | Quality of charts and of motion | [`interface/chart-quality.md`](interface/chart-quality.md) |
 | 10.7 | Pivot table and drill | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) |
 | 10.8 | The dashboard editor (continued): buttons, look, draft, check and publishing | [`interface/editor-publishing.md`](interface/editor-publishing.md) |
+| 10.8 | The dashboard editor (third part): the way of building | [`interface/editor-way.md`](interface/editor-way.md) |
 | 10.8 | The dashboard editor | [`interface/editor.md`](interface/editor.md) |
 | 10.9 | Selection and cross-filter | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) |
 | 10.10 | Model explorer | [`interface/model-explorer.md`](interface/model-explorer.md) |
@@ -170,7 +171,7 @@ Where every chapter and every rule lives.
 | DSH-7 | Freshness | [`interface/dashboard.md`](interface/dashboard.md) | DSH-7.1, DSH-7.2, DSH-7.3, DSH-7.4, DSH-7.5, DSH-7.6, DSH-7.7, DSH-7.8, DSH-7.9, DSH-7.10, DSH-7.11 |
 | DSH-8 | The receipt | [`interface/dashboard.md`](interface/dashboard.md) | DSH-8.1, DSH-8.2, DSH-8.3, DSH-8.4, DSH-8.5, DSH-8.6, DSH-8.7, DSH-8.8, DSH-8.9 |
 | DSH-9 | Phone | [`interface/dashboard.md`](interface/dashboard.md) | DSH-9.1, DSH-9.2, DSH-9.3 |
-| DSH-10 | Exploration by a reader | [`interface/dashboard.md`](interface/dashboard.md) | DSH-10.1, DSH-10.2, DSH-10.3, DSH-10.4, DSH-10.5, DSH-10.6 |
+| DSH-10 | Exploration by a reader | [`interface/dashboard.md`](interface/dashboard.md) | DSH-10.1, DSH-10.2, DSH-10.3, DSH-10.4, DSH-10.5, DSH-10.6, DSH-10.7, DSH-10.8 |
 | EDT-1 | Principles of the editor | [`interface/editor.md`](interface/editor.md) | EDT-1.1, EDT-1.2, EDT-1.3, EDT-1.4, EDT-1.5, EDT-1.6, EDT-1.7 |
 | EDT-2 | Parts of the screen | [`interface/editor.md`](interface/editor.md) | EDT-2.1, EDT-2.2, EDT-2.3 |
 | EDT-3 | Starting | [`interface/editor.md`](interface/editor.md) | EDT-3.1, EDT-3.2, EDT-3.3, EDT-3.4 |
@@ -196,6 +197,11 @@ Where every chapter and every rule lives.
 | EDT-23 | The definition and the proposals of a program | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-23.1, EDT-23.2 |
 | EDT-24 | Never in the editor | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-24.1, EDT-24.2, EDT-24.3, EDT-24.4 |
 | EDT-25 | The operation or act behind each feature | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-25.1, EDT-25.2 |
+| EDT-26 | The way of building | [`interface/editor-way.md`](interface/editor-way.md) | EDT-26.1, EDT-26.2, EDT-26.3, EDT-26.4, EDT-26.5, EDT-26.6, EDT-26.7 |
+| EDT-27 | The workshop: the panel alone | [`interface/editor-way.md`](interface/editor-way.md) | EDT-27.1, EDT-27.2, EDT-27.3, EDT-27.4, EDT-27.5, EDT-27.6, EDT-27.7, EDT-27.8, EDT-27.9 |
+| EDT-28 | What exists is the source | [`interface/editor-way.md`](interface/editor-way.md) | EDT-28.1, EDT-28.2, EDT-28.3, EDT-28.4, EDT-28.5, EDT-28.6, EDT-28.7, EDT-28.8, EDT-28.9, EDT-28.10 |
+| EDT-29 | The arrangement | [`interface/editor-way.md`](interface/editor-way.md) | EDT-29.1, EDT-29.2, EDT-29.3, EDT-29.4, EDT-29.5, EDT-29.6, EDT-29.7 |
+| EDT-30 | The next question | [`interface/editor-way.md`](interface/editor-way.md) | EDT-30.1, EDT-30.2, EDT-30.3, EDT-30.4, EDT-30.5, EDT-30.6 |
 | ENG-1 | One responsibility, behind doors | [`engineering/standards.md`](engineering/standards.md) | ENG-1.1, ENG-1.2, ENG-1.3, ENG-1.4 |
 | ENG-2 | Dependencies point one way | [`engineering/standards.md`](engineering/standards.md) | ENG-2.1, ENG-2.2 |
 | ENG-3 | Code quality | [`engineering/standards.md`](engineering/standards.md) | ENG-3.1, ENG-3.2, ENG-3.3, ENG-3.4, ENG-3.5, ENG-3.6, ENG-3.7, ENG-3.8, ENG-3.9, ENG-3.10, ENG-3.11, ENG-3.12, ENG-3.13, ENG-3.14, ENG-3.15, ENG-3.16, ENG-3.17, ENG-3.18 |
@@ -282,7 +288,7 @@ Where every chapter and every rule lives.
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11 |

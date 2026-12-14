@@ -62,6 +62,8 @@ uses it.
 | `apache-arrow` | Background work (`arrow/`) |
 | Gridstack | Grid (`grid/`) |
 | `mdast-util-from-markdown` | Editor (`markdown/`) |
+| CodeMirror 6 (`@codemirror/*` packages) | Editor (`code/`) |
+| Svelte Flow (`@xyflow/svelte`), `@dagrejs/dagre` | Editor (`diagram/`) |
 | Typeface files | Design layer (`design/`) |
 
 Contracts reads JSON for the other modules in two ways only: a contract (CON-1), and a JSON
@@ -155,11 +157,13 @@ checked that way in 0.1.0, before any code depends on it.
 | Maps | MapLibre GL JS, in its build for a strict content security policy, with its worker served as a file of Ceyx, never from a `blob:` address (ADM-8.4); PMTiles | MapLibre organization; Protomaps | `maplibre-gl` 6.21.0 (2026-12-04); `pmtiles` 4.5.0 (2026-08-10); BSD-3-Clause |
 | Maps with very many points or lines | deck.gl, drawn over MapLibre (`@deck.gl/mapbox` interleaved mode), inside the door `maps/` | vis.gl (OpenJS Foundation) | 9.4.2 (2026-11-24), MIT |
 | Results | `apache-arrow` (official JavaScript implementation) | Apache Arrow | 21.2.0 (2026-07-21), Apache-2.0 |
+| Text editor of the model (WSP-1.5): line numbers, colors by syntax, folding, find and replace, completion, Menura's diagnostics at their place | CodeMirror 6: `@codemirror/view`, `state`, `language`, `commands`, `search`, `autocomplete`, `lint` and `lang-yaml`, inside the door `code/`. Completion is fed by names the model and the catalog hold; the diagnostics shown are only Menura's (PRI-26) | Marijn Haverbeke and contributors | `@codemirror/view` 6.44.3 (2026-12-10); `lang-yaml` 6.1.3 (2026-03-24); MIT |
+| Diagram of the model (WSP-1.6) | Svelte Flow, with `@dagrejs/dagre` for the first layout, inside the door `diagram/`. The diagram only draws: the state of the draft and every change are the text's, kept by State (ENG-1.4); every move has a keyboard and a click alternative (DSG-5.9) | xyflow; dagre maintainers | `@xyflow/svelte` 2.1.0 (2026-12-10); `@dagrejs/dagre` 3.1.5 (2026-12-11); MIT |
 | Drag and drop (fields to the pivot table and charts, lists) | Pragmatic drag and drop, core package | Atlassian | 4.0.0 (2026-09-24), Apache-2.0 |
 | Dashboard grid (move and resize) | Gridstack, framework-agnostic, inside the door `grid/`. Mouse and touch by Gridstack; keyboard move and resize added by Ceyx through Gridstack's API (Gridstack has no complete keyboard editing); a click or tap alternative to every drag (move and size buttons on the selected chart), as WCAG 2.2 success criterion 2.5.7 asks separately from keyboard use. A test of keyboard, single-pointer and touch use decides; if it fails, the grid is written inside Ceyx on Pragmatic drag and drop | Gridstack project | 14.1.1 (2026-11-17), MIT |
 | Numbers, dates and plurals per language | The browser's own `Intl` | Browser vendors | No dependency |
 | Interface texts in Spanish and English | Written inside Ceyx: one catalog per language in the message format of ENG-3.17, checked by `texts` (CIN-1.4) | Ceyx | No dependency |
-| Tests | Vitest; Svelte components rendered in `jsdom` with `@testing-library/svelte`; Playwright (screenshot comparison, keyboard tests); axe-core, through `@axe-core/playwright`, for automatic accessibility checks | Vitest team (VoidZero); jsdom and Testing Library maintainers; Microsoft; Deque | Vitest 5.1.2 (2026-11-25); `jsdom` 31.2.0 (2026-12-11), MIT; `@testing-library/svelte` 5.4.2 (2026-08-07), MIT; Playwright 1.65.2 (2026-12-01); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
+| Tests | Vitest; Svelte components rendered in `jsdom` with `@testing-library/svelte`; Playwright (screenshot comparison, keyboard tests); axe-core, through `@axe-core/playwright`, for automatic accessibility checks | Vitest team (VoidZero); jsdom and Testing Library maintainers; Microsoft; Deque | Vitest 5.1.2 (2026-11-25); `jsdom` 31.2.0 (2026-12-11), MIT; `@testing-library/svelte` 5.4.2 (2026-08-07), MIT; Playwright 1.66.0 (2026-12-10); axe-core 4.14.1 (2026-11-16), MPL-2.0, test only |
 
 Reasons for Svelte 5:
 1. The lightest and fastest of the mainstream frameworks: it compiles to small, direct code.
@@ -213,8 +217,8 @@ PRF-3. Values "calculated in Ceyx" (PRI-2) are exported as EXP-2.1 says.
 Not in 1.0:
 - A diagram of where a number comes from (lineage). In 1.0 the receipt shows it as text:
   dashboard, chart, query, model and manifest version, data as of, signature. If a diagram comes
-  later, the candidates are `@xyflow/system` (framework-agnostic core, MIT, xyflow) and
-  `@dagrejs/dagre` for the layout. `elkjs` is excluded: EPL-2.0 or GPL-3.0.
+  later, it uses the door `diagram/` of the diagram of the model (Svelte Flow and `@dagrejs/dagre`).
+  `elkjs` is excluded: EPL-2.0 or GPL-3.0.
 
 Reasons for plain CSS without Tailwind:
 1. The look of Ceyx lives in one place, the design values of `design/`, not spread across
@@ -229,6 +233,10 @@ Versions, dates and licenses read from the npm registry and crates.io on 2026-12
 `@sveltejs/vite-plugin-svelte` with `cargo info` and `npm view` on 2026-12-13.
 
 ## To verify
+- That CodeMirror 6 works under `style-src 'self'` (its styles through constructed style sheets,
+  never a style element) and that Svelte Flow needs no more than `style-src-attr` (ADM-8.10),
+  both under `require-trusted-types-for 'script'`. Before the version of the model editor; a
+  library that needs more is a specification defect, not a wider policy.
 - The release dates of `image`, `brotli-decompressor` and `read-fonts` (9.1, item 1):
   `cargo info` does not give them. The specification author reads them before issue 1 adds them.
 - That `rust_xlsxwriter` in its default mode creates no temporary file, and that saving to a

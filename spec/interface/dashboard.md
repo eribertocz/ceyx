@@ -373,6 +373,16 @@ only where it shows in a dashboard.
   moving fields, personal views, "See as of" and "What changed" (CHG-1.10) are absent, and a
   state that sets them is refused (CON-8.8). Export follows the link (CON-18) and the receipt
   follows ROL-2.
+- **DSH-10.7.** **The place to explore.** A panel in full screen (LAY-1.8) shows every change of
+  DSH-10.2 that is offered for it around the chart, where the editor's workshop has its places
+  (EDT-27.2): the field it is broken down by under it, the date level beside the field, the types
+  in a row under the chart, order and "show as table" above it. A change not offered is absent.
+  The reader does there, with what the author allowed, what the author does in the workshop;
+  Escape returns to the dashboard with the changes kept (DSH-10.1).
+- **DSH-10.8.** **Keep it in a dashboard of mine.** A person with "Edit" on any dashboard can keep
+  an explored panel as a new panel of a draft they choose among those: one edit there (CON-5),
+  with the origin of EDT-28.6. What is kept is the definition, with the filters in view as panel
+  filters; never a figure (PRI-14). "Save as chart" (DSH-10.5) is the same act on this dashboard.
 
 ## Errors
 
@@ -418,6 +428,8 @@ defined in the file shown.
 | 25 | A reader changes the date level of a panel | Panel "changed by you"; address changes; the dashboard definition does not | DSH-10.1, DSH-10.4 |
 | 26 | A public address whose state sets a date level | Refused, `CYX_VIEW_NOT_ALLOWED` | DSH-10.6 |
 | 27 | Each of the eight states of each panel type | Same panel size in all; image equal to the approved one | DSH-6.5, DSH-6.11 |
+| 28 | A panel in full screen whose author fixed the type and approved two fields | The two fields and the date level around the chart; no row of types; Escape keeps the changes | DSH-10.7 |
+| 29 | "Keep it in a dashboard of mine" by a person with "Edit" on one other dashboard | One edit on that draft; the panel with its origin and the filters as panel filters; no figure stored | DSH-10.8 |
 
 ## To verify
 

@@ -2,7 +2,7 @@
 //! ERR-2.1 (CON-30.1), with the headers of CON-29.5, CON-29.7 and CON-29.4.
 
 use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
-use ceyx_contracts::error::ErrorCode;
+use ceyx_contracts::error::{Failure, RetryAfterSeconds};
 use uuid::Uuid;
 
 use crate::request::{Answer, ContractMajor};
@@ -27,16 +27,19 @@ const PROBLEM_MEDIA_TYPE: &str = "application/problem+json";
 const NO_STORE: &str = "no-store";
 
 /// The header of the request identifier (CON-29.5).
-const REQUEST_ID_HEADER: &str = "Ceyx-Request-Id";
+pub(crate) const REQUEST_ID_HEADER: &str = "Ceyx-Request-Id";
 
 /// The header of the cache directive (CON-29.7).
-const CACHE_CONTROL_HEADER: &str = "Cache-Control";
+pub(crate) const CACHE_CONTROL_HEADER: &str = "Cache-Control";
 
 /// The header of the contract major version (CON-29.4).
 pub(crate) const CONTRACT_VERSION_HEADER: &str = "Ceyx-Contract-Version";
 
 /// The header of the media type of the body.
-const CONTENT_TYPE_HEADER: &str = "Content-Type";
+pub(crate) const CONTENT_TYPE_HEADER: &str = "Content-Type";
+
+/// The header of the wait before trying again (CON-30.1).
+const RETRY_AFTER_HEADER: &str = "Retry-After";
 
 /// What an answer of the checks holds besides its status and body.
 #[derive(Clone, Copy, Debug)]
@@ -63,36 +66,43 @@ pub(crate) enum ErrorDetail {
 pub(crate) fn bare_answer(frame: AnswerFrame, status: u16) -> Answer {
     Answer {
         status,
-        headers: headers(frame, false),
+        headers: headers(frame, false, None),
         body: Vec::new(),
     }
 }
 
-/// The error answer of `code` with `detail` (CON-30.1, ERR-2.1, CON-13.10).
-pub(crate) fn error_answer(frame: AnswerFrame, code: ErrorCode, detail: ErrorDetail) -> Answer {
-    let status = code.class().http_status();
+/// The error answer of `failure` with `detail` (CON-30.1, ERR-2.1, CON-13.10).
+pub(crate) fn error_answer(frame: AnswerFrame, failure: Failure, detail: ErrorDetail) -> Answer {
+    let status = failure.class().http_status();
+    let wait = failure.retry_after_seconds().map(RetryAfterSeconds::get);
     Answer {
         status,
-        headers: headers(frame, true),
-        body: canonical_bytes(&error_body(frame.request_id, code, detail, status)),
+        headers: headers(frame, true, wait),
+        body: canonical_bytes(&error_body(frame.request_id, failure, detail, status)),
     }
 }
 
-/// The body of the error of `code`: the members of `ceyx.error` and those of RFC 9457.
-fn error_body(request_id: Uuid, code: ErrorCode, detail: ErrorDetail, status: u16) -> Node {
+/// The body of the error of `failure`: the members of `ceyx.error` and those of RFC 9457.
+fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u16) -> Node {
     let text = |value: &str| Node::Text(value.to_owned());
     let mut members = vec![
         ("contract", text(ERROR_CONTRACT)),
         ("contract_version", text(ERROR_CONTRACT_VERSION)),
-        ("code", text(code.as_str())),
-        ("class", text(code.class().name())),
+        ("code", text(failure.code_text())),
+        ("class", text(failure.class().name())),
         ("source", text(SOURCE)),
-        ("message", text(code.message())),
+        ("message", text(failure.message())),
         (
             "request_id",
             Node::Text(request_id.hyphenated().to_string()),
         ),
     ];
+    if let Some(wait) = failure
+        .retry_after_seconds()
+        .and_then(|wait| SafeInteger::new(i64::from(wait.get())))
+    {
+        members.push(("retry_after_seconds", Node::Integer(wait)));
+    }
     match detail {
         ErrorDetail::Nothing => {}
         ErrorDetail::AcceptedMajors => {
@@ -107,9 +117,9 @@ fn error_body(request_id: Uuid, code: ErrorCode, detail: ErrorDetail, status: u1
             members.push(("available_in", Node::Text(version.to_string())));
         }
     }
-    let error_type = format!("{TYPE_PREFIX}{}", code.as_str().to_ascii_lowercase());
+    let error_type = format!("{TYPE_PREFIX}{}", failure.code_text().to_ascii_lowercase());
     members.push(("type", Node::Text(error_type)));
-    members.push(("title", text(code.message())));
+    members.push(("title", text(failure.message())));
     if let Some(status) = SafeInteger::new(i64::from(status)) {
         members.push(("status", Node::Integer(status)));
     }
@@ -121,9 +131,9 @@ fn error_body(request_id: Uuid, code: ErrorCode, detail: ErrorDetail, status: u1
     )
 }
 
-/// The header lines of an answer of the checks, in the order of CON-29.5, CON-29.7, CON-29.4
-/// and the media type of the body.
-fn headers(frame: AnswerFrame, has_body: bool) -> Vec<(String, String)> {
+/// The header lines of an error answer, in the order of CON-29.5, CON-29.7, CON-29.4, the
+/// media type of the body and the wait of CON-30.1.
+fn headers(frame: AnswerFrame, has_body: bool, wait: Option<u32>) -> Vec<(String, String)> {
     let mut lines = vec![
         (REQUEST_ID_HEADER, frame.request_id.hyphenated().to_string()),
         (CACHE_CONTROL_HEADER, NO_STORE.to_owned()),
@@ -134,6 +144,9 @@ fn headers(frame: AnswerFrame, has_body: bool) -> Vec<(String, String)> {
     }
     if has_body {
         lines.push((CONTENT_TYPE_HEADER, PROBLEM_MEDIA_TYPE.to_owned()));
+    }
+    if let Some(wait) = wait {
+        lines.push((RETRY_AFTER_HEADER, wait.to_string()));
     }
     lines
         .into_iter()

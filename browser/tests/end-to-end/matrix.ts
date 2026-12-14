@@ -1,0 +1,70 @@
+// The matrix of the checks in a real browser (TST-2.3, TST-2.5 kinds 9 to 11, CIN-1.2, CIN-2.1):
+// one Playwright project for each kind, browser, appearance and language, named
+// `<kind>-<browser>-<appearance>-<language>`, so that a pull request selects its part by name
+// (Chromium and English) and the nightly `full-matrix` runs them all. Image tests run in Chromium
+// alone, the one pinned browser of TST-2.1.
+import { devices, type PlaywrightTestOptions, type Project } from "@playwright/test";
+
+/** The kinds of test that run in a real browser (TST-2.5), each with its folder of tests. */
+export const kinds = ["image", "interaction", "accessibility"] as const;
+
+/** A kind of test that runs in a real browser. */
+export type Kind = (typeof kinds)[number];
+
+/** The browsers of the pinned test runner (TST-3.4). */
+export const browsers = ["chromium", "firefox", "webkit"] as const;
+
+/** A browser of the pinned test runner. */
+export type Browser = (typeof browsers)[number];
+
+/** The four appearances (TST-2.3): light, dark, high contrast and forced colors. */
+export const appearances = ["light", "dark", "high-contrast", "forced-colors"] as const;
+
+/** One of the four appearances. */
+export type Appearance = (typeof appearances)[number];
+
+/** The interface languages (PRI-21), as the locale of the browser. */
+export const languages = ["en", "es"] as const;
+
+/** An interface language. */
+export type Language = (typeof languages)[number];
+
+/** The options of the browser that give each appearance, as media features it reports. */
+type AppearanceOptions = Pick<PlaywrightTestOptions, "colorScheme" | "contrast" | "forcedColors">;
+
+const appearanceOptions: Record<Appearance, AppearanceOptions> = {
+  light: { colorScheme: "light", contrast: "no-preference", forcedColors: "none" },
+  dark: { colorScheme: "dark", contrast: "no-preference", forcedColors: "none" },
+  "high-contrast": { colorScheme: "light", contrast: "more", forcedColors: "none" },
+  "forced-colors": { colorScheme: "light", contrast: "no-preference", forcedColors: "active" },
+};
+
+const browserDevices: Record<Browser, (typeof devices)[string]> = {
+  chromium: devices["Desktop Chrome"],
+  firefox: devices["Desktop Firefox"],
+  webkit: devices["Desktop Safari"],
+};
+
+/** The browsers a kind runs in: image tests in Chromium alone (TST-2.1), the others in all. */
+function browsersOf(kind: Kind): readonly Browser[] {
+  return kind === "image" ? ["chromium"] : browsers;
+}
+
+/** Return every project of the matrix, in the order kind, browser, appearance, language. */
+export function matrixProjects(): Project[] {
+  return kinds.flatMap((kind) =>
+    browsersOf(kind).flatMap((browser) =>
+      appearances.flatMap((appearance) =>
+        languages.map((language) => ({
+          name: `${kind}-${browser}-${appearance}-${language}`,
+          testDir: `./${kind}`,
+          use: {
+            ...browserDevices[browser],
+            ...appearanceOptions[appearance],
+            locale: language,
+          },
+        })),
+      ),
+    ),
+  );
+}
