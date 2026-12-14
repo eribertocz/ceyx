@@ -1,6 +1,6 @@
 //! The server: it listens on its address, serves TLS on every connection (ADM-8.3), HTTP/2
 //! when the client chooses it by ALPN and HTTP/1.1 otherwise (CON-26.2), and answers each
-//! request through its [`Handler`].
+//! request through its [`Handler`]. It holds the limits on connections of CON-29.13.
 
 use std::convert::Infallible;
 use std::future::Future;
@@ -19,8 +19,10 @@ use hyper::service::service_fn;
 use hyper::{Request, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_rustls::TlsAcceptor;
 
+use crate::accept::{ACCEPT_PAUSE, HANDSHAKE_LIMIT, Listener, OPEN_CONNECTIONS, OpenConnection};
 use crate::body::RequestBody;
 use crate::exchange::{Exchange, internal_answer};
 use crate::handler::Handler;
@@ -53,6 +55,8 @@ pub struct Server {
     exchange: Arc<Exchange>,
     /// The TLS of every connection.
     acceptor: TlsAcceptor,
+    /// The most connections open at once: [`OPEN_CONNECTIONS`], fewer only in tests.
+    pub(crate) open_connections: usize,
 }
 
 /// Listens on `address`.
@@ -83,41 +87,85 @@ impl Server {
         Self {
             exchange: Arc::new(exchange),
             acceptor: TlsAcceptor::from(settings.tls),
+            open_connections: OPEN_CONNECTIONS,
         }
     }
 
     /// Serves the connections of `listener` until `stop` ends; each connection is served on
-    /// its own task.
+    /// its own task, with the limits of CON-29.13.
     pub async fn serve(self, listener: TcpListener, stop: impl Future<Output = ()>) {
+        self.serve_from(listener, stop).await;
+    }
+
+    /// Serves the connections of `listener` until `stop` ends. While as many connections as
+    /// the limit are open, it accepts none; after a failed accept, it waits [`ACCEPT_PAUSE`]
+    /// and keeps serving the open ones (CON-29.13).
+    pub(crate) async fn serve_from(self, listener: impl Listener, stop: impl Future<Output = ()>) {
         let mut stop = std::pin::pin!(stop);
+        let places = Arc::new(Semaphore::new(self.open_connections));
         loop {
-            tokio::select! {
+            let place = tokio::select! {
                 () = &mut stop => return,
-                accepted = listener.accept() => {
-                    let Ok((stream, peer)) = accepted else {
-                        continue;
-                    };
-                    let acceptor = self.acceptor.clone();
-                    let exchange = Arc::clone(&self.exchange);
-                    tokio::spawn(serve_connection(acceptor, exchange, stream, peer.ip()));
+                place = Arc::clone(&places).acquire_owned() => place,
+            };
+            let Ok(place) = place else {
+                return;
+            };
+            let accepted = tokio::select! {
+                () = &mut stop => return,
+                accepted = listener.next() => accepted,
+            };
+            let Ok((stream, peer)) = accepted else {
+                drop(place);
+                tokio::select! {
+                    () = &mut stop => return,
+                    () = self.exchange.clock.sleep(ACCEPT_PAUSE) => {}
                 }
-            }
+                continue;
+            };
+            self.spawn_connection(stream, peer, place);
         }
+    }
+
+    /// Serves the connection `stream` from `peer`, which holds `place`, on its own task; its
+    /// handshake limit starts now.
+    fn spawn_connection(&self, stream: TcpStream, peer: SocketAddr, place: OwnedSemaphorePermit) {
+        let connection = OpenConnection {
+            stream,
+            peer,
+            handshake_deadline: self.exchange.clock.sleep(HANDSHAKE_LIMIT),
+            place,
+        };
+        let acceptor = self.acceptor.clone();
+        let exchange = Arc::clone(&self.exchange);
+        tokio::spawn(serve_connection(acceptor, exchange, connection));
     }
 }
 
-/// Serves the connection `stream` from `peer`: TLS first, then HTTP/2 when ALPN chose it and
-/// HTTP/1.1 otherwise. A connection that fails its handshake or breaks ends here. The library
-/// writes no `Date`: time is read only through the port Clock and randomness (ENG-4.2).
+/// Serves `connection`: TLS first, then HTTP/2 when ALPN chose it and HTTP/1.1 otherwise. A
+/// connection that fails its handshake, does not end it before its deadline, or breaks ends
+/// here with no answer, and gives its place back. The library writes no `Date`: time is read
+/// only through the port Clock and randomness (ENG-4.2).
 async fn serve_connection(
     acceptor: TlsAcceptor,
     exchange: Arc<Exchange>,
-    stream: TcpStream,
-    peer: IpAddr,
+    connection: OpenConnection,
 ) {
-    let Ok(stream) = acceptor.accept(stream).await else {
+    let OpenConnection {
+        stream,
+        peer,
+        handshake_deadline,
+        place,
+    } = connection;
+    let handshake = tokio::select! {
+        biased;
+        handshake = acceptor.accept(stream) => handshake,
+        () = handshake_deadline => return,
+    };
+    let Ok(stream) = handshake else {
         return;
     };
+    let peer = peer.ip();
     let is_http_2 = stream.get_ref().1.alpn_protocol() == Some(HTTP_2);
     let service = service_fn(move |request: Request<Incoming>| {
         let exchange = Arc::clone(&exchange);
@@ -139,6 +187,7 @@ async fn serve_connection(
             .await
     };
     drop(served);
+    drop(place);
 }
 
 /// The answer to `request` from `peer`.
