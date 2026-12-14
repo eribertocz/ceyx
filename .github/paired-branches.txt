@@ -3,3 +3,4 @@
 230 spec/plan-0-2-0-content
 238 spec/plan-0-2-0-content
 246 spec/plan-0-2-0-content
+370 spec/state-texts
