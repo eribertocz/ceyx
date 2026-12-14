@@ -22,7 +22,7 @@
     title: Text;
     /** Whether it is open. */
     open: boolean;
-    /** What is done when it asks to close: Escape, or a press outside it. */
+    /** What is done when it asks to close: Escape, for a dialog that is not an alert. */
     onClose: () => void;
     /** Whether it is an alert dialog. */
     kind?: DialogKind;
@@ -44,7 +44,7 @@
   role={kind}
   modal
   closeOnEscape={kind === "dialog"}
-  closeOnInteractOutside={kind === "dialog"}
+  closeOnInteractOutside={false}
   lazyMount
   unmountOnExit
   onOpenChange={(details) => {
