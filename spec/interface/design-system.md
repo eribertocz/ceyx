@@ -428,7 +428,7 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
 | 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#b82b82`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
 | 9 | Palette check, four themes | The four 8 × 8 matrices printed; fails under 15 / 8 | DSG-3.2, DSG-3.5 |
-| 10 | Light theme, bar in slot 4 on `#ffffff` | Fill `#f2a600` with a 1 px outline `#c78805`; a line in slot 4 is `#c78805` | DSG-3.6 |
+| 10 | Light theme, bar in slot 4 on `#ffffff` | Fill `#f2a600` with a 1 px outline `#ce8500`; a line in slot 4 is `#ce8500` | DSG-3.6 |
 | 11 | A field with 11 members over two panels (top 8 each, different sets) | No color by member: slot 1 with direct labels, or small multiples | DSG-3.7 |
 | 12 | The same member in two panels and in an exported image | Same slot in the three | DSG-3.3, DSG-3.7 |
 | 13 | Chart with one highlighted bar | That bar in `highlight`, the others in `mark-neutral` | DSG-3.8 |
