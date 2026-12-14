@@ -26,6 +26,8 @@ export const SPANISH_SCREENS: Readonly<Record<keyof typeof ENGLISH_SCREENS, stri
   "common.request_id": "Identificador de la solicitud: {id}",
   "common.close": "Cerrar",
   "common.continue": "Continuar",
+  "common.no_results": "Sin resultados",
+  "common.error": "Error",
   "signin.button": "Iniciar sesión",
   "signin.sign_in_again": "Iniciar sesión de nuevo",
   "signin.wait":
