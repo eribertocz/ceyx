@@ -15,6 +15,11 @@
 //! fixed [`ReturnAddress`] once, or refuses it with `CYX_SIGN_FAILED` and the reason for the
 //! log ([`AttemptRefusal`], SGN-3.5), and exchanges the code ([`ExchangedTokens`]).
 //!
+//! When the groups come from the user information endpoint ([`GroupsSource`], SGN-2.4), the
+//! discovery document must name it, and [`read_user_information`] asks it once with the access
+//! token after the ID token is validated; any failure is `CYX_SIGN_FAILED`
+//! ([`UserInformationRefusal`], SGN-3.21).
+//!
 //! Nothing here logs or prints a token, a code, a `state`, a `nonce`, a verifier, a secret or
 //! a cookie (SGN-1.3, ENG-3.10).
 
@@ -31,10 +36,11 @@ mod provider;
 mod record;
 mod refusal;
 mod start;
+mod user_information;
 mod values;
 
 pub use client::{ClientIdentity, ClientProof};
-pub use discovery::{ProviderMetadata, discover};
+pub use discovery::{GroupsSource, ProviderMetadata, discover};
 pub use exchange::ExchangedTokens;
 pub use finish::{AcceptedAttempt, ProviderAnswer};
 pub use keys::{KEYS_LONGEST_KEPT, ProviderKeys, UNKNOWN_KEY_PAUSE};
@@ -45,6 +51,7 @@ pub use provider::{
 };
 pub use refusal::{AttemptRefusal, FinishFailure};
 pub use start::{AttemptSettings, SCOPE, SignInAttempts, StartedAttempt};
+pub use user_information::{UserInformation, UserInformationRefusal, read_user_information};
 pub use values::SecretText;
 
 #[cfg(test)]

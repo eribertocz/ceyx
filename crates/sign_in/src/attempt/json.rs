@@ -23,7 +23,7 @@ pub(super) fn members(bytes: &[u8]) -> Option<Vec<(String, Node)>> {
 }
 
 /// The member `name` of `members`.
-fn member<'a>(members: &'a [(String, Node)], name: &str) -> Option<&'a Node> {
+pub(super) fn member<'a>(members: &'a [(String, Node)], name: &str) -> Option<&'a Node> {
     members
         .iter()
         .find(|(found, _)| found == name)

@@ -109,6 +109,13 @@ impl ValidatedIdToken {
         })
     }
 
+    /// The `sub` of the token (SGN-3.17), which the `sub` of the user information must equal
+    /// (SGN-3.21), or `None` when it is not the one the checks passed, which they exclude.
+    #[must_use]
+    pub fn subject(&self) -> Option<&str> {
+        subject_of(self.claims())
+    }
+
     /// The groups the claim `claim` of the token gives, the claim `identity.groups_claim`
     /// names (SGN-2.4): none when it is missing or is not a list of texts (SGN-6.3).
     #[must_use]
