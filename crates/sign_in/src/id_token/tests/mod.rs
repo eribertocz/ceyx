@@ -8,6 +8,7 @@ mod memory_store;
 mod person;
 mod record;
 mod tokens;
+mod unread_members;
 mod validation;
 
 use ceyx_clock_and_randomness::WallTime;
