@@ -19,7 +19,7 @@ interface. This specification is normative for its reference implementation.
 |---|---|
 | `01-vision.md`, `02-principles.md` | What Ceyx is and the principles everyone reads |
 | `product/` | People and permissions, scenarios, scope, place in the platform, glossary |
-| `architecture/` | The pieces, their modules and the direction of their dependencies |
+| `architecture/` | The pieces, their modules and the direction of their dependencies; the threat model |
 | `interface/` | What a person sees and does: design system, layout, navigation, dashboard, charts, pivot table, editor |
 | `contracts/` | The documents Ceyx reads and writes |
 | `behavior/` | Sign-in, storage, charts, pivot and drill, maps, receipt, export, administration, errors, what changed, configuration |
