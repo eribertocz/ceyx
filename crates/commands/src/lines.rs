@@ -95,6 +95,29 @@ impl LastLine {
     }
 }
 
+/// One problem of a step: its code, its place (empty when it has none) and the texts it
+/// accepts (empty when it gives none). It never holds a value of the configuration (ADM-6.3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Problem {
+    /// The code of the registry, `CYX_…`.
+    pub(crate) code: &'static str,
+    /// The place: a JSON Pointer of the configuration, or empty.
+    pub(crate) place: String,
+    /// The accepted texts, in their order.
+    pub(crate) accepted: Vec<String>,
+}
+
+impl Problem {
+    /// The problem of the finding `finding` of the configuration.
+    fn of_finding(finding: &Finding) -> Self {
+        Self {
+            code: finding.code().as_str(),
+            place: finding.place().to_owned(),
+            accepted: finding.accepted().to_vec(),
+        }
+    }
+}
+
 /// Standard output cannot be written: the command stops at once (ADM-7.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct OutputBroken;
@@ -129,20 +152,30 @@ impl<'output> Lines<'output> {
         step: Step,
         findings: &[Finding],
     ) -> Result<(), OutputBroken> {
-        let mut sorted: Vec<&Finding> = findings.iter().collect();
-        sorted.sort_by(|first, second| {
-            (first.place().as_bytes(), first.code().as_str().as_bytes())
-                .cmp(&(second.place().as_bytes(), second.code().as_str().as_bytes()))
+        let problems: Vec<Problem> = findings.iter().map(Problem::of_finding).collect();
+        self.problem_lines(step, problems)
+    }
+
+    /// One `FAIL` line per problem of `step`, in the order of their places compared byte by
+    /// byte, then of their codes.
+    pub(crate) fn problem_lines(
+        &mut self,
+        step: Step,
+        mut problems: Vec<Problem>,
+    ) -> Result<(), OutputBroken> {
+        problems.sort_by(|first, second| {
+            (first.place.as_bytes(), first.code.as_bytes())
+                .cmp(&(second.place.as_bytes(), second.code.as_bytes()))
         });
-        for finding in sorted {
-            let mut line = format!("FAIL {} {}", step.name(), finding.code().as_str());
-            if !finding.place().is_empty() {
+        for problem in problems {
+            let mut line = format!("FAIL {} {}", step.name(), problem.code);
+            if !problem.place.is_empty() {
                 line.push(' ');
-                line.push_str(finding.place());
+                line.push_str(&problem.place);
             }
-            if !finding.accepted().is_empty() {
+            if !problem.accepted.is_empty() {
                 line.push_str(" accepted");
-                for text in finding.accepted() {
+                for text in &problem.accepted {
                     line.push(' ');
                     line.push_str(text);
                 }
