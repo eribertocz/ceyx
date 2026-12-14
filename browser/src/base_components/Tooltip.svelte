@@ -1,6 +1,6 @@
 <!--
   Tooltip (DSG-10.3, DSG-6.1): a short text that names or explains, never anything to act on.
-  It shows after `delay.rest` with the pointer on its trigger and at once on the focus; Escape
+  It shows once its trigger has held the pointer or the focus for `delay.rest`; Escape
   hides it without moving the pointer, and closes nothing else (NAV-10.2); it can itself be
   pointed at without closing, and stays until dismissed or until its trigger has neither the
   pointer nor the focus (`tooltip.ts`). It is joined to its trigger by `aria-describedby`, or is
@@ -15,6 +15,7 @@
     HIDDEN_TOOLTIP,
     isShown,
     nextPresence,
+    startsRest,
     type TooltipEvent,
     type TooltipPresence,
   } from "./tooltip";
@@ -41,18 +42,14 @@
   const shown = $derived(isShown(presence));
 
   function on(event: TooltipEvent): void {
+    if (startsRest(presence, event)) {
+      clearTimeout(rest);
+      rest = setTimeout(() => on("rest"), REST_DELAY);
+    }
     presence = nextPresence(presence, event);
-  }
-
-  function enter(): void {
-    on("enter");
-    clearTimeout(rest);
-    rest = setTimeout(() => on("rest"), REST_DELAY);
-  }
-
-  function leave(): void {
-    clearTimeout(rest);
-    on("leave");
+    if (presence.holder === "none") {
+      clearTimeout(rest);
+    }
   }
 
   $effect(() => () => clearTimeout(rest));
@@ -72,8 +69,8 @@
   class="tooltip-holder"
   data-component="tooltip"
   role="presentation"
-  onpointerenter={enter}
-  onpointerleave={leave}
+  onpointerenter={() => on("enter")}
+  onpointerleave={() => on("leave")}
   onfocusin={() => on("focus")}
   onfocusout={() => on("blur")}
 >

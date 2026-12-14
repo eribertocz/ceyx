@@ -141,7 +141,9 @@ describe("what every component has (DSG-10.2, DSG-8.1, DSG-10.3)", () => {
     expect(notice?.textContent).toContain("Error");
     expect(notice?.querySelector("[data-icon='circle-exclamation-point']")).not.toBeNull();
     const close = view.getByRole("button", { name: "Close" });
+    vi.useFakeTimers();
     close.focus();
+    await vi.advanceTimersByTimeAsync(300);
     await tick();
     expect(view.getByRole("tooltip").hidden).toBe(false);
     await fireEvent.keyDown(close, { key: "Escape" });
@@ -149,6 +151,7 @@ describe("what every component has (DSG-10.2, DSG-8.1, DSG-10.3)", () => {
     expect(onClose).not.toHaveBeenCalled();
     await fireEvent.keyDown(close, { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 
   test("dsg_10_3_positive_and_warning_notices_differ_by_their_icon_not_by_a_word", () => {

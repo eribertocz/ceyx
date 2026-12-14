@@ -1,54 +1,75 @@
 /**
- * When a tooltip shows (DSG-6.1): once the pointer has rested on its trigger for `delay.rest`,
- * and at once when its trigger has the focus, until Escape dismisses it; dismissed, it stays
- * hidden until its trigger has neither the pointer nor the focus. The pointer on the tooltip
- * itself counts as on its trigger, so that it can be pointed at without closing.
+ * When a tooltip shows (DSG-6.1, DSG-10.3): once its trigger has held the pointer or the focus
+ * for `delay.rest`, on the focus as on the pointer, until Escape dismisses it; dismissed, it
+ * stays hidden until its trigger has neither the pointer nor the focus. The pointer on the
+ * tooltip itself counts as on its trigger, so that it can be pointed at without closing.
  */
 
-/** Where the pointer is: away from the trigger, on it for less than `delay.rest`, or rested. */
-export type Pointer = "away" | "resting" | "rested";
+/** What holds the trigger: nothing, the pointer, the focus, or both. */
+export type Holder = "none" | "pointer" | "focus" | "both";
+
+/** Where the tooltip is: waiting for `delay.rest`, shown after it, or dismissed by Escape. */
+export type Phase = "resting" | "rested" | "dismissed";
 
 /** What a tooltip knows of its trigger. */
 export interface TooltipPresence {
-  /** Where the pointer is. */
-  readonly pointer: Pointer;
-  /** Whether the trigger has the focus. */
-  readonly focus: boolean;
-  /** Whether Escape dismissed it since the trigger last had neither the pointer nor the focus. */
-  readonly dismissed: boolean;
+  /** What holds the trigger. */
+  readonly holder: Holder;
+  /** Where the tooltip is. */
+  readonly phase: Phase;
 }
 
-/** What happens to the trigger of a tooltip; `rest` is `delay.rest` passing after `enter`. */
-export type TooltipEvent = "enter" | "rest" | "leave" | "focus" | "blur" | "escape";
+/**
+ * What happens to the trigger of a tooltip; `rest` is `delay.rest` passing since the trigger
+ * was first held.
+ */
+export type TooltipEvent = "enter" | "leave" | "focus" | "blur" | "rest" | "escape";
 
 /** A tooltip whose trigger has neither the pointer nor the focus. */
-export const HIDDEN_TOOLTIP: TooltipPresence = { pointer: "away", focus: false, dismissed: false };
+export const HIDDEN_TOOLTIP: TooltipPresence = { holder: "none", phase: "resting" };
 
-/** Where the pointer is after `event`. */
-function pointerAfter(pointer: Pointer, event: TooltipEvent): Pointer {
-  switch (event) {
-    case "enter":
-      return pointer === "away" ? "resting" : pointer;
-    case "rest":
-      return pointer === "resting" ? "rested" : pointer;
-    case "leave":
-      return "away";
-    default:
-      return pointer;
+/** Whether the pointer and the focus hold the trigger, as two flags. */
+function heldBy(holder: Holder): readonly [pointer: boolean, focus: boolean] {
+  return [holder === "pointer" || holder === "both", holder === "focus" || holder === "both"];
+}
+
+/** The holder of the trigger after `event`. */
+function holderAfter(holder: Holder, event: TooltipEvent): Holder {
+  const [held, focused] = heldBy(holder);
+  const pointer = event === "enter" ? true : event === "leave" ? false : held;
+  const focus = event === "focus" ? true : event === "blur" ? false : focused;
+  if (pointer && focus) {
+    return "both";
   }
+  return pointer ? "pointer" : focus ? "focus" : "none";
+}
+
+/** The phase after `event`, while the trigger stays held. */
+function phaseAfter(phase: Phase, event: TooltipEvent): Phase {
+  if (event === "escape") {
+    return "dismissed";
+  }
+  return event === "rest" && phase === "resting" ? "rested" : phase;
 }
 
 /** The presence of a tooltip after `event`. */
 export function nextPresence(presence: TooltipPresence, event: TooltipEvent): TooltipPresence {
-  const pointer = pointerAfter(presence.pointer, event);
-  const focus = event === "focus" ? true : event === "blur" ? false : presence.focus;
-  if (pointer === "away" && !focus) {
+  const holder = holderAfter(presence.holder, event);
+  if (holder === "none") {
     return HIDDEN_TOOLTIP;
   }
-  return { pointer, focus, dismissed: presence.dismissed || event === "escape" };
+  if (presence.holder === "none") {
+    return { holder, phase: "resting" };
+  }
+  return { holder, phase: phaseAfter(presence.phase, event) };
+}
+
+/** Whether `event` makes the trigger of `presence` held from not held: `delay.rest` starts. */
+export function startsRest(presence: TooltipPresence, event: TooltipEvent): boolean {
+  return presence.holder === "none" && holderAfter(presence.holder, event) !== "none";
 }
 
 /** Whether a tooltip with `presence` is shown. */
 export function isShown(presence: TooltipPresence): boolean {
-  return !presence.dismissed && (presence.focus || presence.pointer === "rested");
+  return presence.phase === "rested";
 }
