@@ -235,7 +235,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `name` | text(64) | If set | `brand.name`; absent: the frame shows "Ceyx" (ADM-10.3) |
 | `logo_light`, `logo_dark` | path | If set | `/brand/{identity}` of the logo written again (ADM-10.2). Without `logo_dark` the dark themes use `logo_light` |
 | `scale` | list of 9 colors `#rrggbb` | If set | The brand scale of DSG-2.5, lightest first; absent without `brand.color` |
-| `typeface` | list of 2 to 4 objects | If set | Each `weight` (`regular` or `bold`), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (a percentage with one decimal); absent without `brand.typeface` |
+| `typeface` | list of 2 to 4 objects | If set | Each `weight` (`regular` or `bold`), `style` (`normal` or `italic`), `file` (`/brand/{identity}`) and, when DSG-4.11 sets one, `size_adjust` (the percentage DSG-4.11 gives, without the sign and always with its two decimals, as `97.50`); absent without `brand.typeface` |
 | `help` | https address | If set | `help.address` (CFG-9.5) |
 | `development` | boolean | Yes | `server.development` (ADM-8.8) |
 | `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
@@ -243,7 +243,8 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 - **CON-43.3.** `GET /brand/{identity}` serves the bytes of a logo or a typeface file, where
   `{identity}` is the 64 lowercase hexadecimal digits of the SHA-256 of the bytes served. The
   answer is `immutable` with a year of cache (ADM-8.7), has the type of the file and the policy
-  of "Any other file" (ADM-8.9), and needs no session. Any other identity answers 404.
+  of "Any other file" (ADM-8.9), and needs no session. Any other identity answers
+  `CYX_HTTP_ROUTE_NOT_FOUND` (CON-26.5).
 - **CON-43.4.** **A failed sign-in reaches the screen.** When `GET /signin` or
   `GET /signin/return` fails, Ceyx answers the page of SGN-3.18, which navigates to
   `/#signin` followed by `?code=`, the code of the error, `&request=`, the request identifier

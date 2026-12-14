@@ -123,6 +123,16 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /pieces/{mount}/…` | Piece files under a mount address (CON-20.11) | 0.16.0 |
 | `GET /downloads/{download}` | A one-use download (CON-34.2) | 0.7.0 |
 
+- **CON-27.4.** **The published contracts and tokens** (CON-1.20). `{version}` is the version
+  of the release of the server that answers, as `MAJOR.MINOR.PATCH`; a server answers no
+  other version. Under `/contracts/{version}/` the paths are those of the folder `contracts/`
+  of the repository at that release: `schemas/<contract>.schema.json`,
+  `examples/<contract>/<file>.json` and `test-kit/<contract>/<file>.json`. Under
+  `/tokens/{version}/` there is one file, `ceyx.design_tokens.json` (CON-23). Each is served
+  as `application/json`, with the policy of an answer in JSON (ADM-8.9) and the cache of
+  CON-29.7, and needs no session. Another version, and a path that names no file, answer
+  `CYX_HTTP_ROUTE_NOT_FOUND`.
+
 ## CON-28 Routes of the program door
 
 - **CON-28.1.** The program door serves, under `/program/v1`, the routes of CON-27.1 with the
@@ -187,8 +197,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-29.7.** Cache. Every answer of `/api`, `/program`, `/downloads` and `/pieces` carries
   `Cache-Control: no-store`. `GET /assets/{file}` and map resources named by their checksum
   carry `Cache-Control: public, max-age=31536000, immutable`. The entry documents carry
-  `Cache-Control: no-cache`. An error answer, on any path, carries `no-store`. No other value
-  is used.
+  `Cache-Control: no-cache`, and so do the files of `/contracts` and `/tokens` (CON-27.4). An
+  error answer, on any path, carries `no-store`. No other value is used.
 - **CON-29.8.** Compression. Static files are compressed at build time (Brotli and gzip) and
   served by `Accept-Encoding`. A JSON answer of 1 KiB or more is compressed with gzip when
   the caller accepts it. Event streams are never compressed by Ceyx; Arrow frames and exports
@@ -351,7 +361,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
-| `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28 | `not_found` | Not found. | CON-26.5 |
+| `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28, or a file of `/assets`, `/brand`, `/contracts` or `/tokens` that does not exist | `not_found` | Not found. | CON-26.5 |
 | `CYX_HTTP_HEADER_MISSING` | A request to `/api` without a valid `Ceyx-Request` | `not_allowed` | This request lacks a required header. | CON-29.1 |
 | `CYX_HTTP_ORIGIN` | A request with a cookie that comes from another origin | `not_allowed` | This request came from another site. | CON-29.3 |
 | `CYX_HTTP_VERSION_UNSUPPORTED` | `Ceyx-Contract-Version` names a major the server does not support | `invalid_document` | This contract version is not supported. | CON-29.4 |
@@ -393,6 +403,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 26 | The catalog through `/model/catalog` for two people with different permissions | Each receives their own, unchanged from Accipiter; the second request with `ETag` answers 304 | CON-35.1, CON-35.2 |
 | 27 | Sample values of a field in the model explorer | Shown only after the receipt verifies; at most 1 000; counted in the queue | CON-35.4 |
 | 28 | A public page | Its requests carry `Ceyx-Link`; the secret is in no log | CON-29.10 |
+| 29 | `GET /contracts/{version}/schemas/ceyx.error.schema.json` with the version of the server; with another version; a path that names no file; `/assets/` and `/brand/` with a name that is no file | The schema as `application/json` with `no-cache`; `CYX_HTTP_ROUTE_NOT_FOUND` for each of the others, with `no-store` | CON-27.4, CON-29.7, CON-43.3 |
 
 ## Verification
 
