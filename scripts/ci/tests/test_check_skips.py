@@ -38,6 +38,38 @@ class SkipsCheckTest(unittest.TestCase):
             "TST-1.3: browser/src/a.test.ts:6: .skip",
         ])
 
+    def test_tst_1_3_a_rust_test_ignored_under_a_condition_fails_lint(self):
+        self.repository.write("crates/index/src/tests.rs",
+                              "#[test]\n#[cfg_attr(windows, ignore)]\nfn slow() {}\n"
+                              "#[cfg_attr(test, derive(Debug))]\nstruct A;\n")
+        self.assertEqual(self.problems(), ["TST-1.3: crates/index/src/tests.rs:2: cfg_attr ignore"])
+
+    def test_tst_1_3_each_conditional_or_marked_browser_test_fails_lint(self):
+        self.repository.write("browser/src/a.test.ts",
+                              "test.skipIf(slow)(\"a\", () => {});\n"
+                              "it.runIf(fast)(\"b\", () => {});\n"
+                              "test.fixme(\"c\", () => {});\nxdescribe(\"d\", () => {});\n")
+        self.assertEqual(self.problems(), [
+            "TST-1.3: browser/src/a.test.ts:1: .skipIf",
+            "TST-1.3: browser/src/a.test.ts:2: .runIf",
+            "TST-1.3: browser/src/a.test.ts:3: .fixme",
+            "TST-1.3: browser/src/a.test.ts:4: xdescribe",
+        ])
+
+    def test_tst_1_3_each_conditional_or_expected_python_skip_fails_lint(self):
+        self.repository.write("scripts/ci/tests/test_b.py",
+                              "@unittest.skipIf(A, \"a\")\n@unittest.skipUnless(B, \"b\")\n"
+                              "def test_b(self):\n    self.skipTest(\"c\")\n"
+                              "    raise unittest.SkipTest(\"d\")\n@unittest.expectedFailure\n"
+                              "def test_c():\n    pass\n")
+        self.assertEqual(self.problems(), [
+            "TST-1.3: scripts/ci/tests/test_b.py:1: skipIf",
+            "TST-1.3: scripts/ci/tests/test_b.py:2: skipUnless",
+            "TST-1.3: scripts/ci/tests/test_b.py:4: skipTest",
+            "TST-1.3: scripts/ci/tests/test_b.py:5: SkipTest",
+            "TST-1.3: scripts/ci/tests/test_b.py:6: expectedFailure",
+        ])
+
     def test_tst_1_3_a_retried_test_fails_lint(self):
         self.repository.write("browser/tests/end-to-end/playwright.config.ts",
                               "export default defineConfig({\n  retries: 2,\n});\n")

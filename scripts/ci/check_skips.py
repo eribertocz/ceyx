@@ -3,10 +3,10 @@
 
 Fails, outside comments and string literals, on:
 
-- `#[ignore` in a `.rs` file;
-- `.skip`, `.only`, `.todo`, `xit` or `xtest`, and `retries` set to anything but `0`, in a
-  `.ts`, `.js`, `.mjs`, `.cjs` or `.svelte` file;
-- `.skip` in a `.py` file;
+- `#[ignore` or a `#[cfg_attr(…, ignore)]` in a `.rs` file;
+- `.skip`, `.skipIf`, `.runIf`, `.only`, `.todo`, `.fixme`, `xit`, `xtest` or `xdescribe`, and
+  `retries` set to anything but `0`, in a `.ts`, `.js`, `.mjs`, `.cjs` or `.svelte` file;
+- `.skip`, `skipIf`, `skipUnless`, `skipTest`, `SkipTest` or `expectedFailure` in a `.py` file;
 - `--retries` with a value other than `0` in a script of a `package.json`.
 
 Every file of the repository is read; build and dependency folders (`target`, `node_modules`)
@@ -27,16 +27,28 @@ from rust_source import blank, code_only
 RULE = "TST-1.3"
 NAME_END = r"(?![A-Za-z0-9_$])"
 NAME_START = r"(?<![A-Za-z0-9_$.])"
-RUST_PATTERNS = [("#[ignore", re.compile(r"#\s*\[\s*ignore" + NAME_END))]
+PYTHON_NAME_START = r"(?<![A-Za-z0-9_])"
+RUST_PATTERNS = [
+    ("#[ignore", re.compile(r"#\s*\[\s*ignore" + NAME_END)),
+    ("cfg_attr ignore",
+     re.compile(r"#\s*\[\s*cfg_attr\s*\([^\]]*[,(]\s*ignore\s*(?:[,)=])")),
+]
 SCRIPT_PATTERNS = [
     (".skip", re.compile(r"\.\s*skip" + NAME_END)),
     (".only", re.compile(r"\.\s*only" + NAME_END)),
+    (".skipIf", re.compile(r"\.\s*skipIf" + NAME_END)),
+    (".runIf", re.compile(r"\.\s*runIf" + NAME_END)),
     (".todo", re.compile(r"\.\s*todo" + NAME_END)),
+    (".fixme", re.compile(r"\.\s*fixme" + NAME_END)),
     ("xit", re.compile(NAME_START + "xit" + NAME_END)),
     ("xtest", re.compile(NAME_START + "xtest" + NAME_END)),
+    ("xdescribe", re.compile(NAME_START + "xdescribe" + NAME_END)),
     ("retries", re.compile(r"(?<![A-Za-z0-9_$-])retries\s*(?:[:(]|=(?!=))(?!\s*0(?![0-9.]))")),
 ]
-PYTHON_PATTERNS = [(".skip", re.compile(r"\.\s*skip" + NAME_END))]
+PYTHON_PATTERNS = [(".skip", re.compile(r"\.\s*skip" + NAME_END))] + [
+    (name, re.compile(PYTHON_NAME_START + name + NAME_END))
+    for name in ("skipIf", "skipUnless", "skipTest", "SkipTest", "expectedFailure")
+]
 PACKAGE_PATTERNS = [("--retries", re.compile(r"--retries(?:[= ](?!\s*0(?![0-9.]))|$)"))]
 SCRIPT_SUFFIXES = [".ts", ".js", ".mjs", ".cjs", ".svelte"]
 
