@@ -217,7 +217,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   compared byte for byte; while it does not exist, the check writes the sheet and passes on it.
 
 ## DSG-4 Type
-- **DSG-4.1.** Interface typeface: Inter, variable, self-hosted (9.8).
+- **DSG-4.1.** Interface typeface: Inter, self-hosted (9.8), in the four weights the design
+  system uses (400, 500, 600, 700), one static file each, from the approved package.
 - **DSG-4.2.** Six sizes and no other, as size/weight: 40/600 main figure; 28/700 screen title;
   18/600 panel title; 15/400 text; 14/400 table value; 12/500 label. No text below 12 px. The px
   values are at the browser's default font size (DSG-4.7).
