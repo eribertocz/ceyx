@@ -166,7 +166,7 @@ Where every chapter and every rule lives.
 | DSH-2 | Filters | [`interface/dashboard.md`](interface/dashboard.md) | DSH-2.1, DSH-2.2, DSH-2.3, DSH-2.4, DSH-2.5, DSH-2.6, DSH-2.7, DSH-2.8, DSH-2.9, DSH-2.10, DSH-2.11, DSH-2.12, DSH-2.13, DSH-2.14, DSH-2.15, DSH-2.16, DSH-2.17, DSH-2.18, DSH-2.19, DSH-2.20, DSH-2.21, DSH-2.22, DSH-2.23, DSH-2.24, DSH-2.25, DSH-2.26, DSH-2.27, DSH-2.28, DSH-2.29, DSH-2.30, DSH-2.31, DSH-2.32, DSH-2.33, DSH-2.34, DSH-2.35 |
 | DSH-3 | The reach of a filter, in view | [`interface/dashboard.md`](interface/dashboard.md) | DSH-3.1, DSH-3.2, DSH-3.3, DSH-3.4, DSH-3.5, DSH-3.6 |
 | DSH-4 | Chips | [`interface/dashboard.md`](interface/dashboard.md) | DSH-4.1, DSH-4.2, DSH-4.3, DSH-4.4, DSH-4.5, DSH-4.6 |
-| DSH-5 | Parts of a panel | [`interface/dashboard.md`](interface/dashboard.md) | DSH-5.1, DSH-5.2, DSH-5.3, DSH-5.4 |
+| DSH-5 | Parts of a panel | [`interface/dashboard.md`](interface/dashboard.md) | DSH-5.1, DSH-5.2, DSH-5.3, DSH-5.4, DSH-5.5 |
 | DSH-6 | States of a panel | [`interface/dashboard.md`](interface/dashboard.md) | DSH-6.1, DSH-6.2, DSH-6.3, DSH-6.4, DSH-6.5, DSH-6.6, DSH-6.7, DSH-6.8, DSH-6.9, DSH-6.10, DSH-6.11, DSH-6.12, DSH-6.13 |
 | DSH-7 | Freshness | [`interface/dashboard.md`](interface/dashboard.md) | DSH-7.1, DSH-7.2, DSH-7.3, DSH-7.4, DSH-7.5, DSH-7.6, DSH-7.7, DSH-7.8, DSH-7.9, DSH-7.10, DSH-7.11 |
 | DSH-8 | The receipt | [`interface/dashboard.md`](interface/dashboard.md) | DSH-8.1, DSH-8.2, DSH-8.3, DSH-8.4, DSH-8.5, DSH-8.6, DSH-8.7, DSH-8.8, DSH-8.9 |
