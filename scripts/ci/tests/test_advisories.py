@@ -158,6 +158,49 @@ class ReadAdvisoriesTest(unittest.TestCase):
             with self.subTest(output=output), self.assertRaises(ToolOutputError):
                 npm_advisories(output)
 
+    def test_cin_2_1_a_cargo_deny_advisory_without_a_field_is_an_error(self):
+        for field in ("id", "title"):
+            diagnostic = cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0")
+            del diagnostic["fields"]["advisory"][field]
+            with self.subTest(field=field), self.assertRaises(ToolOutputError):
+                cargo_advisories(cargo_output(diagnostic))
+
+    def test_cin_2_1_a_cargo_deny_advisory_without_a_package_is_an_error(self):
+        diagnostic = cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0")
+        del diagnostic["fields"]["advisory"]["package"]
+        diagnostic["fields"]["graphs"] = []
+        with self.assertRaises(ToolOutputError):
+            cargo_advisories(cargo_output(diagnostic))
+
+    def test_cin_2_1_a_cargo_deny_record_of_another_shape_is_an_error(self):
+        nameless = cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0")
+        del nameless["fields"]["graphs"][0]["Krate"]["name"]
+        for record in (["not", "a", "record"], {"type": "diagnostic", "fields": "text"},
+                       {"type": "diagnostic", "fields": {"advisory": "text"}}, nameless):
+            with self.subTest(record=record), self.assertRaises(ToolOutputError):
+                cargo_advisories(cargo_output(record))
+
+    def test_cin_2_1_an_npm_audit_advisory_without_a_field_is_an_error(self):
+        without_title = npm_via("GHSA-aaaa-bbbb-cccc", "invented-package")
+        del without_title["title"]
+        without_source = npm_via("GHSA-aaaa-bbbb-cccc", "invented-package")
+        del without_source["url"]
+        del without_source["source"]
+        for via in (without_title, without_source):
+            report = npm_report({"invented-package": {
+                "name": "invented-package", "severity": "high", "range": "1.0.0",
+                "via": [via]}})
+            with self.subTest(via=via), self.assertRaises(ToolOutputError):
+                npm_advisories(report)
+
+    def test_cin_2_1_an_npm_audit_vulnerability_of_another_shape_is_an_error(self):
+        via = npm_via("GHSA-aaaa-bbbb-cccc", "invented-package")
+        for vulnerabilities in ({"invented-package": {"severity": "high", "via": [via]}},
+                                {"invented-package": "text"}, ["text"]):
+            with self.subTest(vulnerabilities=vulnerabilities), \
+                    self.assertRaises(ToolOutputError):
+                npm_advisories(npm_report(vulnerabilities))
+
     def test_cin_2_1_one_advisory_on_two_packages_is_one_advisory(self):
         output = cargo_output(
             cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "2.0.0"),
@@ -266,6 +309,20 @@ class ExitStatusTest(unittest.TestCase):
     def test_cin_2_1_an_unreadable_output_fails_the_run(self):
         for runs in (tool_runs("not json\n", npm_report({})),
                      tool_runs(cargo_output(), "not json")):
+            fake = FakeGitHub([])
+            with self.subTest():
+                self.assertEqual(self.status_of(runs, fake), 2)
+                self.assertEqual(fake.sent, [])
+
+    def test_cin_2_1_an_advisory_without_a_field_fails_the_run_as_unreadable(self):
+        diagnostic = cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0")
+        del diagnostic["fields"]["advisory"]["id"]
+        via = npm_via("GHSA-aaaa-bbbb-cccc", "invented-package")
+        del via["title"]
+        report = npm_report({"invented-package": {
+            "name": "invented-package", "severity": "high", "range": "1.0.0", "via": [via]}})
+        for runs in (tool_runs(cargo_output(diagnostic), npm_report({})),
+                     tool_runs(cargo_output(), report)):
             fake = FakeGitHub([])
             with self.subTest():
                 self.assertEqual(self.status_of(runs, fake), 2)

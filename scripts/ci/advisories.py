@@ -11,8 +11,8 @@ reads every issue of the repository, open or closed: when one is titled for that
 opens none, so an advisory never gets two.
 
 An advisory never makes the run fail: its issue tracks it. The run fails only when the output of
-a tool cannot be read (status 2), or when an issue it needs cannot be opened (status 1). Nothing
-is retried (CIN-3.3).
+a tool cannot be read (status 2), which includes an advisory that lacks a field, or when an issue
+it needs cannot be opened (status 1). Nothing is retried (CIN-3.3).
 
 Usage: python3 scripts/ci/advisories.py (in a run of GitHub Actions, with `GITHUB_TOKEN`)
 """
@@ -36,6 +36,7 @@ TITLE_PATTERN = re.compile(r"^Security advisory (\S+):")
 YANKED = "yanked"
 UNREADABLE = 2
 NOT_OPENED = 1
+MALFORMED = (AttributeError, KeyError, TypeError)
 
 
 class ToolOutputError(Exception):
@@ -56,37 +57,54 @@ class Advisory:
 
 def cargo_records(output):
     """Return the JSON records `cargo deny` wrote, one per line; raise ToolOutputError when a line
-    is not JSON or when no summary ends the check, as when the advisory database was not read."""
+    is not a JSON object or when no summary ends the check, as when the advisory database was not
+    read."""
     records = []
     for line in output.splitlines():
         if not line.strip():
             continue
         try:
-            records.append(json.loads(line))
+            record = json.loads(line)
         except json.JSONDecodeError as error:
             raise ToolOutputError(f"cargo deny wrote a line that is not JSON: {line}") from error
+        if not isinstance(record, dict):
+            raise ToolOutputError(f"cargo deny wrote a line that is not a record: {line}")
+        records.append(record)
     if not any(record.get("type") == "summary" for record in records):
         raise ToolOutputError("cargo deny ended without a summary: the check did not run")
     return records
 
 
+def cargo_advisory(record):
+    """Return the advisory of one record of `cargo deny`, or None when it carries none; print
+    the yanked version of a yanked diagnostic."""
+    fields = record.get("fields") or {}
+    if record.get("type") != "diagnostic":
+        return None
+    if fields.get("code") == YANKED:
+        print(f"CIN-2.1: yanked: {yanked_versions(fields)}")
+    advisory = fields.get("advisory")
+    if not advisory:
+        return None
+    crates = sorted(f"{graph['Krate']['name']} {graph['Krate']['version']}"
+                    for graph in fields.get("graphs", []) if "Krate" in graph)
+    return Advisory(advisory["id"], advisory["title"], advisory.get("url") or "",
+                    CARGO_SOURCE, tuple(crates or [advisory["package"]]))
+
+
 def cargo_advisories(output):
     """Return the advisories of the JSON lines `cargo deny` wrote, and print each yanked version;
-    raise ToolOutputError when the output is not a finished check."""
+    raise ToolOutputError when the output is not a finished check, or when a record lacks a
+    field or has another shape."""
     advisories = []
     for record in cargo_records(output):
-        fields = record.get("fields") or {}
-        advisory = fields.get("advisory")
-        if record.get("type") != "diagnostic":
-            continue
-        if fields.get("code") == YANKED:
-            print(f"CIN-2.1: yanked: {yanked_versions(fields)}")
-        if not advisory:
-            continue
-        crates = sorted(f"{graph['Krate']['name']} {graph['Krate']['version']}"
-                        for graph in fields.get("graphs", []) if "Krate" in graph)
-        advisories.append(Advisory(advisory["id"], advisory["title"], advisory.get("url") or "",
-                                   CARGO_SOURCE, tuple(crates or [advisory["package"]])))
+        try:
+            advisory = cargo_advisory(record)
+        except MALFORMED as error:
+            raise ToolOutputError(
+                f"cargo deny wrote a record that cannot be read ({error!r})") from error
+        if advisory:
+            advisories.append(advisory)
     return advisories
 
 
@@ -96,25 +114,35 @@ def yanked_versions(fields):
     return ", ".join(labels) or fields.get("message", "")
 
 
+def npm_advisory(vulnerability, via):
+    """Return the advisory one `via` of a vulnerability of `npm audit` describes, or None when
+    it names another package or is below low."""
+    if not isinstance(via, dict) or via.get("severity") in BELOW_LOW:
+        return None
+    url = via.get("url") or ""
+    identifier = url.rstrip("/").rsplit("/", 1)[-1] if url else f"npm-{via['source']}"
+    package = f"{vulnerability['name']} {vulnerability.get('range', '')}".strip()
+    return Advisory(identifier, via["title"], url, NPM_SOURCE, (package,))
+
+
 def npm_advisories(output):
     """Return the advisories, of severity low or above, of the report `npm audit` wrote; raise
-    ToolOutputError when it is not a report."""
+    ToolOutputError when it is not a report, or when a vulnerability lacks a field or has
+    another shape."""
     try:
         report = json.loads(output)
     except json.JSONDecodeError as error:
         raise ToolOutputError("npm audit wrote a report that is not JSON") from error
     if not isinstance(report, dict) or "error" in report or "vulnerabilities" not in report:
         raise ToolOutputError(f"npm audit did not write a report: {output.strip()}")
-    advisories = []
-    for vulnerability in report["vulnerabilities"].values():
-        for via in vulnerability.get("via", []):
-            if not isinstance(via, dict) or via.get("severity") in BELOW_LOW:
-                continue
-            url = via.get("url") or ""
-            identifier = url.rstrip("/").rsplit("/", 1)[-1] if url else f"npm-{via['source']}"
-            package = f"{vulnerability['name']} {vulnerability.get('range', '')}".strip()
-            advisories.append(Advisory(identifier, via["title"], url, NPM_SOURCE, (package,)))
-    return advisories
+    try:
+        found = [npm_advisory(vulnerability, via)
+                 for vulnerability in report["vulnerabilities"].values()
+                 for via in vulnerability.get("via", [])]
+    except MALFORMED as error:
+        raise ToolOutputError(
+            f"npm audit wrote a vulnerability that cannot be read ({error!r})") from error
+    return [advisory for advisory in found if advisory]
 
 
 def merge(advisories):
