@@ -86,7 +86,7 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   |---|---|---|
   | Filters | For each filter of the dashboard, in the order of the bar, the switch "Reaches this panel"; the panel's own filters, the same ones the place above the chart holds | The scope of the filter (`add`, `remove`, CON-2.16); `data.filters` |
   | Selection | "Choosing here filters the others" and "The others filter it"; and the list of the other panels of the dashboard, by tab, each with the two switches and, per tab, "All" and "None": the whole of what this panel sends and receives in one list, never pair by pair in another mode | `behavior.cross_filter`; `interactions.cross_filter` |
-  | Drill | How it opens (in place, beside, as a tree, a detail tab, another dashboard) and, for the last two, the target; whether one click drills; whether a drill filters the dashboard (TBL-10.8). The path itself is the row "Then" (EDT-27.17) | `behavior.drill`; `interactions.drill_targets` |
+  | Drill | How it opens (in place, beside, as a tree, a detail tab, in a window (EDT-15.5), another dashboard) and, for the last three, the target; whether one click drills; whether a drill filters the dashboard (TBL-10.8). The path itself is the row "Then" (EDT-27.17) | `behavior.drill`; `interactions.drill_targets` |
   | Detail window | Up to three more values and the small panel (EDT-15) | `behavior.detail_window` |
   | The reader may change | Of the changes of DSH-10.2, the ones the author decides: the date level and the type, each free or fixed; the fields offered for "break down by" (TBL-9.3) and to add; moving the fields of a pivot table. And the choices (EDT-12) that sit in this panel or act on it; a new one is born with this panel as its target | `reader_may` (CON-3.22); `choices` (CON-2.17) |
 
@@ -341,6 +341,7 @@ is not built (RDM-4.1).
 | `date_level` and `panel_type` in `reader_may`: booleans, default `true`; `false` fixes the date level or the type for readers | `ceyx.panel` (CON-3.22) | DSH-10.2, EDT-27.11 |
 | In an option of a choice of kind `panel_type`: `places` (the items of the panel, each named by its `place` and `position` in the body, put in the places of that type) and `options` (the options of Look of that type, CON-38.1); both optional | `ceyx.dashboard` (CON-2.17) | EDT-12.8 |
 | `icon` (a name of the icon set, optional) in an option of a choice, and `icons_only` (boolean, default `false`) in the choice | `ceyx.dashboard` (CON-2.17) | EDT-12.12 |
+| `window` among the values of `opens` in `behavior.drill`; its target is a detail tab in `interactions.drill_targets`, as for `detail_tab`. The window open, in the `drill` of `ceyx.view_state`. The wide size of the dialog, a design token | `ceyx.panel` (CON-3.9); `ceyx.view_state` (CON-8); `ceyx.design_tokens` (DSG-5.10) | EDT-15.5 to EDT-15.7 |
 | `range_bar` (boolean, default `false`) among the options of `line`, `area` and `bar`, valid when "By" is a date field; `range_bar` among the parts of `hide_order` | `ceyx.panel` (CON-38.4, CON-38.9) | EDT-27.26 |
 
 ## Errors

@@ -186,7 +186,7 @@ Where every chapter and every rule lives.
 | EDT-12 | Choices for the reader | [`interface/editor.md`](interface/editor.md) | EDT-12.1, EDT-12.2, EDT-12.3, EDT-12.4, EDT-12.5, EDT-12.6, EDT-12.7, EDT-12.8, EDT-12.9, EDT-12.10, EDT-12.11, EDT-12.12 |
 | EDT-13 | Show or hide by condition | [`interface/editor.md`](interface/editor.md) | EDT-13.1, EDT-13.2, EDT-13.3, EDT-13.4, EDT-13.5 |
 | EDT-14 | Buttons | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-14.1, EDT-14.2, EDT-14.3, EDT-14.4 |
-| EDT-15 | Detail window made by the author | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-15.1, EDT-15.2, EDT-15.3, EDT-15.4 |
+| EDT-15 | Detail window made by the author | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-15.1, EDT-15.2, EDT-15.3, EDT-15.4, EDT-15.5, EDT-15.6, EDT-15.7 |
 | EDT-16 | Look of the whole dashboard | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-16.1, EDT-16.2, EDT-16.3 |
 | EDT-17 | Speed, measured | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-17.1, EDT-17.2 |
 | EDT-18 | Screens | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-18.1, EDT-18.2, EDT-18.3 |

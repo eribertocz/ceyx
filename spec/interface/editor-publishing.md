@@ -26,17 +26,32 @@ build on the first part; the identifiers continue.
 - **EDT-15.2.** The small panel is one query (CHT-4.7 row 9), asked only after the pointer or the
   focus rests on the mark for `delay.rest` (DSG-5.10), with the state "updating".
 - **EDT-15.3.** On touch and keyboard it opens as the standard one does, and it follows DSG-6.1.
-- **EDT-15.4.** **Which panels have it.** The author's detail window is offered for every chart
-  drawn with marks (VIS-8.1), for the map, and for the table and the pivot table. A chart and a
-  map already have the standard window, and the author's values and small panel are added to
-  it. A row of a table has no standard window, because its cells already show the exact
-  values: there the window exists only when the author made one, it holds the author's values
-  and small panel for the member of that row ("the sales by month of this customer"), and it
-  opens beside the row on a click or on Enter, with the row selected (SEL-1.2), never on
-  pointer over. Escape or a click outside closes it and the focus returns to the row. A KPI
-  card has none: its figure, its comparisons and its trend are the card itself (KPI-1.22), so
-  the card "Detail window" of the workshop is absent for it (EDT-27.11) and `detail_window` is
-  not among its options (CON-3.1).
+- **EDT-15.4.** **Which panels have it.** The author's detail window is offered for the types
+  whose marks have the standard one: every chart drawn with marks (VIS-8.1) and the map. A KPI
+  card, a table and a pivot table have none to extend: the figure and the cell already show
+  the exact value (KPI-1.22), so the card "Detail window" of the workshop is absent for them
+  (EDT-27.11) and `detail_window` is not among their options (CON-3.1). For a row of a table,
+  the detail is the window of EDT-15.5.
+- **EDT-15.5.** **The detail in a window.** A drill may open its detail tab (NAV-3.3) in a
+  window over the dashboard instead of going to it: the fifth way of opening, "in a window",
+  beside those of TBL-9.1, for every panel that has a drill, the table and the pivot table
+  included. The window is a dialog (DSG-10.3) whose title is the member chosen ("Customer:
+  Distribuidora El Alto"); it holds the detail tab as the author built it, with the fields it
+  receives set to the values of the mark or the row, and every panel in it is the panel of the
+  tab, with its own query and receipt. Nothing new is built for it: the author makes the
+  content with the editor, as any tab (EDT-9.5).
+- **EDT-15.6.** **Opening and closing.** It opens as the drill of the panel opens: by the action
+  "Drill" of the mark or the row, by a double click, or by one click when the author set it so
+  (TBL-10.2). Escape, its close button or a click outside close it and the focus returns to
+  the mark or the row; "Previous" and "Next" in its title bar move to the row before and
+  after, without closing; "Open as a page" goes to the detail tab with the same values. While
+  it is open the dashboard behind it does not change, and the filters of the dashboard reach
+  the panels of the window as they reach the tab. The window travels in the address like any
+  drill (TBL-10.10), so a link opens the dashboard with it.
+- **EDT-15.7.** **Its size.** The window takes the wide size of the dialog and the height its
+  content needs, up to the viewport less the page margin, and scrolls inside when the tab is
+  taller. On a phone it is not a window: the drill goes to the detail tab (LAY-1.11). A drill
+  from inside the window acts on the window; a window never opens over another.
 
 ## EDT-16 Look of the whole dashboard
 
@@ -211,5 +226,7 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 9 | A typed "1 250 000" in a text block | Flagged by the check | EDT-19.2 |
 | 10 | Markdown typed in a text block | Stored as the structured form; no Markdown text reaches the server | EDT-19.1 |
 | 11 | "Speed" opened | Ceyx's waiting time for Accipiter, cache hits from receipts; marked as the author's | EDT-17.1 |
-| 12 | The workshop of a bar, a map, a table and a KPI card; `set_detail_window` on the KPI card | The card "Detail window" in the first three only; the edit is refused (`CYX_CON_PLACE_UNKNOWN`) | EDT-15.4 |
-| 13 | A table of customers with a small panel of sales by month; pointer over a row; a click on it; Escape. The same table without a detail window, a click | Nothing; the row selected and the window beside it, with one query for that customer and its receipt; closed, focus on the row. Only the selection | EDT-15.4, EDT-15.2 |
+| 12 | The workshop of a bar, a map, a KPI card and a table; `set_detail_window` on the KPI card | The card "Detail window" in the first two only; the edit is refused (`CYX_CON_PLACE_UNKNOWN`) | EDT-15.4 |
+| 13 | A table of customers whose drill opens "in a window" on a detail tab with two panels; the action "Drill" on a row | A dialog titled with the customer, the two panels of the tab filtered by it, each with its receipt; the dashboard behind unchanged | EDT-15.5 |
+| 14 | In that window: "Next"; "Open as a page"; Escape after reopening; the address copied and opened | The next customer without closing; the detail tab with the same values; closed with the focus on the row; the dashboard with the window open | EDT-15.6 |
+| 15 | The same drill on a phone; a drill made inside the window | The detail tab, no window; the window changes, no second window | EDT-15.7 |
