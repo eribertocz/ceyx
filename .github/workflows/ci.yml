@@ -182,7 +182,7 @@ jobs:
     name: dependencies
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
-    # ENG-7.1, ENG-7.3
+    # ENG-7.1, ENG-7.3; CIN-1.4: `cargo deny` and `npm audit`, on every pull request
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

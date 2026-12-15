@@ -66,9 +66,11 @@ test:
     npm --prefix browser ci --no-audit --no-fund
     npm --prefix browser test
 
-# ENG-7.1, ENG-7.3: approved dependencies, licences, sources, advisories, lock files.
+# ENG-7.1, ENG-7.3, CIN-1.4: approved dependencies, licences, sources, advisories, lock files;
+# the advisories of the browser's dependencies, read only from its lock file.
 dependencies:
     cargo deny --log-level error check
+    npm --prefix browser audit --package-lock-only --audit-level=low
 
 # ENG-2.1: the order of the modules.
 dependency-graph:
