@@ -109,7 +109,38 @@
   padding-inline: 0;
 }
 
+/*
+ * A Link (DSG-10.3): the color `action`, underlined so that color is not its only sign; hover
+ * puts `surface-sunken` behind it; focus draws the ring of DSG-5.5. It has the height of a row,
+ * and of comfortable on a coarse pointer (DSG-10.4). Under forced colors it is `LinkText`
+ * (DSG-1.7).
+ */
+.ceyx-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--row);
+  min-inline-size: var(--space-24);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--color-action);
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  line-height: var(--font-size-text-line-height);
+  text-decoration-line: underline;
+}
+
+.ceyx-link:hover {
+  background-color: var(--color-surface-sunken);
+}
+
+.ceyx-link:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
 @media (pointer: coarse) {
+  .ceyx-link,
   .ceyx-control,
   .ceyx-icon-button,
   .ceyx-option {
@@ -128,5 +159,9 @@
   .ceyx-control[aria-selected="true"],
   .ceyx-option[data-state="checked"] {
     color: HighlightText;
+  }
+
+  .ceyx-link {
+    color: LinkText;
   }
 }
