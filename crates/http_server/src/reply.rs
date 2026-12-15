@@ -1,7 +1,9 @@
 //! What a handler answers (the handler interface): a status of CON-30.2 or one of the two
 //! redirects of CON-30.3, or a failure (CON-30.1); a body; the cache directive (CON-29.7); and
-//! the cookies of ADM-8.5. The server writes every header from these, and nothing else.
+//! the cookies of ADM-8.5; and the identity of the document it answers (CON-29.6). The server
+//! writes every header from these, and nothing else.
 
+use ceyx_contracts::document::DocumentIdentity;
 use ceyx_contracts::error::Failure;
 
 use crate::cookie::SetCookie;
@@ -131,6 +133,8 @@ pub struct Reply {
     pub(crate) caching: Caching,
     /// The cookies the answer sets or clears, in order.
     pub(crate) cookies: Vec<SetCookie>,
+    /// The identity of the document of an answer that succeeded (CON-29.6).
+    pub(crate) identity: Option<DocumentIdentity>,
 }
 
 impl Reply {
@@ -142,6 +146,7 @@ impl Reply {
             body,
             caching: Caching::NoStore,
             cookies: Vec::new(),
+            identity: None,
         }
     }
 
@@ -153,6 +158,7 @@ impl Reply {
             body: ReplyBody::Empty,
             caching: Caching::NoStore,
             cookies: Vec::new(),
+            identity: None,
         }
     }
 
@@ -161,6 +167,16 @@ impl Reply {
     pub fn with_caching(mut self, caching: Caching) -> Self {
         if self.outcome.is_ok() {
             self.caching = caching;
+        }
+        self
+    }
+
+    /// The same answer, naming `identity` as the identity of its document: written as a
+    /// strong `ETag` on a 200 and a 304 (CON-29.6). A failure keeps no identity.
+    #[must_use]
+    pub fn with_identity(mut self, identity: DocumentIdentity) -> Self {
+        if self.outcome.is_ok() {
+            self.identity = Some(identity);
         }
         self
     }
