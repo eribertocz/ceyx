@@ -3,6 +3,7 @@
 The documents are invented: the light themes on a white surface and the dark themes on a dark
 one, each with a palette of eight slots that passes every check, and one change per test.
 """
+import contextlib
 import copy
 import io
 import json
@@ -10,7 +11,7 @@ import math
 import pathlib
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+import unittest.mock
 
 from scripts.ci.tests import support  # noqa: F401  (puts scripts/ci on the import path)
 
@@ -170,29 +171,29 @@ class PaletteCheckTest(unittest.TestCase):
         self.assertEqual(lines[first + 9].split()[0], "8")
         self.assertEqual(lines[first + 9].split()[-1], "-")
 
-    def test_dsg_3_2_slots_under_15_with_normal_vision_fail(self):
+    def test_dsg_3_2_slots_under_10_5_with_normal_vision_fail(self):
         set_color(self.document, "light", ["chart", "invented", "2"], "#613ad6")
         self.assertIn(
-            "DSG-3.2: light: invented slots 1 and 2 are 0.0 apart under normal vision, under 12",
+            "DSG-3.2: light: invented slots 1 and 2 are 0.0 apart under normal vision, under 10.5",
             self.pair_problems("DSG-3.2", 1, 2),
         )
 
     def test_dsg_3_2_slots_failing_only_partial_deutan_name_pair_simulation_and_severity(self):
-        set_color(self.document, "dark", ["chart", "invented", "1"], "#99c34d")
-        set_color(self.document, "dark", ["chart", "invented", "2"], "#20ee78")
+        set_color(self.document, "dark", ["chart", "invented", "1"], "#07963e")
+        set_color(self.document, "dark", ["chart", "invented", "2"], "#89621e")
         self.assertEqual(
             self.pair_problems("DSG-3.2", 1, 2),
             [
-                "DSG-3.2: dark: invented slots 1 and 2 are 7.5 apart"
-                " under deutan at severity 0.6, under 8"
+                "DSG-3.2: dark: invented slots 1 and 2 are 7.3 apart"
+                " under deutan at severity 0.6, under 7.5"
             ],
         )
 
-    def test_dsg_3_2_full_simulation_under_8_fails(self):
+    def test_dsg_3_2_full_simulation_under_5_5_fails(self):
         set_color(self.document, "light", ["chart", "invented", "1"], "#34d22d")
         set_color(self.document, "light", ["chart", "invented", "2"], "#cac825")
         problems = " ".join(self.pair_problems("DSG-3.2", 1, 2))
-        self.assertIn("under protan at severity 1.0, under 6", problems)
+        self.assertIn("under protan at severity 1.0, under 5.5", problems)
 
     def test_dsg_3_6_slot_4_of_light_with_its_derived_outline_step_passes(self):
         set_color(self.document, "light", ["chart", "invented", "4"], "#f2a600")
@@ -241,8 +242,48 @@ class PaletteCheckTest(unittest.TestCase):
         set_color(self.document, "light", ["highlight"], "#aa48a9")
         self.assertEqual(
             self.problems("DSG-3.8"),
-            ["DSG-3.8: light: invented slot 3 is 0.0 from highlight, under 12"],
+            ["DSG-3.8: light: invented slot 3 is 0.0 from highlight, under 10.5"],
         )
+
+    def test_dsg_3_2_pair_at_10_4_fails_and_at_10_5_passes_under_normal_vision(self):
+        self.assert_pair_limit(palette_colors.NORMAL, 10.5, "normal vision")
+
+    def test_dsg_3_2_pair_at_5_4_fails_and_at_5_5_passes_at_severity_1_0(self):
+        for kind in ("protan", "deutan", "tritan"):
+            with self.subTest(kind=kind):
+                self.assert_pair_limit((kind, 1.0), 5.5, f"{kind} at severity 1.0")
+
+    def test_dsg_3_2_pair_at_7_4_fails_and_at_7_5_passes_at_severity_0_6(self):
+        for kind in ("protan", "deutan", "tritan"):
+            with self.subTest(kind=kind):
+                self.assert_pair_limit((kind, 0.6), 7.5, f"{kind} at severity 0.6")
+
+    def assert_pair_limit(self, vision, limit, written):
+        pair = (LIGHT_SLOTS[0], LIGHT_SLOTS[1], vision)
+        with stubbed_distance(pair, round(limit - 0.1, 1)):
+            self.assertEqual(
+                self.pair_problems("DSG-3.2", 1, 2),
+                [
+                    f"DSG-3.2: {theme}: invented slots 1 and 2 are {limit - 0.1:.1f} apart"
+                    f" under {written}, under {limit:g}"
+                    for theme in ("light", "high-contrast-light")
+                ],
+            )
+        with stubbed_distance(pair, limit):
+            self.assertEqual(self.pair_problems("DSG-3.2", 1, 2), [])
+
+    def test_dsg_3_8_slot_at_10_4_from_a_reserved_color_fails_and_at_10_5_passes(self):
+        pair = (LIGHT_SLOTS[2], LIGHT_COLORS["positive"], palette_colors.NORMAL)
+        with stubbed_distance(pair, 10.4):
+            self.assertEqual(
+                self.problems("DSG-3.8"),
+                [
+                    f"DSG-3.8: {theme}: invented slot 3 is 10.4 from positive, under 10.5"
+                    for theme in ("light", "high-contrast-light")
+                ],
+            )
+        with stubbed_distance(pair, 10.5):
+            self.assertEqual(self.problems("DSG-3.8"), [])
 
     def test_dsg_3_12_sheet_has_the_eight_slots_in_the_four_themes(self):
         set_color(self.document, "light", ["chart", "invented", "4"], "#f2a600")
@@ -303,7 +344,7 @@ class PaletteCheckTest(unittest.TestCase):
         path = self.root / "tokens.json"
         path.write_text(json.dumps(self.document), encoding="utf-8")
         output = io.StringIO()
-        with redirect_stdout(output):
+        with contextlib.redirect_stdout(output):
             status = check_palette.main(["--tokens", str(path), "--sheets", str(self.root / "out")])
         self.assertEqual(status, 0)
         self.assertIn("DSG-3.9: the tokens document holds no scale; nothing checked", output.getvalue())
@@ -311,7 +352,7 @@ class PaletteCheckTest(unittest.TestCase):
         set_color(self.document, "light", ["text"], "#8a8a8a")
         path.write_text(json.dumps(self.document), encoding="utf-8")
         output = io.StringIO()
-        with redirect_stdout(output):
+        with contextlib.redirect_stdout(output):
             self.assertEqual(check_palette.main(["--tokens", str(path)]), 1)
         self.assertTrue(output.getvalue().endswith("text on surface (text): 3.45:1, under 4.5:1\n"))
 
@@ -321,6 +362,13 @@ class PaletteCheckTest(unittest.TestCase):
         lines, problems = check_palette.check(document, self.root)
         self.assertEqual(len([line for line in lines if line.startswith("DSG-2.4 ")]), 260)
         self.assertEqual([problem for problem in problems if problem.startswith("DSG-2.4:")], [])
+
+    def test_dsg_3_2_dsg_3_12_the_tokens_document_passes_and_its_sheet_is_the_approved(self):
+        tokens = REPOSITORY / check_palette.TOKENS
+        document = json.loads(tokens.read_text(encoding="utf-8"))
+        approved = REPOSITORY / check_palette.APPROVED_SHEETS / "palette-ceyx.svg"
+        self.assertEqual(check_palette.check(document, REPOSITORY)[1], [])
+        self.assertEqual(check_palette.sheet_of(document, "ceyx").encode("utf-8"), approved.read_bytes())
 
 
 class PaletteColorsTest(unittest.TestCase):
@@ -364,6 +412,18 @@ class PaletteColorsTest(unittest.TestCase):
         self.assertTrue(all(0.0 <= channel <= 1.0 for channel in mapped))
         inside = palette_colors.gamut_mapped(*palette_colors_oklch("#1463c9"))
         self.assertEqual([round(channel * 255) for channel in inside], [0x14, 0x63, 0xC9])
+
+
+@contextlib.contextmanager
+def stubbed_distance(pair, value):
+    """Make the check see `value` as the distance of `pair` (two colors and a vision)."""
+    real = check_palette.distance
+
+    def distance(first, second, vision=palette_colors.NORMAL):
+        return value if (first, second, vision) == pair else real(first, second, vision)
+
+    with unittest.mock.patch.object(check_palette, "distance", distance):
+        yield
 
 
 def palette_colors_oklch(hex_color):

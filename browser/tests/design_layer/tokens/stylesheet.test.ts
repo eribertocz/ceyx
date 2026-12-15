@@ -72,7 +72,7 @@ describe("the custom properties of the door design/ (DSG-1.4)", () => {
   test("con_23_5_the_tokens_of_a_theme_group_follow_the_theme", () => {
     const blocks = blocksOf(designTokensStylesheet);
     expect(blocks.get('[data-theme="dark"]')?.get("--color-surface")).toBe("#16191d");
-    expect(blocks.get('[data-theme="light"]')?.get("--color-chart-ceyx-4")).toBe("#f2a600");
+    expect(blocks.get('[data-theme="light"]')?.get("--color-chart-ceyx-4")).toBe("#d93a88");
     expect(blocks.get('[data-theme="light"]')?.get("--map-land")).toBe(
       "var(--color-surface-sunken)",
     );
