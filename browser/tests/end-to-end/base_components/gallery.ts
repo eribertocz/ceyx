@@ -1,0 +1,43 @@
+// What the tests of the base components share: opening a fixture of the test page in a density,
+// and the texts of the catalog in the language of the project (`t`), so that each test reads the
+// names a person reads in English and in Spanish.
+import { test as base, expect, type Page } from "@playwright/test";
+
+import { catalogOf, formatText, type MessageArguments, type TextKey } from "../../../src/texts";
+
+/** The fixtures of the test page that these tests open. */
+export type Fixture = "covered" | "gallery" | "layers" | "removal";
+
+/** The text of `key` with `arguments_`, in the language of the project. */
+export type TextOf = (key: TextKey, arguments_?: MessageArguments) => string;
+
+/** The tests of the base components, given `t`, the texts of the language of the project. */
+export const test = base.extend<{ t: TextOf }>({
+  t: async ({ locale }, use) => {
+    const catalog = catalogOf(locale?.startsWith("es") === true ? "es" : "en");
+    await use((key, arguments_ = {}) => {
+      const outcome = formatText(catalog, key, arguments_);
+      if (!outcome.ok) {
+        throw new Error(`the text ${key} does not format: ${outcome.problem}`);
+      }
+      return outcome.text;
+    });
+  },
+});
+
+export { expect };
+
+/** Open the fixture `fixture` in `density`, once it is drawn. */
+export async function openFixture(
+  page: Page,
+  fixture: Fixture,
+  density: "comfortable" | "compact" = "comfortable",
+): Promise<void> {
+  await page.goto(`/?fixture=${fixture}&density=${density}`);
+  await expect(page.locator("main")).toBeVisible();
+}
+
+/** The output `name` of the fixture. */
+export function output(page: Page, name: string) {
+  return page.getByTestId(name);
+}

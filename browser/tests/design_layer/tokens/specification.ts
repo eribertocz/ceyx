@@ -178,6 +178,10 @@ const SHARED: readonly (readonly [string, string, string])[] = [
   ["breakpoint.medium", "640px", "DSG-5.10"],
   ["breakpoint.computer", "1024px", "DSG-5.10"],
   ["breakpoint.wide", "1440px", "DSG-5.10"],
+  ["icon.16", "16px", "DSG-8.1"],
+  ["icon.20", "20px", "DSG-8.1"],
+  ["icon.24", "24px", "DSG-8.1"],
+  ["dialog.width", "560px", "DSG-10.4"],
 ];
 
 /**
