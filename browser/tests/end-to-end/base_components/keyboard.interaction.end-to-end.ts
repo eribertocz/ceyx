@@ -178,6 +178,10 @@ test.describe("the components by keyboard alone (DSG-10.2, DSG-10.3, NAV-10.6)",
     const dialog = page.getByRole("dialog", { name: t("screen.preferences") });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
+    // The dialog takes the focus after it is drawn; a Tab before that leaves from the opener.
+    await expect
+      .poll(() => dialog.evaluate((element) => element.contains(document.activeElement)))
+      .toBe(true);
     for (let press = 0; press < 3; press += 1) {
       await page.keyboard.press("Tab");
       expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(
