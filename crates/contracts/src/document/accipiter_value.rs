@@ -28,6 +28,24 @@ impl AccipiterNumber {
         }
     }
 
+    /// The nearest binary64 value of the integer `value`, which is always finite (CON-1.27).
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "an integer is read as the nearest binary64 value, as CON-1.27 says"
+    )]
+    pub(super) const fn nearest_to_signed(value: i64) -> Self {
+        Self(value as f64)
+    }
+
+    /// The nearest binary64 value of the integer `value`, which is always finite (CON-1.27).
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "an integer is read as the nearest binary64 value, as CON-1.27 says"
+    )]
+    pub(super) const fn nearest_to_unsigned(value: u64) -> Self {
+        Self(value as f64)
+    }
+
     /// The binary64 value.
     #[must_use]
     pub const fn get(self) -> f64 {

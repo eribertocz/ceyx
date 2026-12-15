@@ -1,8 +1,7 @@
 //! Reading a JSON object that is not a contract and whose members may hold any JSON value
 //! (SGN-3.6): the steps of strict reading that stop at their first finding, and nothing else.
 
-use super::accipiter_value::{AccipiterNumber, AccipiterValue};
-use super::finding::{DocumentPosition, Finding};
+use super::accipiter_value::AccipiterValue;
 use super::findings::Rejection;
 use super::limits::DocumentLimits;
 use super::parse::{Raw, RawKind, RawNumber};
@@ -42,16 +41,9 @@ fn open_node(raw: Raw, place: &JsonPointer) -> Result<Node, Rejection> {
             integer: Some(integer),
             ..
         }) => Ok(Node::Integer(integer)),
-        RawKind::Number(RawNumber { binary, .. }) => AccipiterNumber::new(binary)
-            .map(|number| Node::Value(AccipiterValue::Number(number)))
-            .ok_or_else(|| {
-                let position = DocumentPosition::at(raw.rank);
-                let code = ErrorCode::CON_NUMBER_INVALID;
-                Rejection::of(
-                    Finding::new(code, place.clone(), position, Vec::new()),
-                    Vec::new(),
-                )
-            }),
+        RawKind::Number(RawNumber { binary, .. }) => {
+            Ok(Node::Value(AccipiterValue::Number(binary)))
+        }
         RawKind::Text(text) => Ok(Node::Text(text)),
         RawKind::List(items) => items
             .into_iter()

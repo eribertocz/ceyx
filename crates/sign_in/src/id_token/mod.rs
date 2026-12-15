@@ -5,7 +5,8 @@
 //! accepted attempt, in their order, before anything else is done with it (SGN-3.6): the
 //! first that fails ends the attempt with `CYX_SIGN_FAILED` and names the check for the log
 //! ([`IdTokenRefusal`], [`IdTokenCheck`]). What passes is a [`ValidatedIdToken`], which holds
-//! the claims and never the token (SGN-1.3).
+//! the claims and never the token (SGN-1.3). An ID token received at renewal is validated by
+//! the same checks but SGN-3.16, since a session keeps no `nonce` ([`ExpectedNonce`], SGN-6.5).
 //!
 //! [`person_at_sign_in`] gives the person, the pair of the issuer and `sub` (SGN-3.7,
 //! [`PersonIdentity`]), with the name and e-mail copied for display only, and works out their
@@ -34,7 +35,9 @@ mod validation;
 pub use check::{IdTokenCheck, IdTokenRefusal};
 pub use person::{NoRoleAtSignIn, PersonIdentity, SignedInPerson, person_at_sign_in};
 pub use record::{person_sequence, sign_in_person};
-pub use validation::{IdTokenExpectations, MOST_TOKEN_BYTES, ValidatedIdToken, validate_id_token};
+pub use validation::{
+    ExpectedNonce, IdTokenExpectations, MOST_TOKEN_BYTES, ValidatedIdToken, validate_id_token,
+};
 
 #[cfg(test)]
 mod tests;

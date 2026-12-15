@@ -105,9 +105,7 @@ impl StartLimits {
 /// least 1.
 fn too_many(wait: Duration) -> Failure {
     let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
-    let seconds = u32::try_from(seconds.max(1)).unwrap_or(u32::MAX);
-    match RetryAfterSeconds::new(seconds) {
-        Some(wait) => Failure::retry_after(RetryAfterErrorCode::SIGN_TOO_MANY_ATTEMPTS, wait),
-        None => Failure::internal(),
-    }
+    let seconds = u32::try_from(seconds).unwrap_or(u32::MAX);
+    let wait = RetryAfterSeconds::at_least_one(seconds);
+    Failure::retry_after(RetryAfterErrorCode::SIGN_TOO_MANY_ATTEMPTS, wait)
 }

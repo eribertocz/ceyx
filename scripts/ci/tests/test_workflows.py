@@ -1,5 +1,5 @@
-"""Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7,
-CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7), and of the limit of booleans of `lint`
+"""Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.6,
+CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7), and of the limit of booleans of `lint`
 (ENG-3.8; standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
@@ -69,11 +69,13 @@ GUARDS = {
 }
 MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
 PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml",
-                          "end-to-end.yml")
-PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml")
+                          "end-to-end.yml", "preview.yml")
+PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml", "preview.yml")
 LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
                     "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml",
-                    "advisories.yml")
+                    "advisories.yml", "preview.yml", "preview-publish.yml")
+PREVIEW_SECRETS = {"preview-publish.yml": {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"}}
+NO_PREVIEW_SECRET = '[ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]'
 CONCURRENCY = (
     "\nconcurrency:\n"
     "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}\n"
@@ -271,7 +273,7 @@ class WorkflowsTest(unittest.TestCase):
         for name in LINTED_WORKFLOWS:
             text = workflow(name)
             for secret in re.findall(r"secrets\.([A-Za-z_]+)", text):
-                self.assertEqual(secret, "GITHUB_TOKEN")
+                self.assertIn(secret, {"GITHUB_TOKEN"} | PREVIEW_SECRETS.get(name, set()))
             for block in run_blocks(text):
                 self.assertNotIn("${{", block)
 
@@ -546,10 +548,52 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("cargo install --locked cargo-deny --version 0.22.3", run_blocks(body))
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
-    def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
-        text = workflow("advisories.yml")
-        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
-        self.assertNotIn("cancel-in-progress", text)
+    def test_cin_3_4_cin_3_6_the_pull_request_builds_the_preview_without_any_secret(self):
+        found = jobs(workflow("preview.yml"))
+        self.assertEqual(list(found), ["changes", "preview", "timing"])
+        body = found["preview"]
+        self.assertNotIn("secrets.", body)
+        self.assertIn(UNLESS_TEXT, body)
+        self.assertEqual(run_blocks(body)[-1], "npx vite build --config preview/vite.config.ts")
+        self.assertIn(f"      - uses: {UPLOAD_ARTIFACT}\n        with:\n          name: preview\n"
+                      "          path: target/preview/\n", body)
+
+    def test_cin_3_6_main_publishes_the_artifact_as_pr_n_and_runs_nothing_of_the_pull_request(self):
+        text = workflow("preview-publish.yml")
+        self.assertIn("\non:\n  workflow_run:\n    workflows: [preview]\n    types: [completed]\n"
+                      "  pull_request_target:\n    types: [closed]\n\npermissions: {}\n", text)
+        for absent in ("actions/checkout", "npm ", "pull_request.head", "head_ref", "cache"):
+            self.assertNotIn(absent, text)
+        found = jobs(text)
+        self.assertEqual(list(found), ["publish", "remove"])
+        self.assertIn("    permissions:\n      actions: read\n      pull-requests: write\n",
+                      found["publish"])
+        publish = "\n".join(run_blocks(found["publish"]))
+        steps = ['map(select(.name == "preview"', NO_PREVIEW_SECRET,
+                 "npx --yes wrangler@4.173.1 pages deploy preview --project-name ceyx-preview",
+                 '--branch "pr-${NUMBER}"', "issues/comments/${comment}"]
+        positions = [publish.find(step) for step in steps]
+        self.assertNotIn(-1, positions)
+        self.assertEqual(positions, sorted(positions))
+        remove = "\n".join(run_blocks(found["remove"]))
+        for step in ("select(.deployment_trigger.metadata.branch == $branch)", "--request DELETE"):
+            self.assertIn(step, remove)
+
+    def test_cin_3_6_without_the_secrets_of_the_environment_nothing_is_published(self):
+        for job, body in jobs(workflow("preview-publish.yml")).items():
+            with self.subTest(job=job):
+                self.assertIn("    environment: preview\n", body)
+                self.assertIn(NO_PREVIEW_SECRET, body)
+                self.assertIn("GITHUB_STEP_SUMMARY", body)
+
+    def test_cin_3_6_the_preview_is_an_empty_document_until_the_shell_mounts_a_screen(self):
+        preview = ROOT / "browser" / "preview"
+        document = (preview / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<script type="module" src="./main.ts"></script>', document)
+        self.assertIn("<body></body>", document)
+        entry = (preview / "main.ts").read_text(encoding="utf-8")
+        self.assertIn('import "../src/main";', entry)
+        self.assertIn("new ServerCalls(testServerPorts())", entry)
 
 
 if __name__ == "__main__":

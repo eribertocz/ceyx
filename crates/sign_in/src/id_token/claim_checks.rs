@@ -9,7 +9,7 @@ use ceyx_contracts::document::Node;
 use super::check::IdTokenCheck;
 use super::claim_times::seconds_of;
 use super::claims::{Claim, Claims};
-use super::validation::IdTokenExpectations;
+use super::validation::{ExpectedNonce, IdTokenExpectations};
 
 /// The tolerance of the times of a token, in seconds (SGN-3.15).
 const TOLERANCE_SECONDS: i128 = 60;
@@ -23,7 +23,8 @@ const FEWEST_SUBJECT_CHARACTERS: usize = 1;
 /// The most characters of `sub` (SGN-3.17).
 const MOST_SUBJECT_CHARACTERS: usize = 200;
 
-/// Makes the checks SGN-3.12 to SGN-3.17 on `claims`, in that order (SGN-3.6).
+/// Makes the checks SGN-3.12 to SGN-3.17 on `claims`, in that order (SGN-3.6); SGN-3.16 passes
+/// when the `nonce` is not checked (SGN-6.5).
 ///
 /// # Errors
 ///
@@ -54,7 +55,15 @@ pub(super) fn check_claims(
 
 /// SGN-3.12: `iss` equals the configured issuer, by exact text.
 fn issuer_is_expected(claims: &Claims, expected: &IdTokenExpectations<'_>) -> bool {
-    matches!(claims.text("iss"), Claim::Present(issuer) if issuer == expected.issuer)
+    issuer_of(claims) == Some(expected.issuer)
+}
+
+/// The `iss` of `claims`, when it is a text: the issuer of the person (SGN-3.7, SGN-3.12).
+pub(super) fn issuer_of(claims: &Claims) -> Option<&str> {
+    let Claim::Present(issuer) = claims.text("iss") else {
+        return None;
+    };
+    Some(issuer)
 }
 
 /// SGN-3.13: `aud`, one text or a list of texts, contains the client identifier.
@@ -99,9 +108,14 @@ fn times_hold(claims: &Claims, now: WallTime) -> bool {
     not_passed && not_ahead("iat") && not_ahead("nbf")
 }
 
-/// SGN-3.16: `nonce` equals the attempt's.
+/// SGN-3.16: `nonce` equals the attempt's; at renewal it is not checked (SGN-6.5).
 fn nonce_is_expected(claims: &Claims, expected: &IdTokenExpectations<'_>) -> bool {
-    matches!(claims.text("nonce"), Claim::Present(nonce) if nonce == expected.nonce.expose())
+    match expected.nonce {
+        ExpectedNonce::OfAttempt(attempt) => {
+            matches!(claims.text("nonce"), Claim::Present(nonce) if nonce == attempt.expose())
+        }
+        ExpectedNonce::NotChecked => true,
+    }
 }
 
 /// SGN-3.17: the `sub` of `claims`, when it is present, of 1 to 200 characters.
