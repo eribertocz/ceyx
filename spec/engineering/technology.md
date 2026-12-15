@@ -71,6 +71,11 @@ object that is not a contract, whose members a caller picks by name and whose ot
 ignored, for the answer of the role endpoint (STO-4.21). The size, the depth and the repeated
 names are bounded as in strict reading (CON-1.2, CON-1.13).
 
+**Test libraries** (9.3, "Tests of the server") have no door: no module uses them. A crate
+declares one only under `[dev-dependencies]`, so that only its tests reach it, and the approved
+list writes its door as `tests only`. `doors` fails on a test library declared under
+`[dependencies]` or `[build-dependencies]`, and on any other library whose door is `tests only`.
+
 A library that another library uses inside itself (for example `aws-lc-rs` inside `rustls`,
 `flate2` inside `zip`) is not an import of Ceyx and needs no door for that use.
 
