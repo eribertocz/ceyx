@@ -282,6 +282,13 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   without asking; another asks, with the previous drawing in view and the state "updating"
   (DSH-6). What the new type cannot show (a range looked at closer, a hidden series, the order
   of a column) stays in the view state and returns with its type.
+- **EDT-12.10.** **How many in a panel.** The header of a panel shows at most two choices: the
+  choice of type first, then the others in the order of `choices` (CON-2.17). Further choices
+  of the panel, and all of them when the header has no room for a control beside the title at
+  the size class of the panel (LAY-1.12), are in one button "Options" of the header, which
+  opens them as a list with their labels. A panel has at most one choice of each kind for the
+  same item; the editor does not offer a second one. A choice that acts on several panels sits
+  in the filter bar, not in a panel (EDT-12.4).
 
 ## EDT-13 Show or hide by condition
 
@@ -331,6 +338,7 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 22 | A choice with bar, map and table; "show as table" from the panel menu | The option table of the control is taken; one state in the view state | EDT-12.7 |
 | 23 | In the workshop, the option map taken and its color scale changed; back to bar | The bar as it was; the map keeps its scale; the items are the same in both | EDT-12.8 |
 | 24 | A reader with North selected and one level drilled switches bar, table, bar | Selection and level kept in each; the first return to bar asks nothing | EDT-12.9 |
+| 25 | A panel with choices of type, metric and date level; the same panel at its smallest size class | Type and metric in the header, date level under "Options"; then all three under "Options" | EDT-12.10 |
 
 ## To verify
 

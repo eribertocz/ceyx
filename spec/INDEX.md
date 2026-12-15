@@ -183,7 +183,7 @@ Where every chapter and every rule lives.
 | EDT-9 | Structure, tabs and tab groups | [`interface/editor.md`](interface/editor.md) | EDT-9.1, EDT-9.2, EDT-9.3, EDT-9.4, EDT-9.5 |
 | EDT-10 | Filters in the editor | [`interface/editor.md`](interface/editor.md) | EDT-10.1, EDT-10.2, EDT-10.3, EDT-10.4 |
 | EDT-11 | Interactions in view | [`interface/editor.md`](interface/editor.md) | EDT-11.1, EDT-11.2 |
-| EDT-12 | Choices for the reader | [`interface/editor.md`](interface/editor.md) | EDT-12.1, EDT-12.2, EDT-12.3, EDT-12.4, EDT-12.5, EDT-12.6, EDT-12.7, EDT-12.8, EDT-12.9 |
+| EDT-12 | Choices for the reader | [`interface/editor.md`](interface/editor.md) | EDT-12.1, EDT-12.2, EDT-12.3, EDT-12.4, EDT-12.5, EDT-12.6, EDT-12.7, EDT-12.8, EDT-12.9, EDT-12.10 |
 | EDT-13 | Show or hide by condition | [`interface/editor.md`](interface/editor.md) | EDT-13.1, EDT-13.2, EDT-13.3, EDT-13.4, EDT-13.5 |
 | EDT-14 | Buttons | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-14.1, EDT-14.2, EDT-14.3, EDT-14.4 |
 | EDT-15 | Detail window made by the author | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-15.1, EDT-15.2, EDT-15.3, EDT-15.4 |
