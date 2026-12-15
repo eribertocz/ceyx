@@ -101,7 +101,8 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   does while trying is a view state of the workshop alone: it changes nothing in the draft
   (EDT-25.2), and it is dropped when the switch goes off or the workshop closes. A drill that
   opens a detail tab or another dashboard does not leave the workshop: it says where it would
-  go and what it would carry ("Opens the tab Orders with Region: North"). Every figure seen
+  go and what it would carry ("Opens the tab Orders with Region: North"). A drill that opens
+  in a window opens the window itself (EDT-15.12). Every figure seen
   while trying is its own query with its receipt (EDT-27.3). With the switch off, the pointer
   and the keys edit.
 - **EDT-27.14.** **Shown here, set on the dashboard.** What joins this panel to other panels, or
@@ -341,7 +342,7 @@ is not built (RDM-4.1).
 | `date_level` and `panel_type` in `reader_may`: booleans, default `true`; `false` fixes the date level or the type for readers | `ceyx.panel` (CON-3.22) | DSH-10.2, EDT-27.11 |
 | In an option of a choice of kind `panel_type`: `places` (the items of the panel, each named by its `place` and `position` in the body, put in the places of that type) and `options` (the options of Look of that type, CON-38.1); both optional | `ceyx.dashboard` (CON-2.17) | EDT-12.8 |
 | `icon` (a name of the icon set, optional) in an option of a choice, and `icons_only` (boolean, default `false`) in the choice | `ceyx.dashboard` (CON-2.17) | EDT-12.12 |
-| `window` among the values of `opens` in `behavior.drill`; its target is a detail tab in `interactions.drill_targets`, as for `detail_tab`. The window open, in the `drill` of `ceyx.view_state`. The wide size of the dialog, a design token | `ceyx.panel` (CON-3.9); `ceyx.view_state` (CON-8); `ceyx.design_tokens` (DSG-5.10) | EDT-15.5 to EDT-15.7 |
+| `window` among the values of `opens` in `behavior.drill`; its target is a detail tab in `interactions.drill_targets`, as for `detail_tab`. The window open, in the `drill` of `ceyx.view_state`. The wide size of the dialog, a design token | `ceyx.panel` (CON-3.9); `ceyx.view_state` (CON-8); `ceyx.design_tokens` (DSG-5.10) | EDT-15.5 to EDT-15.12 |
 | `range_bar` (boolean, default `false`) among the options of `line`, `area` and `bar`, valid when "By" is a date field; `range_bar` among the parts of `hide_order` | `ceyx.panel` (CON-38.4, CON-38.9) | EDT-27.26 |
 
 ## Errors

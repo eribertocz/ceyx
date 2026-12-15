@@ -33,25 +33,75 @@ build on the first part; the identifiers continue.
   (EDT-27.11) and `detail_window` is not among their options (CON-3.1). For a row of a table,
   the detail is the window of EDT-15.5.
 - **EDT-15.5.** **The detail in a window.** A drill may open its detail tab (NAV-3.3) in a
-  window over the dashboard instead of going to it: the fifth way of opening, "in a window",
-  beside those of TBL-9.1, for every panel that has a drill, the table and the pivot table
-  included. The window is a dialog (DSG-10.3) whose title is the member chosen ("Customer:
-  Distribuidora El Alto"); it holds the detail tab as the author built it, with the fields it
-  receives set to the values of the mark or the row, and every panel in it is the panel of the
-  tab, with its own query and receipt. Nothing new is built for it: the author makes the
-  content with the editor, as any tab (EDT-9.5).
-- **EDT-15.6.** **Opening and closing.** It opens as the drill of the panel opens: by the action
-  "Drill" of the mark or the row, by a double click, or by one click when the author set it so
-  (TBL-10.2). Escape, its close button or a click outside close it and the focus returns to
-  the mark or the row; "Previous" and "Next" in its title bar move to the row before and
-  after, without closing; "Open as a page" goes to the detail tab with the same values. While
-  it is open the dashboard behind it does not change, and the filters of the dashboard reach
-  the panels of the window as they reach the tab. The window travels in the address like any
-  drill (TBL-10.10), so a link opens the dashboard with it.
-- **EDT-15.7.** **Its size.** The window takes the wide size of the dialog and the height its
-  content needs, up to the viewport less the page margin, and scrolls inside when the tab is
-  taller. On a phone it is not a window: the drill goes to the detail tab (LAY-1.11). A drill
-  from inside the window acts on the window; a window never opens over another.
+  window over the dashboard instead of going to it: the way of opening "in a window", beside
+  those of TBL-9.1, for every panel that has a drill, the table and the pivot table included.
+  The window is a dialog (DSG-10.3) whose title is the member chosen ("Customer: Distribuidora
+  El Alto"); it holds the detail tab as the author built it, with the fields it receives set
+  to the values of the mark or the row, and every panel in it is the panel of the tab, with
+  its own query and receipt. Nothing new is built for it and nothing new is learned: the
+  author makes the content with the editor, as any tab (EDT-9.5), and the same tab still opens
+  as a page.
+- **EDT-15.6.** **What opens it.** The window opens on what the drill of the panel acts on: a
+  bar, a point, a slice or any other mark of a chart; a region or a point of a map; a row of a
+  table; a row heading of a pivot table. It opens by the gestures of the drill and by no other
+  (TBL-10.2): with a pointer, a double click, the arrow the mark or the row shows on pointer
+  over and on focus (TBL-9.11), or the drill in the actions of the mark; with the keyboard,
+  Alt+Down, or Enter and the drill in the actions; on touch, the bar of actions (TBL-9.8). One
+  click opens it only when the author set "one click drills". With several marks or rows
+  chosen (TBL-9.12) the window opens on all of them, its title their count and field ("3
+  customers"). A panel has one drill, so one window: the author never chooses among windows
+  per column or per mark.
+- **EDT-15.7.** **Its parts.** A title bar and the tab, nothing else. The title bar has the
+  title, "Previous" and "Next" with the place between them ("3 of 20"), "Open as a page" and
+  the close button; it stays in view while the tab scrolls under it. The filters of the tab's
+  own scope (DSH-2) are under the title bar, as on the tab; the filter bar of the dashboard is
+  not repeated. There is no button row at the bottom: the window decides nothing and saves
+  nothing.
+- **EDT-15.8.** **Its size on each screen.** By the width of the viewport (DSG-5.6), so nothing
+  is lost on a narrow or zoomed computer (LAY-1.11):
+
+  | Width | The window | The tab inside (LAY-1.5) |
+  |---|---|---|
+  | Wide and computer, 1 024 px or more | Centered, the wide size of the dialog (960 px), over the dimmed dashboard | 12 columns |
+  | Medium, 640 to 1 023 px | The whole width less the page margin, over the dimmed dashboard | 12 columns |
+  | Narrow, under 640 px | The whole viewport; the close button is a "Back" button at the start of the title bar; "Previous", "Next" and "Open as a page" stay | One column |
+
+  Its height is what the tab needs, up to the viewport less the page margin, and the tab
+  scrolls inside; in the narrow width the height is the viewport's. The tab is arranged for
+  the width of the window as LAY-1.5 arranges that width, with the author's arrangement by
+  hand of that width when there is one (EDT-18.2), so a window on a computer shows the tab as
+  a tablet shows the page. "Fit to the screen" (LAY-1.9) is not applied in a window. The
+  window opens and closes with `duration.open`, and at once under reduced motion (DSG-7).
+- **EDT-15.9.** **Moving and closing.** "Previous" and "Next" go to the mark or the row before
+  and after, in the order the panel shows them, without closing; each is dimmed at its end,
+  and both are absent when the window is on several. Escape, the close button, a click on the
+  dimmed dashboard or the browser's back (NAV-8.2) close it, and the focus returns to the mark
+  or the row it is on, scrolled into view. "Open as a page" goes to the detail tab with the
+  same values. The window travels in the address like any drill (TBL-10.10), so a link opens
+  the dashboard with it.
+- **EDT-15.10.** **What does not change behind it.** While the window is open the dashboard
+  behind it does not change and cannot be reached. The filters of the dashboard reach the
+  panels of the window as they reach the tab. A selection made inside the window acts among
+  its panels (SEL-1) and is dropped when it closes; it never filters the dashboard. A drill
+  inside the window acts inside it, and one that opens in a window replaces its content, the
+  browser's back returning to the one before: a window never opens over another. Print and
+  export take the dashboard, never the window; "Open as a page" is the way to print the
+  detail.
+- **EDT-15.11.** **Waiting and absence.** The window is drawn at once with its title and the
+  frame of the tab (NAV-3.17); each panel then has its own state (DSH-6). When the person may
+  not see the detail tab, or a condition hides it (NAV-3.10), the drill is not offered and
+  nothing says that a detail exists. A link with a window the person may not see opens the
+  dashboard without it.
+- **EDT-15.12.** **How the author makes it.** In the card "Drill" of the workshop (EDT-27.11)
+  the author chooses "in a window" and the detail tab, in two lists; nothing else is asked.
+  The list of tabs ends with "New detail tab", which makes a detail tab that receives the
+  field of the panel's rows or of its place "By", and opens it in the editor. The screen
+  preview of a detail tab that a window opens (EDT-18.1) has a fourth size, "Window", which
+  shows the tab as the window draws it at the computer width, with the first member of the
+  panel that opens it; the tablet and phone sizes show the other two. The properties of the
+  tab (EDT-9.5) list the panels that open it and how ("In a window from: Top 20 customers"),
+  each a link to its panel. "Try as a reader" in the workshop opens the window itself
+  (EDT-27.13).
 
 ## EDT-16 Look of the whole dashboard
 
@@ -227,6 +277,11 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 10 | Markdown typed in a text block | Stored as the structured form; no Markdown text reaches the server | EDT-19.1 |
 | 11 | "Speed" opened | Ceyx's waiting time for Accipiter, cache hits from receipts; marked as the author's | EDT-17.1 |
 | 12 | The workshop of a bar, a map, a KPI card and a table; `set_detail_window` on the KPI card | The card "Detail window" in the first two only; the edit is refused (`CYX_CON_PLACE_UNKNOWN`) | EDT-15.4 |
-| 13 | A table of customers whose drill opens "in a window" on a detail tab with two panels; the action "Drill" on a row | A dialog titled with the customer, the two panels of the tab filtered by it, each with its receipt; the dashboard behind unchanged | EDT-15.5 |
-| 14 | In that window: "Next"; "Open as a page"; Escape after reopening; the address copied and opened | The next customer without closing; the detail tab with the same values; closed with the focus on the row; the dashboard with the window open | EDT-15.6 |
-| 15 | The same drill on a phone; a drill made inside the window | The detail tab, no window; the window changes, no second window | EDT-15.7 |
+| 13 | A table of customers whose drill opens "in a window" on a detail tab with two panels; the same tab opened as a page | A dialog titled with the customer, the two panels of the tab filtered by it, each with its receipt; the dashboard behind unchanged; the page shows the same panels | EDT-15.5 |
+| 14 | That drill by double click, by the arrow of the row, by Alt+Down and by the bar of actions on touch; one click with and without "one click drills"; three rows chosen; the same on a bar, a region of a map and a row heading of a pivot table | The window each time; by one click only with the option; titled "3 customers" without "Previous" and "Next"; the window on each kind of mark | EDT-15.6 |
+| 15 | The window on the third of 20 rows, its tab taller than the viewport and with a filter of its own scope | Title bar with "Previous", "3 of 20", "Next", "Open as a page" and close, in view while the tab scrolls; the filter of the tab under it; no filter bar of the dashboard; no button row | EDT-15.7 |
+| 16 | The window at 1 440, 1 024, 800 and 390 px wide, and on a computer at 400 % zoom; a tab arranged by hand for the tablet; a tab with "fit to the screen" | Centered 960 px in the first two; the whole width less the margin; the whole viewport with "Back", in one column, in the last two; the arrangement by hand in the first three; the tab scrolls, not fitted | EDT-15.8 |
+| 17 | In the window: "Next" on row 3 and on row 20; Escape; the browser's back; "Open as a page"; the address copied and opened | Row 4 without closing; "Next" dimmed; closed with the focus on the row, in view; closed; the detail tab with the same values; the dashboard with the window open | EDT-15.9 |
+| 18 | A mark chosen inside the window, then the window closed; a drill "in a window" made inside it, then the browser's back; the dashboard printed with the window open | The other panels of the window filtered, the dashboard never; the content replaced, then the one before; the print shows the dashboard alone | EDT-15.10 |
+| 19 | The window with a slow panel; the drill for a person who may not see the detail tab; that person opens a link with the window | Title and frame at once, the panel in its own waiting state; the drill not offered; the dashboard without a window | EDT-15.11 |
+| 20 | The card "Drill": "in a window", then "New detail tab"; the screen preview of that tab; its properties; "Try as a reader" | A detail tab receiving the field of the rows, open in the editor; a size "Window" drawn as the window with the first member; "In a window from" with a link to the panel; the window itself | EDT-15.12 |
