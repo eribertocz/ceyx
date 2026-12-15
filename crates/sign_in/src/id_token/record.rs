@@ -73,18 +73,18 @@ async fn keep_record(writer: &StepWriter<'_>, person: &SignedInPerson) -> Result
     let sequence = person_sequence(person.identity())?;
     let day = day_of(writer.clock.wall_time())?;
     let changed = Failure::new(ErrorCode::PERSON_STATE_CHANGED);
-    for retry in 0..=MOST_RETRIES {
+    let mut retry = 0;
+    loop {
         let held = read_person(writer.store, &sequence).await?;
         let record = record_after(held.record(), person, &day);
         if held.record() == Some(&record) {
             return Ok(());
         }
         match change_person(writer, &sequence, &held, &record).await {
-            Err(failure) if failure == changed && retry < MOST_RETRIES => {}
+            Err(failure) if failure == changed && retry < MOST_RETRIES => retry += 1,
             outcome => return outcome.map(|_| ()),
         }
     }
-    Err(changed)
 }
 
 /// The record of `person` after a sign-in on `day`, made on `kept`, the record kept before,
