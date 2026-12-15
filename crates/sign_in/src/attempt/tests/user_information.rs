@@ -186,3 +186,21 @@ async fn sgn_1_3_the_user_information_shows_nothing_when_printed() {
     let information = read_answer(200, body).await.unwrap();
     assert_eq!(format!("{information:?}"), "UserInformation(..)");
 }
+
+#[test]
+fn sgn_3_21_every_refusal_of_the_user_information_has_a_name_for_the_log() {
+    let names = [
+        UserInformationRefusal::CallFailed,
+        UserInformationRefusal::NotAnObject,
+        UserInformationRefusal::SubjectDifferent,
+    ]
+    .map(UserInformationRefusal::as_str);
+    assert_eq!(
+        names,
+        [
+            "user_information_call_failed",
+            "user_information_not_an_object",
+            "user_information_subject_different",
+        ]
+    );
+}

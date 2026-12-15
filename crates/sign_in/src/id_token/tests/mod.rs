@@ -2,6 +2,7 @@
 //! SGN-3.6 to SGN-3.17, SGN-3.20, ROL-8.4), one file per part.
 
 mod claim_checks;
+mod claim_times;
 mod display;
 mod display_tokens;
 mod memory_store;

@@ -1,12 +1,14 @@
 //! The answer at the return address (SGN-3.2 to SGN-3.5): test cases 2, 5 and 49.
 
+use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_http_client::Method;
 use ceyx_http_server::{CookieValue, SetCookie};
 
-use super::{ISSUER, OTHER_KEY, Setup, TOKEN, keys, parameter, parameters, query_of};
+use super::{ISSUER, OTHER_KEY, Setup, TOKEN, address, keys, parameter, parameters, query_of};
 use crate::attempt::values::challenge_of;
 use crate::attempt::{
-    AcceptedAttempt, AttemptRefusal, FinishFailure, ProviderAnswer, SecretText, StartedAttempt,
+    AcceptedAttempt, AttemptRefusal, FinishFailure, KeptPlace, ProviderAnswer, SecretText,
+    StartedAttempt,
 };
 
 /// A token answer of the provider.
@@ -177,6 +179,14 @@ async fn sgn_3_5_a_code_that_cannot_be_exchanged_is_refused() {
             r#"{"id_token":"i","access_token":"a","token_type":"MAC"}"#,
         ),
         (302, ""),
+        (
+            200,
+            r#"{"id_token":"i","access_token":"a","token_type":"Bearer","refresh_token":5}"#,
+        ),
+        (
+            200,
+            r#"{"id_token":"i","access_token":"a","token_type":"Bearer","expires_in":"300"}"#,
+        ),
     ];
     for (status, body) in answers {
         let setup = Setup::new("");
@@ -258,6 +268,56 @@ async fn sgn_3_2_test_case_49_an_attempt_whose_step_does_not_open_is_refused() {
         .await;
     assert_eq!(refusal(outcome), AttemptRefusal::NotOpened);
     assert!(setup.provider.requests().is_empty());
+}
+
+#[tokio::test]
+async fn sgn_3_2_an_attempt_another_server_used_first_is_refused_as_used() {
+    let other = Setup::new("");
+    let other_keys = keys(OTHER_KEY);
+    let attempts = other.attempts_with(&other_keys);
+    let started = attempts
+        .start(address(1), KeptPlace::new("/").unwrap())
+        .await
+        .unwrap();
+    other.provider.answer(TOKEN, 200, TOKENS);
+    let used = attempts
+        .finish(&answer_to(&started), Some(&cookie_of(&started)))
+        .await;
+    assert!(used.is_ok());
+    let setup = Setup::new("");
+    let started = setup.start("/").await;
+    setup.store.taken_first(other.store.objects());
+    let outcome = finish(&setup, &answer_to(&started), Some(&cookie_of(&started))).await;
+    assert_eq!(refusal(outcome), AttemptRefusal::StateUsed);
+}
+
+#[tokio::test]
+async fn sgn_3_5_a_failure_of_storage_is_answered_unchanged() {
+    let corrupt = Failure::new(ErrorCode::STO_CORRUPT);
+    for fail_reads in [true, false] {
+        let setup = Setup::new("");
+        let started = setup.start("/").await;
+        if fail_reads {
+            setup.store.fail_reads();
+        } else {
+            setup.store.fail_creates();
+        }
+        let outcome = finish(&setup, &answer_to(&started), Some(&cookie_of(&started))).await;
+        let failure = outcome.unwrap_err();
+        assert_eq!(failure, FinishFailure::Failed(corrupt));
+        assert_eq!(failure.failure(), corrupt);
+    }
+}
+
+#[tokio::test]
+async fn sgn_1_3_the_answer_of_the_provider_shows_no_state_and_no_code_when_printed() {
+    let setup = Setup::new("");
+    let started = setup.start("/").await;
+    let answer = answer_to(&started);
+    let printed = format!("{answer:?}");
+    assert!(!printed.contains("code-1"), "{printed}");
+    assert!(!printed.contains(state_of(&started).expose()), "{printed}");
+    assert!(printed.contains(ISSUER), "{printed}");
 }
 
 #[test]
