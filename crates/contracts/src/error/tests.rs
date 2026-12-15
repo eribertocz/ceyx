@@ -3,7 +3,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::{ErrorClass, ErrorCode, Failure, FindingCode, RetryAfterErrorCode, RetryAfterSeconds};
+use super::{
+    ErrorClass, ErrorCode, Failure, FindingCode, FindingSeverity, RetryAfterErrorCode,
+    RetryAfterSeconds,
+};
 
 /// The start of every row of the registry file.
 const ROW_START: &str = concat!("| `", "CYX_");
@@ -80,10 +83,7 @@ fn undefined_codes(text: &str) -> Vec<&str> {
 }
 
 fn source_files(folder: &Path, extensions: &[&str], found: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return;
-    };
-    for entry in entries {
+    for entry in fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         if path.is_dir() {
@@ -113,10 +113,18 @@ fn undefined_codes_in_code_base() -> Vec<String> {
     let mut failures = Vec::new();
     for file in scanned_files(&root) {
         let text = fs::read_to_string(&file).unwrap();
-        for token in undefined_codes(&text) {
-            let shown = file.strip_prefix(&root).unwrap_or(&file);
-            failures.push(format!("{}: {token}", shown.display()));
-        }
+        let shown = file.strip_prefix(&root).unwrap_or(&file);
+        failures.extend(failures_of(shown, &text));
+    }
+    failures
+}
+
+/// Every token of `text`, the content of the file `shown`, that is not a code of the
+/// registry, as `file: token`.
+fn failures_of(shown: &Path, text: &str) -> Vec<String> {
+    let mut failures = Vec::new();
+    for token in undefined_codes(text) {
+        failures.push(format!("{}: {token}", shown.display()));
     }
     failures
 }
@@ -266,6 +274,8 @@ fn err_1_2_the_check_reads_the_json_of_contracts_and_conformance() {
 fn err_4_2_err_4_1_the_check_finds_codes_outside_the_registry() {
     let unknown_area = format!("let code = \"{}\";", concat!("CYX_", "FOO_BAR"));
     assert_eq!(undefined_codes(&unknown_area), [concat!("CYX_", "FOO_BAR")]);
+    let shown = failures_of(Path::new("crates/a.rs"), &unknown_area);
+    assert_eq!(shown, [concat!("crates/a.rs: CYX_", "FOO_BAR")]);
     let undefined = format!("return {};", concat!("CYX_", "STO_NOT_A_CODE"));
     assert_eq!(
         undefined_codes(&undefined),
@@ -284,4 +294,27 @@ fn err_1_4_display_is_the_code_and_the_message_only() {
         failure.to_string(),
         concat!("CYX", "_CON_NOT_JSON: The document is not valid JSON.")
     );
+}
+
+#[test]
+fn err_1_2_a_finding_code_has_the_severity_of_its_class_cell() {
+    let path = repository_root().join("spec/reference/error-codes.md");
+    let text = fs::read_to_string(path).unwrap();
+    assert!(!FindingCode::ALL.is_empty());
+    for code in FindingCode::ALL {
+        let cell = match code.severity() {
+            FindingSeverity::Blocks => "finding: blocks",
+            FindingSeverity::Warning => "finding: warning",
+            FindingSeverity::Advice => "finding: advice",
+        };
+        let row = format!("| `{}` | {cell} |", code.as_str());
+        assert!(text.contains(&row), "{row}");
+    }
+}
+
+#[test]
+fn con_13_9_a_wait_worked_out_by_the_server_is_at_least_one_second() {
+    assert_eq!(RetryAfterSeconds::at_least_one(0).get(), 1);
+    assert_eq!(RetryAfterSeconds::at_least_one(1).get(), 1);
+    assert_eq!(RetryAfterSeconds::at_least_one(u32::MAX).get(), u32::MAX);
 }

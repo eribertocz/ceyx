@@ -93,3 +93,24 @@ async fn sgn_3_19_test_case_52_the_wait_counts_from_the_oldest_start_of_the_wind
     assert_eq!(code_and_wait(&failure), ("CYX_SIGN_TOO_MANY_ATTEMPTS", 50));
     assert_eq!(setup.store.names().len(), 20);
 }
+
+#[tokio::test]
+async fn sgn_3_19_limits_left_broken_by_a_failed_request_are_an_internal_failure() {
+    let setup = Setup::new("");
+    let poisoned = std::thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                let _held = setup.limits.lock().unwrap();
+                panic!("a request fails while it holds the limits");
+            })
+            .join()
+    });
+    assert!(poisoned.is_err());
+    let failure = setup
+        .attempts()
+        .start(address(1), KeptPlace::start())
+        .await
+        .unwrap_err();
+    assert_eq!(failure.code_text(), "CYX_INTERNAL");
+    assert!(setup.store.names().is_empty());
+}

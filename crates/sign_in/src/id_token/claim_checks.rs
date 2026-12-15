@@ -54,7 +54,15 @@ pub(super) fn check_claims(
 
 /// SGN-3.12: `iss` equals the configured issuer, by exact text.
 fn issuer_is_expected(claims: &Claims, expected: &IdTokenExpectations<'_>) -> bool {
-    matches!(claims.text("iss"), Claim::Present(issuer) if issuer == expected.issuer)
+    issuer_of(claims) == Some(expected.issuer)
+}
+
+/// The `iss` of `claims`, when it is a text: the issuer of the person (SGN-3.7, SGN-3.12).
+pub(super) fn issuer_of(claims: &Claims) -> Option<&str> {
+    let Claim::Present(issuer) = claims.text("iss") else {
+        return None;
+    };
+    Some(issuer)
 }
 
 /// SGN-3.13: `aud`, one text or a list of texts, contains the client identifier.

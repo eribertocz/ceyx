@@ -58,12 +58,8 @@ impl JsonWebKeySet {
     ///
     /// [`NotAKeySet`] when `document` is not a JSON Web Key Set.
     pub fn read(document: &[u8]) -> Result<Self, NotAKeySet> {
-        let (Some(bytes), Some(depth)) = (
-            MaxDocumentBytes::new(LARGEST_KEY_SET),
-            MaxDepth::new(DEEPEST_KEY_SET),
-        ) else {
-            return Err(NotAKeySet);
-        };
+        let bytes = MaxDocumentBytes::new(LARGEST_KEY_SET).ok_or(NotAKeySet)?;
+        let depth = MaxDepth::new(DEEPEST_KEY_SET).ok_or(NotAKeySet)?;
         let root =
             read_json_object(document, DocumentLimits { bytes, depth }).map_err(|_| NotAKeySet)?;
         let Some(Node::List(items)) = member(&root, "keys") else {

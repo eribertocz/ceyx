@@ -2,7 +2,7 @@
 //! (CON-1.2, CON-1.9, CON-1.12, CON-1.13, CON-1.19, CON-1.21), which accepts the values of
 //! Accipiter at the places the schema marks (CON-1.27).
 
-use super::accipiter_value::{AccipiterNumber, AccipiterValue, Cursor, MarkedPlaces};
+use super::accipiter_value::{AccipiterValue, Cursor, MarkedPlaces};
 use super::contract_name::{ContractName, ContractVersion};
 use super::finding::{AcceptedValue, DocumentPosition, Finding, LimitBreach, LimitName};
 use super::findings::Rejection;
@@ -271,13 +271,7 @@ fn accipiter_value(
     match raw.kind {
         RawKind::Null => Ok(AccipiterValue::Null),
         RawKind::Boolean(value) => Ok(AccipiterValue::Boolean(value)),
-        RawKind::Number(number) => AccipiterNumber::new(number.binary)
-            .map(AccipiterValue::Number)
-            .ok_or_else(|| {
-                let position = DocumentPosition::at(raw.rank);
-                let code = ErrorCode::CON_NUMBER_INVALID;
-                Refusal::one(Finding::new(code, place.clone(), position, Vec::new()))
-            }),
+        RawKind::Number(number) => Ok(AccipiterValue::Number(number.binary)),
         RawKind::Text(text) if is_nfc(&text) => Ok(AccipiterValue::Text(text)),
         RawKind::Text(_) => {
             let position = DocumentPosition::at(raw.rank);

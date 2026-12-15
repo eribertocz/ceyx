@@ -120,12 +120,8 @@ pub fn verify_compact_jws(
 
 /// The header of the base64url part `part`: a JSON object.
 fn read_header(part: &str) -> Result<Node, JwsRefusal> {
-    let (Some(bytes), Some(depth)) = (
-        MaxDocumentBytes::new(LARGEST_HEADER),
-        MaxDepth::new(DEEPEST_HEADER),
-    ) else {
-        return Err(JwsRefusal::NotCompact);
-    };
+    let bytes = MaxDocumentBytes::new(LARGEST_HEADER).ok_or(JwsRefusal::NotCompact)?;
+    let depth = MaxDepth::new(DEEPEST_HEADER).ok_or(JwsRefusal::NotCompact)?;
     let decoded = base64url::decode(part).ok_or(JwsRefusal::NotCompact)?;
     read_json_object(&decoded, DocumentLimits { bytes, depth }).map_err(|_| JwsRefusal::NotCompact)
 }

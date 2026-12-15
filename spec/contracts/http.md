@@ -362,6 +362,47 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   `/model/values` outside a dashboard opens or joins an opening of its own kind, on the
   current publication, which ends as CON-9.10 says.
 
+## CON-45 The routes of sign-in and sign-out
+
+- **CON-45.1.** **The place asked for.** `GET /signin` reads the place of SGN-3.3 from the
+  query parameter `place`, percent-decoded once (RFC 3986). Absent, present more than once, or
+  not decodable: the place is `/`. Any other parameter is ignored.
+- **CON-45.2.** **An arrival from another site** (SGN-3.18) is a `GET /signin` with
+  `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site` `cross-site` or `same-site`, and no session
+  cookie. It answers the page of CON-45.3 navigating to the same path and query, and starts and
+  stores nothing; the navigation from that page is `same-origin`, so the page is answered once.
+  Without `Sec-Fetch-Site`, or with `same-origin` or `none`, the sign-in starts. No other route
+  answers this page.
+- **CON-45.3.** **The page.** Every page of SGN-3.18 and CON-43.4 answers 200,
+  `text/html; charset=utf-8`, the policy of the application (ADM-8.9) and
+  `Cache-Control: no-store`, with the body
+  `<!doctype html><meta http-equiv="refresh" content="0;url=…">`, the address written as an
+  HTML attribute value: no script and no text a person reads.
+- **CON-45.4.** **The attempt is used once.** Every answer of `GET /signin/return`, success or
+  failure, clears `__Host-ceyx-signin` (`Max-Age=0`).
+- **CON-45.5.** **The log of a refusal** (SGN-3.5) is one line at level `info`, event
+  `sign_in_refused`, with `reason` (the name of the refusal of the attempt, of the failed check
+  of the ID token, or the error code) and `request_id`; never a value of the provider's answer,
+  a token or a cookie (SGN-1.3).
+- **CON-45.6.** **`POST /signout`** ends the session of its cookie when that session is valid
+  (SGN-7.1), and clears the cookie in every case. When the provider's discovery document has
+  `end_session_endpoint` (read with the members of SGN-2.2 and checked as they are, `https`),
+  it answers 303 to it with `client_id`, `post_logout_redirect_uri` (the public address of Ceyx
+  followed by `/`) and, with a valid session and a provider that accepts it, `logout_hint`.
+  Without that member, or when discovery fails, it answers 204: the session has ended all the
+  same.
+- **CON-45.7.** **`POST /backchannel-logout`** reads one form parameter, `logout_token`
+  (`application/x-www-form-urlencoded`, at most the 16 KiB of SGN-3.9 with its name). The
+  token's `typ` is not read; its `events` holds the member
+  `http://schemas.openid.net/event/backchannel-logout`, a JSON object. It answers 200 with no
+  body when the token is accepted, when its `jti` was already seen, and when no session
+  matches. A refused token or body answers 400 with `CYX_SIGN_TOKEN_INVALID` and
+  `Cache-Control: no-store`: the one answer of that code that is not 401, as OpenID Connect
+  Back-Channel Logout 1.0 (2.8) requires.
+- **CON-45.8.** **A `jti` already seen** (SGN-7.2) is kept in the memory of the server that
+  received it, under the pair (`iss`, `jti`), for 10 minutes. A replay received by another
+  server ends sessions that have already ended, so it changes nothing.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -410,6 +451,14 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 28 | A public page | Its requests carry `Ceyx-Link`; the secret is in no log | CON-29.10 |
 | 29 | `GET /contracts/{version}/schemas/ceyx.error.schema.json` with the version of the server; with another version; a path that names no file; `/assets/` and `/brand/` with a name that is no file | The schema as `application/json` with `no-cache`; `CYX_HTTP_ROUTE_NOT_FOUND` for each of the others, with `no-store` | CON-27.4, CON-29.7, CON-43.3 |
 | 30 | A client that opens a TCP connection and sends nothing for 11 seconds; 4 097 connections held open; a failure of `accept` (descriptors exhausted) | Closed with no answer; the last one waits in the queue until one closes; the server pauses 100 ms, keeps serving, and does not spin | CON-29.13 |
+| 31 | `GET /signin?place=%2Fd%2Fsales`; with `place` twice; with `place=%ZZ` | The place kept is `/d/sales`; `/`; `/` | CON-45.1 |
+| 32 | `GET /signin` with `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Site: cross-site`, no session cookie; the same with `same-origin` | The page navigating to the same address, no attempt stored; the sign-in starts | CON-45.2 |
+| 33 | Any page of SGN-3.18 | 200, `text/html; charset=utf-8`, the application's policy, `no-store`, one `meta` refresh and nothing else | CON-45.3 |
+| 34 | `GET /signin/return`, once successful and once with an unknown `state` | Both clear `__Host-ceyx-signin` with `Max-Age=0` | CON-45.4 |
+| 35 | A return refused for an unknown `state` | One `info` line `sign_in_refused` with `reason` and `request_id`; no code, token or cookie value in it | CON-45.5 |
+| 36 | `POST /signout` with a valid session; with an ended one; with a provider without `end_session_endpoint` | 303 with `logout_hint`; 303 without it, the cookie cleared; 204, the session ended | CON-45.6 |
+| 37 | `POST /backchannel-logout` with a valid token; the same `jti` again; a token with a wrong `aud`; a body without `logout_token` | 200; 200 and nothing ended; 400 `CYX_SIGN_TOKEN_INVALID`; 400 `CYX_SIGN_TOKEN_INVALID` | CON-45.7 |
+| 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
 
 ## Verification
 

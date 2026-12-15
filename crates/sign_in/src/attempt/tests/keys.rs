@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
+use ceyx_crypto::JsonWebKeySet;
 
 use super::fakes::FakeProvider;
 use super::{KEYS_ADDRESS, START_NANOSECONDS, metadata};
@@ -17,6 +18,7 @@ async fn sgn_2_2_the_keys_are_read_again_after_24_hours_and_30_seconds_for_an_un
         .await
         .unwrap();
     assert_eq!(provider.requests()[0].address, KEYS_ADDRESS);
+    assert_eq!(keys.set(), &JsonWebKeySet::default());
     assert!(!keys.may_refresh_for_unknown_key(clock.monotonic()));
     clock.advance(Duration::from_secs(29));
     assert!(!keys.may_refresh_for_unknown_key(clock.monotonic()));

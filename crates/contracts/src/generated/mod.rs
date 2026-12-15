@@ -17,6 +17,8 @@
 mod check;
 mod convert;
 mod schema;
+#[cfg(test)]
+mod tests;
 
 include!(concat!(env!("OUT_DIR"), "/contracts.rs"));
 

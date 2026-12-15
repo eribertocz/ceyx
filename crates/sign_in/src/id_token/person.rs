@@ -4,8 +4,7 @@
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_roles::{Groups, Role, RoleGrants};
 
-use super::claim_checks::subject_of;
-use super::claims::Claim;
+use super::claim_checks::{issuer_of, subject_of};
 use super::display::{email_of, name_of};
 use super::validation::ValidatedIdToken;
 
@@ -100,11 +99,8 @@ impl ValidatedIdToken {
     /// The person of the token: its issuer and its `sub` (SGN-3.7), or `None` when a claim is
     /// not the one the checks passed, which they exclude.
     fn identity(&self) -> Option<PersonIdentity> {
-        let Claim::Present(issuer) = self.claims().text("iss") else {
-            return None;
-        };
         Some(PersonIdentity {
-            issuer: issuer.to_owned(),
+            issuer: issuer_of(self.claims())?.to_owned(),
             subject: subject_of(self.claims())?.to_owned(),
         })
     }
