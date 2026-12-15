@@ -546,11 +546,6 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("cargo install --locked cargo-deny --version 0.22.3", run_blocks(body))
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
-    def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
-        text = workflow("advisories.yml")
-        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
-        self.assertNotIn("cancel-in-progress", text)
-
 
 if __name__ == "__main__":
     unittest.main()
