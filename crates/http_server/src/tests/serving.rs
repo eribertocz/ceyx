@@ -214,6 +214,21 @@ pub(super) async fn connect(
     versions: &[&'static SupportedProtocolVersion],
     protocols: &[&[u8]],
 ) -> std::io::Result<TlsStream<TcpStream>> {
+    let stream = TcpStream::connect(address).await?;
+    handshake(stream, versions, protocols).await
+}
+
+/// The TLS of the open connection `stream`, offering `versions` and the ALPN names
+/// `protocols`.
+///
+/// # Errors
+///
+/// The error of the handshake.
+pub(super) async fn handshake(
+    stream: TcpStream,
+    versions: &[&'static SupportedProtocolVersion],
+    protocols: &[&[u8]],
+) -> std::io::Result<TlsStream<TcpStream>> {
     let mut roots = RootCertStore::empty();
     roots
         .add(CertificateDer::from_pem_slice(AUTHORITY.as_bytes()).unwrap())
@@ -224,7 +239,6 @@ pub(super) async fn connect(
         .with_root_certificates(roots)
         .with_no_client_auth();
     settings.alpn_protocols = protocols.iter().map(|name| name.to_vec()).collect();
-    let stream = TcpStream::connect(address).await?;
     let name = ServerName::try_from(SERVER_NAME).unwrap();
     TlsConnector::from(Arc::new(settings))
         .connect(name, stream)

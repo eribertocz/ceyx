@@ -20,6 +20,7 @@
 //! `ceyx_request_duration_seconds` and `ceyx_requests_in_progress` (ADM-6.11). Time and
 //! identifiers come from the port Clock and randomness (ENG-4.2).
 
+mod accept;
 mod answer;
 mod body;
 mod check;

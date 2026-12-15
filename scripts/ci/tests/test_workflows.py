@@ -1,6 +1,6 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7,
-CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5), and of the limit of booleans of `lint` (ENG-3.8;
-standards.md test case 15).
+CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7), and of the limit of booleans of `lint`
+(ENG-3.8; standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret. The limit of booleans is proven by running clippy, with the
@@ -39,7 +39,8 @@ CHECKS = {
     "unsafe": ["python3 scripts/ci/check_unsafe.py"],
     "size": ["python3 scripts/ci/check_size.py"],
     "test": ["cargo test --locked --all-targets", "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser test"],
-    "dependencies": ["cargo deny --log-level error check"],
+    "dependencies": ["cargo deny --log-level error check",
+                     "npm --prefix browser audit --package-lock-only --audit-level=low"],
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "doors": ["python3 scripts/ci/check_doors.py"],
     "boundaries": [
@@ -71,12 +72,15 @@ PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.
                           "end-to-end.yml")
 PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml")
 LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
-                    "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml")
+                    "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml",
+                    "advisories.yml")
 CONCURRENCY = (
     "\nconcurrency:\n"
     "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}\n"
     "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"
 )
+ONE_AT_A_TIME = "\nconcurrency:\n  group: ${{ github.workflow }}\n"
+ONE_AT_A_TIME_WORKFLOWS = ("advisories.yml",)
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
 CHANGES = "python3 scripts/ci/changed_paths.py"
@@ -97,6 +101,16 @@ END_TO_END = {
     for kind in ("image", "interaction", "accessibility", "full-matrix")
 }
 END_TO_END_CONFIGURATION = "playwright test --config tests/end-to-end/playwright.config.ts"
+UPLOAD_ARTIFACT = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2"
+UPLOAD_IMAGES = (
+    "      - if: ${{ failure() }}\n"
+    f"        uses: {UPLOAD_ARTIFACT}\n"
+    "        with:\n"
+    "          name: image\n"
+    "          path: target/end-to-end/**/*.png\n"
+    "          retention-days: 7\n"
+    "          if-no-files-found: ignore\n"
+)
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -306,6 +320,11 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("          fetch-depth: 0\n", body)
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
+    def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
+        text = workflow("advisories.yml")
+        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
+        self.assertNotIn("cancel-in-progress", text)
+
     def test_tst_1_1_the_release_gate_recipe_checks_a_version(self):
         found = recipes()
         for recipe, commands in RECIPES.items():
@@ -356,6 +375,10 @@ class WorkflowsTest(unittest.TestCase):
                 if path.name in PULL_REQUEST_WORKFLOWS:
                     self.assertEqual(text.count("concurrency:"), 1)
                     self.assertIn(CONCURRENCY + "\njobs:\n", text)
+                elif path.name in ONE_AT_A_TIME_WORKFLOWS:
+                    self.assertEqual(text.count("concurrency:"), 1)
+                    self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
+                    self.assertNotIn("cancel-in-progress", text)
                 else:
                     self.assertNotIn("concurrency:", text)
                     self.assertNotIn("cancel-in-progress", text)
@@ -464,6 +487,27 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(name, matrix)
 
+    def test_tst_2_7_image_uploads_what_it_drew_only_when_it_fails(self):
+        image = jobs(workflow("end-to-end.yml"))["image"]
+        self.assertTrue(image.endswith(UPLOAD_IMAGES), image)
+        self.assertEqual(image.count("upload-artifact"), 1)
+        self.assertIn(UPLOAD_ARTIFACT, APPROVED_ACTIONS)
+        self.assertRegex(UPLOAD_ARTIFACT, r"@[0-9a-f]{40} # v")
+
+    def test_tst_2_7_the_images_drawn_and_the_differences_go_to_the_folder_uploaded(self):
+        configuration = (ROOT / "browser" / "tests" / "end-to-end" /
+                         "playwright.config.ts").read_text(encoding="utf-8")
+        self.assertIn('new URL("../../../target/end-to-end", import.meta.url)', configuration)
+        self.assertIn("outputDir: resultsFolder", configuration)
+
+    def test_tst_2_7_no_other_job_uploads_anything(self):
+        for name in ("end-to-end.yml", "full-matrix.yml"):
+            for job, body in jobs(workflow(name)).items():
+                if (name, job) == ("end-to-end.yml", "image"):
+                    continue
+                with self.subTest(workflow=name, job=job):
+                    self.assertNotIn("upload-artifact", body)
+
     def test_tst_2_5_cin_2_1_full_matrix_runs_every_case_nightly_in_the_pinned_container(self):
         text = workflow("full-matrix.yml")
         self.assertIn("\non:\n  schedule:\n    - cron: ", text)
@@ -476,6 +520,36 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(run_blocks(found["end-to-end"]), END_TO_END["full-matrix"])
         self.assertIn("conformance/run --check", run_blocks(found["conformance"]))
         self.assertIn('conformance/run "${case}"', "\n".join(run_blocks(found["conformance"])))
+
+    def test_cin_1_4_dependencies_audits_the_npm_lock_file_on_every_pull_request(self):
+        commands = recipes()["dependencies"]
+        self.assertIn("cargo deny --log-level error check", commands)
+        self.assertIn("npm --prefix browser audit --package-lock-only --audit-level=low",
+                      commands)
+        body = jobs(workflow("ci.yml"))["dependencies"]
+        self.assertIn(UNLESS_TEXT, body)
+        self.assertIn("just dependencies", run_blocks(body))
+
+    def test_cin_2_1_advisories_runs_daily_against_main_and_only_writes_issues(self):
+        text = workflow("advisories.yml")
+        self.assertIn("\non:\n  schedule:\n    - cron: ", text)
+        self.assertRegex(text, r'\n    - cron: "\d+ \d+ \* \* \*"\n')
+        self.assertIn("\n  workflow_dispatch:\n", text)
+        self.assertIn("\npermissions:\n  contents: read\n", text)
+        self.assertNotIn("pull_request", text)
+        found = jobs(text)
+        self.assertEqual(list(found), ["advisories"])
+        body = found["advisories"]
+        self.assertIn("    if: ${{ github.ref == 'refs/heads/main' }}\n", body)
+        self.assertIn("    permissions:\n      contents: read\n      issues: write\n", body)
+        self.assertIn("python3 scripts/ci/advisories.py", run_blocks(body))
+        self.assertIn("cargo install --locked cargo-deny --version 0.22.3", run_blocks(body))
+        self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
+
+    def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
+        text = workflow("advisories.yml")
+        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
+        self.assertNotIn("cancel-in-progress", text)
 
 
 if __name__ == "__main__":

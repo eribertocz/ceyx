@@ -15,7 +15,7 @@ def _folders(parent: Path):
     return sorted(path for path in parent.iterdir() if path.is_dir())
 
 
-def _first_error(validator, document):
+def first_error(validator, document):
     """Returns the message and JSON Pointer of the first error, or None when the document is valid."""
     errors = sorted(validator.iter_errors(document), key=lambda error: list(error.absolute_path))
     if not errors:
@@ -40,7 +40,7 @@ def example_problems(root: Path, schemas: dict, registry):
             with_examples.add(contract)
             name = f"contracts/examples/{contract}/{path.name}"
             try:
-                error = _first_error(validator, read_json(path))
+                error = first_error(validator, read_json(path))
             except JsonFileError as reason:
                 problems.append(f"CON-1.1: {name}: not valid JSON ({reason})")
                 continue
@@ -89,7 +89,7 @@ def _kit_problems(folder: Path, schema, registry, codes):
             document = read_json(path)
         except JsonFileError:
             continue
-        if _first_error(validator, document) is None:
+        if first_error(validator, document) is None:
             problems.append(f"CON-1.16: {name}: meets its schema, but an invalid file must not")
     names = {path.name for path in files}
     for file_name in sorted(expected):

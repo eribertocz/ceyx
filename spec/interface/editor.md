@@ -206,7 +206,9 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
 - **EDT-8.4.** Properties has three groups, always in this order: **Data** (places, unplaced items,
   panel filters, order, limit, comparison, calculations, reference values, parts of a whole),
   **Look** (titles, labels, format rules, the options of the type (CON-38.1), what hides first when small) and
-  **Behavior** (cross-filter sent and received, drill path, detail window, condition, notes).
+  **Behavior** (the filters that reach it, cross-filter sent and received, drill, detail window,
+  what the reader may change (CON-3.22), choices, condition, notes). Where each is set, and what
+  of it only the dashboard sets, is in EDT-27.10 to EDT-27.15.
 
 ## EDT-9 Structure, tabs and tab groups
 
@@ -255,6 +257,55 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   views (CON-8), and is undone with "Reset".
 - **EDT-12.5.** Each combination of options is checked like any panel; one that cannot be combined
   is not offered to the author.
+- **EDT-12.6.** **How a choice is drawn.** A choice with 2 to 5 options is a segmented control
+  (DSG-10.3), and with more a list of one option. In a panel it sits in the header, after the
+  title; an option of `panel_type` shows the icon of the type with its name as the accessible
+  name, any other option its label. The panel keeps its place and size when the option changes,
+  and changes with the motion of VIS-12.
+- **EDT-12.7.** **Nothing is lost when the type changes.** A type can be an option of a choice
+  only when every item of the panel finds a place in it by the rule of EDT-5.4, none left
+  unplaced, and the data meet its conditions (CHT-3.3); a map, when one field of the panel
+  fills its place of geography (MAP-2.3). The table is always among the types offered (PRI-21),
+  with the fields as columns in their order and then the metrics. So the option the reader
+  takes shows the same metrics, fields, filters, order, limit and comparisons as the one they
+  left: only the drawing changes. When a choice of type has the option table, "show as table"
+  of the panel menu (DSH-5.2) takes that option; they are one thing, never two states.
+- **EDT-12.8.** **Each option is arranged by the author, once.** An option starts with the
+  placement of EDT-5.4 and the defaults of its type. In the workshop the author takes an option
+  of the control and works on the panel as that type: moving a chip to another place of that
+  type and setting its options of Look change that option alone, and the others stay as they
+  were. An arrangement moves the same items; it never adds or removes one, which is done for
+  all the options at once in any of them.
+- **EDT-12.9.** **What the reader had stays.** On a change of option the filters, the
+  selection and the level of the drill stay, and the panel says nothing new when the figures
+  are the same. An option whose queries are the ones already answered (CHT-4) is drawn at once
+  without asking; another asks, with the previous drawing in view and the state "updating"
+  (DSH-6). What the new type cannot show (a range looked at closer, a hidden series, the order
+  of a column) stays in the view state and returns with its type.
+- **EDT-12.10.** **Two in a panel, never more.** A panel holds at most two choices: one of type
+  and one other, or two others. They are in its header, the choice of type first, then in the
+  order of `choices` (CON-2.17). With two in a panel, the action that adds a third is dimmed
+  with the reason (DSG-6.2); the editor never makes a third. A definition written by a program
+  that holds more shows the first two and keeps the others under "Options", so none is out of
+  reach. Only when the header has no room for a control
+  beside the title, at the size class of the panel (LAY-1.12), the one or two choices fold
+  into one button "Options", which opens them as a list with their labels. A choice that acts
+  on several panels sits in the filter bar, not in a panel (EDT-12.4), and does not count.
+- **EDT-12.11.** **Names.** The author names a choice and each of its options (`label`,
+  CON-2.17), where they are, like any text (EDT-7.2); an option without a name shows the name
+  of its metric, field, level or type. A name is never cut inside a segmented control: when
+  the options with their names do not fit beside the title, the control becomes a list that
+  shows the option taken, and there a name longer than the control ends with "…" and is whole
+  on pointer and focus (DSG-6.1). While the author types a name, the workshop shows the control
+  as the reader will see it at the size of the panel in the dashboard (EDT-27.4), so a name too
+  long is seen at once.
+- **EDT-12.12.** **Icons.** The author may give an option an icon, chosen from the icon set of
+  the design system by its name; none is drawn or uploaded (PRI-16). An option of type has the
+  icon of its type unless the author picks another. An option shows its icon before its name;
+  the author may show the icons alone only when every option of the choice has one, and then
+  the name stays as the accessible name and is shown on pointer and focus (DSG-6.1). An icon is
+  never the only difference between two options: two options with the same icon keep their
+  names in view.
 
 ## EDT-13 Show or hide by condition
 
@@ -299,6 +350,14 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 17 | The shortcut table against the reserved list of NAV-10.3 | No collision | EDT-7.12 |
 | 18 | A tab whose condition fails; then every tab given a condition | Not in the navigation, no query; the check blocks publishing | EDT-13.5 |
 | 19 | A panel hidden on a phone, seen in a computer window 500 px wide | Shown | EDT-13.1 |
+| 20 | A choice of type with the options bar and map, in a panel; one with six metrics | A segmented control of two icons in the header, each named; a list. The panel keeps its box when the option changes | EDT-12.6 |
+| 21 | A bar with two metrics and "split by"; the types offered as options of a choice | Only types where the three items find a place; the table always; `pie` absent | EDT-12.7 |
+| 22 | A choice with bar, map and table; "show as table" from the panel menu | The option table of the control is taken; one state in the view state | EDT-12.7 |
+| 23 | In the workshop, the option map taken and its color scale changed; back to bar | The bar as it was; the map keeps its scale; the items are the same in both | EDT-12.8 |
+| 24 | A reader with North selected and one level drilled switches bar, table, bar | Selection and level kept in each; the first return to bar asks nothing | EDT-12.9 |
+| 25 | A panel with choices of type and metric; a third one added; the same panel at its smallest size class | Both in the header, type first; the action dimmed with the reason; both under "Options" | EDT-12.10 |
+| 26 | An option renamed to a name of 60 characters in a panel 6 columns wide | The control is a list showing the option taken, its name ended with "…" and whole on pointer and focus; no name cut inside a segmented control | EDT-12.11 |
+| 27 | A choice of metric with an icon on two of its three options; "icons alone" asked; then icons on the three, two of them equal | "Icons alone" dimmed with the reason; then offered, and the two options with the same icon keep their names in view | EDT-12.12 |
 
 ## To verify
 

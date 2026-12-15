@@ -41,11 +41,11 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 | Dialog | `dialog` with `aria-modal`, or `alertdialog` for SGN-4.7 and a risk of losing work (NAV-6.9); its title | Escape closes, but never an `alertdialog`; the focus stays inside while it is open | Default | A decision or a short task that stops the screen; never a notice | 0.2.0 |
 | Popover | `dialog` without `aria-modal`; its title | Escape closes; the focus moves into it on opening | Default | Extra controls next to what opened them, the screen still usable | 0.6.0 |
 | Tooltip | `tooltip` joined by `aria-describedby`, or the name of an icon button | Escape hides it; it shows on focus as on hover (DSG-6.1) | Default | A short text that names or explains; never anything to act on | 0.2.0 |
-| Notice | Inside the polite live region of NAV-6.9, with a close button | Its shortcut (NAV-10.5); Escape closes when it has the focus | Default; positive, warning, negative by its icon and word | Something that happened, that needs no decision (ERR-5.4) | 0.2.0 |
+| Notice | Inside the polite live region of NAV-6.9, with a close button | Its shortcut (NAV-10.5); Escape closes when it has the focus | Default; positive, warning, negative by its icon and by its message, which states what happened; a negative notice also shows `common.error` | Something that happened, that needs no decision (ERR-5.4) | 0.2.0 |
 
 - **DSG-10.4.** **Sizes.** A component has one height per density, the row of DSG-5.4 (44 px
   comfortable, 32 px compact), and 44 px on a coarse pointer. Its text is the body size of
-  DSG-4; its icon is 20 px. A dialog is at most 560 px wide on a wide screen and the whole
+  DSG-4; its icon is 20 px (`icon.20`). A dialog is at most 560 px wide (`dialog.width`) on a wide screen and the whole
   width under 640 px (DSG-5.6), where it opens as a sheet from the bottom.
 
 ## Test cases

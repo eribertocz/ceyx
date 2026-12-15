@@ -24,6 +24,8 @@ export const ENGLISH_SCREENS = {
   "common.request_id": "Request identifier: {id}",
   "common.close": "Close",
   "common.continue": "Continue",
+  "common.no_results": "No results",
+  "common.error": "Error",
   "signin.button": "Sign in",
   "signin.sign_in_again": "Sign in again",
   "signin.wait":

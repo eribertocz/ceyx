@@ -275,6 +275,14 @@ licence = "MIT"
 use = "Unit tests (9.4)"
 
 [[package]]
+name = "@vitest/coverage-v8"
+kind = "devDependencies"
+door = "tool"
+version = "5.1.2"
+licence = "MIT"
+use = "Coverage of the unit tests, test only (9.4, TST-1.9)"
+
+[[package]]
 name = "jsdom"
 kind = "devDependencies"
 door = "tool"

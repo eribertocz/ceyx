@@ -2,6 +2,7 @@
 //! invented tables.
 
 mod checks;
+mod connections;
 mod cookies;
 mod counting;
 mod encoding;
