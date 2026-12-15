@@ -25,6 +25,7 @@ describe("the catalog only grows (DSG-10.1)", () => {
     expect(COMPONENTS).toEqual({
       button: "0.2.0",
       "icon-button": "0.2.0",
+      link: "0.2.0",
       "segmented-control": "0.2.0",
       "menu-button": "0.2.0",
       menu: "0.2.0",
