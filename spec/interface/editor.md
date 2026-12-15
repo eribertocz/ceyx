@@ -257,6 +257,11 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   views (CON-8), and is undone with "Reset".
 - **EDT-12.5.** Each combination of options is checked like any panel; one that cannot be combined
   is not offered to the author.
+- **EDT-12.6.** **How a choice is drawn.** A choice with 2 to 5 options is a segmented control
+  (DSG-10.3), and with more a list of one option. In a panel it sits in the header, after the
+  title; an option of `panel_type` shows the icon of the type with its name as the accessible
+  name, any other option its label. The panel keeps its place and size when the option changes,
+  and changes with the motion of VIS-12.
 
 ## EDT-13 Show or hide by condition
 
@@ -301,6 +306,7 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 17 | The shortcut table against the reserved list of NAV-10.3 | No collision | EDT-7.12 |
 | 18 | A tab whose condition fails; then every tab given a condition | Not in the navigation, no query; the check blocks publishing | EDT-13.5 |
 | 19 | A panel hidden on a phone, seen in a computer window 500 px wide | Shown | EDT-13.1 |
+| 20 | A choice of type with the options bar and map, in a panel; one with six metrics | A segmented control of two icons in the header, each named; a list. The panel keeps its box when the option changes | EDT-12.6 |
 
 ## To verify
 

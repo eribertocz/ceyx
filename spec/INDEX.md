@@ -183,7 +183,7 @@ Where every chapter and every rule lives.
 | EDT-9 | Structure, tabs and tab groups | [`interface/editor.md`](interface/editor.md) | EDT-9.1, EDT-9.2, EDT-9.3, EDT-9.4, EDT-9.5 |
 | EDT-10 | Filters in the editor | [`interface/editor.md`](interface/editor.md) | EDT-10.1, EDT-10.2, EDT-10.3, EDT-10.4 |
 | EDT-11 | Interactions in view | [`interface/editor.md`](interface/editor.md) | EDT-11.1, EDT-11.2 |
-| EDT-12 | Choices for the reader | [`interface/editor.md`](interface/editor.md) | EDT-12.1, EDT-12.2, EDT-12.3, EDT-12.4, EDT-12.5 |
+| EDT-12 | Choices for the reader | [`interface/editor.md`](interface/editor.md) | EDT-12.1, EDT-12.2, EDT-12.3, EDT-12.4, EDT-12.5, EDT-12.6 |
 | EDT-13 | Show or hide by condition | [`interface/editor.md`](interface/editor.md) | EDT-13.1, EDT-13.2, EDT-13.3, EDT-13.4, EDT-13.5 |
 | EDT-14 | Buttons | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-14.1, EDT-14.2, EDT-14.3, EDT-14.4 |
 | EDT-15 | Detail window made by the author | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-15.1, EDT-15.2, EDT-15.3, EDT-15.4 |
@@ -198,7 +198,7 @@ Where every chapter and every rule lives.
 | EDT-24 | Never in the editor | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-24.1, EDT-24.2, EDT-24.3, EDT-24.4 |
 | EDT-25 | The operation or act behind each feature | [`interface/editor-publishing.md`](interface/editor-publishing.md) | EDT-25.1, EDT-25.2 |
 | EDT-26 | The way of building | [`interface/editor-way.md`](interface/editor-way.md) | EDT-26.1, EDT-26.2, EDT-26.3, EDT-26.4, EDT-26.5, EDT-26.6, EDT-26.7 |
-| EDT-27 | The workshop: the panel alone | [`interface/editor-way.md`](interface/editor-way.md) | EDT-27.1, EDT-27.2, EDT-27.3, EDT-27.4, EDT-27.5, EDT-27.6, EDT-27.7, EDT-27.8, EDT-27.9, EDT-27.10, EDT-27.11, EDT-27.12, EDT-27.13, EDT-27.14, EDT-27.15, EDT-27.16, EDT-27.17, EDT-27.18, EDT-27.19, EDT-27.20, EDT-27.21 |
+| EDT-27 | The workshop: the panel alone | [`interface/editor-way.md`](interface/editor-way.md) | EDT-27.1, EDT-27.2, EDT-27.3, EDT-27.4, EDT-27.5, EDT-27.6, EDT-27.7, EDT-27.8, EDT-27.9, EDT-27.10, EDT-27.11, EDT-27.12, EDT-27.13, EDT-27.14, EDT-27.15, EDT-27.16, EDT-27.17, EDT-27.18, EDT-27.19, EDT-27.20, EDT-27.21, EDT-27.22 |
 | EDT-28 | What exists is the source | [`interface/editor-way.md`](interface/editor-way.md) | EDT-28.1, EDT-28.2, EDT-28.3, EDT-28.4, EDT-28.5, EDT-28.6, EDT-28.7, EDT-28.8, EDT-28.9, EDT-28.10 |
 | EDT-29 | The arrangement | [`interface/editor-way.md`](interface/editor-way.md) | EDT-29.1, EDT-29.2, EDT-29.3, EDT-29.4, EDT-29.5, EDT-29.6, EDT-29.7 |
 | EDT-30 | The next question | [`interface/editor-way.md`](interface/editor-way.md) | EDT-30.1, EDT-30.2, EDT-30.3, EDT-30.4, EDT-30.5, EDT-30.6 |

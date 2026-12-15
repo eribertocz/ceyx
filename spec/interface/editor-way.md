@@ -158,6 +158,16 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   with focus on the option. An option the type does not have is not found; nothing outside the
   panel is searched. While the workshop is open the command palette (NAV-10) lists the same
   options, so no new key is needed.
+- **EDT-27.22.** **One gesture gives the reader a choice.** Every alternative of the row
+  (EDT-27.5) and every chip of a place has the action "Let the reader choose". On an
+  alternative it makes a choice of type (EDT-12.3) between the type of the panel and that
+  alternative, and each further alternative marked joins it; on a chip it opens the list of
+  the metrics or fields that can take its place (EDT-12.5) and makes a choice of them, or, on
+  a date field, of its levels. The choice is born with this panel as its only target, sits in
+  its header (EDT-12.6) and is seen at once on the chart of the workshop. Taking the mark off
+  the last alternative, or the last option off the list, removes the choice. Each of these is
+  one edit (`add_choice`, `set_choice`, `remove_choice`) and one step of undo; the card "The
+  reader may change" lists the same choices.
 
 ## EDT-28 What exists is the source
 
@@ -344,3 +354,5 @@ on an entry (11.6), with their code (ERR-5).
 | 39 | A bar by Region with a drill to City, a panel filter and two filters of the dashboard, one out of scope; the sentence read twice | The sentence names each of them in the order of the rule, the same both times; its part "Channel" opens the card "Filters" | EDT-27.19 |
 | 40 | A panel emptied by one filter of the dashboard; by two that only together empty it; "Why is it empty?" | The filter named, the draft and the filters unchanged; "more than one together"; never more than ten queries | EDT-27.20 |
 | 41 | "legend" typed in the box of a bar; of a KPI card; "theme" typed | The option of the legend, opened with focus; nothing; nothing | EDT-27.21 |
+| 42 | "Let the reader choose" on the alternative map of a bar; then on the alternative table; then both marks taken off | A choice of type with two, then three options in the header of the panel, target this panel only; then no choice. Each step one edit and one undo step | EDT-27.22, EDT-12.6 |
+| 43 | "Let the reader choose" on the chip Sales, with Margin and Orders picked | A choice of metric with three options, default Sales, in the header; the card "The reader may change" lists it | EDT-27.22 |
