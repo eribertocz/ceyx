@@ -25,12 +25,13 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 |---|---|---|---|---|---|
 | Button | `button`; its text | Enter, Space | Default, hover, pressed, focus, disabled, loading | An act on the screen, named by a verb | 0.2.0 |
 | Icon button | `button`; the text of its tooltip, never the icon alone | Enter, Space | As button | An act a known icon says, where a text does not fit; it always has a tooltip | 0.2.0 |
+| Link | `link`, a native `a` with `href`; its text | Enter | Default, hover, focus | Going to another address, or to a place of the same screen (the skip link of NAV-6.1); never an act. An address of another origin opens in a new tab, with `rel="noopener noreferrer"` | 0.2.0 |
 | Toggle button | `button` with `aria-pressed`; its text | Enter, Space | As button, and selected | It turns on or off something about what is shown (a view of the screen), not a setting kept | 0.6.0 |
 | Switch | `switch` with `aria-checked`; its label | Space | Default, hover, focus, selected, disabled | A setting with two values, applied at once and kept; never one that needs saving | 0.6.0 |
 | Segmented control | `radiogroup` of `radio`; the label of the group | Arrow keys move and choose; Home, End | Default, hover, focus, selected, disabled | One of 2 to 5 options, all short, applied at once. More than 5, or options that do not fit side by side: a select | 0.2.0 |
 | Tabs | `tablist` of `tab`, each with its `tabpanel`; the label of the list | Arrow keys move, Enter or Space shows, Home, End | Default, hover, focus, selected | Parts of one screen shown one at a time; never to choose a value | 0.6.0 |
 | Menu button | `button` with `aria-haspopup="menu"` and `aria-expanded`; its text | Enter, Space or Arrow down open the menu at its first item | As button, and expanded | A short list of acts that need no room on the screen | 0.2.0 |
-| Menu | `menu` of `menuitem`, `menuitemcheckbox` or `menuitemradio` | Arrow keys, Home, End, a letter jumps, Enter acts, Escape closes | Default, hover, focus, disabled | Opened only by a menu button or a context action; acts, never values to keep | 0.2.0 |
+| Menu | `menu` of `menuitem`, `menuitemcheckbox` or `menuitemradio`; a `menuitem` may be a link, an `a` with `href` that opens as a Link does | Arrow keys, Home, End, a letter jumps, Enter acts, Escape closes | Default, hover, focus, disabled | Opened only by a menu button or a context action; acts and links, never values to keep | 0.2.0 |
 | Select | `combobox` with a `listbox`; its label | Enter, Space or Arrow down open; Arrow keys, Home, End, a letter jumps; Enter chooses; Escape closes | Default, hover, focus, expanded, disabled | One value of a list of 6 or more, or of options too long to sit side by side | 0.2.0 |
 | Combo box with search | `combobox` with an editable text and a `listbox`; its label | Typing filters; Arrow keys, Enter chooses, Escape closes | As select, and loading, empty | One value of a list long enough to need searching (more than 20) | 0.8.0 |
 | Checkbox | `checkbox`; its label | Space | Default, hover, focus, selected, disabled; mixed in a tree | Several independent yes-or-no choices kept on saving, or one in a form | 0.3.0 |
@@ -58,3 +59,5 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 | 4 | A segmented control given 6 options | Refused when built: 2 to 5 options | DSG-10.3 |
 | 5 | The session warning of SGN-4.7 and Escape | An `alertdialog`; Escape does not close it | DSG-10.3 |
 | 6 | Each component of 0.2.0 in both densities and on a coarse pointer | Heights 44, 32 and 44 px; every target at least as DSG-5.4 | DSG-10.4 |
+| 7 | A Link through the keyboard, and a Link to another origin | Enter follows it; the other origin opens in a new tab with `rel="noopener noreferrer"` | DSG-10.3 |
+| 8 | A Menu with a link item, and Enter on it | Its address opens as a Link opens; the menu closes and the focus returns to its menu button | DSG-10.3 |

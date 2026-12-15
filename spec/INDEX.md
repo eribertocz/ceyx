@@ -159,7 +159,7 @@ Where every chapter and every rule lives.
 | DSG-5 | Space, shape, layers | [`interface/design-system.md`](interface/design-system.md) | DSG-5.1, DSG-5.2, DSG-5.3, DSG-5.4, DSG-5.5, DSG-5.6, DSG-5.7, DSG-5.8, DSG-5.9, DSG-5.10, DSG-5.11 |
 | DSG-6 | States every component has | [`interface/design-system.md`](interface/design-system.md) | DSG-6.1, DSG-6.2, DSG-6.3, DSG-6.4 |
 | DSG-7 | Motion | [`interface/design-system.md`](interface/design-system.md) | DSG-7.1, DSG-7.2, DSG-7.3, DSG-7.4, DSG-7.5 |
-| DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1 |
+| DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1, DSG-8.2 |
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
 | DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
