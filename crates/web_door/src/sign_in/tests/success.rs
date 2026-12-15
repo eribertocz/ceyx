@@ -35,7 +35,7 @@ async fn con_45_4_a_successful_return_clears_the_attempt_cookie() {
     let reply = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
 
     let debug = format!("{reply:?}");
-    assert!(debug.ends_with("cookies: [Set(Session, CookieValue(..)), Clear(SignInAttempt)] }"));
+    assert!(debug.contains("cookies: [Set(Session, CookieValue(..)), Clear(SignInAttempt)],"));
 }
 
 #[tokio::test]

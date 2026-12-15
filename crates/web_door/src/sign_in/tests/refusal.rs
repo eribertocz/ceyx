@@ -55,7 +55,7 @@ async fn con_45_4_a_return_with_an_unknown_state_clears_the_attempt_cookie() {
     )
     .await;
 
-    assert!(format!("{reply:?}").ends_with("cookies: [Clear(SignInAttempt)] }"));
+    assert!(format!("{reply:?}").contains("cookies: [Clear(SignInAttempt)],"));
 }
 
 #[tokio::test]

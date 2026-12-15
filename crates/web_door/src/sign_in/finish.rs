@@ -13,7 +13,8 @@ use ceyx_sign_in::attempt::{
     read_user_information,
 };
 use ceyx_sign_in::id_token::{
-    IdTokenExpectations, IdTokenRefusal, ValidatedIdToken, sign_in_person, validate_id_token,
+    ExpectedNonce, IdTokenExpectations, IdTokenRefusal, ValidatedIdToken, sign_in_person,
+    validate_id_token,
 };
 use ceyx_sign_in::session::{NewSession, device_kind};
 
@@ -136,7 +137,7 @@ impl SignInRoutes<'_, '_> {
             client_id: self.identity.client.client_id(),
             algorithms: &self.identity.algorithms,
             keys: provider.keys.set(),
-            nonce: &accepted.nonce,
+            nonce: ExpectedNonce::OfAttempt(&accepted.nonce),
             now: self.clock.wall_time(),
         };
         validate_id_token(&accepted.tokens.id_token, &expected)
