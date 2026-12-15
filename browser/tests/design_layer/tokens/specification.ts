@@ -59,20 +59,39 @@ const ROLES: Readonly<Record<string, readonly [string, string, string, string]>>
   "chip-drill-text": ["#0e1116", "#f6f7f9", "#0e1116", "#ffffff"],
 };
 
-const LIGHT_CATEGORICAL = "#257de0 #f47230 #00b894 #f2a600 #ee7fac #008a17 #6a4ce2 #ec4647";
-const DARK_CATEGORICAL = "#338ced #e76624 #00a888 #d28e05 #e24d8b #0aac23 #9887ef #eb6263";
-const HIGH_CONTRAST_LIGHT_CATEGORICAL =
-  "#1b75d7 #c85101 #04866b #9f6c03 #bc5280 #008a17 #6a4ce2 #dc353a";
-
 /** The categorical palette `ceyx` of DSG-3.1, its eight slots in order, per theme. */
 export const CATEGORICAL: Readonly<Record<Theme, readonly string[]>> = {
-  light: LIGHT_CATEGORICAL.split(" "),
-  dark: DARK_CATEGORICAL.split(" "),
-  "high-contrast-light": HIGH_CONTRAST_LIGHT_CATEGORICAL.split(" "),
-  "high-contrast-dark": DARK_CATEGORICAL.split(" "),
+  light: "#437de0 #a087f7 #aa69b5 #d93a88 #d0a157 #5c9c4f #55a9a5 #0dc0f0".split(" "),
+  dark: "#4a83e7 #ad8efe #f9b0ff #e84177 #dba560 #b2e48b #63b09d #9fc3cc".split(" "),
+  "high-contrast-light": "#3c4af4 #a661fc #8b39be #be2891 #d0a105 #139c02 #02b097 #0db1fd".split(
+    " ",
+  ),
+  "high-contrast-dark": "#5f6ef9 #af79ff #c74fc0 #de3c74 #eec846 #38a710 #1bb9ad #0bbefe".split(
+    " ",
+  ),
 };
 
-/** The primitive color scales of DSG-2.6, light to dark. */
+/**
+ * The outline steps of `ceyx` (DSG-3.6), by slot, per theme: only the slots whose fill is under
+ * the mark contrast have one, and the dark themes have none.
+ */
+export const OUTLINE_STEPS: Readonly<Record<Theme, Readonly<Record<string, string>>>> = {
+  light: { "2": "#9b82f2", "5": "#b98b41", "7": "#4da19d", "8": "#00a0cf" },
+  dark: {},
+  "high-contrast-light": {
+    "2": "#9750eb",
+    "5": "#987000",
+    "6": "#008900",
+    "7": "#00856f",
+    "8": "#007bbf",
+  },
+  "high-contrast-dark": {},
+};
+
+/**
+ * The primitive color scales of DSG-2.6, light to dark, and the outline steps of `ceyx`
+ * (DSG-3.6).
+ */
 export const PRIMITIVE_SCALES: Readonly<Record<string, readonly string[]>> = {
   blue: "#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9 #0e4a99 #0b3a78 #0a2d5c".split(" "),
   "cool gray": (
@@ -83,6 +102,9 @@ export const PRIMITIVE_SCALES: Readonly<Record<string, readonly string[]>> = {
   green: "#e4f8e8 #3ecf7a #0b7a3b #01672f #1d3424".split(" "),
   red: "#ffedeb #ff7b72 #c62828 #b20715 #402623".split(" "),
   amber: "#fff4dc #fcb453 #7a4d00 #3a2a16".split(" "),
+  // DSG-3.6 derives each outline step from its fill, so the steps are values of the design
+  // system that no scale of DSG-2.6 lists; they are primitives beside the slots they outline.
+  "ceyx outline": [...new Set(Object.values(OUTLINE_STEPS).flatMap(Object.values))],
 };
 
 /** The colors of the base map per theme, DSG-5.10: aliases, and blue step 1 or step 9. */
@@ -106,6 +128,9 @@ function themeTokens(theme: Theme, column: number): ReadonlyMap<string, Named> {
   CATEGORICAL[theme].forEach((value, index) => {
     tokens.set(`${theme}.color.chart.ceyx.${index + 1}`, { value, rule: "DSG-3.1" });
   });
+  for (const [slot, value] of Object.entries(OUTLINE_STEPS[theme])) {
+    tokens.set(`${theme}.color.chart.ceyx.outline.${slot}`, { value, rule: "DSG-3.6" });
+  }
   for (const [name, value] of Object.entries(mapOf(theme))) {
     tokens.set(`${theme}.map.${name}`, { value, rule: "DSG-5.10" });
   }
