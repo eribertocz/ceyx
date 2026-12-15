@@ -1,24 +1,32 @@
 """Tests of the daily check `advisories` (CIN-2.1): the advisories read from `cargo deny` and
-`npm audit`, and one issue per advisory, never two. Every advisory, crate and package here is
-invented; no network.
+`npm audit`, one issue per advisory, never two, and the exit status of a run. Every advisory,
+crate and package here is invented; no network.
 """
+import contextlib
+import io
 import json
+import os
 import unittest
+import urllib.error
+from unittest import mock
 
 import scripts.ci.tests.support  # Puts scripts/ci on the import path.
 
 import github_api
 from advisories import (
+    CARGO_COMMAND,
     Advisory,
     ToolOutputError,
     cargo_advisories,
     issue_title,
+    main,
     merge,
     npm_advisories,
     publish,
 )
 
 CARGO_LOG = {"type": "log", "fields": {"level": "WARN", "message": "a log line"}}
+CARGO_SUMMARY = {"type": "summary", "fields": {"advisories": {"errors": 0}}}
 
 
 def cargo_diagnostic(identifier, crate, version, code="vulnerability", severity="error"):
@@ -32,7 +40,8 @@ def cargo_diagnostic(identifier, crate, version, code="vulnerability", severity=
 
 
 def cargo_output(*records):
-    return "".join(json.dumps(record) + "\n" for record in records)
+    """The output of a finished check: the records, then the summary."""
+    return "".join(json.dumps(record) + "\n" for record in records + (CARGO_SUMMARY,))
 
 
 def npm_report(vulnerabilities):
@@ -93,8 +102,7 @@ def client_of(fake):
 class ReadAdvisoriesTest(unittest.TestCase):
     def test_cin_2_1_cargo_deny_advisories_are_read_from_its_diagnostics(self):
         output = cargo_output(CARGO_LOG,
-                              cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0"),
-                              {"type": "summary", "fields": {}})
+                              cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0"))
         self.assertEqual(cargo_advisories(output), [FIXTURE_ADVISORY])
 
     def test_cin_2_1_cargo_deny_unmaintained_and_unsound_are_advisories(self):
@@ -104,14 +112,24 @@ class ReadAdvisoriesTest(unittest.TestCase):
         self.assertEqual([advisory.identifier for advisory in cargo_advisories(output)],
                          ["RUSTSEC-2099-0002", "RUSTSEC-2099-0003"])
 
-    def test_cin_2_1_cargo_deny_diagnostics_without_an_advisory_are_not_advisories(self):
-        yanked = {"type": "diagnostic", "fields": {"code": "yanked", "severity": "error",
-                                                   "message": "yanked crate"}}
-        self.assertEqual(cargo_advisories(cargo_output(yanked)), [])
+    def test_cin_2_1_a_yanked_version_is_printed_and_is_not_an_advisory(self):
+        yanked = {"type": "diagnostic", "fields": {
+            "code": "yanked", "severity": "error", "message": "detected yanked crate",
+            "labels": [{"span": "pulled-crate 0.3.0 registry+https://registry.example"}]}}
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(cargo_advisories(cargo_output(yanked)), [])
+        self.assertIn("yanked: pulled-crate 0.3.0", printed.getvalue())
 
     def test_cin_2_1_cargo_deny_output_that_is_not_json_is_an_error(self):
         with self.assertRaises(ToolOutputError):
             cargo_advisories("error: failed to fetch the advisory database\n")
+
+    def test_cin_2_1_cargo_deny_output_without_a_summary_is_an_error(self):
+        failed = {"type": "log", "fields": {"level": "ERROR",
+                                            "message": "failed to fetch advisory database"}}
+        with self.assertRaises(ToolOutputError):
+            cargo_advisories(json.dumps(failed) + "\n")
 
     def test_cin_2_1_npm_audit_advisories_are_read_from_its_report(self):
         report = npm_report({
@@ -180,6 +198,13 @@ class PublishTest(unittest.TestCase):
         publish(client_of(fake), "owner", "name", [FIXTURE_ADVISORY, FIXTURE_ADVISORY])
         self.assertEqual(len(fake.posted()), 1)
 
+    def test_cin_2_1_an_advisory_with_a_closed_issue_opens_none(self):
+        fake = FakeGitHub([{"number": 8, "state": "closed",
+                            "title": issue_title(FIXTURE_ADVISORY)}])
+        self.assertEqual(publish(client_of(fake), "owner", "name", [FIXTURE_ADVISORY]), [])
+        self.assertEqual(fake.posted(), [])
+        self.assertIn("state=all", fake.sent[0][1])
+
     def test_cin_2_1_an_issue_of_another_advisory_or_a_pull_request_does_not_count(self):
         title = issue_title(FIXTURE_ADVISORY)
         fake = FakeGitHub([
@@ -198,6 +223,59 @@ class PublishTest(unittest.TestCase):
         publish(client_of(fake), "owner", "name", [later, FIXTURE_ADVISORY])
         self.assertEqual([sent[2]["title"] for sent in fake.posted()],
                          [issue_title(FIXTURE_ADVISORY), issue_title(later)])
+
+
+def tool_runs(cargo_output_text, npm_output_text, cargo_status=1, npm_status=1):
+    """Replace the run of the tools: each answers with its exit status and output."""
+    def run_command(command, folder=None):
+        if command == CARGO_COMMAND:
+            return cargo_status, "", cargo_output_text
+        return npm_status, npm_output_text, ""
+    return run_command
+
+
+def failing_opener(request, timeout):
+    if request.get_method() == "GET":
+        return Answer([])
+    raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, None)
+
+
+class ExitStatusTest(unittest.TestCase):
+    def status_of(self, run_command, opener):
+        printed = io.StringIO()
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/name"}), \
+                contextlib.redirect_stdout(printed):
+            return main(run_command, lambda: client_of(opener))
+
+    def test_cin_2_1_advisories_alone_do_not_fail_the_run(self):
+        fake = FakeGitHub([])
+        runs = tool_runs(
+            cargo_output(cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0")),
+            npm_report({"invented-package": {
+                "name": "invented-package", "severity": "high", "range": "1.0.0",
+                "via": [npm_via("GHSA-aaaa-bbbb-cccc", "invented-package")]}}))
+        self.assertEqual(self.status_of(runs, fake), 0)
+        self.assertEqual(len(fake.posted()), 2)
+
+    def test_cin_2_1_no_advisory_passes(self):
+        fake = FakeGitHub([])
+        runs = tool_runs(cargo_output(), npm_report({}), cargo_status=0, npm_status=0)
+        self.assertEqual(self.status_of(runs, fake), 0)
+        self.assertEqual(fake.posted(), [])
+
+    def test_cin_2_1_an_unreadable_output_fails_the_run(self):
+        for runs in (tool_runs("not json\n", npm_report({})),
+                     tool_runs(cargo_output(), "not json")):
+            fake = FakeGitHub([])
+            with self.subTest():
+                self.assertEqual(self.status_of(runs, fake), 2)
+                self.assertEqual(fake.sent, [])
+
+    def test_cin_2_1_an_issue_that_cannot_be_opened_fails_the_run(self):
+        runs = tool_runs(
+            cargo_output(cargo_diagnostic("RUSTSEC-2099-0001", "invented-crate", "1.0.0")),
+            npm_report({}))
+        self.assertEqual(self.status_of(runs, failing_opener), 1)
 
 
 if __name__ == "__main__":

@@ -5,11 +5,14 @@ of `main`, one issue each, never two for one advisory.
 It runs `cargo deny --format json check advisories` over `Cargo.lock` and
 `npm audit --package-lock-only --audit-level=low --json` over `browser/package-lock.json`: both
 read only the lock files. An advisory is one identifier (RUSTSEC for a crate, GHSA for an npm
-package) with every locked package it affects. Before it opens an issue for an advisory it reads
-the open issues of the repository: when one is titled for that advisory, it opens none.
+package) with every locked package it affects; unmaintained and unsound crates are advisories
+too. A yanked version is printed and opens nothing. Before it opens an issue for an advisory it
+reads every issue of the repository, open or closed: when one is titled for that advisory, it
+opens none, so an advisory never gets two.
 
-It fails when either tool fails, which it does while an advisory stands, after it has opened the
-issues; and when the output of a tool cannot be read. Nothing is retried (CIN-3.3).
+An advisory never makes the run fail: its issue tracks it. The run fails only when the output of
+a tool cannot be read (status 2), or when an issue it needs cannot be opened (status 1). Nothing
+is retried (CIN-3.3).
 
 Usage: python3 scripts/ci/advisories.py (in a run of GitHub Actions, with `GITHUB_TOKEN`)
 """
@@ -17,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.error
 from dataclasses import dataclass
 
 import github_api
@@ -29,6 +33,9 @@ NPM_FOLDER = "browser"
 BELOW_LOW = {"info"}
 TITLE_PREFIX = "Security advisory "
 TITLE_PATTERN = re.compile(r"^Security advisory (\S+):")
+YANKED = "yanked"
+UNREADABLE = 2
+NOT_OPENED = 1
 
 
 class ToolOutputError(Exception):
@@ -47,26 +54,46 @@ class Advisory:
     packages: tuple
 
 
-def cargo_advisories(output):
-    """Return the advisories of the JSON lines `cargo deny` wrote; raise ToolOutputError when a
-    line is not JSON."""
-    advisories = []
+def cargo_records(output):
+    """Return the JSON records `cargo deny` wrote, one per line; raise ToolOutputError when a line
+    is not JSON or when no summary ends the check, as when the advisory database was not read."""
+    records = []
     for line in output.splitlines():
         if not line.strip():
             continue
         try:
-            record = json.loads(line)
+            records.append(json.loads(line))
         except json.JSONDecodeError as error:
             raise ToolOutputError(f"cargo deny wrote a line that is not JSON: {line}") from error
+    if not any(record.get("type") == "summary" for record in records):
+        raise ToolOutputError("cargo deny ended without a summary: the check did not run")
+    return records
+
+
+def cargo_advisories(output):
+    """Return the advisories of the JSON lines `cargo deny` wrote, and print each yanked version;
+    raise ToolOutputError when the output is not a finished check."""
+    advisories = []
+    for record in cargo_records(output):
         fields = record.get("fields") or {}
         advisory = fields.get("advisory")
-        if record.get("type") != "diagnostic" or not advisory:
+        if record.get("type") != "diagnostic":
+            continue
+        if fields.get("code") == YANKED:
+            print(f"CIN-2.1: yanked: {yanked_versions(fields)}")
+        if not advisory:
             continue
         crates = sorted(f"{graph['Krate']['name']} {graph['Krate']['version']}"
                         for graph in fields.get("graphs", []) if "Krate" in graph)
         advisories.append(Advisory(advisory["id"], advisory["title"], advisory.get("url") or "",
                                    CARGO_SOURCE, tuple(crates or [advisory["package"]])))
     return advisories
+
+
+def yanked_versions(fields):
+    """Return the locked versions a yanked diagnostic names, or its message."""
+    labels = [label.get("span", "") for label in fields.get("labels", []) if label.get("span")]
+    return ", ".join(labels) or fields.get("message", "")
 
 
 def npm_advisories(output):
@@ -115,10 +142,23 @@ def issue_body(advisory):
     return "\n".join(lines) + "\n"
 
 
-def open_advisory_issues(client, owner, name):
-    """Return {identifier: number} of the open issues titled for an advisory."""
+def every_issue(client, owner, name):
+    """Return every issue and pull request of the repository, open or closed, page after page."""
+    items = []
+    page = 1
+    while True:
+        answer = client.rest(f"repos/{owner}/{name}/issues?state=all"
+                             f"&per_page={github_api.PAGE_SIZE}&page={page}")
+        items.extend(answer)
+        if len(answer) < github_api.PAGE_SIZE:
+            return items
+        page += 1
+
+
+def advisory_issues(client, owner, name):
+    """Return {identifier: number} of the issues, open or closed, titled for an advisory."""
     found = {}
-    for issue in client.rest_pages(f"repos/{owner}/{name}/issues"):
+    for issue in every_issue(client, owner, name):
         match = TITLE_PATTERN.match(issue.get("title") or "")
         if match and "pull_request" not in issue:
             found.setdefault(match.group(1), issue["number"])
@@ -126,8 +166,9 @@ def open_advisory_issues(client, owner, name):
 
 
 def publish(client, owner, name, advisories):
-    """Open one issue for each advisory with no open issue; return the numbers opened."""
-    known = open_advisory_issues(client, owner, name)
+    """Open one issue for each advisory with no issue, open or closed; return the numbers
+    opened."""
+    known = advisory_issues(client, owner, name)
     opened = []
     for advisory in merge(advisories):
         if advisory.identifier in known:
@@ -147,22 +188,22 @@ def run(command, folder=None):
     return result.returncode, result.stdout, result.stderr
 
 
-def main():
-    """Read both reports, open the issues and fail when a tool failed."""
-    cargo_status, _, cargo_errors = run(CARGO_COMMAND)
-    npm_status, npm_output, _ = run(NPM_COMMAND, NPM_FOLDER)
+def main(run_command=run, client_factory=github_api.client_from_environment):
+    """Read both reports and open the issues; return the exit status of the run."""
+    _, _, cargo_errors = run_command(CARGO_COMMAND)
+    _, npm_output, _ = run_command(NPM_COMMAND, NPM_FOLDER)
     try:
         advisories = cargo_advisories(cargo_errors) + npm_advisories(npm_output)
     except ToolOutputError as error:
         print(f"CIN-2.1: {error}")
-        return 2
-    client = github_api.client_from_environment()
+        return UNREADABLE
     owner, name = github_api.repository_from_environment()
-    publish(client, owner, name, advisories)
-    if cargo_status != 0 or npm_status != 0:
-        print(f"CIN-2.1: cargo deny exited {cargo_status}, npm audit exited {npm_status}")
-        return 1
-    print("CIN-2.1: no advisory against the locked dependencies")
+    try:
+        publish(client_factory(), owner, name, advisories)
+    except (github_api.GitHubError, urllib.error.URLError) as error:
+        print(f"CIN-2.1: an issue could not be opened: {error}")
+        return NOT_OPENED
+    print(f"CIN-2.1: {len(merge(advisories))} advisories, each with its issue")
     return 0
 
 

@@ -1,8 +1,9 @@
 # The scheduled check `advisories` (CIN-2.1): every day, the security advisories against the
 # locked dependencies of `main`, `cargo deny check advisories` over `Cargo.lock` and `npm audit`
 # over `browser/package-lock.json`, reading only the lock files. The script opens one issue per
-# advisory and none for an advisory that already has an open issue; the run fails while an
-# advisory stands. It runs against `main` only, daily and on demand.
+# advisory and none for an advisory that already has an issue, open or closed. An advisory never
+# fails the run: it fails only when a tool's output cannot be read or an issue cannot be opened.
+# It runs against `main` only, daily and on demand.
 #
 # It runs the code of `main` only, never that of a pull request. Actions are pinned by commit
 # hash; the automatic token may write issues, nothing else (CIN-1.3, CIN-3.4); nothing is
