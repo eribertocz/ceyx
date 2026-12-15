@@ -1,0 +1,87 @@
+# The preview of every pull request with visible work (CIN-3.6, FLU-6.4): the browser
+# application, composed with the test implementation of the Server client and its invented data
+# (`browser/preview/`), built as static files without any secret and uploaded as the artifact
+# `preview`. This workflow publishes nothing: `preview-publish.yml`, whose code is that of `main`
+# and which runs nothing from the pull request, publishes the artifact when this run ends.
+#
+# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
+# automatic token is used (CIN-3.4); nothing is retried (CIN-3.3).
+#
+# The first job, `changes`, skips the preview when a pull request changes only text paths
+# (CIN-3.9): a pull request of kind `text` builds no preview and uploads no artifact (CIN-3.6).
+# The last, `timing`, writes the wait and the run time of each job to the summary of the run
+# (CIN-3.10).
+name: preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# CIN-3.8: a push to the branch of a pull request cancels the runs of its earlier commits. Every
+# other run is alone in its group, so nothing is cancelled or queued on `main`.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    # CIN-3.9: the kind of change of a pull request (`text`, `browser` or `full`), read from
+    # the paths it changes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: kind
+        run: python3 scripts/ci/changed_paths.py
+  preview:
+    name: preview
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # CIN-3.6: the static files of the preview, from the head of the pull request, kept 7 days.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run generate
+      - run: npx vite build --config preview/vite.config.ts
+        working-directory: browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview
+          path: target/preview/
+          retention-days: 7
+          if-no-files-found: error
+  timing:
+    name: timing
+    # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
+    needs: [changes, preview]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/ci_time.py --summary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
