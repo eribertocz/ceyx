@@ -262,6 +262,26 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   title; an option of `panel_type` shows the icon of the type with its name as the accessible
   name, any other option its label. The panel keeps its place and size when the option changes,
   and changes with the motion of VIS-12.
+- **EDT-12.7.** **Nothing is lost when the type changes.** A type can be an option of a choice
+  only when every item of the panel finds a place in it by the rule of EDT-5.4, none left
+  unplaced, and the data meet its conditions (CHT-3.3); a map, when one field of the panel
+  fills its place of geography (MAP-2.3). The table is always among the types offered (PRI-21),
+  with the fields as columns in their order and then the metrics. So the option the reader
+  takes shows the same metrics, fields, filters, order, limit and comparisons as the one they
+  left: only the drawing changes. When a choice of type has the option table, "show as table"
+  of the panel menu (DSH-5.2) takes that option; they are one thing, never two states.
+- **EDT-12.8.** **Each option is arranged by the author, once.** An option starts with the
+  placement of EDT-5.4 and the defaults of its type. In the workshop the author takes an option
+  of the control and works on the panel as that type: moving a chip to another place of that
+  type and setting its options of Look change that option alone, and the others stay as they
+  were. An arrangement moves the same items; it never adds or removes one, which is done for
+  all the options at once in any of them.
+- **EDT-12.9.** **What the reader had stays.** On a change of option the filters, the
+  selection and the level of the drill stay, and the panel says nothing new when the figures
+  are the same. An option whose queries are the ones already answered (CHT-4) is drawn at once
+  without asking; another asks, with the previous drawing in view and the state "updating"
+  (DSH-6). What the new type cannot show (a range looked at closer, a hidden series, the order
+  of a column) stays in the view state and returns with its type.
 
 ## EDT-13 Show or hide by condition
 
@@ -307,6 +327,10 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 18 | A tab whose condition fails; then every tab given a condition | Not in the navigation, no query; the check blocks publishing | EDT-13.5 |
 | 19 | A panel hidden on a phone, seen in a computer window 500 px wide | Shown | EDT-13.1 |
 | 20 | A choice of type with the options bar and map, in a panel; one with six metrics | A segmented control of two icons in the header, each named; a list. The panel keeps its box when the option changes | EDT-12.6 |
+| 21 | A bar with two metrics and "split by"; the types offered as options of a choice | Only types where the three items find a place; the table always; `pie` absent | EDT-12.7 |
+| 22 | A choice with bar, map and table; "show as table" from the panel menu | The option table of the control is taken; one state in the view state | EDT-12.7 |
+| 23 | In the workshop, the option map taken and its color scale changed; back to bar | The bar as it was; the map keeps its scale; the items are the same in both | EDT-12.8 |
+| 24 | A reader with North selected and one level drilled switches bar, table, bar | Selection and level kept in each; the first return to bar asks nothing | EDT-12.9 |
 
 ## To verify
 
