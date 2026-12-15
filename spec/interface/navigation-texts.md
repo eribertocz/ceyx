@@ -29,6 +29,8 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `common.request_id` | Request identifier: {id} | Identificador de la solicitud: {id} | ERR-5.1 |
 | `common.close` | Close | Cerrar | NAV-6.9 |
 | `common.continue` | Continue | Continuar | SGN-4.7 |
+| `common.no_results` | No results | Sin resultados | DSG-6.3 |
+| `common.error` | Error | Error | DSG-6.4 |
 | `signin.button` | Sign in | Iniciar sesión | NAV-1.1 |
 | `signin.sign_in_again` | Sign in again | Iniciar sesión de nuevo | SGN-10.1 |
 | `signin.wait` | {seconds, plural, one {You can try again in # second.} other {You can try again in # seconds.}} | {seconds, plural, one {Puede intentarlo de nuevo en # segundo.} other {Puede intentarlo de nuevo en # segundos.}} | SGN-10.1, ERR-5.8 |
