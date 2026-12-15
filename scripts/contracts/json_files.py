@@ -20,17 +20,25 @@ def _refuse_repeated_names(pairs):
     return dict(pairs)
 
 
-def read_json(path: Path):
-    """Returns the value of a JSON file, or raises `JsonFileError` saying why it is not JSON."""
+def parse_json(text: str):
+    """Returns the value of a JSON text, or raises `JsonFileError` saying why it is not JSON."""
     try:
-        text = path.read_text(encoding="utf-8")
         return json.loads(
             text,
             parse_constant=_refuse_constant,
             object_pairs_hook=_refuse_repeated_names,
         )
-    except (OSError, UnicodeDecodeError, ValueError) as error:
+    except ValueError as error:
         raise JsonFileError(str(error)) from error
+
+
+def read_json(path: Path):
+    """Returns the value of a JSON file, or raises `JsonFileError` saying why it is not JSON."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise JsonFileError(str(error)) from error
+    return parse_json(text)
 
 
 def json_files(folder: Path):
