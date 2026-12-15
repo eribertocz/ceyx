@@ -260,7 +260,7 @@ test.describe("everything is reachable without a pointer (NAV-10.6)", () => {
   }) => {
     await openFixture(page, "gallery");
     const operable = await page
-      .locator("button:not([disabled]), input[type='radio']:checked")
+      .locator("button:not([disabled]), input[type='radio']:checked, a[href]:visible")
       .evaluateAll((nodes) => {
         nodes.forEach((node, index) => node.setAttribute("data-operable", String(index)));
         return nodes.length;

@@ -58,3 +58,36 @@ test("dsg_10_2_every_component_has_its_role_and_its_name", async ({ page, t }) =
   await page.getByRole("button", { name: t("screen.preferences") }).click();
   await expect(page.getByRole("dialog", { name: t("screen.preferences") })).toBeVisible();
 });
+
+test("dsg_10_3_a_link_is_a_link_named_by_its_text_and_a_link_item_a_menuitem", async ({
+  page,
+  t,
+}) => {
+  await openFixture(page, "gallery");
+  await expect(page.getByRole("link", { name: t("frame.skip_link") })).toHaveAttribute(
+    "href",
+    "#links",
+  );
+  await expect(page.getByRole("link", { name: t("frame.menu.help") })).toHaveAttribute(
+    "href",
+    "https://help.example.org/start",
+  );
+  await page.getByRole("button", { name: t("frame.menu.label") }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: t("frame.menu.shortcuts") })).toHaveAttribute(
+    "href",
+    "#shortcuts",
+  );
+  expect(await violations(page, "[role='menu']")).toEqual([]);
+});
+
+test("dsg_6_3_an_open_dialog_that_holds_the_state_empty_passes_the_automatic_checker", async ({
+  page,
+  t,
+}) => {
+  await openFixture(page, "gallery");
+  await page.getByRole("button", { name: t("screen.home"), exact: true }).click();
+  await expect(page.getByRole("dialog", { name: t("screen.home"), exact: true })).toBeVisible();
+  expect(await violations(page, "[role='dialog']")).toEqual([]);
+});
