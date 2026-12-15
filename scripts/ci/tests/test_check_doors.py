@@ -7,7 +7,8 @@ from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 import check_doors
 
 ROOT = SCRIPTS.parent.parent
-DOOR_FILES = ["deny.toml", "browser-dependencies.toml", "architecture/order.toml"]
+DOOR_FILES = ["deny.toml", "browser-dependencies.toml", "architecture/order.toml",
+              "spec/engineering/technology.md"]
 
 
 def crate_manifest(name, dependencies, table="dependencies"):
@@ -98,6 +99,48 @@ class DoorsCheckTest(unittest.TestCase):
         problems = self.problems()
         self.assertEqual(len(problems), 1)
         self.assertTrue(problems[0].startswith("ENG-1.2: deny.toml: "))
+
+    def approve(self, line):
+        path = self.repository.root / "deny.toml"
+        text = path.read_text(encoding="utf-8").replace(
+            "# approved-direct-dependencies-end", f"{line}\n# approved-direct-dependencies-end")
+        path.write_text(text, encoding="utf-8")
+
+    def test_eng_1_2_test_library_under_dev_dependencies_passes(self):
+        self.crate("contracts", 'proptest = { version = "1", default-features = false }\n',
+                   table="dev-dependencies")
+        self.crate("ceyx", "proptest.workspace = true\n", table="dev-dependencies")
+        self.repository.write("crates/crypto/Cargo.toml",
+                              '[package]\nname = "ceyx-crypto"\n\n'
+                              '[target.x86_64-unknown-linux-gnu.dev-dependencies]\n'
+                              'proptest = "1"\n')
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_1_2_test_library_under_dependencies_fails(self):
+        self.crate("contracts", 'proptest = "1"\n')
+        self.assertEqual(self.problems(), [
+            "ENG-1.2: crates/contracts/Cargo.toml: proptest is a test library, declared under"
+            " [dependencies] instead of [dev-dependencies]"])
+
+    def test_eng_1_2_test_library_under_build_dependencies_fails(self):
+        self.crate("crypto", 'proptest = "1"\n', table="build-dependencies")
+        self.assertEqual(self.problems(), [
+            "ENG-1.2: crates/crypto/Cargo.toml: proptest is a test library, declared under"
+            " [build-dependencies] instead of [dev-dependencies]"])
+
+    def test_eng_1_2_door_tests_only_of_another_library_fails(self):
+        self.approve("# - rand: tests only: random values")
+        self.crate("index", 'rand = "0.9"\n', table="dev-dependencies")
+        self.assertEqual(self.problems(), [
+            'ENG-1.2: deny.toml: rand has the door tests only, but is not a library of the row'
+            ' "Tests of the server" of 9.3',
+            "ENG-1.2: crates/index/Cargo.toml: rand is not in the approved list"])
+
+    def test_eng_1_2_test_libraries_are_those_of_the_row_tests_of_the_server(self):
+        technology = (ROOT / "spec/engineering/technology.md").read_text(encoding="utf-8")
+        self.assertEqual(check_doors.server_test_libraries(technology),
+                         {"proptest", "cargo-fuzz", "libfuzzer-sys", "cargo-llvm-cov"})
+        self.assertEqual(check_doors.server_test_libraries("| Language | `rust` |\n"), set())
 
     def test_eng_1_2_browser_relative_imports_and_comments_pass(self):
         self.repository.write("browser/src/a.ts",

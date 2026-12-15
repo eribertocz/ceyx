@@ -371,7 +371,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | Selected | `selection` behind it, a check mark, and `aria-selected` or `aria-current`; in high contrast also a 2 px `action` border |
 | Disabled | `text-muted` on its surface, `aria-disabled`, no focus, no action |
 | Loading | A skeleton in `skeleton` with the final shape and size; `aria-busy` |
-| Empty | "No results", its cause and one action |
+| Empty | "No results", its cause and one action; inside a dialog, "No results" alone, the Close of the dialog being the way out |
 | Error | The cause, the request identifier and "Retry" (ERR-1.7) |
 
 - **DSG-6.4.** Empty is never drawn like error (SC-12): empty uses `text-muted` and no state
@@ -399,6 +399,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   them. A button with only an icon has an accessible name and a tooltip (DSG-6.1) and meets
   DSG-5.4 whatever the size of its icon. An icon that only repeats the text beside it is hidden
   from a screen reader.
+- **DSG-8.2.** **The icons of the frame.** Home is `house`; the control that expands the left
+  bar (NAV-2.1) is `panel-left-open`, and `panel-left-close` while the bar is expanded. Collapsed,
+  an item of the bar is its icon alone, and its text is its tooltip and its accessible name.
 
 ## DSG-9 Languages
 - **DSG-9.1.** The interface exists in Spanish (`es`) and English (`en`), complete in both. Every
@@ -468,6 +471,8 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 38 | The palette sheet of `ceyx` | The eight slots in the four themes with sample bars, lines and points; the same image as the approved one | DSG-3.12 |
 | 39 | Two slots 12 apart at severity 1.0 of deutan and 9 at severity 0.6 | `palette` fails, naming the pair, the simulation and the severity | DSG-3.2 |
 | 40 | A pair of DSG-2.4 at 4.6:1 whose APCA Lc is 52 | `palette` passes and prints Lc 52 beside the pair | DSG-3.5 |
+| 41 | The left bar collapsed, then expanded | Home drawn with `house` and its text as tooltip; the control with `panel-left-open`, then `panel-left-close` and the text of Home beside its icon | DSG-8.2 |
+| 42 | The Empty state inside a dialog | "No results" alone: no cause and no action; the Close of the dialog closes it | DSG-6.3 |
 
 ## To verify
 - The expected scales and nearest colors of test cases 7 and 8, computed again with the gamut

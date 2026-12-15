@@ -35,21 +35,20 @@ impl AccipiterNumber {
     }
 
     /// Writes the number at the end of `out` in the form of RFC 8785, section 3.2.2.3: `0` for
-    /// both zeros; otherwise the shortest digits that read back to the same value, as plain
-    /// digits for an exponent from −6 to 20 and as `<digits>e<sign><exponent>` otherwise.
+    /// both zeros; otherwise the shortest digits that read back to the same value, the closest
+    /// of them and the one whose last digit is even on a tie, as plain digits for an exponent
+    /// from −6 to 20 and as `<digits>e<sign><exponent>` otherwise.
     pub fn write(self, out: &mut String) {
-        let scientific = format!("{:e}", self.0);
-        let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-        let exponent: i32 = exponent.parse().unwrap_or_default();
-        let (sign, mantissa) = mantissa
-            .strip_prefix('-')
-            .map_or(("", mantissa), |unsigned| ("-", unsigned));
-        let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-        if digits == "0" {
+        let magnitude = self.0.abs();
+        let (shortest, exponent) = scientific_digits(&format!("{magnitude:e}"));
+        if shortest == "0" {
             out.push('0');
             return;
         }
-        out.push_str(sign);
+        let digits = closest_of_same_count(magnitude, shortest, exponent);
+        if self.0.is_sign_negative() {
+            out.push('-');
+        }
         if (SMALLEST_PLAIN_EXPONENT..=LARGEST_PLAIN_EXPONENT).contains(&exponent) {
             write_plain(out, &digits, exponent);
         } else {
@@ -65,6 +64,31 @@ impl PartialEq for AccipiterNumber {
 }
 
 impl Eq for AccipiterNumber {}
+
+/// The digits of `scientific`, a magnitude in the scientific form of the standard library, and
+/// the power of ten of the first one.
+fn scientific_digits(scientific: &str) -> (String, i32) {
+    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((scientific, "0"));
+    let digits = mantissa.chars().filter(char::is_ascii_digit).collect();
+    (digits, exponent.parse().unwrap_or_default())
+}
+
+/// Of the texts of as many digits as `shortest` that read back to `magnitude`, the closest to
+/// it, the one whose last digit is even when two are equally close (RFC 8785, 3.2.2.3; ECMAScript
+/// `Number::toString`). The shortest digits of the standard library break such a tie upward;
+/// its formatting with a precision is exact and breaks it toward the even digit.
+fn closest_of_same_count(magnitude: f64, shortest: String, exponent: i32) -> String {
+    let precision = shortest.len().saturating_sub(1);
+    let (rounded, rounded_exponent) = scientific_digits(&format!("{magnitude:.precision$e}"));
+    if rounded == shortest || rounded_exponent != exponent {
+        return shortest;
+    }
+    let (first, rest) = rounded.split_at(rounded.len().min(1));
+    let reads_back = format!("{first}.{rest}e{exponent}")
+        .parse::<f64>()
+        .is_ok_and(|read| read.to_bits() == magnitude.to_bits());
+    if reads_back { rounded } else { shortest }
+}
 
 /// Writes `digits`, whose first digit is at the power of ten `exponent`, as plain digits.
 fn write_plain(out: &mut String, digits: &str, exponent: i32) {

@@ -3,10 +3,13 @@
 
 The doors are read from the repository, never written here: the approved direct dependencies
 of `deny.toml` and their doors (technology 9.2), the packages of `browser-dependencies.toml`,
-and the modules of `architecture/order.toml`.
+the modules of `architecture/order.toml`, and the test libraries of the row "Tests of the
+server" of technology 9.3.
 
 Fails when a line of the approved list of `deny.toml` is not `# - <library>: <door>: <reason>`
-or its door names no module; when a crate under `crates/` declares a library that is not in
+or its door names no module; when a library whose door is `tests only` is not a test library
+of 9.3, or a crate declares a test library under `[dependencies]` or `[build-dependencies]`
+(technology 9.2, "Test libraries"); when a crate under `crates/` declares a library that is not in
 that list, or that is neither a foundation library nor behind the crate's own module (the
 composition root declares foundation libraries only); when a library behind two doors is used
 in one crate with a feature of the other door's role; when a `door` of
@@ -26,6 +29,11 @@ from rust_source import blank
 
 RULE = "ENG-1.2"
 FOUNDATION = "foundation (9.2)"
+TESTS_ONLY = "tests only"
+TEST_TABLE = "dev-dependencies"
+TECHNOLOGY = "spec/engineering/technology.md"
+TEST_LIBRARIES_ROW = "Tests of the server"
+LIBRARY_SPAN = re.compile(r"`([A-Za-z0-9_-]+)`")
 APPROVED_BEGIN = "# approved-direct-dependencies-begin"
 APPROVED_END = "# approved-direct-dependencies-end"
 APPROVED_LINE = re.compile(r"^# - ([A-Za-z0-9_-]+): (.+?): (.+)$")
@@ -60,10 +68,11 @@ def find_problems(root):
 def rust_doors(root, server_modules):
     """Return the door of every approved library, by name, and the problems of `deny.toml`.
 
-    A door is `None` for a foundation library and otherwise a pair: its text as written and
-    the names of its modules.
+    A door is `None` for a foundation library, `TESTS_ONLY` for a test library, and otherwise a
+    pair: its text as written and the names of its modules.
     """
     names_by_title = {module["title"]: module["name"] for module in server_modules}
+    test_libraries = server_test_libraries(read_text(root, TECHNOLOGY))
     doors = {}
     problems = []
     for line in approved_lines(read_text(root, "deny.toml")):
@@ -75,12 +84,28 @@ def rust_doors(root, server_modules):
         if door == FOUNDATION:
             doors[library] = None
             continue
+        if door == TESTS_ONLY:
+            if library in test_libraries:
+                doors[library] = TESTS_ONLY
+            else:
+                problems.append(f"{RULE}: deny.toml: {library} has the door {TESTS_ONLY}, but is"
+                                f' not a library of the row "{TEST_LIBRARIES_ROW}" of 9.3')
+            continue
         modules = door_modules(door, names_by_title)
         if modules is None:
             problems.append(f"{RULE}: deny.toml: {library} has the door {door}, which names no module")
             continue
         doors[library] = (door, modules)
     return doors, problems
+
+
+def server_test_libraries(technology):
+    """Return the libraries the row "Tests of the server" of 9.3 names, in code, in its choice."""
+    for line in technology.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) > 1 and cells[0].startswith(TEST_LIBRARIES_ROW):
+            return set(LIBRARY_SPAN.findall(cells[1]))
+    return set()
 
 
 def approved_lines(text):
@@ -122,10 +147,10 @@ def crate_problems(root, doors, server_modules, order):
         folder = relative.split("/")[1]
         module = folder if folder in module_names else None
         manifest = tomllib.loads(read_text(root, relative))
-        for library, entry in declared_libraries(manifest):
+        for kind, library, entry in declared_libraries(manifest):
             if is_workspace_crate(library, entry):
                 continue
-            problem = library_problem(library, doors, module, folder == composition_root)
+            problem = library_problem(library, kind, doors, module, folder == composition_root)
             if problem:
                 problems.append(f"{RULE}: {relative}: {problem}")
                 continue
@@ -145,12 +170,13 @@ def crate_manifests(root):
 
 
 def declared_libraries(manifest):
-    """Yield (name, entry) of every dependency the manifest declares, target tables included."""
+    """Yield (table, name, entry) of every dependency declared, target tables included."""
     tables = [manifest]
     tables += [target for target in manifest.get("target", {}).values() if isinstance(target, dict)]
     for table in tables:
         for kind in DEPENDENCY_TABLES:
-            yield from table.get(kind, {}).items()
+            for library, entry in table.get(kind, {}).items():
+                yield kind, library, entry
 
 
 def is_workspace_crate(library, entry):
@@ -160,13 +186,20 @@ def is_workspace_crate(library, entry):
     return entry.get("workspace") is True or "path" in entry
 
 
-def library_problem(library, doors, module, is_composition_root):
-    """Return the problem of one declared library, or None when it is behind a door it may use."""
+def library_problem(library, kind, doors, module, is_composition_root):
+    """Return the problem of a library declared under `[kind]`, or None when the crate may use it.
+
+    A test library may be declared by any crate, only under `[dev-dependencies]`.
+    """
     if library not in doors:
         return f"{library} is not in the approved list"
     door = doors[library]
     if door is None:
         return None
+    if door == TESTS_ONLY:
+        if kind == TEST_TABLE:
+            return None
+        return f"{library} is a test library, declared under [{kind}] instead of [{TEST_TABLE}]"
     text, modules = door
     if is_composition_root or module not in modules:
         return f"{library} is behind the door {text}"
@@ -191,7 +224,7 @@ def declared_features(entry, workspace_entry):
 def role_problems(library, doors, module, roles, features):
     """Return the features of a library behind two doors that belong to the other door's role."""
     door = doors.get(library)
-    if door is None or len(door[1]) < 2:
+    if not isinstance(door, tuple) or len(door[1]) < 2:
         return []
     other_roles = [roles[other] for other in door[1] if other != module]
     return [
