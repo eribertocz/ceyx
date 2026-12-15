@@ -124,6 +124,18 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   Properties show the options of the body as they are, locked, with the two actions of EDT-6.3.
   What the dashboard holds stays open (CON-3.8): the title, the switch "Reaches this panel",
   the target of a drill and the choices. "Try as a reader" works as for any panel.
+- **EDT-27.17.** **The drill is built where the field is.** Under the place "By", a row "Then"
+  holds the path of the drill as chips, in order: a field dropped there, added with its "+" or
+  with Enter becomes the next level, and the chart shows at once that its marks can go down
+  (TBL-9.11). Dragging a chip reorders the path; Delete removes the level. The row is the path
+  of the card "Drill", which keeps only how the drill opens; both stay in step. Only fields the
+  catalog says can be combined are accepted (TBL-10.3). A type without drill has no row.
+- **EDT-27.18.** **Nothing needs to be set.** A panel whose cards were never opened behaves by
+  the defaults of the rules each card names, and each card says that default in its phrase. A
+  card holds at most what fits without scrolling at the reader's size of the editor; every
+  option is a switch or a choice from a list, with its effect in view on the chart (EDT-27.12),
+  and none is typed. An option changed from its default carries the mark and "return to
+  default" of EDT-8.2.
 
 ## EDT-28 What exists is the source
 
@@ -304,3 +316,5 @@ on an entry (11.6), with their code (ERR-5).
 | 33 | A panel with a condition and a linked scale, in the workshop | Both listed under "In the dashboard", not editable; "See on the dashboard" returns with the panel selected and the matching place open | EDT-27.14 |
 | 34 | The workshop searched for theme, palette, starting mode and "Apply" | Absent | EDT-27.15 |
 | 35 | A linked library panel in the workshop | Body options locked with the two actions; "Reaches this panel" and the drill target editable | EDT-27.16 |
+| 36 | The field City dropped on "Then" of a bar by Region; then "Try as a reader" and a drill on North | `behavior.drill.path` holds City; the marks show they can go down; the cities of North | EDT-27.17 |
+| 37 | A new panel, no card opened; one switch changed | Every card says its default; the changed option carries the mark and "return to default" | EDT-27.18 |
