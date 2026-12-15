@@ -31,20 +31,6 @@ function hashOf(page: Page): string {
   return new URL(page.url()).hash;
 }
 
-/** Temporary: print what the page holds, to read the failures of CI; reverted next. */
-async function diagnose(page: Page, step: string): Promise<void> {
-  const state = await page.evaluate(() => ({
-    active: document.activeElement?.outerHTML.slice(0, 160),
-    highlighted: Array.from(document.querySelectorAll("[data-highlighted]")).map((node) => node.id),
-    menus: Array.from(document.querySelectorAll("[role='menu']")).map(
-      (node) => `${node.id} hidden=${String(node.hasAttribute("hidden"))}`,
-    ),
-    scroll: window.scrollY,
-    size: [innerWidth, innerHeight],
-  }));
-  console.log(`DIAGNOSE ${step} ${JSON.stringify(state)} pages=${page.context().pages().length}`);
-}
-
 test.describe("the Link (DSG-10.3, components test case 7)", () => {
   test("dsg_10_3_enter_follows_a_link_of_the_same_origin_in_the_same_tab", async ({ page, t }) => {
     await openFixture(page, "gallery");
@@ -150,10 +136,6 @@ test.describe("the link item of the Menu (DSG-10.3, components test case 8)", ()
     const help = page.getByRole("menuitem", { name: t("frame.menu.help") });
     await expect(help).toHaveAttribute("data-highlighted", "");
     await expect(help).toHaveAttribute("rel", "noopener noreferrer");
-    await diagnose(page, "help-before-enter");
-    setTimeout(() => {
-      void diagnose(page, "help-after-enter");
-    }, 1500);
     const tab = await tabOpenedBy(context, () => page.keyboard.press("Enter"));
     expect(tab).toEqual({ address: otherOrigin, opener: false });
     await expect(page.getByRole("menu")).toBeHidden();
@@ -170,11 +152,8 @@ test.describe("the link item of the Menu (DSG-10.3, components test case 8)", ()
       "data-highlighted",
       "",
     );
-    await diagnose(page, "acts-opened");
     await page.keyboard.press("End");
-    await diagnose(page, "acts-after-end");
     await page.keyboard.press("Enter");
-    await diagnose(page, "acts-after-enter");
     await expect(output(page, "last")).toHaveText("sign-out");
     await expect(button).toBeFocused();
   });
