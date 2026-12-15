@@ -79,6 +79,8 @@ CONCURRENCY = (
     "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}\n"
     "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"
 )
+ONE_AT_A_TIME = "\nconcurrency:\n  group: ${{ github.workflow }}\n"
+ONE_AT_A_TIME_WORKFLOWS = ("advisories.yml",)
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
 CHANGES = "python3 scripts/ci/changed_paths.py"
@@ -308,6 +310,11 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("          fetch-depth: 0\n", body)
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
+    def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
+        text = workflow("advisories.yml")
+        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
+        self.assertNotIn("cancel-in-progress", text)
+
     def test_tst_1_1_the_release_gate_recipe_checks_a_version(self):
         found = recipes()
         for recipe, commands in RECIPES.items():
@@ -358,6 +365,10 @@ class WorkflowsTest(unittest.TestCase):
                 if path.name in PULL_REQUEST_WORKFLOWS:
                     self.assertEqual(text.count("concurrency:"), 1)
                     self.assertIn(CONCURRENCY + "\njobs:\n", text)
+                elif path.name in ONE_AT_A_TIME_WORKFLOWS:
+                    self.assertEqual(text.count("concurrency:"), 1)
+                    self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
+                    self.assertNotIn("cancel-in-progress", text)
                 else:
                     self.assertNotIn("concurrency:", text)
                     self.assertNotIn("cancel-in-progress", text)
@@ -503,6 +514,11 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("python3 scripts/ci/advisories.py", run_blocks(body))
         self.assertIn("cargo install --locked cargo-deny --version 0.22.3", run_blocks(body))
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
+
+    def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
+        text = workflow("advisories.yml")
+        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
+        self.assertNotIn("cancel-in-progress", text)
 
 
 if __name__ == "__main__":

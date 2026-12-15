@@ -8,6 +8,9 @@
 # It runs the code of `main` only, never that of a pull request. Actions are pinned by commit
 # hash; the automatic token may write issues, nothing else (CIN-1.3, CIN-3.4); nothing is
 # retried (CIN-3.3), and nothing is cancelled (CIN-3.8).
+#
+# One run at a time: a run started by hand while the daily one is running waits for it, so that
+# the two never open two issues for one advisory (CIN-2.1). A run in progress is never cancelled.
 name: advisories
 
 on:
@@ -17,6 +20,9 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
 
 jobs:
   advisories:
