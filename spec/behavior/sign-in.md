@@ -236,19 +236,20 @@ a program identifies itself, and the identity of the public. It builds on sectio
   0.8.0 included (Accipiter API-2.11). When either step fails the person has a session but
   no data (`CYX_SIGN_ACCIPITER_AUDIENCE`, the text of SGN-10.1); that token is never sent to
   Accipiter again, and the administrator finds the reason in the log.
-- **SGN-5.3.** Ceyx renews the access token 60 seconds before it expires and never sends one
-  it knows has expired (8.2). Accipiter's brake on invalid tokens (Accipiter IDN-11.7) is
-  kept away by this rule, SGN-5.2 and SGN-5.7.
-- **SGN-5.4.** One renewal at a time. With several servers, only one renews a given session:
-  it claims the renewal of that token generation with an object that carries the instant of
-  the claim (STO-7.2), and the others wait for its result. A refresh token is never used
-  twice, so a provider that detects reuse never ends the session by Ceyx's own doing, with
-  one exception: when a claim has no result after 30 seconds, another server claims it again
-  and renews. If the provider then refuses the refresh token, the session ends (SGN-5.5).
-- **SGN-5.5.** If renewal fails because the provider refuses, the session ends (SGN-4.3). If
-  it fails because the provider cannot be reached, the session goes on while its access
-  token is valid, and renewal is tried again after 1 second, then doubling up to 60 seconds,
-  each pause with the jitter of PRF-5.
+- **SGN-5.3.** Ceyx renews the access token 60 seconds before it expires (never by time when
+  the answer had no `expires_in`) and never sends one it knows has expired (8.2). Accipiter's
+  brake on invalid tokens (Accipiter IDN-11.7) is kept away by this rule, SGN-5.2 and SGN-5.7.
+- **SGN-5.4.** One renewal at a time. With several servers, only one renews a given session: it
+  claims the renewal of that token generation with an object that carries the instant of the
+  claim (STO-7.2), and the others wait for its result. A refresh token is never used twice (an
+  answer without a new one keeps the old one for the next generation, RFC 6749 section 6), so a
+  provider that detects reuse never ends the session by Ceyx's doing, with one exception: when a
+  claim has no result after 30 seconds, another server claims it again and renews. If the
+  provider then refuses the refresh token, the session ends (SGN-5.5).
+- **SGN-5.5.** If the provider refuses the renewal (any answer but a token answer or a 5xx), the
+  session ends (SGN-4.3). If it cannot be reached (no answer, or a 5xx), the session goes on
+  while its access token is valid, and renewal is tried again after 1 second, then doubling up
+  to 60 seconds, each pause with the jitter of PRF-5.
 - **SGN-5.6.** Accipiter's session tickets are kept with the session of the person and
   follow the same rules as tokens.
 - **SGN-5.7.** Staying under the brake. Each server counts the `invalid_token` answers
@@ -272,7 +273,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - **SGN-6.5.** The same person. An ID token received at renewal passes SGN-3.9 to SGN-3.15
   and SGN-3.17. When its `iss` or `sub`, or the `sub` of a user information answer, differs
   from the session's, the session ends.
-- **SGN-6.6.** When groups are read from the ID token (SGN-2.4) and a renewal brings none,
+- **SGN-6.6.** When groups are read from the ID token (SGN-2.4) and a renewal brings no ID token,
   Ceyx reads the configured claim from the user information endpoint. If that fails too, the
   session ends (SGN-1.2). The groups of an earlier renewal are never kept in their place.
 
