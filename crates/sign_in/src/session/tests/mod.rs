@@ -24,7 +24,7 @@ use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, S
 
 use super::{CreatedSession, NewSession, Sessions};
 use crate::attempt::{ExchangedTokens, SecretText};
-use crate::id_token::{IdTokenExpectations, person_at_sign_in, validate_id_token};
+use crate::id_token::{ExpectedNonce, IdTokenExpectations, person_at_sign_in, validate_id_token};
 
 /// The instant the token below is made for, in seconds.
 const NOW_SECONDS: i64 = 1_800_000_000;
@@ -278,7 +278,7 @@ pub(super) fn new_session(device: SessionsSessionDevice) -> NewSession {
         client_id: "ceyx-web",
         algorithms: &[SignatureAlgorithm::EdDsa],
         keys: &keys,
-        nonce: &nonce,
+        nonce: ExpectedNonce::OfAttempt(&nonce),
         now: after_now(0),
     };
     let token = validate_id_token(&SecretText::new(TOKEN.to_owned()), &expectations).unwrap();
