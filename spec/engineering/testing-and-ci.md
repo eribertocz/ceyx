@@ -249,6 +249,15 @@ what a product with an interface adds: image tests, real browsers, accessibility
   A separate workflow, whose code is that of `main` and which runs nothing from the pull
   request, publishes the artifact. The preview is served from an origin that shares nothing with
   any Ceyx installation, requires sign-in, and is removed when the pull request closes.
+  The host is Cloudflare Pages, in the project `ceyx-preview`, with every deployment of the
+  project behind Cloudflare Access, so that only the people its policy names can open it. The
+  publishing workflow deploys the preview of pull request N as the branch `pr-N` (never the
+  production branch of the project) with `cloudflare/wrangler-action`, pinned by commit hash as
+  every action is, reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the GitHub
+  environment `preview` and from nowhere else, writes the address of the preview in one comment
+  on the pull request, updated on each run, and deletes the deployments of `pr-N` through the
+  Cloudflare API when the pull request closes. Without the two secrets it publishes nothing and
+  says so in its summary; the build of the pull request is unchanged.
 - **CIN-3.7.** `main` is red when a check of CIN-1.4 fails on a push to it or a check of
   CIN-2.1 fails. The workflow then opens an issue with the label `red-main`, or adds to the
   open one. While that issue is open no implementation pull request is merged except the one
