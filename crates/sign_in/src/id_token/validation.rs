@@ -15,6 +15,16 @@ use crate::attempt::SecretText;
 /// The most bytes of an ID token: 16 KiB (SGN-3.9).
 pub const MOST_TOKEN_BYTES: usize = 16 * 1024;
 
+/// The `nonce` an ID token is checked against (SGN-3.16).
+#[derive(Clone, Copy, Debug)]
+pub enum ExpectedNonce<'a> {
+    /// At sign-in: the `nonce` of the attempt, which the token's must equal (SGN-3.16).
+    OfAttempt(&'a SecretText),
+    /// At renewal: no `nonce` is checked, since a session keeps none; the other eight checks
+    /// are made (SGN-6.5).
+    NotChecked,
+}
+
 /// What an ID token is checked against: the configuration, the keys of the issuer, the
 /// attempt and the instant.
 #[derive(Clone, Copy, Debug)]
@@ -27,8 +37,8 @@ pub struct IdTokenExpectations<'a> {
     pub algorithms: &'a [SignatureAlgorithm],
     /// The keys of the issuer (SGN-3.11).
     pub keys: &'a JsonWebKeySet,
-    /// The `nonce` of the attempt (SGN-3.16).
-    pub nonce: &'a SecretText,
+    /// The `nonce` of the attempt at sign-in, or none at renewal (SGN-3.16, SGN-6.5).
+    pub nonce: ExpectedNonce<'a>,
     /// Now, from the clock port (SGN-1.6, SGN-3.15).
     pub now: WallTime,
 }
@@ -62,7 +72,8 @@ impl fmt::Debug for ValidatedIdToken {
 
 /// Validates the ID token `token` against `expected` by the nine checks SGN-3.9 to SGN-3.17,
 /// in that order (SGN-3.6): its size and form, its algorithm, its signature with the key of
-/// the issuer found by `kid`, then `iss`, `aud`, `azp`, the times, `nonce` and `sub`. A header
+/// the issuer found by `kid`, then `iss`, `aud`, `azp`, the times, `nonce` and `sub`. With
+/// [`ExpectedNonce::NotChecked`], at renewal, the `nonce` is not checked (SGN-6.5). A header
 /// with `crit` fails SGN-3.11, and a payload that is not read as one JSON object fails
 /// SGN-3.9: it is not a JWT.
 ///

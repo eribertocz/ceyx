@@ -1,6 +1,7 @@
 //! The binding through the server (CON-26.1), bodies (CON-26.3), the error answer of a reply
 //! (CON-30.1) and the only redirects (CON-30.3).
 
+use ceyx_contracts::document::DocumentIdentity;
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use uuid::Uuid;
 
@@ -202,4 +203,55 @@ fn con_30_1_a_failure_of_a_handler_is_its_error_answer_with_its_wait() {
         Reply::new(Status::Ok, ReplyBody::Empty).outcome,
         Ok(Status::Ok)
     ));
+}
+
+/// The answer of `reply` to a `GET` that accepts no coding.
+fn finished(reply: Reply) -> crate::Answer {
+    let frame = AnswerFrame {
+        request_id: REQUEST_ID,
+        under_contract: true,
+    };
+    let codings = AcceptedCodings::of(&RequestHead {
+        method: "GET".to_owned(),
+        target: "/".to_owned(),
+        headers: Vec::new(),
+    });
+    finish(reply, frame, codings).0
+}
+
+/// The values of the header `name` of `answer`.
+fn values_of<'answer>(answer: &'answer crate::Answer, name: &str) -> Vec<&'answer str> {
+    answer
+        .headers
+        .iter()
+        .filter(|(line_name, _)| line_name.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value.as_str())
+        .collect()
+}
+
+#[test]
+fn con_29_6_a_document_with_an_identity_carries_it_as_a_strong_etag_on_200_and_304() {
+    let identity = DocumentIdentity::of(b"{}", &|_| [0xab; 32]);
+    let strong = format!("\"sha256:{}\"", "ab".repeat(32));
+    let document =
+        Reply::new(Status::Ok, ReplyBody::Json(b"{}".to_vec())).with_identity(identity.clone());
+    let answer = finished(document);
+    assert_eq!(answer.status, 200);
+    assert_eq!(values_of(&answer, "ETag"), [strong.as_str()]);
+    assert_eq!(answer.body, b"{}");
+    let same = Reply::new(Status::NotModified, ReplyBody::Empty).with_identity(identity.clone());
+    let answer = finished(same);
+    assert_eq!(answer.status, 304);
+    assert_eq!(values_of(&answer, "ETag"), [strong.as_str()]);
+    assert_eq!(values_of(&answer, "Cache-Control"), ["no-store"]);
+    assert!(answer.body.is_empty());
+    let plain = finished(Reply::new(Status::Ok, ReplyBody::Json(b"{}".to_vec())));
+    assert!(values_of(&plain, "ETag").is_empty());
+    let created = Reply::new(Status::Created, ReplyBody::Json(b"{}".to_vec()))
+        .with_identity(identity.clone());
+    assert!(values_of(&finished(created), "ETag").is_empty());
+    let failed = Reply::failure(Failure::internal()).with_identity(identity);
+    let answer = finished(failed);
+    assert_eq!(answer.status, 500);
+    assert!(values_of(&answer, "ETag").is_empty());
 }

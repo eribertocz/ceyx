@@ -13,6 +13,7 @@ import {
   Notice,
   elementsWithoutAName,
 } from "../../src/base_components";
+import EmptyInDialog from "./EmptyInDialog.svelte";
 import InSpanish from "./InSpanish.svelte";
 import NamelessIconButton from "./NamelessIconButton.svelte";
 
@@ -73,6 +74,21 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
     expect(view.getAllByRole("button")).toHaveLength(1);
     await fireEvent.click(view.getByRole("button", { name: "Go to Home" }));
     expect(onAction).toHaveBeenCalledOnce();
+  });
+
+  test("dsg_6_3_empty_inside_a_dialog_is_no_results_alone_and_the_close_of_the_dialog_closes_it", async () => {
+    const view = render(EmptyInDialog);
+    await tick();
+    const dialog = view.getByRole("dialog", { name: "Preferences" });
+    const state = dialog.querySelector("[data-state='empty']");
+    expect(state?.textContent?.trim()).toBe("No results");
+    expect(state?.querySelectorAll("button, a[href]")).toHaveLength(0);
+    expect(
+      Array.from(dialog.querySelectorAll("button")).map((button) => button.textContent?.trim()),
+    ).toEqual(["Close"]);
+    await fireEvent.click(view.getByRole("button", { name: "Close" }));
+    await tick();
+    expect(dialog.getAttribute("data-state")).toBe("closed");
   });
 
   test("dsg_6_3_error_shows_its_cause_the_request_identifier_and_retry", async () => {
