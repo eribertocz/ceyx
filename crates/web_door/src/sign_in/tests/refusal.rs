@@ -73,7 +73,8 @@ async fn con_43_4_a_person_in_no_configured_group_reaches_the_screen_no_role() {
 }
 
 #[tokio::test]
-async fn con_45_5_a_return_refused_for_an_unknown_state_writes_one_info_line_with_its_reason() {
+async fn con_45_5_a_return_refused_for_an_unknown_state_writes_one_information_line_named_by_its_refusal()
+ {
     let server = Server::new(ID_TOKEN);
     let feed = server.feed().await;
     let routes = server.routes(&feed);
@@ -87,8 +88,11 @@ async fn con_45_5_a_return_refused_for_an_unknown_state_writes_one_info_line_wit
 
     let line = vec![
         ("level".to_owned(), "INFO".to_owned()),
-        ("event".to_owned(), "sign_in_refused".to_owned()),
-        ("reason".to_owned(), "state_unknown".to_owned()),
+        (
+            "event".to_owned(),
+            "sign_in_refused.state_unknown".to_owned(),
+        ),
+        ("code".to_owned(), "CYX_SIGN_FAILED".to_owned()),
         ("request_id".to_owned(), REQUEST_ID.to_string()),
     ];
     assert_eq!(events, vec![line]);
@@ -107,11 +111,11 @@ async fn con_45_5_the_line_names_the_failed_check_of_the_id_token() {
     })
     .await;
 
-    let reasons: Vec<_> = events
+    let names: Vec<_> = events
         .iter()
         .flatten()
-        .filter(|(name, _)| name == "reason")
-        .map(|(_, reason)| reason.as_str())
+        .filter(|(name, _)| name == "event")
+        .map(|(_, event)| event.as_str())
         .collect();
-    assert_eq!(reasons, ["size_and_form"]);
+    assert_eq!(names, ["sign_in_refused.size_and_form"]);
 }

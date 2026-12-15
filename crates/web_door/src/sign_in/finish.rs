@@ -9,8 +9,8 @@ use ceyx_contracts::generated::SessionsSessionKind;
 use ceyx_http_server::{CookieName, InboundRequest, Reply, SetCookie, request_cookie};
 use ceyx_roles::Groups;
 use ceyx_sign_in::attempt::{
-    AcceptedAttempt, FinishFailure, GroupsSource, KeptPlace, ProviderAnswer, SecretText,
-    read_user_information,
+    AcceptedAttempt, AttemptRefusal, FinishFailure, GroupsSource, KeptPlace, ProviderAnswer,
+    SecretText, read_user_information,
 };
 use ceyx_sign_in::id_token::{
     ExpectedNonce, IdTokenExpectations, IdTokenRefusal, ValidatedIdToken, sign_in_person,
@@ -24,29 +24,29 @@ use super::provider::KnownProvider;
 use super::query::parameter;
 use super::routes::SignInRoutes;
 
-/// Why a return failed: the reason the log names (CON-45.5) and the failure the page carries
-/// (CON-43.4).
+/// Why a return failed: the name of the refusal the log names (CON-45.5), if it was one, and
+/// the failure the page carries (CON-43.4).
 struct ReturnRefusal {
-    /// The name of the refusal of the attempt, of the failed check of the ID token, or the
-    /// error code.
-    reason: &'static str,
+    /// The name of the refusal of the attempt or of the failed check of the ID token; none
+    /// for a failure that is not a refusal of SGN-3.5, which writes no line of CON-45.5.
+    refusal: Option<&'static str>,
     /// The failure answered.
     failure: Failure,
 }
 
 impl ReturnRefusal {
-    /// A refusal for `reason`, answered `CYX_SIGN_FAILED` (SGN-3.5, SGN-3.6, SGN-3.21).
-    fn sign_failed(reason: &'static str) -> Self {
+    /// The refusal named `refusal`, answered `CYX_SIGN_FAILED` (SGN-3.5, SGN-3.6, SGN-3.21).
+    fn sign_failed(refusal: &'static str) -> Self {
         Self {
-            reason,
+            refusal: Some(refusal),
             failure: Failure::new(ErrorCode::SIGN_FAILED),
         }
     }
 
-    /// The failure `failure` answered unchanged, its code as the reason (SGN-3.8, SGN-3.20).
+    /// The failure `failure` answered unchanged, which is not a refusal (SGN-3.8, SGN-3.20).
     const fn answered(failure: Failure) -> Self {
         Self {
-            reason: failure.code_text(),
+            refusal: None,
             failure,
         }
     }
@@ -62,7 +62,9 @@ impl SignInRoutes<'_, '_> {
                 navigation_page(place.as_str()).with_cookie(session_cookie)
             }
             Err(refusal) => {
-                refused(refusal.reason, request.request_id);
+                if let Some(name) = refusal.refusal {
+                    refused(name, refusal.failure.code_text(), request.request_id);
+                }
                 failure_page(refusal.failure, request.request_id)
             }
         };
@@ -70,7 +72,8 @@ impl SignInRoutes<'_, '_> {
     }
 
     /// Signs in the person of the provider's answer to `request`: the kept place and the
-    /// session cookie. The provider unreachable at the return is `CYX_SIGN_FAILED` (SGN-3.5).
+    /// session cookie. The provider unreachable at the return fails the exchange of the code:
+    /// the refusal `exchange_failed`, `CYX_SIGN_FAILED` (SGN-3.5).
     async fn signed_in(
         &self,
         request: &InboundRequest,
@@ -79,7 +82,7 @@ impl SignInRoutes<'_, '_> {
             .provider
             .current(&self.provider_source())
             .await
-            .map_err(|failure| ReturnRefusal::sign_failed(failure.code_text()))?;
+            .map_err(|_| ReturnRefusal::sign_failed(AttemptRefusal::ExchangeFailed.as_str()))?;
         let answer = provider_answer(&request.head.target);
         let cookie = request_cookie(&request.head, CookieName::SignInAttempt);
         let accepted = self
