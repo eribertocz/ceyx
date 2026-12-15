@@ -1,5 +1,5 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7,
-CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5), and of the limit of booleans of `lint` (ENG-3.8;
+CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7), and of the limit of booleans of `lint` (ENG-3.8;
 standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
@@ -97,6 +97,16 @@ END_TO_END = {
     for kind in ("image", "interaction", "accessibility", "full-matrix")
 }
 END_TO_END_CONFIGURATION = "playwright test --config tests/end-to-end/playwright.config.ts"
+UPLOAD_ARTIFACT = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2"
+UPLOAD_IMAGES = (
+    "      - if: ${{ failure() }}\n"
+    f"        uses: {UPLOAD_ARTIFACT}\n"
+    "        with:\n"
+    "          name: image\n"
+    "          path: target/end-to-end/**/*.png\n"
+    "          retention-days: 7\n"
+    "          if-no-files-found: ignore\n"
+)
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -463,6 +473,27 @@ class WorkflowsTest(unittest.TestCase):
                      '"high-contrast"', '"forced-colors"', '"en"', '"es"'):
             with self.subTest(name=name):
                 self.assertIn(name, matrix)
+
+    def test_tst_2_7_image_uploads_what_it_drew_only_when_it_fails(self):
+        image = jobs(workflow("end-to-end.yml"))["image"]
+        self.assertTrue(image.endswith(UPLOAD_IMAGES), image)
+        self.assertEqual(image.count("upload-artifact"), 1)
+        self.assertIn(UPLOAD_ARTIFACT, APPROVED_ACTIONS)
+        self.assertRegex(UPLOAD_ARTIFACT, r"@[0-9a-f]{40} # v")
+
+    def test_tst_2_7_the_images_drawn_and_the_differences_go_to_the_folder_uploaded(self):
+        configuration = (ROOT / "browser" / "tests" / "end-to-end" /
+                         "playwright.config.ts").read_text(encoding="utf-8")
+        self.assertIn('new URL("../../../target/end-to-end", import.meta.url)', configuration)
+        self.assertIn("outputDir: resultsFolder", configuration)
+
+    def test_tst_2_7_no_other_job_uploads_anything(self):
+        for name in ("end-to-end.yml", "full-matrix.yml"):
+            for job, body in jobs(workflow(name)).items():
+                if (name, job) == ("end-to-end.yml", "image"):
+                    continue
+                with self.subTest(workflow=name, job=job):
+                    self.assertNotIn("upload-artifact", body)
 
     def test_tst_2_5_cin_2_1_full_matrix_runs_every_case_nightly_in_the_pinned_container(self):
         text = workflow("full-matrix.yml")
