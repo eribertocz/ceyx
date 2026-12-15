@@ -85,16 +85,28 @@ pub fn validate_id_token(
     token: &SecretText,
     expected: &IdTokenExpectations<'_>,
 ) -> Result<ValidatedIdToken, IdTokenRefusal> {
+    let claims = verified_claims(token, expected.algorithms, expected.keys)?;
+    check_claims(&claims, expected).map_err(IdTokenRefusal::by)?;
+    Ok(ValidatedIdToken { claims })
+}
+
+/// The claims of `token` once it passes SGN-3.9 to SGN-3.11, in that order: its size and form,
+/// its algorithm among `algorithms`, and its signature with the key of `keys` found by `kid`.
+///
+/// # Errors
+///
+/// The [`IdTokenRefusal`] of the first of these checks that fails.
+pub(super) fn verified_claims(
+    token: &SecretText,
+    algorithms: &[SignatureAlgorithm],
+    keys: &JsonWebKeySet,
+) -> Result<Claims, IdTokenRefusal> {
     let token = token.expose();
     if token.len() > MOST_TOKEN_BYTES {
         return Err(IdTokenRefusal::by(IdTokenCheck::SizeAndForm));
     }
-    let verified =
-        verify_compact_jws(token, expected.algorithms, expected.keys).map_err(refusal_of)?;
-    let claims =
-        Claims::read(verified.payload()).ok_or(IdTokenRefusal::by(IdTokenCheck::SizeAndForm))?;
-    check_claims(&claims, expected).map_err(IdTokenRefusal::by)?;
-    Ok(ValidatedIdToken { claims })
+    let verified = verify_compact_jws(token, algorithms, keys).map_err(refusal_of)?;
+    Claims::read(verified.payload()).ok_or(IdTokenRefusal::by(IdTokenCheck::SizeAndForm))
 }
 
 /// The refusal of a token whose JWS was refused as `refusal`: by SGN-3.9, SGN-3.10 or
