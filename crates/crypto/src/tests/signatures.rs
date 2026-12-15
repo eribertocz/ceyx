@@ -401,6 +401,23 @@ fn sgn_2_12_without_random_bytes_there_is_no_assertion() {
 }
 
 #[test]
+fn sgn_2_12_a_time_past_the_range_of_iat_gives_no_assertion() {
+    let key = ClientKey::from_pkcs8(&from_hex(ED25519_PKCS8)).expect("a key");
+    let randomness = ScriptedRandomness::new(vec![0; 32]);
+    for seconds in [i128::from(i64::MAX) + 1, i128::from(i64::MAX)] {
+        let clock = ManualClock::new(WallTime::from_unix_nanoseconds(seconds * 1_000_000_000));
+        let assertion = client_assertion(
+            &key,
+            "ceyx-client",
+            "https://issuer.example/token",
+            &clock,
+            &randomness,
+        );
+        assert_eq!(assertion.unwrap_err().code_text(), "CYX_INTERNAL");
+    }
+}
+
+#[test]
 fn sgn_2_12_a_key_or_an_assertion_prints_nothing() {
     let key = ClientKey::from_pkcs8(&from_hex(RSA_PKCS8)).expect("a key");
     let assertion = client_assertion(
