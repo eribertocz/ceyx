@@ -47,6 +47,7 @@ async fn assert_written(record: &PersonDocument) {
 /// A side bar whose one dashboard has `count` pinned tabs.
 fn side_bar_with_pinned_tabs(count: usize) -> PersonPreferencesSideBar {
     let dashboard = PersonDashboardSideBar {
+        open_groups: None,
         pinned_tabs: Some(identifiers("t_tab", count)),
     };
     PersonPreferencesSideBar {
@@ -170,6 +171,7 @@ fn record_over_the_size() -> PersonDocument {
         .map(|index| {
             let tabs = (0..10).map(|tab| long_identifier("t", tab)).collect();
             let side_bar = PersonDashboardSideBar {
+                open_groups: None,
                 pinned_tabs: Some(tabs),
             };
             (long_identifier("d", index), side_bar)

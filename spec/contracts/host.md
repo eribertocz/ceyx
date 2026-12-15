@@ -273,6 +273,8 @@ are in 8.5 and 8.6.
 | `duration`, `easing`, `delay` | The three durations; `enter`, `exit`, `move`; `feedback`, `rest`, `long-wait` | DSG-7.1, DSG-5.10 |
 | `row`, `panel-header` | Heights per density | DSG-5.4, DSG-5.10 |
 | `breakpoint` | The screen widths | DSG-5.6, DSG-5.10 |
+| `icon` | The three icon sizes | DSG-8.1, DSG-5.10 |
+| `dialog` | The widest a dialog is | DSG-10.4, DSG-5.10 |
 - **CON-23.5.** **The file.** The tokens document is
   `contracts/design-tokens/ceyx.design_tokens.json`. It has one group per theme (`light`, `dark`, `high-contrast-light`, `high-contrast-dark`)
   holding what changes with the theme: `color`, with the roles of DSG-2.3 (a pair "a / b" as two

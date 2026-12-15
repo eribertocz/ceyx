@@ -196,6 +196,14 @@ A person must never wonder which panels a filter touches.
 - **DSH-5.4.** The header never pushes the content: its height is the `panel-header` value of
   the density (DSG-5.10). That height is a minimum: it grows only with the text settings of the
   person (DSG-4.7).
+- **DSH-5.5.** Beside the menu, the header has a "Full screen" icon button (Lucide
+  `maximize-2`, its name "Full screen", "Pantalla completa", in its tooltip and its accessible
+  name), shown like the menu (DSH-5.3), that opens the panel full screen (LAY-1.8, NAV-5.3). The
+  panel full screen has at the end of its top bar a button "Back to the dashboard", "Volver al
+  tablero" (Lucide `minimize-2` before the text), then copy link and the menu; it closes the full
+  screen as Escape does (NAV-10.2), and the focus returns to the "Full screen" button of the
+  panel. Opening and closing use the view transition of NAV-9.1: the panel grows from its place
+  in the grid and shrinks back to it, with no motion under reduced motion.
 
 ## DSH-6 States of a panel
 
@@ -430,6 +438,7 @@ defined in the file shown.
 | 27 | Each of the eight states of each panel type | Same panel size in all; image equal to the approved one | DSH-6.5, DSH-6.11 |
 | 28 | A panel in full screen whose author fixed the type and approved two fields | The two fields and the date level around the chart; no row of types; Escape keeps the changes | DSH-10.7 |
 | 29 | "Keep it in a dashboard of mine" by a person with "Edit" on one other dashboard | One edit on that draft; the panel with its origin and the filters as panel filters; no figure stored | DSH-10.8 |
+| 30 | Pointer over a panel, then a click on its "Full screen" button; then "Back to the dashboard" | The panel full screen at its own address; back in the dashboard, the focus on the panel's "Full screen" button; with reduced motion, no growing or shrinking | DSH-5.5 |
 
 ## To verify
 

@@ -5,7 +5,11 @@
 // alone, the one pinned browser of TST-2.1.
 import { devices, type PlaywrightTestOptions, type Project } from "@playwright/test";
 
-/** The kinds of test that run in a real browser (TST-2.5), each with its folder of tests. */
+/**
+ * The kinds of test that run in a real browser (TST-2.5). A project of a kind runs the tests of
+ * the folder of that kind, `<kind>/`, and the files `<name>.<kind>.end-to-end.ts` of the folders
+ * of the parts of the application, at any depth (`base_components/`, `shell/`, ...).
+ */
 export const kinds = ["image", "interaction", "accessibility"] as const;
 
 /** A kind of test that runs in a real browser. */
@@ -50,14 +54,42 @@ function browsersOf(kind: Kind): readonly Browser[] {
   return kind === "image" ? ["chromium"] : browsers;
 }
 
-/** Return every project of the matrix, in the order kind, browser, appearance, language. */
+/**
+ * Where the reference image `<arg>` of a project is: in `references/` beside its test file, so
+ * that `image/` keeps its own and each part of the application has its own.
+ */
+const REFERENCES = "{testDir}/{testFileDir}/references/{arg}/{projectName}{ext}";
+
+/** The patterns of the test files a kind runs: its own folder, and its files in the others. */
+function testFilesOf(kind: Kind): string[] {
+  return [`${kind}/**/*.end-to-end.ts`, `*/**/*.${kind}.end-to-end.ts`];
+}
+
+/**
+ * The project every other one depends on: it copies the icons into `src/icons/svg/` before the
+ * test page is first asked for, as the build does (technology 9.4).
+ */
+const iconsProject: Project = { name: "icons", testDir: "./page", testMatch: "icons.setup.ts" };
+
+/**
+ * Return every project of the matrix, in the order kind, browser, appearance, language, after
+ * the project that copies the icons.
+ */
 export function matrixProjects(): Project[] {
+  return [iconsProject, ...kindProjects()];
+}
+
+/** The projects of the kinds, in the order kind, browser, appearance, language. */
+function kindProjects(): Project[] {
   return kinds.flatMap((kind) =>
     browsersOf(kind).flatMap((browser) =>
       appearances.flatMap((appearance) =>
         languages.map((language) => ({
           name: `${kind}-${browser}-${appearance}-${language}`,
-          testDir: `./${kind}`,
+          testDir: ".",
+          testMatch: testFilesOf(kind),
+          dependencies: [iconsProject.name ?? ""],
+          snapshotPathTemplate: REFERENCES,
           use: {
             ...browserDevices[browser],
             ...appearanceOptions[appearance],

@@ -76,6 +76,8 @@ export interface SharedGroups {
   readonly row: Readonly<Record<Density, Token<Measure>>>;
   readonly "panel-header": Readonly<Record<Density, Token<Measure>>>;
   readonly breakpoint: TokenTree<Measure>;
+  readonly icon: TokenTree<Measure>;
+  readonly dialog: TokenTree<Measure>;
   readonly "size-class": TokenTree<Measure>;
 }
 

@@ -1,0 +1,132 @@
+/*
+ * The look the controls of the base components share: the height of a row of the density, and
+ * that of comfortable, 44 px, on a coarse pointer (DSG-10.4, DSG-5.4); at least 24 px wide; the
+ * body size of text; and the states of
+ * DSG-6.3, with the focus ring of DSG-5.5. Every value is a design token (ENG-3.15).
+ */
+
+.ceyx-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  block-size: var(--row);
+  min-inline-size: var(--space-24);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--space-12);
+  border: var(--stroke-1) solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  font-weight: var(--font-size-text-font-weight);
+  line-height: var(--font-size-text-line-height);
+  cursor: pointer;
+}
+
+.ceyx-control:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  background-color: var(--color-surface-sunken);
+}
+
+.ceyx-control:focus-visible,
+.ceyx-control[data-focus-visible] {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+.ceyx-control[data-pressed],
+.ceyx-control[data-pressed]:hover {
+  background-color: var(--color-selection);
+}
+
+.ceyx-control:disabled,
+.ceyx-control[aria-disabled="true"],
+.ceyx-control[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.ceyx-control[aria-busy="true"] {
+  border-color: transparent;
+  background-color: var(--color-skeleton);
+  color: transparent;
+  cursor: default;
+}
+
+.ceyx-control[data-state="checked"],
+.ceyx-control[aria-selected="true"] {
+  background-color: var(--color-selection);
+}
+
+[data-theme^="high-contrast"] .ceyx-control[data-state="checked"],
+[data-theme^="high-contrast"] .ceyx-control[aria-selected="true"] {
+  border: var(--stroke-2) solid var(--color-action);
+}
+
+/* A list of options leaves room around them for the focus ring, 2 px away (DSG-5.5). */
+.ceyx-layer {
+  box-sizing: border-box;
+  border: var(--stroke-1) solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-raised-1);
+  color: var(--color-text);
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  line-height: var(--font-size-text-line-height);
+  z-index: var(--layer-1);
+}
+
+.ceyx-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  min-block-size: var(--row);
+  padding-inline: var(--space-12);
+  cursor: pointer;
+}
+
+.ceyx-option[data-highlighted] {
+  background-color: var(--color-surface-sunken);
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+.ceyx-option[data-state="checked"] {
+  background-color: var(--color-selection);
+}
+
+.ceyx-option[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.ceyx-icon-button {
+  inline-size: var(--row);
+  padding-inline: 0;
+}
+
+@media (pointer: coarse) {
+  .ceyx-control,
+  .ceyx-icon-button,
+  .ceyx-option {
+    block-size: var(--row-comfortable);
+    min-block-size: var(--row-comfortable);
+    min-inline-size: var(--row-comfortable);
+  }
+
+  .ceyx-icon-button {
+    inline-size: var(--row-comfortable);
+  }
+}
+
+@media (forced-colors: active) {
+  .ceyx-control[data-state="checked"],
+  .ceyx-control[aria-selected="true"],
+  .ceyx-option[data-state="checked"] {
+    color: HighlightText;
+  }
+}

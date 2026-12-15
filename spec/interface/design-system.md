@@ -340,6 +340,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `row` per density | 44 px comfortable, 32 px compact (minimums, DSG-4.7) |
 | `panel-header` per density | 44 px comfortable, 32 px compact (minimums) |
 | `breakpoint` | 640, 1024, 1440 px (DSG-5.6) |
+| `icon.16`, `icon.20`, `icon.24` | 16, 20 and 24 px (the icon sizes of DSG-8.1) |
+| `dialog.width` | 560 px (the widest a dialog is, DSG-10.4) |
 | `grid.row`, `grid.gap` | 16 px, 8 px (LAY-1.1) |
 | `size-class` | The bounds of LAY-1.12 |
 | `map.land`, `map.water`, `map.boundary`, `map.road`, `map.label` | Per theme: `surface-sunken`; blue step 1 (light themes) or step 9 (dark themes); `border-control`; `border`; `text-muted` (MAP-3.1) |
@@ -391,7 +393,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   at most a cross-fade of opacity of 120 ms.
 
 ## DSG-8 Icons
-- **DSG-8.1.** Lucide (9.8), 1.5 px stroke, sizes 16, 20 and 24, in the color of the text beside
+- **DSG-8.1.** Lucide (9.8), 1.5 px stroke, sizes 16, 20 and 24 (tokens `icon.16`, `icon.20`, `icon.24`), in the color of the text beside
   them. A button with only an icon has an accessible name and a tooltip (DSG-6.1) and meets
   DSG-5.4 whatever the size of its icon. An icon that only repeats the text beside it is hidden
   from a screen reader.

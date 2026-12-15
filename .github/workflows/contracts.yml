@@ -1,6 +1,7 @@
-# Contracts (CON-1.1, CON-1.9, CON-1.11, CON-1.16): the tests of the check `contracts`, then the
-# check itself on contracts/: schemas, examples, test kit and the field tables compared with the
-# schemas. The comparison with the last release (CON-1.15) comes in a later issue.
+# Contracts (CON-1.1, CON-1.9, CON-1.11, CON-1.15, CON-1.16): the tests of the check `contracts`,
+# then the check itself on contracts/: schemas, examples, test kit and the field tables compared
+# with the schemas; then the comparison with the last release (CON-1.15), read from its tag with
+# git, which is why this job fetches the whole history and its tags.
 #
 # The first job, `changes`, skips the check when a pull request changes only text paths
 # (CIN-3.9); the last, `timing`, writes the wait and the run time of each job to the summary of
@@ -50,6 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
@@ -62,6 +64,8 @@ jobs:
         run: python -m unittest discover -s scripts/contracts/tests -t .
       - name: Check the contracts
         run: python scripts/contracts/check_contracts.py
+      - name: Compare with the last release
+        run: python scripts/contracts/compatibility.py
   timing:
     name: timing
     # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.

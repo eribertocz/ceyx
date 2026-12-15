@@ -108,6 +108,13 @@ what a product with an interface adds: image tests, real browsers, accessibility
   becomes an issue, or a change of the specification, before the next release; a note that
   stops a task gates the release as a failed check does. The guide and the notes, without names
   of people, go in the release notes of the version.
+- **TST-2.7.** **A reference image is the one CI drew.** The exactness of TST-2.1 holds on the
+  runner of CI and nowhere else: the same pinned container draws a few pixels differently on
+  another machine. So when `image` fails, the workflow uploads one artifact, kept 7 days, with
+  the images it drew, the references they were compared with and the differences, and a
+  reference image is always taken from that artifact, never drawn on another machine. The
+  artifact holds only images of invented data (TST-1.5); nothing else is uploaded, and a run
+  that passes uploads nothing.
 
 ## TST-3 What tests run against
 
@@ -220,7 +227,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
 | Check | When | Does |
 |---|---|---|
-| `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`); one issue each, never two for one advisory |
+| `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`), the unmaintained and unsound ones included; one issue each, never two for one advisory: an advisory with an issue, open or closed, gets no other. A yanked version is printed and opens nothing. The run fails only when a tool's output cannot be read or a needed issue cannot be opened; an advisory never makes it fail, since its issue tracks it |
 | `full-matrix` | Nightly, from 0.2.0 | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.4.0 | TST-2.5 kind 14 |
@@ -249,6 +256,23 @@ what a product with an interface adds: image tests, real browsers, accessibility
   A separate workflow, whose code is that of `main` and which runs nothing from the pull
   request, publishes the artifact. The preview is served from an origin that shares nothing with
   any Ceyx installation, requires sign-in, and is removed when the pull request closes.
+  The host is Cloudflare Pages, in the project `ceyx-preview`, with every deployment of the
+  project behind Cloudflare Access, so that only the people its policy names can open it. The
+  publishing workflow deploys the preview of pull request N as the branch `pr-N` (never the
+  production branch of the project) with the command line of Cloudflare, `wrangler` 4.173.1
+  (MIT or Apache-2.0), run by `npx --yes wrangler@4.173.1 pages deploy`: an exact version of the
+  public registry, which never changes once published, so no action of another repository is
+  needed. It reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the GitHub
+  environment `preview` and from nowhere else, writes the address of the preview in one comment
+  on the pull request, updated on each run, and deletes the deployments of `pr-N` through the
+  Cloudflare API when the pull request closes. Without the two secrets it publishes nothing and
+  says so in its summary; the build of the pull request is unchanged. "Visible work" is every
+  kind of `scripts/ci/changed_paths.py` but `text`: a pull request of kind `text` builds no
+  preview, uploads no artifact and gets no comment. The preview is built from a folder outside
+  the modules, `browser/preview/` (its document, its entry, which composes the application with
+  the test implementation of the Server client, and its build configuration), and shows what
+  the entry of the application mounts at the head of the pull request, with no page of its own:
+  until the Shell mounts a screen it is an empty document.
 - **CIN-3.7.** `main` is red when a check of CIN-1.4 fails on a push to it or a check of
   CIN-2.1 fails. The workflow then opens an issue with the label `red-main`, or adds to the
   open one. While that issue is open no implementation pull request is merged except the one
@@ -376,3 +400,4 @@ This chapter defines no error code.
 | 25 | The same branch changes `spec/x.md` differently from `spec/a`, or changes `spec/y.md`, which `spec/a` does not | `scope` fails, naming the path | CIN-3.11 |
 | 26 | An issue not paired whose branch changes a path of the specification scope | `scope` fails (FLU-5.1) | CIN-3.11, FLU-5.1 |
 | 27 | A pull request that changes `crates/` | `platforms` runs on Windows only; on macOS after the merge, on `main` | CIN-3.9 |
+| 28 | A pull request of kind `text`; one that changes `browser/src/` while the Shell mounts nothing | No preview, no artifact, no comment; a preview that is an empty document, published as `pr-N` | CIN-3.6 |
