@@ -195,7 +195,9 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   per part, with the names the parts have on the chart, in this order, each saying its state in
   one phrase and holding the same options as its bar; a part the type does not have is absent.
   Pointing at a section, or giving it focus, outlines its part on the chart, and selecting a
-  part on the chart opens its section. The closed list:
+  part on the chart opens its section. The sections, like the cards of EDT-27.11, start closed
+  and one is open at a time, so nothing is shown at once but the phrases; a section or a card
+  with a changed option carries the mark of EDT-27.18 while closed. The closed list:
 
   | Part | What the author decides | Kept in |
   |---|---|---|
@@ -419,3 +421,4 @@ on an entry (11.6), with their code (ERR-5).
 | 47 | "bar width" and "legend position" typed in the search of the workshop | No option; the sentence that says the design system decides it | EDT-27.25 |
 | 48 | "Range bar" on, a handle moved, then the action that returns | The chart shows the range and says it is not the whole; no query; the view state holds the range; the whole range again | EDT-27.26 |
 | 49 | Each task of the table of EDT-26.8, by pointer and by keyboard alone, from its starting state | Done within its number of actions; one action more needed fails the test | EDT-26.8 |
+| 50 | The workshop of a bar chart opened; then its axis selected; then the section Title opened; an option of Series changed and its section closed | Every card and section closed, each with its phrase; only Values axis open; only Title open; Series closed with the mark | EDT-27.24 |
