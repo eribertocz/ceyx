@@ -8,6 +8,7 @@ mod display_tokens;
 mod memory_store;
 mod person;
 mod record;
+mod renewal;
 mod tokens;
 mod unread_members;
 mod validation;
@@ -17,7 +18,7 @@ use ceyx_configuration::{Registry, read};
 use ceyx_crypto::{JsonWebKeySet, SignatureAlgorithm};
 use ceyx_roles::RoleGrants;
 
-use super::{IdTokenExpectations, ValidatedIdToken, validate_id_token};
+use super::{ExpectedNonce, IdTokenExpectations, ValidatedIdToken, validate_id_token};
 use crate::attempt::SecretText;
 use tokens::{KEY_X, NOW_SECONDS};
 
@@ -67,7 +68,7 @@ fn expectations<'a>(
         client_id: CLIENT_ID,
         algorithms: &ALGORITHMS,
         keys,
-        nonce,
+        nonce: ExpectedNonce::OfAttempt(nonce),
         now,
     }
 }
