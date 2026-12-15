@@ -3,6 +3,7 @@
 
 use std::sync::Mutex;
 
+use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, Value, ValueKind};
 use ceyx_http_client::OutboundFailure;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 
@@ -361,4 +362,50 @@ fn adm_2_3_sgn_2_12_the_algorithm_of_a_p256_key_is_es256() {
         ),
         "{output}"
     );
+}
+
+/// The registry of 0.2.0 with `identity.groups_from` (CFG-3.6), `id_token` by default.
+fn registry_with_groups_from() -> Registry {
+    let mut keys = registry_0_2_0().keys().to_vec();
+    keys.push(KeySpec {
+        path: KeyPath::parse("identity.groups_from").unwrap(),
+        kind: ValueKind::Choice(&["id_token", "userinfo"]),
+        default: KeyDefault::Constant(Value::Choice("id_token")),
+    });
+    Registry::new(keys, Vec::new()).unwrap()
+}
+
+#[test]
+fn adm_2_3_sgn_3_21_groups_from_userinfo_needs_a_userinfo_endpoint() {
+    let secret = "client_secret = { env = \"SECRET\" }";
+    let source = MemorySource::with_variable("SECRET", "s3cr3t-value");
+    let userinfo = format!("{secret}\ngroups_from = \"userinfo\"");
+    let id_token = format!("{secret}\ngroups_from = \"id_token\"");
+    let refused = "FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer\n\
+                   failed\n";
+    let passed = "ok identity.discovery\npassed\n";
+    let without = FakeProvider::answering(200, &document(""));
+    let plain = FakeProvider::answering(
+        200,
+        &document(",\"userinfo_endpoint\":\"http://issuer.example/userinfo\""),
+    );
+    let with = FakeProvider::answering(
+        200,
+        &document(",\"userinfo_endpoint\":\"https://issuer.example/userinfo\""),
+    );
+    let cases = [
+        (&userinfo, &without, refused),
+        (&userinfo, &plain, refused),
+        (&userinfo, &with, passed),
+        (&id_token, &without, passed),
+        (&id_token, &plain, passed),
+        (&secret.to_owned(), &without, passed),
+    ];
+    for (proof, provider, ending) in cases {
+        let path = configuration("identity-groups-from", proof);
+        let output =
+            run_check_with_provider(&path, &registry_with_groups_from(), &source, Some(provider))
+                .output;
+        assert!(output.ends_with(ending), "{proof}: {output}");
+    }
 }

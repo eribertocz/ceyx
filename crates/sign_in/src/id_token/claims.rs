@@ -1,7 +1,8 @@
-//! The claims of a token: the members of its payload, picked by name (technology 9.2).
+//! The claims of a token: the members of its payload, picked by name (technology 9.2). A
+//! member that no check and no rule reads may hold any JSON value, and is ignored (SGN-3.6).
 
 use ceyx_contracts::document::{
-    DocumentLimits, MaxDepth, MaxDocumentBytes, Node, read_json_object,
+    DocumentLimits, MaxDepth, MaxDocumentBytes, Node, read_open_json_object,
 };
 
 /// The largest payload read: the 16 KiB of a whole token (SGN-3.9).
@@ -25,13 +26,14 @@ pub(super) enum Claim<T> {
 pub(super) struct Claims(Vec<(String, Node)>);
 
 impl Claims {
-    /// The claims of the payload `payload`, or `None` when it is not read as one JSON object.
+    /// The claims of the payload `payload`, or `None` when it is not read as one JSON object
+    /// with no name repeated (SGN-3.6).
     pub(super) fn read(payload: &[u8]) -> Option<Self> {
         let limits = DocumentLimits {
             bytes: MaxDocumentBytes::new(LARGEST_PAYLOAD)?,
             depth: MaxDepth::new(DEEPEST_PAYLOAD)?,
         };
-        match read_json_object(payload, limits) {
+        match read_open_json_object(payload, limits) {
             Ok(Node::Object(members)) => Some(Self(members)),
             _ => None,
         }
@@ -50,15 +52,6 @@ impl Claims {
         match self.get(name) {
             None => Claim::Absent,
             Some(Node::Text(value)) => Claim::Present(value),
-            Some(_) => Claim::Other,
-        }
-    }
-
-    /// The integer of the claim `name`.
-    pub(super) fn integer(&self, name: &str) -> Claim<i64> {
-        match self.get(name) {
-            None => Claim::Absent,
-            Some(Node::Integer(value)) => Claim::Present(value.get()),
             Some(_) => Claim::Other,
         }
     }

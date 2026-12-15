@@ -1,5 +1,6 @@
 //! The tree of a document that strict reading accepted: no `null` and no number that is not
-//! a safe integer (CON-1.9, CON-1.12), except inside a value of Accipiter (CON-1.27).
+//! a safe integer (CON-1.9, CON-1.12), except inside a value of Accipiter (CON-1.27) and in
+//! a JSON object read by [`read_open_json_object`](super::read_open_json_object) (SGN-3.6).
 
 use super::accipiter_value::AccipiterValue;
 
@@ -45,7 +46,9 @@ pub enum Node {
     List(Vec<Node>),
     /// An object: its properties in document order, each name once.
     Object(Vec<(String, Node)>),
-    /// A value of Accipiter, at a place its schema marks (CON-1.27).
+    /// A value of Accipiter, at a place its schema marks (CON-1.27); or, in a JSON object read
+    /// by [`read_open_json_object`](super::read_open_json_object), `null` or a number that is
+    /// not a safe integer (SGN-3.6).
     Value(AccipiterValue),
 }
 
