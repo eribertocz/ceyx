@@ -1,9 +1,19 @@
 //! The exchange of the code at the token endpoint (SGN-3.1, SGN-3.5): the code, the fixed
-//! return address and the PKCE verifier, proved by the client (SGN-1.1).
+//! return address and the PKCE verifier, proved by the client (SGN-1.1); and the refresh of the
+//! tokens of a session at renewal, proved the same way (SGN-5.3, SGN-5.5).
 
+use ceyx_clock_and_randomness::{Clock, Randomness};
+use ceyx_contracts::error::Failure;
+
+use super::client::ClientIdentity;
+use super::discovery::ProviderMetadata;
 use super::json::{Member, integer, members, text};
+use super::provider::ProviderCalls;
 use super::start::SignInAttempts;
 use super::values::SecretText;
+
+/// The statuses of an answer of a provider that cannot serve now (RFC 9110 section 15.6).
+const SERVER_ERRORS: std::ops::RangeInclusive<u16> = 500..=599;
 
 /// The tokens the exchange obtained. Its `Debug` shows none of them (SGN-1.3).
 #[derive(PartialEq, Eq)]
@@ -50,6 +60,47 @@ pub(super) async fn exchange(
         return None;
     }
     read_tokens(&reply.body)
+}
+
+/// The answer of the token endpoint to a refresh (SGN-5.5).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum RefreshAnswer {
+    /// A token answer of status 200.
+    Tokens(TokenAnswer),
+    /// The provider refuses: any other answer, but one of status 5xx.
+    Refused,
+    /// The provider cannot be reached: no answer, or an answer of status 5xx.
+    Unreachable,
+}
+
+/// Refreshes the tokens with `refresh_token` at the token endpoint of `provider`, proved by
+/// `client` (RFC 6749 section 6, SGN-1.1, SGN-2.3): one `POST` within the limits of SGN-2.2,
+/// no redirect followed.
+///
+/// # Errors
+///
+/// The failure of the client's proof or of `calls` itself, unchanged.
+pub(crate) async fn refresh(
+    calls: &dyn ProviderCalls,
+    provider: &ProviderMetadata,
+    client: &ClientIdentity,
+    refresh_token: &SecretText,
+    ports: (&dyn Clock, &dyn Randomness),
+) -> Result<RefreshAnswer, Failure> {
+    let token_endpoint = provider.token_endpoint();
+    let pairs = [
+        ("grant_type", "refresh_token"),
+        ("refresh_token", refresh_token.expose()),
+    ];
+    let request = client.form_request(token_endpoint, token_endpoint, &pairs, ports)?;
+    Ok(match calls.call(request).await? {
+        Err(_) => RefreshAnswer::Unreachable,
+        Ok(reply) if SERVER_ERRORS.contains(&reply.status) => RefreshAnswer::Unreachable,
+        Ok(reply) if reply.status == 200 => {
+            read_token_answer(&reply.body).map_or(RefreshAnswer::Refused, RefreshAnswer::Tokens)
+        }
+        Ok(_) => RefreshAnswer::Refused,
+    })
 }
 
 /// The tokens of the answer `body` of the token endpoint at the exchange of a code (RFC 6749
