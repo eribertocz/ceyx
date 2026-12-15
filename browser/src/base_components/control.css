@@ -89,6 +89,12 @@
   cursor: pointer;
 }
 
+/* A link item of the Menu is drawn as the other items are, in the color of their text. */
+a.ceyx-option {
+  color: inherit;
+  text-decoration-line: none;
+}
+
 .ceyx-option[data-highlighted] {
   background-color: var(--color-surface-sunken);
   outline: var(--stroke-focus) solid var(--color-focus);
