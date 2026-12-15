@@ -92,14 +92,18 @@ fn document(rest: &str) -> ReadDocument {
         depth: MaxDepth::new(8).unwrap(),
     };
     let versions = [ContractVersion::parse("1.0.0").unwrap()];
-    read_document(body.as_bytes(), ContractName::Error, &versions, limits, &|_| true).unwrap()
+    read_document(
+        body.as_bytes(),
+        ContractName::Error,
+        &versions,
+        limits,
+        &|_| true,
+    )
+    .unwrap()
 }
 
 /// A conversion that always succeeds.
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "it has the type of a conversion"
-)]
+#[expect(clippy::unnecessary_wraps, reason = "it has the type of a conversion")]
 const fn converted(_: &Node) -> Option<()> {
     Some(())
 }
@@ -128,8 +132,8 @@ fn findings_of(schema: &'static Schema, rest: &str) -> Vec<(&'static str, String
 fn con_1_26_a_tree_the_schema_accepts_and_the_conversion_refuses_is_invalid_at_the_root() {
     let document = document(r#""value":"a""#);
     let position_of = |place: &_| document.position_of(place);
-    let rejection = read_tree(document.tree(), &position_of, &AN_OBJECT, never_converted)
-        .expect_err("refused");
+    let rejection =
+        read_tree(document.tree(), &position_of, &AN_OBJECT, never_converted).expect_err("refused");
     let finding = &rejection.findings().as_slice()[0];
     assert_eq!(finding.code().as_str(), "CYX_CON_VALUE_INVALID");
     assert_eq!(finding.place().as_str(), "");
@@ -165,7 +169,10 @@ fn con_1_26_a_pattern_of_then_refuses_its_field_when_the_condition_holds() {
 
 #[test]
 fn con_1_26_a_condition_on_a_value_that_is_not_an_object_finds_no_field() {
-    assert!(!holds(&KIND_NEEDS_AN_IDENTIFIER, &Node::Text("kind".to_owned())));
+    assert!(!holds(
+        &KIND_NEEDS_AN_IDENTIFIER,
+        &Node::Text("kind".to_owned())
+    ));
 }
 
 #[test]
@@ -180,5 +187,8 @@ fn con_1_26_a_conversion_of_a_node_of_another_kind_gives_nothing() {
     assert!(convert::read_list(&text, convert::read_text).is_none());
     assert!(convert::read_accipiter_value(&text).is_none());
     let value = Node::Value(AccipiterValue::Null);
-    assert_eq!(convert::read_accipiter_value(&value), Some(AccipiterValue::Null));
+    assert_eq!(
+        convert::read_accipiter_value(&value),
+        Some(AccipiterValue::Null)
+    );
 }

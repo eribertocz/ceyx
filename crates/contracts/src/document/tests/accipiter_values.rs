@@ -66,7 +66,10 @@ fn con_1_27_a_number_that_is_not_finite_is_no_value() {
 
 #[test]
 fn con_1_5_con_1_27_true_and_false_are_written_as_values() {
-    assert_eq!(written(r#""rows":[[true,false]]"#), r#"{"rows":[[true,false]]}"#);
+    assert_eq!(
+        written(r#""rows":[[true,false]]"#),
+        r#"{"rows":[[true,false]]}"#
+    );
 }
 
 #[test]

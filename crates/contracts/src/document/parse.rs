@@ -8,6 +8,7 @@ use std::fmt;
 
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 
+use super::accipiter_value::AccipiterNumber;
 use super::pointer::JsonPointer;
 use super::tree::SafeInteger;
 
@@ -41,14 +42,14 @@ pub(super) enum RawKind {
     Object(Vec<(String, Raw)>),
 }
 
-/// A number as read: the safe integer it is, if it is one (CON-1.9), and the binary64 value
-/// `serde_json` gives for it (CON-1.27).
+/// A number as read: the safe integer it is, if it is one (CON-1.9), and the finite binary64
+/// value `serde_json` gives for it (CON-1.27).
 #[derive(Debug)]
 pub(super) struct RawNumber {
     /// The safe integer, or `None` when the number is not one.
     pub(super) integer: Option<SafeInteger>,
     /// The nearest binary64 value.
-    pub(super) binary: f64,
+    pub(super) binary: AccipiterNumber,
 }
 
 /// Why the bytes did not give a raw tree.
@@ -170,40 +171,31 @@ impl<'de> Visitor<'de> for ValueSeed<'_> {
         Ok(self.scalar(RawKind::Boolean(value)))
     }
 
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "an integer is read as the nearest binary64 value, as CON-1.27 says"
-    )]
     fn visit_i64<E: de::Error>(self, value: i64) -> Result<Raw, E> {
         let integer = SafeInteger::new(value);
-        let binary = value as f64;
+        let binary = AccipiterNumber::nearest_to_signed(value);
         Ok(self.scalar(RawKind::Number(RawNumber { integer, binary })))
     }
 
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "an integer is read as the nearest binary64 value, as CON-1.27 says"
-    )]
     fn visit_u64<E: de::Error>(self, value: u64) -> Result<Raw, E> {
         let integer = i64::try_from(value).ok().and_then(SafeInteger::new);
-        let binary = value as f64;
+        let binary = AccipiterNumber::nearest_to_unsigned(value);
         Ok(self.scalar(RawKind::Number(RawNumber { integer, binary })))
     }
 
+    /// A number that is not an integer; `serde_json` gives only finite ones, and refuses a
+    /// number out of the range of binary64 as not JSON.
     fn visit_f64<E: de::Error>(self, value: f64) -> Result<Raw, E> {
+        let binary = AccipiterNumber::new(value).ok_or_else(|| E::custom("not finite"))?;
         let number = RawNumber {
             integer: None,
-            binary: value,
+            binary,
         };
         Ok(self.scalar(RawKind::Number(number)))
     }
 
     fn visit_str<E: de::Error>(self, value: &str) -> Result<Raw, E> {
         Ok(self.scalar(RawKind::Text(value.to_owned())))
-    }
-
-    fn visit_string<E: de::Error>(self, value: String) -> Result<Raw, E> {
-        Ok(self.scalar(RawKind::Text(value)))
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<Raw, A::Error> {
@@ -242,5 +234,50 @@ impl<'de> Visitor<'de> for ValueSeed<'_> {
             rank,
             last,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde::de::value::{BytesDeserializer, Error, F64Deserializer};
+
+    use super::*;
+
+    /// What parsing shares, for one value at the root.
+    fn context() -> Context {
+        Context {
+            deepest: 4,
+            next_rank: Cell::new(0),
+            too_deep: RefCell::new(None),
+        }
+    }
+
+    /// The seed of the root value.
+    fn root(context: &Context) -> ValueSeed<'_> {
+        ValueSeed {
+            context,
+            place: JsonPointer::root(),
+            parent_depth: 0,
+        }
+    }
+
+    #[test]
+    fn con_1_27_a_number_that_is_not_finite_stops_parsing() {
+        let context = context();
+        let deserializer = F64Deserializer::<Error>::new(f64::INFINITY);
+        assert!(root(&context).deserialize(deserializer).is_err());
+        let deserializer = F64Deserializer::<Error>::new(2.5);
+        assert!(root(&context).deserialize(deserializer).is_ok());
+    }
+
+    #[test]
+    fn con_1_2_bytes_are_not_a_json_value() {
+        let context = context();
+        let deserializer = BytesDeserializer::<Error>::new(b"a");
+        let error = root(&context).deserialize(deserializer).unwrap_err();
+        assert!(
+            error.to_string().ends_with("expected a JSON value"),
+            "{error}"
+        );
     }
 }
