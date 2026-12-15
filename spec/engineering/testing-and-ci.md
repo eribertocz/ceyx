@@ -220,7 +220,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
 | Check | When | Does |
 |---|---|---|
-| `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`); one issue each, never two for one advisory |
+| `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`), the unmaintained and unsound ones included; one issue each, never two for one advisory: an advisory with an issue, open or closed, gets no other. A yanked version is printed and opens nothing. The run fails only when a tool's output cannot be read or a needed issue cannot be opened; an advisory never makes it fail, since its issue tracks it |
 | `full-matrix` | Nightly, from 0.2.0 | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.4.0 | TST-2.5 kind 14 |
