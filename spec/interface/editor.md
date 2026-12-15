@@ -291,6 +291,14 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   beside the title, at the size class of the panel (LAY-1.12), the one or two choices fold
   into one button "Options", which opens them as a list with their labels. A choice that acts
   on several panels sits in the filter bar, not in a panel (EDT-12.4), and does not count.
+- **EDT-12.11.** **Names.** The author names a choice and each of its options (`label`,
+  CON-2.17), where they are, like any text (EDT-7.2); an option without a name shows the name
+  of its metric, field, level or type. A name is never cut inside a segmented control: when
+  the options with their names do not fit beside the title, the control becomes a list that
+  shows the option taken, and there a name longer than the control ends with "…" and is whole
+  on pointer and focus (DSG-6.1). While the author types a name, the workshop shows the control
+  as the reader will see it at the size of the panel in the dashboard (EDT-27.4), so a name too
+  long is seen at once.
 
 ## EDT-13 Show or hide by condition
 
@@ -341,6 +349,7 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 23 | In the workshop, the option map taken and its color scale changed; back to bar | The bar as it was; the map keeps its scale; the items are the same in both | EDT-12.8 |
 | 24 | A reader with North selected and one level drilled switches bar, table, bar | Selection and level kept in each; the first return to bar asks nothing | EDT-12.9 |
 | 25 | A panel with choices of type and metric; a third one added; the same panel at its smallest size class | Both in the header, type first; the action dimmed with the reason; both under "Options" | EDT-12.10 |
+| 26 | An option renamed to a name of 60 characters in a panel 6 columns wide | The control is a list showing the option taken, its name ended with "…" and whole on pointer and focus; no name cut inside a segmented control | EDT-12.11 |
 
 ## To verify
 
