@@ -236,16 +236,15 @@ a program identifies itself, and the identity of the public. It builds on sectio
   0.8.0 included (Accipiter API-2.11). When either step fails the person has a session but
   no data (`CYX_SIGN_ACCIPITER_AUDIENCE`, the text of SGN-10.1); that token is never sent to
   Accipiter again, and the administrator finds the reason in the log.
-- **SGN-5.3.** Ceyx renews the access token 60 seconds before it expires (never by time when
-  the answer had no `expires_in`) and never sends one it knows has expired (8.2). Accipiter's
-  brake on invalid tokens (Accipiter IDN-11.7) is kept away by this rule, SGN-5.2 and SGN-5.7.
-- **SGN-5.4.** One renewal at a time. With several servers, only one renews a given session: it
-  claims the renewal of that token generation with an object that carries the instant of the
-  claim (STO-7.2), and the others wait for its result. A refresh token is never used twice (an
-  answer without a new one keeps the old one for the next generation, RFC 6749 section 6), so a
-  provider that detects reuse never ends the session by Ceyx's doing, with one exception: when a
-  claim has no result after 30 seconds, another server claims it again and renews. If the
-  provider then refuses the refresh token, the session ends (SGN-5.5).
+- **SGN-5.3.** Ceyx renews the access token 60 seconds before it expires (never by time without
+  `expires_in`) and never sends one it knows has expired (8.2), which keeps Accipiter's brake
+  on invalid tokens (Accipiter IDN-11.7) away, with SGN-5.2 and SGN-5.7.
+- **SGN-5.4.** One renewal at a time. With several servers, only one renews a session: it claims
+  the renewal of that token generation with an object holding the instant of the claim
+  (STO-7.2); the others wait for its result. A refresh token is never used twice (an answer
+  without a new one keeps it, RFC 6749 section 6), so a provider that detects reuse never ends
+  the session by Ceyx's doing, except when a claim has no result after 30 seconds: another
+  server claims it again, and if the provider refuses the token the session ends (SGN-5.5).
 - **SGN-5.5.** If the provider refuses the renewal (any answer but a token answer or a 5xx), the
   session ends (SGN-4.3). If it cannot be reached (no answer, or a 5xx), the session goes on
   while its access token is valid, and renewal is tried again after 1 second, then doubling up
@@ -490,8 +489,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
 - Keycloak: whether the groups claim carries the full path (`/parent/child`) or the name;
   either works, since SGN-6.1 compares exact text, but the installation guide (ADM-9) must
   say which.
-- Ory Hydra: how the audience of the access token is asked (its `audience` parameter).
-- Keycloak: back-channel sign-out against Ceyx, in the CI of test case 11.
+- Ory Hydra: how the audience of the access token is asked (its `audience` parameter);
+  Keycloak: back-channel sign-out against Ceyx, in the CI of test case 11.
 - Each provider's behavior when a refresh token is used twice, for test cases 9 and 35.
 - Keycloak and Ory Hydra: whether their access tokens carry `typ: at+jwt` (SGN-8.10) and
   `iat` (SGN-8.16) without extra configuration, and whether each accepts `logout_hint`.
