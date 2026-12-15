@@ -85,11 +85,10 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   | Card | What the author sets | Kept in |
   |---|---|---|
   | Filters | For each filter of the dashboard, in the order of the bar, the switch "Reaches this panel"; the panel's own filters, the same ones the place above the chart holds | The scope of the filter (`add`, `remove`, CON-2.16); `data.filters` |
-  | Selection | "Choosing here filters the others" and "The others filter it" | `behavior.cross_filter` |
-  | Drill | The path, field by field and with its date level; the fields offered for "break down by" (TBL-9.3); how it opens (in place, beside, as a tree, a detail tab, another dashboard) and, for the last two, the target; whether one click drills; whether a drill filters the dashboard (TBL-10.8) | `behavior.drill`; `reader_may.break_down_by`; `interactions.drill_targets` |
+  | Selection | "Choosing here filters the others" and "The others filter it"; and the list of the other panels of the dashboard, by tab, each with the two switches and, per tab, "All" and "None": the whole of what this panel sends and receives in one list, never pair by pair in another mode | `behavior.cross_filter`; `interactions.cross_filter` |
+  | Drill | How it opens (in place, beside, as a tree, a detail tab, another dashboard) and, for the last two, the target; whether one click drills; whether a drill filters the dashboard (TBL-10.8). The path itself is the row "Then" (EDT-27.17) | `behavior.drill`; `interactions.drill_targets` |
   | Detail window | Up to three more values and the small panel (EDT-15) | `behavior.detail_window` |
-  | Exploring | Of the changes of DSH-10.2, the ones the author decides: the date level and the type, each free or fixed; the fields a reader may add; moving the fields of a pivot table | `reader_may` (CON-3.22) |
-  | Choices | The choices (EDT-12) that sit in this panel or act on it; a new one is born with this panel as its target | `choices` (CON-2.17) |
+  | The reader may change | Of the changes of DSH-10.2, the ones the author decides: the date level and the type, each free or fixed; the fields offered for "break down by" (TBL-9.3) and to add; moving the fields of a pivot table. And the choices (EDT-12) that sit in this panel or act on it; a new one is born with this panel as its target | `reader_may` (CON-3.22); `choices` (CON-2.17) |
 
 - **EDT-27.12.** **Each card says its state** in one phrase, without being opened ("Drill:
   Region, then City; opens beside"; "5 of 6 filters reach it"; "Selection: off"). Opening a card
@@ -108,8 +107,8 @@ first two parts; the identifiers continue. Every step is an edit operation that 
 - **EDT-27.14.** **Shown here, set on the dashboard.** What joins this panel to other panels, or
   is seen only among them, is never changed in the workshop. The closed list: its placement,
   size, lock and tab, and the arrangements of tablet and phone (EDT-7, EDT-18); its condition
-  (EDT-13); the relations with named panels, which are the exceptions of cross-filter, the sets
-  that drill together and the linked scales (EDT-11); the level, the default values and the
+  (EDT-13); the relations with named panels, which are the sets that drill
+  together and the linked scales (EDT-11); the level, the default values and the
   cascades of a dashboard filter (EDT-10.3); the other targets of a choice. Those that touch
   this panel are listed under "In the dashboard", after the cards, each as one line with its
   state ("Shown only on a computer"; "Shares its scale with 2 panels") and the action "See on
@@ -126,7 +125,8 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   the target of a drill and the choices. "Try as a reader" works as for any panel.
 - **EDT-27.17.** **The drill is built where the field is.** Under the place "By", a row "Then"
   holds the path of the drill as chips, in order: a field dropped there, added with its "+" or
-  with Enter becomes the next level, and the chart shows at once that its marks can go down
+  with Enter becomes the next level; its "+" lists the fields the catalog says can be combined,
+  in the order of the catalog, and the chart shows at once that its marks can go down
   (TBL-9.11). Dragging a chip reorders the path; Delete removes the level. The row is the path
   of the card "Drill", which keeps only how the drill opens; both stay in step. Only fields the
   catalog says can be combined are accepted (TBL-10.3). A type without drill has no row.
@@ -136,6 +136,28 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   option is a switch or a choice from a list, with its effect in view on the chart (EDT-27.12),
   and none is typed. An option changed from its default carries the mark and "return to
   default" of EDT-8.2.
+- **EDT-27.19.** **The question in words.** Above the chart the workshop states, in one sentence
+  made by a fixed template of the text catalog (ENG-3.17), what the panel asks: its metrics, the
+  field it is seen by, the levels of its drill, its own filters, and the filters of the
+  dashboard that reach it with the value each has now ("Sales by Region, then City; only
+  Beverages; Date: this year; Channel does not reach it"). Each part of the sentence is a
+  button that goes to the place, the row or the card that sets it. The sentence changes with
+  every change, and is the same for the same definition and view state (EDT-26.6).
+- **EDT-27.20.** **Why it is empty.** A panel with the state "No results" (DSH-6) offers "Why is
+  it empty?". Ceyx then asks the panel's query again without one of the things that narrow it,
+  one at a time: first the panel's own filters, then the filters of the dashboard from the
+  narrowest scope to the broadest (DSH-4.3), at most ten in all, and stops at the first that
+  brings a result. It names it ("Without Channel: Web there is data") and offers to go to it;
+  when none alone brings a result it says that more than one together leaves the panel empty.
+  Each of these is an ordinary query with its receipt and its cost (EDT-5.6); no figure of them
+  is shown, only whether there is data, and nothing changes in the draft or in the filters.
+- **EDT-27.21.** **Find an option.** One box in the workshop finds
+  any option of the panel by the name the text catalog gives it in the language of the
+  interface: the options of the places, of the cards and of Properties, in that order, and
+  those of EDT-27.14 with the action "See on the dashboard". Choosing a result opens its place
+  with focus on the option. An option the type does not have is not found; nothing outside the
+  panel is searched. While the workshop is open the command palette (NAV-10) lists the same
+  options, so no new key is needed.
 
 ## EDT-28 What exists is the source
 
@@ -308,7 +330,7 @@ on an entry (11.6), with their code (ERR-5).
 | 25 | The source of a next question removed | The answer stays; no "Comes from" | EDT-30.5 |
 | 26 | A double click on the title of a panel; on its chart; "Work on it" on a text panel and with two panels selected | The title is edited; the workshop opens; dimmed with the reason in both | EDT-27.1 |
 | 27 | Every option of `data`, `look` and `behavior` the type has, looked for in the workshop | Each is in a place, on the chart, in a card or in Properties; none needs the canvas | EDT-27.10 |
-| 28 | The cards of a bar with no drill and cross-filter off; of a KPI card | Six cards, "Drill" and "Selection" saying they are off; only the cards the type has | EDT-27.11, EDT-27.12 |
+| 28 | The cards of a bar with no drill and cross-filter off; of a KPI card | Five cards, "Drill" and "Selection" saying they are off; only the cards the type has | EDT-27.11, EDT-27.12 |
 | 29 | "Reaches this panel" turned off for one filter; the figure read; one undo | The filter no longer outlined in the bar and the figure without it; the scope of the filter holds the panel in `remove`; one step brings it back | EDT-27.11 |
 | 30 | A filter of a dataset with no path to the panel's, and a required filter, in the card "Filters" | The first says why and has no switch; the second says the panel waits for its value | EDT-27.12 |
 | 31 | "Try as a reader" on: two levels drilled, one selection; then off | The chart as the author left it; the draft version unchanged; nothing sent to another panel | EDT-27.13 |
@@ -318,3 +340,7 @@ on an entry (11.6), with their code (ERR-5).
 | 35 | A linked library panel in the workshop | Body options locked with the two actions; "Reaches this panel" and the drill target editable | EDT-27.16 |
 | 36 | The field City dropped on "Then" of a bar by Region; then "Try as a reader" and a drill on North | `behavior.drill.path` holds City; the marks show they can go down; the cities of North | EDT-27.17 |
 | 37 | A new panel, no card opened; one switch changed | Every card says its default; the changed option carries the mark and "return to default" | EDT-27.18 |
+| 38 | The card "Selection" of a panel on a dashboard of two tabs; "None" on the second tab | Every other panel listed by tab with its two switches; after "None", one edit holds the exceptions of that tab and one undo step returns them | EDT-27.11 |
+| 39 | A bar by Region with a drill to City, a panel filter and two filters of the dashboard, one out of scope; the sentence read twice | The sentence names each of them in the order of the rule, the same both times; its part "Channel" opens the card "Filters" | EDT-27.19 |
+| 40 | A panel emptied by one filter of the dashboard; by two that only together empty it; "Why is it empty?" | The filter named, the draft and the filters unchanged; "more than one together"; never more than ten queries | EDT-27.20 |
+| 41 | "legend" typed in the box of a bar; of a KPI card; "theme" typed | The option of the legend, opened with focus; nothing; nothing | EDT-27.21 |
