@@ -62,7 +62,11 @@ fn candidates((digits, last_exponent): Candidate) -> [Candidate; 3] {
 
 /// Whether `candidate` reads back to the magnitude `magnitude`.
 fn reads_back((digits, last_exponent): Candidate, magnitude: f64) -> bool {
-    format!("{digits}e{last_exponent}").parse::<f64>().unwrap() == magnitude
+    format!("{digits}e{last_exponent}")
+        .parse::<f64>()
+        .unwrap()
+        .to_bits()
+        == magnitude.to_bits()
 }
 
 /// The correctly rounded candidate of `count` digits of `magnitude`.
@@ -71,7 +75,10 @@ fn rounded(magnitude: f64, count: usize) -> Candidate {
     let (mantissa, exponent) = scientific.split_once('e').unwrap();
     let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
     let exponent: i32 = exponent.parse().unwrap();
-    (digits.parse().unwrap(), exponent - i32::try_from(count).unwrap() + 1)
+    (
+        digits.parse().unwrap(),
+        exponent - i32::try_from(count).unwrap() + 1,
+    )
 }
 
 /// The shortest digits of the magnitude `magnitude`, without trailing zeros, and the power of
@@ -102,17 +109,26 @@ fn expected(value: f64) -> String {
     let count = i32::try_from(digits.len()).unwrap();
     let integer_digits = first_exponent + 1;
     let body = if (count..=MOST_PLAIN_INTEGER_DIGITS).contains(&integer_digits) {
-        format!("{digits}{}", "0".repeat((integer_digits - count) as usize))
+        format!(
+            "{digits}{}",
+            "0".repeat(usize::try_from(integer_digits - count).unwrap())
+        )
     } else if (1..=MOST_PLAIN_INTEGER_DIGITS).contains(&integer_digits) {
-        let (integer, fraction) = digits.split_at(integer_digits as usize);
+        let (integer, fraction) = digits.split_at(usize::try_from(integer_digits).unwrap());
         format!("{integer}.{fraction}")
     } else if (FEWEST_PLAIN_INTEGER_DIGITS..=0).contains(&integer_digits) {
-        format!("0.{}{digits}", "0".repeat((-integer_digits) as usize))
+        format!(
+            "0.{}{digits}",
+            "0".repeat(usize::try_from(-integer_digits).unwrap())
+        )
     } else {
         let (first, rest) = digits.split_at(1);
         let point = if rest.is_empty() { "" } else { "." };
         let exponent_sign = if first_exponent < 0 { '-' } else { '+' };
-        format!("{first}{point}{rest}e{exponent_sign}{}", first_exponent.abs())
+        format!(
+            "{first}{point}{rest}e{exponent_sign}{}",
+            first_exponent.abs()
+        )
     };
     format!("{sign}{body}")
 }
