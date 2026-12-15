@@ -164,8 +164,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
   continue. The page and unsaved work stay (10.8).
 - **SGN-4.5.** Every request that changes something or reads data passes the checks of 8.2
   against requests from other sites; the routes exempt from them are the closed list of CON-29.2.
-  A request without a valid session receives `not_signed_in` (`CYX_SIGN_REQUIRED`) and
-  nothing else.
+  A request without a valid session receives `not_signed_in` and nothing else: the code is
+  `CYX_SIGN_SESSION_ENDED` for a session that ended (SGN-4.3), else `CYX_SIGN_REQUIRED`.
 - **SGN-4.6.** A person may have several sessions (several devices). They see them (device
   kind, started, last used) and may end any of them.
 - **SGN-4.7.** The warning. `session_ending` (CON-14) is sent the time of SGN-2.10 before an
@@ -215,8 +215,8 @@ a program identifies itself, and the identity of the public. It builds on sectio
   header. The first test that holds, in this order, gives it: `tablet` when the header
   contains `iPad`, or contains `Android` without `Mobile`; `phone` when it contains `Mobile`
   or `iPhone`; `computer` when it contains `Windows NT`, `Macintosh`, `X11` or `CrOS`;
-  otherwise `unknown`, which is also the kind without the header or with one longer than
-  1 024 bytes. The tests compare bytes, with case. The kind is only shown to the person
+  otherwise `unknown`, also the kind without the header, with more than one or with one longer
+  than 1 024 bytes. The tests compare bytes, with case. The kind is only shown to the person
   (SGN-4.6); nothing is allowed or refused by it.
 ## SGN-5 Tokens for Accipiter
 
@@ -454,7 +454,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 48 | `keys.sessions` is the key of 46, then the keys `[K2, K]` with K2 the bytes 0x40 to 0x5f | Every new step carries the identifier `a63219ee96588a82`; the steps sealed before still open with K; with `[K2]` alone they do not open and their sessions end | SGN-4.12, STO-7.6 |
 | 49 | An attempt whose stored step does not open | `CYX_SIGN_FAILED`; no session | SGN-3.2, SGN-3.5 |
 | 50 | Sign-in with the `User-Agent` of an iPhone; of an Android tablet; of a desktop browser on Windows; without the header | The sessions are kept with the device kinds `phone`, `tablet`, `computer` and `unknown`; the header is in no step | SGN-4.15 |
-| 51 | Sign-in with a `User-Agent` of 1 025 bytes that contains `iPhone` | `unknown` | SGN-4.15 |
+| 51 | Sign-in with a `User-Agent` of 1 025 bytes that contains `iPhone`; with two `User-Agent` lines, each of an iPhone | `unknown`, both | SGN-4.15 |
 | 52 | 20 starts from one address at 0 s, 0.5 s … 9.5 s, a 21st at 10 s | The 21st: `CYX_SIGN_TOO_MANY_ATTEMPTS` with `retry_after_seconds` 50 | SGN-3.19 |
 | 53 | Discovery answers 302, or a document whose `issuer` differs by a final `/` | The start: `CYX_SIGN_PROVIDER_UNAVAILABLE` with `retry_after_seconds` 30; nothing stored | SGN-2.2, SGN-3.5 |
 | 54 | The provider declares `authorization_response_iss_parameter_supported: true`; the answer has no `iss` | `CYX_SIGN_FAILED`; no session | SGN-3.4 |
@@ -466,6 +466,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 60 | The record changes between the read and the write, once; four times | Written on the new record; no session, the failure of storage answered | SGN-3.20 |
 | 61 | `groups_from` `userinfo`: no `userinfo_endpoint` in the discovery document; the call fails; its `sub` differs | A failure of the provider; `CYX_SIGN_FAILED`; `CYX_SIGN_FAILED` | SGN-3.21 |
 | 62 | Now is exactly `exp` + 60 s; `iat` exactly 60 s ahead; `exp` with a fraction | Refused; accepted; compared exactly | SGN-3.15 |
+| 63 | A request on a session whose stored step does not open; a request with an identifier no server ever gave | `not_signed_in` with `CYX_SIGN_SESSION_ENDED`; with `CYX_SIGN_REQUIRED` | SGN-4.5 |
 
 ## Verification
 
