@@ -168,6 +168,42 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   the last alternative, or the last option off the list, removes the choice. Each of these is
   one edit (`add_choice`, `set_choice`, `remove_choice`) and one step of undo; the card "The
   reader may change" lists the same choices.
+- **EDT-27.23.** **The look is changed on the part.** A click on a part of the chart (the
+  title, an axis, the legend, a series or one of its marks, the value labels, a reference
+  value, a note) selects that part and opens, beside it and never over the marks, a small bar
+  with the options of that part and nothing else. Each option is a switch or a choice whose
+  effect is seen at once; a text is edited where it is (EDT-7.2). Escape closes the bar; with
+  the keyboard, Enter on the chart walks its parts in the order of EDT-27.24 (EDT-7.12).
+- **EDT-27.24.** **The same parts in Properties.** The group Look of Properties has one section
+  per part, with the names the parts have on the chart, in this order, each saying its state in
+  one phrase and holding the same options as its bar; a part the type does not have is absent.
+  Pointing at a section, or giving it focus, outlines its part on the chart, and selecting a
+  part on the chart opens its section. The closed list:
+
+  | Part | What the author decides | Kept in |
+  |---|---|---|
+  | Title | Title, subtitle, description (VIS-1.1) | `title`, `subtitle`, `description` |
+  | Values axis | Its name; thousands or millions and decimals (EDT-5.9); the scale and the cut axis where the type has them (CHT-7.2, VIS-2.12) | The `label`, `short` and `decimals` of the item; `options` (CON-38.4) |
+  | Categories axis | Its name; the order and the limit; how many are shown and whether the rest scroll; the orientation; the date level | `data.order`, `data.limit`; `options` (CON-38.4); `date_level` |
+  | Series | Grouped, stacked or to 100 %, and the shape of the type; the color of each member, a slot of the palette, for the whole dashboard (EDT-16.2) | `options` (CON-38.4); `member_colors` of the dashboard |
+  | Value labels | The selected ones or all (VIS-7.2) | `options.value_labels` |
+  | Reference values | Each one: its name, a metric or a constant (VIS-11) | `data.reference_values` |
+  | Format by value | The rules of EDT-16.3 | `look.format_rules` |
+  | When small | What hides first (LAY-1.4); the sentence for "no results" | `look.hide_order`, `look.empty_text` |
+
+- **EDT-27.25.** **What is not an option.** The place of the legend, the grid, the thickness of
+  lines, the width and corners of bars, the typefaces, the sizes and any color outside the
+  palette are decided by the rules of 10.6 and the design system, the same for every panel, and
+  are offered nowhere (EDT-8.2). A color is chosen among the slots of the palette, each shown
+  with its name; no color code is typed (CON-3.4). The search of EDT-27.21 answers one of these
+  with the sentence that says who decides it, so the author does not look for it twice.
+- **EDT-27.26.** **The range bar.** For a chart on a time axis the author may turn on "Range
+  bar": a thin drawing of the whole series under the axis, with two handles. Moving a handle or
+  the window between them is looking closer (VIS-10.2): it changes no data and no other panel,
+  asks nothing, is kept in the view state and is returned by the same action. The bar is one
+  tab stop: the arrows move the window, Shift with the arrows moves one handle, Home and End
+  go to the ends, and the range is announced (DSH-6.10). It is among the parts that hide when
+  the panel is small (LAY-1.4). It needs the addition listed below.
 
 ## EDT-28 What exists is the source
 
@@ -304,6 +340,7 @@ is not built (RDM-4.1).
 | A search that answers panels, not only entries, so "Existing" needs no reading of each dashboard | `ceyx.search_entry` (CON-16.5) | EDT-28.1 |
 | `date_level` and `panel_type` in `reader_may`: booleans, default `true`; `false` fixes the date level or the type for readers | `ceyx.panel` (CON-3.22) | DSH-10.2, EDT-27.11 |
 | In an option of a choice of kind `panel_type`: `places` (the items of the panel, each named by its `place` and `position` in the body, put in the places of that type) and `options` (the options of Look of that type, CON-38.1); both optional | `ceyx.dashboard` (CON-2.17) | EDT-12.8 |
+| `range_bar` (boolean, default `false`) among the options of `line`, `area` and `bar`, valid when "By" is a date field; `range_bar` among the parts of `hide_order` | `ceyx.panel` (CON-38.4, CON-38.9) | EDT-27.26 |
 
 ## Errors
 
@@ -357,3 +394,8 @@ on an entry (11.6), with their code (ERR-5).
 | 41 | "legend" typed in the box of a bar; of a KPI card; "theme" typed | The option of the legend, opened with focus; nothing; nothing | EDT-27.21 |
 | 42 | "Let the reader choose" on the alternative map of a bar; then on the alternative table; then both marks taken off | A choice of type with two, then three options in the header of the panel, target this panel only; then no choice. Each step one edit and one undo step | EDT-27.22, EDT-12.6 |
 | 43 | "Let the reader choose" on the chip Sales, with Margin and Orders picked | A choice of metric with three options, default Sales, in the header; the card "The reader may change" lists it | EDT-27.22 |
+| 44 | A click on the legend of a bar; on a bar of the member North; Escape | A bar beside the legend with its options only; beside the mark, the color among the slots of the palette, each named; closed, focus back on the part | EDT-27.23 |
+| 45 | The section "Values axis" pointed at in Properties; the axis clicked on the chart with Properties closed | The axis outlined on the chart; Properties opens at that section | EDT-27.24 |
+| 46 | The sections of Look of a bar, a pie and a table | Each has only the parts of its type, in the order of the rule; each says its state | EDT-27.24 |
+| 47 | "bar width" and "legend position" typed in the search of the workshop | No option; the sentence that says the design system decides it | EDT-27.25 |
+| 48 | "Range bar" on, a handle moved, then the action that returns | The chart shows the range and says it is not the whole; no query; the view state holds the range; the whole range again | EDT-27.26 |
