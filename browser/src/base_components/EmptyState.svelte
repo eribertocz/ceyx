@@ -1,13 +1,16 @@
 <!--
-  The state Empty (DSG-6.3, DSG-6.4): "No results", its cause and one action. It is never drawn
-  like an error: `text-muted`, and no state color.
+  The state Empty (DSG-6.3, DSG-6.4): "No results", its cause and one action; inside a dialog,
+  "No results" alone, the Close of the dialog being the way out. It is never drawn like an error:
+  `text-muted`, and no state color.
 -->
 <script lang="ts">
   import Button from "./Button.svelte";
   import { catalogInUse, textIn, type Text } from "./texts";
 
-  /** The properties of the state Empty. */
-  interface Properties {
+  /** The state Empty on a screen: its cause and its one action. */
+  interface OnAScreen {
+    /** Where it is drawn: on a screen, the place it has when none is given. */
+    place?: "screen";
     /** Why there is nothing. */
     cause: Text;
     /** The text of its one action, a verb. */
@@ -16,15 +19,26 @@
     onAction: () => void;
   }
 
-  const { cause, action, onAction }: Properties = $props();
+  /** The state Empty inside a dialog: "No results" alone. */
+  interface InADialog {
+    /** Where it is drawn: inside a dialog. */
+    place: "dialog";
+  }
+
+  /** The properties of the state Empty. */
+  type Properties = OnAScreen | InADialog;
+
+  const properties: Properties = $props();
 
   const catalog = catalogInUse();
 </script>
 
 <div class="empty" data-state="empty">
   <p class="heading">{textIn(catalog, "common.no_results")}</p>
-  <p class="cause">{textIn(catalog, cause)}</p>
-  <Button text={action} onActivate={onAction} />
+  {#if properties.place !== "dialog"}
+    <p class="cause">{textIn(catalog, properties.cause)}</p>
+    <Button text={properties.action} onActivate={properties.onAction} />
+  {/if}
 </div>
 
 <style>
