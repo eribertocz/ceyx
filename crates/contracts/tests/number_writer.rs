@@ -1,9 +1,12 @@
 //! Property tests of the writer of the numbers of Accipiter (CON-1.27, RFC 8785 section
 //! 3.2.2.3): ENG-5.6.
 //!
-//! The oracle is the form of RFC 8785, built from the formatting of the standard library: its
-//! shortest digits that read back to the same value, written plainly for 10^-6 ≤ |x| < 10^21 and
-//! as `<digits>e<sign><exponent>` otherwise.
+//! The oracle follows the steps of ECMAScript `Number.prototype.toString`, which RFC 8785 cites,
+//! without the shortest formatting of the standard library: for each count of digits from one
+//! up, the correctly rounded digits and their two neighbours, kept when they read back to the
+//! value; of those of the smallest count, the closest, the even one on a tie. Correct rounding
+//! comes from the formatting of the standard library with a precision, which is exact and breaks
+//! a tie toward the even digit.
 
 #![cfg(test)]
 
@@ -13,11 +16,14 @@ use ceyx_contracts::document::AccipiterNumber;
 use proptest::num::f64::{NEGATIVE, NORMAL, POSITIVE, SUBNORMAL, ZERO};
 use proptest::prelude::{Strategy, any, prop_assert, prop_assert_eq, prop_oneof};
 
-/// The smallest magnitude written with plain digits (RFC 8785, 3.2.2.3).
-const SMALLEST_PLAIN: f64 = 1e-6;
+/// The most significant digits a binary64 value needs to read back (IEEE 754, 5.12.2).
+const MOST_DIGITS: usize = 17;
 
-/// The magnitude from which a number is written with an exponent.
-const FIRST_EXPONENTIAL: f64 = 1e21;
+/// The largest count of integer digits written plainly (ECMAScript, `Number::toString`).
+const MOST_PLAIN_INTEGER_DIGITS: i32 = 21;
+
+/// The smallest count of integer digits written plainly, as leading zeros after the point.
+const FEWEST_PLAIN_INTEGER_DIGITS: i32 = -5;
 
 /// Any finite binary64 value: any bit pattern, and every class of number weighed on its own.
 fn finite() -> impl Strategy<Value = f64> {
@@ -42,21 +48,73 @@ fn written(value: f64) -> String {
     text
 }
 
-/// The text of RFC 8785 for `value`, from the formatting of the standard library.
+/// The digits of a candidate, as an integer, and the power of ten of its last digit.
+type Candidate = (u64, i32);
+
+/// The candidate of `digits` and `last_exponent` and its two neighbours of the same count.
+fn candidates((digits, last_exponent): Candidate) -> [Candidate; 3] {
+    [
+        (digits, last_exponent),
+        (digits.saturating_sub(1), last_exponent),
+        (digits.saturating_add(1), last_exponent),
+    ]
+}
+
+/// Whether `candidate` reads back to the magnitude `magnitude`.
+fn reads_back((digits, last_exponent): Candidate, magnitude: f64) -> bool {
+    format!("{digits}e{last_exponent}").parse::<f64>().unwrap() == magnitude
+}
+
+/// The correctly rounded candidate of `count` digits of `magnitude`.
+fn rounded(magnitude: f64, count: usize) -> Candidate {
+    let scientific = format!("{magnitude:.*e}", count - 1);
+    let (mantissa, exponent) = scientific.split_once('e').unwrap();
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let exponent: i32 = exponent.parse().unwrap();
+    (digits.parse().unwrap(), exponent - i32::try_from(count).unwrap() + 1)
+}
+
+/// The shortest digits of the magnitude `magnitude`, without trailing zeros, and the power of
+/// ten of the first one.
+fn shortest(magnitude: f64) -> (String, i32) {
+    for count in 1..=MOST_DIGITS {
+        let nearest = rounded(magnitude, count);
+        let Some((digits, last_exponent)) = candidates(nearest)
+            .into_iter()
+            .find(|candidate| reads_back(*candidate, magnitude))
+        else {
+            continue;
+        };
+        let text = digits.to_string();
+        let first_exponent = last_exponent + i32::try_from(text.len()).unwrap() - 1;
+        return (text.trim_end_matches('0').to_owned(), first_exponent);
+    }
+    panic!("{magnitude:e} needs more than {MOST_DIGITS} digits");
+}
+
+/// The text of RFC 8785 for `value`: the steps of ECMAScript `Number::toString`.
 fn expected(value: f64) -> String {
     if value == 0.0 {
         return "0".to_owned();
     }
-    if (SMALLEST_PLAIN..FIRST_EXPONENTIAL).contains(&value.abs()) {
-        return format!("{value}");
-    }
-    let scientific = format!("{value:e}");
-    match scientific.split_once('e') {
-        Some((mantissa, exponent)) if !exponent.starts_with('-') => {
-            format!("{mantissa}e+{exponent}")
-        }
-        _ => scientific,
-    }
+    let sign = if value < 0.0 { "-" } else { "" };
+    let (digits, first_exponent) = shortest(value.abs());
+    let count = i32::try_from(digits.len()).unwrap();
+    let integer_digits = first_exponent + 1;
+    let body = if (count..=MOST_PLAIN_INTEGER_DIGITS).contains(&integer_digits) {
+        format!("{digits}{}", "0".repeat((integer_digits - count) as usize))
+    } else if (1..=MOST_PLAIN_INTEGER_DIGITS).contains(&integer_digits) {
+        let (integer, fraction) = digits.split_at(integer_digits as usize);
+        format!("{integer}.{fraction}")
+    } else if (FEWEST_PLAIN_INTEGER_DIGITS..=0).contains(&integer_digits) {
+        format!("0.{}{digits}", "0".repeat((-integer_digits) as usize))
+    } else {
+        let (first, rest) = digits.split_at(1);
+        let point = if rest.is_empty() { "" } else { "." };
+        let exponent_sign = if first_exponent < 0 { '-' } else { '+' };
+        format!("{first}{point}{rest}e{exponent_sign}{}", first_exponent.abs())
+    };
+    format!("{sign}{body}")
 }
 
 #[test]
@@ -92,7 +150,7 @@ fn eng_5_6_number_writer_is_deterministic() {
 
 #[test]
 fn eng_5_6_number_writer_matches_the_samples_of_rfc_8785() {
-    let samples: [(u64, &str); 24] = [
+    let samples: [(u64, &str); 25] = [
         (0x0000_0000_0000_0000, "0"),
         (0x8000_0000_0000_0000, "0"),
         (0x0000_0000_0000_0001, "5e-324"),
@@ -117,6 +175,7 @@ fn eng_5_6_number_writer_matches_the_samples_of_rfc_8785() {
         (0x41b3_de43_5555_5557, "333333333.33333343"),
         (0xbecb_f647_612f_3696, "-0.0000033333333333333333"),
         (0x4314_3ff3_c1cb_0959, "1424953923781206.2"),
+        (0x4315_53fd_6940_f879, "1500830592155166.2"),
     ];
     for (bits, text) in samples {
         assert_eq!(written(f64::from_bits(bits)), text, "{bits:016x}");
