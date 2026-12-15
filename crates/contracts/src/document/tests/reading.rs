@@ -260,6 +260,29 @@ fn con_1_19_an_absent_place_comes_after_its_ancestor_and_before_what_follows() {
 }
 
 #[test]
+fn con_1_19_an_index_on_an_object_and_a_name_on_a_list_are_read_as_rfc_6901_reads_them() {
+    let body = with_envelope(r#""o":{"1":true},"l":[false,true]"#);
+    let document = read(body.as_bytes()).unwrap();
+    let object = JsonPointer::root().property("o");
+    let list = JsonPointer::root().property("l");
+    let position = |place: JsonPointer| document.position_of(&place);
+    assert_eq!(position(object.index(1)), position(object.property("1")));
+    assert_eq!(position(list.property("1")), position(list.index(1)));
+    assert_eq!(position(list.property("0")), position(list.index(0)));
+    let past_the_list = position(list.index(5));
+    for name in ["01", "", "x", "-1", "99999999999999999999999"] {
+        assert_eq!(position(list.property(name)), past_the_list, "{name:?}");
+    }
+}
+
+#[test]
+fn con_1_12_values_of_different_kinds_are_different() {
+    let text = Node::Text("true".to_owned());
+    assert_ne!(text, Node::Boolean(true));
+    assert_ne!(Node::List(Vec::new()), Node::Object(Vec::new()));
+}
+
+#[test]
 fn con_1_12_the_tree_keeps_the_order_of_properties_and_lists() {
     let body = with_envelope(r#""z":[3,"t",false],"a":{}"#);
     let document = read(body.as_bytes()).unwrap();

@@ -124,6 +124,8 @@ fn sgn_2_2_a_document_ceyx_cannot_use_is_refused() {
         base.replace(TOKEN, "http://id.example.test/token"),
         base.replace(&format!(r#","jwks_uri":"{KEYS_ADDRESS}""#), ""),
         base.replace(r#""plain","S256""#, r#""plain""#),
+        base.replace(r#"["plain","S256"]"#, r#""S256""#),
+        base.replace(r#"["plain","S256"]"#, r#"["S256",1]"#),
         discovery_document(
             r#","pushed_authorization_request_endpoint":"http://id.example.test/par""#,
         ),

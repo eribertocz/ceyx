@@ -1,14 +1,16 @@
 //! Starting an attempt (SGN-1.1, SGN-3.1 to SGN-3.4, SGN-5.1).
 
+use ceyx_crypto::ClientKey;
 use ceyx_http_client::Method;
 use ceyx_http_server::{CookieName, SetCookie};
 use ceyx_storage::session::AttemptState;
 
 use super::{
-    AUTHORIZATION, CLIENT_ID, PUSHED, Setup, TOKEN, address, parameter, parameters, query_of,
+    AUTHORIZATION, CLIENT_ID, CLIENT_SECRET, OTHER_KEY, PUSHED, Setup, TOKEN, address, keys,
+    parameter, parameters, query_of,
 };
 use crate::attempt::encoding::base64;
-use crate::attempt::{KeptPlace, SCOPE};
+use crate::attempt::{ClientIdentity, ClientProof, KeptPlace, SCOPE, SecretText};
 
 /// The members of a discovery document that offers pushed authorization requests.
 fn pushed() -> String {
@@ -161,4 +163,70 @@ async fn sgn_3_4_a_failed_pushed_request_stores_nothing() {
         assert_eq!(failure.code_text(), "CYX_SIGN_PROVIDER_UNAVAILABLE");
         assert!(setup.store.names().is_empty());
     }
+}
+
+#[tokio::test]
+async fn sgn_3_2_a_state_another_server_stored_first_is_an_internal_failure() {
+    let other = Setup::new("");
+    let other_keys = keys(OTHER_KEY);
+    other
+        .attempts_with(&other_keys)
+        .start(address(1), KeptPlace::start())
+        .await
+        .unwrap();
+    let setup = Setup::new("");
+    setup.store.taken_first(other.store.objects());
+    let failure = setup
+        .attempts()
+        .start(address(1), KeptPlace::start())
+        .await
+        .unwrap_err();
+    assert_eq!(failure.code_text(), "CYX_INTERNAL");
+}
+
+#[tokio::test]
+async fn sgn_2_12_a_client_with_a_key_sends_a_new_assertion_and_no_secret() {
+    let mut setup = Setup::new(&pushed());
+    let key = ClientKey::from_pkcs8(&from_hex(ED25519_PKCS8)).unwrap();
+    setup.client = ClientIdentity::new(CLIENT_ID.to_owned(), ClientProof::Key(key));
+    setup
+        .provider
+        .answer(PUSHED, 201, r#"{"request_uri":"urn:example:1"}"#);
+    setup.start("/").await;
+    let request = &setup.provider.requests()[0];
+    assert!(
+        request
+            .headers
+            .iter()
+            .all(|(name, _)| name != "Authorization")
+    );
+    let form = parameters(std::str::from_utf8(&request.body).unwrap());
+    assert_eq!(
+        parameter(&form, "client_assertion_type"),
+        Some("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+    );
+    let assertion = parameter(&form, "client_assertion").unwrap();
+    assert_eq!(assertion.split('.').count(), 3);
+}
+
+#[test]
+fn sgn_1_3_the_proof_of_the_client_shows_only_which_it_is_when_printed() {
+    let secret = ClientProof::Secret(SecretText::new(CLIENT_SECRET.to_owned()));
+    assert_eq!(format!("{secret:?}"), "ClientProof::Secret(..)");
+    let key = ClientKey::from_pkcs8(&from_hex(ED25519_PKCS8)).unwrap();
+    assert_eq!(
+        format!("{:?}", ClientProof::Key(key)),
+        "ClientProof::Key(..)"
+    );
+}
+
+/// The PKCS #8 document of the private key of RFC 8037, appendix A.1.
+const ED25519_PKCS8: &str = "302e020100300506032b6570042204209d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
+
+/// The bytes written by the hexadecimal digits `digits`.
+fn from_hex(digits: &str) -> Vec<u8> {
+    (0..digits.len())
+        .step_by(2)
+        .map(|start| u8::from_str_radix(&digits[start..start + 2], 16).unwrap())
+        .collect()
 }
