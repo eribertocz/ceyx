@@ -224,6 +224,12 @@ fn sgn_3_11_a_key_for_encryption_is_never_used() {
 }
 
 #[test]
+fn sgn_3_11_a_key_whose_alg_is_not_a_text_is_left_out_of_the_set() {
+    let keys = key_set(&[rsa_jwk("rsa-1", r#","alg":256"#)]);
+    assert_eq!(refusal(RS256_TOKEN, &ALL, &keys), JwsRefusal::UnknownKey);
+}
+
+#[test]
 fn sgn_3_11_keys_of_other_types_and_curves_are_left_out_of_the_set() {
     let keys = key_set(&[
         r#"{"kty":"oct","kid":"rsa-1","k":"c2VjcmV0"}"#.to_owned(),
