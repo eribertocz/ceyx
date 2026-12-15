@@ -206,7 +206,9 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
 - **EDT-8.4.** Properties has three groups, always in this order: **Data** (places, unplaced items,
   panel filters, order, limit, comparison, calculations, reference values, parts of a whole),
   **Look** (titles, labels, format rules, the options of the type (CON-38.1), what hides first when small) and
-  **Behavior** (cross-filter sent and received, drill path, detail window, condition, notes).
+  **Behavior** (the filters that reach it, cross-filter sent and received, drill, detail window,
+  what the reader may change (CON-3.22), choices, condition, notes). Where each is set, and what
+  of it only the dashboard sets, is in EDT-27.10 to EDT-27.15.
 
 ## EDT-9 Structure, tabs and tab groups
 

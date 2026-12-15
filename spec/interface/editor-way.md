@@ -37,7 +37,10 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   (EDT-7.4) or the key `2` opens the selected panel in the workshop: the panel grows from its
   place to take the canvas, with the motion of VIS-12. Escape, the button "Back to the dashboard"
   or the key `1` return it to its place, and focus returns to the panel. Opening and closing
-  change nothing in the draft (EDT-25.2).
+  change nothing in the draft (EDT-25.2). A double click on a text that is edited where it is
+  (EDT-7.2) edits that text and opens nothing. The workshop opens for the types that have
+  places (CHT-2.5, MAP-2.3); for the others, and with several panels selected, "Work on it" is
+  dimmed with the reason (DSG-6.2).
 - **EDT-27.2.** **The places around the chart.** The places of the type (CHT-2.5) are drawn beside
   the chart: the value places at its left, "By" under it, "Split by" and the small multiples at
   its right, the panel filters above it. Each shows its items as chips, says what it accepts
@@ -61,11 +64,66 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   the tab in reading order; a new panel can be started in the workshop and is placed by CON-5.4
   when the author returns.
 - **EDT-27.8.** **Keyboard.** F6 walks the parts in this order: editor bar, Add, the places, the
-  chart, the alternatives, Properties. Inside the places, the arrows move between places and
-  chips; Delete removes the chip in focus; Alt+Shift+Arrows moves it to the next place that
+  chart, the alternatives, "For the reader", Properties. Inside the places, the arrows move
+  between places and chips; Delete removes the chip in focus; Alt+Shift+Arrows moves it to the next place that
   accepts it. Every change is announced with the place and the item (DSH-6.10).
 - **EDT-27.9.** The workshop needs a computer (EDT-1.7). It keeps every function at 400 % zoom:
   the places then stack above the chart, in the order of EDT-27.2.
+- **EDT-27.10.** **One rule of place.** What belongs to the panel alone is set in the workshop;
+  what joins it to other panels is set on the dashboard. The workshop holds every option of the
+  panel body (CON-3.9) and what the dashboard holds about this panel only: no such option needs
+  the canvas. It has four parts, and nothing else: the places (EDT-27.2) for Data, the chart
+  itself for what is edited where it is (EDT-7.2) and for notes (EDT-19.4), "For the reader"
+  (EDT-27.11) for Behavior, and Properties with its groups Data and Look (EDT-8.4). In the
+  workshop the group Behavior of Properties is "For the reader"; on the canvas it stays in
+  Properties, with the same options.
+- **EDT-27.11.** **"For the reader".** Under the alternatives, a row of cards says what a reader
+  can do with this panel and what reaches it. The list is closed and in this order; a card the
+  type does not have (capabilities, CON-3.1) is absent, and every other card is in view even
+  when its option is off:
+
+  | Card | What the author sets | Kept in |
+  |---|---|---|
+  | Filters | For each filter of the dashboard, in the order of the bar, the switch "Reaches this panel"; the panel's own filters, the same ones the place above the chart holds | The scope of the filter (`add`, `remove`, CON-2.16); `data.filters` |
+  | Selection | "Choosing here filters the others" and "The others filter it" | `behavior.cross_filter` |
+  | Drill | The path, field by field and with its date level; the fields offered for "break down by" (TBL-9.3); how it opens (in place, beside, as a tree, a detail tab, another dashboard) and, for the last two, the target; whether one click drills; whether a drill filters the dashboard (TBL-10.8) | `behavior.drill`; `reader_may.break_down_by`; `interactions.drill_targets` |
+  | Detail window | Up to three more values and the small panel (EDT-15) | `behavior.detail_window` |
+  | Exploring | Of the changes of DSH-10.2, the ones the author decides: the date level and the type, each free or fixed; the fields a reader may add; moving the fields of a pivot table | `reader_may` (CON-3.22) |
+  | Choices | The choices (EDT-12) that sit in this panel or act on it; a new one is born with this panel as its target | `choices` (CON-2.17) |
+
+- **EDT-27.12.** **Each card says its state** in one phrase, without being opened ("Drill:
+  Region, then City; opens beside"; "5 of 6 filters reach it"; "Selection: off"). Opening a card
+  shows its options beside the chart, never over it; a change redraws the chart at once
+  (EDT-5.5) and is one step of undo. A filter that cannot reach the datasets of the panel (CON-2.6)
+  says so in its row and has no switch; a required one (EDT-10.3) says that the panel will wait
+  for its value.
+- **EDT-27.13.** **Try it.** The switch "Try as a reader" makes the chart of the workshop answer
+  as the reader's does: detail window, selection, drill, exploring and choices. What the author
+  does while trying is a view state of the workshop alone: it changes nothing in the draft
+  (EDT-25.2), and it is dropped when the switch goes off or the workshop closes. A drill that
+  opens a detail tab or another dashboard does not leave the workshop: it says where it would
+  go and what it would carry ("Opens the tab Orders with Region: North"). Every figure seen
+  while trying is its own query with its receipt (EDT-27.3). With the switch off, the pointer
+  and the keys edit.
+- **EDT-27.14.** **Shown here, set on the dashboard.** What joins this panel to other panels, or
+  is seen only among them, is never changed in the workshop. The closed list: its placement,
+  size, lock and tab, and the arrangements of tablet and phone (EDT-7, EDT-18); its condition
+  (EDT-13); the relations with named panels, which are the exceptions of cross-filter, the sets
+  that drill together and the linked scales (EDT-11); the level, the default values and the
+  cascades of a dashboard filter (EDT-10.3); the other targets of a choice. Those that touch
+  this panel are listed under "In the dashboard", after the cards, each as one line with its
+  state ("Shown only on a computer"; "Shares its scale with 2 panels") and the action "See on
+  the dashboard", which closes the workshop with the panel selected and the matching mode or
+  properties open. A line with nothing to say is absent.
+- **EDT-27.15.** **Never an option of a panel.** The theme, the density, the palette and the
+  colors by member (EDT-16.1, EDT-16.2), the mode of cross-filter readers start in and the
+  "Apply" button (EDT-11.2), the navigation (EDT-9.2) and the views (EDT-14.3) belong to the
+  whole dashboard: they are in the dashboard's properties and are neither set nor listed in the
+  workshop.
+- **EDT-27.16.** **A linked panel.** For a linked library panel the places, the cards and
+  Properties show the options of the body as they are, locked, with the two actions of EDT-6.3.
+  What the dashboard holds stays open (CON-3.8): the title, the switch "Reaches this panel",
+  the target of a drill and the choices. "Try as a reader" works as for any panel.
 
 ## EDT-28 What exists is the source
 
@@ -200,6 +258,7 @@ is not built (RDM-4.1).
 | `origin` on an item of `panels`, outside the body: `kind` (`panel`, `library_panel`, `question`), `entry`, `panel`, `version`, `body` (identity), `question` (the entry of EDT-30.1) | `ceyx.dashboard` (CON-2.15) | EDT-28.6, EDT-30.5 |
 | `origin` accepted by `add_panel` with a `body` or an `intent`; the operation `set_origin` (`panel`, [`origin`]: absent forgets it) | `ceyx.edit` (CON-5.13) | EDT-28.4, EDT-28.7 |
 | A search that answers panels, not only entries, so "Existing" needs no reading of each dashboard | `ceyx.search_entry` (CON-16.5) | EDT-28.1 |
+| `date_level` and `panel_type` in `reader_may`: booleans, default `true`; `false` fixes the date level or the type for readers | `ceyx.panel` (CON-3.22) | DSH-10.2, EDT-27.11 |
 
 ## Errors
 
@@ -235,3 +294,13 @@ on an entry (11.6), with their code (ERR-5).
 | 23 | "Break down by" from the bar "North" of a panel with a panel filter | A panel with both filters as chips; Region not offered as "By" | EDT-30.3 |
 | 24 | A next question, then undo | One edit; the panel placed after its source; one step removes it | EDT-30.4 |
 | 25 | The source of a next question removed | The answer stays; no "Comes from" | EDT-30.5 |
+| 26 | A double click on the title of a panel; on its chart; "Work on it" on a text panel and with two panels selected | The title is edited; the workshop opens; dimmed with the reason in both | EDT-27.1 |
+| 27 | Every option of `data`, `look` and `behavior` the type has, looked for in the workshop | Each is in a place, on the chart, in a card or in Properties; none needs the canvas | EDT-27.10 |
+| 28 | The cards of a bar with no drill and cross-filter off; of a KPI card | Six cards, "Drill" and "Selection" saying they are off; only the cards the type has | EDT-27.11, EDT-27.12 |
+| 29 | "Reaches this panel" turned off for one filter; the figure read; one undo | The filter no longer outlined in the bar and the figure without it; the scope of the filter holds the panel in `remove`; one step brings it back | EDT-27.11 |
+| 30 | A filter of a dataset with no path to the panel's, and a required filter, in the card "Filters" | The first says why and has no switch; the second says the panel waits for its value | EDT-27.12 |
+| 31 | "Try as a reader" on: two levels drilled, one selection; then off | The chart as the author left it; the draft version unchanged; nothing sent to another panel | EDT-27.13 |
+| 32 | Trying a drill whose target is a detail tab | The workshop stays; the tab and the values it would carry are said | EDT-27.13 |
+| 33 | A panel with a condition and a linked scale, in the workshop | Both listed under "In the dashboard", not editable; "See on the dashboard" returns with the panel selected and the matching place open | EDT-27.14 |
+| 34 | The workshop searched for theme, palette, starting mode and "Apply" | Absent | EDT-27.15 |
+| 35 | A linked library panel in the workshop | Body options locked with the two actions; "Reaches this panel" and the drill target editable | EDT-27.16 |
