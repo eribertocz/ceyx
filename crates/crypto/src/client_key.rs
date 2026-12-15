@@ -118,16 +118,15 @@ fn public_key_of(pair: &KeyPairOfType) -> Option<PublicKey> {
                 exponent: public.exponent().big_endian_without_leading_zero().to_vec(),
             })
         }
-        KeyPairOfType::P256(pair) => match pair.public_key().as_ref() {
-            [0x04, coordinates @ ..] if coordinates.len() == 64 => {
-                let (x, y) = coordinates.split_at(32);
-                Some(PublicKey::P256 {
-                    x: x.to_vec(),
-                    y: y.to_vec(),
-                })
-            }
-            _ => None,
-        },
+        KeyPairOfType::P256(pair) => {
+            let point = pair.public_key();
+            let coordinates = point.as_ref().strip_prefix(&[0x04]);
+            let (x, y) = coordinates.filter(|both| both.len() == 64)?.split_at(32);
+            Some(PublicKey::P256 {
+                x: x.to_vec(),
+                y: y.to_vec(),
+            })
+        }
         KeyPairOfType::Ed25519(pair) => {
             Some(PublicKey::Ed25519(pair.public_key().as_ref().to_vec()))
         }
