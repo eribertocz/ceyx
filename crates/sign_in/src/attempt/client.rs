@@ -67,7 +67,7 @@ impl ClientIdentity {
     /// # Errors
     ///
     /// Those of [`client_assertion`].
-    pub(super) fn form_request(
+    pub(crate) fn form_request(
         &self,
         endpoint: &str,
         token_endpoint: &str,

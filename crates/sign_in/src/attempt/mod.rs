@@ -13,7 +13,8 @@
 //! `state`, bound to the browser by its cookie, with the place the person was going to
 //! ([`KeptPlace`], SGN-3.2, SGN-3.3). [`SignInAttempts::finish`] accepts the answer at the
 //! fixed [`ReturnAddress`] once, or refuses it with `CYX_SIGN_FAILED` and the reason for the
-//! log ([`AttemptRefusal`], SGN-3.5), and exchanges the code ([`ExchangedTokens`]).
+//! log ([`AttemptRefusal`], SGN-3.5), and exchanges the code ([`ExchangedTokens`]). The
+//! refresh grant of a renewal is proved and read the same way (SGN-5.3).
 //!
 //! When the groups come from the user information endpoint ([`GroupsSource`], SGN-2.4), the
 //! discovery document must name it, and [`read_user_information`] asks it once with the access
@@ -42,6 +43,7 @@ mod values;
 pub use client::{ClientIdentity, ClientProof};
 pub use discovery::{GroupsSource, ProviderMetadata, discover};
 pub use exchange::ExchangedTokens;
+pub(crate) use exchange::{RefreshAnswer, TokenAnswer, refresh};
 pub use finish::{AcceptedAttempt, ProviderAnswer};
 pub use keys::{KEYS_LONGEST_KEPT, ProviderKeys, UNKNOWN_KEY_PAUSE};
 pub use limits::StartLimits;
