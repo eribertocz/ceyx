@@ -108,6 +108,8 @@ test.describe("the link item of the Menu (DSG-10.3, components test case 8)", ()
     const button = page.getByRole("button", { name: t("frame.menu.label") });
     await button.focus();
     await page.keyboard.press("ArrowDown");
+    // The menu takes the keys once it holds the focus, which can come after the highlight.
+    await expect(page.getByRole("menu")).toBeFocused();
     const shortcuts = page.getByRole("menuitem", { name: t("frame.menu.shortcuts") });
     await expect(page.getByRole("menuitem", { name: t("frame.menu.help") })).toHaveAttribute(
       "data-highlighted",
@@ -133,6 +135,8 @@ test.describe("the link item of the Menu (DSG-10.3, components test case 8)", ()
     const button = page.getByRole("button", { name: t("frame.menu.label") });
     await button.focus();
     await page.keyboard.press("ArrowDown");
+    // The menu takes the keys once it holds the focus, which can come after the highlight.
+    await expect(page.getByRole("menu")).toBeFocused();
     const help = page.getByRole("menuitem", { name: t("frame.menu.help") });
     await expect(help).toHaveAttribute("data-highlighted", "");
     await expect(help).toHaveAttribute("rel", "noopener noreferrer");
@@ -148,11 +152,17 @@ test.describe("the link item of the Menu (DSG-10.3, components test case 8)", ()
     const button = page.getByRole("button", { name: t("frame.menu.label") });
     await button.focus();
     await page.keyboard.press("ArrowDown");
+    // The menu takes the keys once it holds the focus, which can come after the highlight.
+    await expect(page.getByRole("menu")).toBeFocused();
     await expect(page.getByRole("menuitem", { name: t("frame.menu.help") })).toHaveAttribute(
       "data-highlighted",
       "",
     );
     await page.keyboard.press("End");
+    await expect(page.getByRole("menuitem", { name: t("frame.menu.sign_out") })).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
     await page.keyboard.press("Enter");
     await expect(output(page, "last")).toHaveText("sign-out");
     await expect(button).toBeFocused();

@@ -91,8 +91,9 @@ test.describe("the components by keyboard alone (DSG-10.2, DSG-10.3, NAV-10.6)",
     await button.focus();
     await page.keyboard.press("ArrowDown");
     const item = (name: string) => page.getByRole("menuitem", { name });
-    // The menu takes the keys once its first item is highlighted.
+    // The menu takes the keys once it holds the focus, which can come after the highlight.
     await expect(item(t("frame.menu.help"))).toHaveAttribute("data-highlighted", "");
+    await expect(page.getByRole("menu")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(item(t("frame.menu.shortcuts"))).toHaveAttribute("data-highlighted", "");
     await page.keyboard.press("End");
