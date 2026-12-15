@@ -16,6 +16,13 @@ async function openGallery(page: Page): Promise<void> {
 
 /** Compare `element` with its image `name`. */
 async function looksLike(element: Locator, name: string): Promise<void> {
+  // Temporary, to take the new references from the artifact of CI; reverted in the next commit.
+  await element.screenshot({
+    path: test.info().outputPath(`${name}-taken.png`),
+    animations: "disabled",
+    caret: "hide",
+    scale: "css",
+  });
   await expect(element).toHaveScreenshot(`${name}.png`);
 }
 
