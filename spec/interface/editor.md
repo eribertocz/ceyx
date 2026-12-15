@@ -299,6 +299,13 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
   on pointer and focus (DSG-6.1). While the author types a name, the workshop shows the control
   as the reader will see it at the size of the panel in the dashboard (EDT-27.4), so a name too
   long is seen at once.
+- **EDT-12.12.** **Icons.** The author may give an option an icon, chosen from the icon set of
+  the design system by its name; none is drawn or uploaded (PRI-16). An option of type has the
+  icon of its type unless the author picks another. An option shows its icon before its name;
+  the author may show the icons alone only when every option of the choice has one, and then
+  the name stays as the accessible name and is shown on pointer and focus (DSG-6.1). An icon is
+  never the only difference between two options: two options with the same icon keep their
+  names in view.
 
 ## EDT-13 Show or hide by condition
 
@@ -350,6 +357,7 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 24 | A reader with North selected and one level drilled switches bar, table, bar | Selection and level kept in each; the first return to bar asks nothing | EDT-12.9 |
 | 25 | A panel with choices of type and metric; a third one added; the same panel at its smallest size class | Both in the header, type first; the action dimmed with the reason; both under "Options" | EDT-12.10 |
 | 26 | An option renamed to a name of 60 characters in a panel 6 columns wide | The control is a list showing the option taken, its name ended with "…" and whole on pointer and focus; no name cut inside a segmented control | EDT-12.11 |
+| 27 | A choice of metric with an icon on two of its three options; "icons alone" asked; then icons on the three, two of them equal | "Icons alone" dimmed with the reason; then offered, and the two options with the same icon keep their names in view | EDT-12.12 |
 
 ## To verify
 

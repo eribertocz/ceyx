@@ -340,6 +340,7 @@ is not built (RDM-4.1).
 | A search that answers panels, not only entries, so "Existing" needs no reading of each dashboard | `ceyx.search_entry` (CON-16.5) | EDT-28.1 |
 | `date_level` and `panel_type` in `reader_may`: booleans, default `true`; `false` fixes the date level or the type for readers | `ceyx.panel` (CON-3.22) | DSH-10.2, EDT-27.11 |
 | In an option of a choice of kind `panel_type`: `places` (the items of the panel, each named by its `place` and `position` in the body, put in the places of that type) and `options` (the options of Look of that type, CON-38.1); both optional | `ceyx.dashboard` (CON-2.17) | EDT-12.8 |
+| `icon` (a name of the icon set, optional) in an option of a choice, and `icons_only` (boolean, default `false`) in the choice | `ceyx.dashboard` (CON-2.17) | EDT-12.12 |
 | `range_bar` (boolean, default `false`) among the options of `line`, `area` and `bar`, valid when "By" is a date field; `range_bar` among the parts of `hide_order` | `ceyx.panel` (CON-38.4, CON-38.9) | EDT-27.26 |
 
 ## Errors
