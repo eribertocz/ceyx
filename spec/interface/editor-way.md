@@ -30,6 +30,22 @@ first two parts; the identifiers continue. Every step is an edit operation that 
   same order and the same panel. Nothing is guessed and nothing is learned from use (EDT-24).
 - **EDT-26.7.** Every action of this chapter has a button and a keyboard path (EDT-7.11, DSG-5.9)
   and is undone with one step (EDT-20.2).
+- **EDT-26.8.** **Ease is measured, not claimed.** Each task below is done within its number of
+  actions, from its starting state, and an end-to-end test does it and counts them; a change of
+  the editor that needs more actions fails that test. An action is a click, a tap, a key or a
+  key chord, or one text typed in one box; moving the pointer, scrolling and the keys that only
+  move the focus are not counted. Every task is also done with the keyboard alone (EDT-26.7).
+
+  | # | Starting state | Task | Actions at most |
+  |---|---|---|---|
+  | 1 | A new empty dashboard; the catalog has the metric Sales and the field Region | A panel of Sales by Region (EDT-26.2, EDT-4.5) | 2 |
+  | 2 | A panel selected on the canvas | Its workshop open (EDT-27.1) | 1 |
+  | 3 | The workshop of a bar chart | Values shown on the bars (EDT-27.23) | 2 |
+  | 4 | A panel reached by the dashboard filter Region, selected on the canvas | The filter no longer reaches it (EDT-27.11) | 3 |
+  | 5 | A table of customers selected on the canvas; a detail tab that receives Customer | A row opens that tab in a window (EDT-15.12) | 6 |
+  | 6 | The workshop of a bar chart whose row of alternatives offers the table | The reader may switch between bar and table (EDT-27.22) | 2 |
+  | 7 | The workshop of any panel | Any option of it found by its name (EDT-27.21) | 3 |
+  | 8 | Any change just made | It is undone (EDT-20.2) | 1 |
 
 ## EDT-27 The workshop: the panel alone
 
@@ -402,3 +418,4 @@ on an entry (11.6), with their code (ERR-5).
 | 46 | The sections of Look of a bar, a pie and a table | Each has only the parts of its type, in the order of the rule; each says its state | EDT-27.24 |
 | 47 | "bar width" and "legend position" typed in the search of the workshop | No option; the sentence that says the design system decides it | EDT-27.25 |
 | 48 | "Range bar" on, a handle moved, then the action that returns | The chart shows the range and says it is not the whole; no query; the view state holds the range; the whole range again | EDT-27.26 |
+| 49 | Each task of the table of EDT-26.8, by pointer and by keyboard alone, from its starting state | Done within its number of actions; one action more needed fails the test | EDT-26.8 |
