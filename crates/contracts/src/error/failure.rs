@@ -20,6 +20,20 @@ impl RetryAfterSeconds {
         }
     }
 
+    /// The wait of `seconds`, or of 1 second for 0: for a wait worked out by the server, which is
+    /// never shorter than 1 second (CON-13.9).
+    ///
+    /// ```
+    /// use ceyx_contracts::error::RetryAfterSeconds;
+    ///
+    /// assert_eq!(RetryAfterSeconds::at_least_one(30).get(), 30);
+    /// assert_eq!(RetryAfterSeconds::at_least_one(0).get(), 1);
+    /// ```
+    #[must_use]
+    pub const fn at_least_one(seconds: u32) -> Self {
+        Self(if seconds == 0 { 1 } else { seconds })
+    }
+
     /// The seconds to wait.
     #[must_use]
     pub const fn get(self) -> u32 {

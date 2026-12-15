@@ -22,7 +22,8 @@ impl SealingKey {
     pub fn from_bytes(bytes: [u8; 32]) -> Result<Self, Failure> {
         UnboundKey::new(&AES_256_GCM, &bytes)
             .map(|key| Self(LessSafeKey::new(key)))
-            .map_err(|_| Failure::internal())
+            .ok()
+            .ok_or_else(Failure::internal)
     }
 }
 
@@ -60,7 +61,8 @@ pub fn seal(
             Aad::from(associated_data),
             &mut ciphertext,
         )
-        .map_err(|_| Failure::internal())?;
+        .ok()
+        .ok_or_else(Failure::internal)?;
     let mut sealed = Vec::with_capacity(NONCE_LEN + ciphertext.len() + TAG_LENGTH);
     sealed.extend_from_slice(&nonce);
     sealed.extend_from_slice(&ciphertext);

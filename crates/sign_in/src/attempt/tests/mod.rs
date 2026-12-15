@@ -8,6 +8,8 @@ mod finish;
 mod keys;
 mod limits;
 mod place;
+mod provider;
+mod record;
 mod start;
 mod user_information;
 

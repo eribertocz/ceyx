@@ -58,6 +58,21 @@ fn con_1_27_null_numbers_texts_and_objects_are_read_and_written_as_values() {
 }
 
 #[test]
+fn con_1_27_a_number_that_is_not_finite_is_no_value() {
+    assert!(AccipiterNumber::new(f64::NAN).is_none());
+    assert!(AccipiterNumber::new(f64::INFINITY).is_none());
+    assert!(AccipiterNumber::new(f64::NEG_INFINITY).is_none());
+}
+
+#[test]
+fn con_1_5_con_1_27_true_and_false_are_written_as_values() {
+    assert_eq!(
+        written(r#""rows":[[true,false]]"#),
+        r#"{"rows":[[true,false]]}"#
+    );
+}
+
+#[test]
 fn con_1_27_a_value_is_kept_with_its_form() {
     let document =
         read_values_within(r#""member":[null,true,"a",2.5]"#, limits(1_048_576, 100)).unwrap();

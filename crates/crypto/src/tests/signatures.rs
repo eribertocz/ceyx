@@ -8,6 +8,9 @@ use super::signature_vectors::{
     P256_PKCS8, P256_THUMBPRINT, P256_X, P256_Y, PS256_TOKEN, RS256_TOKEN, RSA_ASSERTION, RSA_E,
     RSA_N, RSA_PKCS8, RSA_THUMBPRINT,
 };
+use ceyx_contracts::document::Node;
+
+use crate::json_web_key::{PublicKey, member};
 use crate::{
     ClientKey, JsonWebKeySet, JwsRefusal, SignatureAlgorithm, client_assertion, verify_compact_jws,
 };
@@ -127,6 +130,8 @@ fn sgn_3_11_rs256_ps256_es256_and_eddsa_are_verified_with_the_key_found_by_kid()
         let verified = verify_compact_jws(token, &ALL, &issuer_keys()).expect("verified");
         assert_eq!(verified.algorithm(), algorithm);
         assert_eq!(verified.payload(), PAYLOAD);
+        let named = member(verified.header(), "alg");
+        assert_eq!(named, Some(&Node::Text(algorithm.name().to_owned())));
     }
 }
 
@@ -216,6 +221,12 @@ fn sgn_3_11_a_key_for_encryption_is_never_used() {
     );
     let signing = key_set(&[rsa_jwk("rsa-1", r#","use":"sig""#)]);
     assert!(verify_compact_jws(RS256_TOKEN, &ALL, &signing).is_ok());
+}
+
+#[test]
+fn sgn_3_11_a_key_whose_alg_is_not_a_text_is_left_out_of_the_set() {
+    let keys = key_set(&[rsa_jwk("rsa-1", r#","alg":256"#)]);
+    assert_eq!(refusal(RS256_TOKEN, &ALL, &keys), JwsRefusal::UnknownKey);
 }
 
 #[test]
@@ -390,6 +401,23 @@ fn sgn_2_12_without_random_bytes_there_is_no_assertion() {
 }
 
 #[test]
+fn sgn_2_12_a_time_past_the_range_of_iat_gives_no_assertion() {
+    let key = ClientKey::from_pkcs8(&from_hex(ED25519_PKCS8)).expect("a key");
+    let randomness = ScriptedRandomness::new(vec![0; 32]);
+    for seconds in [i128::from(i64::MAX) + 1, i128::from(i64::MAX)] {
+        let clock = ManualClock::new(WallTime::from_unix_nanoseconds(seconds * 1_000_000_000));
+        let assertion = client_assertion(
+            &key,
+            "ceyx-client",
+            "https://issuer.example/token",
+            &clock,
+            &randomness,
+        );
+        assert_eq!(assertion.unwrap_err().code_text(), "CYX_INTERNAL");
+    }
+}
+
+#[test]
 fn sgn_2_12_a_key_or_an_assertion_prints_nothing() {
     let key = ClientKey::from_pkcs8(&from_hex(RSA_PKCS8)).expect("a key");
     let assertion = client_assertion(
@@ -409,4 +437,17 @@ fn sgn_2_12_a_document_that_is_no_accepted_key_is_refused() {
     for document in [&b""[..], b"not a key", &from_hex(ED25519_PKCS8)[..20]] {
         assert!(ClientKey::from_pkcs8(document).is_err());
     }
+}
+
+#[test]
+fn sgn_3_11_a_key_that_does_not_fit_the_algorithm_never_verifies() {
+    let key = PublicKey::Ed25519(vec![0; 32]);
+    for algorithm in [SignatureAlgorithm::Rs256, SignatureAlgorithm::Es256] {
+        assert!(!key.verifies(algorithm, PAYLOAD, &[0; 64]));
+    }
+}
+
+#[test]
+fn sgn_3_11_a_value_that_is_not_an_object_has_no_member() {
+    assert_eq!(member(&Node::Text("kid".to_owned()), "kid"), None);
 }

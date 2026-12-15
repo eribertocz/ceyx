@@ -90,13 +90,15 @@ impl ClientKey {
             KeyPairOfType::Rsa(pair) => {
                 let mut signature = vec![0; pair.public_modulus_len()];
                 pair.sign(&RSA_PKCS1_SHA256, &randomness, message, &mut signature)
-                    .map_err(|_| Failure::internal())?;
+                    .ok()
+                    .ok_or_else(Failure::internal)?;
                 Ok(signature)
             }
             KeyPairOfType::P256(pair) => pair
                 .sign(&randomness, message)
                 .map(|signature| signature.as_ref().to_vec())
-                .map_err(|_| Failure::internal()),
+                .ok()
+                .ok_or_else(Failure::internal),
             KeyPairOfType::Ed25519(pair) => Ok(pair.sign(message).as_ref().to_vec()),
         }
     }
@@ -118,16 +120,15 @@ fn public_key_of(pair: &KeyPairOfType) -> Option<PublicKey> {
                 exponent: public.exponent().big_endian_without_leading_zero().to_vec(),
             })
         }
-        KeyPairOfType::P256(pair) => match pair.public_key().as_ref() {
-            [0x04, coordinates @ ..] if coordinates.len() == 64 => {
-                let (x, y) = coordinates.split_at(32);
-                Some(PublicKey::P256 {
-                    x: x.to_vec(),
-                    y: y.to_vec(),
-                })
-            }
-            _ => None,
-        },
+        KeyPairOfType::P256(pair) => {
+            let point = pair.public_key();
+            let coordinates = point.as_ref().strip_prefix(&[0x04]);
+            let (x, y) = coordinates.filter(|both| both.len() == 64)?.split_at(32);
+            Some(PublicKey::P256 {
+                x: x.to_vec(),
+                y: y.to_vec(),
+            })
+        }
         KeyPairOfType::Ed25519(pair) => {
             Some(PublicKey::Ed25519(pair.public_key().as_ref().to_vec()))
         }
