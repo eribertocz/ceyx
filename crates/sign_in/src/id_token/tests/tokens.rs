@@ -337,3 +337,29 @@ eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL290
 YW1wbGUuaW52YWxpZCIsImF1ZCI6ImFub3RoZXItY2xpZW50IiwiYXpwIjoiYW5vdGhlci1jbGllbnQiLCJleHAi\
 OjE3OTk5OTk5MzksIm5vbmNlIjoiYW5vdGhlci1ub25jZSJ9.daZYUYbA-DZl61_RyhWGM_GpNP3pkKYYJRFThPO\
 E_sirqRKcdPQvg5QW9qp_KfV0FgaftsmqNVQuH1jFrC8NAQ";
+
+/// `middle_name` `null`, `updated_at` with a fraction and `address` an object holding `null`, none of
+/// them read (test case 57).
+pub(super) const UNREAD_MEMBERS: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2xvZ2luLmV4\
+YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXgtd2Vi\
+IiwiZXhwIjoxODAwMDAwMzAwLCJub25jZSI6Im5vbmNlLW9mLXRoZS1hdHRlbXB0IiwibWlkZGxlX25hbWUiOm51\
+bGwsInVwZGF0ZWRfYXQiOjE3MDAwMDAwMDAuNSwiYWRkcmVzcyI6eyJmb3JtYXR0ZWQiOm51bGwsImZsb29yIjow\
+LjV9fQ.65Fkra6IDWMOKHHCy0VrTdiFqnvV3NhR9LOyNZjSn_XK8PFRawOloJSuWhyF8RhHOOBYcHZ9safC4qyqm\
+mLnCw";
+
+/// The name `sub` twice, with the same value (test case 57).
+pub(super) const REPEATED_SUBJECT: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2xvZ2luLmV4\
+YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsInN1YiI6ImExYjJjM2Q0\
+LXBlcnNvbi0wMDAyIiwiYXVkIjoiY2V5eC13ZWIiLCJleHAiOjE4MDAwMDAzMDAsIm5vbmNlIjoibm9uY2Utb2Yt\
+dGhlLWF0dGVtcHQifQ.lQpHWjuM8DM0QCrwL0RHMy7VXwWFx3uhHbeBRd_HCIZZ-a-jrN-ENy_rZaBLVnOpTljB8\
+zBQdA90Mco1mu_mAw";
+
+/// `exp` with a fraction, `1800000300.5`, and `iat` and `nbf` with a fraction (test case 62).
+pub(super) const FRACTIONAL_EXPIRY: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2xvZ2luLmV4\
+YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXgtd2Vi\
+IiwiZXhwIjoxODAwMDAwMzAwLjUsImlhdCI6MTc5OTk5OTk5MC4yNSwibmJmIjoxNzk5OTk5OTkwLjI1LCJub25j\
+ZSI6Im5vbmNlLW9mLXRoZS1hdHRlbXB0In0.QQXnEcSlcZczZY0YkLY826ZiJmncEuUn4yNGqWstbkbwz5WE0DZn\
+syxJaYZn6mHMqiR6RSMGPf4LG_aOq00kBg";

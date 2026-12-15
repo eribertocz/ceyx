@@ -45,9 +45,12 @@ format:
     npm --prefix browser ci --no-audit --no-fund
     npm --prefix browser run format
 
-# ENG-3.3, ENG-3.5: clippy pedantic as errors, functions of at most 50 lines (`clippy.toml`).
+# ENG-3.3, ENG-3.5, ENG-3.8: clippy pedantic as errors, functions of at most 50 lines and at most
+# two booleans in a type or among the parameters of a function (`clippy.toml`). TST-1.3: no test
+# skipped or retried in its code.
 lint:
     cargo clippy --all-targets --locked -- -D warnings
+    python3 scripts/ci/check_skips.py
 
 # ENG-3.1: no unsafe code, in any crate.
 unsafe:
@@ -75,9 +78,14 @@ dependency-graph:
 doors:
     python3 scripts/ci/check_doors.py
 
-# ENG-4.2: time and randomness only through the port Clock and randomness.
+# ENG-4.2: time and randomness only through the port Clock and randomness. ENG-3.12: no markup
+# from strings in the browser application. DSG-1.3, DSG-1.4, DSG-2.4, ENG-3.15: styles only from
+# the design tokens, with the custom properties the door `design/` generates from the tokens
+# document, and only pairs the document declares.
 boundaries:
     python3 scripts/ci/check_boundaries.py
+    python3 scripts/ci/check_styles.py
+    node browser/scripts/check-design-literals.mjs browser/src
 
 # TST-1.1, CFS-1.3: every test cites a rule, and every rule a test or a case cites exists.
 rule-coverage:

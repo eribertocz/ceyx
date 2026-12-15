@@ -8,7 +8,7 @@ use super::fakes::FakeProvider;
 use super::{
     AUTHORIZATION, ISSUER, KEYS_ADDRESS, PUSHED, START_NANOSECONDS, TOKEN, discovery_document,
 };
-use crate::attempt::{MOST_ANSWER_BYTES, ProviderKeys, ProviderMetadata, discover};
+use crate::attempt::{GroupsSource, MOST_ANSWER_BYTES, ProviderKeys, ProviderMetadata, discover};
 
 /// The address of the discovery document of the issuer.
 const DISCOVERY: &str = "https://id.example.test/realms/ceyx/.well-known/openid-configuration";
@@ -17,14 +17,19 @@ const DISCOVERY: &str = "https://id.example.test/realms/ceyx/.well-known/openid-
 async fn failure_code(prepare: impl Fn(&FakeProvider)) -> &'static str {
     let provider = FakeProvider::default();
     prepare(&provider);
-    discover(&provider, ISSUER).await.unwrap_err().code_text()
+    discover(&provider, ISSUER, GroupsSource::IdToken)
+        .await
+        .unwrap_err()
+        .code_text()
 }
 
 #[tokio::test]
 async fn sgn_2_2_the_addresses_come_from_the_discovery_document() {
     let provider = FakeProvider::default();
     provider.answer(DISCOVERY, 200, &discovery_document(""));
-    let metadata = discover(&provider, ISSUER).await.unwrap();
+    let metadata = discover(&provider, ISSUER, GroupsSource::IdToken)
+        .await
+        .unwrap();
     assert_eq!(metadata.issuer(), ISSUER);
     assert_eq!(metadata.authorization_endpoint(), AUTHORIZATION);
     assert_eq!(metadata.token_endpoint(), TOKEN);
@@ -46,7 +51,13 @@ async fn sgn_2_2_the_document_is_found_under_an_issuer_with_a_final_slash() {
         &format!(r#""issuer":"{issuer}""#),
     );
     provider.answer(DISCOVERY, 200, &document);
-    assert_eq!(discover(&provider, &issuer).await.unwrap().issuer(), issuer);
+    assert_eq!(
+        discover(&provider, &issuer, GroupsSource::IdToken)
+            .await
+            .unwrap()
+            .issuer(),
+        issuer
+    );
 }
 
 #[tokio::test]
@@ -68,7 +79,9 @@ async fn sgn_2_2_a_provider_without_an_answer_is_unavailable() {
     }
     let provider = FakeProvider::default();
     provider.answer(DISCOVERY, 500, &discovery_document(""));
-    let failure = discover(&provider, ISSUER).await.unwrap_err();
+    let failure = discover(&provider, ISSUER, GroupsSource::IdToken)
+        .await
+        .unwrap_err();
     assert_eq!(failure.retry_after_seconds().unwrap().get(), 30);
 }
 
@@ -85,9 +98,23 @@ fn sgn_1_4_the_issuer_is_compared_by_exact_text() {
         ISSUER.replace("https", "http"),
     ];
     for other in others {
-        assert!(ProviderMetadata::read(discovery_document("").as_bytes(), &other).is_none());
+        assert!(
+            ProviderMetadata::read(
+                discovery_document("").as_bytes(),
+                &other,
+                GroupsSource::IdToken
+            )
+            .is_none()
+        );
     }
-    assert!(ProviderMetadata::read(discovery_document("").as_bytes(), ISSUER).is_some());
+    assert!(
+        ProviderMetadata::read(
+            discovery_document("").as_bytes(),
+            ISSUER,
+            GroupsSource::IdToken
+        )
+        .is_some()
+    );
 }
 
 #[test]
@@ -106,7 +133,7 @@ fn sgn_2_2_a_document_ceyx_cannot_use_is_refused() {
     ];
     for document in refused {
         assert!(
-            ProviderMetadata::read(document.as_bytes(), ISSUER).is_none(),
+            ProviderMetadata::read(document.as_bytes(), ISSUER, GroupsSource::IdToken).is_none(),
             "{document}"
         );
     }
@@ -114,7 +141,9 @@ fn sgn_2_2_a_document_ceyx_cannot_use_is_refused() {
         r#","code_challenge_methods_supported":["plain","S256"]"#,
         "",
     );
-    assert!(ProviderMetadata::read(without_methods.as_bytes(), ISSUER).is_some());
+    assert!(
+        ProviderMetadata::read(without_methods.as_bytes(), ISSUER, GroupsSource::IdToken).is_some()
+    );
 }
 
 #[test]
@@ -122,7 +151,8 @@ fn sgn_3_4_the_document_says_whether_pushed_requests_and_iss_are_offered() {
     let document = discovery_document(&format!(
         r#","pushed_authorization_request_endpoint":"{PUSHED}","authorization_response_iss_parameter_supported":true"#
     ));
-    let metadata = ProviderMetadata::read(document.as_bytes(), ISSUER).unwrap();
+    let metadata =
+        ProviderMetadata::read(document.as_bytes(), ISSUER, GroupsSource::IdToken).unwrap();
     assert_eq!(
         metadata.pushed_authorization_request_endpoint(),
         Some(PUSHED)
@@ -139,7 +169,9 @@ async fn sgn_2_2_test_case_53_a_redirect_or_an_issuer_with_a_final_slash_is_unav
     for (status, document) in [(302, discovery_document("")), (200, with_slash)] {
         let provider = FakeProvider::default();
         provider.answer(DISCOVERY, status, &document);
-        let failure = discover(&provider, ISSUER).await.unwrap_err();
+        let failure = discover(&provider, ISSUER, GroupsSource::IdToken)
+            .await
+            .unwrap_err();
         assert_eq!(failure.code_text(), "CYX_SIGN_PROVIDER_UNAVAILABLE");
         assert_eq!(failure.retry_after_seconds().unwrap().get(), 30);
     }
@@ -152,9 +184,10 @@ async fn sgn_2_2_the_document_is_read_again_with_the_keys() {
     for _ in 0..2 {
         provider.answer(DISCOVERY, 200, &discovery_document(""));
         provider.answer(KEYS_ADDRESS, 200, r#"{"keys":[]}"#);
-        let (metadata, _) = ProviderKeys::read_provider(&provider, ISSUER, &clock)
-            .await
-            .unwrap();
+        let (metadata, _) =
+            ProviderKeys::read_provider(&provider, ISSUER, GroupsSource::IdToken, &clock)
+                .await
+                .unwrap();
         assert_eq!(metadata.jwks_uri(), KEYS_ADDRESS);
     }
     let addresses: Vec<String> = provider
@@ -168,7 +201,7 @@ async fn sgn_2_2_the_document_is_read_again_with_the_keys() {
     );
     provider.answer(DISCOVERY, 302, "");
     assert!(
-        ProviderKeys::read_provider(&provider, ISSUER, &clock)
+        ProviderKeys::read_provider(&provider, ISSUER, GroupsSource::IdToken, &clock)
             .await
             .is_err()
     );

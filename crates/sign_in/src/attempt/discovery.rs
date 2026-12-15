@@ -14,6 +14,15 @@ const DISCOVERY_PATH: &str = "/.well-known/openid-configuration";
 /// The PKCE method Ceyx uses (SGN-3.1).
 const PKCE_METHOD: &str = "S256";
 
+/// Where the groups of a person are read at sign-in, `identity.groups_from` (SGN-2.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GroupsSource {
+    /// From the ID token, `id_token` [Default].
+    IdToken,
+    /// From the user information endpoint, `userinfo` (SGN-3.21).
+    UserInformation,
+}
+
 /// The addresses and choices of the provider that the attempt uses, read from its discovery
 /// document (SGN-2.2).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,17 +40,22 @@ pub struct ProviderMetadata {
     pushed_authorization_request_endpoint: Option<String>,
     /// `authorization_response_iss_parameter_supported` (RFC 9207, SGN-3.4).
     states_issuer_in_answer: bool,
+    /// `userinfo_endpoint`, when it is an HTTPS address (SGN-3.21).
+    user_information_endpoint: Option<String>,
 }
 
 impl ProviderMetadata {
-    /// The metadata of the discovery document `document` of the configured issuer `issuer`, or
-    /// `None` when it is not one Ceyx can use: not a JSON object; an `issuer` that is not
-    /// `issuer` by exact text (SGN-1.4); an `authorization_endpoint`, `token_endpoint` or
-    /// `jwks_uri` absent or not `https`; a `pushed_authorization_request_endpoint` that is not
-    /// `https`; a `code_challenge_methods_supported` without `S256` (SGN-3.1); or an
-    /// `authorization_response_iss_parameter_supported` that is not a boolean.
+    /// The metadata of the discovery document `document` of the configured issuer `issuer`,
+    /// whose groups are read from `groups_from`, or `None` when it is not one Ceyx can use: not
+    /// a JSON object; an `issuer` that is not `issuer` by exact text (SGN-1.4); an
+    /// `authorization_endpoint`, `token_endpoint` or `jwks_uri` absent or not `https`; a
+    /// `pushed_authorization_request_endpoint` that is not `https`; a
+    /// `code_challenge_methods_supported` without `S256` (SGN-3.1); an
+    /// `authorization_response_iss_parameter_supported` that is not a boolean; or, when the
+    /// groups come from [`GroupsSource::UserInformation`], a `userinfo_endpoint` absent or not
+    /// `https` (SGN-3.21).
     #[must_use]
-    pub fn read(document: &[u8], issuer: &str) -> Option<Self> {
+    pub fn read(document: &[u8], issuer: &str, groups_from: GroupsSource) -> Option<Self> {
         let members = members(document)?;
         let address = |name| match text(&members, name) {
             Member::Present(value) if is_https(value) => Some(value.to_owned()),
@@ -65,7 +79,10 @@ impl ProviderMetadata {
                 Member::Present(value) => value,
                 Member::Other => return None,
             };
-        (same_issuer && pkce).then_some(())?;
+        let user_information_endpoint = address("userinfo_endpoint");
+        let groups_readable =
+            groups_from == GroupsSource::IdToken || user_information_endpoint.is_some();
+        (same_issuer && pkce && groups_readable).then_some(())?;
         Some(Self {
             issuer: issuer.to_owned(),
             authorization_endpoint: address("authorization_endpoint")?,
@@ -73,6 +90,7 @@ impl ProviderMetadata {
             jwks_uri: address("jwks_uri")?,
             pushed_authorization_request_endpoint: pushed,
             states_issuer_in_answer,
+            user_information_endpoint,
         })
     }
 
@@ -111,11 +129,19 @@ impl ProviderMetadata {
     pub const fn states_issuer_in_answer(&self) -> bool {
         self.states_issuer_in_answer
     }
+
+    /// The user information endpoint, when the document names one with an HTTPS address
+    /// (SGN-3.21).
+    #[must_use]
+    pub fn user_information_endpoint(&self) -> Option<&str> {
+        self.user_information_endpoint.as_deref()
+    }
 }
 
-/// Reads the discovery document of the configured issuer `issuer` (SGN-2.2): one `GET` of the
-/// issuer, without its final `/`, followed by `/.well-known/openid-configuration`; at most the
-/// time of PRF-4 and 1 MiB; no redirect followed.
+/// Reads the discovery document of the configured issuer `issuer`, whose groups are read from
+/// `groups_from` (SGN-2.2, SGN-3.21): one `GET` of the issuer, without its final `/`,
+/// followed by `/.well-known/openid-configuration`; at most the time of PRF-4 and 1 MiB; no
+/// redirect followed.
 ///
 /// # Errors
 ///
@@ -125,6 +151,7 @@ impl ProviderMetadata {
 pub async fn discover(
     calls: &dyn ProviderCalls,
     issuer: &str,
+    groups_from: GroupsSource,
 ) -> Result<ProviderMetadata, Failure> {
     let request = ProviderRequest {
         method: Method::Get,
@@ -134,7 +161,8 @@ pub async fn discover(
     };
     match calls.call(request).await? {
         Ok(reply) if reply.status == 200 => {
-            ProviderMetadata::read(&reply.body, issuer).ok_or_else(provider_unavailable)
+            ProviderMetadata::read(&reply.body, issuer, groups_from)
+                .ok_or_else(provider_unavailable)
         }
         _ => Err(provider_unavailable()),
     }

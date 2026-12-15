@@ -5,3 +5,6 @@ allow-panic-in-tests = true
 # ENG-3.5: a function has at most 50 lines; `lint` refuses a longer one. An exception is only an
 # entry of `size-exceptions.toml`, which the check `size` enforces.
 too-many-lines-threshold = 50
+# ENG-3.8: more than two boolean fields in a type, or boolean parameters in a function, are errors.
+max-struct-bools = 2
+max-fn-params-bools = 2

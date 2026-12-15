@@ -4,3 +4,5 @@
 238 spec/plan-0-2-0-content
 246 spec/plan-0-2-0-content
 370 spec/state-texts
+383 spec/state-texts
+361 spec/check-of-the-checks

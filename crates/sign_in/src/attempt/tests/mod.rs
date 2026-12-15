@@ -9,6 +9,7 @@ mod keys;
 mod limits;
 mod place;
 mod start;
+mod user_information;
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Mutex;
@@ -19,8 +20,8 @@ use ceyx_contracts::generated::Uuid;
 use ceyx_storage::session::{SealedSteps, SessionKeys};
 
 use super::{
-    AttemptSettings, ClientIdentity, ClientProof, KeptPlace, ProviderMetadata, ReturnAddress,
-    SecretText, SignInAttempts, StartLimits, StartedAttempt,
+    AttemptSettings, ClientIdentity, ClientProof, GroupsSource, KeptPlace, ProviderMetadata,
+    ReturnAddress, SecretText, SignInAttempts, StartLimits, StartedAttempt,
 };
 use fakes::{FakeProvider, MemoryStore};
 
@@ -66,7 +67,12 @@ fn discovery_document(extra: &str) -> String {
 
 /// The metadata of `discovery_document(extra)`.
 fn metadata(extra: &str) -> ProviderMetadata {
-    ProviderMetadata::read(discovery_document(extra).as_bytes(), ISSUER).unwrap()
+    ProviderMetadata::read(
+        discovery_document(extra).as_bytes(),
+        ISSUER,
+        GroupsSource::IdToken,
+    )
+    .unwrap()
 }
 
 /// One server of the tests: its store, keys, ports, provider and limits.

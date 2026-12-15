@@ -1,5 +1,10 @@
-//! `ceyx check`: its steps `configuration` and `secrets`, then the storage steps (ADM-2.3,
-//! CFG-1.6).
+//! `ceyx check`: its steps `configuration` and `secrets`, then the storage steps, then the
+//! steps of 0.2.0, `identity.discovery` and `brand`, each needing only `configuration`
+//! (ADM-2.3, CFG-1.6).
+
+mod brand;
+mod client_key;
+mod identity;
 
 use std::path::Path;
 
@@ -12,17 +17,20 @@ use crate::status::ExitStatus;
 use crate::storage_steps::{run_storage_steps, skip_storage_steps};
 
 /// The steps after `configuration`, each printing `skip` when `configuration` failed.
-const AFTER_CONFIGURATION: [Step; 5] = [
+const AFTER_CONFIGURATION: [Step; 7] = [
     Step::Secrets,
     Step::StorageFolder,
     Step::StorageProof,
     Step::StorageClock,
     Step::StorageLayout,
+    Step::IdentityDiscovery,
+    Step::Brand,
 ];
 
 /// Runs `ceyx check` on the configuration at `path`, read with `registry`, its secrets read
-/// from `secrets`, its store opened with `ports`. With `print`, the effective configuration
-/// follows the last line when the step `configuration` passed.
+/// from `secrets`, its store opened and its identity provider called with `ports`. With
+/// `print`, the effective configuration follows the last line when the step `configuration`
+/// passed.
 ///
 /// # Errors
 ///
@@ -50,24 +58,25 @@ pub(crate) fn check(
         }
     };
     let named = named_store(&configuration);
-    let passed = match read_secrets(&configuration, secrets) {
-        Ok(_) => {
+    let (read, storage_passed) = match read_secrets(&configuration, secrets) {
+        Ok(read) => {
             lines.ok(Step::Secrets)?;
-            run_storage_steps(named, ports, lines)?
+            (Some(read), run_storage_steps(named, ports, lines)?)
         }
         Err(refusal) => {
             lines.problems(Step::Secrets, refusal.findings())?;
             skip_storage_steps(&named, lines)?;
-            false
+            (None, false)
         }
     };
-    let status = if passed {
-        lines.last(LastLine::Passed)?;
-        ExitStatus::Passed
-    } else {
-        lines.last(LastLine::Failed)?;
-        ExitStatus::Failed
-    };
+    let identity_passed = identity::identity_discovery(
+        &configuration,
+        read.as_ref(),
+        ports.identity_provider,
+        lines,
+    )?;
+    let brand_passed = brand::brand(&configuration, lines)?;
+    let status = lines.verdict(storage_passed && identity_passed && brand_passed)?;
     if print {
         lines.text(&effective_text(&configuration))?;
     }

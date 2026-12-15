@@ -2,11 +2,14 @@
 //!
 //! [`run`] runs one command from its inputs: the arguments after the program name, the
 //! registry of keys, a lookup of environment variables, the source of secrets, the [`Ports`]
-//! (the clock, the randomness and the variables the store reads) and standard output. It prints the lines of ADM-7.6 and gives the [`ExitStatus`] of ADM-7.2.
+//! (the clock, the randomness, the variables the store reads and the calls to the identity
+//! provider) and standard output. It prints the lines of ADM-7.6 and gives the [`ExitStatus`]
+//! of ADM-7.2.
 //!
 //! The commands of this version are those of the table of `arguments`, a closed list: `check`
 //! with its steps `configuration`, `secrets`, `storage.folder`, `storage.proof`,
-//! `storage.clock` and `storage.layout` (ADM-2.3); `schema`, the schemas of this version
+//! `storage.clock`, `storage.layout`, `identity.discovery` and `brand` (ADM-2.3), the
+//! provider called through the port of [`Ports`]; `schema`, the schemas of this version
 //! embedded at build time with the schema of the registry (ADM-7.7); `storage check` with its
 //! steps `configuration`, `secrets`, `storage.folder` or `storage.credentials`,
 //! `storage.contents`, `storage.sequences` and, with `--repair`, `storage.repair` (ADM-7.9);
