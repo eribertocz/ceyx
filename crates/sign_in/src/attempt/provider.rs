@@ -92,10 +92,8 @@ impl ProviderCalls for HttpClient {
 
 /// `CYX_SIGN_PROVIDER_UNAVAILABLE`, with its wait.
 pub(super) fn provider_unavailable() -> Failure {
-    match RetryAfterSeconds::new(PROVIDER_WAIT_SECONDS) {
-        Some(wait) => Failure::retry_after(RetryAfterErrorCode::SIGN_PROVIDER_UNAVAILABLE, wait),
-        None => Failure::internal(),
-    }
+    let wait = RetryAfterSeconds::at_least_one(PROVIDER_WAIT_SECONDS);
+    Failure::retry_after(RetryAfterErrorCode::SIGN_PROVIDER_UNAVAILABLE, wait)
 }
 
 /// Whether `address` is an absolute `https` address with a host.

@@ -311,3 +311,10 @@ fn err_1_2_a_finding_code_has_the_severity_of_its_class_cell() {
         assert!(text.contains(&row), "{row}");
     }
 }
+
+#[test]
+fn con_13_9_a_wait_worked_out_by_the_server_is_at_least_one_second() {
+    assert_eq!(RetryAfterSeconds::at_least_one(0).get(), 1);
+    assert_eq!(RetryAfterSeconds::at_least_one(1).get(), 1);
+    assert_eq!(RetryAfterSeconds::at_least_one(u32::MAX).get(), u32::MAX);
+}
