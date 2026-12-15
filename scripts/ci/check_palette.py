@@ -38,11 +38,12 @@ RESERVED = ("positive", "negative", "highlight")
 LEAST_CONTRAST = {"text": (4.5, 7.0), "large_text": (3.0, 7.0), "mark": (3.0, 4.5)}
 
 # The least separation (OKLab distance x 100) of two slots under each vision (DSG-3.2), and
-# of a slot from a reserved color (DSG-3.8), as the maintainer chose them (#380).
+# of a slot from a reserved color (DSG-3.8), as the maintainer chose them (#418). A problem
+# writes a limit as given, without rounding.
 VISIONS = (NORMAL,) + tuple((kind, severity) for severity in (1.0, 0.6)
                             for kind in ("protan", "deutan", "tritan"))
-LEAST_SEPARATION = {None: 12.0, 1.0: 6.0, 0.6: 8.0}
-LEAST_RESERVED_DISTANCE = 12.0
+LEAST_SEPARATION = {None: 10.5, 1.0: 5.5, 0.6: 7.5}
+LEAST_RESERVED_DISTANCE = 10.5
 
 # The geometry of a cell of the sheet (DSG-3.12), in px.
 CELL_WIDTH, CELL_HEIGHT, PADDING = 56, 72, 8
@@ -157,7 +158,7 @@ def separation_lines(theme, name, fills):
             if apart < least:
                 problems.append(
                     f"{RULE_SEPARATION}: {theme}: {name} slots {first} and {second} are"
-                    f" {apart:.1f} apart under {vision_name(vision)}, under {least:.0f}"
+                    f" {apart:.1f} apart under {vision_name(vision)}, under {least:g}"
                 )
     return lines, problems
 
@@ -189,7 +190,7 @@ def reserved_problems(theme, name, fills, colors):
         if apart < LEAST_RESERVED_DISTANCE:
             problems.append(
                 f"{RULE_RESERVED}: {theme}: {name} slot {slot} is {apart:.1f} from {reserved},"
-                f" under {LEAST_RESERVED_DISTANCE:.0f}"
+                f" under {LEAST_RESERVED_DISTANCE:g}"
             )
     return problems
 

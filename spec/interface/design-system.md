@@ -133,16 +133,18 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   A state is always shown with an icon or sign and a word, never by color alone.
 
 ## DSG-3 Chart colors
-- **DSG-3.1.** Categorical, eight slots in fixed order, never cycled. Light: `#257de0 #f47230
-  #00b894 #f2a600 #ee7fac #008a17 #6a4ce2 #ec4647`. Dark and high-contrast dark: `#338ced #e76624
-  #00a888 #d28e05 #e24d8b #0aac23 #9887ef #eb6263`. High-contrast light: `#1b75d7 #c85101 #04866b
-  #9f6c03 #bc5280 #008a17 #6a4ce2 #dc353a`. It is the default palette, named `ceyx`
+- **DSG-3.1.** Categorical, eight slots in fixed order, never cycled. Light: `#437de0 #a087f7
+  #aa69b5 #d93a88 #d0a157 #5c9c4f #55a9a5 #0dc0f0`. Dark: `#4a83e7 #ad8efe
+  #f9b0ff #e84177 #dba560 #b2e48b #63b09d #9fc3cc`. High-contrast light: `#3c4af4 #a661fc #8b39be
+  #be2891 #d0a105 #139c02 #02b097 #0db1fd`. High-contrast dark: `#5f6ef9 #af79ff #c74fc0 #de3c74
+  #eec846 #38a710 #1bb9ad #0bbefe`. Each slot keeps its hue family in the four themes (blue, lavender, orchid,
+  raspberry, sand, green, teal, sky). It is the default palette, named `ceyx`
   (`look.palette`, CON-2.12); DSG-3.10 and DSG-3.11 give the others. What happens with a ninth
   series is VIS-4.2.
 - **DSG-3.2.** Separation. In every theme, every pair of the eight slots (28 pairs, since color
-  follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 12
-  under normal vision and at least 6 under simulated protan, deutan and tritan vision (Machado,
-  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB), and at least 8 under the
+  follows the member and any two can be neighbors) has an OKLab distance (× 100) of at least 10.5
+  under normal vision and at least 5.5 under simulated protan, deutan and tritan vision (Machado,
+  Oliveira and Fernandes 2009, severity 1.0, applied in linear RGB), and at least 7.5 under the
   same three simulations at severity 0.6, the partial forms most people with color blindness
   have. These numbers can be met by eight hues; color never carries identity alone (VIS-14.1). The check of DSG-3.5 prints the seven matrices per theme.
 - **DSG-3.3.** A member keeps its color in every chart and at every drill level of a dashboard
@@ -164,10 +166,11 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
   contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
   `<theme>.color.chart.<palette>.outline.<N>`, beside the slots of its palette); lines, points and text in a series color use the outline step. A slot
-  that passes by its fill has no outline step. The outline steps of the light theme are: slot 2
-  `#ef6d2a`, slot 3 `#00a885`, slot 4 `#ce8500`, slot 5 `#de719e` (fills at 2.88, 2.54, 2.05 and
-  2.54 on `#ffffff`); `highlight` uses `highlight-outline`. The other themes need none (lowest
-  fill: dark 4.76, high-contrast light 4.51, high-contrast dark 5.10). A step is found by
+  that passes by its fill has no outline step. The outline steps are, in the light theme: slot 2
+  `#9b82f2`, slot 5 `#b98b41`, slot 7 `#4da19d`, slot 8 `#00a0cf` (fills at 2.88, 2.35, 2.76 and
+  2.14 on `#ffffff`); in high-contrast light: slot 2 `#9750eb`, slot 5 `#987000`, slot 6
+  `#008900`, slot 7 `#00856f`, slot 8 `#007bbf` (fills at 3.66, 2.39, 3.63, 2.74 and 2.41). The
+  dark themes need none (lowest fill: dark 4.58, high-contrast dark 4.51). `highlight` uses `highlight-outline`. A step is found by
   lowering the OKLCH lightness of the fill by 0.005 at a time (raising it, in a dark theme), each
   step brought inside sRGB by the gamut mapping of CSS Color 4 (as DSG-2.5) and rounded to 8 bits
   per channel, until the contrast is reached. `palette` checks, per theme and palette, that a
@@ -183,7 +186,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.8.** Reserved meanings. `highlight` is not a categorical slot: a chart that highlights
   one mark draws the others in `mark-neutral` and uses no categorical color. A chart that uses the
   state colors (variance, format by value) uses no categorical color. No categorical slot is
-  within an OKLab distance (× 100) of 12 of `positive`, `negative` or `highlight` of its theme.
+  within an OKLab distance (× 100) of 10.5 of `positive`, `negative` or `highlight` of its theme.
 - **DSG-3.9.** A scale used as background. Each step lists the text color that gives at least
   4.5:1 on it: `text` of the light theme (`#0e1116`) on magnitude steps 1 to 5 and on two-direction
   steps 2 to 6; `#ffffff` on magnitude steps 6 to 8 and on two-direction steps 1 and 7 (lowest:
@@ -431,8 +434,8 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 6 | Dashboard `look.density` = `compact`, person set comfortable | Comfortable | DSG-1.8 |
 | 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
 | 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#b82b82`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
-| 9 | Palette check, four themes | The four 8 × 8 matrices printed; fails under 15 / 8 | DSG-3.2, DSG-3.5 |
-| 10 | Light theme, bar in slot 4 on `#ffffff` | Fill `#f2a600` with a 1 px outline `#ce8500`; a line in slot 4 is `#ce8500` | DSG-3.6 |
+| 9 | Palette check, four themes | The seven 8 × 8 matrices of each theme printed; a pair under 10.5 (normal), 5.5 (severity 1.0) or 7.5 (severity 0.6) fails | DSG-3.2, DSG-3.5 |
+| 10 | Light theme, bar in slot 5 on `#ffffff` | Fill `#d0a157` with a 1 px outline `#b98b41`; a line in slot 5 is `#b98b41` | DSG-3.6 |
 | 11 | A field with 11 members over two panels (top 8 each, different sets) | No color by member: slot 1 with direct labels, or small multiples | DSG-3.7 |
 | 12 | The same member in two panels and in an exported image | Same slot in the three | DSG-3.3, DSG-3.7 |
 | 13 | Chart with one highlighted bar | That bar in `highlight`, the others in `mark-neutral` | DSG-3.8 |
