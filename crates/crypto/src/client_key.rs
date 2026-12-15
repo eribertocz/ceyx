@@ -90,13 +90,15 @@ impl ClientKey {
             KeyPairOfType::Rsa(pair) => {
                 let mut signature = vec![0; pair.public_modulus_len()];
                 pair.sign(&RSA_PKCS1_SHA256, &randomness, message, &mut signature)
-                    .map_err(|_| Failure::internal())?;
+                    .ok()
+                    .ok_or_else(Failure::internal)?;
                 Ok(signature)
             }
             KeyPairOfType::P256(pair) => pair
                 .sign(&randomness, message)
                 .map(|signature| signature.as_ref().to_vec())
-                .map_err(|_| Failure::internal()),
+                .ok()
+                .ok_or_else(Failure::internal),
             KeyPairOfType::Ed25519(pair) => Ok(pair.sign(message).as_ref().to_vec()),
         }
     }

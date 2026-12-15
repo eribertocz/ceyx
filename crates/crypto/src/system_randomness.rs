@@ -18,6 +18,7 @@ impl Randomness for SystemRandomness {
     fn fill(&self, bytes: &mut [u8]) -> Result<(), Failure> {
         SystemRandom::new()
             .fill(bytes)
-            .map_err(|_| Failure::internal())
+            .ok()
+            .ok_or_else(Failure::internal)
     }
 }
