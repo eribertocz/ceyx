@@ -1,11 +1,19 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.7,
-CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5).
+CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5), and of the limit of booleans of `lint` (ENG-3.8;
+standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
-permission and every secret.
+permission and every secret. The limit of booleans is proven by running clippy, with the
+`clippy.toml`, the toolchain and the lints of the workspace, on an invented crate, so these
+tests need the Rust toolchain, which the job `ci-scripts` installs.
 """
 import json
+import os
 import re
+import shutil
+import subprocess
+import tempfile
+import tomllib
 import unittest
 
 from scripts.ci.tests.support import SCRIPTS
@@ -26,14 +34,19 @@ CHECKS = {
         "npm --prefix browser ci --no-audit --no-fund",
         "npm --prefix browser run format",
     ],
-    "lint": ["cargo clippy --all-targets --locked -- -D warnings"],
+    "lint": ["cargo clippy --all-targets --locked -- -D warnings",
+             "python3 scripts/ci/check_skips.py"],
     "unsafe": ["python3 scripts/ci/check_unsafe.py"],
     "size": ["python3 scripts/ci/check_size.py"],
     "test": ["cargo test --locked --all-targets", "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser test"],
     "dependencies": ["cargo deny --log-level error check"],
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "doors": ["python3 scripts/ci/check_doors.py"],
-    "boundaries": ["python3 scripts/ci/check_boundaries.py"],
+    "boundaries": [
+        "python3 scripts/ci/check_boundaries.py",
+        "python3 scripts/ci/check_styles.py",
+        "node browser/scripts/check-design-literals.mjs browser/src",
+    ],
     "rule-coverage": ["python3 scripts/ci/check_rule_coverage.py --tests"],
     "error-registry": ["cargo test --locked -p ceyx-contracts --lib error::tests::"],
     "types": [
@@ -144,6 +157,74 @@ def recipes():
         elif line.strip() and not line.startswith(" "):
             current = None
     return found
+
+
+def lint_of_crate(test_case, source):
+    """Return the exit status and the output of clippy, as `lint` runs it, on a crate of
+    `source`."""
+    folder = tempfile.TemporaryDirectory()
+    test_case.addCleanup(folder.cleanup)
+    crate = os.path.join(folder.name, "crate")
+    os.makedirs(os.path.join(crate, "src"))
+    for name in ("clippy.toml", "rust-toolchain.toml"):
+        shutil.copyfile(ROOT / name, os.path.join(crate, name))
+    workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
+    lines = ["[package]", 'name = "boolean-fixture"',
+             f'edition = "{workspace["package"]["edition"]}"', "", "[workspace]"]
+    for group, lints in workspace["lints"].items():
+        lines += ["", f"[lints.{group}]"]
+        lines += [f"{name} = {toml_value(value)}" for name, value in lints.items()]
+    with open(os.path.join(crate, "Cargo.toml"), "w", encoding="utf-8") as manifest:
+        manifest.write("\n".join(lines) + "\n")
+    with open(os.path.join(crate, "src", "lib.rs"), "w", encoding="utf-8") as library:
+        library.write(source)
+    environment = dict(os.environ, CARGO_TARGET_DIR=os.path.join(folder.name, "target"))
+    result = subprocess.run(["cargo", "clippy", "--all-targets", "--quiet", "--", "-D", "warnings"],
+                            cwd=crate, env=environment, capture_output=True, text=True, check=False)
+    return result.returncode, result.stderr
+
+
+def toml_value(value):
+    """Return `value`, a string or a table of strings and integers, written as TOML."""
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{key} = {toml_value(item)}" for key, item in value.items()) + " }"
+    return json.dumps(value)
+
+
+BOOLEAN_FIXTURE = """//! An invented crate.
+
+/// A choice of {count} flags.
+#[must_use]
+pub fn choose({parameters}) -> u8 {{
+    {body}
+}}
+
+/// A record of {count} flags.
+pub struct Flags {{
+{fields}
+}}
+"""
+
+
+def boolean_fixture(count):
+    """Return the source of a function with `count` boolean parameters and a type of `count`."""
+    names = [f"flag_{index}" for index in range(count)]
+    return BOOLEAN_FIXTURE.format(
+        count=count, body=" + ".join(f"u8::from({name})" for name in names),
+        parameters=", ".join(f"{name}: bool" for name in names),
+        fields="\n".join(f"    /// Flag {index}.\n    pub {name}: bool,"
+                          for index, name in enumerate(names)))
+
+
+class BooleanLimitTest(unittest.TestCase):
+    def test_eng_3_8_a_function_with_three_boolean_parameters_fails_lint(self):
+        status, output = lint_of_crate(self, boolean_fixture(3))
+        self.assertNotEqual(status, 0)
+        self.assertIn("clippy::fn_params_excessive_bools", output)
+        self.assertIn("clippy::struct_excessive_bools", output)
+
+    def test_eng_3_8_two_booleans_pass_lint(self):
+        self.assertEqual(lint_of_crate(self, boolean_fixture(2)), (0, ""))
 
 
 class WorkflowsTest(unittest.TestCase):

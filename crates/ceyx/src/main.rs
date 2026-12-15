@@ -4,19 +4,25 @@
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use ceyx_clock_and_randomness::SystemClock;
+use ceyx_clock_and_randomness::{Clock, SystemClock};
 use ceyx_commands::Ports;
 use ceyx_configuration::{Registry, SystemSecretSource};
 use ceyx_crypto::SystemRandomness;
+use ceyx_http_client::HttpClient;
+use ceyx_sign_in::attempt::ProviderCalls;
 
 /// Runs the command of the arguments with the real registry, environment, secrets, ports and
-/// standard output, and exits with its code (ADM-7.2).
+/// standard output, and exits with its code (ADM-7.2). The identity provider is called
+/// through the door HTTP client (SGN-2.2).
 fn main() -> ExitCode {
     let variable = |name: &str| std::env::var(name).ok();
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let provider = HttpClient::new(Arc::clone(&clock)).ok();
     let ports = Ports {
-        clock: Arc::new(SystemClock),
+        clock,
         randomness: Arc::new(SystemRandomness),
         variable: &variable,
+        identity_provider: provider.as_ref().map(|client| client as &dyn ProviderCalls),
     };
     let status = ceyx_commands::run(
         std::env::args_os().skip(1),

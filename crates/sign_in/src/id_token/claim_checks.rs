@@ -1,10 +1,13 @@
 //! The six checks of the claims of an ID token, SGN-3.12 to SGN-3.17, in their order
 //! (SGN-3.6). A claim that is not of the kind its check reads fails that check (SGN-1.2).
 
+use std::cmp::Ordering;
+
 use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::document::Node;
 
 use super::check::IdTokenCheck;
+use super::claim_times::seconds_of;
 use super::claims::{Claim, Claims};
 use super::validation::IdTokenExpectations;
 
@@ -76,17 +79,21 @@ fn authorized_party_is_client(claims: &Claims, expected: &IdTokenExpectations<'_
 }
 
 /// SGN-3.15: `exp` is present and not passed; `iat` and `nbf`, when present, are not in the
-/// future; each with 60 seconds of tolerance. `exp` is passed from its instant on (RFC 7519
-/// section 4.1.4), so with the tolerance from 60 seconds after it on.
+/// future; each with 60 seconds of tolerance, each a JSON number compared exactly. `exp` is
+/// passed from its instant on (RFC 7519 section 4.1.4), so with the tolerance from 60 seconds
+/// after it on.
 fn times_hold(claims: &Claims, now: WallTime) -> bool {
     let now = now.unix_nanoseconds();
-    let nanoseconds = |seconds: i64| i128::from(seconds) * NANOSECONDS_PER_SECOND;
     let tolerance = TOLERANCE_SECONDS * NANOSECONDS_PER_SECOND;
-    let not_passed =
-        matches!(claims.integer("exp"), Claim::Present(end) if now < nanoseconds(end) + tolerance);
-    let not_ahead = |name| match claims.integer(name) {
+    let not_passed = matches!(
+        seconds_of(claims, "exp"),
+        Claim::Present(end) if end.compare_with_nanoseconds(now.saturating_sub(tolerance)) == Ordering::Greater
+    );
+    let not_ahead = |name| match seconds_of(claims, name) {
         Claim::Absent => true,
-        Claim::Present(instant) => nanoseconds(instant) <= now + tolerance,
+        Claim::Present(instant) => {
+            instant.compare_with_nanoseconds(now.saturating_add(tolerance)) != Ordering::Greater
+        }
         Claim::Other => false,
     };
     not_passed && not_ahead("iat") && not_ahead("nbf")

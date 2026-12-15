@@ -2,7 +2,10 @@
 
 mod arguments;
 mod backup;
+mod brand;
+mod brand_files;
 mod check;
+mod identity;
 mod layout;
 mod lines;
 mod restore;
@@ -21,6 +24,7 @@ use std::sync::Arc;
 
 use ceyx_clock_and_randomness::{ManualClock, Randomness, ScriptedRandomness, WallTime};
 use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind};
+use ceyx_sign_in::attempt::ProviderCalls;
 
 use crate::{ExitStatus, Ports, run};
 
@@ -54,6 +58,38 @@ fn registry() -> Registry {
                 kind: ValueKind::Secret,
                 default: KeyDefault::Optional,
             },
+        ],
+        Vec::new(),
+    )
+    .unwrap()
+}
+
+/// The test registry of the steps of 0.2.0: `storage.folder`; `identity.issuer`, an https
+/// address; `identity.client_secret` and `identity.client_key`, secrets; `brand.logo_light` and
+/// `brand.logo_dark`, paths; `brand.name`, a text; `brand.typeface`, a list of 2 to 4 paths.
+fn registry_0_2_0() -> Registry {
+    let optional = |path: &str, kind| KeySpec {
+        path: key(path),
+        kind,
+        default: KeyDefault::Optional,
+    };
+    Registry::new(
+        vec![
+            optional("brand.logo_dark", ValueKind::Path),
+            optional("brand.logo_light", ValueKind::Path),
+            optional("brand.name", ValueKind::Text { least: 1, most: 64 }),
+            optional(
+                "brand.typeface",
+                ValueKind::List {
+                    item: Box::new(ValueKind::Path),
+                    least: 2,
+                    most: 4,
+                },
+            ),
+            optional("identity.client_key", ValueKind::Secret),
+            optional("identity.client_secret", ValueKind::Secret),
+            optional("identity.issuer", ValueKind::HttpsAddress),
+            optional("storage.folder", ValueKind::Path),
         ],
         Vec::new(),
     )
@@ -147,7 +183,8 @@ fn randomness() -> Arc<dyn Randomness> {
 /// The time of the clock of the commands in the tests, in nanoseconds since 1970.
 const START_NANOSECONDS: i128 = 1_796_893_200_000_000_000;
 
-/// The ports of the tests: a manual clock, the scripted randomness and `variable`.
+/// The ports of the tests: a manual clock, the scripted randomness and `variable`, without a
+/// port to the identity provider.
 fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
     Ports {
         clock: Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
@@ -155,6 +192,7 @@ fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
         ))),
         randomness: randomness(),
         variable,
+        identity_provider: None,
     }
 }
 
@@ -196,6 +234,32 @@ fn run_with_variables(
         },
         source,
         &ports(variable),
+        &mut output,
+    );
+    Outcome {
+        status,
+        output: String::from_utf8(output).unwrap(),
+    }
+}
+
+/// Runs `ceyx check --config <path>` with `registry` and `source`, its calls to the identity
+/// provider made by `provider`.
+fn run_check_with_provider(
+    path: &Path,
+    registry: &Registry,
+    source: &MemorySource,
+    provider: Option<&dyn ProviderCalls>,
+) -> Outcome {
+    let mut output = Vec::new();
+    let no_variable = |_: &str| None;
+    let mut ports = ports(&no_variable);
+    ports.identity_provider = provider;
+    let status = run(
+        check_arguments(path, &[]),
+        registry,
+        |_: &str| None,
+        source,
+        &ports,
         &mut output,
     );
     Outcome {
