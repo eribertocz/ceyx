@@ -88,11 +88,9 @@ test.describe("the images of the components (DSG-10.3)", () => {
     await looksLike(page.locator("[data-state='error']"), "error");
   });
 
-  test("dsg_10_3_the_links_look_as_approved", async ({ page, t }) => {
+  test("dsg_10_3_the_links_look_as_approved", async ({ page }) => {
     await openGallery(page);
     await looksLike(page.getByTestId("links"), "links");
-    await page.getByRole("link", { name: t("frame.skip_link") }).hover();
-    await looksLike(page.getByTestId("links"), "links-hover");
   });
 
   test("dsg_10_3_the_menu_with_link_items_looks_as_approved", async ({ page, t }) => {

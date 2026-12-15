@@ -59,6 +59,46 @@ test.describe("the Link (DSG-10.3, components test case 7)", () => {
   });
 });
 
+/** The computed value of the color custom property `name` on the root. */
+async function tokenColor(page: Page, name: string): Promise<string> {
+  return page.evaluate((property) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${property})`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, name);
+}
+
+test.describe("the states of the Link (DSG-10.3, DSG-6.3)", () => {
+  // The colors of DSG-6.3 are those of the four themes; forced colors draws system colors.
+  test.use({ forcedColors: "none" });
+
+  test("dsg_10_3_a_link_is_action_underlined_with_surface_sunken_on_hover_and_the_ring_on_focus", async ({
+    page,
+    t,
+  }) => {
+    await openFixture(page, "gallery");
+    const link = page.getByRole("link", { name: t("frame.skip_link") });
+    const style = (property: string) =>
+      link.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+    expect(await style("color")).toBe(await tokenColor(page, "--color-action"));
+    expect(await style("text-decoration-line")).toBe("underline");
+    await link.hover();
+    expect(await style("background-color")).toBe(await tokenColor(page, "--color-surface-sunken"));
+    await page.mouse.move(0, 0);
+    await page
+      .getByRole("button", { name: t("common.retry") })
+      .last()
+      .focus();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    expect(await style("outline-color")).toBe(await tokenColor(page, "--color-focus"));
+    expect(await style("outline-style")).toBe("solid");
+  });
+});
+
 test.describe("the link item of the Menu (DSG-10.3, components test case 8)", () => {
   test("dsg_10_3_enter_on_a_link_item_follows_it_closes_the_menu_and_focuses_its_button", async ({
     page,
