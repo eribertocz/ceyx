@@ -26,6 +26,11 @@ build on the first part; the identifiers continue.
 - **EDT-15.2.** The small panel is one query (CHT-4.7 row 9), asked only after the pointer or the
   focus rests on the mark for `delay.rest` (DSG-5.10), with the state "updating".
 - **EDT-15.3.** On touch and keyboard it opens as the standard one does, and it follows DSG-6.1.
+- **EDT-15.4.** **Which panels have it.** The author's detail window is offered for the types
+  whose marks have the standard one: every chart drawn with marks (VIS-8.1) and the map. A KPI
+  card, a table and a pivot table have none to extend: the figure and the cell already show
+  the exact value (KPI-1.22), so the card "Detail window" of the workshop is absent for them
+  (EDT-27.11) and `detail_window` is not among their options (CON-3.1).
 
 ## EDT-16 Look of the whole dashboard
 
@@ -200,3 +205,4 @@ an entry (11.6), of a contract limit (11.2, 11.10) or of the check, with their c
 | 9 | A typed "1 250 000" in a text block | Flagged by the check | EDT-19.2 |
 | 10 | Markdown typed in a text block | Stored as the structured form; no Markdown text reaches the server | EDT-19.1 |
 | 11 | "Speed" opened | Ceyx's waiting time for Accipiter, cache hits from receipts; marked as the author's | EDT-17.1 |
+| 12 | The workshop of a bar, a map, a KPI card and a table; `set_detail_window` on the KPI card | The card "Detail window" in the first two only; the edit is refused (`CYX_CON_PLACE_UNKNOWN`) | EDT-15.4 |
