@@ -19,6 +19,14 @@ pub struct AccipiterNumber(f64);
 
 impl AccipiterNumber {
     /// The number `value`, or `None` when it is not finite: JSON holds no NaN and no infinity.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::AccipiterNumber;
+    ///
+    /// assert!(AccipiterNumber::new(0.5).is_some());
+    /// assert!(AccipiterNumber::new(f64::NAN).is_none());
+    /// assert!(AccipiterNumber::new(f64::INFINITY).is_none());
+    /// ```
     #[must_use]
     pub const fn new(value: f64) -> Option<Self> {
         if value.is_finite() {
@@ -47,6 +55,12 @@ impl AccipiterNumber {
     }
 
     /// The binary64 value.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::AccipiterNumber;
+    ///
+    /// assert_eq!(AccipiterNumber::new(2.5).unwrap().get(), 2.5);
+    /// ```
     #[must_use]
     pub const fn get(self) -> f64 {
         self.0
@@ -56,6 +70,18 @@ impl AccipiterNumber {
     /// both zeros; otherwise the shortest digits that read back to the same value, the closest
     /// of them and the one whose last digit is even on a tie, as plain digits for an exponent
     /// from −6 to 20 and as `<digits>e<sign><exponent>` otherwise.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::AccipiterNumber;
+    ///
+    /// let mut out = String::new();
+    /// AccipiterNumber::new(1e21).unwrap().write(&mut out);
+    /// out.push(' ');
+    /// AccipiterNumber::new(-0.0).unwrap().write(&mut out);
+    /// out.push(' ');
+    /// AccipiterNumber::new(0.000_001).unwrap().write(&mut out);
+    /// assert_eq!(out, "1e+21 0 0.000001");
+    /// ```
     pub fn write(self, out: &mut String) {
         let magnitude = self.0.abs();
         let (shortest, exponent) = scientific_digits(&format!("{magnitude:e}"));

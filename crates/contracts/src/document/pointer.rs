@@ -22,6 +22,12 @@ pub struct JsonPointer {
 
 impl JsonPointer {
     /// The pointer to the whole document: the empty string.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::JsonPointer;
+    ///
+    /// assert_eq!(JsonPointer::root().as_str(), "");
+    /// ```
     #[must_use]
     pub const fn root() -> Self {
         Self {
@@ -32,6 +38,12 @@ impl JsonPointer {
 
     /// The pointer to the property `name` of the object this pointer names. The name is
     /// escaped as RFC 6901 says: `~` as `~0`, then `/` as `~1`.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::JsonPointer;
+    ///
+    /// assert_eq!(JsonPointer::root().property("a/b~c").as_str(), "/a~1b~0c");
+    /// ```
     #[must_use]
     pub fn property(&self, name: &str) -> Self {
         let mut text = self.text.clone();
@@ -41,6 +53,12 @@ impl JsonPointer {
     }
 
     /// The pointer to the item `index` of the list this pointer names.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::JsonPointer;
+    ///
+    /// assert_eq!(JsonPointer::root().property("panels").index(2).as_str(), "/panels/2");
+    /// ```
     #[must_use]
     pub fn index(&self, index: usize) -> Self {
         let mut text = self.text.clone();
@@ -50,6 +68,12 @@ impl JsonPointer {
     }
 
     /// The text of the pointer.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::JsonPointer;
+    ///
+    /// assert_eq!(JsonPointer::root().property("title").as_str(), "/title");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.text

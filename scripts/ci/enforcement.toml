@@ -48,8 +48,9 @@ job = "dependencies"
 issue = 363
 
 [coverage]
-version = "0.2.0"
-issue = 364
+workflow = ".github/workflows/ci.yml"
+job = "coverage"
+test = "scripts/ci/tests/test_check_coverage.py::CoverageCheckTest::test_tst_1_9_sign_in_one_line_short_of_100_percent_fails"
 
 [fuzz]
 version = "0.2.0"

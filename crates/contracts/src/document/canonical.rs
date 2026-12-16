@@ -10,6 +10,16 @@ use super::tree::Node;
 /// The canonical bytes of `node`: RFC 8785 with only integers (CON-1.5, CON-1.9), except in the
 /// values of Accipiter (CON-1.27). No whitespace; properties sorted by their names as UTF-16
 /// code units.
+///
+/// ```
+/// use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
+///
+/// let node = Node::Object(vec![
+///     ("b".to_owned(), Node::Integer(SafeInteger::new(1).unwrap())),
+///     ("a".to_owned(), Node::List(vec![Node::Boolean(true), Node::Text("x".to_owned())])),
+/// ]);
+/// assert_eq!(canonical_bytes(&node), br#"{"a":[true,"x"],"b":1}"#);
+/// ```
 #[must_use]
 pub fn canonical_bytes(node: &Node) -> Vec<u8> {
     let mut text = String::new();
@@ -116,6 +126,13 @@ pub struct DocumentIdentity(String);
 impl DocumentIdentity {
     /// The identity of the canonical bytes `canonical`, hashed by `sha256`, which the caller
     /// passes (8.7).
+    ///
+    /// ```
+    /// use ceyx_contracts::document::DocumentIdentity;
+    ///
+    /// let identity = DocumentIdentity::of(b"{}", &|_| [0xab; 32]);
+    /// assert_eq!(identity.as_str(), format!("sha256:{}", "ab".repeat(32)));
+    /// ```
     #[must_use]
     pub fn of(canonical: &[u8], sha256: &dyn Fn(&[u8]) -> [u8; 32]) -> Self {
         let mut text = String::from("sha256:");
@@ -127,6 +144,13 @@ impl DocumentIdentity {
     }
 
     /// The identity, `sha256:` and 64 lowercase hexadecimal digits.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::DocumentIdentity;
+    /// use ceyx_contracts::document::patterns::is_identity;
+    ///
+    /// assert!(is_identity(DocumentIdentity::of(b"{}", &|_| [7; 32]).as_str()));
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

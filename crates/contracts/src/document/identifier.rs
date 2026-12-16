@@ -19,6 +19,14 @@ pub struct Identifier(String);
 
 impl Identifier {
     /// The identifier `text`, or `None` when it does not have the form of CON-1.6.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::Identifier;
+    ///
+    /// assert!(Identifier::parse("revenue_2026").is_some());
+    /// assert!(Identifier::parse("2026_revenue").is_none());
+    /// assert!(Identifier::parse("Revenue").is_none());
+    /// ```
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let starts_with_letter = text
@@ -33,6 +41,12 @@ impl Identifier {
     }
 
     /// The text of the identifier.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::Identifier;
+    ///
+    /// assert_eq!(Identifier::parse("revenue").unwrap().as_str(), "revenue");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
@@ -43,6 +57,29 @@ impl Identifier {
 /// in document order: `CYX_CON_ID_INVALID` for a text that is not an identifier, and
 /// `CYX_CON_ID_REPEATED` at the later of two equal identifiers, whatever their kinds
 /// (CON-1.6). The findings come in the order of `items`.
+///
+/// ```
+/// use ceyx_contracts::document::{
+///     ContractName, ContractVersion, DocumentLimits, JsonPointer, MaxDepth, MaxDocumentBytes,
+///     check_identifiers, read_document,
+/// };
+/// use ceyx_contracts::error::ErrorCode;
+///
+/// let limits = DocumentLimits {
+///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+///     depth: MaxDepth::new(8).unwrap(),
+/// };
+/// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+/// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+/// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+/// let root = JsonPointer::root();
+/// let items = [(root.property("a"), "sales"), (root.property("b"), "Sales"), (root.property("c"), "sales")];
+/// let findings = check_identifiers(&document, &items);
+/// assert_eq!(findings[0].code(), ErrorCode::CON_ID_INVALID);
+/// assert_eq!(findings[0].place().as_str(), "/b");
+/// assert_eq!(findings[1].code(), ErrorCode::CON_ID_REPEATED);
+/// assert_eq!(findings[1].place().as_str(), "/c");
+/// ```
 #[must_use]
 pub fn check_identifiers(document: &ReadDocument, items: &[(JsonPointer, &str)]) -> Vec<Finding> {
     let mut seen = BTreeSet::new();
