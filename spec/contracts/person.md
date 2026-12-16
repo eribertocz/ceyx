@@ -97,11 +97,40 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 
 - **CON-44.3.** `DELETE /me/sessions/{session}`, where `{session}` is a `handle`, ends that
   session as SGN-4.3 ends one, on every server, and answers 204. A handle that is not one of the
-  person's own sessions answers 404, the same as one that does not exist (PRI-8). Ending the
-  current session is signing out of this device (SGN-7.1).
+  person's own sessions answers 404 `CYX_HTTP_ROUTE_NOT_FOUND`, the same as one that does not
+  exist (PRI-8). Ending the current session signs out of this device: its 204 also clears the
+  session cookie, as `POST /signout` does, and sends no one to the provider (that is
+  "Sign out" of the person's menu).
 - **CON-44.4.** Limits (constants): the document is at most 64 KiB; a person with more than
   100 sessions sees the 100 used last.
 
+## CON-46 `ceyx.person_change`
+
+- **CON-46.1.** **The state read.** `GET /me` and `PATCH /me` carry the step number of the
+  person's sequence as a strong `ETag` (CON-29.6), `"0"` for a person whose record has no step
+  yet. That number is the `on` of a change (CON-19.9).
+- **CON-46.2.** **The body of `PATCH /me`** is `ceyx.person_change`: `on`, an integer from 0,
+  and `person`, the `ceyx.person` read with the person's changes made to it. Only
+  `preferences`, `favorites` and `pinned` are taken from it, each whole; `id`, `name`,
+  `email`, `last_sign_in` and `recent` are the server's and are never taken from a change. The
+  body is read with its schema, and its findings answer in this order. First, any finding
+  outside `/person/preferences`, other than `CYX_CON_LIMIT` under `/person/favorites` or
+  `/person/pinned`, answers all the findings of CON-1.19 (`CYX_CON_*`). Otherwise any
+  `CYX_CON_LIMIT` answers `CYX_PERSON_TOO_MANY` (CON-19.11): too many favorites or pinned
+  items, or more entries than allowed in `navigation`, `side_bar.dashboards`, `pinned_tabs` or
+  `shortcuts.map`. Otherwise a finding under `/person/preferences` answers
+  `CYX_PERSON_PREFERENCE_INVALID`. Nothing is stored.
+- **CON-46.3.** **A preference equal to its default** is not stored (CON-19.5): `theme`,
+  `high_contrast` and `reduced_motion` `system`; `patterns` `false`; `shortcuts.single_key`
+  `true`; `side_bar.collapsed` `false`; an empty `navigation`, `shortcuts.map` or
+  `side_bar.dashboards`; and an object left with no member. `language`, `formats`, `editor` and
+  `side_bar.width` are stored as sent, since their default is not one fixed value.
+- **CON-46.4.** **The answer** of an accepted change is 200 with the `ceyx.person` stored and
+  its new `ETag`. A stale `on` answers `CYX_PERSON_STATE_CHANGED` and stores nothing.
+
+- **CON-46.5.** **A person with no record** (CON-46.1) reads with `GET /me` the record sign-in
+  would write (SGN-3.20): `id` of the session, `last_sign_in` the UTC day the session started,
+  empty `preferences`, and nothing else (a session keeps no name or e-mail, SGN-4.2).
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -133,5 +162,14 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 16 | A change of `theme` to `sepia`; the 501st favorite added | `CYX_PERSON_PREFERENCE_INVALID`; `CYX_PERSON_TOO_MANY` | CON-19.11 |
 | 17 | A person with sessions on a phone and on a computer asks `GET /me/sessions` from the computer | `ceyx.sessions` with two entries, the computer's first and `current` true only for it; no identifier, token or header in it | CON-44.1, CON-44.2 |
 | 18 | `DELETE /me/sessions/{handle}` of the phone's session | 204; the phone's next request is answered as signed out; its streams receive `session_ended` | CON-44.3 |
-| 19 | `DELETE /me/sessions/{handle}` of another person's session; of 64 zeros | 404 both, the same answer | CON-44.3 |
+| 19 | `DELETE /me/sessions/{handle}` of another person's session; of 64 zeros | 404 `CYX_HTTP_ROUTE_NOT_FOUND` both, the same answer | CON-44.3 |
 | 20 | A person with 101 sessions | 100 entries, without the one used first | CON-44.4 |
+| 21 | `GET /me` for a person with no record; then a first change on `0` | `ETag: "0"`; 200 with the record and `ETag: "1"` | CON-46.1, CON-46.4 |
+| 22 | A change whose `person` has another `name` and a `recent` added | Only `preferences`, `favorites` and `pinned` are stored; `name` and `recent` stay as they were | CON-46.2 |
+| 23 | A body with `contract` `ceyx.person`; a change of `theme` to `sepia` | `CYX_CON_*` findings; `CYX_PERSON_PREFERENCE_INVALID` | CON-46.2 |
+| 24 | `theme` changed to `system` | The stored record has no `theme` | CON-46.3 |
+| 25 | Two windows change on the same `on` | The first is stored; the second answers `CYX_PERSON_STATE_CHANGED` and stores nothing | CON-46.4 |
+| 26 | A change with a wrong `recent` and a refused `theme`; a favorite that is not an `id`; a refused `theme` and 501 favorites; 201 entries of `navigation`; a refused `theme` alone | `CYX_CON_*` findings with every finding; `CYX_CON_*`; `CYX_PERSON_TOO_MANY`; `CYX_PERSON_TOO_MANY`; `CYX_PERSON_PREFERENCE_INVALID`; nothing stored in each | CON-46.2 |
+| 27 | A change with `patterns` `false`, `shortcuts.single_key` `true`, an empty `navigation` and a `language` | The stored record has no `patterns`, `shortcuts` or `navigation`, and keeps the `language` | CON-46.3 |
+| 28 | `GET /me` for a person with no record | 200 with `id` of the session and no `name` or `email`, `last_sign_in` the day the session started, empty `preferences`; `ETag: "0"` | CON-46.5, CON-46.1 |
+| 29 | `DELETE /me/sessions/{handle}` of the current session | 204 that clears the session cookie; no redirection | CON-44.3 |
