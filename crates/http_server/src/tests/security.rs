@@ -5,13 +5,13 @@ use super::serving::{Received, send, start};
 use crate::{TlsVersions, TrustedProxies};
 
 /// The policy of the application and of every answer in JSON, as ADM-8.9 writes it.
-const APPLICATION: &str = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'";
+pub(super) const APPLICATION: &str = "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'";
 
 /// The policy of any other file, as ADM-8.9 writes it.
 const FILE: &str = "default-src 'none'; frame-ancestors 'none'";
 
 /// The six other headers of ADM-8.4, as its table writes them.
-const FIXED: [(&str, &str); 6] = [
+pub(super) const FIXED: [(&str, &str); 6] = [
     (
         "strict-transport-security",
         "max-age=63072000; includeSubDomains",

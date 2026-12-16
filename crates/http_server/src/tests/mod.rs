@@ -14,6 +14,7 @@ mod routes;
 mod security;
 mod serving;
 mod settings;
+mod streams;
 mod transport;
 
 use uuid::Uuid;
