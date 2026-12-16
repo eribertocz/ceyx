@@ -2,8 +2,8 @@
 //! (CON-30.1) and the only redirects (CON-30.3).
 
 use ceyx_contracts::document::{
-    ContractName, ContractVersion, DocumentIdentity, DocumentLimits, MaxDepth, MaxDocumentBytes,
-    Rejection, read_document,
+    AcceptedValue, ContractName, ContractVersion, DocumentIdentity, DocumentLimits, Finding,
+    Findings, JsonPointer, MaxDepth, MaxDocumentBytes, Rejection, read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use uuid::Uuid;
@@ -369,4 +369,26 @@ fn con_46_2_one_finding_has_no_findings_and_more_than_100_say_how_many_were_left
     let body = String::from_utf8(finished(Reply::rejection(many)).body).unwrap();
     assert!(body.contains("\"findings_omitted\":2"));
     assert_eq!(body.matches("\"contract\":\"ceyx.error\"").count(), 101);
+}
+
+#[test]
+fn con_46_2_the_accepted_texts_and_booleans_of_a_finding_are_answered() {
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(1_024).unwrap(),
+        depth: MaxDepth::new(8).unwrap(),
+    };
+    let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    let document =
+        read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    let place = JsonPointer::root().property("kind");
+    let accepted = vec![
+        AcceptedValue::Text("folder".to_owned()),
+        AcceptedValue::Boolean(true),
+    ];
+    let position = document.position_of(&place);
+    let finding = Finding::new(ErrorCode::CON_VALUE_INVALID, place, position, accepted);
+    let rejection = Rejection::new(Findings::new([finding])).unwrap();
+    let body = String::from_utf8(finished(Reply::rejection(rejection)).body).unwrap();
+    assert!(body.contains("\"accepted\":[\"folder\",true]"), "{body}");
 }
