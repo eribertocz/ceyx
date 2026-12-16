@@ -306,6 +306,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Service | `ceyx.error` | Every error, through any door: code of the registry, place, message, what to do | Server | All | No |
 | Service | `ceyx.event` | What the server tells an open browser or program without being asked: the events of CON-14.1 | Server | Browser, programs | No |
 | Service | `ceyx.installation` (CON-43) | What the browser receives before a session: brand, help address, development mode, default language and locale | Server | Browser | No |
+| Service | `ceyx.sign_out` (CON-45.9) | The answer of a sign-out: the provider's sign-out address, when there is one | Server | Browser | No |
 | Service | `ceyx.activity_record` | One record of the activity log | Server | Administration | Yes |
 | Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in the Trash bin) | Server | Browser, programs | Yes |
 | Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |
