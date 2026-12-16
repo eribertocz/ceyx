@@ -140,7 +140,7 @@ Where every chapter and every rule lives.
 | CON-30 | Status codes | [`contracts/http.md`](contracts/http.md) | CON-30.1, CON-30.2, CON-30.3, CON-30.4, CON-30.5 |
 | CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4 |
 | CON-32 | A panel call | [`contracts/http.md`](contracts/http.md) | CON-32.1, CON-32.2, CON-32.3, CON-32.4, CON-32.5, CON-32.6 |
-| CON-33 | The event stream | [`contracts/http.md`](contracts/http.md) | CON-33.1, CON-33.2, CON-33.3, CON-33.4, CON-33.5 |
+| CON-33 | The event stream | [`contracts/http.md`](contracts/http.md) | CON-33.1, CON-33.2, CON-33.3, CON-33.4, CON-33.5, CON-33.6 |
 | CON-34 | Downloads and files | [`contracts/http.md`](contracts/http.md) | CON-34.1, CON-34.2, CON-34.3, CON-34.4, CON-34.5, CON-34.6 |
 | CON-35 | The model through Ceyx | [`contracts/http.md`](contracts/http.md) | CON-35.1, CON-35.2, CON-35.3, CON-35.4 |
 | CON-36 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) | CON-36.1, CON-36.2, CON-36.3, CON-36.4, CON-36.5, CON-36.6, CON-36.7 |
