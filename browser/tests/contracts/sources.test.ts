@@ -52,7 +52,7 @@ test("con_1_21_the_contract_names_are_those_of_the_rust_module_in_order", async 
   const names = [...rust.matchAll(/^ {4}[A-Za-z]+ => "(ceyx\.[a-z_]+)",$/gm)].map(
     (match) => match[1],
   );
-  expect(names).toHaveLength(32);
+  expect(names).toHaveLength(33);
   expect([...ALL_CONTRACT_NAMES]).toEqual(names);
   for (const name of ALL_CONTRACT_NAMES) {
     expect(contractNameFrom(name)).toBe(name);
