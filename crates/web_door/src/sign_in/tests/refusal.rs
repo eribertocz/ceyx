@@ -13,6 +13,11 @@ use super::{
 async fn events_of(body: impl Future<Output = ()>) -> Vec<Vec<(String, String)>> {
     let events: Events = Arc::new(Mutex::new(Vec::new()));
     let guard = tracing::subscriber::set_default(Collector(Arc::clone(&events)));
+    // `set_default` is thread-local, while other tests run the same callsites on other threads
+    // with no subscriber. A callsite registered there while the `Collector` is being installed
+    // can keep the cached interest "never", and its event would never reach the `Collector`.
+    // Computing every callsite's interest again while the `Collector` is live closes that race.
+    tracing::callsite::rebuild_interest_cache();
     body.await;
     drop(guard);
     events.lock().unwrap().clone()

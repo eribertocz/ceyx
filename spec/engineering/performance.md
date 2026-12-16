@@ -111,8 +111,11 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   open per `open` at once.
 - **PRF-3.16.** The browser application is delivered in parts ("chunks"). The budget of each, as
   the size of its files compressed with Brotli, is this; `size-budget` (CIN-1.4) fails a change
-  that goes over. A chunk's size is the sum of its files, each compressed with Brotli at quality
-  11; 1 KB is 1 000 bytes. A chunk of the build that no row names fails `size-budget`:
+  that goes over. A chunk's size is the sum of the files the browser loads when the chunk starts,
+  its scripts and its style sheets, each compressed with Brotli at quality 11; 1 KB is 1 000
+  bytes. A font file (`.woff2`, `.woff`, `.ttf`, `.otf`) is never counted: the browser fetches it
+  only when a character of its `unicode-range` is drawn. A chunk of the build that no row names
+  fails `size-budget`:
 
 | ID | Chunk | Budget |
 |---|---|---|
