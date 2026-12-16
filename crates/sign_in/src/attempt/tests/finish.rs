@@ -8,7 +8,7 @@ use super::{ISSUER, OTHER_KEY, Setup, TOKEN, address, keys, parameter, parameter
 use crate::attempt::values::challenge_of;
 use crate::attempt::{
     AcceptedAttempt, AttemptRefusal, FinishFailure, KeptPlace, ProviderAnswer, SecretText,
-    StartedAttempt,
+    StartedAttempt, TokenAnswer,
 };
 
 /// A token answer of the provider.
@@ -187,6 +187,19 @@ async fn sgn_3_5_a_code_that_cannot_be_exchanged_is_refused() {
             200,
             r#"{"id_token":"i","access_token":"a","token_type":"Bearer","expires_in":"300"}"#,
         ),
+        (200, r#"{"id_token":"i","token_type":"Bearer"}"#),
+        (
+            200,
+            r#"{"id_token":"i","access_token":"","token_type":"Bearer"}"#,
+        ),
+        (
+            200,
+            r#"{"id_token":"","access_token":"a","token_type":"Bearer"}"#,
+        ),
+        (
+            200,
+            r#"{"id_token":7,"access_token":"a","token_type":"Bearer"}"#,
+        ),
     ];
     for (status, body) in answers {
         let setup = Setup::new("");
@@ -318,6 +331,17 @@ async fn sgn_1_3_the_answer_of_the_provider_shows_no_state_and_no_code_when_prin
     assert!(!printed.contains("code-1"), "{printed}");
     assert!(!printed.contains(state_of(&started).expose()), "{printed}");
     assert!(printed.contains(ISSUER), "{printed}");
+}
+
+#[test]
+fn sgn_1_3_a_token_answer_shows_no_token_when_printed() {
+    let answer = TokenAnswer {
+        id_token: Some(SecretText::new("identity-token".to_owned())),
+        access_token: SecretText::new("access-token".to_owned()),
+        refresh_token: Some(SecretText::new("refresh-token".to_owned())),
+        expires_in: Some(300),
+    };
+    assert_eq!(format!("{answer:?}"), "TokenAnswer(..)");
 }
 
 #[test]

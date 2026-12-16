@@ -2,9 +2,11 @@
 //! with a store in memory that counts its requests, one file per part: the device kind,
 //! creation and what is kept, the checks of every request, use, and the end.
 
+mod contested;
 mod create;
 mod device;
 mod end;
+mod record;
 mod request;
 mod usage;
 
@@ -47,6 +49,16 @@ RXhhbXBsZSIsImVtYWlsIjoiYWRhQGV4YW1wbGUuaW52YWxpZCIsImdyb3VwcyI6WyJldmVyeW9uZSIs
 dGhvcnMiXSwic2lkIjoicHJvdmlkZXItc2Vzc2lvbi0xIn0.daZYUYbA-DZl61_RyhWGM_GpNP3pkKYYJRFThPOE\
 _sirqRKcdPQvg5QW9qp_KfV0FgaftsmqNVQuH1jFrC8NAQ";
 
+/// The ID token [`TOKEN`] without `sid`.
+const TOKEN_WITHOUT_SID: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2xvZ2luLmV4\
+YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6WyJjZXl4LXdl\
+YiIsImFub3RoZXItY2xpZW50Il0sImF6cCI6ImNleXgtd2ViIiwiZXhwIjoxODAwMDAwMzAwLCJpYXQiOjE3OTk5\
+OTk5OTAsIm5iZiI6MTc5OTk5OTk5MCwibm9uY2UiOiJub25jZS1vZi10aGUtYXR0ZW1wdCIsIm5hbWUiOiJBZGEg\
+RXhhbXBsZSIsImVtYWlsIjoiYWRhQGV4YW1wbGUuaW52YWxpZCIsImdyb3VwcyI6WyJldmVyeW9uZSIsImJpLWF1\
+dGhvcnMiXX0.K990zbTHtRl5fggD-T90x75LGPwvC0_pSC4bw42WY0d0GIZqEV32llXmIXwfmQmX2xP8uEIpkgDJ\
+VG-89X0oBg";
+
 /// The issuer of the token.
 const ISSUER: &str = "https://login.example.invalid/tenant";
 
@@ -70,6 +82,9 @@ const OWN_ORIGIN: &str = "https://ceyx.example.test";
 struct State {
     /// The objects, by name.
     objects: BTreeMap<String, Vec<u8>>,
+    /// The objects another server creates just before this store is asked to create one of
+    /// the same name.
+    taken: BTreeMap<String, Vec<u8>>,
     /// The requests made, of any kind.
     requests: usize,
 }
@@ -94,6 +109,17 @@ impl MemoryStore {
         let mut state = self.0.lock().unwrap();
         state.objects.insert(name.to_owned(), bytes);
     }
+
+    /// Removes the object `name` and answers its bytes.
+    pub(super) fn take(&self, name: &str) -> Vec<u8> {
+        self.0.lock().unwrap().objects.remove(name).unwrap()
+    }
+
+    /// Lets another server create the object `name` with `bytes` first: a create of that name
+    /// stores it and answers that it exists.
+    pub(super) fn taken_first(&self, name: &str, bytes: Vec<u8>) {
+        self.0.lock().unwrap().taken.insert(name.to_owned(), bytes);
+    }
 }
 
 impl ObjectStore for MemoryStore {
@@ -101,6 +127,9 @@ impl ObjectStore for MemoryStore {
         Box::pin(async move {
             let mut state = self.0.lock().unwrap();
             state.requests += 1;
+            if let Some(taken) = state.taken.remove(name.as_str()) {
+                state.objects.insert(name.as_str().to_owned(), taken);
+            }
             if state.objects.contains_key(name.as_str()) {
                 return Ok(CreateOutcome::Exists);
             }
@@ -269,6 +298,12 @@ fn grants() -> RoleGrants {
 /// The session of the person of the token on a device of `device`, with the tokens of its
 /// sign-in.
 pub(super) fn new_session(device: SessionsSessionDevice) -> NewSession {
+    new_session_of(device, TOKEN)
+}
+
+/// The session of the person of the ID token `id_token` on a device of `device`, with the
+/// tokens of its sign-in.
+pub(super) fn new_session_of(device: SessionsSessionDevice, id_token: &str) -> NewSession {
     let set =
         format!(r#"{{"keys":[{{"kty":"OKP","crv":"Ed25519","kid":"key-1","x":"{KEY_X}"}}]}}"#);
     let keys = JsonWebKeySet::read(set.as_bytes()).unwrap();
@@ -281,10 +316,10 @@ pub(super) fn new_session(device: SessionsSessionDevice) -> NewSession {
         nonce: ExpectedNonce::OfAttempt(&nonce),
         now: after_now(0),
     };
-    let token = validate_id_token(&SecretText::new(TOKEN.to_owned()), &expectations).unwrap();
+    let token = validate_id_token(&SecretText::new(id_token.to_owned()), &expectations).unwrap();
     let person = person_at_sign_in(&token, token.groups("groups"), &grants()).unwrap();
     let tokens = ExchangedTokens {
-        id_token: SecretText::new(TOKEN.to_owned()),
+        id_token: SecretText::new(id_token.to_owned()),
         access_token: SecretText::new(ACCESS_TOKEN.to_owned()),
         refresh_token: Some(SecretText::new(REFRESH_TOKEN.to_owned())),
         expires_in: Some(300),

@@ -31,6 +31,15 @@ pub enum LimitName {
 
 impl LimitName {
     /// The identifier of the limit (CON-13.9): `document_bytes`, `depth` or that of the field.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{Identifier, LimitName};
+    ///
+    /// assert_eq!(LimitName::DocumentBytes.as_str(), "document_bytes");
+    /// assert_eq!(LimitName::Depth.as_str(), "depth");
+    /// let field = LimitName::Field(Identifier::parse("title_length").unwrap());
+    /// assert_eq!(field.as_str(), "title_length");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         match self {
@@ -52,18 +61,38 @@ pub struct LimitBreach {
 
 impl LimitBreach {
     /// The breach of the limit `name`, whose value is `value`.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{LimitBreach, LimitName};
+    ///
+    /// let breach = LimitBreach::new(LimitName::Depth, 8);
+    /// assert_eq!(breach.name(), &LimitName::Depth);
+    /// assert_eq!(breach.value(), 8);
+    /// ```
     #[must_use]
     pub const fn new(name: LimitName, value: u64) -> Self {
         Self { name, value }
     }
 
     /// The limit.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{LimitBreach, LimitName};
+    ///
+    /// assert_eq!(LimitBreach::new(LimitName::DocumentBytes, 1_024).name(), &LimitName::DocumentBytes);
+    /// ```
     #[must_use]
     pub const fn name(&self) -> &LimitName {
         &self.name
     }
 
     /// The value of the limit.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{LimitBreach, LimitName};
+    ///
+    /// assert_eq!(LimitBreach::new(LimitName::DocumentBytes, 1_024).value(), 1_024);
+    /// ```
     #[must_use]
     pub const fn value(&self) -> u64 {
         self.value
@@ -113,6 +142,28 @@ pub struct Finding {
 
 impl Finding {
     /// The finding of `code` at `place`, with the values that would have been accepted.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, MaxDepth,
+    ///     MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(finding.code(), ErrorCode::CON_ID_INVALID);
+    /// assert_eq!(finding.place(), &place);
+    /// assert_eq!(finding.limit(), None);
+    /// ```
     #[must_use]
     pub const fn new(
         code: ErrorCode,
@@ -131,6 +182,31 @@ impl Finding {
 
     /// The finding `CYX_CON_LIMIT` at `place` for `breach`; the accepted value is the value of
     /// the limit, when it fits in an integer.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, LimitBreach,
+    ///     LimitName, MaxDepth, MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// let breach = LimitBreach::new(LimitName::Depth, 8);
+    /// let over = Finding::over_limit(place.clone(), document.position_of(&place), breach.clone());
+    /// assert_eq!(over.code(), ErrorCode::CON_LIMIT);
+    /// assert_eq!(over.limit(), Some(&breach));
+    /// assert_eq!(over.accepted(), [AcceptedValue::Integer(8)]);
+    /// assert_ne!(over, finding);
+    /// ```
     #[must_use]
     pub fn over_limit(place: JsonPointer, position: DocumentPosition, breach: LimitBreach) -> Self {
         let accepted = i64::try_from(breach.value())
@@ -147,30 +223,130 @@ impl Finding {
     }
 
     /// The code of the registry.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, MaxDepth,
+    ///     MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(finding.code(), ErrorCode::CON_ID_INVALID);
+    /// ```
     #[must_use]
     pub const fn code(&self) -> ErrorCode {
         self.code
     }
 
     /// The place, as a JSON Pointer.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, MaxDepth,
+    ///     MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(finding.place().as_str(), "/kind");
+    /// ```
     #[must_use]
     pub const fn place(&self) -> &JsonPointer {
         &self.place
     }
 
     /// The position of the place in the document.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, MaxDepth,
+    ///     MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(finding.position(), document.position_of(&place));
+    /// ```
     #[must_use]
     pub const fn position(&self) -> DocumentPosition {
         self.position
     }
 
     /// The values that would have been accepted; empty when none are known.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, MaxDepth,
+    ///     MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(finding.accepted(), [AcceptedValue::Text("folder".to_owned())]);
+    /// ```
     #[must_use]
     pub fn accepted(&self) -> &[AcceptedValue] {
         &self.accepted
     }
 
     /// The limit the document is over, for `CYX_CON_LIMIT` only.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, JsonPointer, MaxDepth,
+    ///     MaxDocumentBytes, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(finding.limit(), None);
+    /// ```
     #[must_use]
     pub const fn limit(&self) -> Option<&LimitBreach> {
         self.limit.as_ref()

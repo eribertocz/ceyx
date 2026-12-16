@@ -15,9 +15,15 @@ macro_rules! contract_names {
 
         impl ContractName {
             /// Every contract, in the order of the table.
-            pub const ALL: [Self; 32] = [$(Self::$variant,)*];
+            pub const ALL: [Self; 33] = [$(Self::$variant,)*];
 
             /// The exact name of the contract, such as `ceyx.dashboard`.
+            ///
+            /// ```
+            /// use ceyx_contracts::document::ContractName;
+            ///
+            /// assert_eq!(ContractName::Dashboard.as_str(), "ceyx.dashboard");
+            /// ```
             #[must_use]
             pub const fn as_str(self) -> &'static str {
                 match self {
@@ -44,6 +50,7 @@ contract_names! {
     Error => "ceyx.error",
     Event => "ceyx.event",
     Installation => "ceyx.installation",
+    SignOut => "ceyx.sign_out",
     ActivityRecord => "ceyx.activity_record",
     Entry => "ceyx.entry",
     Folder => "ceyx.folder",
@@ -65,6 +72,13 @@ contract_names! {
 
 impl ContractName {
     /// The contract whose name is exactly `name`: no case folding, no trimming.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::ContractName;
+    ///
+    /// assert_eq!(ContractName::from_name("ceyx.folder"), Some(ContractName::Folder));
+    /// assert_eq!(ContractName::from_name("ceyx.Folder"), None);
+    /// ```
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL
@@ -80,6 +94,15 @@ pub struct ContractVersion(String);
 
 impl ContractVersion {
     /// The version written `text`, or `None` when it does not have that form.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::ContractVersion;
+    ///
+    /// assert!(ContractVersion::parse("1.2.0").is_some());
+    /// assert!(ContractVersion::parse("1.2").is_none());
+    /// assert!(ContractVersion::parse("1.02.0").is_none());
+    /// assert!(ContractVersion::parse("1.2.0-beta").is_none());
+    /// ```
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let mut parts = text.split('.');
@@ -88,6 +111,12 @@ impl ContractVersion {
     }
 
     /// The text of the version, as it was parsed.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::ContractVersion;
+    ///
+    /// assert_eq!(ContractVersion::parse("1.2.0").unwrap().as_str(), "1.2.0");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

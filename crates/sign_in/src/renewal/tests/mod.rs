@@ -1,6 +1,7 @@
 //! The tests of renewal (SGN-5.3 to SGN-5.5, SGN-6.2, SGN-6.5, SGN-6.6, ROL-1.7, ROL-8.2), with
 //! servers that share a store in memory and a scripted provider, one file per part.
 
+mod contested;
 mod due;
 mod failure;
 mod fakes;
@@ -116,8 +117,15 @@ impl Installation {
         }
     }
 
-    /// The session signed in with [`SIGN_IN_TOKEN`] and the access token `access-0`.
+    /// The session signed in with [`SIGN_IN_TOKEN`], the access token `access-0` and the
+    /// refresh token [`SIGN_IN_REFRESH`].
     fn new_session(&self) -> NewSession {
+        self.new_session_with(Some(SIGN_IN_REFRESH))
+    }
+
+    /// The session signed in with [`SIGN_IN_TOKEN`], the access token `access-0` and the
+    /// refresh token `refresh`.
+    fn new_session_with(&self, refresh: Option<&str>) -> NewSession {
         let nonce = SecretText::new("nonce-of-the-attempt".to_owned());
         let expectations = IdTokenExpectations {
             issuer: ISSUER,
@@ -133,7 +141,7 @@ impl Installation {
         let tokens = ExchangedTokens {
             id_token,
             access_token: SecretText::new("access-0".to_owned()),
-            refresh_token: Some(SecretText::new(SIGN_IN_REFRESH.to_owned())),
+            refresh_token: refresh.map(|token| SecretText::new(token.to_owned())),
             expires_in: Some(i64::try_from(TOKEN_LIFE_SECONDS).unwrap()),
         };
         let (kind, device) = (SessionsSessionKind::Person, SessionsSessionDevice::Computer);
@@ -245,11 +253,16 @@ impl Server {
 
     /// Signs the person in on this server over `store`: the identifier of the new session.
     async fn sign_in(&self, store: &MemoryStore, installation: &Installation) -> SessionIdentifier {
+        self.sign_in_with(store, installation.new_session()).await
+    }
+
+    /// Creates the session `new` on this server over `store`: the identifier of the session.
+    async fn sign_in_with(&self, store: &MemoryStore, new: NewSession) -> SessionIdentifier {
         let mut feed = self.feed(store).await;
         let mut memory = HeldSessions::new();
         let created = self
             .sessions(store)
-            .create(&mut feed, &mut memory, installation.new_session())
+            .create(&mut feed, &mut memory, new)
             .await
             .unwrap();
         let SetCookie::Set(CookieName::Session, cookie) = &created.cookie else {

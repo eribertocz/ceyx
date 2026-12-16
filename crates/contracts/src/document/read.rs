@@ -34,24 +34,48 @@ pub struct ReadDocument {
 
 impl ReadDocument {
     /// The contract of the document.
+    /// ```
+    /// use ceyx_contracts::document::*;
+    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
+    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
+    /// assert_eq!(document.contract(), ContractName::Folder);
+    /// ```
     #[must_use]
     pub const fn contract(&self) -> ContractName {
         self.contract
     }
 
     /// The version of the contract.
+    /// ```
+    /// use ceyx_contracts::document::*;
+    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
+    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
+    /// assert_eq!(document.version().as_str(), "1.0.0");
+    /// ```
     #[must_use]
     pub const fn version(&self) -> &ContractVersion {
         &self.version
     }
 
     /// The tree of the document: always a [`Node::Object`].
+    /// ```
+    /// use ceyx_contracts::document::*;
+    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
+    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
+    /// assert!(matches!(document.tree(), Node::Object(_)));
+    /// ```
     #[must_use]
     pub const fn tree(&self) -> &Node {
         &self.tree
     }
 
     /// The position of `place` in the document, to order findings (CON-1.19).
+    /// ```
+    /// use ceyx_contracts::document::*;
+    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
+    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
+    /// assert!(document.position_of(&JsonPointer::root()) < document.position_of(&JsonPointer::root().property("contract")));
+    /// ```
     #[must_use]
     pub fn position_of(&self, place: &JsonPointer) -> DocumentPosition {
         self.shape.position_of(place)
@@ -115,6 +139,13 @@ impl Refusal {
 /// JSON value, or a repeated property name stop at once with that one finding; otherwise every
 /// `null`, refused number, text not in NFC and wrong envelope is found. `null` and numbers are
 /// accepted at the places the schema of `expected` marks as values of Accipiter (CON-1.27).
+/// ```
+/// use ceyx_contracts::document::*;
+/// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
+/// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
+/// assert_eq!(document.contract(), ContractName::Folder);
+/// assert!(read_document(br#"{"contract":"ceyx.panel","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).is_err());
+/// ```
 pub fn read_document(
     bytes: &[u8],
     expected: ContractName,

@@ -2,8 +2,9 @@
 //!
 //! [`SignOutHandler`] ends the session of the request's cookie through the
 //! [`SignOutPorts`] the composition root gives, then answers as `ceyx-sign-in` says
-//! (CON-45.6): 303 to the provider's sign-out, or 204 without its `end_session_endpoint` or when
-//! discovery fails, the cookie cleared in every case.
+//! (CON-45.6): 200 with `ceyx.sign_out` in the newest contract major (CON-45.9), whose
+//! `address` is the provider's sign-out, absent without its `end_session_endpoint` or when
+//! discovery fails; the cookie cleared in every case.
 //!
 //! [`BackChannelHandler`] reads the one form parameter `logout_token` of an
 //! `application/x-www-form-urlencoded` body of at most 16 KiB with its name, and hands the token

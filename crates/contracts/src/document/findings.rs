@@ -20,6 +20,28 @@ pub struct Findings {
 
 impl Findings {
     /// The findings of `findings`, sorted, without repeats and capped.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, Findings, JsonPointer,
+    ///     MaxDepth, MaxDocumentBytes, Rejection, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// let findings = Findings::new([finding.clone(), finding.clone()]);
+    /// assert_eq!(findings.as_slice(), [finding]);
+    /// assert_eq!(findings.omitted(), 0);
+    /// ```
     #[must_use]
     pub fn new(findings: impl IntoIterator<Item = Finding>) -> Self {
         let mut sorted: Vec<Finding> = findings.into_iter().collect();
@@ -41,18 +63,79 @@ impl Findings {
     }
 
     /// The findings kept, in order: at most 100.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, Findings, JsonPointer,
+    ///     MaxDepth, MaxDocumentBytes, Rejection, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(Findings::new([finding.clone()]).as_slice(), [finding]);
+    /// ```
     #[must_use]
     pub fn as_slice(&self) -> &[Finding] {
         &self.kept
     }
 
     /// How many findings were left out after dropping repeats: 0 when 100 or fewer.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, Findings, JsonPointer,
+    ///     MaxDepth, MaxDocumentBytes, Rejection, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert_eq!(Findings::new([finding]).omitted(), 0);
+    /// ```
     #[must_use]
     pub const fn omitted(&self) -> usize {
         self.omitted
     }
 
     /// Whether there is no finding.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, Findings, JsonPointer,
+    ///     MaxDepth, MaxDocumentBytes, Rejection, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert!(Findings::new([]).is_empty());
+    /// assert!(!Findings::new([finding]).is_empty());
+    /// ```
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.kept.is_empty()
@@ -65,6 +148,27 @@ pub struct Rejection(Findings);
 
 impl Rejection {
     /// The rejection of `findings`, or `None` when there is none.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, Findings, JsonPointer,
+    ///     MaxDepth, MaxDocumentBytes, Rejection, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// assert!(Rejection::new(Findings::new([])).is_none());
+    /// assert!(Rejection::new(Findings::new([finding])).is_some());
+    /// ```
     #[must_use]
     pub fn new(findings: Findings) -> Option<Self> {
         (!findings.is_empty()).then_some(Self(findings))
@@ -76,6 +180,27 @@ impl Rejection {
     }
 
     /// The findings, never empty.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{
+    ///     AcceptedValue, ContractName, ContractVersion, DocumentLimits, Finding, Findings, JsonPointer,
+    ///     MaxDepth, MaxDocumentBytes, Rejection, read_document,
+    /// };
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let limits = DocumentLimits {
+    ///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+    ///     depth: MaxDepth::new(8).unwrap(),
+    /// };
+    /// let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    /// let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    /// let document = read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    /// let place = JsonPointer::root().property("kind");
+    /// let accepted = vec![AcceptedValue::Text("folder".to_owned())];
+    /// let finding = Finding::new(ErrorCode::CON_ID_INVALID, place.clone(), document.position_of(&place), accepted);
+    /// let rejection = Rejection::new(Findings::new([finding.clone()])).unwrap();
+    /// assert_eq!(rejection.findings().as_slice(), [finding]);
+    /// ```
     #[must_use]
     pub const fn findings(&self) -> &Findings {
         &self.0

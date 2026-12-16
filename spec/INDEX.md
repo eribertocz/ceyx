@@ -152,7 +152,7 @@ Where every chapter and every rule lives.
 | CON-42 | `ceyx.layout` | [`contracts/storage.md`](contracts/storage.md) | CON-42.1 |
 | CON-43 | `ceyx.installation` | [`contracts/service.md`](contracts/service.md) | CON-43.1, CON-43.2, CON-43.3, CON-43.4 |
 | CON-44 | `ceyx.sessions` | [`contracts/person.md`](contracts/person.md) | CON-44.1, CON-44.2, CON-44.3, CON-44.4 |
-| CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8 |
+| CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8, CON-45.9 |
 | CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
@@ -253,8 +253,8 @@ Where every chapter and every rule lives.
 | MAP-7 | Working with a map | [`behavior/maps.md`](behavior/maps.md) | MAP-7.1, MAP-7.2, MAP-7.3, MAP-7.4, MAP-7.5, MAP-7.6, MAP-7.7 |
 | MAP-8 | Geographic data and the starter pack | [`behavior/maps.md`](behavior/maps.md) | MAP-8.1, MAP-8.2, MAP-8.3 |
 | MDL-1 | Rules | [`interface/model-explorer.md`](interface/model-explorer.md) | MDL-1.1, MDL-1.2, MDL-1.3, MDL-1.4, MDL-1.5, MDL-1.6, MDL-1.7, MDL-1.8, MDL-1.9, MDL-1.10, MDL-1.11, MDL-1.12, MDL-1.13 |
-| NAV-1 | Screens | [`interface/navigation.md`](interface/navigation.md) | NAV-1.1, NAV-1.2, NAV-1.3, NAV-1.4, NAV-1.5, NAV-1.6 |
-| NAV-2 | App frame | [`interface/navigation.md`](interface/navigation.md) | NAV-2.1, NAV-2.2, NAV-2.3, NAV-2.4, NAV-2.5, NAV-2.6 |
+| NAV-1 | Screens | [`interface/navigation.md`](interface/navigation.md) | NAV-1.1, NAV-1.2, NAV-1.3, NAV-1.4, NAV-1.5, NAV-1.6, NAV-1.7, NAV-1.8, NAV-1.9 |
+| NAV-2 | App frame | [`interface/navigation.md`](interface/navigation.md) | NAV-2.1, NAV-2.2, NAV-2.3, NAV-2.4, NAV-2.5, NAV-2.6, NAV-2.7 |
 | NAV-3 | Navigation inside a dashboard | [`interface/navigation.md`](interface/navigation.md) | NAV-3.1, NAV-3.2, NAV-3.3, NAV-3.4, NAV-3.5, NAV-3.6, NAV-3.7, NAV-3.8, NAV-3.9, NAV-3.10, NAV-3.11, NAV-3.12, NAV-3.13, NAV-3.14, NAV-3.15, NAV-3.16, NAV-3.17, NAV-3.18, NAV-3.19, NAV-3.20, NAV-3.21, NAV-3.22, NAV-3.23, NAV-3.24, NAV-3.25, NAV-3.26, NAV-3.27, NAV-3.28, NAV-3.29 |
 | NAV-4 | One application, nothing is redrawn without need | [`interface/navigation.md`](interface/navigation.md) | NAV-4.1, NAV-4.2, NAV-4.3, NAV-4.4, NAV-4.5, NAV-4.6 |
 | NAV-5 | Never losing the place | [`interface/navigation.md`](interface/navigation.md) | NAV-5.1, NAV-5.2, NAV-5.3 |

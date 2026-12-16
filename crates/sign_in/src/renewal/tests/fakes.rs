@@ -9,9 +9,12 @@ use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, S
 
 use crate::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 
-/// A store in memory.
+/// A store in memory, whose objects another server can create first.
 #[derive(Default)]
-pub(super) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
+pub(super) struct MemoryStore(
+    Mutex<BTreeMap<String, Vec<u8>>>,
+    Mutex<BTreeMap<String, Vec<u8>>>,
+);
 
 impl MemoryStore {
     /// The names of the objects that start with `prefix`.
@@ -23,12 +26,26 @@ impl MemoryStore {
             .cloned()
             .collect()
     }
+
+    /// Removes the object `name` and answers its bytes.
+    pub(super) fn take(&self, name: &str) -> Vec<u8> {
+        self.0.lock().unwrap().remove(name).unwrap()
+    }
+
+    /// Lets another server create the object `name` with `bytes` first: a create of that name
+    /// stores it and answers that it exists.
+    pub(super) fn taken_first(&self, name: &str, bytes: Vec<u8>) {
+        self.1.lock().unwrap().insert(name.to_owned(), bytes);
+    }
 }
 
 impl ObjectStore for MemoryStore {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
         Box::pin(async move {
             let mut objects = self.0.lock().unwrap();
+            if let Some(taken) = self.1.lock().unwrap().remove(name.as_str()) {
+                objects.insert(name.as_str().to_owned(), taken);
+            }
             if objects.contains_key(name.as_str()) {
                 return Ok(CreateOutcome::Exists);
             }

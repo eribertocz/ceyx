@@ -13,6 +13,14 @@ pub struct SafeInteger(i64);
 
 impl SafeInteger {
     /// The integer `value`, or `None` outside −(2^53 − 1) to 2^53 − 1.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::SafeInteger;
+    ///
+    /// assert!(SafeInteger::new(9_007_199_254_740_991).is_some());
+    /// assert!(SafeInteger::new(-9_007_199_254_740_991).is_some());
+    /// assert!(SafeInteger::new(9_007_199_254_740_992).is_none());
+    /// ```
     #[must_use]
     pub const fn new(value: i64) -> Option<Self> {
         if value >= -LARGEST_SAFE_INTEGER && value <= LARGEST_SAFE_INTEGER {
@@ -23,6 +31,12 @@ impl SafeInteger {
     }
 
     /// The integer.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::SafeInteger;
+    ///
+    /// assert_eq!(SafeInteger::new(-7).unwrap().get(), -7);
+    /// ```
     #[must_use]
     pub const fn get(self) -> i64 {
         self.0
