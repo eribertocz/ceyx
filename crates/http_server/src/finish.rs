@@ -36,24 +36,14 @@ pub(crate) fn finish(
     frame: AnswerFrame,
     accepted: AcceptedCodings,
 ) -> (Answer, Outcome) {
+    let status = match &reply.outcome {
+        Ok(status) => status.clone(),
+        Err(failure) => return failed(&reply, *failure, frame),
+    };
     let cookie_lines = reply
         .cookies
         .iter()
         .map(|cookie| (SET_COOKIE_HEADER.to_owned(), cookie.header_value()));
-    let status = match reply.outcome {
-        Ok(status) => status,
-        Err(failure) => {
-            let status = reply.failure_status.code(failure);
-            let detail = reply
-                .rejection
-                .as_ref()
-                .map_or(ErrorDetail::Nothing, ErrorDetail::Findings);
-            let mut answer = error_answer_with_status(frame, failure, detail, status);
-            answer.headers.extend(cookie_lines);
-            let outcome = Outcome::Error(failure.class());
-            return (secured(answer, ContentPolicy::Application), outcome);
-        }
-    };
     let (body, media_type, coding, policy) = match encoded(reply.body, accepted) {
         Ok(encoded) => encoded,
         Err(failure) => {
@@ -87,6 +77,25 @@ pub(crate) fn finish(
         body,
     };
     (secured(answer, policy), Outcome::Ok)
+}
+
+/// The error answer of `reply`, whose failure is `failure`, with its cookies, and its outcome:
+/// the findings of a refused document (CON-1.19), with the status of its failure (CON-30.1).
+fn failed(reply: &Reply, failure: Failure, frame: AnswerFrame) -> (Answer, Outcome) {
+    let status = reply.failure_status.code(failure);
+    let detail = reply
+        .rejection
+        .as_ref()
+        .map_or(ErrorDetail::Nothing, ErrorDetail::Findings);
+    let mut answer = error_answer_with_status(frame, failure, detail, status);
+    answer.headers.extend(
+        reply
+            .cookies
+            .iter()
+            .map(|cookie| (SET_COOKIE_HEADER.to_owned(), cookie.header_value())),
+    );
+    let outcome = Outcome::Error(failure.class());
+    (secured(answer, ContentPolicy::Application), outcome)
 }
 
 /// The lines that follow from `status` for a document with `entity_tag`: the `Location` of a
