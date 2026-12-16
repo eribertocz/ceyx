@@ -8,7 +8,7 @@ use ceyx_telemetry::Outcome;
 
 use crate::answer::{
     AnswerFrame, CACHE_CONTROL_HEADER, CONTENT_TYPE_HEADER, CONTRACT_VERSION_HEADER, ErrorDetail,
-    REQUEST_ID_HEADER, error_answer,
+    REQUEST_ID_HEADER, error_answer, error_answer_with_status,
 };
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
 use crate::reply::{Reply, ReplyBody, Status};
@@ -44,7 +44,8 @@ pub(crate) fn finish(
     let status = match reply.outcome {
         Ok(status) => status,
         Err(failure) => {
-            let mut answer = error_answer(frame, failure, ErrorDetail::Nothing);
+            let status = reply.failure_status.code(failure);
+            let mut answer = error_answer_with_status(frame, failure, ErrorDetail::Nothing, status);
             answer.headers.extend(cookie_lines);
             let outcome = Outcome::Error(failure.class());
             return (secured(answer, ContentPolicy::Application), outcome);
