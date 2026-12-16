@@ -7,9 +7,10 @@
 #
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
 # automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain comes
-# from `rust-toolchain.toml`; `just`, `cargo-deny` and `cargo-llvm-cov` are pinned and cached by
-# version, and `target/` is never cached. A failure of this workflow on `main` opens the `red-main` issue
-# (`red-main.yml`, CIN-3.7).
+# from `rust-toolchain.toml`; `just`, `cargo-deny`, `cargo-llvm-cov` and `cargo-fuzz` are pinned
+# and cached by version, and `target/` is never cached. The job `fuzz` runs, on a pull request
+# only, the fuzz targets whose functions it changes (TST-2.5 kind 15). A failure of this workflow
+# on `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7).
 #
 # The first job, `changes`, reads the paths a pull request changes (CIN-3.9): when they are all
 # text paths only `rule-coverage`, `error-registry` and `spec-structure` run, and when the rest are
@@ -421,9 +422,9 @@ jobs:
     name: ci-scripts
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
-    # TST-1.7
+    # TST-1.7; the planted panic the fuzz check finds needs cargo-fuzz (TST-2.5 kind 15).
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -442,6 +443,15 @@ jobs:
       - name: Install just 1.59.0
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: cargo install --locked just --version 1.59.0
+      - name: Cache cargo-fuzz 0.13.2
+        id: cache-cargo-fuzz
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-fuzz
+          key: ${{ runner.os }}-cargo-fuzz-0.13.2
+      - name: Install cargo-fuzz 0.13.2
+        if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-fuzz --version 0.13.2
       - run: just ci-scripts
   size-budget:
     name: size-budget
@@ -466,6 +476,43 @@ jobs:
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: cargo install --locked just --version 1.59.0
       - run: just size-budget
+  fuzz:
+    name: fuzz
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # TST-2.5 kind 15, CIN-1.4: each fuzz target whose function the pull request changes, against
+    # its base branch read from the whole history, 5 minutes each; nothing on `main`.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - name: Cache cargo-fuzz 0.13.2
+        id: cache-cargo-fuzz
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-fuzz
+          key: ${{ runner.os }}-cargo-fuzz-0.13.2
+      - name: Install cargo-fuzz 0.13.2
+        if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-fuzz --version 0.13.2
+      - run: just fuzz "${GITHUB_BASE_REF}"
   platforms:
     name: platforms
     needs: changes
@@ -494,7 +541,7 @@ jobs:
   timing:
     name: timing
     # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
-    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, platforms]
+    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
