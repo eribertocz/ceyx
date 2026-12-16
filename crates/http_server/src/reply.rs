@@ -4,7 +4,7 @@
 //! writes every header from these, and nothing else.
 
 use ceyx_contracts::document::DocumentIdentity;
-use ceyx_contracts::error::Failure;
+use ceyx_contracts::error::{ErrorCode, Failure};
 
 use crate::cookie::SetCookie;
 use crate::encoding::ContentCoding;
@@ -111,6 +111,30 @@ pub struct StaticFile {
     pub compressed: Vec<(ContentCoding, Vec<u8>)>,
 }
 
+/// The status code of 400, of the one failure not answered with the status of its class
+/// (CON-45.7).
+const BAD_REQUEST: u16 = 400;
+
+/// The status of the error answer of a failure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FailureStatus {
+    /// The status ERR-2 gives its class (CON-30.1).
+    OfClass,
+    /// 400: `CYX_SIGN_TOKEN_INVALID` at `POST /backchannel-logout`, as `OpenID Connect
+    /// Back-Channel Logout` 1.0 (2.8) requires (CON-45.7).
+    BadRequest,
+}
+
+impl FailureStatus {
+    /// The status code of the error answer of `failure`.
+    pub(crate) fn code(self, failure: Failure) -> u16 {
+        match self {
+            Self::OfClass => failure.class().http_status(),
+            Self::BadRequest => BAD_REQUEST,
+        }
+    }
+}
+
 /// The body of an answer that succeeded.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ReplyBody {
@@ -127,6 +151,8 @@ pub enum ReplyBody {
 pub struct Reply {
     /// The status, or the failure of the request (CON-30.1).
     pub(crate) outcome: Result<Status, Failure>,
+    /// The status of the error answer of a failure.
+    pub(crate) failure_status: FailureStatus,
     /// The body of an answer that succeeded.
     pub(crate) body: ReplyBody,
     /// The cache directive of an answer that succeeded; a failure is always `no-store`.
@@ -143,6 +169,7 @@ impl Reply {
     pub const fn new(status: Status, body: ReplyBody) -> Self {
         Self {
             outcome: Ok(status),
+            failure_status: FailureStatus::OfClass,
             body,
             caching: Caching::NoStore,
             cookies: Vec::new(),
@@ -155,11 +182,24 @@ impl Reply {
     pub const fn failure(failure: Failure) -> Self {
         Self {
             outcome: Err(failure),
+            failure_status: FailureStatus::OfClass,
             body: ReplyBody::Empty,
             caching: Caching::NoStore,
             cookies: Vec::new(),
             identity: None,
         }
+    }
+
+    /// The error answer of `failure` at `POST /backchannel-logout` (CON-45.7): 400 for
+    /// `CYX_SIGN_TOKEN_INVALID`, the one answer of that code that is not 401, with the body of
+    /// CON-30.1 whose `status` is 400; any other failure answers the status of its class.
+    #[must_use]
+    pub fn back_channel_failure(failure: Failure) -> Self {
+        let mut reply = Self::failure(failure);
+        if failure == Failure::new(ErrorCode::SIGN_TOKEN_INVALID) {
+            reply.failure_status = FailureStatus::BadRequest;
+        }
+        reply
     }
 
     /// The same answer with the cache directive `caching`; a failure keeps `no-store`.
