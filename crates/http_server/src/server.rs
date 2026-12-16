@@ -1,6 +1,7 @@
 //! The server: it listens on its address, serves TLS on every connection (ADM-8.3), HTTP/2
 //! when the client chooses it by ALPN and HTTP/1.1 otherwise (CON-26.2), and answers each
-//! request through its [`Handler`]. It holds the limits on connections of CON-29.13.
+//! request through its [`Handler`]. It holds the limits on connections of CON-29.13. The body
+//! of an event stream is written message by message, as it comes (CON-33.6).
 
 use std::convert::Infallible;
 use std::future::Future;
@@ -26,6 +27,7 @@ use crate::accept::{ACCEPT_PAUSE, HANDSHAKE_LIMIT, Listener, OPEN_CONNECTIONS, O
 use crate::body::RequestBody;
 use crate::exchange::{Exchange, internal_answer};
 use crate::handler::Handler;
+use crate::reply::EventStream;
 use crate::request::{Answer, RequestHead};
 use crate::settings::ServerSettings;
 use crate::table::RouteTable;
@@ -222,7 +224,7 @@ fn response(answer: Answer) -> Response<AnswerBody> {
     written(answer)
         .or_else(|()| written(internal_answer()))
         .unwrap_or_else(|()| {
-            let mut failed = Response::new(AnswerBody(None));
+            let mut failed = Response::new(AnswerBody::Whole(None));
             *failed.status_mut() = hyper::StatusCode::INTERNAL_SERVER_ERROR;
             failed
         })
@@ -234,14 +236,22 @@ fn written(answer: Answer) -> Result<Response<AnswerBody>, ()> {
     for (name, value) in &answer.headers {
         builder = builder.header(name.as_str(), value.as_str());
     }
-    builder
-        .body(AnswerBody(Some(Bytes::from(answer.body))))
-        .map_err(|_| ())
+    let body = match answer.stream {
+        Some(stream) => AnswerBody::Streamed(stream),
+        None => AnswerBody::Whole(Some(Bytes::from(answer.body))),
+    };
+    builder.body(body).map_err(|_| ())
 }
 
-/// The body of an answer: all its bytes in one frame.
+/// The body of an answer.
 #[derive(Debug)]
-pub(crate) struct AnswerBody(Option<Bytes>);
+pub(crate) enum AnswerBody {
+    /// All its bytes in one frame.
+    Whole(Option<Bytes>),
+    /// Each message of an event stream in its own frame, as it comes; the body ends when the
+    /// sender of the stream is dropped (CON-33.6).
+    Streamed(EventStream),
+}
 
 impl Body for AnswerBody {
     type Data = Bytes;
@@ -249,22 +259,35 @@ impl Body for AnswerBody {
 
     fn poll_frame(
         mut self: Pin<&mut Self>,
-        _context: &mut Context<'_>,
+        context: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, Infallible>>> {
-        Poll::Ready(
-            self.0
-                .take()
-                .filter(|bytes| !bytes.is_empty())
-                .map(|bytes| Ok(Frame::data(bytes))),
-        )
+        match &mut *self {
+            Self::Whole(bytes) => Poll::Ready(
+                bytes
+                    .take()
+                    .filter(|bytes| !bytes.is_empty())
+                    .map(|bytes| Ok(Frame::data(bytes))),
+            ),
+            Self::Streamed(stream) => stream
+                .poll_message(context)
+                .map(|message| message.map(|bytes| Ok(Frame::data(Bytes::from(bytes))))),
+        }
     }
 
     fn is_end_stream(&self) -> bool {
-        self.0.as_ref().is_none_or(Bytes::is_empty)
+        match self {
+            Self::Whole(bytes) => bytes.as_ref().is_none_or(Bytes::is_empty),
+            Self::Streamed(_) => false,
+        }
     }
 
     fn size_hint(&self) -> SizeHint {
-        let length = self.0.as_ref().map_or(0, Bytes::len);
-        SizeHint::with_exact(u64::try_from(length).unwrap_or(u64::MAX))
+        match self {
+            Self::Whole(bytes) => {
+                let length = bytes.as_ref().map_or(0, Bytes::len);
+                SizeHint::with_exact(u64::try_from(length).unwrap_or(u64::MAX))
+            }
+            Self::Streamed(_) => SizeHint::new(),
+        }
     }
 }
