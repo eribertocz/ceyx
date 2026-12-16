@@ -1,0 +1,178 @@
+//! One open stream (CON-33): its first events, what the registry tells it, the comment every 20
+//! seconds, `session_ending` when its warning is due, and its end.
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use ceyx_clock_and_randomness::{Clock, Period, every};
+use ceyx_contracts::generated::EventEvent;
+use ceyx_http_server::{Delivery, EventSender};
+use tokio::sync::mpsc::UnboundedReceiver;
+
+use crate::cursor::EventCursor;
+use crate::lifetimes::{
+    SessionEnd, SessionLifetimes, SessionTimes, ending_detail, has_come, until,
+};
+use crate::message::{Event, KEEP_ALIVE};
+
+/// The time between two comment lines (CON-33.3).
+pub const KEEP_ALIVE_PERIOD: Duration = Duration::from_secs(20);
+
+/// The future of a message sent to a stream.
+pub type SinkFuture<'a> = Pin<Box<dyn Future<Output = Delivery> + Send + 'a>>;
+
+/// Where the messages of a stream go: the [`EventSender`] of its answer (CON-33.6).
+pub trait StreamSink: Send + Sync {
+    /// Sends `message`; [`Delivery::Closed`] once the answer has ended.
+    fn send(&self, message: Vec<u8>) -> SinkFuture<'_>;
+}
+
+impl StreamSink for EventSender {
+    fn send(&self, message: Vec<u8>) -> SinkFuture<'_> {
+        Box::pin(Self::send(self, message))
+    }
+}
+
+/// What the registry tells a stream.
+#[derive(Clone, Debug)]
+pub(crate) enum StreamNote {
+    /// An event to send.
+    Event(Event),
+    /// The session reached a step without an event: its new place and times.
+    Reached(EventCursor, SessionTimes),
+    /// The session ended: send `session_ended` and close (SGN-4.3, CON-14.12).
+    Ended(EventCursor),
+}
+
+/// What a stream holds while it is open.
+pub(crate) struct Stream {
+    /// Where its messages go.
+    pub(crate) sink: Box<dyn StreamSink>,
+    /// What the registry tells it.
+    pub(crate) inbox: UnboundedReceiver<StreamNote>,
+    /// The clock port (ENG-4.2).
+    pub(crate) clock: Arc<dyn Clock>,
+    /// The times of SGN-2.10.
+    pub(crate) lifetimes: SessionLifetimes,
+    /// The step of the session reached.
+    pub(crate) cursor: EventCursor,
+    /// The times of the session, as last read.
+    pub(crate) times: SessionTimes,
+    /// The end the stream already warned of.
+    pub(crate) warned: Option<SessionEnd>,
+}
+
+/// What a turn of the stream decided.
+enum Turn {
+    /// Go on.
+    Open,
+    /// The stream ends: the session ended, or the answer closed.
+    Closed,
+}
+
+impl Stream {
+    /// Runs the stream: sends `first`, then, until it closes, what the registry tells it, a
+    /// comment every 20 seconds (CON-33.3), `session_ending` when the warning of the end that
+    /// comes first is due, again at each connection (CON-14.8), and `session_ended` when the
+    /// session ends by time (SGN-4.3). It ends when the session ends or the answer closes.
+    pub(crate) async fn run(mut self, first: Vec<Event>) {
+        for event in first {
+            if matches!(self.send(&event).await, Turn::Closed) {
+                return;
+            }
+        }
+        let clock = Arc::clone(&self.clock);
+        let Some(period) = Period::new(KEEP_ALIVE_PERIOD) else {
+            return;
+        };
+        let mut keep_alive = every(clock.as_ref(), period);
+        loop {
+            let turn = if let Some(turn) = self.due().await {
+                turn
+            } else {
+                let wake = self.next_instant();
+                tokio::select! {
+                    biased;
+                    note = self.inbox.recv() => self.take(note).await,
+                    () = keep_alive.tick() => self.write(KEEP_ALIVE.to_vec()).await,
+                    () = clock.sleep(wake) => Turn::Open,
+                }
+            };
+            if matches!(turn, Turn::Closed) {
+                return;
+            }
+        }
+    }
+
+    /// Sends what is due now: `session_ended` once the end has come, `session_ending` once its
+    /// warning is due and not yet sent; `None` when nothing is due.
+    async fn due(&mut self) -> Option<Turn> {
+        let now = self.clock.wall_time();
+        let end = self.lifetimes.first_end(self.times);
+        if has_come(now, end.at) {
+            let ended = Event::plain(EventEvent::SessionEnded, self.cursor);
+            self.send(&ended).await;
+            return Some(Turn::Closed);
+        }
+        if self.warned != Some(end) && has_come(now, self.lifetimes.warning(end)) {
+            self.warned = Some(end);
+            let ending = Event {
+                event: EventEvent::SessionEnding,
+                cursor: self.cursor,
+                detail: ending_detail(end, now),
+            };
+            return Some(self.send(&ending).await);
+        }
+        None
+    }
+
+    /// The time until the next warning or end.
+    fn next_instant(&self) -> Duration {
+        let end = self.lifetimes.first_end(self.times);
+        let instant = if self.warned == Some(end) {
+            end.at
+        } else {
+            self.lifetimes.warning(end)
+        };
+        until(self.clock.wall_time(), instant)
+    }
+
+    /// Takes in `note`, what the registry told; a registry that dropped the stream closes it.
+    async fn take(&mut self, note: Option<StreamNote>) -> Turn {
+        match note {
+            Some(StreamNote::Event(event)) => {
+                self.cursor = event.cursor;
+                self.send(&event).await
+            }
+            Some(StreamNote::Reached(cursor, times)) => {
+                self.cursor = cursor;
+                self.times = times;
+                Turn::Open
+            }
+            Some(StreamNote::Ended(cursor)) => {
+                self.send(&Event::plain(EventEvent::SessionEnded, cursor))
+                    .await;
+                Turn::Closed
+            }
+            None => Turn::Closed,
+        }
+    }
+
+    /// Sends `event`, made at the time of the clock.
+    async fn send(&self, event: &Event) -> Turn {
+        match event.message(self.clock.wall_time()) {
+            Ok(message) => self.write(message).await,
+            Err(_) => Turn::Closed,
+        }
+    }
+
+    /// Writes `message` to the stream.
+    async fn write(&self, message: Vec<u8>) -> Turn {
+        match self.sink.send(message).await {
+            Delivery::Queued => Turn::Open,
+            Delivery::Closed => Turn::Closed,
+        }
+    }
+}
