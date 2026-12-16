@@ -342,6 +342,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `breakpoint` | 640, 1024, 1440 px (DSG-5.6) |
 | `icon.16`, `icon.20`, `icon.24` | 16, 20 and 24 px (the icon sizes of DSG-8.1) |
 | `dialog.width` | 560 px (the widest a dialog is, DSG-10.4) |
+| `frame.bar.collapsed`, `frame.bar.expanded` | 56 px, 240 px (the left bar, NAV-2.1) |
+| `logo.width`, `logo.height` | 160 px, 32 px (the box of the logo, ADM-10.3) |
 | `grid.row`, `grid.gap` | 16 px, 8 px (LAY-1.1) |
 | `size-class` | The bounds of LAY-1.12 |
 | `map.land`, `map.water`, `map.boundary`, `map.road`, `map.label` | Per theme: `surface-sunken`; blue step 1 (light themes) or step 9 (dark themes); `border-control`; `border`; `text-muted` (MAP-3.1) |

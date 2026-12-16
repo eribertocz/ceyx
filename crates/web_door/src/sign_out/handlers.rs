@@ -6,13 +6,14 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_http_server::{Handler, InboundRequest, Reply, ReplyFuture, RequestHead};
+use ceyx_http_server::{ContractMajor, Handler, InboundRequest, Reply, ReplyFuture, RequestHead};
 use ceyx_sign_in::attempt::{ProviderMetadata, SecretText};
 use ceyx_sign_in::sign_out::{
     BackChannelOutcome, SignOutSettings, SignedOut, back_channel_reply, sign_out_reply,
 };
 
 use super::form::logout_token_of;
+use crate::contract_version::document_version;
 
 /// The future of a port of sign-out.
 pub type SignOutFuture<'port, T> = Pin<Box<dyn Future<Output = T> + Send + 'port>>;
@@ -62,11 +63,13 @@ impl SignOutHandler {
         Self { ports, settings }
     }
 
-    /// The reply to `request`.
+    /// The reply to `request`: `ceyx.sign_out` in the newest contract major, since
+    /// `POST /signout` is outside `/api` and names none (CON-29.4).
     async fn reply(&self, request: InboundRequest) -> Reply {
         let signed_out = self.ports.end_session(&request.head).await;
         let provider = self.ports.provider().await;
-        sign_out_reply(signed_out, provider.as_ref(), &self.settings)
+        let version = document_version(ContractMajor::NEWEST);
+        sign_out_reply(signed_out, provider.as_ref(), &self.settings, version)
     }
 }
 

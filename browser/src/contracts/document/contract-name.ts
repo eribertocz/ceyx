@@ -19,6 +19,7 @@ export const ALL_CONTRACT_NAMES = [
   "ceyx.error",
   "ceyx.event",
   "ceyx.installation",
+  "ceyx.sign_out",
   "ceyx.activity_record",
   "ceyx.entry",
   "ceyx.folder",
