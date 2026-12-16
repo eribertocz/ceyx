@@ -19,7 +19,6 @@
     },
     "address": {
       "type": "string",
-      "pattern": "^https://",
       "maxLength": 2048
     }
   }
