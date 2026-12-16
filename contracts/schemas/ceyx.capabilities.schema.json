@@ -60,6 +60,7 @@
             "ceyx.panel_request",
             "ceyx.panel_result",
             "ceyx.person",
+            "ceyx.person_change",
             "ceyx.public_link",
             "ceyx.reference",
             "ceyx.search_entry",

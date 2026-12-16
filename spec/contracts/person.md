@@ -129,8 +129,8 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   its new `ETag`. A stale `on` answers `CYX_PERSON_STATE_CHANGED` and stores nothing.
 
 - **CON-46.5.** **A person with no record** (CON-46.1) reads with `GET /me` the record sign-in
-  would write (SGN-3.20): `id` of the session, `name` and `email` of the session when kept,
-  `last_sign_in` the UTC day the session started, empty `preferences`, and nothing else.
+  would write (SGN-3.20): `id` of the session, `last_sign_in` the UTC day the session started,
+  empty `preferences`, and nothing else (a session keeps no name or e-mail, SGN-4.2).
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -171,5 +171,5 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 25 | Two windows change on the same `on` | The first is stored; the second answers `CYX_PERSON_STATE_CHANGED` and stores nothing | CON-46.4 |
 | 26 | A change with a wrong `recent` and a refused `theme`; a favorite that is not an `id`; a refused `theme` and 501 favorites; 201 entries of `navigation`; a refused `theme` alone | `CYX_CON_*` findings with every finding; `CYX_CON_*`; `CYX_PERSON_TOO_MANY`; `CYX_PERSON_TOO_MANY`; `CYX_PERSON_PREFERENCE_INVALID`; nothing stored in each | CON-46.2 |
 | 27 | A change with `patterns` `false`, `shortcuts.single_key` `true`, an empty `navigation` and a `language` | The stored record has no `patterns`, `shortcuts` or `navigation`, and keeps the `language` | CON-46.3 |
-| 28 | `GET /me` for a person with no record | 200 with `id`, `name` and `email` of the session, `last_sign_in` the day the session started, empty `preferences`; `ETag: "0"` | CON-46.5, CON-46.1 |
+| 28 | `GET /me` for a person with no record | 200 with `id` of the session and no `name` or `email`, `last_sign_in` the day the session started, empty `preferences`; `ETag: "0"` | CON-46.5, CON-46.1 |
 | 29 | `DELETE /me/sessions/{handle}` of the current session | 204 that clears the session cookie; no redirection | CON-44.3 |
