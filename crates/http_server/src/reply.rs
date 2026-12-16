@@ -1,12 +1,13 @@
 //! What a handler answers (the handler interface): a status of CON-30.2 or one of the two
 //! redirects of CON-30.3, or a failure (CON-30.1); a body; the cache directive (CON-29.7); and
-//! the cookies of ADM-8.5; and the identity of the document it answers (CON-29.6). The server
-//! writes every header from these, and nothing else. A body may be an event stream, whose bytes
-//! the handler sends as they come (CON-33.6).
+//! the cookies of ADM-8.5; the strong entity tag of the document it answers (CON-29.6); and,
+//! for a refused document, its findings (CON-1.19). The server writes every header from these,
+//! and nothing else. A body may be an event stream, whose bytes the handler sends as they come
+//! (CON-33.6).
 
 use std::task::{Context, Poll};
 
-use ceyx_contracts::document::DocumentIdentity;
+use ceyx_contracts::document::{DocumentIdentity, Finding, Rejection};
 use ceyx_contracts::error::{ErrorCode, Failure};
 
 use tokio::sync::mpsc;
@@ -32,6 +33,26 @@ impl RedirectAddress {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+/// The strong entity tag of the document of an answer (CON-29.6).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum EntityTag {
+    /// The identity of the document (CON-1.5).
+    Identity(DocumentIdentity),
+    /// A number that names the state of the document, such as the step of its sequence
+    /// (CON-46.1).
+    Number(u64),
+}
+
+impl EntityTag {
+    /// The value of the `ETag` header: the tag between quotes.
+    pub(crate) fn header_value(&self) -> String {
+        match self {
+            Self::Identity(identity) => format!("\"{}\"", identity.as_str()),
+            Self::Number(number) => format!("\"{number}\""),
+        }
     }
 }
 
@@ -230,8 +251,10 @@ pub struct Reply {
     pub(crate) caching: Caching,
     /// The cookies the answer sets or clears, in order.
     pub(crate) cookies: Vec<SetCookie>,
-    /// The identity of the document of an answer that succeeded (CON-29.6).
-    pub(crate) identity: Option<DocumentIdentity>,
+    /// The strong entity tag of the document of an answer that succeeded (CON-29.6).
+    pub(crate) entity_tag: Option<EntityTag>,
+    /// The findings of a refused document, whose first finding is the failure (CON-1.19).
+    pub(crate) rejection: Option<Rejection>,
 }
 
 impl Reply {
@@ -244,7 +267,8 @@ impl Reply {
             body,
             caching: Caching::NoStore,
             cookies: Vec::new(),
-            identity: None,
+            entity_tag: None,
+            rejection: None,
         }
     }
 
@@ -257,8 +281,21 @@ impl Reply {
             body: ReplyBody::Empty,
             caching: Caching::NoStore,
             cookies: Vec::new(),
-            identity: None,
+            entity_tag: None,
+            rejection: None,
         }
+    }
+
+    /// The error answer of the document refused with `rejection` (CON-1.19, CON-13.9): the code,
+    /// the place, the accepted values and the limit of its first finding, with every finding
+    /// in `findings` when it has more than one and the count of those left out in
+    /// `findings_omitted`.
+    #[must_use]
+    pub fn rejection(rejection: Rejection) -> Self {
+        let first = rejection.findings().as_slice().first().map(Finding::code);
+        let mut reply = Self::failure(first.map_or_else(Failure::internal, Failure::new));
+        reply.rejection = Some(rejection);
+        reply
     }
 
     /// The error answer of `failure` at `POST /backchannel-logout` (CON-45.7): 400 for
@@ -285,9 +322,22 @@ impl Reply {
     /// The same answer, naming `identity` as the identity of its document: written as a
     /// strong `ETag` on a 200 and a 304 (CON-29.6). A failure keeps no identity.
     #[must_use]
-    pub fn with_identity(mut self, identity: DocumentIdentity) -> Self {
+    pub fn with_identity(self, identity: DocumentIdentity) -> Self {
+        self.tagged(EntityTag::Identity(identity))
+    }
+
+    /// The same answer, with the number `state` as the strong entity tag of its document, such
+    /// as the step of its sequence (CON-46.1): written as its `ETag`, the digits between quotes
+    /// (`"0"`), on a 200 and a 304 (CON-29.6). A failure keeps no entity tag.
+    #[must_use]
+    pub fn with_entity_tag(self, state: u64) -> Self {
+        self.tagged(EntityTag::Number(state))
+    }
+
+    /// The same answer with `entity_tag`, unless it is a failure.
+    fn tagged(mut self, entity_tag: EntityTag) -> Self {
         if self.outcome.is_ok() {
-            self.identity = Some(identity);
+            self.entity_tag = Some(entity_tag);
         }
         self
     }
