@@ -309,6 +309,10 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   they do not return at one instant.
 - **CON-33.5.** A stream never moves "last used" of the session (SGN-4.8) and does not keep a
   session alive. It is closed as CON-14.6 says. Open streams count against PRF-6.3.
+- **CON-33.6.** **The answer of a stream** has `Content-Type: text/event-stream`, `Cache-Control:
+  no-store`, no `Content-Encoding` (it is never compressed, CON-29.8), and the headers of
+  ADM-8.9 that every answer of the API has. Its bytes are written as they come, and the answer
+  ends when the stream closes (SGN-4.3, CON-14.12).
 
 ## CON-34 Downloads and files
 
