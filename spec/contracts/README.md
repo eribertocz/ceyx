@@ -312,6 +312,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
 | Library | `ceyx.sessions` (CON-44) | The sessions of the person who asks, as they see them | Server | Browser | No |
+| Library | `ceyx.person_change` (CON-46) | A change of the person's own record, on the state it was read in | Browser | Server | No |
 | Storage | `ceyx.step` (11.11) | One step of a sequence: its place, its writer and act, its body or what it settles, its checksum | Server, commands | Server, commands | Yes |
 | Storage | `ceyx.feed_records` (11.11) | The records of one step of a server's feed: announcements, ends of acts, notices, signs of life | Server | Server | Yes |
 | Storage | `ceyx.server_registration` (11.11) | One step of the registry: a feed identity that starts to serve | Server | Server | Yes |

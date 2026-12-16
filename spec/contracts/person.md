@@ -111,12 +111,13 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   and `person`, the `ceyx.person` read with the person's changes made to it. Only
   `preferences`, `favorites` and `pinned` are taken from it, each whole; `id`, `name`,
   `email`, `last_sign_in` and `recent` are the server's and are never taken from a change. The
-  body is read with its schema, and its findings answer in this order: any finding outside
-  `/person/preferences`, `/person/favorites` and `/person/pinned` answers all the findings of
-  CON-1.19 (`CYX_CON_*`); otherwise a finding under `/person/preferences` answers
-  `CYX_PERSON_PREFERENCE_INVALID`; otherwise `CYX_CON_LIMIT` under `/person/favorites` or
-  `/person/pinned`, or more than 200 entries in `navigation` or `side_bar.dashboards`, answers
-  `CYX_PERSON_TOO_MANY` (CON-19.11). Nothing is stored.
+  body is read with its schema, and its findings answer in this order. First, any finding
+  outside `/person/preferences`, other than `CYX_CON_LIMIT` under `/person/favorites` or
+  `/person/pinned`, answers all the findings of CON-1.19 (`CYX_CON_*`). Otherwise any
+  `CYX_CON_LIMIT` answers `CYX_PERSON_TOO_MANY` (CON-19.11): too many favorites or pinned
+  items, or more entries than allowed in `navigation`, `side_bar.dashboards`, `pinned_tabs` or
+  `shortcuts.map`. Otherwise a finding under `/person/preferences` answers
+  `CYX_PERSON_PREFERENCE_INVALID`. Nothing is stored.
 - **CON-46.3.** **A preference equal to its default** is not stored (CON-19.5): `theme`,
   `high_contrast` and `reduced_motion` `system`; `patterns` `false`; `shortcuts.single_key`
   `true`; `side_bar.collapsed` `false`; an empty `navigation`, `shortcuts.map` or
@@ -166,6 +167,6 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 23 | A body with `contract` `ceyx.person`; a change of `theme` to `sepia` | `CYX_CON_*` findings; `CYX_PERSON_PREFERENCE_INVALID` | CON-46.2 |
 | 24 | `theme` changed to `system` | The stored record has no `theme` | CON-46.3 |
 | 25 | Two windows change on the same `on` | The first is stored; the second answers `CYX_PERSON_STATE_CHANGED` and stores nothing | CON-46.4 |
-| 26 | A change with a wrong `recent` and a refused `theme`; with a refused `theme` and 501 favorites; with 201 entries of `navigation` | `CYX_CON_*` findings with every finding; `CYX_PERSON_PREFERENCE_INVALID`; `CYX_PERSON_TOO_MANY`; nothing stored in each | CON-46.2 |
+| 26 | A change with a wrong `recent` and a refused `theme`; a favorite that is not an `id`; a refused `theme` and 501 favorites; 201 entries of `navigation`; a refused `theme` alone | `CYX_CON_*` findings with every finding; `CYX_CON_*`; `CYX_PERSON_TOO_MANY`; `CYX_PERSON_TOO_MANY`; `CYX_PERSON_PREFERENCE_INVALID`; nothing stored in each | CON-46.2 |
 | 27 | A change with `patterns` `false`, `shortcuts.single_key` `true`, an empty `navigation` and a `language` | The stored record has no `patterns`, `shortcuts` or `navigation`, and keeps the `language` | CON-46.3 |
 | 28 | `GET /me` for a person with no record | 200 with `id`, `name` and `email` of the session, `last_sign_in` the day the session started, empty `preferences`; `ETag: "0"` | CON-46.5, CON-46.1 |
