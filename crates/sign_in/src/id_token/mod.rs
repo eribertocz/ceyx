@@ -21,6 +21,10 @@
 //! and holding a role, and [`sign_in_person`] gives one only once its record is kept, so no
 //! failure here ends in a session.
 //!
+//! [`check_logout_token`] makes on a logout token the checks it shares with the ID token,
+//! SGN-3.9 to SGN-3.13 and SGN-3.15, without `azp`, `nonce` and `sub` (SGN-7.2): what passes is
+//! a [`CheckedLogoutToken`], whose other claims the back-channel sign-out reads.
+//!
 //! Nothing here logs or prints a token or a claim (SGN-1.3, ENG-3.10).
 
 mod check;
@@ -28,11 +32,13 @@ mod claim_checks;
 mod claim_times;
 mod claims;
 mod display;
+mod logout;
 mod person;
 mod record;
 mod validation;
 
 pub use check::{IdTokenCheck, IdTokenRefusal};
+pub use logout::{CheckedLogoutToken, LogoutTokenExpectations, check_logout_token};
 pub use person::{NoRoleAtSignIn, PersonIdentity, SignedInPerson, person_at_sign_in};
 pub use record::{person_sequence, sign_in_person};
 pub use validation::{
