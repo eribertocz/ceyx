@@ -79,6 +79,7 @@ dependencies:
 # lines and branches of each module of the browser application (Vitest with V8), each at or over
 # its floor in `coverage-floors.toml`; no floor lower than on `origin/main`.
 coverage:
+    mkdir -p target/coverage
     cargo llvm-cov --workspace --locked --json --summary-only --ignore-filename-regex '(/tests/|/tests\.rs$)' --output-path target/coverage/server.json
     npm --prefix browser ci --no-audit --no-fund
     npm --prefix browser run coverage

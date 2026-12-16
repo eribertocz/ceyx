@@ -13,16 +13,17 @@ commands = { lines = 94.4, regions = 90.25 }
 configuration = { lines = 95.4, regions = 95.18 }
 contracts = { lines = 100.0, regions = 99.77 }
 crypto = { lines = 100.0, regions = 97.52 }
+events = { lines = 94.88, regions = 92.05 }
 http_client = { lines = 94.89, regions = 94.96 }
 http_server = { lines = 96.94, regions = 95.86 }
 images = { lines = 95.84, regions = 92.07 }
-index = { lines = 94.76, regions = 91.8 }
+index = { lines = 94.89, regions = 91.89 }
 roles = { lines = 98.3, regions = 98.57 }
-sign_in = { lines = 100.0, regions = 96.74 }
+sign_in = { lines = 100.0, regions = 96.88 }
 storage = { lines = 96.11, regions = 91.59 }
 telemetry = { lines = 93.95, regions = 92.17 }
 text = { lines = 100.0, regions = 100.0 }
-web_door = { lines = 95.39, regions = 91.7 }
+web_door = { lines = 95.27, regions = 92.44 }
 
 [browser]
 base_components = { lines = 73.08, branches = 69.39 }
