@@ -53,6 +53,30 @@ pub(super) fn check_claims(
         .map_or(Ok(()), |(check, _)| Err(check))
 }
 
+/// Makes the checks SGN-3.12, SGN-3.13 and SGN-3.15 on the claims of a logout token, in that
+/// order (SGN-7.2).
+///
+/// # Errors
+///
+/// The first check that fails.
+pub(super) fn check_logout_claims(
+    claims: &Claims,
+    expected: &IdTokenExpectations<'_>,
+) -> Result<(), IdTokenCheck> {
+    let checks = [
+        (IdTokenCheck::Issuer, issuer_is_expected(claims, expected)),
+        (
+            IdTokenCheck::Audience,
+            audience_holds_client(claims, expected),
+        ),
+        (IdTokenCheck::Times, times_hold(claims, expected.now)),
+    ];
+    checks
+        .into_iter()
+        .find(|(_, passed)| !passed)
+        .map_or(Ok(()), |(check, _)| Err(check))
+}
+
 /// SGN-3.12: `iss` equals the configured issuer, by exact text.
 fn issuer_is_expected(claims: &Claims, expected: &IdTokenExpectations<'_>) -> bool {
     issuer_of(claims) == Some(expected.issuer)

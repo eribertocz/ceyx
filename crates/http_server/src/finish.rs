@@ -1,20 +1,25 @@
 //! The answer the server writes for a reply: its status, every header line, and its body in
-//! the coding the caller accepts (CON-29.8), with the headers of ADM-8.4 on every answer.
+//! the coding the caller accepts (CON-29.8), the identity of its document (CON-29.6), with the
+//! headers of ADM-8.4 on every answer.
 
+use ceyx_contracts::document::DocumentIdentity;
 use ceyx_contracts::error::Failure;
 use ceyx_telemetry::Outcome;
 
 use crate::answer::{
     AnswerFrame, CACHE_CONTROL_HEADER, CONTENT_TYPE_HEADER, CONTRACT_VERSION_HEADER, ErrorDetail,
-    REQUEST_ID_HEADER, error_answer,
+    REQUEST_ID_HEADER, error_answer, error_answer_with_status,
 };
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
-use crate::reply::{Reply, ReplyBody};
+use crate::reply::{Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
 
 /// The header of the coding of the body.
 const CONTENT_ENCODING_HEADER: &str = "Content-Encoding";
+
+/// The header of the identity of the document of an answer (CON-29.6).
+const ENTITY_TAG_HEADER: &str = "ETag";
 
 /// The header of the address of a redirect.
 const LOCATION_HEADER: &str = "Location";
@@ -39,7 +44,8 @@ pub(crate) fn finish(
     let status = match reply.outcome {
         Ok(status) => status,
         Err(failure) => {
-            let mut answer = error_answer(frame, failure, ErrorDetail::Nothing);
+            let status = reply.failure_status.code(failure);
+            let mut answer = error_answer_with_status(frame, failure, ErrorDetail::Nothing, status);
             answer.headers.extend(cookie_lines);
             let outcome = Outcome::Error(failure.class());
             return (secured(answer, ContentPolicy::Application), outcome);
@@ -66,11 +72,7 @@ pub(crate) fn finish(
     }
     headers.extend(media_type.map(|media_type| (CONTENT_TYPE_HEADER, media_type)));
     headers.extend(coding.map(|coding| (CONTENT_ENCODING_HEADER, coding.as_str().to_owned())));
-    headers.extend(
-        status
-            .location()
-            .map(|address| (LOCATION_HEADER, address.as_str().to_owned())),
-    );
+    headers.extend(status_lines(&status, reply.identity));
     let mut headers: Vec<(String, String)> = headers
         .into_iter()
         .map(|(name, value)| (name.to_owned(), value))
@@ -82,6 +84,22 @@ pub(crate) fn finish(
         body,
     };
     (secured(answer, policy), Outcome::Ok)
+}
+
+/// The lines that follow from `status` for a document with `identity`: the `Location` of a
+/// redirect (CON-30.3), and the identity as a strong `ETag` on a 200 and a 304 only (CON-29.6).
+fn status_lines(
+    status: &Status,
+    identity: Option<DocumentIdentity>,
+) -> impl Iterator<Item = (&'static str, String)> {
+    let location = status
+        .location()
+        .map(|address| (LOCATION_HEADER, address.as_str().to_owned()));
+    let tagged = matches!(status, Status::Ok | Status::NotModified);
+    let entity_tag = identity
+        .filter(|_| tagged)
+        .map(|identity| (ENTITY_TAG_HEADER, format!("\"{}\"", identity.as_str())));
+    location.into_iter().chain(entity_tag)
 }
 
 /// The body to send, its media type, its coding and its policy.

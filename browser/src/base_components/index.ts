@@ -11,6 +11,7 @@ export { default as Dialog } from "./Dialog.svelte";
 export { default as EmptyState } from "./EmptyState.svelte";
 export { default as ErrorState } from "./ErrorState.svelte";
 export { default as IconButton } from "./IconButton.svelte";
+export { default as Link } from "./Link.svelte";
 export { default as MenuButton } from "./MenuButton.svelte";
 export { default as Notice } from "./Notice.svelte";
 export { default as SegmentedControl } from "./SegmentedControl.svelte";
@@ -33,6 +34,7 @@ export {
   type SegmentedOptions,
   type SegmentedOutcome,
 } from "./catalog/segmented";
+export { OTHER_ORIGIN_RELATION, linkOpening, type LinkOpening } from "./catalog/link";
 export { focusAfterRemoval } from "./focus/removal";
 export {
   COVERS_ATTRIBUTE,
