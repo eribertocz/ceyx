@@ -1,10 +1,11 @@
 //! The end of a session travels in the feed, and every server refuses it (SGN-4.5, SGN-4.10).
 
-use ceyx_contracts::error::ErrorCode;
+use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
 use ceyx_index::follow::Follower;
 use ceyx_index::session::{SealedView, SessionIndex};
 use ceyx_storage::session::HeldSessions;
+use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
 use super::super::Sessions;
 use super::{Setup, cookie_of, randomness, with_cookie};
@@ -115,4 +116,40 @@ async fn con_44_3_a_session_known_by_the_name_of_its_sequence_is_ended_on_every_
             .await
             .unwrap()
     );
+}
+
+/// A store that fails every request.
+struct FailingStore;
+
+impl ObjectStore for FailingStore {
+    fn create<'a>(&'a self, _: &'a ObjectName, _: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
+        Box::pin(async { Err(Failure::internal()) })
+    }
+
+    fn read<'a>(&'a self, _: &'a ObjectName, _: u64) -> StoreFuture<'a, ReadOutcome> {
+        Box::pin(async { Err(Failure::internal()) })
+    }
+
+    fn list<'a>(&'a self, _: &'a str) -> StoreFuture<'a, Vec<ObjectName>> {
+        Box::pin(async { Err(Failure::internal()) })
+    }
+
+    fn delete<'a>(&'a self, _: &'a ObjectName) -> StoreFuture<'a, ()> {
+        Box::pin(async { Err(Failure::internal()) })
+    }
+}
+
+#[tokio::test]
+async fn con_44_3_a_session_ended_by_name_answers_the_failure_of_storage_unchanged() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let sequence = created.session.sequence().unwrap();
+    let failing = FailingStore;
+    let answer = setup
+        .sessions_on(&failing)
+        .end_named(&mut feed, &mut memory, &sequence)
+        .await;
+    assert_eq!(answer, Err(Failure::internal()));
 }
