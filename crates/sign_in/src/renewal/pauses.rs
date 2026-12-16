@@ -24,8 +24,8 @@ const RANDOM_DIVISOR: u64 = 131_072;
 /// The failure of `randomness`.
 pub fn retry_pause(failures: u32, randomness: &dyn Randomness) -> Result<Duration, Failure> {
     let doublings = failures.saturating_sub(1).min(u64::BITS - 1);
-    let first = u64::try_from(FIRST_PAUSE.as_millis()).map_err(|_| Failure::internal())?;
-    let longest = u64::try_from(LONGEST_PAUSE.as_millis()).map_err(|_| Failure::internal())?;
+    let first = FIRST_PAUSE.as_secs().saturating_mul(1_000);
+    let longest = LONGEST_PAUSE.as_secs().saturating_mul(1_000);
     let base = first.saturating_mul(1_u64 << doublings).min(longest);
     let random = u64::from(u16::from_le_bytes(random_bytes::<2>(randomness)?));
     Ok(Duration::from_millis(base.saturating_add(
