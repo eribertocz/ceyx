@@ -411,7 +411,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
-| `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28, or a file of `/assets`, `/brand`, `/contracts` or `/tokens` that does not exist | `not_found` | Not found. | CON-26.5 |
+| `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28, a file of `/assets`, `/brand`, `/contracts` or `/tokens` that does not exist, or a `{session}` of CON-44.3 that is not one of the person's own live sessions | `not_found` | Not found. | CON-26.5 |
 | `CYX_HTTP_HEADER_MISSING` | A request to `/api` without a valid `Ceyx-Request` | `not_allowed` | This request lacks a required header. | CON-29.1 |
 | `CYX_HTTP_ORIGIN` | A request with a cookie that comes from another origin | `not_allowed` | This request came from another site. | CON-29.3 |
 | `CYX_HTTP_VERSION_UNSUPPORTED` | `Ceyx-Contract-Version` names a major the server does not support | `invalid_document` | This contract version is not supported. | CON-29.4 |
