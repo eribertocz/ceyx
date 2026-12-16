@@ -2,11 +2,12 @@
 //!
 //! [`Sessions::sign_out`] ends the session of a request's cookie when it is valid, on every
 //! server, as any end does: its step and its notice in the feed (SGN-7.1, SGN-4.10).
-//! [`sign_out_reply`] answers it (CON-45.6): the cookie cleared in every case; 303 to the
-//! provider's `end_session_endpoint` with `client_id`, `post_logout_redirect_uri` and, with a
-//! valid session and a provider that accepts it, `logout_hint` with the `sid`
-//! ([`provider_sign_out_address`], [`SignOutSettings`]); 204 without that endpoint or when
-//! discovery fails. Never `id_token_hint`: no token goes in an address.
+//! [`sign_out_reply`] answers it (CON-45.6): the cookie cleared in every case, and 200 with
+//! `ceyx.sign_out` (CON-45.9). Its `address` is the provider's `end_session_endpoint` with
+//! `client_id`, `post_logout_redirect_uri` and, with a valid session and a provider that accepts
+//! it, `logout_hint` with the `sid` ([`provider_sign_out_address`], [`SignOutSettings`]); it has
+//! no `address` without that endpoint or when discovery fails. Never `id_token_hint`: no token
+//! goes in an address.
 //!
 //! [`BackChannel::sign_out`] reads a logout token ([`read_logout_token`]): the checks it shares
 //! with the ID token (SGN-3.9 to SGN-3.13 and SGN-3.15), the back-channel event in `events`, a
