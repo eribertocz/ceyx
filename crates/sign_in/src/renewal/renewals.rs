@@ -18,7 +18,7 @@ use super::pauses::retry_pause;
 use crate::attempt::{
     ClientIdentity, GroupsSource, ProviderCalls, ProviderMetadata, RefreshAnswer, refresh,
 };
-use crate::session::Sessions;
+use crate::session::{SessionRecord, Sessions};
 
 /// What a renewal needs of the configuration of the installation.
 #[derive(Clone, Copy, Debug)]
@@ -72,8 +72,15 @@ impl Renewals<'_> {
             return Ok(Renewal::NotDue);
         }
         let generation = record.tokens.generation;
-        self.claim(feed, memory, identifier, (generation, None), step, 0)
-            .await
+        self.claim(
+            feed,
+            memory,
+            identifier,
+            (generation, None),
+            (step, record),
+            0,
+        )
+        .await
     }
 
     /// Waits for the result of the claim `watched` of another server (SGN-5.4): the session
@@ -101,7 +108,8 @@ impl Renewals<'_> {
             return Ok(Renewal::Watching(watched));
         }
         let claim = (watched.generation, Some(watched.claim));
-        self.claim(feed, memory, identifier, claim, step, 0).await
+        self.claim(feed, memory, identifier, claim, (step, record), 0)
+            .await
     }
 
     /// Tries again the renewal of the claim `held`, after its pause, while the provider could
@@ -126,20 +134,21 @@ impl Renewals<'_> {
             return Ok(Renewal::Renewed(*record));
         }
         let claim = (held.generation, Some(held.claim));
-        self.claim(feed, memory, identifier, claim, step, held.failures)
+        let session = (step, record);
+        self.claim(feed, memory, identifier, claim, session, held.failures)
             .await
     }
 
     /// Claims the renewal of generation `claim.0` after the claim step `claim.1` (STO-7.2), the
-    /// session's last step being `step`, after `failures` tries that could not reach the
-    /// provider; renews when this server created the claim.
+    /// session's last step and the record it holds being `session`, after `failures` tries that
+    /// could not reach the provider; renews when this server created the claim.
     async fn claim(
         &self,
         feed: &mut FeedWriter<'_>,
         memory: &mut HeldSessions,
         identifier: &SessionIdentifier,
         claim: (TokenGeneration, Option<Step>),
-        step: Step,
+        session: (Step, Box<SessionRecord>),
         failures: u32,
     ) -> Result<Renewal, Failure> {
         let (generation, after) = claim;
@@ -153,7 +162,7 @@ impl Renewals<'_> {
                     failures,
                     pause: std::time::Duration::ZERO,
                 };
-                self.refresh_held(feed, memory, identifier, held, step)
+                self.refresh_held(feed, memory, identifier, held, session)
                     .await
             }
             ClaimOutcome::Watch(taken) => Ok(Renewal::Watching(WatchedClaim {
@@ -162,26 +171,24 @@ impl Renewals<'_> {
                 since: steps.clock.monotonic(),
             })),
             ClaimOutcome::NotOpened => {
-                end_session(&self.sessions, feed, memory, identifier, step).await
+                end_session(&self.sessions, feed, memory, identifier, session.0).await
             }
         }
     }
 
-    /// Refreshes the tokens of the session whose last step is `step`, under the claim `held`
-    /// this server created (SGN-5.5): the provider refuses, and the session ends; it cannot be
-    /// reached, and the session goes on while its access token is valid, to be tried again
-    /// after the next pause; it answers, and the session is renewed.
+    /// Refreshes the tokens of the session whose last step and record are `session`, under the
+    /// claim `held` this server created (SGN-5.5): the provider refuses, and the session ends; it
+    /// cannot be reached, and the session goes on while its access token is valid, to be tried
+    /// again after the next pause; it answers, and the session is renewed.
     async fn refresh_held(
         &self,
         feed: &mut FeedWriter<'_>,
         memory: &mut HeldSessions,
         identifier: &SessionIdentifier,
         held: HeldClaim,
-        step: Step,
+        session: (Step, Box<SessionRecord>),
     ) -> Result<Renewal, Failure> {
-        let Current::Live(_, record) = super::end::current_of(step.clone())? else {
-            return Ok(Renewal::Ended);
-        };
+        let (step, record) = session;
         let Some(refresh_token) = &record.tokens.refresh_token else {
             return end_session(&self.sessions, feed, memory, identifier, step).await;
         };
