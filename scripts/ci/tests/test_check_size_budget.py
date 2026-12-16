@@ -81,13 +81,28 @@ class SizeBudgetTest(unittest.TestCase):
     def test_prf_3_16_the_size_is_the_sum_of_the_brotli_sizes_of_the_chunk_files(self):
         self.add_chunk(ENTRY, {"assets/main.js": incompressible(3 * KB, seed=1),
                                "assets/main.css": b"body { margin: 0; }\n" * 500,
-                               "assets/font.woff2": incompressible(2 * KB, seed=2)})
+                               "assets/logo.svg": incompressible(2 * KB, seed=2)})
         size = sum(compressed_size(self.build.root / name)
-                   for name in ("assets/main.js", "assets/main.css", "assets/font.woff2"))
+                   for name in ("assets/main.js", "assets/main.css", "assets/logo.svg"))
         exact = [{"rule": "PRF-3.17", "chunk": "Entry", "source": ENTRY, "budget_bytes": size}]
         self.assertEqual(self.run_check(exact), (0, []))
         under = [dict(exact[0], budget_bytes=size - 1)]
         self.assertEqual(self.run_check(under)[0], 1)
+
+    def test_prf_3_16_font_files_are_left_out_of_the_size_of_a_chunk(self):
+        fonts = {f"assets/inter.{extension}": incompressible(50 * KB, seed=index)
+                 for index, extension in enumerate(("woff2", "woff", "ttf", "otf"), start=3)}
+        self.add_chunk(ENTRY, {"assets/main.js": incompressible(150 * KB, seed=1), **fonts})
+        self.assertEqual(self.run_check(), (0, []))
+
+    def test_prf_3_16_prf_3_17_a_script_over_the_budget_fails_beside_its_fonts(self):
+        self.add_chunk(ENTRY, {"assets/main.js": incompressible(201 * KB, seed=1),
+                               "assets/inter.woff2": incompressible(50 * KB, seed=3)})
+        status, lines = self.run_check()
+        size = compressed_size(self.build.root / "assets/main.js")
+        self.assertEqual((status, lines),
+                         (1, [f"PRF-3.17: chunk {ENTRY} is {size} bytes with Brotli, "
+                              "more than its budget of 200000"]))
 
     def test_prf_3_16_eng_7_4_a_chunk_no_row_names_fails(self):
         self.add_chunk(ENTRY, {"assets/main.js": b"export {};\n"})
