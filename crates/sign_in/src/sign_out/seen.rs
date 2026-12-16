@@ -66,6 +66,6 @@ impl SeenLogoutTokens {
 
     /// The pairs, locked.
     fn lock(&self) -> Result<MutexGuard<'_, Pairs>, Failure> {
-        self.seen.lock().map_err(|_| Failure::internal())
+        self.seen.lock().ok().ok_or_else(Failure::internal)
     }
 }
