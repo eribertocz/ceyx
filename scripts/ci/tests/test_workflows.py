@@ -1,6 +1,6 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.6,
-CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7), and of the limit of booleans of `lint`
-(ENG-3.8; standards.md test case 15).
+CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7, TST-1.9, ENG-5.8), and of the
+limit of booleans of `lint` (ENG-3.8; standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret. The limit of booleans is proven by running clippy, with the
@@ -35,12 +35,15 @@ CHECKS = {
         "npm --prefix browser run format",
     ],
     "lint": ["cargo clippy --all-targets --locked -- -D warnings",
-             "python3 scripts/ci/check_skips.py"],
+             "python3 scripts/ci/check_skips.py", "python3 scripts/ci/check_examples.py"],
     "unsafe": ["python3 scripts/ci/check_unsafe.py"],
     "size": ["python3 scripts/ci/check_size.py"],
-    "test": ["cargo test --locked --all-targets", "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser test"],
+    "test": ["cargo test --locked --all-targets", "cargo test --locked --doc", "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser test"],
     "dependencies": ["cargo deny --log-level error check",
                      "npm --prefix browser audit --package-lock-only --audit-level=low"],
+    "coverage": ["cargo llvm-cov --workspace --locked --json --summary-only --ignore-filename-regex '(/tests/|/tests\\.rs$)' --output-path target/coverage/server.json",
+                 "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser run coverage",
+                 "python3 scripts/ci/check_coverage.py --base origin/main target/coverage/server.json target/coverage/browser/coverage-summary.json"],
     "dependency-graph": ["python3 scripts/ci/check_dependency_graph.py"],
     "doors": ["python3 scripts/ci/check_doors.py"],
     "boundaries": [
@@ -359,16 +362,14 @@ class WorkflowsTest(unittest.TestCase):
                 with self.subTest(workflow=path.name, command=command):
                     self.assertFalse(command in path.read_text(encoding="utf-8"))
         publish = jobs(workflow("release.yml"))["publish"]
-        positions = [publish.find(command) for command in
-                     ('gh release view "$GITHUB_REF_NAME"', 'gh release edit "$GITHUB_REF_NAME"',
-                      'gh release upload "$GITHUB_REF_NAME"')]
+        positions = [publish.find(command) for command in ('gh release view "$GITHUB_REF_NAME"',
+                     'gh release edit "$GITHUB_REF_NAME"', 'gh release upload "$GITHUB_REF_NAME"')]
         self.assertNotIn(-1, positions, publish)
         self.assertEqual(positions, sorted(positions))
         edit = publish[positions[1]:positions[2]]
         self.assertIn("--notes-file", edit)
         upload = publish[positions[2]:].split("\n", 1)[0]
         self.assertNotIn("--clobber", upload)
-
 
     def test_cin_3_8_pull_requests_cancel_superseded_runs_and_nothing_else_does(self):
         for path in sorted(WORKFLOWS.glob("*.yml")):
@@ -464,8 +465,7 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertNotIn(f'run "{check}"', "\n".join(found_recipes["check"]))
 
     def test_tst_2_5_cin_1_4_pull_requests_run_chromium_in_english(self):
-        scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))[
-            "scripts"]
+        scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))["scripts"]
         for kind in ("image", "interaction", "accessibility"):
             with self.subTest(kind=kind):
                 script = scripts[kind]

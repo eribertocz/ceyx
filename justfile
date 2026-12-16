@@ -28,6 +28,7 @@ check:
     run "size"
     run "test"
     run "dependencies"
+    run "coverage"
     run "dependency-graph"
     run "doors"
     run "boundaries"
@@ -47,10 +48,11 @@ format:
 
 # ENG-3.3, ENG-3.5, ENG-3.8: clippy pedantic as errors, functions of at most 50 lines and at most
 # two booleans in a type or among the parameters of a function (`clippy.toml`). TST-1.3: no test
-# skipped or retried in its code.
+# skipped or retried in its code. ENG-5.8: every public function of Contracts has an example.
 lint:
     cargo clippy --all-targets --locked -- -D warnings
     python3 scripts/ci/check_skips.py
+    python3 scripts/ci/check_examples.py
 
 # ENG-3.1: no unsafe code, in any crate.
 unsafe:
@@ -60,9 +62,10 @@ unsafe:
 size:
     python3 scripts/ci/check_size.py
 
-# CIN-1.4: the unit tests, server and browser.
+# CIN-1.4: the unit tests, server and browser. ENG-5.8: the examples of the documentation.
 test:
     cargo test --locked --all-targets
+    cargo test --locked --doc
     npm --prefix browser ci --no-audit --no-fund
     npm --prefix browser test
 
@@ -71,6 +74,15 @@ test:
 dependencies:
     cargo deny --log-level error check
     npm --prefix browser audit --package-lock-only --audit-level=low
+
+# TST-1.9: the lines and regions of each crate (`cargo llvm-cov`, test files excluded) and the
+# lines and branches of each module of the browser application (Vitest with V8), each at or over
+# its floor in `coverage-floors.toml`; no floor lower than on `origin/main`.
+coverage:
+    cargo llvm-cov --workspace --locked --json --summary-only --ignore-filename-regex '(/tests/|/tests\.rs$)' --output-path target/coverage/server.json
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run coverage
+    python3 scripts/ci/check_coverage.py --base origin/main target/coverage/server.json target/coverage/browser/coverage-summary.json
 
 # ENG-2.1: the order of the modules.
 dependency-graph:
