@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { type EventDocument, ServerCalls } from "../../../src/server_client/calls/index";
-import { FakeTimers, errorAnswer, errorMembers } from "../fakes";
+import { FakeTimers, errorAnswer, errorMembers, settle } from "../fakes";
 import { RecordingServer, capabilities, jsonAnswer, recordingPorts } from "./documents";
 
 /** The identity of the first capabilities, as its `ETag`. */
@@ -97,5 +97,30 @@ describe("the capabilities", () => {
       kind: "unreadable",
       status: 200,
     });
+  });
+  test("tst_1_9_capabilities_the_network_cannot_reach_are_unreachable", async () => {
+    const server = new RecordingServer(["network_failure"]);
+    expect(await callsOf(server).capabilities().ask("act")).toEqual({ kind: "unreachable" });
+  });
+
+  test("tst_1_9_capabilities_whose_read_fails_after_its_signal_aborted_are_stopped", async () => {
+    const server = new RecordingServer(["network_failure"]);
+    const stop = new AbortController();
+    stop.abort();
+    expect(await callsOf(server).capabilities().ask("act", stop.signal)).toEqual({
+      kind: "stopped",
+    });
+  });
+
+  test("tst_1_9_capabilities_stopped_during_the_wait_of_their_retry_are_not_asked_again", async () => {
+    const server = new RecordingServer([errorAnswer(503, errorMembers())]);
+    const timers = new FakeTimers(() => true);
+    const stop = new AbortController();
+    const asked = new ServerCalls(recordingPorts(server, timers)).capabilities();
+    const called = asked.ask("act", stop.signal);
+    await settle();
+    stop.abort();
+    expect(await called).toEqual({ kind: "stopped" });
+    expect(server.causes).toEqual(["act"]);
   });
 });
