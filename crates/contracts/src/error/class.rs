@@ -54,6 +54,12 @@ impl ErrorClass {
     ];
 
     /// The name of the class, in `snake_case`, as ERR-2.3 writes it.
+    ///
+    /// ```
+    /// use ceyx_contracts::error::ErrorClass;
+    ///
+    /// assert_eq!(ErrorClass::NotSignedIn.name(), "not_signed_in");
+    /// ```
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -75,6 +81,13 @@ impl ErrorClass {
     }
 
     /// The HTTP status of the class (ERR-2.3).
+    ///
+    /// ```
+    /// use ceyx_contracts::error::ErrorClass;
+    ///
+    /// assert_eq!(ErrorClass::NotFound.http_status(), 404);
+    /// assert_eq!(ErrorClass::Internal.http_status(), 500);
+    /// ```
     #[must_use]
     pub const fn http_status(self) -> u16 {
         match self {

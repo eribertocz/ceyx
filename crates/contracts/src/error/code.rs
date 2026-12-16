@@ -34,24 +34,51 @@ macro_rules! code_reads {
     ($code_type:ident, $variant:ident) => {
         impl $code_type {
             /// The code, `CYX_…`.
+            ///
+            /// ```
+            /// use ceyx_contracts::error::ErrorCode;
+            ///
+            /// assert_eq!(ErrorCode::INTERNAL.as_str(), "CYX_INTERNAL");
+            /// ```
             #[must_use]
             pub const fn as_str(self) -> &'static str {
                 self.0.code
             }
 
             /// The fixed English message of the code (ERR-1.8).
+            ///
+            /// ```
+            /// use ceyx_contracts::error::{ErrorCode, Failure};
+            ///
+            /// assert_eq!(ErrorCode::INTERNAL.message(), Failure::internal().message());
+            /// assert!(!ErrorCode::INTERNAL.message().is_empty());
+            /// ```
             #[must_use]
             pub const fn message(self) -> &'static str {
                 self.0.message
             }
 
             /// The identifiers of the rules the code comes from.
+            ///
+            /// ```
+            /// use ceyx_contracts::error::ErrorCode;
+            ///
+            /// assert!(ErrorCode::INTERNAL.rules().contains(&"CON-13.7"));
+            /// ```
             #[must_use]
             pub const fn rules(self) -> &'static [&'static str] {
                 self.0.rules
             }
 
             /// The code of this kind whose text is `code`, if the registry has one.
+            ///
+            /// ```
+            /// use ceyx_contracts::error::{ErrorCode, RetryAfterErrorCode};
+            ///
+            /// assert_eq!(ErrorCode::from_code("CYX_INTERNAL"), Some(ErrorCode::INTERNAL));
+            /// assert_eq!(ErrorCode::from_code("not a code"), None);
+            /// assert_eq!(RetryAfterErrorCode::from_code("CYX_INTERNAL"), None);
+            /// ```
             #[must_use]
             pub fn from_code(code: &str) -> Option<Self> {
                 REGISTRY.iter().find_map(|row| match row {
@@ -69,6 +96,12 @@ code_reads!(FindingCode, Finding);
 
 impl ErrorCode {
     /// The class of the code.
+    ///
+    /// ```
+    /// use ceyx_contracts::error::{ErrorClass, ErrorCode};
+    ///
+    /// assert_eq!(ErrorCode::HTTP_ROUTE_NOT_FOUND.class(), ErrorClass::NotFound);
+    /// ```
     #[must_use]
     pub const fn class(self) -> ErrorClass {
         self.0.kind
@@ -77,6 +110,13 @@ impl ErrorCode {
 
 impl RetryAfterErrorCode {
     /// The class of the code: `too_many_requests` or `unavailable`.
+    ///
+    /// ```
+    /// use ceyx_contracts::error::{ErrorClass, RetryAfterErrorCode};
+    ///
+    /// let class = RetryAfterErrorCode::ADM_MAINTENANCE.class();
+    /// assert!(matches!(class, ErrorClass::TooManyRequests | ErrorClass::Unavailable));
+    /// ```
     #[must_use]
     pub const fn class(self) -> ErrorClass {
         self.0.kind
@@ -85,6 +125,13 @@ impl RetryAfterErrorCode {
 
 impl FindingCode {
     /// The severity of the finding.
+    ///
+    /// ```
+    /// use ceyx_contracts::error::FindingCode;
+    ///
+    /// let code = FindingCode::CHECK_BUTTON_TEXT;
+    /// assert_eq!(FindingCode::from_code(code.as_str()).map(FindingCode::severity), Some(code.severity()));
+    /// ```
     #[must_use]
     pub const fn severity(self) -> FindingSeverity {
         self.0.kind

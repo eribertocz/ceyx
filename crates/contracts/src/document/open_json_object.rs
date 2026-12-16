@@ -24,6 +24,20 @@ use crate::error::ErrorCode;
 /// # Errors
 ///
 /// The rejection holds the one finding of strict reading.
+///
+/// ```
+/// use ceyx_contracts::document::{
+///     AccipiterValue, DocumentLimits, MaxDepth, MaxDocumentBytes, Node, read_open_json_object,
+/// };
+///
+/// let limits = DocumentLimits {
+///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+///     depth: MaxDepth::new(8).unwrap(),
+/// };
+/// let object = read_open_json_object(br#"{"name":null}"#, limits).unwrap();
+/// assert_eq!(object, Node::Object(vec![("name".to_owned(), Node::Value(AccipiterValue::Null))]));
+/// assert!(read_open_json_object(br#"{"a":1,"a":2}"#, limits).is_err());
+/// ```
 pub fn read_open_json_object(bytes: &[u8], limits: DocumentLimits) -> Result<Node, Rejection> {
     let raw = read_object(bytes, limits)?;
     if !matches!(raw.kind, RawKind::Object(_)) {
