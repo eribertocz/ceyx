@@ -206,7 +206,7 @@ fn con_30_1_a_failure_of_a_handler_is_its_error_answer_with_its_wait() {
 }
 
 /// The answer of `reply` to a `GET` that accepts no coding.
-fn finished(reply: Reply) -> crate::Answer {
+pub(super) fn finished(reply: Reply) -> crate::Answer {
     let frame = AnswerFrame {
         request_id: REQUEST_ID,
         under_contract: true,
@@ -220,7 +220,7 @@ fn finished(reply: Reply) -> crate::Answer {
 }
 
 /// The values of the header `name` of `answer`.
-fn values_of<'answer>(answer: &'answer crate::Answer, name: &str) -> Vec<&'answer str> {
+pub(super) fn values_of<'answer>(answer: &'answer crate::Answer, name: &str) -> Vec<&'answer str> {
     answer
         .headers
         .iter()

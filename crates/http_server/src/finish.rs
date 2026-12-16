@@ -1,6 +1,7 @@
 //! The answer the server writes for a reply: its status, every header line, and its body in
 //! the coding the caller accepts (CON-29.8), the identity of its document (CON-29.6), with the
-//! headers of ADM-8.4 on every answer.
+//! headers of ADM-8.4 on every answer. An event stream is never compressed nor stored
+//! (CON-33.6).
 
 use ceyx_contracts::document::DocumentIdentity;
 use ceyx_contracts::error::Failure;
@@ -11,7 +12,7 @@ use crate::answer::{
     REQUEST_ID_HEADER, error_answer, error_answer_with_status,
 };
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
-use crate::reply::{Reply, ReplyBody, Status};
+use crate::reply::{Caching, EventStream, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
 
@@ -29,6 +30,9 @@ const SET_COOKIE_HEADER: &str = "Set-Cookie";
 
 /// The media type of a JSON answer (CON-26.3).
 const JSON_MEDIA_TYPE: &str = "application/json";
+
+/// The media type of an event stream (CON-33.6).
+const EVENT_STREAM_MEDIA_TYPE: &str = "text/event-stream";
 
 /// The answer to `reply`, for a request whose frame is `frame` and which accepts `accepted`,
 /// and its outcome (ADM-6.11).
@@ -51,7 +55,7 @@ pub(crate) fn finish(
             return (secured(answer, ContentPolicy::Application), outcome);
         }
     };
-    let (body, media_type, coding, policy) = match encoded(reply.body, accepted) {
+    let encoded = match encoded(reply.body, accepted) {
         Ok(encoded) => encoded,
         Err(failure) => {
             let answer = error_answer(frame, failure, ErrorDetail::Nothing);
@@ -59,17 +63,15 @@ pub(crate) fn finish(
             return (secured(answer, ContentPolicy::Application), outcome);
         }
     };
-    let mut headers = vec![
-        (REQUEST_ID_HEADER, frame.request_id.hyphenated().to_string()),
-        (
-            CACHE_CONTROL_HEADER,
-            reply.caching.header_value().to_owned(),
-        ),
-    ];
-    if frame.under_contract {
-        let major = ContractMajor::NEWEST.number().to_string();
-        headers.push((CONTRACT_VERSION_HEADER, major));
-    }
+    let mut headers = leading_lines(frame, encoded.caching.unwrap_or(reply.caching));
+    let Encoded {
+        bytes,
+        media_type,
+        coding,
+        policy,
+        stream,
+        ..
+    } = encoded;
     headers.extend(media_type.map(|media_type| (CONTENT_TYPE_HEADER, media_type)));
     headers.extend(coding.map(|coding| (CONTENT_ENCODING_HEADER, coding.as_str().to_owned())));
     headers.extend(status_lines(&status, reply.identity));
@@ -81,9 +83,24 @@ pub(crate) fn finish(
     let answer = Answer {
         status: status.code(),
         headers,
-        body,
+        body: bytes,
+        stream,
     };
     (secured(answer, policy), Outcome::Ok)
+}
+
+/// The first lines of an answer that succeeded: the request identifier (CON-29.5), the cache
+/// directive `caching` (CON-29.7) and, under a contract, its version (CON-29.4).
+fn leading_lines(frame: AnswerFrame, caching: Caching) -> Vec<(&'static str, String)> {
+    let mut lines = vec![
+        (REQUEST_ID_HEADER, frame.request_id.hyphenated().to_string()),
+        (CACHE_CONTROL_HEADER, caching.header_value().to_owned()),
+    ];
+    if frame.under_contract {
+        let major = ContractMajor::NEWEST.number().to_string();
+        lines.push((CONTRACT_VERSION_HEADER, major));
+    }
+    lines
 }
 
 /// The lines that follow from `status` for a document with `identity`: the `Location` of a
@@ -102,26 +119,66 @@ fn status_lines(
     location.into_iter().chain(entity_tag)
 }
 
-/// The body to send, its media type, its coding and its policy.
-type Encoded = (
-    Vec<u8>,
-    Option<String>,
-    Option<ContentCoding>,
-    ContentPolicy,
-);
+/// A body as it is sent.
+struct Encoded {
+    /// The bytes to send.
+    bytes: Vec<u8>,
+    /// Its media type.
+    media_type: Option<String>,
+    /// Its coding.
+    coding: Option<ContentCoding>,
+    /// Its policy (ADM-8.9).
+    policy: ContentPolicy,
+    /// The cache directive the kind of body requires, in place of the reply's.
+    caching: Option<Caching>,
+    /// The event stream whose messages follow the bytes.
+    stream: Option<EventStream>,
+}
 
-/// The body `body` as it is sent to a caller that accepts `accepted`.
+impl Encoded {
+    /// `bytes` of `media_type` in `coding`, with `policy`: no stream, the reply's cache
+    /// directive.
+    const fn whole(
+        bytes: Vec<u8>,
+        media_type: Option<String>,
+        coding: Option<ContentCoding>,
+        policy: ContentPolicy,
+    ) -> Self {
+        Self {
+            bytes,
+            media_type,
+            coding,
+            policy,
+            caching: None,
+            stream: None,
+        }
+    }
+}
+
+/// The body `body` as it is sent to a caller that accepts `accepted`. An event stream is
+/// `text/event-stream`, `no-store`, never compressed, with the policy of the application
+/// (CON-33.6, ADM-8.9).
 ///
 /// # Errors
 ///
 /// `CYX_INTERNAL` when the compression of a JSON body fails.
 fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failure> {
     match body {
-        ReplyBody::Empty => Ok((Vec::new(), None, None, ContentPolicy::Application)),
+        ReplyBody::Empty => Ok(Encoded::whole(
+            Vec::new(),
+            None,
+            None,
+            ContentPolicy::Application,
+        )),
         ReplyBody::Json(bytes) => {
             let (bytes, coding) = json_body(bytes, accepted)?;
             let media_type = Some(JSON_MEDIA_TYPE.to_owned());
-            Ok((bytes, media_type, coding, ContentPolicy::Application))
+            Ok(Encoded::whole(
+                bytes,
+                media_type,
+                coding,
+                ContentPolicy::Application,
+            ))
         }
         ReplyBody::File(file) => {
             let available: Vec<ContentCoding> =
@@ -135,8 +192,21 @@ fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failur
                         .map(|(_, bytes)| bytes)
                 })
                 .unwrap_or(file.bytes);
-            Ok((bytes, Some(file.media_type), chosen, file.policy))
+            Ok(Encoded::whole(
+                bytes,
+                Some(file.media_type),
+                chosen,
+                file.policy,
+            ))
         }
+        ReplyBody::EventStream(stream) => Ok(Encoded {
+            bytes: Vec::new(),
+            media_type: Some(EVENT_STREAM_MEDIA_TYPE.to_owned()),
+            coding: None,
+            policy: ContentPolicy::Application,
+            caching: Some(Caching::NoStore),
+            stream: Some(stream),
+        }),
     }
 }
 
