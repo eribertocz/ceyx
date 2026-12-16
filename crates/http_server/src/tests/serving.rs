@@ -22,10 +22,10 @@ use super::pki::{AUTHORITY, CERTIFICATE, KEY};
 use super::{route, table_of};
 use crate::tls::tls_settings;
 use crate::{
-    BodyLimit, Caching, ContentCoding, ContentPolicy, CookieName, CookieValue, FoundRoute, Handler,
-    HttpMethod, InboundRequest, RedirectAddress, ReleaseVersion, Reply, ReplyBody, ReplyFuture,
-    RouteTable, Server, ServerParts, ServerSettings, SetCookie, StaticFile, Status, TlsVersions,
-    TrustedProxies, listen,
+    BodyLimit, Caching, ContentCoding, ContentPolicy, CookieName, CookieValue, Delivery,
+    EventSender, EventStream, FoundRoute, Handler, HttpMethod, InboundRequest, RedirectAddress,
+    ReleaseVersion, Reply, ReplyBody, ReplyFuture, RouteTable, Server, ServerParts, ServerSettings,
+    SetCookie, StaticFile, Status, TlsVersions, TrustedProxies, listen,
 };
 
 /// The version of the routes of the test table: served by this build.
@@ -40,6 +40,7 @@ pub(super) fn serving_table() -> RouteTable {
         route(HttpMethod::Get, "/api/v1/document/{size}", SERVED),
         route(HttpMethod::Post, "/api/v1/document", SERVED),
         route(HttpMethod::Get, "/api/v1/failure", SERVED),
+        route(HttpMethod::Get, "/api/v1/stream", SERVED),
         route(HttpMethod::Get, "/assets/{file}", SERVED),
         route(HttpMethod::Get, "/healthz", SERVED),
         route(HttpMethod::Get, "/signin", SERVED),
@@ -53,7 +54,12 @@ pub(super) fn serving_table() -> RouteTable {
 pub(super) struct TestHandler {
     /// The address of the client of each request, in order.
     pub(super) clients: Mutex<Vec<IpAddr>>,
+    /// The sender of each event stream it answered, in order.
+    pub(super) streams: Mutex<Vec<EventSender>>,
 }
+
+/// The first message of every event stream of the test handler.
+pub(super) const FIRST_MESSAGE: &[u8] = b"id: 1\nevent: invented\ndata: {}\n\n";
 
 /// The bytes of an invented file of the application.
 pub(super) const FILE_BYTES: &[u8] = b"invented file, not compressed";
@@ -99,6 +105,7 @@ impl TestHandler {
             (HttpMethod::Get, "/api/v1/failure") => {
                 Reply::failure(Failure::new(ErrorCode::HTTP_DOWNLOAD_NOT_FOUND))
             }
+            (HttpMethod::Get, "/api/v1/stream") => self.stream().await,
             (HttpMethod::Get, "/assets/{file}") => asset(),
             (HttpMethod::Get, "/signin") => {
                 let address = RedirectAddress::new("https://id.example/authorize".to_owned());
@@ -120,6 +127,16 @@ impl TestHandler {
             }
             _ => Reply::new(Status::NoContent, ReplyBody::Empty),
         }
+    }
+}
+
+impl TestHandler {
+    /// An event stream whose first message is already sent; its sender is kept.
+    async fn stream(&self) -> Reply {
+        let (sender, stream) = EventStream::channel();
+        assert_eq!(sender.send(FIRST_MESSAGE.to_vec()).await, Delivery::Queued);
+        self.streams.lock().unwrap().push(sender);
+        Reply::new(Status::Ok, ReplyBody::EventStream(stream))
     }
 }
 

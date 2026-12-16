@@ -1,5 +1,6 @@
 //! The head of a request, the answer of a refusal and what an accepted request holds.
 
+use crate::reply::EventStream;
 use crate::route::Route;
 
 /// The head of a request, as received: nothing of it is decoded.
@@ -37,7 +38,7 @@ impl RequestHead {
 }
 
 /// An answer: its status, its header lines in order and its body.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Answer {
     /// The status code.
     pub status: u16,
@@ -45,6 +46,9 @@ pub struct Answer {
     pub headers: Vec<(String, String)>,
     /// The body; empty when the answer has none.
     pub body: Vec<u8>,
+    /// The event stream whose messages are the body, which is then empty, or `None` when there
+    /// is no stream (CON-33.6).
+    pub(crate) stream: Option<EventStream>,
 }
 
 /// The contract major versions the server supports (CON-29.4, CON-1.17).
