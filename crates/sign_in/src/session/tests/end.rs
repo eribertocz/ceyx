@@ -81,3 +81,38 @@ async fn sgn_4_10_another_server_reads_a_held_session_again_on_its_feed_step() {
         .unwrap_err();
     assert_eq!(refused.code_text(), ErrorCode::SIGN_SESSION_ENDED.as_str());
 }
+
+#[tokio::test]
+async fn con_44_3_a_session_known_by_the_name_of_its_sequence_is_ended_on_every_server() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let sessions = setup.sessions();
+    let sequence = created.session.sequence().unwrap();
+    let head = with_cookie(&cookie_of(&created), "act");
+    sessions
+        .of_request(&mut feed, &mut memory, &head)
+        .await
+        .unwrap();
+    assert!(
+        sessions
+            .end_named(&mut feed, &mut memory, &sequence)
+            .await
+            .unwrap()
+    );
+    assert_eq!(setup.index.entry(&sequence).unwrap(), None);
+    for server in [&mut memory, &mut HeldSessions::new()] {
+        let refused = sessions
+            .of_request(&mut feed, server, &head)
+            .await
+            .unwrap_err();
+        assert_eq!(refused.code_text(), ErrorCode::SIGN_SESSION_ENDED.as_str());
+    }
+    assert!(
+        !sessions
+            .end_named(&mut feed, &mut memory, &sequence)
+            .await
+            .unwrap()
+    );
+}
