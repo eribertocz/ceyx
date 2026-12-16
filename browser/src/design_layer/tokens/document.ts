@@ -78,6 +78,8 @@ export interface SharedGroups {
   readonly breakpoint: TokenTree<Measure>;
   readonly icon: TokenTree<Measure>;
   readonly dialog: TokenTree<Measure>;
+  readonly frame: TokenTree<Measure>;
+  readonly logo: TokenTree<Measure>;
   readonly "size-class": TokenTree<Measure>;
 }
 
