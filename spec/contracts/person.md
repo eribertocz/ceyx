@@ -102,6 +102,22 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 - **CON-44.4.** Limits (constants): the document is at most 64 KiB; a person with more than
   100 sessions sees the 100 used last.
 
+## CON-46 `ceyx.person_change`
+
+- **CON-46.1.** **The state read.** `GET /me` and `PATCH /me` carry the step number of the
+  person's sequence as a strong `ETag` (CON-29.6), `"0"` for a person whose record has no step
+  yet. That number is the `on` of a change (CON-19.9).
+- **CON-46.2.** **The body of `PATCH /me`** is `ceyx.person_change`: `on`, an integer from 0,
+  and `person`, the `ceyx.person` read with the person's changes made to it. Only
+  `preferences`, `favorites` and `pinned` are taken from it, each whole; `id`, `name`,
+  `email`, `last_sign_in` and `recent` are the server's and are never taken from a change. A
+  body that is not this contract answers the findings of CON-1.19 (`CYX_CON_*`); a preference
+  the schema refuses, `CYX_PERSON_PREFERENCE_INVALID` (CON-19.11).
+- **CON-46.3.** **A preference equal to its default** is not stored: setting `theme` to
+  `system` leaves no `theme` in the record (CON-19.5).
+- **CON-46.4.** **The answer** of an accepted change is 200 with the `ceyx.person` stored and
+  its new `ETag`. A stale `on` answers `CYX_PERSON_STATE_CHANGED` and stores nothing.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -135,3 +151,8 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 18 | `DELETE /me/sessions/{handle}` of the phone's session | 204; the phone's next request is answered as signed out; its streams receive `session_ended` | CON-44.3 |
 | 19 | `DELETE /me/sessions/{handle}` of another person's session; of 64 zeros | 404 both, the same answer | CON-44.3 |
 | 20 | A person with 101 sessions | 100 entries, without the one used first | CON-44.4 |
+| 21 | `GET /me` for a person with no record; then a first change on `0` | `ETag: "0"`; 200 with the record and `ETag: "1"` | CON-46.1, CON-46.4 |
+| 22 | A change whose `person` has another `name` and a `recent` added | Only `preferences`, `favorites` and `pinned` are stored; `name` and `recent` stay as they were | CON-46.2 |
+| 23 | A body with `contract` `ceyx.person`; a change of `theme` to `sepia` | `CYX_CON_*` findings; `CYX_PERSON_PREFERENCE_INVALID` | CON-46.2 |
+| 24 | `theme` changed to `system` | The stored record has no `theme` | CON-46.3 |
+| 25 | Two windows change on the same `on` | The first is stored; the second answers `CYX_PERSON_STATE_CHANGED` and stores nothing | CON-46.4 |
