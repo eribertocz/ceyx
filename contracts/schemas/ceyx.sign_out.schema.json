@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.sign_out.schema.json",
+  "title": "`ceyx.sign_out` (CON-45.9)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.sign_out"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 2048
+    }
+  }
+}

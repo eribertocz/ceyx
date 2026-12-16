@@ -46,6 +46,20 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
   person as *usted*. A screen's name is one key, `screen.<name>`, for its title and every place that opens it. A name of a language is written in that language (`language.es`
   "Español" in both catalogs); the names of the `formats` locales are written in the language
   of the interface.
+- **NAV-1.7.** **The addresses of 0.2.0.** Home is `/` and Preferences `/preferences`: the Home
+  item of the bars is a Link to `/`, and Preferences a link item of the person's menu to
+  `/preferences` (DSG-10.3). The Shell changes screen with the History API through the Router
+  (NAV-9.1). Any other path outside `/api` shows the notice screen "Not found" (NAV-1.3).
+- **NAV-1.8.** **Before the root knows.** The root draws nothing, no frame and no skeleton, until
+  `GET /installation` has answered (ADM-10). When it cannot be reached the root shows the notice
+  screen "Offline"; when its answer is unreadable, the notice screen with the text of its code
+  (ERR-5.10). Whether the person is signed in is decided by the Shell's session part, which tells
+  the root to draw the Sign-in screen or the frame.
+- **NAV-1.9.** **Signing out in the browser.** "Sign out" sends `POST /signout` (CON-45.6). On its
+  answer the browser goes to the answer's `address` when it has one, otherwise to `/`. When the
+  server cannot be reached the person stays where they are, under the notice of ERR-5.4; any other
+  failure shows the notice with the text of its code (ERR-5.10).
+
 ## NAV-2 App frame
 
 - **NAV-2.1.** Width of 640 px or more (DSG-5.6): a bar on the left, 56 px wide (Home, Folders,
@@ -444,6 +458,9 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 39 | The Home screen in Spanish | The bar item and the title are the one key `screen.home`, "Inicio" | NAV-1.6, ERR-5.7 |
 | 40 | The person's menu with `help` configured and without it; "Keyboard shortcuts" on a screen with no shortcut | "Help" opens the address in a new tab, then "Keyboard shortcuts", then "Sign out"; without `help` no "Help"; a dialog with the Empty state and `common.no_results` | NAV-1.5 |
 | 41 | The frame of 0.2.0 at 1 024 px and at 390 px; the left bar expanded, another screen opened, the window reopened | Home alone on the left, the logo and the person's menu on top; on the phone the top bar stays and the bottom bar has no More; expanded, then collapsed after reopening | NAV-2.3, NAV-2.7 |
+| 42 | `/` and `/preferences` opened directly; Home clicked from Preferences; `/nothing-here` | Home; Preferences; Home without reloading the page, the address `/`; the "Not found" notice screen | NAV-1.7 |
+| 43 | `GET /installation` held for 5 s; then unreachable; then an unreadable answer | Nothing drawn while it waits; the "Offline" notice screen; the notice screen with its code's text | NAV-1.8 |
+| 44 | "Sign out" with a provider address in the answer; without one; with the server unreachable | The browser goes to the address; to `/`; the person stays under the notice of ERR-5.4 | NAV-1.9 |
 
 ## To verify
 
