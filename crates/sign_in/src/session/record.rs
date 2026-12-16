@@ -77,9 +77,7 @@ impl SessionRecord {
             text("access_token", self.tokens.access_token.expose()),
             (
                 "generation".to_owned(),
-                Node::Integer(SafeInteger::new(
-                    i64::try_from(self.tokens.generation.get()).ok()?,
-                )?),
+                generation_node(self.tokens.generation)?,
             ),
         ]);
         if let Some(refresh) = &self.tokens.refresh_token {
@@ -158,6 +156,15 @@ fn groups_of(node: &Node) -> Option<Groups> {
         .iter()
         .all(|item| matches!(item, Node::Text(_)))
         .then(|| Groups::from_claim(Some(node)))
+}
+
+/// The node of the token generation `generation`. A generation is at most 999 999 999 999
+/// (STO-7.2), under 2^53, so it is always a safe integer and the answer is never `None`.
+fn generation_node(generation: TokenGeneration) -> Option<Node> {
+    i64::try_from(generation.get())
+        .ok()
+        .and_then(SafeInteger::new)
+        .map(Node::Integer)
 }
 
 /// The field `name` holding the text `value`.
