@@ -99,7 +99,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   session as SGN-4.3 ends one, on every server, and answers 204. A handle that is not one of the
   person's own sessions answers 404 `CYX_HTTP_ROUTE_NOT_FOUND`, the same as one that does not
   exist (PRI-8). Ending the current session signs out of this device: its 204 also clears the
-  session cookie, as `POST /signout` does, and sends no one to the provider (that is Sign out,
+  session cookie, as `POST /signout` does, and sends no one to the provider (that is
   "Sign out" of the person's menu).
 - **CON-44.4.** Limits (constants): the document is at most 64 KiB; a person with more than
   100 sessions sees the 100 used last.
