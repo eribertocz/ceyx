@@ -171,10 +171,5 @@ async fn announce(
             outcome,
         },
     };
-    let report = feed.write(vec![record]).await;
-    match report.failure {
-        Some(failure) => Err(failure),
-        None if report.written == 1 => Ok(()),
-        None => Err(Failure::internal()),
-    }
+    feed.write(vec![record]).await.failure.map_or(Ok(()), Err)
 }

@@ -4,6 +4,7 @@ use ceyx_contracts::error::ErrorCode;
 use ceyx_storage::session::HeldSessions;
 
 use super::super::SignedOut;
+use super::store::MemoryStore;
 use super::{Setup, sign_out_request};
 
 #[tokio::test]
@@ -54,4 +55,30 @@ async fn con_45_6_signing_out_an_ended_session_ends_nothing() {
         .sign_out(&mut feed, &mut HeldSessions::new(), &without_cookie)
         .await;
     assert_eq!(none.unwrap(), SignedOut::NoSession);
+}
+
+#[tokio::test]
+async fn sgn_7_1_a_failure_of_storage_is_answered_unchanged() {
+    let setup = Setup::new();
+    let mut feed = setup.feed().await;
+    let created = setup.create(&mut feed, &mut HeldSessions::new()).await;
+    setup.store.fail_reads(true);
+    let failed = setup
+        .sessions()
+        .sign_out(
+            &mut feed,
+            &mut HeldSessions::new(),
+            &sign_out_request(&created),
+        )
+        .await;
+    assert_eq!(failed, Err(MemoryStore::failure()));
+}
+
+#[test]
+fn sgn_1_3_signing_out_shows_no_sid_when_printed() {
+    let ended = SignedOut::Ended {
+        sid: Some("provider-session-1".to_owned()),
+    };
+    assert_eq!(format!("{ended:?}"), "Ended(..)");
+    assert_eq!(format!("{:?}", SignedOut::NoSession), "NoSession");
 }

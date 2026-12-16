@@ -9,8 +9,8 @@ use std::task::{Context, Poll, Waker};
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_http_server::{
-    CookieName, FoundRoute, Handler, InboundRequest, RedirectAddress, Reply, ReplyBody,
-    RequestBody, RequestHead, RouteFound, SetCookie, Status,
+    CookieName, FoundRoute, Handler, InboundRequest, Reply, ReplyBody, RequestBody, RequestHead,
+    RouteFound, SetCookie, Status,
 };
 use ceyx_sign_in::attempt::{GroupsSource, ProviderMetadata, SecretText};
 use ceyx_sign_in::id_token::MOST_TOKEN_BYTES;
@@ -135,15 +135,19 @@ fn signed_out_reply(
     reply_of(&handler, request("/signout", &[], Vec::new()))
 }
 
-/// The answer that redirects to `address` and clears the session cookie.
-fn redirect(address: &str) -> Reply {
-    let address = RedirectAddress::new(address.to_owned()).unwrap();
-    Reply::new(Status::ToProviderSignOut(address), ReplyBody::Empty)
+/// The answer 200 with `ceyx.sign_out` in version `1.0.0`, its `address` when given, that
+/// clears the session cookie.
+fn answered(address: Option<&str>) -> Reply {
+    let address = address.map_or_else(String::new, |address| format!("\"address\":\"{address}\","));
+    let document =
+        format!("{{{address}\"contract\":\"ceyx.sign_out\",\"contract_version\":\"1.0.0\"}}");
+    Reply::new(Status::Ok, ReplyBody::Json(document.into_bytes()))
         .with_cookie(SetCookie::Clear(CookieName::Session))
 }
 
 #[test]
-fn con_45_6_sgn_7_1_post_signout_answers_303_with_and_without_logout_hint_or_204() {
+fn con_45_6_con_45_9_post_signout_answers_200_with_the_address_with_or_without_logout_hint_or_none()
+{
     let valid = Ok(SignedOut::Ended {
         sid: Some("provider-session-1".to_owned()),
     });
@@ -151,21 +155,19 @@ fn con_45_6_sgn_7_1_post_signout_answers_303_with_and_without_logout_hint_or_204
         "client_id=ceyx-web&post_logout_redirect_uri=https%3A%2F%2Fceyx.example.com%2F";
     assert_eq!(
         signed_out_reply(valid.clone(), Some(provider(true))),
-        redirect(&format!(
+        answered(Some(&format!(
             "{ISSUER}/logout?{return_address}&logout_hint=provider-session-1"
-        ))
+        )))
     );
     assert_eq!(
         signed_out_reply(Ok(SignedOut::NoSession), Some(provider(true))),
-        redirect(&format!("{ISSUER}/logout?{return_address}"))
+        answered(Some(&format!("{ISSUER}/logout?{return_address}")))
     );
-    let no_content = Reply::new(Status::NoContent, ReplyBody::Empty)
-        .with_cookie(SetCookie::Clear(CookieName::Session));
     assert_eq!(
         signed_out_reply(valid.clone(), Some(provider(false))),
-        no_content
+        answered(None)
     );
-    assert_eq!(signed_out_reply(valid, None), no_content);
+    assert_eq!(signed_out_reply(valid, None), answered(None));
 }
 
 /// The back-channel handler whose port answers `answer`, and the port.

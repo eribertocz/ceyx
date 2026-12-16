@@ -19,3 +19,5 @@
 461 spec/person-change
 465 spec/frame-tokens
 466 spec/person-change
+477 spec/frame-tokens
+478 spec/person-me

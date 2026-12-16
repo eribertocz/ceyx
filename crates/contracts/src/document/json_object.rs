@@ -21,6 +21,19 @@ use crate::error::ErrorCode;
 /// # Errors
 ///
 /// The rejection holds the findings, as strict reading gives them.
+///
+/// ```
+/// use ceyx_contracts::document::{DocumentLimits, MaxDepth, MaxDocumentBytes, Node, read_json_object};
+///
+/// let limits = DocumentLimits {
+///     bytes: MaxDocumentBytes::new(1_024).unwrap(),
+///     depth: MaxDepth::new(8).unwrap(),
+/// };
+/// let object = read_json_object(br#"{"sub":"person-1"}"#, limits).unwrap();
+/// assert_eq!(object, Node::Object(vec![("sub".to_owned(), Node::Text("person-1".to_owned()))]));
+/// assert!(read_json_object(br#"{"sub":null}"#, limits).is_err());
+/// assert!(read_json_object(b"[]", limits).is_err());
+/// ```
 pub fn read_json_object(bytes: &[u8], limits: DocumentLimits) -> Result<Node, Rejection> {
     let raw = read_object(bytes, limits)?;
     if !matches!(raw.kind, RawKind::Object(_)) {

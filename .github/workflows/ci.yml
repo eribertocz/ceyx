@@ -7,8 +7,8 @@
 #
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
 # automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain comes
-# from `rust-toolchain.toml`; `just` and `cargo-deny` are pinned and cached by version, and
-# `target/` is never cached. A failure of this workflow on `main` opens the `red-main` issue
+# from `rust-toolchain.toml`; `just`, `cargo-deny` and `cargo-llvm-cov` are pinned and cached by
+# version, and `target/` is never cached. A failure of this workflow on `main` opens the `red-main` issue
 # (`red-main.yml`, CIN-3.7).
 #
 # The first job, `changes`, reads the paths a pull request changes (CIN-3.9): when they are all
@@ -210,6 +210,43 @@ jobs:
         if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-deny --version 0.22.3
       - run: just dependencies
+  coverage:
+    name: coverage
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # TST-1.9: each crate and each browser module at or over its floor; no floor lower than on
+    # `main`, read from the whole history.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml, with the LLVM tools
+        run: rustup toolchain install && rustup component add llvm-tools-preview
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - name: Cache cargo-llvm-cov 0.6.21
+        id: cache-cargo-llvm-cov
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-llvm-cov
+          key: ${{ runner.os }}-cargo-llvm-cov-0.6.21
+      - name: Install cargo-llvm-cov 0.6.21
+        if: steps.cache-cargo-llvm-cov.outputs.cache-hit != 'true'
+        run: cargo install --locked cargo-llvm-cov --version 0.6.21
+      - run: just coverage
   dependency-graph:
     name: dependency-graph
     needs: changes
@@ -457,7 +494,7 @@ jobs:
   timing:
     name: timing
     # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
-    needs: [changes, format, lint, unsafe, size, test, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, platforms]
+    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, platforms]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

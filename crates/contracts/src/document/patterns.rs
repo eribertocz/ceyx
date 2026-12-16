@@ -5,6 +5,14 @@
 use super::identifier::Identifier;
 
 /// Whether `text` matches `^[a-z][a-z0-9_]{1,63}$`, the form `id` (CON-1.6).
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_identifier;
+///
+/// assert!(is_identifier("sales_by_region"));
+/// assert!(!is_identifier("Sales"));
+/// assert!(!is_identifier("s"));
+/// ```
 #[must_use]
 pub fn is_identifier(text: &str) -> bool {
     Identifier::parse(text).is_some()
@@ -12,6 +20,15 @@ pub fn is_identifier(text: &str) -> bool {
 
 /// Whether `text` matches `^(\$[1-9][0-9]{0,3}|[a-z][a-z0-9_]{1,63})$`, the form `draft_id`
 /// (CON-1.23): an `id`, or the placeholder `$n` of an edit (CON-5.19), n from 1 to 9 999.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_draft_identifier;
+///
+/// assert!(is_draft_identifier("sales"));
+/// assert!(is_draft_identifier("$12"));
+/// assert!(!is_draft_identifier("$0"));
+/// assert!(!is_draft_identifier("$10000"));
+/// ```
 #[must_use]
 pub fn is_draft_identifier(text: &str) -> bool {
     text.strip_prefix('$').map_or_else(
@@ -21,6 +38,14 @@ pub fn is_draft_identifier(text: &str) -> bool {
 }
 
 /// Whether `text` matches `^sha256:[0-9a-f]{64}$`, the form `identity` (CON-1.5).
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_identity;
+///
+/// let digits = "0123456789abcdef".repeat(4);
+/// assert!(is_identity(&format!("sha256:{digits}")));
+/// assert!(!is_identity(&digits));
+/// ```
 #[must_use]
 pub fn is_identity(text: &str) -> bool {
     text.strip_prefix("sha256:")
@@ -30,6 +55,14 @@ pub fn is_identity(text: &str) -> bool {
 /// Whether `text` matches
 /// `^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, the form `uuid`:
 /// version 7, lower case.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_uuid_version_7;
+///
+/// assert!(is_uuid_version_7("01938f2a-0000-7000-8000-000000000001"));
+/// assert!(!is_uuid_version_7("01938f2a-0000-4000-8000-000000000001"));
+/// assert!(!is_uuid_version_7("01938F2A-0000-7000-8000-000000000001"));
+/// ```
 #[must_use]
 pub fn is_uuid_version_7(text: &str) -> bool {
     /// The places of the four hyphens.
@@ -54,6 +87,15 @@ pub fn is_uuid_version_7(text: &str) -> bool {
 }
 
 /// Whether `text` matches `^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`, the form `decimal` (CON-1.9).
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_decimal;
+///
+/// assert!(is_decimal("-12.50"));
+/// assert!(is_decimal("0"));
+/// assert!(!is_decimal("012"));
+/// assert!(!is_decimal("1."));
+/// ```
 #[must_use]
 pub fn is_decimal(text: &str) -> bool {
     let unsigned = text.strip_prefix('-').unwrap_or(text);
@@ -66,6 +108,14 @@ pub fn is_decimal(text: &str) -> bool {
 
 /// Whether `text` matches `^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$`, the form
 /// `date`.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_date;
+///
+/// assert!(is_date("2026-12-16"));
+/// assert!(!is_date("2026-13-01"));
+/// assert!(!is_date("2026-12-16T00:00:00Z"));
+/// ```
 #[must_use]
 pub fn is_date(text: &str) -> bool {
     let bytes = text.as_bytes();
@@ -75,6 +125,15 @@ pub fn is_date(text: &str) -> bool {
 /// Whether `text` matches
 /// `^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,9})?Z$`,
 /// the form `instant`.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_instant;
+///
+/// assert!(is_instant("2026-12-16T09:30:00Z"));
+/// assert!(is_instant("2026-12-16T09:30:00.123456789Z"));
+/// assert!(!is_instant("2026-12-16T24:00:00Z"));
+/// assert!(!is_instant("2026-12-16T09:30:00+01:00"));
+/// ```
 #[must_use]
 pub fn is_instant(text: &str) -> bool {
     let bytes = text.as_bytes();
@@ -103,6 +162,15 @@ pub fn is_instant(text: &str) -> bool {
 
 /// Whether `text` matches `^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$`, the form
 /// `language`: a language, an optional script and an optional region.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_language;
+///
+/// assert!(is_language("es"));
+/// assert!(is_language("zh-Hant-TW"));
+/// assert!(is_language("es-419"));
+/// assert!(!is_language("EN"));
+/// ```
 #[must_use]
 pub fn is_language(text: &str) -> bool {
     let mut parts = text.split('-');
@@ -122,6 +190,13 @@ pub fn is_language(text: &str) -> bool {
 }
 
 /// Whether `text` matches `^1\.[0-9]+\.[0-9]+$`, a contract version of major 1.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_contract_version_of_major_1;
+///
+/// assert!(is_contract_version_of_major_1("1.4.0"));
+/// assert!(!is_contract_version_of_major_1("2.0.0"));
+/// ```
 #[must_use]
 pub fn is_contract_version_of_major_1(text: &str) -> bool {
     text.strip_prefix("1.")
@@ -131,6 +206,14 @@ pub fn is_contract_version_of_major_1(text: &str) -> bool {
 
 /// Whether `text` matches `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`, a version
 /// `MAJOR.MINOR.PATCH`.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_version;
+///
+/// assert!(is_version("0.2.0"));
+/// assert!(!is_version("0.02.0"));
+/// assert!(!is_version("1.0"));
+/// ```
 #[must_use]
 pub fn is_version(text: &str) -> bool {
     let parts: Vec<&str> = text.split('.').collect();
@@ -138,6 +221,14 @@ pub fn is_version(text: &str) -> bool {
 }
 
 /// Whether `text` matches `^CYX_[A-Z0-9_]*[A-Z0-9]$`, an error code of Ceyx.
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_error_code;
+///
+/// assert!(is_error_code("CYX_INTERNAL"));
+/// assert!(!is_error_code("CYX_INTERNAL_"));
+/// assert!(!is_error_code("cyx_internal"));
+/// ```
 #[must_use]
 pub fn is_error_code(text: &str) -> bool {
     let is_code_byte = |byte: u8| byte.is_ascii_uppercase() || byte.is_ascii_digit();
@@ -148,12 +239,27 @@ pub fn is_error_code(text: &str) -> bool {
 }
 
 /// Whether `text` matches `^[0-9a-f]{64}$`, a SHA-256 in lowercase hexadecimal (CON-44.2).
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_sha256_hex;
+///
+/// assert!(is_sha256_hex(&"ab".repeat(32)));
+/// assert!(!is_sha256_hex(&"AB".repeat(32)));
+/// ```
 #[must_use]
 pub fn is_sha256_hex(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(is_lower_hex)
 }
 
 /// Whether `text` matches `^#[0-9a-f]{6}$`, a color `#rrggbb` in lowercase (CON-43.2).
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_color;
+///
+/// assert!(is_color("#1a2b3c"));
+/// assert!(!is_color("#1A2B3C"));
+/// assert!(!is_color("1a2b3c"));
+/// ```
 #[must_use]
 pub fn is_color(text: &str) -> bool {
     text.strip_prefix('#')
@@ -161,6 +267,13 @@ pub fn is_color(text: &str) -> bool {
 }
 
 /// Whether `text` matches `^/brand/[0-9a-f]{64}$`, the path of a brand file (CON-43.3).
+///
+/// ```
+/// use ceyx_contracts::document::patterns::is_brand_path;
+///
+/// assert!(is_brand_path(&format!("/brand/{}", "ab".repeat(32))));
+/// assert!(!is_brand_path("/brand/logo.png"));
+/// ```
 #[must_use]
 pub fn is_brand_path(text: &str) -> bool {
     text.strip_prefix("/brand/").is_some_and(is_sha256_hex)

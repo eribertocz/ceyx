@@ -337,7 +337,10 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   `X-Robots-Tag: noindex, nofollow` (CON-18.7).
 - **ADM-8.11.** HTTP/2. Ceyx serves HTTP/2 and HTTP/1.1 over TLS. Between the browser and Ceyx,
   or the proxy in front of it, HTTP/2 is required: with HTTP/1.1 the application shows "This
-  connection is too old for Ceyx" and opens no dashboard. A proxy must pass event streams
+  connection is too old for Ceyx" and opens no dashboard. The browser knows it from the
+  protocol of the navigation of the document (`nextHopProtocol`): only `http/1.1` or `http/1.0`
+  shows the notice, and an empty or unknown value shows none. The notice replaces the content of
+  the screen inside the frame, its title the heading of the screen. A proxy must pass event streams
   (CON-14) without buffering them; the installation guide says how (ADM-9.1).
 - **ADM-8.12.** Compression. The static files are compressed when the application is built,
   with Brotli and gzip, and served by `Accept-Encoding`. An answer in JSON of 1 KiB or more is
@@ -460,6 +463,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 37 | `ceyx check` with a missing dark logo; the second typeface file unreadable | `FAIL brand CYX_ADM_BRAND_LOGO /brand/logo_dark`; `FAIL brand CYX_DSG_TYPEFACE_REFUSED /brand/typeface/1` | ADM-2.3 |
 | 38 | `ceyx check` with an issuer answering 302; a document listing `RS256 ES256 RS256` and an Ed25519 key | `FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer`; `FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted RS256 ES256` | ADM-2.3, SGN-2.12 |
 | 39 | `ceyx check` with an unreadable secret and a document without `private_key_jwt` | `secrets` fails; `identity.discovery` fails on the method only | ADM-2.3 |
+| 40 | The document served over `http/1.1`; over `h2`; with an empty `nextHopProtocol` | The notice in the content of the screen inside the frame, no dashboard opened; no notice; no notice | ADM-8.11 |
 
 ## To verify
 
