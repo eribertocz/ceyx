@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>site/drafts/a&amp;b</Key></Contents><Contents><Key>site/feeds/1</Key></Contents><NextContinuationToken>token-1</NextContinuationToken></ListBucketResult>

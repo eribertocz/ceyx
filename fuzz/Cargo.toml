@@ -1,0 +1,109 @@
+# The fuzz targets of TST-2.5 kind 15: one per function that reads bytes from outside the
+# process, each through the public function of its crate, run by `cargo fuzz` (`fuzz/run.py`).
+# This package is outside the workspace: it has its own `[workspace]` and its own lock file, and
+# `libfuzzer-sys` is declared here and nowhere else (9.3, `deny.toml`).
+[package]
+name = "ceyx-fuzz"
+description = "The fuzz targets of TST-2.5 kind 15, never shipped."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.0"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[lints.rust]
+missing_docs = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+tokio = { version = "1.54.1", features = ["full"] }
+ceyx-clock-and-randomness = { path = "../crates/clock_and_randomness" }
+ceyx-configuration = { path = "../crates/configuration" }
+ceyx-contracts = { path = "../crates/contracts" }
+ceyx-crypto = { path = "../crates/crypto" }
+ceyx-http-client = { path = "../crates/http_client" }
+ceyx-http-server = { path = "../crates/http_server" }
+ceyx-images = { path = "../crates/images" }
+ceyx-storage = { path = "../crates/storage" }
+ceyx-text = { path = "../crates/text" }
+
+[[bin]]
+name = "request_cookie"
+path = "targets/request_cookie.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read_secrets"
+path = "targets/read_secrets.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read_document"
+path = "targets/read_document.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "json_web_key_set_read"
+path = "targets/json_web_key_set_read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "verify_compact_jws"
+path = "targets/verify_compact_jws.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "check_typeface_file"
+path = "targets/check_typeface_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "clean_logo"
+path = "targets/clean_logo.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "s3_store_list"
+path = "targets/s3_store_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "s3_store_check_clock"
+path = "targets/s3_store_check_clock.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "s3_store_obtain_first_credentials"
+path = "targets/s3_store_obtain_first_credentials.rs"
+test = false
+doc = false
+bench = false
