@@ -74,6 +74,17 @@ pub(crate) fn bare_answer(frame: AnswerFrame, status: u16) -> Answer {
 /// The error answer of `failure` with `detail` (CON-30.1, ERR-2.1, CON-13.10).
 pub(crate) fn error_answer(frame: AnswerFrame, failure: Failure, detail: ErrorDetail) -> Answer {
     let status = failure.class().http_status();
+    error_answer_with_status(frame, failure, detail, status)
+}
+
+/// The error answer of `failure` with `detail`, answered with `status`, which its body states
+/// (CON-30.1, CON-45.7).
+pub(crate) fn error_answer_with_status(
+    frame: AnswerFrame,
+    failure: Failure,
+    detail: ErrorDetail,
+    status: u16,
+) -> Answer {
     let wait = failure.retry_after_seconds().map(RetryAfterSeconds::get);
     Answer {
         status,

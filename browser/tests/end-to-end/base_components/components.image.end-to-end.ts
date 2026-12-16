@@ -87,4 +87,28 @@ test.describe("the images of the components (DSG-10.3)", () => {
     await looksLike(page.locator("[data-state='empty']"), "empty");
     await looksLike(page.locator("[data-state='error']"), "error");
   });
+
+  test("dsg_10_3_the_links_look_as_approved", async ({ page }) => {
+    await openGallery(page);
+    await looksLike(page.getByTestId("links"), "links");
+  });
+
+  test("dsg_10_3_the_menu_with_link_items_looks_as_approved", async ({ page, t }) => {
+    await openGallery(page);
+    await page.getByRole("button", { name: t("frame.menu.label") }).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: t("frame.menu.help") })).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
+    await looksLike(page.getByRole("menu"), "menu-with-links");
+  });
+
+  test("dsg_6_3_the_empty_state_inside_a_dialog_looks_as_approved", async ({ page, t }) => {
+    await openGallery(page);
+    await page.getByRole("button", { name: t("screen.home"), exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: t("screen.home"), exact: true });
+    await expect(dialog).toBeVisible();
+    await looksLike(dialog, "empty-in-dialog");
+  });
 });

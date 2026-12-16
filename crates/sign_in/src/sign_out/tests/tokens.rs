@@ -1,0 +1,136 @@
+//! Logout tokens for the tests: invented claims (TST-1.5), signed with the Ed25519 key of
+//! RFC 8037, appendix A.1, whose signatures are deterministic; each made for [`NOW_SECONDS`].
+
+/// The `x` of the public key that signed the tokens (RFC 8037, appendix A.1).
+pub(super) const KEY_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
+
+/// The instant every token is made for, in seconds.
+pub(super) const NOW_SECONDS: i64 = 1_800_000_000;
+
+/// A logout token for the `sid` `provider-session-1` of the person, `jti` `logout-0001`.
+pub(super) const VALID: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2N\
+oYW5uZWwtbG9nb3V0Ijp7fX19.WlH7_OMuVuAG_YiS4bB4qzB1kRdX4tFi6WGWpYRJITizj7W_R7GScZuOEl1RVS2t\
+18n9-w7_MNfCPF9_ve45CQ";
+
+/// For the person, without `sid`, `jti` `logout-0002`.
+pub(super) const OF_PERSON: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAyIiwiZXZlbnRzI\
+jp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2NoYW5uZWwtbG9nb3V0Ijp7fX19.wKqrRZyazO\
+ZAoJxvu1BVmOYB3oqA0IqTERd9sVV-GUlOZizZ-SoJUMtVKBceZ3pl85RnNgTZgbkQsH-4bH-4Aw";
+
+/// For the `sid` alone, without `sub`, `jti` `logout-0003`.
+pub(super) const OF_SID: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJhdWQiOiJjZXl4LXdlYiIsImlhdCI6MTc5OTk5OTk5MCwiZXhwIjo\
+xODAwMDAwMzAwLCJqdGkiOiJsb2dvdXQtMDAwMyIsInNpZCI6InByb3ZpZGVyLXNlc3Npb24tMSIsImV2ZW50cyI6e\
+yJodHRwOi8vc2NoZW1hcy5vcGVuaWQubmV0L2V2ZW50L2JhY2tjaGFubmVsLWxvZ291dCI6e319fQ.XhVPghqA5j30\
+UgSK3ccVvW8fQDCVdcwHGd8pcbSSa9VLFnlTmHfM3KRgiPx7mqbG_wNFeNxkJ_kl_ZGTPjVxCw";
+
+/// With an `azp` of another client, which is not read, `jti` `logout-0004`.
+pub(super) const OTHER_AUTHORIZED_PARTY: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDA0Iiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2N\
+oYW5uZWwtbG9nb3V0Ijp7fX0sImF6cCI6ImFub3RoZXItY2xpZW50In0.a2tFDSgS3tYyVPdxXq8xhFn4W-iInzWRn\
+AmFxD0_tMOADZn-AKKBnVFibEYkjY1IbYKsXua3ij-yUCYOmISwCw";
+
+/// For a `sid` of no session, `jti` `logout-0005`.
+pub(super) const OTHER_SID: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDA1Iiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi05IiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2N\
+oYW5uZWwtbG9nb3V0Ijp7fX19.qrUwKLlM4jpKi9ycb9JhI-SdgGgxOyabQahqLayy1BCpKL6x9jI-hGReglE2pco5\
+7XuuAscOTX5mKX_wy1X9CA";
+
+/// Another `aud`.
+pub(super) const OTHER_AUDIENCE: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImFub3R\
+oZXItY2xpZW50IiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic\
+2lkIjoicHJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQ\
+vYmFja2NoYW5uZWwtbG9nb3V0Ijp7fX19.ATqCNPdK_e2MUw2VFD2NWdMaypK34Ha2F-wkcujtsQo5TGSxaf71O8j1\
+Z3uTWr-dN6T4Hl7WORRp7-5pmcHXDA";
+
+/// Another `iss`: a final `/` more.
+pub(super) const OTHER_ISSUER: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQvIiwic3ViIjoiYTFiMmMzZDQtcGVyc29uLTAwMDIiLCJhdWQiOiJjZXl\
+4LXdlYiIsImlhdCI6MTc5OTk5OTk5MCwiZXhwIjoxODAwMDAwMzAwLCJqdGkiOiJsb2dvdXQtMDAwMSIsInNpZCI6I\
+nByb3ZpZGVyLXNlc3Npb24tMSIsImV2ZW50cyI6eyJodHRwOi8vc2NoZW1hcy5vcGVuaWQubmV0L2V2ZW50L2JhY2t\
+jaGFubmVsLWxvZ291dCI6e319fQ.Eyxh4D4onhhRd1ai_hw0nzIXN3Ok5X7KyQKDTddDyREcoEjAUPmzClBWTA61If\
+IhViIxln8zXmfY6rVH1O0kBg";
+
+/// `exp` 61 seconds before now.
+pub(super) const EXPIRED: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5NDAwLCJleHAiOjE3OTk5OTk5MzksImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2N\
+oYW5uZWwtbG9nb3V0Ijp7fX19.Fjah4jdk4xkt6kwnxGu7mY3u-P7g8ZiFKwBZs-qaPqNatS4LfGQqdsLnZKdi9xtL\
+aH6fuwGakIjWOd9O7VqDBw";
+
+/// With a `nonce`.
+pub(super) const WITH_NONCE: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2N\
+oYW5uZWwtbG9nb3V0Ijp7fX0sIm5vbmNlIjoibm9uY2Utb2YtdGhlLWF0dGVtcHQifQ.AuUz8MlyuzXcSmjHPUr6T-\
+94FIGZn_x3CbDP2mwZ9bWuA9pqTPWpO7Qt6siCqvY1Shan2p6DQTi7Ef7Qf6IxDQ";
+
+/// Without `events`.
+pub(super) const WITHOUT_EVENTS: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIn0.xYe0SFz6aIfSr15kdB7dStEcESGupZNhgRUi2yo3NSmircWAzgOpEjtj7Jkh66D\
+SfBH58BcbchJlVjJZPrmtCg";
+
+/// Its event is `true`, not an object.
+pub(super) const EVENT_NOT_OBJECT: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2N\
+oYW5uZWwtbG9nb3V0Ijp0cnVlfX0.4-Ahsw5ke9z6vpI_DS14EFBAvG0AYVuAlzBfcNsOK-_K6fKxKNyrsI1XZ7YK6\
+KOYMc8lQUlI-jedlo58xJfnCQ";
+
+/// `events` holds another event only.
+pub(super) const OTHER_EVENT: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoic\
+HJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dHA6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvb3RoZXI\
+iOnt9fX0.DSFJtUmhgINbHRnUoOl7gtJuK2qEBQt3N2gzrlBlmMZbS2DFEpTZe0HAKv6zt70xZQRq2YkCCSV4TEQ2R\
+FYpDA";
+
+/// Without `jti`.
+pub(super) const WITHOUT_JTI: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsInNpZCI6InByb3ZpZGVyLXNlc3Npb24tMSIsI\
+mV2ZW50cyI6eyJodHRwOi8vc2NoZW1hcy5vcGVuaWQubmV0L2V2ZW50L2JhY2tjaGFubmVsLWxvZ291dCI6e319fQ.\
+3R7MosUUwydKa9ye-YpRWiRypTaOumwFGMwQBM4BmMpm0VySqJvYwanehrsAtIWH-RSTGxSvKYVwkANlpI99DQ";
+
+/// Without `sub` and without `sid`.
+pub(super) const WITHOUT_SUBJECT_AND_SID: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJhdWQiOiJjZXl4LXdlYiIsImlhdCI6MTc5OTk5OTk5MCwiZXhwIjo\
+xODAwMDAwMzAwLCJqdGkiOiJsb2dvdXQtMDAwMSIsImV2ZW50cyI6eyJodHRwOi8vc2NoZW1hcy5vcGVuaWQubmV0L\
+2V2ZW50L2JhY2tjaGFubmVsLWxvZ291dCI6e319fQ.0-B5Ip6TiDLAOmpGXyb5KEcol3VUk9rZkEd50y4VnV693Eh-\
+dsh_HWpOMw9z9bR_vm0WIgw6eNjCy75Z3kxpBg";
+
+/// Signed with `none`.
+pub(super) const NONE: &str = "\
+eyJhbGciOiJub25lIn0.eyJpc3MiOiJodHRwczovL2xvZ2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOi\
+JhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXgtd2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAw\
+MDAzMDAsImp0aSI6ImxvZ291dC0wMDAxIiwic2lkIjoicHJvdmlkZXItc2Vzc2lvbi0xIiwiZXZlbnRzIjp7Imh0dH\
+A6Ly9zY2hlbWFzLm9wZW5pZC5uZXQvZXZlbnQvYmFja2NoYW5uZWwtbG9nb3V0Ijp7fX19.";

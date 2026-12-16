@@ -1,7 +1,7 @@
 /**
- * The icons of the application (DSG-8.1): the Lucide icons the base components draw, by their
- * Lucide names, and the three sizes. `scripts/copy-icons.mjs` copies exactly these into `svg/`
- * at build time, so that no runtime package draws them (technology 9.4).
+ * The icons of the application (DSG-8.1): the Lucide icons the base components and the frame
+ * draw (DSG-8.2), by their Lucide names, and the three sizes. `scripts/copy-icons.mjs` copies
+ * exactly these into `svg/` at build time, so that no runtime package draws them (technology 9.4).
  */
 
 /** The names of the icons, as Lucide names them. */
@@ -10,6 +10,9 @@ export const ICON_NAMES = [
   "chevron-down",
   "circle-check",
   "circle-exclamation-point",
+  "house",
+  "panel-left-close",
+  "panel-left-open",
   "triangle-exclamation-point",
   "x",
 ] as const;

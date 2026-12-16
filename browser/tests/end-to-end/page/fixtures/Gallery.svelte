@@ -1,6 +1,8 @@
 <!--
   Every base component of 0.2.0 in each of its states, for the tests of the components by
-  keyboard, by pointer and by the automatic checker. `last` shows what was done last.
+  keyboard, by pointer and by the automatic checker. `last` shows what was done last. The Link,
+  the Menu with link items and the dialog that holds the state Empty come last, so that the
+  order of the components before them does not change.
 -->
 <script lang="ts">
   import {
@@ -9,6 +11,7 @@
     EmptyState,
     ErrorState,
     IconButton,
+    Link,
     MenuButton,
     Notice,
     SegmentedControl,
@@ -22,6 +25,7 @@
   let segment = $state("en");
   let language = $state("es");
   let dialogOpen = $state(false);
+  let emptyDialogOpen = $state(false);
   let tones = $state<Tone[]>(["positive", "warning", "negative"]);
 
   function closeNotice(tone: Tone): void {
@@ -93,6 +97,24 @@
   onAction={() => (last = "go home")}
 />
 <ErrorState cause="notice.not_found.title" requestId="req-7" onRetry={() => (last = "retry")} />
+<div class="row" data-testid="links" id="links">
+  <Link text="frame.skip_link" href="#links" />
+  <Link text="frame.menu.help" href="https://help.example.org/start" />
+</div>
+<MenuButton
+  text="frame.menu.label"
+  acts={[
+    { href: "https://help.example.org/start", text: "frame.menu.help" },
+    { href: "#shortcuts", text: "frame.menu.shortcuts" },
+    { value: "sign-out", text: "frame.menu.sign_out" },
+  ]}
+  onAct={(value) => (last = value)}
+/>
+<Button text="screen.home" onActivate={() => (emptyDialogOpen = true)} />
+<Dialog title="screen.home" open={emptyDialogOpen} onClose={() => (emptyDialogOpen = false)}>
+  <EmptyState place="dialog" />
+  <Button text="common.close" onActivate={() => (emptyDialogOpen = false)} />
+</Dialog>
 
 <style>
   .row {

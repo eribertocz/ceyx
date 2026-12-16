@@ -42,6 +42,8 @@ pub struct ProviderMetadata {
     states_issuer_in_answer: bool,
     /// `userinfo_endpoint`, when it is an HTTPS address (SGN-3.21).
     user_information_endpoint: Option<String>,
+    /// `end_session_endpoint`, when the provider offers RP-Initiated Logout (CON-45.6).
+    end_session_endpoint: Option<String>,
 }
 
 impl ProviderMetadata {
@@ -50,7 +52,8 @@ impl ProviderMetadata {
     /// a JSON object; an `issuer` that is not `issuer` by exact text (SGN-1.4); an
     /// `authorization_endpoint`, `token_endpoint` or `jwks_uri` absent or not `https`; a
     /// `pushed_authorization_request_endpoint` that is not `https`; a
-    /// `code_challenge_methods_supported` without `S256` (SGN-3.1); an
+    /// `code_challenge_methods_supported` without `S256` (SGN-3.1); an `end_session_endpoint`
+    /// that is not `https` (CON-45.6); an
     /// `authorization_response_iss_parameter_supported` that is not a boolean; or, when the
     /// groups come from [`GroupsSource::UserInformation`], a `userinfo_endpoint` absent or not
     /// `https` (SGN-3.21).
@@ -68,11 +71,13 @@ impl ProviderMetadata {
             Member::Present(methods) => methods.contains(&PKCE_METHOD),
             Member::Other => false,
         };
-        let pushed = match text(&members, "pushed_authorization_request_endpoint") {
-            Member::Absent => None,
-            Member::Present(value) if is_https(value) => Some(value.to_owned()),
-            _ => return None,
+        let optional_address = |name| match text(&members, name) {
+            Member::Absent => Some(None),
+            Member::Present(value) if is_https(value) => Some(Some(value.to_owned())),
+            _ => None,
         };
+        let pushed = optional_address("pushed_authorization_request_endpoint")?;
+        let end_session_endpoint = optional_address("end_session_endpoint")?;
         let states_issuer_in_answer =
             match boolean(&members, "authorization_response_iss_parameter_supported") {
                 Member::Absent => false,
@@ -91,6 +96,7 @@ impl ProviderMetadata {
             pushed_authorization_request_endpoint: pushed,
             states_issuer_in_answer,
             user_information_endpoint,
+            end_session_endpoint,
         })
     }
 
@@ -135,6 +141,12 @@ impl ProviderMetadata {
     #[must_use]
     pub fn user_information_endpoint(&self) -> Option<&str> {
         self.user_information_endpoint.as_deref()
+    }
+
+    /// The provider's sign-out endpoint, when the document names one (CON-45.6, SGN-7.1).
+    #[must_use]
+    pub fn end_session_endpoint(&self) -> Option<&str> {
+        self.end_session_endpoint.as_deref()
     }
 }
 
