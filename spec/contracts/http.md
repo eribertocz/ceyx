@@ -389,12 +389,13 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   attempt, or of the failed check of the ID token, in the form of `event`), `code` and
   `request_id`; never a value of the provider's answer, a token or a cookie (SGN-1.3).
 - **CON-45.6.** **`POST /signout`** ends the session of its cookie when that session is valid
-  (SGN-7.1), and clears the cookie in every case. When the provider's discovery document has
-  `end_session_endpoint` (read with the members of SGN-2.2 and checked as they are, `https`),
-  it answers 303 to it with `client_id`, `post_logout_redirect_uri` (the public address of Ceyx
-  followed by `/`) and, with a valid session and a provider that accepts it, `logout_hint`.
-  Without that member, or when discovery fails, it answers 204: the session has ended all the
-  same.
+  (SGN-7.1), and clears the cookie in every case. It answers 200 with `ceyx.sign_out`
+  (CON-45.9). When the provider's discovery document has `end_session_endpoint` (read with the
+  members of SGN-2.2 and checked as they are, `https`), its `address` is that endpoint with
+  `client_id`, `post_logout_redirect_uri` (the public address of Ceyx followed by `/`) and, with a
+  valid session and a provider that accepts it, `logout_hint`. Without that member, or when
+  discovery fails, there is no `address`: the session has ended all the same. The browser goes
+  there itself (NAV-1.9), since a page cannot follow a redirection to another origin.
 - **CON-45.7.** **`POST /backchannel-logout`** reads one form parameter, `logout_token`
   (`application/x-www-form-urlencoded`, at most the 16 KiB of SGN-3.9 with its name). The
   token's `typ` is not read; its `events` holds the member
@@ -407,6 +408,9 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   received it, under the pair (`iss`, `jti`), for 10 minutes. A replay received by another
   server ends sessions that have already ended, so it changes nothing.
 
+- **CON-45.9.** **`ceyx.sign_out`** has `contract`, `contract_version` and, optionally,
+  `address`: the provider's sign-out address of CON-45.6, `https`, at most 2 048 characters. It
+  never holds a token (SGN-7.1).
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -460,7 +464,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 33 | Any page of SGN-3.18 | 200, `text/html; charset=utf-8`, the application's policy, `no-store`, one `meta` refresh and nothing else | CON-45.3 |
 | 34 | `GET /signin/return`, once successful and once with an unknown `state` | Both clear `__Host-ceyx-signin` with `Max-Age=0` | CON-45.4 |
 | 35 | A return refused for an unknown `state` | One `information` line, `event` `sign_in_refused.` and the name of the refusal, `code` `CYX_SIGN_FAILED` and `request_id`; no value of the answer, a token or a cookie | CON-45.5 |
-| 36 | `POST /signout` with a valid session; with an ended one; with a provider without `end_session_endpoint` | 303 with `logout_hint`; 303 without it, the cookie cleared; 204, the session ended | CON-45.6 |
+| 36 | `POST /signout` with a valid session; with an ended one; with a provider without `end_session_endpoint` | 200 with an `address` that has `logout_hint`; 200 with an `address` without it, the cookie cleared; 200 with no `address`, the session ended | CON-45.6, CON-45.9 |
 | 37 | `POST /backchannel-logout` with a valid token; the same `jti` again; a token with a wrong `aud`; a body without `logout_token` | 200; 200 and nothing ended; 400 `CYX_SIGN_TOKEN_INVALID`; 400 `CYX_SIGN_TOKEN_INVALID` | CON-45.7 |
 | 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
 

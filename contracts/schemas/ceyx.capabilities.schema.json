@@ -65,6 +65,7 @@
             "ceyx.search_entry",
             "ceyx.server_registration",
             "ceyx.sessions",
+            "ceyx.sign_out",
             "ceyx.step",
             "ceyx.ui_manifest",
             "ceyx.ui_message",
