@@ -216,6 +216,11 @@ fn con_44_2_ceyx_sessions_is_a_known_contract_name() {
     read_by_name("ceyx.sessions");
 }
 
+#[test]
+fn con_46_2_ceyx_person_change_is_a_known_contract_name() {
+    read_by_name("ceyx.person_change");
+}
+
 /// A pattern of the table of CON-1.26, as JSON gives it, its function, texts the function
 /// accepts and texts it refuses.
 type PatternCase = (&'static str, fn(&str) -> bool, Vec<String>, Vec<String>);
