@@ -457,6 +457,7 @@
                   "ceyx.public_link",
                   "ceyx.person",
                   "ceyx.sessions",
+                  "ceyx.sign_out",
                   "ceyx.step",
                   "ceyx.feed_records",
                   "ceyx.server_registration",
