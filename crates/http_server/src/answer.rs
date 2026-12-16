@@ -1,7 +1,10 @@
 //! The answers of the checks: a limit without body (CON-29.11) or an error with the body of
-//! ERR-2.1 (CON-30.1), with the headers of CON-29.5, CON-29.7 and CON-29.4.
+//! ERR-2.1 (CON-30.1), with the headers of CON-29.5, CON-29.7 and CON-29.4. The error of a
+//! refused document carries its findings (CON-1.19, CON-13.9).
 
-use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
+use ceyx_contracts::document::{
+    AcceptedValue, Finding, Node, Rejection, SafeInteger, canonical_bytes,
+};
 use ceyx_contracts::error::{Failure, RetryAfterSeconds};
 use uuid::Uuid;
 
@@ -53,13 +56,15 @@ pub(crate) struct AnswerFrame {
 
 /// The member of an error body that only some codes carry (CON-13.9).
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum ErrorDetail {
+pub(crate) enum ErrorDetail<'a> {
     /// No such member.
     Nothing,
     /// `accepted`: the supported contract majors (CON-29.4).
     AcceptedMajors,
     /// `available_in`: the version that brings the route (CON-26.7).
     AvailableIn(ReleaseVersion),
+    /// The findings of a refused document, whose first finding is the failure (CON-1.19).
+    Findings(&'a Rejection),
 }
 
 /// The answer `status` with no body (CON-29.11).
@@ -127,6 +132,7 @@ fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u
         ErrorDetail::AvailableIn(version) => {
             members.push(("available_in", Node::Text(version.to_string())));
         }
+        ErrorDetail::Findings(rejection) => members.extend(findings_members(request_id, rejection)),
     }
     let error_type = format!("{TYPE_PREFIX}{}", failure.code_text().to_ascii_lowercase());
     members.push(("type", Node::Text(error_type)));
@@ -140,6 +146,84 @@ fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u
             .map(|(name, value)| (name.to_owned(), value))
             .collect(),
     )
+}
+
+/// The members of the error body of `rejection` besides those of its code (CON-13.9): the
+/// place, the accepted values and the limit of its first finding; `findings`, every finding kept
+/// as a whole `ceyx.error` without `findings`, when there is more than one; and
+/// `findings_omitted`, how many were left out, when some were (CON-1.19).
+fn findings_members(request_id: Uuid, rejection: &Rejection) -> Vec<(&'static str, Node)> {
+    let findings = rejection.findings();
+    let kept = findings.as_slice();
+    let mut members = kept.first().map(place_members).unwrap_or_default();
+    if kept.len() > 1 {
+        let items = kept
+            .iter()
+            .map(|finding| finding_document(request_id, finding))
+            .collect();
+        members.push(("findings", Node::List(items)));
+    }
+    let omitted = i64::try_from(findings.omitted()).ok();
+    if let Some(omitted) = omitted
+        .filter(|omitted| *omitted > 0)
+        .and_then(SafeInteger::new)
+    {
+        members.push(("findings_omitted", Node::Integer(omitted)));
+    }
+    members
+}
+
+/// The `ceyx.error` document of `finding`, without `findings` and without the members HTTP
+/// adds (CON-13.9).
+fn finding_document(request_id: Uuid, finding: &Finding) -> Node {
+    let failure = Failure::new(finding.code());
+    let text = |value: &str| Node::Text(value.to_owned());
+    let mut members = vec![
+        ("contract", text(ERROR_CONTRACT)),
+        ("contract_version", text(ERROR_CONTRACT_VERSION)),
+        ("code", text(failure.code_text())),
+        ("class", text(failure.class().name())),
+        ("source", text(SOURCE)),
+        ("message", text(failure.message())),
+        (
+            "request_id",
+            Node::Text(request_id.hyphenated().to_string()),
+        ),
+    ];
+    members.extend(place_members(finding));
+    Node::Object(
+        members
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value))
+            .collect(),
+    )
+}
+
+/// The members of `finding` besides its code (CON-13.9): `location` with its pointer;
+/// `accepted` when values are known, each integer that is a safe integer; `limit` with
+/// `CYX_CON_LIMIT`.
+fn place_members(finding: &Finding) -> Vec<(&'static str, Node)> {
+    let pointer = Node::Text(finding.place().as_str().to_owned());
+    let mut members = vec![(
+        "location",
+        Node::Object(vec![("pointer".to_owned(), pointer)]),
+    )];
+    let accepted: Vec<Node> = finding
+        .accepted()
+        .iter()
+        .filter_map(|value| match value {
+            AcceptedValue::Text(text) => Some(Node::Text(text.clone())),
+            AcceptedValue::Integer(integer) => SafeInteger::new(*integer).map(Node::Integer),
+            AcceptedValue::Boolean(boolean) => Some(Node::Boolean(*boolean)),
+        })
+        .collect();
+    if !accepted.is_empty() {
+        members.push(("accepted", Node::List(accepted)));
+    }
+    if let Some(limit) = finding.limit() {
+        members.push(("limit", Node::Text(limit.name().as_str().to_owned())));
+    }
+    members
 }
 
 /// The header lines of an error answer, in the order of CON-29.5, CON-29.7, CON-29.4, the

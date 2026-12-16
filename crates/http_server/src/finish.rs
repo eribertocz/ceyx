@@ -2,7 +2,6 @@
 //! the coding the caller accepts (CON-29.8), the identity of its document (CON-29.6), with the
 //! headers of ADM-8.4 on every answer.
 
-use ceyx_contracts::document::DocumentIdentity;
 use ceyx_contracts::error::Failure;
 use ceyx_telemetry::Outcome;
 
@@ -11,7 +10,7 @@ use crate::answer::{
     REQUEST_ID_HEADER, error_answer, error_answer_with_status,
 };
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
-use crate::reply::{Reply, ReplyBody, Status};
+use crate::reply::{EntityTag, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
 
@@ -45,7 +44,11 @@ pub(crate) fn finish(
         Ok(status) => status,
         Err(failure) => {
             let status = reply.failure_status.code(failure);
-            let mut answer = error_answer_with_status(frame, failure, ErrorDetail::Nothing, status);
+            let detail = reply
+                .rejection
+                .as_ref()
+                .map_or(ErrorDetail::Nothing, ErrorDetail::Findings);
+            let mut answer = error_answer_with_status(frame, failure, detail, status);
             answer.headers.extend(cookie_lines);
             let outcome = Outcome::Error(failure.class());
             return (secured(answer, ContentPolicy::Application), outcome);
@@ -72,7 +75,7 @@ pub(crate) fn finish(
     }
     headers.extend(media_type.map(|media_type| (CONTENT_TYPE_HEADER, media_type)));
     headers.extend(coding.map(|coding| (CONTENT_ENCODING_HEADER, coding.as_str().to_owned())));
-    headers.extend(status_lines(&status, reply.identity));
+    headers.extend(status_lines(&status, reply.entity_tag));
     let mut headers: Vec<(String, String)> = headers
         .into_iter()
         .map(|(name, value)| (name.to_owned(), value))
@@ -86,19 +89,19 @@ pub(crate) fn finish(
     (secured(answer, policy), Outcome::Ok)
 }
 
-/// The lines that follow from `status` for a document with `identity`: the `Location` of a
-/// redirect (CON-30.3), and the identity as a strong `ETag` on a 200 and a 304 only (CON-29.6).
+/// The lines that follow from `status` for a document with `entity_tag`: the `Location` of a
+/// redirect (CON-30.3), and the strong `ETag` on a 200 and a 304 only (CON-29.6).
 fn status_lines(
     status: &Status,
-    identity: Option<DocumentIdentity>,
+    entity_tag: Option<EntityTag>,
 ) -> impl Iterator<Item = (&'static str, String)> {
     let location = status
         .location()
         .map(|address| (LOCATION_HEADER, address.as_str().to_owned()));
     let tagged = matches!(status, Status::Ok | Status::NotModified);
-    let entity_tag = identity
+    let entity_tag = entity_tag
         .filter(|_| tagged)
-        .map(|identity| (ENTITY_TAG_HEADER, format!("\"{}\"", identity.as_str())));
+        .map(|entity_tag| (ENTITY_TAG_HEADER, entity_tag.header_value()));
     location.into_iter().chain(entity_tag)
 }
 
