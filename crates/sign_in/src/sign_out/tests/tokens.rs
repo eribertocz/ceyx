@@ -128,6 +128,14 @@ xODAwMDAwMzAwLCJqdGkiOiJsb2dvdXQtMDAwMSIsImV2ZW50cyI6eyJodHRwOi8vc2NoZW1hcy5vcGV
 2V2ZW50L2JhY2tjaGFubmVsLWxvZ291dCI6e319fQ.0-B5Ip6TiDLAOmpGXyb5KEcol3VUk9rZkEd50y4VnV693Eh-\
 dsh_HWpOMw9z9bR_vm0WIgw6eNjCy75Z3kxpBg";
 
+/// With a `sid` that is a number, `jti` `logout-0013`.
+pub(super) const SID_NOT_TEXT: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoibG9nb3V0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2xvZ\
+2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOiJhMWIyYzNkNC1wZXJzb24tMDAwMiIsImF1ZCI6ImNleXg\
+td2ViIiwiaWF0IjoxNzk5OTk5OTkwLCJleHAiOjE4MDAwMDAzMDAsImp0aSI6ImxvZ291dC0wMDEzIiwic2lkIjo3L\
+CJldmVudHMiOnsiaHR0cDovL3NjaGVtYXMub3BlbmlkLm5ldC9ldmVudC9iYWNrY2hhbm5lbC1sb2dvdXQiOnt9fX0\
+.zbU_AqZxZOY567sBs14mLLDq7HKdt6Sqnf8hqe6FsGDmUqUnaUeHKWrw4WbXkqfsVNx_q6_HnMu2oNx-zWI7CA";
+
 /// Signed with `none`.
 pub(super) const NONE: &str = "\
 eyJhbGciOiJub25lIn0.eyJpc3MiOiJodHRwczovL2xvZ2luLmV4YW1wbGUuaW52YWxpZC90ZW5hbnQiLCJzdWIiOi\

@@ -4,6 +4,7 @@
 
 mod address;
 mod back_channel;
+mod ending;
 mod logout_token;
 mod signing_out;
 mod store;
