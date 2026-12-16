@@ -35,6 +35,7 @@ export const ALL_CONTRACT_NAMES = [
   "ceyx.design_tokens",
   "ceyx.search_entry",
   "ceyx.reference",
+  "ceyx.person_change",
 ] as const;
 
 /** A contract Ceyx owns: one name of the table "Contracts Ceyx owns" (CON-1.21). */
