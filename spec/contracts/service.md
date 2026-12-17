@@ -191,7 +191,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   Accipiter pushes nothing. After a reconnection the server
   compares again instead of replaying.
 - **CON-14.8.** `session_ending` is computed by the server that holds the stream, from the
-  session record, with the lead times of SGN-4.7, and again at each connection.
+  session record, with the lead times of SGN-4.7, and again at each connection. Its
+  `seconds_left` is the whole seconds left, rounded down; when the warnings of both ends are
+  due, only the one of the end that comes first is sent.
 - **CON-14.9.** The events:
 
 | Event | Says | Carrier | Replayed | The interface |
@@ -207,8 +209,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
 | `resync` | Events were missed and cannot be replayed | The stream itself | No | Asks again for everything it shows that an event could have changed |
 
-- **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session
-  [Default], a fifth is refused with `CYX_EVENT_TOO_MANY_STREAMS`.
+- **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session,
+  a fifth is refused with `CYX_EVENT_TOO_MANY_STREAMS`, with a wait of 60 seconds (the longest
+  reconnection delay of CON-33.4).
 - **CON-14.11.** The first events. From the first version with a stream, the stream carries
   `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
   other event of CON-14.9 enters with the function that causes it.
