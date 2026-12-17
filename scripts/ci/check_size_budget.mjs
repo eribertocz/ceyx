@@ -6,7 +6,9 @@
  * The build is read through its Vite manifest, `manifest.json` of the build folder. A chunk is an
  * entry of the manifest whose `file` is a script; its files are that script, its `css` and its
  * `assets`. A chunk's size is the sum of the sizes of its files, each compressed with Brotli at
- * quality 11 by `zlib` of Node; 1 KB is 1 000 bytes. The budgets are the rows of
+ * quality 11 by `zlib` of Node; 1 KB is 1 000 bytes. A font file (`.woff2`, `.woff`, `.ttf`,
+ * `.otf`) is never counted: the browser fetches it only when a character of its `unicode-range`
+ * is drawn, not when the chunk starts. The budgets are the rows of
  * `size_budgets.json`, next to this file: each names the rule of its chunk, the manifest key of
  * the chunk's source (`source`) and its budget in bytes. The check fails when a chunk is over its
  * budget, when a chunk of the build is named by no row, and when a row names a chunk the build
@@ -27,6 +29,7 @@ import { brotliCompressSync, constants } from "node:zlib";
 const RULE = "PRF-3.16";
 const DEFAULT_BUDGETS = fileURLToPath(new URL("size_budgets.json", import.meta.url));
 const SCRIPT = /\.m?js$/;
+const FONT = /\.(woff2|woff|ttf|otf)$/;
 
 /**
  * @typedef {{ rule: string, chunk: string, source: string, budget_bytes: number }} Budget
@@ -44,12 +47,14 @@ function compressedSize(bytes) {
 }
 
 /**
- * Returns the files of one chunk: its script, its style sheets and its assets, each once.
+ * Returns the counted files of one chunk: its script, its style sheets and its assets that are
+ * not fonts, each once.
  * @param {ManifestEntry} entry
  * @returns {string[]}
  */
 function chunkFiles(entry) {
-  return [...new Set([entry.file, ...(entry.css ?? []), ...(entry.assets ?? [])])];
+  const files = [entry.file, ...(entry.css ?? []), ...(entry.assets ?? [])];
+  return [...new Set(files)].filter((file) => !FONT.test(file));
 }
 
 /**

@@ -53,8 +53,9 @@ job = "coverage"
 test = "scripts/ci/tests/test_check_coverage.py::CoverageCheckTest::test_tst_1_9_sign_in_one_line_short_of_100_percent_fails"
 
 [fuzz]
-version = "0.2.0"
-issue = 365
+workflow = ".github/workflows/ci.yml"
+job = "fuzz"
+test = "scripts/ci/tests/test_workflows.py::FuzzTest::test_tst_2_5_cin_1_4_a_planted_panic_in_a_changed_target_fails_fuzz"
 
 [dependency-graph]
 workflow = ".github/workflows/ci.yml"
@@ -182,8 +183,9 @@ job = "end-to-end"
 issue = 386
 
 [garbage]
-version = "0.2.0"
-issue = 365
+workflow = ".github/workflows/garbage.yml"
+job = "garbage"
+test = "scripts/ci/tests/test_workflows.py::FuzzTest::test_tst_2_5_cin_2_1_a_planted_panic_fails_garbage"
 
 [failures]
 version = "0.4.0"

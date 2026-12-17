@@ -133,6 +133,17 @@ size-budget:
     npm --prefix browser ci --no-audit --no-fund
     npm --prefix browser run size-budget
 
+# TST-2.5 kind 15, CIN-1.4: on a pull request into `base`, each fuzz target whose function it
+# changes (`fuzz/targets.toml`), 5 minutes each, all at once; nothing outside a pull request. It
+# needs `cargo-fuzz` 0.13.2 and is not part of `check`, which would take that long.
+fuzz base:
+    python3 fuzz/run.py changed "{{base}}"
+
+# TST-2.5 kind 15, CIN-2.1: every fuzz target, one after another, 30 minutes in all, as the
+# nightly workflow `garbage` runs it.
+garbage:
+    python3 fuzz/run.py all 1800
+
 # TST-2.5 kinds 9 to 11, CIN-1.4: the checks in a real browser, inside the container of
 # Playwright pinned by its digest, as the workflow `end-to-end` runs them (TST-2.1, CIN-1.1):
 # Chromium, English, the four appearances (CIN-1.2). They are not part of `check`, which runs

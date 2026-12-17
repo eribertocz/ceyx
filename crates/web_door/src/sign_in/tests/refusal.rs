@@ -3,6 +3,9 @@
 
 use std::sync::{Arc, Mutex};
 
+use tracing::Dispatch;
+use tracing::subscriber::NoSubscriber;
+
 use super::fakes::{Collector, Events};
 use super::{
     ID_TOKEN, ID_TOKEN_WITHOUT_ROLE, REQUEST_ID, Server, attempt_cleared, attempt_cookie,
@@ -12,6 +15,12 @@ use super::{
 /// The fields of the events written while `body` runs.
 async fn events_of(body: impl Future<Output = ()>) -> Vec<Vec<(String, String)>> {
     let events: Events = Arc::new(Mutex::new(Vec::new()));
+    // A callsite seen for the first time computes its interest from the dispatchers alive. While
+    // only one is alive, `tracing-core` asks the default of the registering thread instead: a
+    // test on another thread, with no subscriber, would fix the interest "never" on a callsite
+    // this test is about to use, and its line would never reach the `Collector`. A second
+    // dispatcher, alive while the `Collector` is, makes every registration ask both.
+    let _second = Dispatch::new(NoSubscriber::default());
     let guard = tracing::subscriber::set_default(Collector(Arc::clone(&events)));
     body.await;
     drop(guard);
