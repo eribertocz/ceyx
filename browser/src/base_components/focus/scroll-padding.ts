@@ -3,6 +3,9 @@
  * (DSG-5.7): the scroll padding of a scrolling area, on each edge, equals the size of the areas
  * that cover that edge. Such an area is marked with `data-covers` and the edge it covers
  * (`top`, `bottom`, `left` or `right`); the browser then scrolls a focused element clear of it.
+ * Some browsers leave a focused element where it is while most of it shows, even under one of
+ * those areas, so an element that receives the focus under one is also scrolled clear of it, the
+ * nearest way, within that same scroll padding.
  */
 
 /** An edge of a scrolling area. */
@@ -52,9 +55,31 @@ export function coveringAreasOf(container: ParentNode): readonly CoveringArea[] 
   return areas;
 }
 
+/** Whether the rectangles `first` and `second` share some area. */
+function overlap(first: DOMRect, second: DOMRect): boolean {
+  return (
+    first.left < second.right &&
+    second.left < first.right &&
+    first.top < second.bottom &&
+    second.top < first.bottom
+  );
+}
+
+/** Whether `element` lies, at least in part, under one of the areas under `container`. */
+function isCovered(element: Element, container: ParentNode): boolean {
+  const box = element.getBoundingClientRect();
+  for (const area of container.querySelectorAll(`[${COVERS_ATTRIBUTE}]`)) {
+    if (!area.contains(element) && overlap(box, area.getBoundingClientRect())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Keep the scroll padding of `scrolling` equal to the areas under it that cover its edges, now
- * and whenever one of them changes size; returns the function that stops it.
+ * and whenever one of them changes size, and scroll an element that receives the focus under one
+ * of them clear of it; returns the function that stops both.
  */
 export function keepFocusClear(scrolling: HTMLElement): () => void {
   const apply = (): void => {
@@ -68,7 +93,15 @@ export function keepFocusClear(scrolling: HTMLElement): () => void {
   for (const element of scrolling.querySelectorAll(`[${COVERS_ATTRIBUTE}]`)) {
     observer.observe(element);
   }
+  const reveal = (event: FocusEvent): void => {
+    const target = event.target;
+    if (target instanceof Element && isCovered(target, scrolling)) {
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  };
+  scrolling.addEventListener("focusin", reveal);
   return () => {
     observer.disconnect();
+    scrolling.removeEventListener("focusin", reveal);
   };
 }
