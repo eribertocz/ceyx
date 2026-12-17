@@ -1,17 +1,23 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.6,
-CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7, TST-1.9, ENG-5.8), and of the
-limit of booleans of `lint` (ENG-3.8; standards.md test case 15).
+CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7, TST-1.9, ENG-5.8), of the fuzz
+targets and their runner `fuzz/run.py` (TST-2.5 kind 15; the checks `fuzz` and `garbage`), and
+of the limit of booleans of `lint` (ENG-3.8; standards.md test case 15).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret. The limit of booleans is proven by running clippy, with the
 `clippy.toml`, the toolchain and the lints of the workspace, on an invented crate, so these
-tests need the Rust toolchain, which the job `ci-scripts` installs.
+tests need the Rust toolchain, which the job `ci-scripts` installs. The fuzz checks are proven
+by running `fuzz/run.py` on an invented target with a planted panic, so these tests also need
+`cargo-fuzz` 0.13.2, which the job `ci-scripts` installs too.
 """
+import importlib.util
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -77,7 +83,7 @@ PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.
 PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml", "preview.yml")
 LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
                     "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml",
-                    "advisories.yml", "preview.yml", "preview-publish.yml")
+                    "advisories.yml", "preview.yml", "preview-publish.yml", "garbage.yml")
 PREVIEW_SECRETS = {"preview-publish.yml": {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"}}
 NO_PREVIEW_SECRET = '[ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]'
 CONCURRENCY = (
@@ -283,7 +289,7 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_1_4_ci_has_one_job_per_check_running_its_recipe(self):
         found = jobs(workflow("ci.yml"))
-        self.assertEqual(list(found), ["changes"] + list(CHECKS) + ["platforms", "timing"])
+        self.assertEqual(list(found), ["changes"] + list(CHECKS) + ["fuzz", "platforms", "timing"])
         for check in CHECKS:
             with self.subTest(check=check):
                 self.assertIn(f"    name: {check}\n", found[check])
@@ -467,14 +473,18 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_tst_2_5_cin_1_4_pull_requests_run_chromium_in_english(self):
         scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))["scripts"]
+        generate = "npm run generate && "
+        for kind in ("image", "interaction", "accessibility", "full-matrix"):
+            with self.subTest(kind=kind):
+                self.assertTrue(scripts[kind].startswith(generate), scripts[kind])
         for kind in ("image", "interaction", "accessibility"):
             with self.subTest(kind=kind):
-                script = scripts[kind]
+                script = scripts[kind].removeprefix(generate)
                 self.assertTrue(script.startswith(END_TO_END_CONFIGURATION + " "))
                 self.assertIn(f"--project '{kind}-chromium-*-en'", script)
                 self.assertNotIn("--retries", script)
                 self.assertEqual("--pass-with-no-tests" in script, kind == "image")
-        self.assertEqual(scripts["full-matrix"], END_TO_END_CONFIGURATION)
+        self.assertEqual(scripts["full-matrix"].removeprefix(generate), END_TO_END_CONFIGURATION)
 
     def test_tst_2_5_image_comparison_is_exact_and_nothing_is_retried(self):
         configuration = (ROOT / "browser" / "tests" / "end-to-end" /
@@ -595,6 +605,213 @@ class WorkflowsTest(unittest.TestCase):
         entry = (preview / "main.ts").read_text(encoding="utf-8")
         self.assertIn('import "../src/main";', entry)
         self.assertIn("new ServerCalls(testServerPorts())", entry)
+
+
+FUZZ = ROOT / "fuzz"
+FUZZ_INSTALL = "cargo install --locked cargo-fuzz --version 0.13.2"
+FUZZ_CACHE = "          path: ~/.cargo/bin/cargo-fuzz\n          key: ${{ runner.os }}-cargo-fuzz-0.13.2\n"
+PLANTED_PANIC = """//! An invented parser with a planted panic.
+#![no_main]
+
+libfuzzer_sys::fuzz_target!(|input: &[u8]| {
+    if let [b'c', rest @ ..] = input
+        && let [b'e', rest @ ..] = rest
+        && let [b'y', rest @ ..] = rest
+        && let [b'x', ..] = rest
+    {
+        panic!("planted");
+    }
+});
+"""
+NO_PANIC = """//! An invented parser that reads nothing.
+#![no_main]
+
+libfuzzer_sys::fuzz_target!(|input: &[u8]| {
+    let _ = input.len();
+});
+"""
+FIXTURE_MANIFEST = """[package]
+name = "ceyx-fuzz-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+
+[[bin]]
+name = "planted_panic"
+path = "targets/planted_panic.rs"
+test = false
+doc = false
+bench = false
+"""
+
+
+def fuzz_runner():
+    """Return the module `fuzz/run.py`."""
+    specification = importlib.util.spec_from_file_location("fuzz_run", FUZZ / "run.py")
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module
+
+
+def git(folder, *arguments):
+    """Run git in `folder` with an invented author."""
+    subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+                    *arguments], cwd=folder, check=True, capture_output=True)
+
+
+class FuzzFixture:
+    """A repository of one invented fuzz target, `planted_panic`, with the lock file of `fuzz/`
+    narrowed to `libfuzzer-sys`; its base branch `main` is `origin/main`."""
+
+    def __init__(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.folder.name)
+        self.fuzz = self.root / "fuzz"
+        (self.fuzz / "targets").mkdir(parents=True)
+        (self.fuzz / "corpus" / "planted_panic").mkdir(parents=True)
+        (self.fuzz / "corpus" / "planted_panic" / "seed").write_text("seed", encoding="utf-8")
+        (self.fuzz / "Cargo.toml").write_text(FIXTURE_MANIFEST, encoding="utf-8")
+        (self.fuzz / "targets.toml").write_text(
+            '[targets.planted_panic]\npaths = ["crates/parser/src/lib.rs"]\n', encoding="utf-8")
+        shutil.copyfile(ROOT / "rust-toolchain.toml", self.root / "rust-toolchain.toml")
+        shutil.copyfile(FUZZ / "Cargo.lock", self.fuzz / "Cargo.lock")
+        self.write(NO_PANIC)
+        subprocess.run(["cargo", "metadata", "--format-version", "1", "--manifest-path",
+                        str(self.fuzz / "Cargo.toml")], cwd=self.root, check=True,
+                       capture_output=True)
+        git(self.root, "init", "--quiet", "--initial-branch", "main")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "--quiet", "-m", "base")
+        git(self.root, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def write(self, source):
+        """Write the target with `source`."""
+        (self.fuzz / "targets" / "planted_panic.rs").write_text(source, encoding="utf-8")
+
+    def commit(self, source):
+        """Write the target with `source` and commit it after the base branch."""
+        self.write(source)
+        git(self.root, "commit", "--quiet", "--all", "-m", "change")
+
+    def run(self, *arguments):
+        """Run `fuzz/run.py` on the fixture; return its exit status and its output."""
+        result = subprocess.run([sys.executable, str(FUZZ / "run.py"), *arguments, "--fuzz-dir",
+                                 str(self.fuzz)], cwd=self.root, capture_output=True, text=True,
+                                check=False)
+        return result.returncode, result.stdout + result.stderr
+
+
+class FuzzTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fixture = FuzzFixture()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.fixture.folder.cleanup()
+
+    def test_tst_2_5_cin_2_1_a_planted_panic_fails_garbage(self):
+        self.fixture.write(PLANTED_PANIC)
+        status, output = self.fixture.run("all", "60")
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("FAIL  planted_panic", output)
+        self.assertIn("planted", output)
+        self.assertRegex(output, r"input crash-[0-9a-f]+ \(base64\): Y2V5e")
+
+    def test_tst_2_5_cin_1_4_a_planted_panic_in_a_changed_target_fails_fuzz(self):
+        self.fixture.commit(PLANTED_PANIC)
+        status, output = self.fixture.run("changed", "main")
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("FAIL  planted_panic", output)
+        self.assertRegex(output, r"input crash-[0-9a-f]+ \(base64\): Y2V5e")
+
+    def test_tst_2_5_cin_2_1_a_target_without_a_crash_passes_and_writes_no_corpus(self):
+        self.fixture.write(NO_PANIC)
+        status, output = self.fixture.run("all", "2")
+        self.assertEqual((status, output), (0, "ok    planted_panic\n"))
+        corpus = self.fixture.fuzz / "corpus" / "planted_panic"
+        self.assertEqual([path.name for path in corpus.iterdir()], ["seed"])
+
+    def test_cin_1_4_outside_a_pull_request_fuzz_runs_nothing(self):
+        self.assertEqual(self.fixture.run("changed", ""), (0, "ok    fuzz: no target to run\n"))
+
+    def test_cin_1_4_a_pull_request_runs_the_targets_of_the_paths_it_changes(self):
+        runner = fuzz_runner()
+        targets = runner.read_targets(FUZZ)
+        self.assertEqual(runner.PULL_REQUEST_SECONDS, 300)
+        cases = [
+            (["crates/storage/src/store/xml_reader.rs"], ["s3_store_list"]),
+            (["crates/images/src/typeface/woff2.rs"], ["check_typeface_file"]),
+            (["fuzz/targets/clean_logo.rs", "fuzz/corpus/request_cookie/session"],
+             ["request_cookie", "clean_logo"]),
+            (["fuzz/Cargo.lock"], list(targets)),
+            (["README.md", "crates/storage/src/store/s3_store_list.rs"], []),
+            (["crates/contracts/src/document/read.rs"],
+             ["read_document", "json_web_key_set_read", "verify_compact_jws"]),
+        ]
+        for changed, expected in cases:
+            with self.subTest(changed=changed):
+                self.assertEqual(runner.selected(targets, changed), expected)
+
+    def test_tst_2_5_every_target_has_its_function_file_corpus_and_paths(self):
+        targets = fuzz_runner().read_targets(FUZZ)
+        manifest = tomllib.loads((FUZZ / "Cargo.toml").read_text(encoding="utf-8"))
+        bins = {entry["name"]: entry["path"] for entry in manifest["bin"]}
+        self.assertEqual(sorted(bins), sorted(targets))
+        self.assertGreaterEqual(len(targets), 10)
+        for name, paths in targets.items():
+            with self.subTest(target=name):
+                self.assertEqual(bins[name], f"targets/{name}.rs")
+                self.assertTrue((FUZZ / bins[name]).is_file())
+                self.assertTrue(any((FUZZ / "corpus" / name).iterdir()))
+                for path in paths:
+                    self.assertTrue((ROOT / path).exists(), path)
+        self.assertEqual(sorted(path.name for path in (FUZZ / "corpus").iterdir()), sorted(targets))
+
+    def test_tst_2_5_libfuzzer_sys_is_declared_only_in_fuzz_outside_the_workspace(self):
+        manifest = tomllib.loads((FUZZ / "Cargo.toml").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["dependencies"]["libfuzzer-sys"], "=0.4.13")
+        self.assertEqual(manifest["workspace"], {})
+        self.assertTrue((FUZZ / "Cargo.lock").is_file())
+        workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
+        self.assertEqual(workspace["members"], ["crates/*"])
+        for path in [ROOT / "Cargo.toml", *sorted((ROOT / "crates").glob("*/Cargo.toml"))]:
+            with self.subTest(manifest=str(path.relative_to(ROOT))):
+                self.assertNotIn("libfuzzer", path.read_text(encoding="utf-8"))
+
+    def test_cin_1_4_fuzz_runs_its_recipe_against_the_base_branch_with_cargo_fuzz_pinned(self):
+        body = jobs(workflow("ci.yml"))["fuzz"]
+        self.assertIn("    name: fuzz\n", body)
+        self.assertIn(UNLESS_TEXT, body)
+        self.assertIn("          fetch-depth: 0\n", body)
+        self.assertIn(FUZZ_CACHE, body)
+        self.assertEqual(run_blocks(body)[-2:], [FUZZ_INSTALL, 'just fuzz "${GITHUB_BASE_REF}"'])
+        self.assertIn(FUZZ_INSTALL, run_blocks(jobs(workflow("ci.yml"))["ci-scripts"]))
+        found = recipes()
+        self.assertEqual(found["fuzz"], ['python3 fuzz/run.py changed "{{base}}"'])
+        self.assertNotIn('run "fuzz"', "\n".join(found["check"]))
+
+    def test_cin_2_1_garbage_runs_every_target_nightly_for_30_minutes_in_all(self):
+        text = workflow("garbage.yml")
+        self.assertIn("\non:\n  schedule:\n    - cron: ", text)
+        self.assertRegex(text, r'\n    - cron: "\d+ \d+ \* \* \*"\n')
+        self.assertIn("\n  workflow_dispatch:\n", text)
+        self.assertIn("\npermissions:\n  contents: read\n", text)
+        self.assertNotIn("pull_request", text)
+        found = jobs(text)
+        self.assertEqual(list(found), ["garbage"])
+        self.assertIn(FUZZ_CACHE, found["garbage"])
+        self.assertEqual(run_blocks(found["garbage"])[-2:], [FUZZ_INSTALL, "just garbage"])
+        self.assertEqual(recipes()["garbage"], ["python3 fuzz/run.py all 1800"])
+        self.assertNotIn('run "garbage"', "\n".join(recipes()["check"]))
 
 
 if __name__ == "__main__":

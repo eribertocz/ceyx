@@ -80,7 +80,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | Field | Filled from | Its value before |
 |---|---|---|
 | `contract`, `contract_version`, `ceyx_version`, `keep_until`, `role` | 0.2.0 | — |
-| `contracts` | 0.2.0: one entry per contract of the table "Contracts Ceyx owns" that this Ceyx serves, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date) | — |
+| `contracts` | 0.2.0: one entry for each of `ceyx.capabilities`, `ceyx.error`, `ceyx.event`, `ceyx.installation`, `ceyx.person` and `ceyx.sessions`, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date). The other contracts of 0.2.0 enter this list in 0.3.0 | — |
 | `accipiter` | 0.2.0: `version`, the configured version (ADM-4.1), no `in_matrix`, `contract_versions` empty and `functions` empty; 0.4.0 fills the last three from Accipiter with the person's token (CON-12.6) | — |
 | `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
 | `themes` | 0.2.0: the four themes | — |
@@ -138,7 +138,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `accepted` | list ≤ 100 | No | When known and not secret, the values or the limit that would have been accepted; each item a string, an integer or a boolean (CON-1.9, CON-1.12) |
 | `limit` | id | No | With `CYX_CON_LIMIT`: the identifier of the limit (CON-1.13) |
 | `available_in` | string | With `CYX_NOT_YET_AVAILABLE` | The version that brings the function, `MAJOR.MINOR.PATCH` (RDM-4.1, CON-26.7) |
-| `findings` | array of `ceyx.error` | No | When one document has several problems, all of them, in a fixed order (CON-1.19); at most 100 |
+| `findings` | array of `ceyx.error` | No | When one document has several problems, all of them, in a fixed order (CON-1.19); at most 100. Absent with one problem. The top-level `code`, `class`, `location`, `accepted` and `limit` are those of the first finding; each item is a whole `ceyx.error` document, without `findings`, and the members HTTP adds (CON-30.1) are only at the top |
 | `findings_omitted` | integer 1 to 2^53 − 1 | No | With `findings`, when more than 100 were found: how many were left out (CON-1.19) |
 | `upstream` | object | With `source` not `ceyx` | Accipiter's `code`, `class`, `request_id`, `location` and `diagnostics` (Accipiter ERR-2.2, ERR-2.3), unchanged; `location` is given only after Delivery: a pointer into a query is translated by the planner to the panel field it came from, or left out |
 | `retry_after_seconds` | integer | In `too_many_requests` and `unavailable` | From 1. For an upstream error, Accipiter's own value |
@@ -191,7 +191,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   Accipiter pushes nothing. After a reconnection the server
   compares again instead of replaying.
 - **CON-14.8.** `session_ending` is computed by the server that holds the stream, from the
-  session record, with the lead times of SGN-4.7, and again at each connection.
+  session record, with the lead times of SGN-4.7, and again at each connection. Its
+  `seconds_left` is the whole seconds left, rounded down; when the warnings of both ends are
+  due, only the one of the end that comes first is sent.
 - **CON-14.9.** The events:
 
 | Event | Says | Carrier | Replayed | The interface |
@@ -207,8 +209,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
 | `resync` | Events were missed and cannot be replayed | The stream itself | No | Asks again for everything it shows that an event could have changed |
 
-- **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session
-  [Default], a fifth is refused with `CYX_EVENT_TOO_MANY_STREAMS`.
+- **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session,
+  a fifth is refused with `CYX_EVENT_TOO_MANY_STREAMS`, with a wait of 60 seconds (the longest
+  reconnection delay of CON-33.4).
 - **CON-14.11.** The first events. From the first version with a stream, the stream carries
   `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
   other event of CON-14.9 enters with the function that causes it.

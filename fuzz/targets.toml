@@ -1,0 +1,64 @@
+# The fuzz targets (TST-2.5 kind 15), each named by the function it reads outside bytes
+# through, with the paths of that function and of the readers it calls. A pull request that
+# changes one of these paths, the file of the target or its corpus runs that target for
+# 5 minutes (`fuzz`, CIN-1.4); one that changes any other file of `fuzz/` runs every target.
+# `garbage` runs every target, 30 minutes in all (CIN-2.1). Every bin of `Cargo.toml` is here,
+# with its file under `targets/` and its corpus under `corpus/<target>/`.
+
+[targets.request_cookie]
+paths = ["crates/http_server/src/cookie.rs", "crates/http_server/src/request.rs"]
+
+[targets.read_secrets]
+paths = ["crates/configuration/src/secret.rs", "crates/configuration/src/secret/"]
+
+[targets.read_document]
+paths = ["crates/contracts/src/document/", "crates/text/src/normalization.rs"]
+
+[targets.json_web_key_set_read]
+paths = [
+    "crates/crypto/src/json_web_key_set.rs",
+    "crates/crypto/src/json_web_key.rs",
+    "crates/crypto/src/base64url.rs",
+    "crates/contracts/src/document/",
+]
+
+[targets.verify_compact_jws]
+paths = [
+    "crates/crypto/src/jws.rs",
+    "crates/crypto/src/json_web_key_set.rs",
+    "crates/crypto/src/json_web_key.rs",
+    "crates/crypto/src/base64url.rs",
+    "crates/crypto/src/signature_algorithm.rs",
+    "crates/contracts/src/document/",
+]
+
+[targets.check_typeface_file]
+paths = ["crates/images/src/typeface.rs", "crates/images/src/typeface/"]
+
+[targets.clean_logo]
+paths = ["crates/images/src/logo.rs"]
+
+[targets.s3_store_list]
+paths = [
+    "crates/storage/src/store/s3_store.rs",
+    "crates/storage/src/store/list_page.rs",
+    "crates/storage/src/store/xml_reader.rs",
+    "crates/http_client/src/",
+]
+
+[targets.s3_store_check_clock]
+paths = [
+    "crates/storage/src/store/s3_clock.rs",
+    "crates/storage/src/store/s3_time.rs",
+    "crates/http_client/src/",
+]
+
+[targets.s3_store_obtain_first_credentials]
+paths = [
+    "crates/storage/src/store/held_credentials.rs",
+    "crates/storage/src/store/instance_role.rs",
+    "crates/storage/src/store/role_answer.rs",
+    "crates/storage/src/store/temporary_set.rs",
+    "crates/storage/src/store/s3_time.rs",
+    "crates/http_client/src/",
+]

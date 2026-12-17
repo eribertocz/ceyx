@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.person_change.schema.json",
+  "title": "`ceyx.person_change` (CON-46)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "on",
+    "person"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.person_change"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "on": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "person": {
+      "$ref": "ceyx.person.schema.json"
+    }
+  }
+}
