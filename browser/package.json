@@ -6,16 +6,16 @@
   "scripts": {
     "icons": "node scripts/copy-icons.mjs",
     "build": "npm run icons && vite build",
-    "size-budget": "npm run icons && vite build && node ../scripts/ci/check_size_budget.mjs ../target/browser",
+    "size-budget": "npm run generate && npm run icons && vite build && node ../scripts/ci/check_size_budget.mjs ../target/browser",
     "generate": "node scripts/generate-contracts.mjs",
     "typecheck": "npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && tsc --noEmit && tsc --noEmit -p tests/end-to-end/tsconfig.json",
     "test": "npm run icons && npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && vitest run",
     "coverage": "npm run icons && npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && vitest run --coverage",
     "format": "prettier --check .",
-    "image": "playwright test --config tests/end-to-end/playwright.config.ts --project 'image-chromium-*-en' --pass-with-no-tests",
-    "interaction": "playwright test --config tests/end-to-end/playwright.config.ts --project 'interaction-chromium-*-en'",
-    "accessibility": "playwright test --config tests/end-to-end/playwright.config.ts --project 'accessibility-chromium-*-en'",
-    "full-matrix": "playwright test --config tests/end-to-end/playwright.config.ts"
+    "image": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts --project 'image-chromium-*-en' --pass-with-no-tests",
+    "interaction": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts --project 'interaction-chromium-*-en'",
+    "accessibility": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts --project 'accessibility-chromium-*-en'",
+    "full-matrix": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
