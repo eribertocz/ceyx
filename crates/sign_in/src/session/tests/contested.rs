@@ -199,3 +199,31 @@ async fn sgn_4_5_a_session_whose_step_is_void_is_refused_as_required() {
         .await;
     assert_eq!(refused.unwrap_err(), Failure::new(ErrorCode::SIGN_REQUIRED));
 }
+
+#[tokio::test]
+async fn con_44_3_sgn_4_10_a_session_ended_by_name_after_a_step_another_server_took() {
+    for (taken, ended) in [("live", true), ("ended", false), ("does not open", false)] {
+        let setup = Setup::new(1);
+        let mut feed = setup.feed_on(&setup.store).await;
+        let mut memory = HeldSessions::new();
+        let created = setup.create(&mut feed, &mut memory).await;
+        let step = if taken == "live" {
+            created.session.record().step().unwrap()
+        } else {
+            end_step()
+        };
+        let name = taken_next(&setup, &created, step).await;
+        if taken == "does not open" {
+            setup
+                .store
+                .taken_first(&name, b"not a sealed step".to_vec());
+        }
+        let sequence = created.session.sequence().unwrap();
+        let answer = setup
+            .sessions()
+            .end_named(&mut feed, &mut memory, &sequence)
+            .await;
+        assert_eq!(answer, Ok(ended), "{taken}");
+        assert_eq!(setup.index.entry(&sequence).unwrap(), None, "{taken}");
+    }
+}
