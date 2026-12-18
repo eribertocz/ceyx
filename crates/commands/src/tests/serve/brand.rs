@@ -26,14 +26,14 @@ fn brand_passes() -> String {
 }
 
 /// Writes `bytes` to the file `name` of the folder of these tests, and gives its path.
-fn binary_file(name: &str, bytes: &[u8]) -> PathBuf {
+pub(super) fn binary_file(name: &str, bytes: &[u8]) -> PathBuf {
     let path = file(name, "");
     std::fs::write(&path, bytes).unwrap();
     path
 }
 
 /// The table `brand` naming the files `logos` (light, then dark) and `typefaces`.
-fn brand_table(logos: &[&Path], typefaces: &[&Path]) -> String {
+pub(super) fn brand_table(logos: &[&Path], typefaces: &[&Path]) -> String {
     let mut text = String::from("\n[brand]\n");
     for (key, path) in ["logo_light", "logo_dark"].iter().zip(logos) {
         let _ = writeln!(text, "{key} = '{}'", path.display());
@@ -206,4 +206,24 @@ fn adm_7_13_without_a_brand_table_the_resources_sequence_is_untouched() {
     let (_, status) = serve(&path, &secrets(), Some(&Door::default()));
     assert_eq!(status, ExitStatus::Passed);
     assert!(resources_steps(&folder).is_empty());
+}
+
+#[test]
+fn adm_7_13_a_brand_that_cannot_be_stored_fails_brand_store_and_skips_the_later_steps() {
+    let logo = binary_file("serve-brand-unstored.png", &logo_png());
+    let folder = store_folder("serve-brand-unstored");
+    std::fs::write(folder.join("resources"), b"not a folder").unwrap();
+    let path = configuration("serve-brand-unstored", &folder, &brand_table(&[&logo], &[]));
+    let door = Door::default();
+    let (output, status) = serve(&path, &secrets(), Some(&door));
+    assert!(
+        output.starts_with(&format!("{CHECK_PASSES}ok brand\nFAIL brand.store CYX_")),
+        "{output}"
+    );
+    assert!(
+        output.ends_with("\nskip server.register\nskip server.listen\nfailed\n"),
+        "{output}"
+    );
+    assert_eq!(status, ExitStatus::Failed);
+    assert!(door.starts.lock().unwrap().is_empty());
 }

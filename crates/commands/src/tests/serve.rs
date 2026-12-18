@@ -3,6 +3,7 @@
 //! server are fakes: no test reaches the network beyond the loopback address it opens.
 
 mod brand;
+mod broken;
 mod pki;
 
 use std::ffi::OsString;
@@ -117,6 +118,18 @@ fn secrets() -> MemorySource {
 /// Runs `ceyx serve --config <path>` with the registry of 0.2.0, `source`, the provider and
 /// `door`; gives the output and the status.
 fn serve(path: &Path, source: &MemorySource, door: Option<&Door>) -> (String, ExitStatus) {
+    let mut output = Vec::new();
+    let status = serve_to(path, source, door, &mut output);
+    (String::from_utf8(output).unwrap(), status)
+}
+
+/// Runs `ceyx serve --config <path>` as [`serve`] does, its lines written to `output`.
+fn serve_to(
+    path: &Path,
+    source: &MemorySource,
+    door: Option<&Door>,
+    output: &mut dyn std::io::Write,
+) -> ExitStatus {
     let arguments = [
         OsString::from("serve"),
         OsString::from("--config"),
@@ -126,16 +139,14 @@ fn serve(path: &Path, source: &MemorySource, door: Option<&Door>) -> (String, Ex
     let mut ports = ports(&no_variable);
     ports.identity_provider = Some(&Provider);
     ports.server = door.map(|door| door as &dyn ServerDoor);
-    let mut output = Vec::new();
-    let status = run(
+    run(
         arguments,
         &Registry::installation_0_2_0(),
         |_: &str| None,
         source,
         &ports,
-        &mut output,
-    );
-    (String::from_utf8(output).unwrap(), status)
+        output,
+    )
 }
 
 #[test]
