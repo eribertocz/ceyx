@@ -96,3 +96,21 @@ async fn adm_7_13_sto_5_9_start_as_registers_the_identity_drawn_before() {
     assert_eq!(registry[0].document().server, identity);
     assert!(steps_of(&store.inner, &feed_of(&identity)).await.is_empty());
 }
+
+#[tokio::test]
+async fn adm_7_13_sto_5_9_start_as_fails_when_the_registry_cannot_be_written() {
+    let store = crate::sequence::tests::fake_store::FakeStore::default();
+    store.script(&[crate::sequence::tests::fake_store::ScriptedCreate::UnclearWithoutWrite; 8]);
+    let ports = Ports::new(7);
+    let identity =
+        ceyx_contracts::generated::Uuid::parse("01938f2a-0000-7000-8000-000000000007").unwrap();
+    let started = crate::feed::FeedWriter::start_as(
+        &store,
+        &ports.clock,
+        &ports.randomness,
+        super::version("0.2.0"),
+        identity,
+    )
+    .await;
+    assert!(started.is_err());
+}

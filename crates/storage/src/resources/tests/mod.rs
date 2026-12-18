@@ -10,7 +10,7 @@ use ceyx_contracts::document::{
 use ceyx_contracts::generated::{StepBody, StepKind, Uuid};
 
 use super::{BrandResources, RESOURCES_SEQUENCE, read_resources, write_resources};
-use crate::sequence::tests::fake_store::FakeStore;
+use crate::sequence::tests::fake_store::{FakeStore, ScriptedCreate};
 use crate::sequence::{
     ContentName, NewStep, SequenceName, Step, StepHolding, StepNumber, StepRead, StepWriter,
     read_step,
@@ -268,4 +268,59 @@ async fn con_47_1_more_than_four_typefaces_are_not_written() {
         .unwrap_err();
     assert_eq!(code_of(&failure), "CYX_INTERNAL");
     assert!(store.take_sent().is_empty());
+}
+
+#[tokio::test]
+async fn con_47_1_a_state_whose_body_is_of_another_contract_is_corrupt() {
+    for path in published("examples") {
+        let store = FakeStore::default();
+        let mut body = raw_body(tree_of(&path));
+        body.contract = "ceyx.layout".to_owned();
+        put_state(&store, None, body).await;
+        let failure = read_resources(&store).await.unwrap_err();
+        assert_eq!(code_of(&failure), code_of(&corrupt()), "{}", path.display());
+    }
+}
+
+#[tokio::test]
+async fn con_47_1_a_last_step_that_is_a_change_is_corrupt() {
+    let store = FakeStore::default();
+    let step = NewStep {
+        holding: StepHolding::Change(raw_body(tree_of(&published("examples")[0]))),
+        record_id: None,
+        claim: None,
+    };
+    let sequence = SequenceName::new(RESOURCES_SEQUENCE).unwrap();
+    Ports::new(51)
+        .writer(&store)
+        .write(&sequence, None, step)
+        .await
+        .unwrap();
+    let failure = read_resources(&store).await.unwrap_err();
+    assert_eq!(code_of(&failure), code_of(&corrupt()));
+}
+
+#[tokio::test]
+async fn sto_2_3_a_damaged_last_step_fails_the_read_and_the_write() {
+    let store = FakeStore::default();
+    let ports = Ports::new(8);
+    let read = read_resources(&store).await.unwrap();
+    write_resources(&ports.writer(&store), read, &brand(1, &[]))
+        .await
+        .unwrap();
+    for name in store.names() {
+        store.put(&name, b"not a step".to_vec());
+    }
+    let failure = read_resources(&store).await.unwrap_err();
+    assert_eq!(code_of(&failure), code_of(&corrupt()));
+}
+
+#[tokio::test]
+async fn sto_2_3_a_write_the_store_never_settles_fails() {
+    let store = FakeStore::default();
+    let ports = Ports::new(9);
+    let read = read_resources(&store).await.unwrap();
+    store.script(&[ScriptedCreate::UnclearWithoutWrite; 8]);
+    let outcome = write_resources(&ports.writer(&store), read, &brand(1, &[])).await;
+    assert!(outcome.is_err());
 }
