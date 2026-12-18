@@ -1,0 +1,9 @@
+{
+  "brand": {
+    "logo_dark": "content/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/0",
+    "logo_light": "content/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/0",
+    "typefaces": []
+  },
+  "contract": "ceyx.resources",
+  "contract_version": "1.0.0"
+}

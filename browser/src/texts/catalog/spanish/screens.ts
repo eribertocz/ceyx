@@ -33,6 +33,7 @@ export const SPANISH_SCREENS: Readonly<Record<keyof typeof ENGLISH_SCREENS, stri
   "signin.wait":
     "{seconds, plural, one {Puede intentarlo de nuevo en # segundo.} other {Puede intentarlo de nuevo en # segundos.}}",
   "signin.language": "Idioma",
+  "signin.help": "Iniciará sesión con la cuenta de su empresa.",
   "language.es": "Español",
   "language.en": "English",
   "session.ending.minutes":

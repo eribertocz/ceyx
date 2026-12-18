@@ -1,0 +1,8 @@
+{
+  "brand": {
+    "logo_light": "logo.png",
+    "typefaces": []
+  },
+  "contract": "ceyx.resources",
+  "contract_version": "1.0.0"
+}
