@@ -40,7 +40,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `check` | object | With `edit` | `rules_version` and the list of rules with code, level and stage (CON-6.7, 11.9) |
 | `design_defaults` | object | Yes | The sets available and the current one (CON-2.3) |
 | `palettes`, `themes`, `typefaces` | arrays | Yes | What the design system and the administrator offer: palettes `ceyx`, `soft`, `vivid`, `color_safe` (DSG-3.10) and `company` when configured (DSG-3.11); themes `light`, `dark`, `high-contrast-light`, `high-contrast-dark`; typefaces `sans`, `serif`, `condensed`, `mono` and `company` when installed (DSG-1, DSG-3, DSG-4.8) |
-| `unicode_version` | string | Yes | The Unicode version of the door Text, used by search and order (CNV-4) |
+| `unicode_version` | string | Yes | The Unicode version of the door Text, used by search and order (CNV-4): a constant of that door |
 | `export_formats` | array of enum | Yes | `csv`, `xlsx`, `parquet`: the ones this identity may ask for; empty without `export`. With them, whether a long export is possible (CON-11.3) |
 | `link_hosts` | array of host names | Yes | The hosts a link of a text or a button may name (ADM-2.2; CON-3.3). Empty: no outside link |
 | `limits` | object | Yes | CON-12.8 |
