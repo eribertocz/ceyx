@@ -135,6 +135,7 @@ fn con_30_3_no_redirect_but_toward_the_identity_provider() {
         (Status::Accepted, 202),
         (Status::NoContent, 204),
         (Status::NotModified, 304),
+        (Status::NotReady, 503),
         (Status::ToIdentityProvider(address()), 302),
         (Status::ToProviderSignOut(address()), 303),
     ];
@@ -206,6 +207,17 @@ fn con_30_1_a_failure_of_a_handler_is_its_error_answer_with_its_wait() {
         Reply::new(Status::Ok, ReplyBody::Empty).outcome,
         Ok(Status::Ok)
     ));
+}
+
+#[test]
+fn adm_6_1_not_ready_answers_503_with_no_body_and_no_wait() {
+    let answer = finished(Reply::new(Status::NotReady, ReplyBody::Empty));
+    assert_eq!(answer.status, 503);
+    assert!(answer.body.is_empty());
+    assert_eq!(values_of(&answer, "cache-control"), ["no-store"]);
+    assert!(values_of(&answer, "retry-after").is_empty());
+    assert!(values_of(&answer, "content-type").is_empty());
+    assert_eq!(values_of(&answer, "x-content-type-options"), ["nosniff"]);
 }
 
 /// The answer of `reply` to a `GET` that accepts no coding.

@@ -1,12 +1,13 @@
 //! The health checks of the server, without sign-in (ADM-6.1): `GET /healthz`, "alive", and
-//! `GET /readyz`, "ready". They answer the status code only, with no body: no version, address
-//! or name (CON-27.3).
+//! `GET /readyz`, "ready". They answer the status code only, with no body and no `Retry-After`:
+//! no version, address or name (CON-27.3). "Alive" and "ready" answer 200, "not ready" 503, each
+//! not stored by any cache.
 //!
 //! What "ready" holds is the composition root's: it gives it through [`Readiness`].
 
 use std::sync::Arc;
 
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::Failure;
 use ceyx_http_server::{
     FoundRoute, Handler, InboundRequest, Reply, ReplyBody, ReplyFuture, Status,
 };
@@ -37,7 +38,7 @@ impl HealthHandler {
     }
 
     /// The reply to `request`: 200 with no body when the process answers, for "alive", and
-    /// when it is ready, for "ready".
+    /// when it is ready, for "ready"; 503 with no body when it is not ready.
     fn reply(&self, request: &InboundRequest) -> Reply {
         let alive = Reply::new(Status::Ok, ReplyBody::Empty);
         match &request.route {
@@ -46,7 +47,7 @@ impl HealthHandler {
                 if self.readiness.is_ready() {
                     alive
                 } else {
-                    Reply::failure(Failure::new(ErrorCode::INTERNAL))
+                    Reply::new(Status::NotReady, ReplyBody::Empty)
                 }
             }
             _ => Reply::failure(Failure::internal()),

@@ -11,7 +11,8 @@ use ceyx_configuration::Configuration;
 use ceyx_contracts::error::Failure;
 use ceyx_crypto::SystemRandomness;
 use ceyx_http_server::{
-    CURRENT_VERSION, FoundRoute, Handler, InboundRequest, Reply, RequestBody, RequestHead,
+    CURRENT_VERSION, FoundRoute, Handler, InboundRequest, Reply, ReplyBody, RequestBody,
+    RequestHead, Status,
 };
 use ceyx_web_door::health::Readiness;
 use ceyx_web_door::route_table;
@@ -112,4 +113,40 @@ fn adm_7_13_every_route_of_0_2_0_has_its_handler() {
         let reply = runtime.block_on(door.handle(request(route)));
         assert_ne!(reply, Reply::failure(Failure::internal()), "{label}");
     }
+}
+
+/// The route `pattern` of the table, asked with `GET`.
+fn health_request(pattern: &str) -> InboundRequest {
+    let table = route_table().unwrap();
+    let route = table
+        .routes()
+        .iter()
+        .find(|route| route.pattern.as_str() == pattern)
+        .cloned()
+        .unwrap();
+    request(route)
+}
+
+#[test]
+fn adm_6_1_alive_and_ready_answer_200_and_not_ready_503_with_no_body() {
+    let clock = manual_clock();
+    let (shared, configuration) = state("health", &clock);
+    let door = web_door(shared, &configuration).unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let ok = || Reply::new(Status::Ok, ReplyBody::Empty);
+    let not_ready = Reply::new(Status::NotReady, ReplyBody::Empty);
+    let ask = |pattern: &str| runtime.block_on(door.handle(health_request(pattern)));
+    assert_eq!(ask("/healthz"), ok());
+    assert_eq!(ask("/readyz"), not_ready);
+    shared.round_completed(clock.monotonic());
+    runtime
+        .block_on(shared.issuer.refresh(&shared.issuer_source()))
+        .unwrap();
+    assert_eq!(ask("/readyz"), ok());
+    shared.stopping.store(true, Ordering::SeqCst);
+    assert_eq!(ask("/readyz"), not_ready);
+    assert_eq!(ask("/healthz"), ok());
 }
