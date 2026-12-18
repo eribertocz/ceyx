@@ -223,3 +223,22 @@ fn cfg_9_5_sgn_2_1_the_help_address_and_the_issuer_are_https() {
         one("/identity/issuer", &["https"])
     );
 }
+
+#[test]
+fn cfg_3_1_cfg_1_7_test_case_9o_the_issuer_may_have_a_path() {
+    assert!(accepted(&[(
+        "identity",
+        "issuer = \"https://id.example.com/realms/ceyx\""
+    )]));
+    assert_eq!(
+        changed(&[(
+            "identity",
+            "issuer = \"https://id.example.com/realms/ceyx?x=1\""
+        )]),
+        one("/identity/issuer", &["https"])
+    );
+    assert_eq!(
+        changed(&[("identity", "issuer = \"http://id.example.com\"")]),
+        one("/identity/issuer", &["https"])
+    );
+}
