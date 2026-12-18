@@ -2,9 +2,13 @@
 //! against a store folder of the tests and a provider that answers what the tests give: no
 //! test reaches the network beyond the loopback address it opens.
 
+mod brand;
 mod door;
+mod feed_left;
+mod issuer;
 mod pki;
 mod readiness;
+mod rounds;
 mod stopping;
 
 use std::collections::BTreeMap;

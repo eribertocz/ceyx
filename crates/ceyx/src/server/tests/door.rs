@@ -104,7 +104,7 @@ fn script() -> Vec<u8> {
 }
 
 /// The request `GET target` with `headers`, with the route it finds in the real table.
-fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
+pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
     let table = route_table().unwrap();
     let path = target.split('?').next().unwrap();
     let route = match table.find("GET", path) {
@@ -129,7 +129,7 @@ fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
 }
 
 /// The door of a server whose issuer is [`TOKEN_ISSUER`] and whose `bi-authors` are authors.
-fn door(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
+pub(super) fn door(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
     let folder = folder(name);
     let text = configuration_text(&folder, free_port()).replace(ISSUER, TOKEN_ISSUER)
         + "\n[roles]\nauthors = [\"bi-authors\"]\n";
@@ -176,7 +176,7 @@ fn session_cookie(shared: &Shared, script: &[u8]) -> String {
 }
 
 /// The answer of `door` to `request`.
-fn answer(door: &CountedDoor, request: InboundRequest) -> Reply {
+pub(super) fn answer(door: &CountedDoor, request: InboundRequest) -> Reply {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
