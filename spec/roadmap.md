@@ -47,7 +47,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.14.0 | Editor II and programs | Library of panels, choices for the reader, conditions, buttons, detail window by the author, "see the states", speed, patterns, the chart palettes (DSG-3.10, DSG-3.11), add by typing; the program door, intents and proposals; Parquet export | 10.8 (rest), 11.2 (intent), 11.3 (propose), 12 (programs), 18 (rest) | 0.11.0 | Build advanced dashboards, by hand or through a program | — |
 | 0.15.0 | Public and phone | Public links end to end; the phone experience of every screen | 2.6, 11.6 (links), 12 (public), 10.x (phone) | 0.11.0 | Share with the public; read on a phone | — |
 | 0.16.0 | Host | Pieces of other modules mounted in the frame: manifest, messages, tokens, search, references, the signed statement | 11.7 | 0.11.0 | Use Mergus's screens inside Ceyx | — |
-| 0.17.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | — |
+| 0.17.0 | Alerts and subscriptions | Alerts on a KPI value under the person's own filters and scheduled subscriptions to a dashboard or a personal view, by email through the company's mail service; every figure sent with its verified receipt and only to the person whose identity ran it; the screen to pause and delete them; the mail service in Administration and `ceyx check`. No image or PDF of the dashboard (4.2) | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Be told when a figure crosses a threshold; get a dashboard by email on a schedule | — |
+| 0.18.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | — |
 | **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | — |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
@@ -89,7 +90,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Batch (0.11.0) | The queries of a screen go one by one, within the person's limits as capabilities state them, each with its receipt |
 | Check and estimate (0.11.0) | Validity from the catalog and "what can be combined"; the cost is shown as "not known", never invented |
 | Pages (0.11.0) | A table asks only what one query answers within Accipiter's limits; above them it refuses with the limit and offers a filter (PRI-1). The pivot table enters with pages |
-| Background jobs (0.11.0) | An export is built from one query within the limits; a larger one is refused with the limit until background jobs exist |
+| Background jobs (0.11.0) | An export is built from one query within the limits; a larger one is refused with the limit until background jobs exist. Alerts and subscriptions (0.17.0) are not offered: they require Accipiter 0.11.0 or later |
 | Idempotency key (0.11.0) | A request whose answer was lost is asked again as a new request |
 
 - **RDM-4.4.** From Ceyx 0.4.0, the first version that shows a figure, Ceyx needs Accipiter
@@ -98,7 +99,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
   0.2.0 calls no Accipiter: it asks the identity provider for tokens whose audience names
   Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.4.0 (SGN-5.2). Ceyx
   0.3.0 needs only Accipiter's identity (0.2.0): it shows no data. Public links
-  (0.15.0) need Accipiter's external lane (0.9.0).
+  (0.15.0) need Accipiter's external lane (0.9.0). Alerts and subscriptions (0.17.0) need
+  Accipiter's jobs (0.11.0) and the scope `accipiter:background` (RDM-5.38 to RDM-5.41).
 - **RDM-4.5.** Before a person's token exists, the Accipiter version Ceyx expects comes from
   the configuration and Accipiter's readiness answer proves only that it can be reached.
   Capabilities are read with the first valid token of a person, and per person for what
@@ -144,6 +146,10 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.35 | Menura, through Accipiter | A fitted trend for a series (the line and its two limits), computed by the model and named in the catalog as such (a linear regression; planned for Menura 1.7.0, 2027-02-28) | A trend line over `line`, `bar` and `scatter` | Not offered; Ceyx fits nothing (PRI-2, VIS-11.1) |
 | RDM-5.36 | Menura, through Accipiter | Percentiles as metrics marked in the catalog as one family (lowest, lower quartile, median, upper quartile, highest) of the same base (planned for Menura 1.7.0, 2027-02-28) | A box plot (CHT-2.3) filled by picking one metric | Not offered until the catalog names the family; Menura already computes percentiles |
 | RDM-5.37 | Menura | Rows defined by the model over members (sums, differences and ratios of named rows), for statements such as a profit and loss (planned for Menura 1.9.0, 2027-04-30) | Statement rows in the pivot table (TBL-5.9) | Not offered |
+| RDM-5.38 | Accipiter | A run for a person who is not signed in: Ceyx holds the person's offline grant (a refresh token with the scope `accipiter:background`) sealed, gets a fresh access token at each run, creates the job (`POST /v1/jobs`) and collects it with that same identity (Accipiter JOB-3.1); the actor is Ceyx's client (Accipiter IDN-8.1); the issuer's ceiling must allow the scope | Alerts and subscriptions (0.17.0), which require Accipiter 0.11.0 or later (jobs, their receipts and the `jobs` object of capabilities all arrive in 0.11.0) | When the configured Accipiter is older, or the person's identity does not get `accipiter:background`, alerts and subscriptions are unavailable with a message that says so; there is no fallback (no interactive query in their place, no other identity) |
+| RDM-5.39 | Accipiter | Revocation: a refused refresh, or `ACC_JOB_PERMISSIONS_CHANGED` at collection when the person's permissions changed (Accipiter JOB-3.2); Ceyx then ends the alert or subscription | Nobody keeps receiving data they lost (PRI-7) | — |
+| RDM-5.40 | Accipiter | A receipt on every job result, and an audit record and a receipt for each collection (Accipiter JOB-1.1, JOB-3.3) | Every figure sent is verified (PRI-4) | — |
+| RDM-5.41 | Accipiter | The `jobs` object of capabilities for an identity with `accipiter:background`: concurrent jobs, stored bytes, result expiry, the installation's cap and current use (Accipiter DIS-7.1, `accipiter.capabilities` 1.1.0) | Scheduling runs within the limits | — |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
@@ -153,7 +159,7 @@ specification for the version that can deliver it.
 
 What is later is listed in 4.2; this is its order, unless the maintainer changes it: the model
 editor, in several versions of its own; two authors editing at once; comments on dashboards;
-texts in several languages; a whole dashboard as PDF or image; alerts and scheduled delivery;
+texts in several languages; a whole dashboard as PDF or image, also in a subscription;
 embedding; sharing with one person; the optional MCP door; custom chart types and themes.
 
 ## RDM-7 What 1.0.0 guarantees

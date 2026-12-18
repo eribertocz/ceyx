@@ -33,7 +33,9 @@ flowchart LR
   module's own pieces (11.7); it never reads that module's data for itself.
 - Any third-party service on the internet: no usage analytics, no external fonts, no external map
   tiles, no content delivery networks. A Ceyx installation works inside a closed network.
-- Mail services: Ceyx 1.0 sends no email.
+- Mail services on the internet: Ceyx sends email only through the company's own mail
+  service (SMTP), configured by the administrator, for alerts and subscriptions (0.17.0). It
+  keeps no copy of what it sends.
 
 ## 6.4 One installation, one Accipiter
 - A Ceyx installation works with exactly one Accipiter, that is, one environment (an Accipiter
