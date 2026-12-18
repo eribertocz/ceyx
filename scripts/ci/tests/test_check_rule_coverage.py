@@ -185,6 +185,34 @@ class RuleCoverageTest(unittest.TestCase):
         self.assertEqual(self.cited(), [["ENG-4.2"]])
         self.assertEqual(self.check_version(), ["TST-1.1: CON-5.7 has no test and no case"])
 
+    def test_tst_1_1_tst_1_4_an_end_to_end_test_counts(self):
+        self.repository.write(
+            "browser/tests/end-to-end/x/a.end-to-end.ts",
+            'import { expect, test } from "@playwright/test";\n\n'
+            'test.describe("a group", () => {\n'
+            '  test("con_5_7_shows", async ({ page }) => {\n    await expect(page).toBeTruthy();\n  });\n'
+            "  test('err_1_8_err_1_4_answers', async () => {});\n"
+            '  test("draws the frame", async () => {});\n'
+            "});\n",
+        )
+        self.repository.write("browser/tests/end-to-end/x/b.ts", 'test("eng_4_2_x", () => {});\n')
+        self.repository.write("browser/src/c.end-to-end.ts", 'test("eng_4_2_y", () => {});\n')
+        self.assertEqual(self.cited(), [["CON-5.7"], ["ERR-1.8", "ERR-1.4"], []])
+        self.assertEqual(self.check_version(), [])
+
+    def test_tst_1_1_tst_1_4_a_skipped_end_to_end_test_does_not_count(self):
+        self.repository.write(
+            "browser/tests/end-to-end/x/a.end-to-end.ts",
+            'test.skip("con_5_7_a", async () => {});\n'
+            'test.fixme("con_5_7_b", async () => {});\n'
+            "// test(\"con_5_7_c\", async () => {});\n"
+            'test.describe.skip("a group", () => {\n  test("con_5_7_d", async () => {});\n});\n'
+            'test.describe.fixme("a group", () => {\n  test("con_5_7_e", async () => {});\n});\n'
+            'test.describe("a group that runs", () => {\n  test("eng_4_2_x", async () => {});\n});\n',
+        )
+        self.assertEqual(self.cited(), [["ENG-4.2"]])
+        self.assertEqual(self.check_version(), ["TST-1.1: CON-5.7 has no test and no case"])
+
     def test_tst_1_1_a_function_without_test_or_a_commented_test_does_not_count(self):
         self.repository.write(
             "crates/x/src/lib.rs", "fn con_5_7_x() {}\n// #[test] fn con_5_7_y() {}\n"

@@ -25,10 +25,6 @@ use crate::server::shared::Shared;
 /// The instant the manual clock starts at, in nanoseconds since 1970.
 const START_NANOSECONDS: i128 = 1_796_893_200_000_000_000;
 
-/// The routes of the table of 0.2.0 that no module of this version serves: their rules come
-/// with a later row (issue #518).
-const WITHOUT_HANDLER: [&str; 2] = ["/contracts/{version}/…", "/tokens/{version}/…"];
-
 /// A server state of the store folder `name`, its clock the manual `clock`, and its
 /// configuration.
 fn state(name: &str, clock: &Arc<ManualClock>) -> (&'static Shared, Configuration) {
@@ -104,7 +100,6 @@ fn adm_7_13_every_route_of_0_2_0_has_its_handler() {
         .routes()
         .iter()
         .filter(|route| route.from <= CURRENT_VERSION)
-        .filter(|route| !WITHOUT_HANDLER.contains(&route.pattern.as_str()))
         .cloned()
         .collect();
     assert_eq!(served.len(), 15);
