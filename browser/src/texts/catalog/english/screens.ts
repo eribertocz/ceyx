@@ -31,6 +31,7 @@ export const ENGLISH_SCREENS = {
   "signin.wait":
     "{seconds, plural, one {You can try again in # second.} other {You can try again in # seconds.}}",
   "signin.language": "Language",
+  "signin.help": "You will sign in with your company account.",
   "language.es": "Español",
   "language.en": "English",
   "session.ending.minutes":
