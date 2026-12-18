@@ -99,6 +99,18 @@ async function answerServer(
 }
 
 /**
+ * Loads every face of the typeface the page declares, so that the warning is drawn once, in its
+ * own typeface: drawn first in the fallback typeface and again when the faces arrive, the
+ * anti-aliased pixels of its rounded corners, on a position of a fraction of a pixel, differ from
+ * run to run with the moment they arrive.
+ */
+async function loadTypefaces(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.all([...document.fonts].map((face) => face.load()));
+  });
+}
+
+/**
  * Opens the Shell at `PLACE` in `language`, with one `session_ending` of `secondsLeft` before
  * `end`, once the warning is shown; gives what the server received.
  */
@@ -110,6 +122,7 @@ export async function openWarning(
 ): Promise<Received> {
   const received = await answerServer(page, language, secondsLeft, end);
   await page.goto(PLACE);
+  await loadTypefaces(page);
   await page.evaluate(async (address) => {
     const harness = (await import(/* @vite-ignore */ address)) as HarnessModule;
     await harness.startHarness();
