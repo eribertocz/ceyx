@@ -33,7 +33,14 @@ const START_NANOSECONDS: i128 = 1_796_893_200_000_000_000;
 const SESSION_BYTE: u8 = 0x07;
 
 /// How many times the tests let the server work before they give up.
-const MOST_TURNS: usize = 200_000;
+const MOST_TURNS: usize = 30_000;
+
+/// The real pause of each turn, for the reads and writes of the store folder: at most 30
+/// seconds in all.
+const TURN_PAUSE: Duration = Duration::from_millis(1);
+
+/// How far the manual clock moves at each turn.
+const TURN_STEP: Duration = Duration::from_millis(10);
 
 /// A provider whose discovery document passes SGN-2.2, whose key set is empty, and whose token
 /// endpoint answers `token_status`, counting its calls.
@@ -139,13 +146,15 @@ async fn open_session(shared: &Shared) {
     shared.index.created(sequence, record.entry).unwrap();
 }
 
-/// Lets the server work until `done` holds.
-async fn until(done: impl Fn() -> bool) {
+/// Lets the server work until `done` holds, `clock` moving 10 milliseconds at each turn.
+async fn until(clock: &ManualClock, done: impl Fn() -> bool) {
     for _ in 0..MOST_TURNS {
         if done() {
             return;
         }
         tokio::task::yield_now().await;
+        std::thread::sleep(TURN_PAUSE);
+        clock.advance(TURN_STEP);
     }
     panic!("the server did not get there");
 }
@@ -183,6 +192,7 @@ fn sgn_5_3_sgn_5_5_a_session_met_is_renewed_tried_again_and_ended_when_refused()
         let renewing = tokio::spawn(keep_renewing(shared));
         for _ in 0..MOST_TURNS / 100 {
             tokio::task::yield_now().await;
+            std::thread::sleep(TURN_PAUSE);
         }
         assert_eq!(provider.calls(), 0, "no issuer yet");
         shared
@@ -190,8 +200,7 @@ fn sgn_5_3_sgn_5_5_a_session_met_is_renewed_tried_again_and_ended_when_refused()
             .refresh(&shared.issuer_source())
             .await
             .unwrap();
-        clock.advance(Duration::from_secs(1));
-        until(|| provider.calls() == 1).await;
+        until(&clock, || provider.calls() == 1).await;
         assert_eq!(
             shared.renewing.count(),
             1,
@@ -199,15 +208,14 @@ fn sgn_5_3_sgn_5_5_a_session_met_is_renewed_tried_again_and_ended_when_refused()
         );
         assert_eq!(ports.role_of(&head).await.unwrap(), Role::Reader);
         provider.token_status.store(400, Ordering::SeqCst);
-        clock.advance(Duration::from_secs(2));
-        until(|| provider.calls() == 2).await;
-        until(|| shared.renewing.count() == 0).await;
+        until(&clock, || provider.calls() == 2).await;
+        until(&clock, || shared.renewing.count() == 0).await;
         assert_eq!(
             ports.role_of(&head).await,
             Err(Failure::new(ErrorCode::SIGN_SESSION_ENDED))
         );
         shared.stopping.store(true, Ordering::SeqCst);
-        clock.advance(Duration::from_secs(1));
+        until(&clock, || renewing.is_finished()).await;
         renewing.await.unwrap();
     });
 }
