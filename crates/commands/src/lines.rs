@@ -50,6 +50,13 @@ pub(crate) enum Step {
     IdentityDiscovery,
     /// The files of the company brand (ADM-10.2, ADM-10.5).
     Brand,
+    /// The files of the brand written as content and named in the resources sequence
+    /// (ADM-7.13).
+    BrandStore,
+    /// The server's step in the registry (ADM-7.13, STO-5.9).
+    ServerRegister,
+    /// The address of the configuration opened (ADM-7.13).
+    ServerListen,
 }
 
 impl Step {
@@ -75,6 +82,9 @@ impl Step {
             Self::Schema => "schema",
             Self::IdentityDiscovery => "identity.discovery",
             Self::Brand => "brand",
+            Self::BrandStore => "brand.store",
+            Self::ServerRegister => "server.register",
+            Self::ServerListen => "server.listen",
         }
     }
 }

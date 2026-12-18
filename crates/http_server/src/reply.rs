@@ -69,6 +69,8 @@ pub enum Status {
     NoContent,
     /// 304: the identity the request names is the current one (CON-29.6).
     NotModified,
+    /// 503 of "not ready", always with no body and no `Retry-After` (ADM-6.1).
+    NotReady,
     /// 302 of `GET /signin`, toward the identity provider (CON-30.3).
     ToIdentityProvider(RedirectAddress),
     /// 303 of `POST /signout`, toward the sign-out of the identity provider (CON-30.3).
@@ -85,6 +87,7 @@ impl Status {
             Self::Accepted => 202,
             Self::NoContent => 204,
             Self::NotModified => 304,
+            Self::NotReady => 503,
             Self::ToIdentityProvider(_) => 302,
             Self::ToProviderSignOut(_) => 303,
         }

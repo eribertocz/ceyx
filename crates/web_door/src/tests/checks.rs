@@ -1,4 +1,4 @@
-//! The checks of a request with the real table of 0.1.0 (CON-26.7, CON-26.8, CON-29.3).
+//! The checks of a request with the real table of 0.2.0 (CON-26.7, CON-26.8, CON-29.3).
 
 use ceyx_http_server::{Answer, RequestHead, check};
 use uuid::Uuid;
@@ -166,23 +166,40 @@ fn con_26_7_the_program_door_comes_in_0_14_0() {
 }
 
 #[test]
-fn con_26_7_con_29_4_public_links_screens_and_health() {
+fn con_26_7_con_29_4_public_links_and_later_routes_outside_api() {
     let public = answer(
         "GET",
         "/api/v1/public/dashboard",
         &[("Ceyx-Request", "act")],
     );
     assert_eq!(member(&public, "available_in"), "0.15.0");
-    for path in ["/healthz", "/", "/some/screen"] {
+    for path in ["/.well-known/ceyx-keys", "/downloads/x"] {
         let answer = answer("GET", path, &[]);
-        assert_eq!(member(&answer, "available_in"), "0.2.0", "{path}");
+        assert_eq!(member(&answer, "available_in"), "0.7.0", "{path}");
         assert_eq!(header(&answer, "Ceyx-Contract-Version"), None, "{path}");
     }
 }
 
 #[test]
-fn con_26_8_no_request_reaches_a_route_in_0_1_0() {
+fn con_26_7_screens_and_health_pass_the_checks_in_0_2_0() {
     let table = route_table().unwrap();
+    for path in ["/healthz", "/readyz", "/", "/some/screen"] {
+        let head = RequestHead {
+            method: "GET".to_owned(),
+            target: path.to_owned(),
+            headers: Vec::new(),
+        };
+        assert!(
+            check(&table, &head, OWN_ORIGIN, REQUEST_ID).is_ok(),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn con_26_8_no_request_reaches_a_route_after_0_2_0() {
+    let table = route_table().unwrap();
+    let mut later = 0;
     for route in table.routes() {
         let head = RequestHead {
             method: route.method.as_str().to_owned(),
@@ -193,6 +210,16 @@ fn con_26_8_no_request_reaches_a_route_in_0_1_0() {
                 .replace(['{', '}'], ""),
             headers: vec![("Ceyx-Request".to_owned(), b"act".to_vec())],
         };
-        assert!(check(&table, &head, OWN_ORIGIN, REQUEST_ID).is_err());
+        let checked = check(&table, &head, OWN_ORIGIN, REQUEST_ID);
+        if route.from > ceyx_http_server::CURRENT_VERSION {
+            later += 1;
+            let refused = checked.err().unwrap();
+            let body = std::str::from_utf8(&refused.body).unwrap();
+            assert!(body.contains("CYX_NOT_YET_AVAILABLE"), "{}", route.label());
+        } else if let Err(refused) = checked {
+            let body = std::str::from_utf8(&refused.body).unwrap();
+            assert!(!body.contains("CYX_NOT_YET_AVAILABLE"), "{}", route.label());
+        }
     }
+    assert!(later > 0);
 }

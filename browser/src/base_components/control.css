@@ -183,11 +183,18 @@ a.ceyx-option {
   }
 }
 
+/*
+ * Under forced colors a selected item keeps `CanvasText` on `Canvas` and shows its selection by
+ * a 2 px `Highlight` border and its check mark: the engines' `HighlightText` on `Highlight` can
+ * be under 4.5:1 (DSG-1.7).
+ */
 @media (forced-colors: active) {
   .ceyx-control[data-state="checked"],
   .ceyx-control[aria-selected="true"],
   .ceyx-option[data-state="checked"] {
-    color: HighlightText;
+    border: var(--stroke-2) solid Highlight;
+    background-color: Canvas;
+    color: CanvasText;
   }
 
   .ceyx-link {

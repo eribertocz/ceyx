@@ -1,0 +1,177 @@
+//! The tests of the server of `ceyx serve` (ADM-6.1, ADM-7.13, ADM-7.14, ADM-8.2, ADM-8.6),
+//! against a store folder of the tests and a provider that answers what the tests give: no
+//! test reaches the network beyond the loopback address it opens.
+
+mod brand;
+mod door;
+mod feed_left;
+mod issuer;
+mod pki;
+mod readiness;
+mod rounds;
+mod stopping;
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness};
+use ceyx_configuration::{Configuration, Registry, SecretSource, read, read_secrets};
+use ceyx_crypto::SystemRandomness;
+use ceyx_http_server::CURRENT_VERSION;
+use ceyx_roles::RoleGrants;
+use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
+use ceyx_storage::feed::{FeedWriter, Version};
+use ceyx_storage::store::{FolderUse, LocalFolder, ObjectStore};
+
+use super::settings::ServerValues;
+use super::shared::Shared;
+use super::{Lasting, StopSignal, WebServer, shared_state};
+
+/// The configured issuer.
+const ISSUER: &str = "https://issuer.example";
+
+/// The key of `keys.sessions`: the bytes 0x20 to 0x3f.
+const SESSION_KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
+
+/// A provider whose discovery document passes SGN-2.2 and whose key set is empty.
+struct Provider;
+
+impl ProviderCalls for Provider {
+    fn call(&self, request: ProviderRequest) -> ProviderFuture<'_> {
+        let body = if request.address.ends_with("/keys") {
+            "{\"keys\":[]}".to_owned()
+        } else {
+            format!(
+                "{{\"issuer\":\"{ISSUER}\",\"authorization_endpoint\":\"{ISSUER}/authorize\",\
+                 \"token_endpoint\":\"{ISSUER}/token\",\"jwks_uri\":\"{ISSUER}/keys\"}}"
+            )
+        };
+        Box::pin(async move {
+            Ok(Ok(ProviderReply {
+                status: 200,
+                body: body.into_bytes(),
+            }))
+        })
+    }
+}
+
+/// The provider of the tests, shared.
+fn provider() -> Arc<dyn ProviderCalls> {
+    Arc::new(Provider)
+}
+
+/// The secrets of the tests, in variables.
+struct Secrets(BTreeMap<&'static str, &'static str>);
+
+impl SecretSource for Secrets {
+    fn read_file(&self, _path: &Path) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn read_variable(&self, name: &str) -> Option<String> {
+        self.0.get(name).map(|value| (*value).to_owned())
+    }
+}
+
+/// The secrets of [`configuration`].
+fn secrets() -> Secrets {
+    Secrets(BTreeMap::from([
+        ("CLIENT_SECRET", "invented-secret"),
+        ("SESSION_KEY", SESSION_KEY),
+        ("TLS_CERTIFICATE", pki::CERTIFICATE),
+        ("TLS_KEY", pki::KEY),
+    ]))
+}
+
+/// The folder `name` of the tests, new and empty.
+fn folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir()
+        .join(format!("ceyx-server-{}", std::process::id()))
+        .join(name);
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("store")).unwrap();
+    folder
+}
+
+/// A port of the loopback address that is free now.
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
+}
+
+/// The text of a configuration of 0.2.0 of the store in `folder`, listening on `port`.
+fn configuration_text(folder: &Path, port: u16) -> String {
+    format!(
+        "[storage]\nfolder = '{}'\n\n\
+         [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:{port}\"\n\
+         drain = \"5s\"\n\
+         tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
+         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
+         client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
+         [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\n\
+         [accipiter]\nresource = \"https://accipiter.example\"\n",
+        folder.join("store").display()
+    )
+}
+
+/// Writes the configuration of `folder` listening on `port`, and gives its path.
+fn configuration(folder: &Path, port: u16) -> PathBuf {
+    let path = folder.join("ceyx.toml");
+    std::fs::write(&path, configuration_text(folder, port)).unwrap();
+    path
+}
+
+/// The server state `ceyx serve` builds for the configuration `text` of the store in `folder`,
+/// its secrets those of [`secrets`], with the manual `clock`, `randomness` for the requests and
+/// the provider `calls`; and the configuration.
+fn built(
+    folder: &Path,
+    text: &str,
+    clock: &Arc<ManualClock>,
+    randomness: &'static dyn Randomness,
+    calls: Arc<dyn ProviderCalls>,
+) -> (&'static Shared, Configuration) {
+    let configuration = read(text, &Registry::installation_0_2_0()).unwrap();
+    let secrets = read_secrets(&configuration, &secrets()).unwrap();
+    let store: &'static dyn ObjectStore = Box::leak(Box::new(
+        LocalFolder::open(
+            &folder.join("store"),
+            Arc::new(SystemRandomness),
+            FolderUse::Command,
+        )
+        .unwrap(),
+    ));
+    let clock_port: Arc<dyn Clock> = Arc::clone(clock) as _;
+    let static_clock: &'static dyn Clock = &**Box::leak(Box::new(Arc::clone(&clock_port)));
+    let feed_randomness: &'static dyn Randomness = Box::leak(Box::new(SystemRandomness));
+    let feed = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(FeedWriter::start(
+            store,
+            static_clock,
+            feed_randomness,
+            Version::from(CURRENT_VERSION),
+        ))
+        .unwrap();
+    let door = WebServer {
+        clock: clock_port,
+        randomness: Arc::new(SystemRandomness),
+        calls,
+        signal: Box::new(|| -> StopSignal { Box::pin(std::future::pending()) }),
+    };
+    let lasting = Lasting {
+        store,
+        clock: static_clock,
+        randomness,
+        feed,
+    };
+    let values = ServerValues::read(&configuration, &secrets).unwrap();
+    let grants = RoleGrants::from_configuration(&configuration);
+    (shared_state(lasting, values, grants, &door), configuration)
+}

@@ -516,7 +516,10 @@ class WorkflowsTest(unittest.TestCase):
     def test_tst_2_7_no_other_job_uploads_anything(self):
         for name in ("end-to-end.yml", "full-matrix.yml"):
             for job, body in jobs(workflow(name)).items():
-                if (name, job) == ("end-to-end.yml", "image"):
+                if (name, job) in (("end-to-end.yml", "image"), ("full-matrix.yml", "end-to-end")):
+                    with self.subTest(workflow=name, job=job):
+                        self.assertTrue(body.endswith(UPLOAD_IMAGES), body)
+                        self.assertEqual(body.count("upload-artifact"), 1)
                     continue
                 with self.subTest(workflow=name, job=job):
                     self.assertNotIn("upload-artifact", body)

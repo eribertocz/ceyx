@@ -1,0 +1,219 @@
+//! A person signs in through the door `ceyx serve` builds, then asks for the capabilities and
+//! the event stream: the cookies of ADM-8.5 (administration test case 24) and the bodies the
+//! HTTP server compresses or not (test case 29, at the level of the door: the Brotli static file
+//! waits for the built application inside the executable).
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::net::{IpAddr, Ipv4Addr};
+use std::sync::{Arc, Mutex};
+
+use ceyx_clock_and_randomness::{ManualClock, Randomness, ScriptedRandomness, WallTime};
+use ceyx_http_server::{
+    FoundRoute, Handler, InboundRequest, Reply, RequestBody, RequestHead, RouteFound,
+};
+use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
+use ceyx_web_door::route_table;
+use uuid::Uuid;
+
+use super::{ISSUER, built, configuration_text, folder, free_port};
+use crate::server::door::{CountedDoor, web_door};
+use crate::server::shared::Shared;
+
+/// The invented issuer of the ID token below.
+const TOKEN_ISSUER: &str = "https://id.example.com";
+
+/// The `x` of the public key that signed the token below (RFC 8037, appendix A.1).
+const KEY_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
+
+/// The `state` of the first attempt: the base64url of 32 bytes 0x11.
+const STATE: &str = "ERERERERERERERERERERERERERERERERERERERERERE";
+
+/// The cookie of the first attempt: 32 bytes 0x44.
+const ATTEMPT_COOKIE: &str = "4444444444444444444444444444444444444444444444444444444444444444";
+
+/// An invented ID token for the first attempt, signed with the key of RFC 8037: issuer
+/// [`TOKEN_ISSUER`], audience `ceyx`, `sub` `person-0001`, the `nonce` of 32 bytes 0x22, group
+/// `bi-authors`, `sid` `provider-session-1`, valid at [`NOW_SECONDS`].
+const ID_TOKEN: &str = "\
+eyJhbGciOiJFZERTQSIsImtpZCI6ImtleS0xIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2lkLmV4YW1wbGUu\
+Y29tIiwic3ViIjoicGVyc29uLTAwMDEiLCJhdWQiOlsiY2V5eCJdLCJleHAiOjE4MDAwMDAzMDAsImlhdCI6MTc5OTk5\
+OTk5MCwibm9uY2UiOiJJaUlpSWlJaUlpSWlJaUlpSWlJaUlpSWlJaUlpSWlJaUlpSWlJaUlpSWlJIiwibmFtZSI6IkFk\
+YSBFeGFtcGxlIiwiZ3JvdXBzIjpbImJpLWF1dGhvcnMiXSwic2lkIjoicHJvdmlkZXItc2Vzc2lvbi0xIn0.dKocXGW_y\
+8TEYuJPkQbE99VBmiNfcNJmsl-4vSCifnl6zvHyMRlOKyIAitMhbtbieKE80ibeJ5rARoBtJbdzBQ";
+
+/// The instant the token is made for, in seconds since 1970.
+const NOW_SECONDS: i128 = 1_800_000_000;
+
+/// A provider that answers discovery, the keys and the token endpoint of [`TOKEN_ISSUER`].
+struct Provider(Mutex<BTreeMap<String, String>>);
+
+impl Provider {
+    /// The provider whose token endpoint answers [`ID_TOKEN`].
+    fn new() -> Self {
+        let answers = [
+            (
+                format!("{TOKEN_ISSUER}/.well-known/openid-configuration"),
+                format!(
+                    "{{\"issuer\":\"{TOKEN_ISSUER}\",\"authorization_endpoint\":\
+                     \"{TOKEN_ISSUER}/authorize\",\"token_endpoint\":\"{TOKEN_ISSUER}/token\",\
+                     \"jwks_uri\":\"{TOKEN_ISSUER}/keys\"}}"
+                ),
+            ),
+            (
+                format!("{TOKEN_ISSUER}/keys"),
+                format!(
+                    "{{\"keys\":[{{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"kid\":\"key-1\",\
+                     \"x\":\"{KEY_X}\"}}]}}"
+                ),
+            ),
+            (
+                format!("{TOKEN_ISSUER}/token"),
+                format!(
+                    "{{\"token_type\":\"Bearer\",\"access_token\":\"invented-access-token\",\
+                     \"expires_in\":300,\"id_token\":\"{ID_TOKEN}\"}}"
+                ),
+            ),
+        ];
+        Self(Mutex::new(answers.into_iter().collect()))
+    }
+}
+
+impl ProviderCalls for Provider {
+    fn call(&self, request: ProviderRequest) -> ProviderFuture<'_> {
+        let address = request.address.split('?').next().unwrap().to_owned();
+        let body = self.0.lock().unwrap().get(&address).cloned();
+        Box::pin(async move {
+            Ok(Ok(ProviderReply {
+                status: if body.is_some() { 200 } else { 404 },
+                body: body.unwrap_or_default().into_bytes(),
+            }))
+        })
+    }
+}
+
+/// The bytes the requests draw: 32 bytes 0x11 (the `state`), 0x22 (the `nonce`), 0x33 (the
+/// verifier), 0x44 (the attempt cookie), then varied bytes.
+fn script() -> Vec<u8> {
+    let first = [0x11, 0x22, 0x33, 0x44]
+        .into_iter()
+        .flat_map(|byte| [byte; 32]);
+    let varied = (0..200_000_u32)
+        .map(|index| u8::try_from((index * 7 + index / 251) % 251).unwrap_or_default());
+    first.chain(varied).collect()
+}
+
+/// The request `GET target` with `headers`, with the route it finds in the real table.
+pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
+    let table = route_table().unwrap();
+    let path = target.split('?').next().unwrap();
+    let route = match table.find("GET", path) {
+        RouteFound::Route(route) => route.clone(),
+        _ => panic!("GET {target} finds no route"),
+    };
+    InboundRequest {
+        request_id: Uuid::from_u128(2),
+        head: RequestHead {
+            method: "GET".to_owned(),
+            target: target.to_owned(),
+            headers: headers
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), value.as_bytes().to_vec()))
+                .collect(),
+        },
+        route: FoundRoute::Route(route),
+        contract_major: None,
+        client_address: IpAddr::V4(Ipv4Addr::new(192, 0, 2, 7)),
+        body: RequestBody::from_bytes(Vec::new()),
+    }
+}
+
+/// The door of a server whose issuer is [`TOKEN_ISSUER`] and whose `bi-authors` are authors.
+pub(super) fn door(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
+    let folder = folder(name);
+    let text = configuration_text(&folder, free_port()).replace(ISSUER, TOKEN_ISSUER)
+        + "\n[roles]\nauthors = [\"bi-authors\"]\n";
+    let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
+        NOW_SECONDS * 1_000_000_000,
+    )));
+    let script = script();
+    let randomness: &'static dyn Randomness =
+        Box::leak(Box::new(ScriptedRandomness::new(script.clone())));
+    let (shared, configuration) = built(
+        &folder,
+        &text,
+        &clock,
+        randomness,
+        Arc::new(Provider::new()),
+    );
+    (web_door(shared, &configuration).unwrap(), shared, script)
+}
+
+/// The session cookie the sign-in set: the 32 bytes of the script whose SHA-256 names the one
+/// session of the index (STO-2.3), as its cookie writes them.
+fn session_cookie(shared: &Shared, script: &[u8]) -> String {
+    let sessions = shared.index.of_sid("provider-session-1").unwrap();
+    assert_eq!(sessions.len(), 1);
+    let name = sessions[0]
+        .as_str()
+        .trim_start_matches("sessions/")
+        .to_owned();
+    let identifier = script
+        .windows(32)
+        .find(|window| {
+            let mut digest = String::new();
+            for byte in ceyx_crypto::sha256(window) {
+                let _ = write!(digest, "{byte:02x}");
+            }
+            digest == name
+        })
+        .unwrap();
+    let mut cookie = String::from("__Host-Http-ceyx-session=");
+    for byte in identifier {
+        let _ = write!(cookie, "{byte:02x}");
+    }
+    cookie
+}
+
+/// The answer of `door` to `request`.
+pub(super) fn answer(door: &CountedDoor, request: InboundRequest) -> Reply {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(door.handle(request))
+}
+
+#[test]
+fn adm_8_5_test_case_24_the_cookies_after_a_sign_in_starts_and_after_it_ends() {
+    let (door, _, _) = door("door-cookies");
+    let started = format!("{:?}", answer(&door, get("/signin", &[])));
+    assert!(
+        started.contains("cookies: [Set(SignInAttempt, CookieValue(..))],"),
+        "{started}"
+    );
+    let target =
+        format!("/signin/return?state={STATE}&code=invented-code&iss=https%3A%2F%2Fid.example.com");
+    let attempt = format!("__Host-ceyx-signin={ATTEMPT_COOKIE}");
+    let ended = format!("{:?}", answer(&door, get(&target, &[("Cookie", &attempt)])));
+    assert!(
+        ended.contains("cookies: [Set(Session, CookieValue(..)), Clear(SignInAttempt)],"),
+        "{ended}"
+    );
+}
+
+#[test]
+fn adm_8_12_test_case_29_a_json_answer_and_an_event_stream_through_the_door() {
+    let (door, shared, script) = door("door-bodies");
+    let _ = answer(&door, get("/signin", &[]));
+    let target =
+        format!("/signin/return?state={STATE}&code=invented-code&iss=https%3A%2F%2Fid.example.com");
+    let attempt = format!("__Host-ceyx-signin={ATTEMPT_COOKIE}");
+    let _ = answer(&door, get(&target, &[("Cookie", &attempt)]));
+    let cookie = session_cookie(shared, &script);
+    let headers = [("Cookie", cookie.as_str()), ("Ceyx-Request", "auto")];
+    let capabilities = format!("{:?}", answer(&door, get("/api/v1/capabilities", &headers)));
+    assert!(capabilities.contains("body: Json("), "{capabilities}");
+    let stream = format!("{:?}", answer(&door, get("/api/v1/events", &headers)));
+    assert!(stream.contains("body: EventStream("), "{stream}");
+}
