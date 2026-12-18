@@ -1,6 +1,6 @@
 //! The forms of values of CFG-1.7: path, address, https address, destination, credentials,
-//! bucket, region and prefix (0.1.0); listening address, network and color (0.2.0, in
-//! `network`).
+//! bucket, region and prefix (0.1.0); issuer, listening address, network and color (0.2.0,
+//! the last three in `network`).
 
 mod network;
 
@@ -69,6 +69,7 @@ pub(crate) fn check_form(text: &str, kind: &ValueKind) -> Option<Value> {
         ValueKind::Path => return path(text).map(Value::Path),
         ValueKind::Address => is_address(text, &["http", "https"], false),
         ValueKind::HttpsAddress => is_address(text, &["https"], false),
+        ValueKind::Issuer => is_address(text, &["https"], true),
         ValueKind::Destination { standard_output } => {
             return destination(text, *standard_output).map(Value::Destination);
         }
@@ -80,7 +81,9 @@ pub(crate) fn check_form(text: &str, kind: &ValueKind) -> Option<Value> {
         _ => false,
     };
     accepted.then(|| match kind {
-        ValueKind::Address | ValueKind::HttpsAddress => Value::Address(text.to_owned()),
+        ValueKind::Address | ValueKind::HttpsAddress | ValueKind::Issuer => {
+            Value::Address(text.to_owned())
+        }
         _ => Value::Text(text.to_owned()),
     })
 }

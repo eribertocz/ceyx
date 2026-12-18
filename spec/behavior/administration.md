@@ -355,7 +355,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 ## ADM-9 The installation guide
 
 - **ADM-9.1.** The installation guide is a deliverable of every release: the file
-  `docs/installation.md` of the repository, in English and Spanish. It states no rule of its
+  `docs/installation.md` of the repository, in English only (FLU-10.1). It states no rule of its
   own: each number in it cites the rule it comes from. It contains at least:
   1. the object stores and file systems tested (STO-4.4, STO-4.10), and what an untested one
      must pass;
