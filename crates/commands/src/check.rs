@@ -9,7 +9,7 @@ mod identity;
 use std::path::Path;
 
 use ceyx_configuration::{Registry, SecretSource, effective_text, read_file, read_secrets};
-use ceyx_storage::store::named_store;
+use ceyx_storage::store::{FolderUse, named_store};
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::Ports;
@@ -61,7 +61,10 @@ pub(crate) fn check(
     let (read, storage_passed) = match read_secrets(&configuration, secrets) {
         Ok(read) => {
             lines.ok(Step::Secrets)?;
-            (Some(read), run_storage_steps(named, ports, lines)?)
+            (
+                Some(read),
+                run_storage_steps(named, FolderUse::Command, ports, lines)?.is_some(),
+            )
         }
         Err(refusal) => {
             lines.problems(Step::Secrets, refusal.findings())?;
@@ -82,3 +85,4 @@ pub(crate) fn check(
     }
     Ok(status)
 }
+
