@@ -143,6 +143,13 @@ describe("the notice in the card (NAV-13.2, SGN-10.1, ERR-1.7, ERR-5.2, test cas
     expect(within(card).getByText("You will sign in with your company account.")).toBeDefined();
   });
 
+  test("nav_13_2_could_not_sign_in_without_a_request_identifier_shows_no_details", () => {
+    const view = drawSignIn({ notice: { kind: "could-not-sign-in" } });
+    const notice = cardOf(view).querySelector('[data-part="notice"]');
+    expect(notice?.textContent).toContain("Could not sign in.");
+    expect(notice?.textContent).not.toContain("Details");
+  });
+
   test("err_1_7_every_notice_says_what_the_person_can_do_next", () => {
     const failed = drawSignIn({ notice: { kind: "could-not-sign-in", request: "r1" } });
     expect(cardOf(failed).textContent).toContain("Try signing in again.");
@@ -181,6 +188,7 @@ describe("the notice in the card (NAV-13.2, SGN-10.1, ERR-1.7, ERR-5.2, test cas
     await vi.advanceTimersByTimeAsync(1000);
     expect(wait()).toBeUndefined();
     expect(view.getByRole("button", { name: "Sign in" }).hasAttribute("disabled")).toBe(false);
+    expect(view.container.querySelector('[data-part="notice"] [data-icon="clock"]')).not.toBeNull();
     expect(view.container.textContent).toContain("Too many attempts. Try again in a moment.");
   });
 
@@ -230,6 +238,15 @@ describe("the language switch (NAV-13.3, NAV-6.5, test case 5)", () => {
     expect(document.documentElement.lang).toBe("en");
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+  });
+
+  test("nav_13_3_the_icon_globe_comes_before_the_switch_and_is_not_read", () => {
+    const view = drawSignIn();
+    const banner = view.getByRole("banner");
+    const globe = banner.querySelector('[data-icon="globe"]');
+    expect(globe?.getAttribute("aria-hidden")).toBe("true");
+    const group = within(banner).getByRole("radiogroup", { name: "Language" });
+    expect(globe?.compareDocumentPosition(group)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   test("nav_13_3_each_option_carries_the_lang_of_its_language", async () => {
