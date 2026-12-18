@@ -84,7 +84,25 @@ impl<'a> FeedWriter<'a> {
         randomness: &'a dyn Randomness,
         version: Version,
     ) -> Result<Self, Failure> {
-        let (identity, feed) = new_feed(clock, randomness)?;
+        let identity = new_identity(clock, randomness)?;
+        Self::start_as(store, clock, randomness, version, identity).await
+    }
+
+    /// Starts the feed of a server of Ceyx `version` as [`FeedWriter::start`] does, with
+    /// `identity`, the feed identity the server drew before from the same ports (STO-5.1,
+    /// ADM-7.13): the steps written before with it are its steps.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`FeedWriter::start`].
+    pub async fn start_as(
+        store: &'a dyn ObjectStore,
+        clock: &'a dyn Clock,
+        randomness: &'a dyn Randomness,
+        version: Version,
+        identity: Uuid,
+    ) -> Result<Self, Failure> {
+        let feed = feed_of(&identity)?;
         let mut writer = Self {
             store,
             clock,
@@ -282,11 +300,20 @@ fn new_feed(
     clock: &dyn Clock,
     randomness: &dyn Randomness,
 ) -> Result<(Uuid, SequenceName), Failure> {
-    let identifier = new_identifier(clock, randomness)?;
-    let identity =
-        Uuid::parse(&identifier.hyphenated().to_string()).ok_or_else(Failure::internal)?;
-    let feed = SequenceName::new(&format!("{FEED_PREFIX}{}", identity.as_str()))?;
+    let identity = new_identity(clock, randomness)?;
+    let feed = feed_of(&identity)?;
     Ok((identity, feed))
+}
+
+/// A new feed identity from the ports (STO-5.1).
+fn new_identity(clock: &dyn Clock, randomness: &dyn Randomness) -> Result<Uuid, Failure> {
+    let identifier = new_identifier(clock, randomness)?;
+    Uuid::parse(&identifier.hyphenated().to_string()).ok_or_else(Failure::internal)
+}
+
+/// The feed of the feed identity `identity`, `feeds/<identity>` (STO-2.3).
+fn feed_of(identity: &Uuid) -> Result<SequenceName, Failure> {
+    SequenceName::new(&format!("{FEED_PREFIX}{}", identity.as_str()))
 }
 
 /// Success when `step`, a step of this server's feed another server took, closes it: exactly

@@ -73,3 +73,26 @@ async fn sto_2_3_the_sequences_are_registry_and_feeds_of_the_identity() {
     );
     assert_eq!(store.inner.names().len(), 2);
 }
+
+#[tokio::test]
+async fn adm_7_13_sto_5_9_start_as_registers_the_identity_drawn_before() {
+    let store = TestStore::default();
+    let ports = Ports::new(6);
+    let identity =
+        ceyx_contracts::generated::Uuid::parse("01938f2a-0000-7000-8000-000000000006").unwrap();
+    let writer = crate::feed::FeedWriter::start_as(
+        &store,
+        &ports.clock,
+        &ports.randomness,
+        super::version("0.2.0"),
+        identity.clone(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(writer.identity(), &identity);
+    let registry = steps_of(&store.inner, &sequence("registry")).await;
+    assert_eq!(registry.len(), 1);
+    assert_eq!(read_registry_step(&registry[0]).unwrap(), identity);
+    assert_eq!(registry[0].document().server, identity);
+    assert!(steps_of(&store.inner, &feed_of(&identity)).await.is_empty());
+}
