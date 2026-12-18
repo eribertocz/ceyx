@@ -1,12 +1,14 @@
 //! The server of `ceyx serve` (ADM-7.13, ADM-7.14, ADM-8.6): what the commands hand over once
 //! `server.listen` opened its address, made into the web door with every handler of 0.2.0, the
-//! rounds of the feeds and the issuer, served until the signal to stop, then stopped.
+//! rounds of the feeds and the issuer and the renewal of the sessions' tokens, served until the
+//! signal to stop, then stopped.
 
 mod client_key;
 mod door;
 mod files;
 mod handlers;
 mod issuer;
+mod renewing;
 mod rounds;
 mod settings;
 mod shared;
@@ -38,6 +40,7 @@ use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 use door::web_door;
 use issuer::KnownIssuer;
+use renewing::{RenewedSessions, keep_renewing};
 use rounds::{follow_feeds, keep_issuer};
 use settings::ServerValues;
 use shared::Shared;
@@ -130,6 +133,7 @@ fn shared_state(
         index: SessionIndex::new(),
         feed: RwLock::new(Some(AsyncMutex::new(lasting.feed))),
         memory: AsyncMutex::new(HeldSessions::new()),
+        renewing: RenewedSessions::default(),
         seen: SeenLogoutTokens::new(),
         streams: Arc::new(streams),
         complete_round: Mutex::new(None),
@@ -150,6 +154,7 @@ async fn serve(
 ) {
     tokio::spawn(follow_feeds(shared));
     tokio::spawn(keep_issuer(shared));
+    tokio::spawn(keep_renewing(shared));
     server
         .serve(listener, async {
             signal.await;
