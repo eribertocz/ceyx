@@ -23,14 +23,13 @@ company's identity provider, and the language. Its texts are in
      never as a separate screen: "Could not sign in" (`negative`, its icon and the word
      `common.error`, the text of SGN-10.1 and the request identifier under `common.details`,
      ERR-5.2); "Too many attempts" (`warning`, with `signin.wait` counting down each second);
-     "No role" (`text-muted`, a lock icon). The polite live region of NAV-6.9 announces it
+     "No role" (`text-muted`, the icon `lock`). The polite live region of NAV-6.9 announces it
      once; it never takes the focus.
-  3. **The button**, the primary button of DSG-10.3 across the card: `signin.button`, with the
+  3. **The button**, the Primary Button of DSG-10.5 across the card: `signin.button`, with the
      icon `log-in`; after "Could not sign in" its text is `common.retry`. It goes to
      `GET /signin` with the place of CON-45.1, the current path. From the press until the page
-     leaves it shows a spinner in place of its icon with `aria-busy`, and a second press does
-     nothing. During "Too many attempts" it is disabled until the count reaches 0. With
-     "No role" there is no button.
+     leaves it is busy (DSG-10.5). During "Too many attempts" it is disabled until the count
+     reaches 0. With "No role" there is no button.
   4. **The help line**, `signin.help` in `text-muted`, centered, under the button; not with
      "No role".
 - **NAV-13.3.** **The language switch** (NAV-6.5) is outside the card, in the top corner at the
