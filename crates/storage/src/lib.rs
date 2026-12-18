@@ -6,6 +6,7 @@ pub mod draft;
 pub mod feed;
 pub mod layout;
 pub mod person;
+pub mod resources;
 pub mod sequence;
 pub mod session;
 pub mod store;
