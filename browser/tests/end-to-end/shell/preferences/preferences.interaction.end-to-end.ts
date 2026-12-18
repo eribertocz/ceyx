@@ -81,9 +81,9 @@ test("nav_14_3_nav_14_6_at_390_px_each_control_under_its_label_at_full_width_and
     const group = page.getByRole("radiogroup", { name: t(name) });
     const label = await group.getByText(t(name), { exact: true }).boundingBox();
     const control = await group.locator(".segments").boundingBox();
-    const card = await page.locator("section").filter({ has: group }).boundingBox();
+    const row = await page.locator(".row").filter({ has: group }).boundingBox();
     expect((control?.y ?? 0) > (label?.y ?? 0)).toBe(true);
-    expect(Math.round(control?.width ?? 0)).toBe(Math.round((card?.width ?? 0) - 2 * 24 - 2));
+    expect(control?.width).toBe(row?.width);
   }
 });
 
