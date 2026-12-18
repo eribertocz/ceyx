@@ -13,6 +13,7 @@ use ceyx_sign_in::attempt::{
     AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ReturnAddress, SecretText,
     StartLimits,
 };
+use ceyx_sign_in::session::SessionLimits;
 use ceyx_sign_in::sign_out::SignOutSettings;
 use ceyx_storage::session::SessionKeys;
 use ceyx_web_door::sign_in::IdentitySettings;
@@ -37,6 +38,8 @@ pub(crate) struct ServerValues {
     pub(crate) keys: SessionKeys,
     /// The times of a session (SGN-2.10).
     pub(crate) lifetimes: SessionLifetimes,
+    /// The times a session lives, for the checks of every request (SGN-2.10, SGN-4.3).
+    pub(crate) session_limits: SessionLimits,
     /// How long requests in course may finish when the server stops, `server.drain` (ADM-8.6).
     pub(crate) drain: Duration,
 }
@@ -56,10 +59,23 @@ fn key(table: &str, name: &str) -> Result<KeyPath, Failure> {
 ///
 /// `CYX_INTERNAL` when the configuration has none.
 fn duration(configuration: &Configuration, table: &str, name: &str) -> Result<Duration, Failure> {
-    configuration
+    optional_duration(configuration, table, name)?.ok_or_else(Failure::internal)
+}
+
+/// The duration of the key `table.name`, `None` when the configuration has none: the registry
+/// of 0.2.0 has no `session.wall_display_longest` (CFG-3.14).
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when `table.name` is not a key.
+fn optional_duration(
+    configuration: &Configuration,
+    table: &str,
+    name: &str,
+) -> Result<Option<Duration>, Failure> {
+    Ok(configuration
         .duration(&key(table, name)?)
-        .map(|duration| Duration::from_millis(duration.as_milliseconds()))
-        .ok_or_else(Failure::internal)
+        .map(|duration| Duration::from_millis(duration.as_milliseconds())))
 }
 
 /// The text of the key `table.name`.
@@ -119,6 +135,15 @@ impl ServerValues {
                 longest: duration(configuration, "session", "longest")?,
                 warn_idle: duration(configuration, "session", "warn_idle")?,
                 warn_longest: duration(configuration, "session", "warn_longest")?,
+            },
+            session_limits: SessionLimits {
+                idle: duration(configuration, "session", "idle")?,
+                longest: duration(configuration, "session", "longest")?,
+                screen_longest: optional_duration(
+                    configuration,
+                    "session",
+                    "wall_display_longest",
+                )?,
             },
             drain: duration(configuration, "server", "drain")?,
         })

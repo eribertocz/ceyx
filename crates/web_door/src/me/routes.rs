@@ -7,7 +7,7 @@ use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
 };
 use ceyx_index::session::SessionIndex;
-use ceyx_sign_in::session::{Sessions, ValidSession};
+use ceyx_sign_in::session::{SessionLimits, Sessions, ValidSession};
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
@@ -42,6 +42,8 @@ pub struct MeRoutes<'a, 'feed> {
     pub feed: &'a tokio::sync::Mutex<FeedWriter<'feed>>,
     /// The sessions the server holds in memory (STO-7.7).
     pub memory: &'a tokio::sync::Mutex<HeldSessions>,
+    /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
+    pub session_limits: SessionLimits,
 }
 
 impl MeRoutes<'_, '_> {
@@ -56,6 +58,7 @@ impl MeRoutes<'_, '_> {
                 server: self.server.clone(),
             },
             index: self.index,
+            limits: self.session_limits,
         }
     }
 

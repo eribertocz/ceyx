@@ -146,6 +146,13 @@ impl Server {
             index: &self.index,
             feed,
             memory: &self.memory,
+            // The longest times the configuration allows (CFG-3.10, CFG-3.11): the sessions
+            // of these tests start up to 36 hours before their requests.
+            session_limits: ceyx_sign_in::session::SessionLimits {
+                idle: std::time::Duration::from_hours(24),
+                longest: std::time::Duration::from_hours(7 * 24),
+                screen_longest: None,
+            },
         }
     }
 
