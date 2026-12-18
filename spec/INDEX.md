@@ -21,6 +21,7 @@ Where every chapter and every rule lives.
 | 10.1 | Design system | [`interface/design-system.md`](interface/design-system.md) |
 | 10.2 | Layout of a dashboard: sizes of every panel, and print | [`interface/layout.md`](interface/layout.md) |
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
+| 10.4 | Navigation (continued): the Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) |
 | 10.4 | Screens and navigation (continued): the texts of the screens | [`interface/navigation-texts.md`](interface/navigation-texts.md) |
 | 10.4 | Screens and navigation | [`interface/navigation.md`](interface/navigation.md) |
 | 10.5 | The dashboard inside: filters, chips, panel states, receipt | [`interface/dashboard.md`](interface/dashboard.md) |
@@ -265,6 +266,7 @@ Where every chapter and every rule lives.
 | NAV-10 | Keyboard | [`interface/navigation.md`](interface/navigation.md) | NAV-10.1, NAV-10.2, NAV-10.3, NAV-10.4, NAV-10.5, NAV-10.6 |
 | NAV-11 | Personal views and the author's named views | [`interface/navigation.md`](interface/navigation.md) | NAV-11.1, NAV-11.2, NAV-11.3, NAV-11.4, NAV-11.5, NAV-11.6, NAV-11.7, NAV-11.8, NAV-11.9, NAV-11.10 |
 | NAV-12 | Home, folders, thumbnails and the list of dashboards to repair | [`interface/navigation.md`](interface/navigation.md) | NAV-12.1, NAV-12.2, NAV-12.3, NAV-12.4, NAV-12.5, NAV-12.6 |
+| NAV-14 | The Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) | NAV-14.1, NAV-14.2, NAV-14.3, NAV-14.4, NAV-14.5, NAV-14.6 |
 | PRF-1 | Speed budgets | [`engineering/performance.md`](engineering/performance.md) | PRF-1.1, PRF-1.2, PRF-1.3, PRF-1.4, PRF-1.5, PRF-1.6, PRF-1.7, PRF-1.8, PRF-1.9, PRF-1.10, PRF-1.11, PRF-1.12, PRF-1.13, PRF-1.14, PRF-1.15, PRF-1.16 |
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |

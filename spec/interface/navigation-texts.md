@@ -47,6 +47,10 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `connection.lost` | The connection was lost. Ceyx tries again when it returns. | Se perdió la conexión. Ceyx lo intentará de nuevo cuando vuelva. | ERR-5.4 |
 | `connection.back` | The connection is back. | La conexión volvió. | ERR-5.4 |
 | `home.empty` | There is nothing here yet. | Aún no hay nada aquí. | NAV-1.1 |
+| `preferences.intro` | Your choices follow you on every device and apply at once. | Sus elecciones le siguen en cada dispositivo y se aplican al instante. | NAV-14.2 |
+| `preferences.sections` | Sections | Secciones | NAV-14.6 |
+| `preferences.section.language` | Language and formats | Idioma y formatos | NAV-14.2 |
+| `preferences.section.appearance` | Appearance | Apariencia | NAV-14.2 |
 | `preferences.language` | Language | Idioma | DSG-9.2 |
 | `preferences.formats` | Number and date formats | Formato de números y fechas | DSG-4.12 |
 | `preferences.formats.example` | Example: {example} | Ejemplo: {example} | DSG-4.12 |
@@ -55,15 +59,19 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `preferences.theme.dark` | Dark | Oscuro | DSG-1.5 |
 | `preferences.as_system` | As the system | Como el sistema | DSG-1.5, DSG-1.6, DSG-7.3 |
 | `preferences.high_contrast` | High contrast | Alto contraste | DSG-1.6 |
+| `preferences.high_contrast.hint` | Stronger text and borders, for easier reading. | Texto y bordes más marcados, para leer mejor. | NAV-14.2 |
 | `preferences.on` | On | Activado | DSG-1.6, DSG-7.3 |
 | `preferences.off` | Off | Desactivado | DSG-1.6 |
 | `preferences.reduced_motion` | Reduce motion | Reducir el movimiento | DSG-7.3 |
+| `preferences.reduced_motion.hint` | Fewer animations and movement on screen. | Menos animaciones y movimiento en pantalla. | NAV-14.2 |
 | `preferences.density` | Density | Densidad | DSG-5.4 |
+| `preferences.density.hint` | How much fits on a dashboard. | Cuánto cabe en un tablero. | NAV-14.2 |
 | `preferences.density.dashboard` | As the dashboard | Como el tablero | DSG-5.4 |
 | `preferences.density.comfortable` | Comfortable | Cómoda | DSG-5.4 |
 | `preferences.density.compact` | Compact | Compacta | DSG-5.4 |
 | `preferences.saved` | Saved | Guardado | CON-19.8 |
 | `preferences.sessions` | Your sessions | Sus sesiones | SGN-4.6 |
+| `preferences.sessions.hint` | Where you are signed in. End any session you do not recognize. | Dónde tiene la sesión iniciada. Termine la que no reconozca. | NAV-14.2 |
 | `preferences.sessions.device.computer` | Computer | Computadora | SGN-4.15 |
 | `preferences.sessions.device.tablet` | Tablet | Tableta | SGN-4.15 |
 | `preferences.sessions.device.phone` | Phone | Teléfono | SGN-4.15 |
