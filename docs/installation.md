@@ -1,0 +1,231 @@
+# Installation guide
+
+This guide is a deliverable of every release (ADM-9.1). It states no rule of its own: every
+number and every requirement in it cites the rule of the specification it comes from. Each
+part enters the guide in the version whose rules it describes, and the guide is complete in
+0.18.0 (ADM-9.2). This edition covers 0.2.0: the configuration and its secrets, the keys of
+Ceyx, the identity provider and the proxy.
+
+## Contents
+
+1. [The configuration](#1-the-configuration)
+2. [The keys of Ceyx](#2-the-keys-of-ceyx)
+3. [The identity provider](#3-the-identity-provider)
+4. [The proxy](#4-the-proxy)
+5. [Checking the installation](#5-checking-the-installation)
+
+## 1. The configuration
+
+Ceyx reads one configuration file in TOML. Every command that needs it takes its path from
+`--config`, or else from the environment variable `CEYX_CONFIG`. A change of configuration takes
+effect on restart (ADM-2.4).
+
+The file holds only the keys of the registry of CFG; any other key is refused (CFG-1.2). The
+command `ceyx schema` prints the schema of the file (ADM-7.7), and `ceyx check --print` prints
+the effective configuration, every default included, once the file is valid (ADM-2.3, CFG-1.6).
+Every key, its kind, its bounds and its default are in CFG; this guide names keys only by
+reference to it.
+
+### Secrets
+
+A secret is never written in the file. The key of a secret holds a reference to where it is
+read (CFG-1.4):
+
+- `{ file = "<path>" }`: the content of a file;
+- `{ env = "<NAME>" }`: the value of an environment variable, whose name is made of capital
+  letters, digits and underscores and does not start with a digit.
+
+Ceyx never prints or logs a secret (PRI-15, ADM-6.3).
+
+### A minimal configuration of 0.2.0
+
+The tables `storage`, `server`, `identity`, `keys` and `accipiter` are required (CFG-1.9). With a
+local folder as the store, a configuration of 0.2.0 can be as small as this:
+
+```toml
+[storage]
+folder = "/srv/ceyx"
+
+[server]
+address = "https://ceyx.example.com"
+tls_certificate = { file = "/run/ceyx/certificate.pem" }
+tls_key = { file = "/run/ceyx/key.pem" }
+
+[identity]
+issuer = "https://id.example.com"
+client_id = "ceyx"
+client_secret = { env = "CEYX_CLIENT_SECRET" }
+
+[keys]
+sessions = [{ env = "CEYX_SESSION_KEY" }]
+
+[accipiter]
+resource = "https://accipiter.example.com"
+
+[roles]
+authors = ["ceyx-authors"]
+readers = ["everyone"]
+```
+
+## 2. The keys of Ceyx
+
+### The keys that protect sessions
+
+`keys.sessions` is required, and holds from 1 to 4 secrets (CFG-3.24). Each one is a key of
+32 bytes written as 64 lowercase hexadecimal digits, and no key is repeated (SGN-4.12).
+
+- The first key of the list protects every new session; every key of the list still opens
+  what was protected with it (SGN-4.12).
+- To replace a key, add the new key first in the list and keep the old one after it; remove
+  the old key only once the sessions it protected have ended (`session.longest`, CFG-3.10 to
+  CFG-3.13). Restart the servers one by one; servers alive with different keys are shown in
+  Health (ADM-2.4).
+
+Generate each key with a cryptographically secure source of randomness, and keep it in a file
+or an environment variable readable only by the user that runs Ceyx.
+
+### The TLS certificate and key
+
+Ceyx serves HTTP/2 and HTTP/1.1 over TLS (ADM-8.11), so `server.tls_certificate` and
+`server.tls_key` are required with the table `server` (CFG-1.9).
+
+- `server.tls_certificate`: a PEM file of at most 64 KiB, with 1 to 10 `CERTIFICATE` blocks
+  (CFG-2.14).
+- `server.tls_key`: a PEM file of at most 64 KiB, with exactly one `PRIVATE KEY` block
+  (PKCS #8): RSA of 2 048 to 8 192 bits, P-256, P-384 or Ed25519 (CFG-2.14).
+
+### The key of the client
+
+When Ceyx proves itself to the identity provider with a key rather than a secret,
+`identity.client_key` is a PEM file of at most 64 KiB with exactly one `PRIVATE KEY` block
+(PKCS #8): RSA of 2 048 to 8 192 bits, P-256 or Ed25519 (CFG-3.25, SGN-2.12). Register its
+public key with the provider.
+
+## 3. The identity provider
+
+Ceyx signs people in with OpenID Connect, as a confidential client of the company's identity
+provider (SGN-1.1). It trusts only the configured issuer, `identity.issuer`, compared by exact
+text (SGN-1.4), and reads the provider's addresses and keys from its discovery document
+(SGN-2.2).
+
+### The client
+
+Register one client for Ceyx at the provider:
+
+- **Kind:** a confidential web client that uses the authorization code flow with PKCE `S256`
+  (SGN-1.1, SGN-3.1). When the provider offers pushed authorization requests, Ceyx uses them
+  (SGN-3.4).
+- **Identifier:** the value of `identity.client_id` (CFG-3.1 to CFG-3.6).
+- **Proof of the client:** exactly one of the two (CFG-1.9):
+  - `identity.client_secret`: the client secret, sent as `client_secret_basic` (SGN-2.3);
+  - `identity.client_key`: a private key, sent as `private_key_jwt` (SGN-2.12, CFG-3.25).
+- **Signature of the ID token:** one of the algorithms of `identity.algorithms`, from `RS256`,
+  `PS256`, `ES256` and `EdDSA` (CFG-3.3, SGN-2.3).
+- **Scopes:** allow `openid`, `accipiter:discover` and `accipiter:query` (SGN-5.1, SGN-2.6).
+
+### The return address
+
+The only return address of Ceyx is the public address followed by `/signin/return`
+(SGN-3.3). With the configuration above:
+
+```text
+https://ceyx.example.com/signin/return
+```
+
+The public address is `server.address`; outside development mode it is `https` (ADM-8.3,
+CFG-1.9).
+
+### The groups claim
+
+Ceyx gives roles from the groups of a person, never from anything else (SGN-2.1, PRI-7).
+Configure the provider to send the groups of each person:
+
+- `identity.groups_claim` names the claim that holds them (CFG-3.1 to CFG-3.6);
+- `identity.groups_from` says where Ceyx reads it: `id_token`, in the ID token, or `userinfo`,
+  from the user information endpoint, which the discovery document must then name (SGN-2.4,
+  SGN-3.21).
+
+The groups of each role are in `roles.administrators`, `roles.authors` and `roles.readers`
+(CFG-3.7, SGN-2.1). A person in no configured group does not get in (PRI-6).
+
+### Refresh tokens
+
+Ceyx renews a session with the refresh grant (SGN-5.3). Allow the client the grant type
+`refresh_token`, so that the provider issues a refresh token with the code. How long a session
+lasts is set by `session.idle` and `session.longest` (CFG-3.10 to CFG-3.13, SGN-2.10).
+
+### Sign-out addresses
+
+- **After sign-out:** when a person signs out, Ceyx sends the browser to the provider's
+  `end_session_endpoint` with `post_logout_redirect_uri` set to the public address followed by
+  `/` (SGN-7.1, CON-45.6). Register that address with the client:
+
+  ```text
+  https://ceyx.example.com/
+  ```
+
+  Set `identity.logout_hint` to `true` only when the provider accepts the parameter
+  `logout_hint` (SGN-2.3).
+- **Back-channel sign-out:** to end the sessions of Ceyx when a person signs out at the
+  provider, register the back-channel logout address, the public address followed by
+  `/backchannel-logout` (SGN-7.2, CON-45.7):
+
+  ```text
+  https://ceyx.example.com/backchannel-logout
+  ```
+
+## 4. The proxy
+
+Ceyx can face the browsers itself, or sit behind a proxy (ADM-8.3). In both cases the rules
+below hold.
+
+### HTTPS
+
+- Ceyx serves TLS 1.3; TLS 1.2 only with `server.tls_1_2` set to `true` (ADM-8.3, CFG-2.1 to
+  CFG-2.4, CFG-2.10 to CFG-2.13).
+- Ceyx serves TLS even behind a proxy (ADM-8.11): the proxy connects to Ceyx over HTTPS, at
+  `server.listen`, and trusts its certificate.
+- Outside development mode, Ceyx refuses to start with a public address that is not `https`
+  (ADM-8.3, CFG-1.9).
+
+### HTTP/2
+
+Between the browser and Ceyx, or the proxy in front of it, HTTP/2 is required (ADM-8.11). Turn
+HTTP/2 on in the proxy for the browsers. With HTTP/1.1, the application shows "This connection
+is too old for Ceyx" and opens no dashboard (ADM-8.11). Ceyx itself serves HTTP/2 and HTTP/1.1
+over TLS (ADM-8.11).
+
+### Event streams without buffering
+
+The application receives events through event streams (CON-14): `GET /api/v1/events`, and
+`GET /program/v1/events` for programs. A proxy must pass them without buffering (ADM-8.11):
+
+- forward each part of an answer of type `text/event-stream` to the browser as soon as it
+  arrives: turn response buffering off for these answers, or for these two paths;
+- never compress an event stream (ADM-8.12), and never cache it: Ceyx sends it with
+  `Cache-Control: no-store` (CON-33.6);
+- keep the connection open for as long as the stream lasts: set the proxy's read timeout for
+  these paths so that it does not end a stream Ceyx keeps open.
+
+### Trusted addresses
+
+When Ceyx sits behind a proxy, list the proxies it trusts for the client's address in
+`server.trusted_proxies`, at most 32 networks (CFG-2.3, ADM-8.3).
+
+- Only when the peer is a trusted proxy does Ceyx read `X-Forwarded-For`, from right to left,
+  skipping each trusted proxy; the first hop that is not one is the client's address (ADM-8.3).
+- No other header, `Forwarded` or `X-Real-IP`, is ever read (ADM-8.3).
+- Configure the proxy to append the address of its peer to `X-Forwarded-For`.
+
+### Health checks
+
+`GET /healthz` answers when the process is alive and `GET /readyz` when the server is ready,
+the identity keys loaded included; neither needs a sign-in (ADM-6.1). A proxy that balances
+several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-6.1).
+
+## 5. Checking the installation
+
+`ceyx check` validates a configuration without starting, one line per check and the detail
+only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
+document (`identity.discovery`, SGN-2.2, SGN-2.12). Run it after each change of the
+configuration, then start the server with `ceyx serve` (ADM-7.13).

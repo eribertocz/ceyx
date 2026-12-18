@@ -79,11 +79,13 @@ GUARDS = {
 }
 MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
 PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml",
-                          "end-to-end.yml", "preview.yml")
-PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml", "preview.yml")
+                          "end-to-end.yml", "preview.yml", "security.yml")
+PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml", "preview.yml",
+                  "security.yml")
 LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
                     "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml",
-                    "advisories.yml", "preview.yml", "preview-publish.yml", "garbage.yml")
+                    "advisories.yml", "preview.yml", "preview-publish.yml", "garbage.yml",
+                    "security.yml")
 PREVIEW_SECRETS = {"preview-publish.yml": {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"}}
 NO_PREVIEW_SECRET = '[ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]'
 CONCURRENCY = (
