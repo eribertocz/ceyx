@@ -8,16 +8,15 @@ use std::time::Duration;
 use ceyx_configuration::brand::BrandColor;
 use ceyx_configuration::{Configuration, KeyPath};
 use ceyx_contracts::error::Failure;
-use ceyx_http_server::{
-    ContentPolicy, Handler, HttpMethod, InboundRequest, ReplyFuture, StaticFile,
-};
+use ceyx_http_server::{Handler, HttpMethod, InboundRequest, ReplyFuture};
 use ceyx_images::{Logo, clean_logo};
 use ceyx_web_door::capabilities::{CapabilitiesHandler, CapabilitiesValues, NeighborVersions};
 use ceyx_web_door::events::EventsHandler;
 use ceyx_web_door::health::{HealthHandler, Readiness};
 use ceyx_web_door::sign_out::{BackChannelHandler, SignOutHandler};
-use ceyx_web_door::{Application, Brand, InstallationValues, WebDoor};
+use ceyx_web_door::{Brand, InstallationValues, WebDoor};
 
+use super::application::application;
 use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts};
 use super::shared::Shared;
 
@@ -177,17 +176,6 @@ fn capabilities(
 
 /// The version of Accipiter that `ceyx.capabilities` states (CON-12.12).
 const ACCIPITER_VERSION: &str = "0.0.0";
-
-/// The browser application inside the executable (ADM-8.1, ADM-8.7).
-fn application() -> Application {
-    let entry = StaticFile {
-        media_type: "text/html; charset=utf-8".to_owned(),
-        policy: ContentPolicy::Application,
-        bytes: Vec::new(),
-        compressed: Vec::new(),
-    };
-    Application::new(entry, Vec::new())
-}
 
 /// The brand of `configuration`, read at start (ADM-10.1): each logo read again and written
 /// again by Images, and the color the configuration accepted.

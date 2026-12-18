@@ -13,7 +13,7 @@ from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 
 CHECK = SCRIPTS / "check_size_budget.mjs"
 BUDGETS = SCRIPTS / "size_budgets.json"
-ENTRY = "src/main.ts"
+ENTRY = "index.html"
 KB = 1000
 
 

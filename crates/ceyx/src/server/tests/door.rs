@@ -1,7 +1,7 @@
 //! A person signs in through the door `ceyx serve` builds, then asks for the capabilities and
 //! the event stream: the cookies of ADM-8.5 (administration test case 24) and the bodies the
-//! HTTP server compresses or not (test case 29, at the level of the door: the Brotli static file
-//! waits for the built application inside the executable).
+//! HTTP server compresses or not (test case 29, at the level of the door; its static file in
+//! `application.rs`).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -103,13 +103,15 @@ fn script() -> Vec<u8> {
     first.chain(varied).collect()
 }
 
-/// The request `GET target` with `headers`, with the route it finds in the real table.
+/// The request `GET target` with `headers`, with the route or the screen it finds in the real
+/// table.
 pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
     let table = route_table().unwrap();
     let path = target.split('?').next().unwrap();
     let route = match table.find("GET", path) {
-        RouteFound::Route(route) => route.clone(),
-        _ => panic!("GET {target} finds no route"),
+        RouteFound::Route(route) => FoundRoute::Route(route.clone()),
+        RouteFound::Screen => FoundRoute::Screen,
+        RouteFound::NotFound => panic!("GET {target} finds no route"),
     };
     InboundRequest {
         request_id: Uuid::from_u128(2),
@@ -121,7 +123,7 @@ pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
                 .map(|(name, value)| ((*name).to_owned(), value.as_bytes().to_vec()))
                 .collect(),
         },
-        route: FoundRoute::Route(route),
+        route,
         contract_major: None,
         client_address: IpAddr::V4(Ipv4Addr::new(192, 0, 2, 7)),
         body: RequestBody::from_bytes(Vec::new()),
