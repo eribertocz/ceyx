@@ -24,3 +24,4 @@
 517 spec/signin-screen
 538 spec/preferences-screen
 537 spec/serve-answers
+549 spec/issuer-path
