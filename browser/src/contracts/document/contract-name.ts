@@ -31,6 +31,7 @@ export const ALL_CONTRACT_NAMES = [
   "ceyx.feed_records",
   "ceyx.server_registration",
   "ceyx.activity_group",
+  "ceyx.resources",
   "ceyx.layout",
   "ceyx.ui_manifest",
   "ceyx.ui_message",
