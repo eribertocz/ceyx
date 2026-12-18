@@ -14,6 +14,7 @@ use ceyx_web_door::me::MeRoutes;
 use ceyx_web_door::sign_in::SignInRoutes;
 use ceyx_web_door::sign_out::{BackChannelPorts, SignOutFuture, SignOutPorts};
 
+use super::renewing::track;
 use super::shared::{Shared, feed_left};
 
 /// Which routes a [`FeedRoutes`] serves.
@@ -89,7 +90,7 @@ impl Handler for FeedRoutes {
 pub(crate) struct ServerPorts(pub(crate) &'static Shared);
 
 /// The valid session of `head` (SGN-4.5), the feed and the sessions in memory held while it is
-/// found.
+/// found; from then on this server keeps its access token renewed (SGN-5.3).
 ///
 /// # Errors
 ///
@@ -99,10 +100,12 @@ async fn valid_session(shared: &Shared, head: &RequestHead) -> Result<ValidSessi
     let kept = shared.feed.read().await;
     let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
     let mut memory = shared.memory.lock().await;
-    shared
+    let session = shared
         .sessions()
         .of_request(&mut feed, &mut memory, head)
-        .await
+        .await?;
+    track(shared, head, &session);
+    Ok(session)
 }
 
 impl RoleOfRequest for ServerPorts {

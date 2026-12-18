@@ -1,6 +1,6 @@
 //! What every request and every round of one server share, for the life of its process: the
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
-//! held in memory, the issuer and the event streams.
+//! held in memory and those kept renewed, the issuer and the event streams.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -21,6 +21,7 @@ use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 use super::issuer::{IssuerSource, KnownIssuer};
+use super::renewing::RenewedSessions;
 use super::settings::ServerValues;
 
 /// The wait of `CYX_STO_UNAVAILABLE`, in seconds (STO-4.16).
@@ -58,6 +59,8 @@ pub(crate) struct Shared {
     pub(crate) feed: HeldFeed,
     /// The sessions held in memory (STO-7.7).
     pub(crate) memory: AsyncMutex<HeldSessions>,
+    /// The sessions whose access tokens this server keeps renewed (SGN-5.3).
+    pub(crate) renewing: RenewedSessions,
     /// The logout tokens seen (CON-45.8).
     pub(crate) seen: SeenLogoutTokens,
     /// The event streams (CON-14).

@@ -3,7 +3,7 @@
     {
       "rule": "PRF-3.17",
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
-      "source": "src/main.ts",
+      "source": "index.html",
       "budget_bytes": 200000
     }
   ]

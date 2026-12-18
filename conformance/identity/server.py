@@ -1,0 +1,126 @@
+"""The server under test, `ceyx serve`, configured against one identity provider (TST-3.2), and
+`ceyx check` with the same configuration.
+
+The executable is `target/debug/ceyx` unless `CEYX_EXECUTABLE` names another. It trusts the
+invented authority of the run alone, through `SSL_CERT_FILE`, which the system's roots honor.
+"""
+
+import os
+import socket
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from conformance.identity.agent import Agent
+from conformance.identity.providers import (
+    CLIENT_ID,
+    CLIENT_SECRET,
+    READERS_GROUP,
+    READY_ATTEMPTS,
+    READY_PAUSE_SECONDS,
+    SERVER_ADDRESS,
+)
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+EXECUTABLE = Path(os.environ.get("CEYX_EXECUTABLE", ROOT / "target" / "debug" / "ceyx"))
+SESSION_KEY = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+STOP_SECONDS = 15
+
+
+def free_port():
+    """A port of the loopback address that is free now."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@dataclass
+class Server:
+    """One configuration of the server under test against the provider of `issuer`."""
+
+    folder: Path
+    issuer: str
+    authority: object
+    port: int = 0
+    process: object = None
+
+    def __post_init__(self):
+        self.port = free_port()
+        (self.folder / "store").mkdir(parents=True, exist_ok=True)
+        self.configuration.write_text(self.configuration_text(), encoding="utf-8")
+
+    @property
+    def configuration(self):
+        """The path of the configuration."""
+        return self.folder / "ceyx.toml"
+
+    def configuration_text(self):
+        """The configuration of 0.2.0: the store in the folder, TLS with the certificate of
+        `localhost`, the provider as issuer, and the readers' group as the role of readers."""
+        return (
+            f"[storage]\nfolder = '{self.folder / 'store'}'\n\n"
+            f'[server]\naddress = "{SERVER_ADDRESS}"\nlisten = "127.0.0.1:{self.port}"\n'
+            'tls_certificate = { env = "TLS_CERTIFICATE" }\ntls_key = { env = "TLS_KEY" }\n\n'
+            f'[identity]\nissuer = "{self.issuer}"\nclient_id = "{CLIENT_ID}"\n'
+            'client_secret = { env = "CLIENT_SECRET" }\n\n'
+            f'[roles]\nreaders = ["{READERS_GROUP}"]\n\n'
+            '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n\n'
+            '[accipiter]\nresource = "https://accipiter.example"\n'
+        )
+
+    def environment(self):
+        """The variables of the executable: its secrets and the authority it trusts."""
+        return {
+            **os.environ,
+            "SSL_CERT_FILE": str(self.authority.certificate),
+            "TLS_CERTIFICATE": self.authority.server_certificate.read_text(encoding="utf-8"),
+            "TLS_KEY": self.authority.server_key.read_text(encoding="utf-8"),
+            "CLIENT_SECRET": CLIENT_SECRET,
+            "SESSION_KEY": SESSION_KEY,
+        }
+
+    def check(self):
+        """Runs `ceyx check` with the configuration; gives the finished process."""
+        return subprocess.run(
+            [str(EXECUTABLE), "check", "--config", str(self.configuration)],
+            capture_output=True,
+            text=True,
+            env=self.environment(),
+            check=False,
+        )
+
+    def start(self):
+        """Starts `ceyx serve` and waits until it is ready (`/readyz` answers 200)."""
+        self.process = subprocess.Popen(
+            [str(EXECUTABLE), "serve", "--config", str(self.configuration)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            env=self.environment(),
+        )
+        probe = Agent(self.authority.context(), self.port)
+        for _ in range(READY_ATTEMPTS):
+            if self.process.poll() is not None:
+                break
+            try:
+                if probe.request("GET", SERVER_ADDRESS + "/readyz").status == 200:
+                    return
+            except OSError:
+                pass
+            time.sleep(READY_PAUSE_SECONDS)
+        output = self.stop()
+        raise RuntimeError(f"ceyx serve did not become ready:\n{output}")
+
+    def stop(self):
+        """Stops the server; gives what it wrote."""
+        if self.process is None:
+            return ""
+        if self.process.poll() is None:
+            self.process.terminate()
+        try:
+            output, _ = self.process.communicate(timeout=STOP_SECONDS)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            output, _ = self.process.communicate()
+        self.process = None
+        return output.decode("utf-8", errors="replace")
