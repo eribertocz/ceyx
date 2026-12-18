@@ -2,6 +2,7 @@
 //! against a store folder of the tests and a provider that answers what the tests give: no
 //! test reaches the network beyond the loopback address it opens.
 
+mod application;
 mod brand;
 mod door;
 mod feed_left;
