@@ -14,6 +14,7 @@ import type {
   SessionsDocument,
 } from "../../../src/server_client/calls/index";
 import { Root } from "../../../src/shell";
+import type { RootProperties } from "../../../src/shell/properties";
 import { PreferencesEditor } from "../../../src/shell/preferences/editor";
 import { LiveCatalog } from "../../../src/shell/preferences/live.svelte";
 
@@ -83,7 +84,7 @@ export function personState(
 /** What a drawn screen gives its test. */
 export interface DrawnScreen {
   /** The rendered root. */
-  readonly view: ReturnType<typeof render>;
+  readonly view: ReturnType<typeof renderRoot>;
   /** The editor of the preferences. */
   readonly editor: PreferencesEditor;
   /** The changes written, in order. */
@@ -118,6 +119,11 @@ export function windowOf(width: number): void {
   );
 }
 
+/** The root of the Shell drawn with `properties`. */
+function renderRoot(properties: RootProperties) {
+  return render(Root, { props: properties });
+}
+
 /** The root drawn at `/preferences` with `options`, its record already read. */
 export function drawPreferences(options: ScreenOptions = {}): DrawnScreen {
   windowOf(options.width ?? 1440);
@@ -136,26 +142,24 @@ export function drawPreferences(options: ScreenOptions = {}): DrawnScreen {
       sessions: [...(options.sessions ?? SESSIONS)],
     },
   };
-  const view = render(Root, {
-    props: {
-      installation: INSTALLATION,
-      protocol: "h2",
-      theme: "light",
-      path: "/preferences",
-      catalog,
-      onSignOut: () => undefined,
-      preferences: {
-        editor,
-        sessions: {
-          list: () => Promise.resolve(list),
-          end: (session) => {
-            ended.push(session.handle);
-            return Promise.resolve(options.ending ?? { kind: "document", value: "ended" });
-          },
+  const view = renderRoot({
+    installation: INSTALLATION,
+    protocol: "h2",
+    theme: "light",
+    path: "/preferences",
+    catalog,
+    onSignOut: () => undefined,
+    preferences: {
+      editor,
+      sessions: {
+        list: () => Promise.resolve(list),
+        end: (session: Session) => {
+          ended.push(session.handle);
+          return Promise.resolve(options.ending ?? { kind: "document", value: "ended" });
         },
-        locales: () => Promise.resolve(["en-US", "en-GB", "es-ES"]),
-        installationLocale: INSTALLATION.locale,
       },
+      locales: () => Promise.resolve(["en-US", "en-GB", "es-ES"]),
+      installationLocale: INSTALLATION.locale,
     },
   });
   return { view, editor, writes, ended, catalog };
