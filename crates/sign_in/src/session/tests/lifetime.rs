@@ -27,11 +27,11 @@ async fn valid(
     mark: &str,
 ) -> [Result<(), &'static str>; 2] {
     let head = with_cookie(cookie, mark);
-    let held = sessions.of_request(feed, memory, &head).await;
-    let read = sessions
+    let from_memory = sessions.of_request(feed, memory, &head).await;
+    let from_storage = sessions
         .of_request(feed, &mut HeldSessions::new(), &head)
         .await;
-    [held, read].map(|answer| answer.map(|_| ()).map_err(|failure| code(&failure)))
+    [from_memory, from_storage].map(|answer| answer.map(|_| ()).map_err(|failure| code(&failure)))
 }
 
 /// `CYX_SIGN_SESSION_ENDED`, held and read.

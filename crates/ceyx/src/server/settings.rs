@@ -139,7 +139,11 @@ impl ServerValues {
             session_limits: SessionLimits {
                 idle: duration(configuration, "session", "idle")?,
                 longest: duration(configuration, "session", "longest")?,
-                screen_longest: optional_duration(configuration, "session", "wall_display_longest")?,
+                screen_longest: optional_duration(
+                    configuration,
+                    "session",
+                    "wall_display_longest",
+                )?,
             },
             drain: duration(configuration, "server", "drain")?,
         })
