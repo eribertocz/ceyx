@@ -67,7 +67,7 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
 #[test]
 fn adm_7_1_a_command_of_adm_7_1_not_yet_in_the_table_is_refused() {
     let valid = file("arguments-later.toml", &valid_text("arguments-later")).into_os_string();
-    for command in [&["serve"][..], &["storage", "clean"], &["install"]] {
+    for command in [&["storage", "clean"][..], &["install"]] {
         assert_refused(&words(command), Some(&valid));
     }
 }
@@ -173,13 +173,12 @@ fn adm_7_5_an_empty_path_is_a_path_whose_configuration_fails() {
 }
 
 #[test]
-fn adm_7_5_adm_7_6_test_case_6_backup_without_archive_confirm_without_repair_and_serve() {
+fn adm_7_5_adm_7_6_test_case_6_backup_without_archive_and_confirm_without_repair() {
     let valid = file("arguments-case-6.toml", &valid_text("arguments-case-6")).into_os_string();
     for command in [
         &["backup"][..],
         &["restore", "--confirm"],
         &["storage", "check", "--confirm"],
-        &["serve"],
     ] {
         assert_refused(&words(command), Some(&valid));
     }

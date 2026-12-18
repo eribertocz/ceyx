@@ -47,6 +47,8 @@ impl OptionName {
 /// A command of the table of this version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CommandName {
+    /// `ceyx serve` (ADM-7.13).
+    Serve,
     /// `ceyx check` (ADM-2.3).
     Check,
     /// `ceyx schema` (ADM-7.7).
@@ -74,6 +76,11 @@ struct CommandEntry {
 /// The table of commands of this version: the commands of ADM-7.1 it runs. A command of
 /// ADM-7.1 enters this closed list with the issue that brings it.
 const COMMANDS: &[CommandEntry] = &[
+    CommandEntry {
+        words: &["serve"],
+        name: CommandName::Serve,
+        options: &[OptionName::Config],
+    },
     CommandEntry {
         words: &["check"],
         name: CommandName::Check,
@@ -129,6 +136,11 @@ pub(crate) enum RepairRequest {
 /// A command whose arguments are valid, with what it needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Invocation {
+    /// `ceyx serve`: the path of the configuration (ADM-7.13).
+    Serve {
+        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
+        configuration: PathBuf,
+    },
     /// `ceyx check`: the path of the configuration, and whether `--print` was given.
     Check {
         /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
@@ -192,6 +204,9 @@ pub(crate) fn read_arguments(
     let entry = command_of(&arguments).ok_or(ArgumentsInvalid)?;
     let options = read_options(entry, arguments.get(entry.words.len()..).unwrap_or(&[]))?;
     match entry.name {
+        CommandName::Serve => Ok(Invocation::Serve {
+            configuration: configuration_path(&options, environment)?,
+        }),
         CommandName::Check => Ok(Invocation::Check {
             configuration: configuration_path(&options, environment)?,
             print: options.contains_key(&OptionName::Print),

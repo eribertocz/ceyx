@@ -8,7 +8,10 @@ mod identity;
 
 use std::path::Path;
 
-use ceyx_configuration::{Registry, SecretSource, effective_text, read_file, read_secrets};
+use ceyx_configuration::{
+    Configuration, Registry, SecretSource, Secrets, effective_text, read_file, read_secrets,
+};
+use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::store::{FolderUse, named_store};
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
@@ -86,3 +89,30 @@ pub(crate) fn check(
     Ok(status)
 }
 
+/// The step `identity.discovery` of `ceyx check`, for `ceyx serve` (ADM-7.13): runs when
+/// `configuration` names an issuer and tells whether it passed.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+pub(crate) fn identity_step(
+    configuration: &Configuration,
+    secrets: Option<&Secrets>,
+    provider: Option<&dyn ProviderCalls>,
+    lines: &mut Lines<'_>,
+) -> Result<bool, OutputBroken> {
+    identity::identity_discovery(configuration, secrets, provider, lines)
+}
+
+/// The step `brand` of `ceyx check`, for `ceyx serve` (ADM-7.13): runs when `configuration`
+/// writes the table `brand` and tells whether it passed.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+pub(crate) fn brand_step(
+    configuration: &Configuration,
+    lines: &mut Lines<'_>,
+) -> Result<bool, OutputBroken> {
+    brand::brand(configuration, lines)
+}

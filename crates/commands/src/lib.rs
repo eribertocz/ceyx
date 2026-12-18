@@ -6,7 +6,10 @@
 //! provider) and standard output. It prints the lines of ADM-7.6 and gives the [`ExitStatus`]
 //! of ADM-7.2.
 //!
-//! The commands of this version are those of the table of `arguments`, a closed list: `check`
+//! The commands of this version are those of the table of `arguments`, a closed list: `serve`
+//! with the steps of `check`, its folder locked, then `brand.store`, `server.register` and
+//! `server.listen`, after which it hands its start to the [`ServerDoor`] of [`Ports`] and
+//! serves until the signal to stop (ADM-7.13, ADM-7.14); `check`
 //! with its steps `configuration`, `secrets`, `storage.folder`, `storage.proof`,
 //! `storage.clock`, `storage.layout`, `identity.discovery` and `brand` (ADM-2.3), the
 //! provider called through the port of [`Ports`]; `schema`, the schemas of this version
@@ -15,7 +18,7 @@
 //! `storage.contents`, `storage.sequences` and, with `--repair`, `storage.repair` (ADM-7.9);
 //! `storage rollback`, refused in this version after `storage.layout` (ADM-7.10); `backup`
 //! (ADM-7.11); and `restore` (ADM-7.12). Every command reads its store on one runtime of the
-//! current thread, a local folder without the lock. Every other command of ADM-7.1 enters
+//! current thread, a local folder without the lock but for `serve`. Every other command of ADM-7.1 enters
 //! that table with the issue that brings it; until then it is refused as a command not in
 //! ADM-7.1 (ADM-7.5).
 
@@ -30,6 +33,7 @@ mod ports;
 mod restore_steps;
 mod runtime;
 mod schema;
+mod serve;
 mod status;
 mod storage_check;
 mod storage_commands;
@@ -45,7 +49,7 @@ use crate::arguments::{Invocation, read_arguments};
 use crate::lines::Lines;
 use crate::storage_commands::Inputs;
 
-pub use ports::Ports;
+pub use ports::{Ports, ServerDoor, ServingFuture, StartedServer};
 pub use status::ExitStatus;
 
 /// Runs the command written in `arguments`, the arguments after the program name, and prints
@@ -71,6 +75,7 @@ pub fn run(
         ports,
     };
     let outcome = match read_arguments(arguments, environment) {
+        Ok(Invocation::Serve { configuration }) => serve::serve(&configuration, &inputs, &mut lines),
         Ok(Invocation::Check {
             configuration,
             print,

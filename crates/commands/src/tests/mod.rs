@@ -11,6 +11,7 @@ mod lines;
 mod restore;
 mod rollback;
 mod schema;
+mod serve;
 mod storage;
 mod storage_check;
 mod store_cases;
@@ -193,6 +194,7 @@ fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
         randomness: randomness(),
         variable,
         identity_provider: None,
+        server: None,
     }
 }
 
