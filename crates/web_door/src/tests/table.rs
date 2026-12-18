@@ -110,7 +110,12 @@ fn con_26_5_each_route_finds_itself() {
 
 /// The last cell of `row`: the column "From" of the tables of CON-27.
 fn version_of_row(row: &str) -> &str {
-    row.trim().trim_end_matches('|').rsplit('|').next().unwrap().trim()
+    row.trim()
+        .trim_end_matches('|')
+        .rsplit('|')
+        .next()
+        .unwrap()
+        .trim()
 }
 
 #[test]
@@ -129,7 +134,11 @@ fn con_27_3_con_26_7_each_route_outside_api_comes_in_the_version_of_its_row() {
                 .iter()
                 .find(|route| route.method.as_str() == method && route.pattern.as_str() == path)
                 .unwrap();
-            assert_eq!(route.from.to_string(), version_of_row(row), "{method} {path}");
+            assert_eq!(
+                route.from.to_string(),
+                version_of_row(row),
+                "{method} {path}"
+            );
             count += 1;
         }
     }
