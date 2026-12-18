@@ -3,8 +3,11 @@
 //! rounds of the feeds and the issuer and the renewal of the sessions' tokens, served until the
 //! signal to stop, then stopped.
 
+mod application;
 mod client_key;
 mod door;
+#[cfg(test)]
+mod embedding;
 mod files;
 mod handlers;
 mod issuer;
