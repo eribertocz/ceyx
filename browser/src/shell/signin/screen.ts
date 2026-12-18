@@ -1,9 +1,10 @@
 /**
  * The plain logic of the Sign-in screen (ENG-1.4): the options of its language switch, each
- * written in its own language and marked with its `lang` (NAV-13.3), and what the polite live
- * region announces of the notice (NAV-13.2, NAV-6.9).
+ * written in its own language and marked with its `lang` (NAV-13.3), the title of each notice,
+ * which the polite live region of the screen announces once (NAV-13.2, NAV-6.9), and the text of
+ * the wait of "Too many attempts".
  */
-import { textIn, type Text } from "../../base_components";
+import type { Text } from "../../base_components";
 import type { Catalog, Language, TextKey } from "../../texts";
 import type { SignInNotice } from "./notice";
 
@@ -28,9 +29,9 @@ const TITLES: Readonly<Record<SignInNotice["kind"], TextKey>> = {
   "no-role": "error.sign_no_role.title",
 };
 
-/** What the live region announces of `notice` in `catalog`: its title, or nothing. */
-export function announcementOf(catalog: Catalog, notice: SignInNotice | undefined): string {
-  return notice === undefined ? "" : textIn(catalog, TITLES[notice.kind]);
+/** The title of `notice`, which the live region announces once. */
+export function titleOf(notice: SignInNotice): TextKey {
+  return TITLES[notice.kind];
 }
 
 /** Marks each option of the language switch inside `place` with the `lang` of its language. */

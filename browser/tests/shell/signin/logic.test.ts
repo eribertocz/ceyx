@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { signInAddress } from "../../../src/shell/signin/address";
 import { signInLanguage } from "../../../src/shell/signin/language";
 import { noticeOfFragment } from "../../../src/shell/signin/notice";
-import { SWITCH_OPTIONS, announcementOf } from "../../../src/shell/signin/screen";
+import { SWITCH_OPTIONS, titleOf } from "../../../src/shell/signin/screen";
 import { catalogOf } from "../../../src/texts";
 
 describe("the fragment of a failed sign-in (CON-43.4, NAV-13.2)", () => {
@@ -88,17 +88,14 @@ describe("the button goes to the provider (NAV-13.2)", () => {
 
 describe("the texts of sign-in (SGN-10.1, ERR-5.5)", () => {
   test("sgn_10_1_each_notice_is_announced_with_its_text", () => {
-    const english = catalogOf("en");
-    expect(announcementOf(english, { kind: "could-not-sign-in", request: "r1" })).toBe(
-      "Could not sign in.",
-    );
-    expect(announcementOf(english, { kind: "too-many-attempts", seconds: 3 })).toBe(
+    const texts = catalogOf("en").texts;
+    expect(texts[titleOf({ kind: "could-not-sign-in", request: "r1" })]).toBe("Could not sign in.");
+    expect(texts[titleOf({ kind: "too-many-attempts", seconds: 3 })]).toBe(
       "Too many attempts. Try again in a moment.",
     );
-    expect(announcementOf(english, { kind: "no-role" })).toBe(
+    expect(texts[titleOf({ kind: "no-role" })]).toBe(
       "You do not have access to Ceyx. Ask your administrator.",
     );
-    expect(announcementOf(english, undefined)).toBe("");
   });
 
   test("sgn_10_1_the_texts_of_the_moments_of_sign_in", () => {
@@ -122,7 +119,7 @@ describe("the texts of sign-in (SGN-10.1, ERR-5.5)", () => {
         { kind: "too-many-attempts", seconds: 3 },
         { kind: "no-role" },
       ] as const) {
-        const text = announcementOf(catalog, notice);
+        const text = catalog.texts[titleOf(notice)];
         expect(text).not.toMatch(/CYX_/u);
         expect(text.trim()).not.toBe(catalog.texts["common.error"]);
       }

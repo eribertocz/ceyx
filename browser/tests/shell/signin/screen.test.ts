@@ -204,9 +204,10 @@ describe("the notice in the card (NAV-13.2, SGN-10.1, ERR-1.7, ERR-5.2, test cas
   test("nav_13_2_the_live_region_announces_the_notice_once_and_takes_no_focus", async () => {
     const view = drawSignIn({ notice: { kind: "could-not-sign-in", request: "r1" } });
     await tick();
-    const region = view.getByRole("status");
-    expect(region.getAttribute("aria-live")).toBe("polite");
-    expect(region.textContent).toBe("Could not sign in.");
+    const regions = view.container.querySelectorAll('[aria-live="polite"]');
+    expect(regions).toHaveLength(1);
+    expect(regions[0]?.textContent?.trim()).toBe("Could not sign in.");
+    expect(view.queryByRole("alert")).toBeNull();
     expect(document.activeElement).toBe(document.body);
   });
 });
