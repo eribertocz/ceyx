@@ -63,6 +63,7 @@
             "ceyx.person_change",
             "ceyx.public_link",
             "ceyx.reference",
+            "ceyx.resources",
             "ceyx.search_entry",
             "ceyx.server_registration",
             "ceyx.sessions",
