@@ -223,3 +223,16 @@ fn con_26_8_no_request_reaches_a_route_after_0_2_0() {
     }
     assert!(later > 0);
 }
+
+#[test]
+fn con_27_3_con_26_7_the_published_contracts_and_tokens_come_in_0_3_0() {
+    for path in [
+        "/contracts/0.2.0/schemas/ceyx.error.schema.json",
+        "/tokens/0.2.0/ceyx.design_tokens.json",
+    ] {
+        let answer = answer("GET", path, &[]);
+        assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE", "{path}");
+        assert_eq!(member(&answer, "available_in"), "0.3.0", "{path}");
+        assert_eq!(header(&answer, "Ceyx-Contract-Version"), None, "{path}");
+    }
+}
