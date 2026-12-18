@@ -1,6 +1,9 @@
 {
   "brand": {
-    "logo_light": "logo.png",
+    "logo_light": {
+      "generation": 0,
+      "sha256": "logo.png"
+    },
     "typefaces": []
   },
   "contract": "ceyx.resources",
