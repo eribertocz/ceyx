@@ -27,4 +27,4 @@
 549 spec/issuer-path
 569 spec/release-0-2-0
 556 spec/release-0-2-0
-572 spec/coverage-0-2-0
+574 spec/coverage-0-2-0
