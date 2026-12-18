@@ -69,6 +69,9 @@ pub enum ValueKind {
     Address,
     /// An [`ValueKind::Address`] whose scheme is `https` (CFG-1.7).
     HttpsAddress,
+    /// An issuer: an `https` address with a host, an optional port, an optional path and no
+    /// user, query or fragment (CFG-1.7, CFG-3.1).
+    Issuer,
     /// A destination of logs, traces or metrics: an OTLP `https` address, or `stdout` when
     /// `standard_output` (CFG-1.7, ADM-6.8).
     Destination {
@@ -117,6 +120,7 @@ impl ValueKind {
             Self::Path | Self::Network | Self::Color => Vec::new(),
             Self::Address => vec!["http".to_owned(), "https".to_owned()],
             Self::HttpsAddress
+            | Self::Issuer
             | Self::Destination {
                 standard_output: false,
             } => {
@@ -138,8 +142,8 @@ impl ValueKind {
     }
 }
 
-/// A checked value: one variant for each [`ValueKind`], except that an address and an https
-/// address are both [`Value::Address`]; a bucket, a region, a prefix, a listening address, a
+/// A checked value: one variant for each [`ValueKind`], except that an address, an https
+/// address and an issuer are all [`Value::Address`]; a bucket, a region, a prefix, a listening address, a
 /// network and a color are [`Value::Text`]; and a subset is a [`Value::List`] of
 /// [`Value::Choice`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,7 +166,8 @@ pub enum Value {
     Secret(SecretReference),
     /// The value of a [`ValueKind::Path`], as written.
     Path(PathBuf),
-    /// The value of a [`ValueKind::Address`] or [`ValueKind::HttpsAddress`], as written.
+    /// The value of a [`ValueKind::Address`], [`ValueKind::HttpsAddress`] or
+    /// [`ValueKind::Issuer`], as written.
     Address(String),
     /// The value of a [`ValueKind::Destination`].
     Destination(Destination),
