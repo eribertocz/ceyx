@@ -16,8 +16,13 @@ export const ICON_NAMES = [
   "loader-circle",
   "lock",
   "log-in",
+  "monitor",
+  "moon",
   "panel-left-close",
   "panel-left-open",
+  "smartphone",
+  "sun",
+  "tablet",
   "triangle-exclamation-point",
   "x",
 ] as const;

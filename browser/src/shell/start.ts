@@ -1,19 +1,35 @@
 /**
  * The start of the Shell: it reads the installation values (CON-43.1), puts the design layer on
  * the document with the installation's brand scale, and draws the root of the screens of 0.2.0
- * (NAV-1.1) in the installation's language. Until `GET /installation` answers nothing is drawn
- * (NAV-1.8); what is shown when it cannot be read is the work of the notice screens. When the
- * person is not signed in the root draws the Sign-in screen in place of the frame, in the
- * language of NAV-6.5 (NAV-13, `signin/session.ts`).
+ * (NAV-1.1). Until `GET /installation` answers nothing is drawn (NAV-1.8); what is shown when it
+ * cannot be read is the work of the notice screens. When the person is not signed in the root
+ * draws the Sign-in screen in place of the frame, in the language of NAV-6.5 (NAV-13,
+ * `signin/session.ts`). Signed in, it reads the person's record (`GET /me`) for their language,
+ * theme and density (CON-19.8), and draws the frame in the person's language, else the
+ * installation's. A change of preference applies at once to the document and its texts, without a
+ * reload (DSG-9.2, NAV-14.4).
  */
-import { designStylesheet, themeOf, type SystemAppearance } from "../design_layer";
+import { designStylesheet, type SystemAppearance } from "../design_layer";
 import { browserPorts, type Ports } from "../server_client";
-import { ServerCalls } from "../server_client/calls/index";
-import { catalogOf } from "../texts";
+import {
+  type CapabilitiesDocument,
+  type Called,
+  type InstallationDocument,
+  type PersonRecord,
+  ServerCalls,
+} from "../server_client/calls/index";
 import { navigationProtocol, type TimelineEntry } from "./frame/connection";
 import { mountRoot } from "./Mount.svelte";
+import { appearanceOf, applyAppearance } from "./preferences/appearance";
+import { PreferencesEditor } from "./preferences/editor";
+import {
+  LiveCatalog,
+  liveRootProperties,
+  type LiveRootProperties,
+} from "./preferences/live.svelte";
+import type { PreferencesSource } from "./preferences/source";
 import { Session } from "./session";
-import { signInValuesOf } from "./signin";
+import { signInValuesOf, type SignInValues } from "./signin";
 
 /** What the Shell takes from the browser when it starts. */
 export interface ShellEnvironment {
@@ -66,6 +82,170 @@ export type StopShell = () => void;
 /** Removes nothing: the Shell drew nothing. */
 const NOTHING_DRAWN: StopShell = () => undefined;
 
+/** The `formats` locales `called` offers; none when the capabilities cannot be read. */
+function offeredLocales(called: Called<CapabilitiesDocument>): readonly string[] {
+  return called.kind === "document" ? called.value.languages.locales : [];
+}
+
+/**
+ * The preferences of the person in `page`, read through `calls` and applied to the document and
+ * to `catalog` under the appearance the system asks for, and to the theme of `root` once drawn.
+ */
+function personPreferences(
+  page: Document,
+  calls: ServerCalls,
+  environment: ShellEnvironment,
+  installation: InstallationDocument,
+  catalog: LiveCatalog,
+  root: RootHolder,
+) {
+  const editor = new PreferencesEditor((change) => record.change(change), {
+    applied: (preferences) => {
+      const appearance = appearanceOf(preferences, environment.system, installation.language);
+      applyAppearance(page.documentElement, appearance);
+      catalog.use(appearance.language);
+      if (root.properties !== undefined) {
+        root.properties.theme = appearance.theme;
+      }
+    },
+  });
+  const record = calls.person({
+    changed: (state) => editor.held(state),
+    failed: (failure) => editor.failed(failure),
+  });
+  const capabilities = calls.capabilities();
+  const source: PreferencesSource = {
+    editor,
+    sessions: {
+      list: () => calls.sessions("auto"),
+      end: (session) => calls.endSession(session, "act"),
+    },
+    locales: async () => offeredLocales(await capabilities.ask("auto")),
+    installationLocale: installation.locale,
+  };
+  return { record, source };
+}
+
+/** "Sign out": goes to the address of its answer, or else to `/` (NAV-1.9). */
+function signOutOf(calls: ServerCalls, environment: ShellEnvironment): () => void {
+  return () => {
+    void calls.signOut().then((outcome) => {
+      if (outcome.kind === "document") {
+        environment.leave(outcome.value.address ?? "/");
+      }
+    });
+  };
+}
+
+/** The values of the Sign-in screen, or none when the person is signed in (NAV-13). */
+function signInOf(
+  calls: ServerCalls,
+  environment: ShellEnvironment,
+  installation: InstallationDocument,
+): Promise<SignInValues | undefined> {
+  return signInValuesOf(
+    calls,
+    {
+      languages: environment.languages ?? [],
+      path: environment.path,
+      leave: environment.leave,
+      takeFragment: environment.takeFragment ?? (() => ""),
+    },
+    installation,
+  );
+}
+
+/** Draws the Sign-in screen with `signIn` in `target`, inside `page` (NAV-13). */
+function startSignIn(
+  page: Document,
+  target: HTMLElement,
+  environment: ShellEnvironment,
+  calls: ServerCalls,
+  installation: InstallationDocument,
+  signIn: SignInValues,
+): StopShell {
+  const appearance = appearanceOf({}, environment.system, signIn.language);
+  applyAppearance(page.documentElement, appearance);
+  return mountRoot(target, {
+    signIn,
+    installation,
+    protocol: navigationProtocol(environment.timeline),
+    theme: appearance.theme,
+    path: environment.path,
+    catalog: new LiveCatalog(appearance.language),
+    onSignOut: signOutOf(calls, environment),
+  });
+}
+
+/** The person's preferences and what they apply to, made before the person is known. */
+interface PersonStart {
+  readonly person: ReturnType<typeof personPreferences>;
+  readonly catalog: LiveCatalog;
+  readonly root: RootHolder;
+}
+
+/** The properties of the root once drawn, which a change of preference reaches. */
+interface RootHolder {
+  properties?: LiveRootProperties;
+}
+
+/**
+ * The calls whose person's record is always `record`: the read of `GET /me` that tells whether
+ * the person is signed in is the read of their preferences, sent once.
+ */
+class CallsOfRecord extends ServerCalls {
+  readonly #record: PersonRecord;
+
+  /** The calls sent through `ports`, with `record` as the person's record. */
+  constructor(ports: Ports, record: PersonRecord) {
+    super(ports);
+    this.#record = record;
+  }
+
+  /** The person's record given at construction, whatever listener is asked for. */
+  override person(): PersonRecord {
+    return this.#record;
+  }
+}
+
+/**
+ * Draws the frame in `target` in the person's preferences when their record was read, else in
+ * the installation's language (DSG-9.2, CON-19.8), with the session warning (SGN-4.7).
+ */
+function startSignedIn(
+  target: HTMLElement,
+  environment: ShellEnvironment,
+  calls: ServerCalls,
+  installation: InstallationDocument,
+  start: PersonStart,
+): StopShell {
+  const { person, catalog, root } = start;
+  const preferences = person.source.editor.view.preferences;
+  const session = new Session({
+    ports: environment.ports,
+    now: () => performance.now(),
+    place: () => location.pathname + location.search,
+    leave: environment.leave,
+  });
+  session.start();
+  const properties = liveRootProperties({
+    installation,
+    protocol: navigationProtocol(environment.timeline),
+    theme: appearanceOf(preferences, environment.system, installation.language).theme,
+    path: environment.path,
+    catalog,
+    onSignOut: signOutOf(calls, environment),
+    session,
+    ...(person.record.state === undefined ? {} : { preferences: person.source }),
+  });
+  root.properties = properties;
+  const unmount = mountRoot(target, properties);
+  return () => {
+    session.stop();
+    unmount();
+  };
+}
+
 /**
  * Starts the Shell in `target`, inside `page`, with `environment`, and returns what removes it.
  * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Signed in, the session
@@ -82,52 +262,18 @@ export async function startShell(
     return NOTHING_DRAWN;
   }
   const installation = read.value;
-  const theme = themeOf({ theme: "system" }, environment.system);
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(designStylesheet(installation.scale));
   page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
-  const signIn = await signInValuesOf(
-    calls,
-    {
-      languages: environment.languages ?? [],
-      path: environment.path,
-      leave: environment.leave,
-      takeFragment: environment.takeFragment ?? (() => ""),
-    },
-    installation,
-  );
-  const language = signIn?.language ?? installation.language;
-  page.documentElement.lang = language;
-  page.documentElement.dataset["theme"] = theme;
-  page.documentElement.dataset["density"] = "comfortable";
-  const session =
-    signIn === undefined
-      ? new Session({
-          ports: environment.ports,
-          now: () => performance.now(),
-          place: () => location.pathname + location.search,
-          leave: environment.leave,
-        })
-      : undefined;
-  session?.start();
-  const unmount = mountRoot(target, {
-    ...(signIn === undefined ? {} : { signIn }),
-    installation,
-    protocol: navigationProtocol(environment.timeline),
-    theme,
-    path: environment.path,
-    catalog: catalogOf(language),
-    onSignOut: () => {
-      void calls.signOut().then((outcome) => {
-        if (outcome.kind === "document") {
-          environment.leave(outcome.value.address ?? "/");
-        }
-      });
-    },
-    ...(session === undefined ? {} : { session }),
-  });
-  return () => {
-    session?.stop();
-    unmount();
-  };
+  const initial = appearanceOf({}, environment.system, installation.language);
+  applyAppearance(page.documentElement, initial);
+  const catalog = new LiveCatalog(initial.language);
+  const root: RootHolder = {};
+  const person = personPreferences(page, calls, environment, installation, catalog, root);
+  const recorded = new CallsOfRecord(environment.ports, person.record);
+  const signIn = await signInOf(recorded, environment, installation);
+  if (signIn !== undefined) {
+    return startSignIn(page, target, environment, calls, installation, signIn);
+  }
+  return startSignedIn(target, environment, calls, installation, { person, catalog, root });
 }
