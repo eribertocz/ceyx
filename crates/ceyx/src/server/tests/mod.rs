@@ -8,6 +8,7 @@ mod feed_left;
 mod issuer;
 mod pki;
 mod readiness;
+mod renewal;
 mod rounds;
 mod stopping;
 
