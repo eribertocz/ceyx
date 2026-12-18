@@ -1,0 +1,14 @@
+# The container image of Ceyx (ADM-8.1, CIN-4.6), built by the release workflow from the
+# executable of `x86_64-unknown-linux-gnu` and pushed to no registry. The base image, pinned by
+# digest, holds what the executable links: glibc, libgcc and the certificate authorities, and
+# no shell. The executable and every file of the base belong to root and are not writable by
+# the user 65532 the image runs as, so its file system is read-only apart from `/data`, the data
+# folder, which that user owns; it runs with `--read-only` and a volume at `/data`.
+# The build context holds the executable `ceyx` and an empty folder `data`.
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
+COPY --chown=0:0 --chmod=0555 ceyx /ceyx
+COPY --chown=65532:65532 data /data
+USER 65532:65532
+VOLUME ["/data"]
+ENTRYPOINT ["/ceyx"]
+CMD ["serve"]
