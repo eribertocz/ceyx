@@ -74,6 +74,7 @@ function sharedDeclarations(groups: SharedGroups): Declaration[] {
     ...declarationsOf(groups.dialog, ["dialog"], measureValue),
     ...declarationsOf(groups.frame, ["frame"], measureValue),
     ...declarationsOf(groups.logo, ["logo"], measureValue),
+    ...declarationsOf(groups.signin, ["signin"], measureValue),
     ...declarationsOf(groups["size-class"], ["size-class"], measureValue),
   ];
 }

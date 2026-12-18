@@ -3,6 +3,7 @@ import type { Theme } from "../design_layer";
 import type { InstallationDocument } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
 import type { PreferencesSource } from "./preferences/source";
+import type { SignInValues } from "./signin";
 
 /** The properties of the root of the Shell. */
 export interface RootProperties {
@@ -20,4 +21,9 @@ export interface RootProperties {
   readonly onSignOut: () => void;
   /** What the Preferences screen is drawn from, once the person's record can be read. */
   readonly preferences?: PreferencesSource;
+  /**
+   * When given, the person is not signed in: the Sign-in screen is drawn in place of the frame,
+   * with these values (NAV-1.8, NAV-13).
+   */
+  readonly signIn?: SignInValues;
 }
