@@ -46,7 +46,7 @@ pub(super) fn identity_keys() -> Vec<KeySpec> {
     vec![
         spec(
             path(IDENTITY, "issuer"),
-            ValueKind::HttpsAddress,
+            ValueKind::Issuer,
             KeyDefault::Required,
         ),
         spec(path(IDENTITY, "client_id"), text(), KeyDefault::Required),
