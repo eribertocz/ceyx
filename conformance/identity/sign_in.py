@@ -61,8 +61,7 @@ def follow(agent, address, stop_at):
 
 def keycloak(agent, person, password):
     """Signs `person` in at Keycloak through its login form; gives the return address."""
-    authorization = start(agent)
-    page = agent.navigate(authorization, "cross-site")
+    page = login_page(agent, start(agent))
     parser = FormAction(KEYCLOAK_FORM)
     parser.feed(page.text())
     if page.status != 200 or not parser.action:
@@ -71,6 +70,21 @@ def keycloak(agent, person, password):
     if answer.status not in REDIRECTIONS:
         raise SignInError(f"the login form answered {answer.status}: {answer.text()[:500]}")
     return follow(agent, answer.location, SERVER_ADDRESS)
+
+
+def login_page(agent, authorization):
+    """Navigates to the authorization address and through the redirections Keycloak makes
+    within its own origin (from 26, to `login-actions/authenticate`); gives the page that
+    answers with no redirection."""
+    origin = urllib.parse.urlsplit(authorization)[:2]
+    address, fetch_site = authorization, "cross-site"
+    for _ in range(MOST_STEPS):
+        page = agent.navigate(address, fetch_site)
+        following = urllib.parse.urljoin(address, page.location)
+        if page.status not in REDIRECTIONS or urllib.parse.urlsplit(following)[:2] != origin:
+            return page
+        address, fetch_site = following, "same-origin"
+    raise SignInError(f"the login page still redirects after {MOST_STEPS} steps")
 
 
 def hydra(agent, provider, person):
