@@ -5,7 +5,7 @@
 # the user 65532 the image runs as, so its file system is read-only apart from `/data`, the data
 # folder, which that user owns; it runs with `--read-only` and a volume at `/data`.
 # The build context holds the executable `ceyx` and an empty folder `data`.
-FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 COPY --chown=0:0 --chmod=0555 ceyx /ceyx
 COPY --chown=65532:65532 data /data
 USER 65532:65532
