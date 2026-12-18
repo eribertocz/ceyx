@@ -99,5 +99,49 @@ class BillOfMaterialsTest(unittest.TestCase):
         self.assertNotIn("externalReferences", components[1])
 
 
+CONTAINERFILE = (
+    "# An invented file.\n"
+    "FROM registry.example/base/cc:nonroot@sha256:" + "ab" * 32 + "\n"
+    "COPY ceyx /ceyx\n"
+)
+
+
+class ContainerBillOfMaterialsTest(unittest.TestCase):
+    def test_cin_4_6_the_base_image_is_read_from_the_containerfile_pinned_by_digest(self):
+        reference = bill_of_materials.base_image(CONTAINERFILE)
+        self.assertEqual(reference, ("registry.example/base/cc", "nonroot", "sha256:" + "ab" * 32))
+
+    def test_cin_4_6_a_base_image_without_digest_is_refused(self):
+        with self.assertRaises(ValueError):
+            bill_of_materials.base_image("FROM registry.example/base/cc:nonroot\n")
+        with self.assertRaises(ValueError):
+            bill_of_materials.base_image("COPY ceyx /ceyx\n")
+
+    def test_adm_8_1_cin_4_6_the_image_lists_the_base_image_and_the_packages_of_ceyx(self):
+        base = bill_of_materials.base_image(CONTAINERFILE)
+        document = json.loads(bill_of_materials.render(metadata(), base))
+        self.assertEqual(document["specVersion"], "1.5")
+        self.assertEqual(
+            document["metadata"]["component"],
+            {"type": "container", "name": "ceyx", "version": "0.1.0"},
+        )
+        digest = "sha256:" + "ab" * 32
+        self.assertEqual(
+            document["components"][0],
+            {
+                "type": "container",
+                "name": "registry.example/base/cc",
+                "version": digest,
+                "purl": "pkg:oci/cc@sha256%3A" + "ab" * 32
+                + "?repository_url=registry.example/base/cc&tag=nonroot",
+            },
+        )
+        names = [component["name"] for component in document["components"][1:]]
+        self.assertEqual(names, ["a", "b"])
+        self.assertEqual(
+            bill_of_materials.render(metadata(), base), bill_of_materials.render(metadata(), base)
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
