@@ -7,7 +7,7 @@ import {
   ServerCalls,
   WRITE_INTERVAL_MILLISECONDS,
 } from "../../../src/server_client/calls/index";
-import { FakeTimers, errorAnswer, errorMembers, settle } from "../fakes";
+import { FakeTimers, errorAnswer, errorMembers, settle, settleUntil } from "../fakes";
 import {
   PERSON_CANONICAL,
   RecordingServer,
@@ -99,7 +99,7 @@ describe("writing a change", () => {
     const heard = new Heard();
     const record = await readRecord(server, new FakeTimers(), heard);
     record.change({ preferences: { theme: "dark" } });
-    await settle();
+    await settleUntil(() => heard.states.length === 2);
     expect(server.routes[1]).toEqual(["PATCH", "/api/v1/me"]);
     expect(server.causes[1]).toBe("act");
     expect(server.recorded[1]?.headers.get("Content-Type")).toBe("application/json");
@@ -117,7 +117,8 @@ describe("writing a change", () => {
       jsonAnswer(person({ theme: "dark" })),
       jsonAnswer(person({ theme: "light", density: "compact" })),
     ]);
-    const record = await readRecord(server, timers);
+    const heard = new Heard();
+    const record = await readRecord(server, timers, heard);
     record.change({ preferences: { theme: "dark" } });
     await settle();
     record.change({ preferences: { theme: "system" } });
@@ -126,7 +127,7 @@ describe("writing a change", () => {
     await settle();
     expect(server.recorded).toHaveLength(2);
     timers.asked.find((wait) => wait.milliseconds === WRITE_INTERVAL_MILLISECONDS)?.end();
-    await settle();
+    await settleUntil(() => heard.states.length === 3);
     expect(server.routes.slice(1)).toEqual([
       ["PATCH", "/api/v1/me"],
       ["PATCH", "/api/v1/me"],
@@ -143,11 +144,12 @@ describe("writing a change", () => {
       jsonAnswer(person({ theme: "dark" })),
       jsonAnswer(person({ theme: "dark", patterns: true })),
     ]);
-    const record = await readRecord(server, new FakeTimers());
+    const heard = new Heard();
+    const record = await readRecord(server, new FakeTimers(), heard);
     record.change({ preferences: { theme: "dark" } });
-    await settle();
+    await settleUntil(() => heard.states.length === 2);
     record.change({ preferences: { patterns: true } });
-    await settle();
+    await settleUntil(() => heard.states.length === 3);
     expect(server.causes).toEqual(["act", "act", "act"]);
     expect((server.bodies[2] as Record<string, unknown>)["preferences"]).toEqual({
       patterns: true,
@@ -166,7 +168,7 @@ describe("writing a change", () => {
       throw new Error("not an identifier");
     }
     record.change({ pinned: [sales] });
-    await settle();
+    await settleUntil(() => server.recorded.length === 2);
     expect(server.bodies[1]).toEqual({
       on: await identityOfCanonical(PERSON_CANONICAL),
       pinned: ["sales"],
@@ -182,11 +184,11 @@ describe("writing a change", () => {
     ]);
     const record = await readRecord(server, new FakeTimers(), heard);
     record.change({ preferences: { theme: "dark" } });
-    await settle();
+    await settleUntil(() => heard.failures.length === 1);
     expect(heard.failures).toEqual(["error"]);
     expect(server.recorded).toHaveLength(2);
     record.change({ preferences: { patterns: true } });
-    await settle();
+    await settleUntil(() => server.recorded.length === 3);
     expect((server.bodies[2] as Record<string, unknown>)["preferences"]).toEqual({
       theme: "dark",
       patterns: true,
@@ -199,11 +201,12 @@ describe("writing a change", () => {
       "network_failure",
       jsonAnswer(person({ theme: "light" })),
     ]);
-    const record = await readRecord(server, new FakeTimers());
+    const heard = new Heard();
+    const record = await readRecord(server, new FakeTimers(), heard);
     record.change({ preferences: { theme: "dark" } });
-    await settle();
+    await settleUntil(() => heard.failures.length === 1);
     record.change({ preferences: { theme: "light" } });
-    await settle();
+    await settleUntil(() => server.recorded.length === 3);
     expect((server.bodies[2] as Record<string, unknown>)["preferences"]).toEqual({
       theme: "light",
     });
@@ -224,11 +227,12 @@ describe("a change made on a state that changed", () => {
       jsonAnswer(otherWindow),
       jsonAnswer(person({ density: "compact", theme: "dark" })),
     ]);
-    const record = await readRecord(server, timers);
+    const heard = new Heard();
+    const record = await readRecord(server, timers, heard);
     record.change({ preferences: { theme: "dark" } });
     await settle();
     record.change({ preferences: { patterns: true } });
-    await settle();
+    await settleUntil(() => heard.states.length === 3);
     expect(server.routes).toEqual([
       ["GET", "/api/v1/me"],
       ["PATCH", "/api/v1/me"],
@@ -253,7 +257,7 @@ describe("a change made on a state that changed", () => {
     ]);
     const record = await readRecord(server, new FakeTimers(), heard);
     record.change({ preferences: { theme: "dark" } });
-    await settle();
+    await settleUntil(() => heard.failures.length === 1);
     expect(server.recorded).toHaveLength(4);
     expect(heard.failures).toEqual(["error"]);
   });

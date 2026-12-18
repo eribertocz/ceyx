@@ -110,6 +110,17 @@ export async function settle(): Promise<void> {
   }
 }
 
+/**
+ * Lets pending promises run, one turn of the event loop at a time, until `condition` holds: a
+ * test waits for the state it asserts, not for a number of turns that a slow machine may not
+ * give enough of (TST-1.3).
+ */
+export async function settleUntil(condition: () => boolean): Promise<void> {
+  while (!condition()) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
 const encoder = new TextEncoder();
 
 /** The bytes of `text` in UTF-8. */
