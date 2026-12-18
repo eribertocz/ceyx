@@ -3,8 +3,9 @@
   Sign-in screen in place of the frame (NAV-1.8, NAV-13). Signed in, it draws the frame around the
   screen the path names (NAV-1.7): Home, or Preferences (NAV-14) once the person's record can be
   read; the notice screens are drawn by their own parts of the Shell, which take their places in
-  `main`. The catalog is the one it is first given; a catalog that follows the language redraws
-  each text in place, without a reload (DSG-9.2).
+  `main`. Over it, the session warning of the session part, when it is given (SGN-4.7). The
+  catalog is the one it is first given; a catalog that follows the language redraws each text in
+  place, without a reload (DSG-9.2).
 -->
 <script lang="ts">
   import { untrack } from "svelte";
@@ -17,6 +18,7 @@
   import Home from "./Home.svelte";
   import Preferences from "./preferences/Preferences.svelte";
   import type { RootProperties } from "./properties";
+  import { WarningDialog } from "./session";
   import { SignIn } from "./signin";
 
   const properties: RootProperties = $props();
@@ -46,4 +48,7 @@
       <Preferences source={properties.preferences} />
     {/if}
   </Frame>
+{/if}
+{#if properties.session !== undefined}
+  <WarningDialog session={properties.session} />
 {/if}
