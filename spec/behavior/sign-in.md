@@ -360,7 +360,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 
 | Moment | Text | What else |
 |---|---|---|
-| Not signed in | (none) | Straight to the provider; after signing in, back to where they were going (SGN-3.3) |
+| Not signed in | (none) | The Sign-in screen (NAV-13), whose one button goes to the provider; after signing in, back to where they were going (SGN-3.3) |
 | Could not sign in | "Could not sign in." | One screen, without the reason (ERR-5.2): the title, "Try signing in again. If it happens again, ask your administrator.", the action "Retry" and the request identifier under "Details" |
 | Too many attempts | "Too many attempts. Try again in a moment." | The seconds to wait |
 | No role | "You do not have access to Ceyx. Ask your administrator." | Nothing about what exists |

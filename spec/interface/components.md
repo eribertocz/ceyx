@@ -23,7 +23,7 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 
 | Component | Role and name | Keys | States | Choose it when | Version |
 |---|---|---|---|---|---|
-| Button | `button`; its text | Enter, Space | Default, hover, pressed, focus, disabled, loading | An act on the screen, named by a verb | 0.2.0 |
+| Button | `button`; its text | Enter, Space | Default, hover, pressed, focus, disabled, loading, busy | An act on the screen, named by a verb; Primary for the one main act of a screen (DSG-10.5) | 0.2.0 |
 | Icon button | `button`; the text of its tooltip, never the icon alone | Enter, Space | As button | An act a known icon says, where a text does not fit; it always has a tooltip | 0.2.0 |
 | Link | `link`, a native `a` with `href`; its text | Enter | Default, hover, focus | Going to another address, or to a place of the same screen (the skip link of NAV-6.1); never an act. An address of another origin opens in a new tab, with `rel="noopener noreferrer"` | 0.2.0 |
 | Toggle button | `button` with `aria-pressed`; its text | Enter, Space | As button, and selected | It turns on or off something about what is shown (a view of the screen), not a setting kept | 0.6.0 |
@@ -49,6 +49,14 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
   DSG-4; its icon is 20 px (`icon.20`). A dialog is at most 560 px wide (`dialog.width`) on a wide screen and the whole
   width under 640 px (DSG-5.6), where it opens as a sheet from the bottom.
 
+- **DSG-10.5.** **Primary and busy Button.** A Button has an emphasis: standard, or Primary,
+  which draws `text-on-action` on `action` with no border (in high contrast and forced colors,
+  the border of every control, DSG-1.7). A screen has at most one Primary Button. A Button with
+  an icon that starts an act which leaves the page is busy from the press until the page leaves:
+  the icon `loader-circle` turns in place of its icon (one turn per `duration.move`, linear;
+  still under reduced motion, DSG-7.3), with `aria-busy`, and a second press does nothing. This
+  is the one exception to the skeleton of the Loading state (DSG-6.3). The icons of the Sign-in
+  screen are `lock` (No role), `clock` (Too many attempts) and `globe` (before the language switch).
 ## Test cases
 
 | # | Input | Expected | Rule |
@@ -61,3 +69,4 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 | 6 | Each component of 0.2.0 in both densities and on a coarse pointer | Heights 44, 32 and 44 px; every target at least as DSG-5.4 | DSG-10.4 |
 | 7 | A Link through the keyboard, and a Link to another origin | Enter follows it; the other origin opens in a new tab with `rel="noopener noreferrer"` | DSG-10.3 |
 | 8 | A Menu with a link item, and Enter on it | Its address opens as a Link opens; the menu closes and the focus returns to its menu button | DSG-10.3 |
+| 9 | A Primary Button with an icon, pressed twice, under reduced motion | `text-on-action` on `action`; `loader-circle` turning in place of the icon, `aria-busy`; one act | DSG-10.5 |
