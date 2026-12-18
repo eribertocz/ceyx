@@ -67,7 +67,7 @@ fn configuration(more: &str) -> Configuration {
 /// The versions of the example.
 fn versions() -> NeighborVersions {
     NeighborVersions {
-        accipiter: "0.8.0".to_owned(),
+        accipiter: "0.0.0".to_owned(),
         unicode: "16.0.0".to_owned(),
     }
 }
