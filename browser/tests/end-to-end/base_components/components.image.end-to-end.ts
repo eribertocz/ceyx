@@ -14,7 +14,13 @@ async function openGallery(page: Page): Promise<void> {
   });
 }
 
-/** Compare `element` with its image `name`. */
+/**
+ * Compare `element` with its image `name`. A capture changes how Chromium draws what the page
+ * shows after it: the tooltip shown after the image of its icon button had the shaded pixels of
+ * its rounded corners one level apart from run to run, and the same on every run once it was
+ * the first capture of a freshly opened page. So a test that opens something after an image
+ * opens the gallery again first, and what it opens is the first capture of its page.
+ */
 async function looksLike(element: Locator, name: string): Promise<void> {
   await expect(element).toHaveScreenshot(`${name}.png`);
 }
@@ -28,6 +34,7 @@ test.describe("the images of the components (DSG-10.3)", () => {
   test("dsg_8_1_the_icon_button_and_its_tooltip_look_as_approved", async ({ page, t }) => {
     await openGallery(page);
     await looksLike(page.getByTestId("icon-button"), "icon-button");
+    await openGallery(page);
     await page
       .getByRole("button", { name: t("common.close") })
       .first()
@@ -49,6 +56,7 @@ test.describe("the images of the components (DSG-10.3)", () => {
     await openGallery(page);
     const button = page.getByRole("button", { name: t("frame.more") });
     await looksLike(button, "menu-button");
+    await openGallery(page);
     await button.focus();
     await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitem", { name: t("frame.menu.help") })).toHaveAttribute(
@@ -62,6 +70,7 @@ test.describe("the images of the components (DSG-10.3)", () => {
     await openGallery(page);
     const select = page.locator("[data-component='select']");
     await looksLike(select, "select");
+    await openGallery(page);
     await page.getByRole("combobox", { name: t("signin.language") }).focus();
     await page.keyboard.press("ArrowDown");
     const list = page.getByRole("listbox");
