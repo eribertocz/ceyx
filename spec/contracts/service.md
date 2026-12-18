@@ -81,7 +81,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 |---|---|---|
 | `contract`, `contract_version`, `ceyx_version`, `keep_until`, `role` | 0.2.0 | — |
 | `contracts` | 0.2.0: one entry for each of `ceyx.capabilities`, `ceyx.error`, `ceyx.event`, `ceyx.installation`, `ceyx.person` and `ceyx.sessions`, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date). The other contracts of 0.2.0 enter this list in 0.3.0 | — |
-| `accipiter` | 0.2.0: `version`, the configured version (ADM-4.1), no `in_matrix`, `contract_versions` empty and `functions` empty; 0.4.0 fills the last three from Accipiter with the person's token (CON-12.6) | — |
+| `accipiter` | 0.4.0: `version`, the configured version (ADM-4.1, CFG-4.3), and `in_matrix`, `contract_versions` and `functions` from Accipiter with the person's token (CON-12.6) | `version` `0.0.0`, no `in_matrix`, `contract_versions` empty and `functions` empty: 0.2.0 has no key `accipiter.version` |
 | `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
 | `themes` | 0.2.0: the four themes | — |
 | `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.12), `language` and `locale` in use | — |
