@@ -6,3 +6,8 @@
 //! versions that use them.
 
 pub mod normalization;
+
+/// The Unicode version of the door: that of the data of `icu_normalizer` and `icu_collator`,
+/// which search and order use (CNV-4), as `ceyx.capabilities` states it (CON-12.5
+/// `unicode_version`).
+pub const UNICODE_VERSION: &str = "18.0.0";
