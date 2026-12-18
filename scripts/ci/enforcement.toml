@@ -83,8 +83,9 @@ job = "conformance"
 test = "conformance/tests/test_runner.py::ValidationTests::test_cfs_1_1_case_without_rules_fails_before_running"
 
 [security]
-version = "0.2.0"
-issue = 272
+workflow = ".github/workflows/security.yml"
+job = "security"
+test = "conformance/security/test_leaks.py::SearchTests::test_sgn_1_3_a_token_in_the_printed_output_is_found"
 
 [isolation]
 version = "0.3.0"
