@@ -214,7 +214,7 @@ def build_coverage(coverage):
         outputs[f"coverage/{target}.md"] = NOTE + head + body
     outputs["coverage/README.md"] = (
         NOTE + "# Coverage\n\nOne file per version with the rules that enter it, and `exempt.md`. "
-        "The source is [`sections.md`](sections.md). A version that adds no rules (0.17.0, 1.0.0) needs every "
+        "The source is [`sections.md`](sections.md). A version that adds no rules (1.0.0) needs every "
         "gate (RDM-3) over the rules of the versions before it.\n\n"
         "| Version | Rules |\n|---|---|\n" + "".join(rows) + f"| **Total** | **{total}** |\n")
     return outputs
