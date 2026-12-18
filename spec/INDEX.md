@@ -77,7 +77,7 @@ Where every chapter and every rule lives.
 | ADM-4 | Versions and neighbors | [`behavior/administration.md`](behavior/administration.md) | ADM-4.1, ADM-4.2, ADM-4.3, ADM-4.4 |
 | ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15, ADM-6.16 |
-| ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12 |
+| ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12, ADM-7.13, ADM-7.14 |
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
@@ -153,6 +153,7 @@ Where every chapter and every rule lives.
 | CON-43 | `ceyx.installation` | [`contracts/service.md`](contracts/service.md) | CON-43.1, CON-43.2, CON-43.3, CON-43.4 |
 | CON-44 | `ceyx.sessions` | [`contracts/person.md`](contracts/person.md) | CON-44.1, CON-44.2, CON-44.3, CON-44.4 |
 | CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8, CON-45.9 |
+| CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |

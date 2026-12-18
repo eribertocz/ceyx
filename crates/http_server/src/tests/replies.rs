@@ -1,7 +1,10 @@
 //! The binding through the server (CON-26.1), bodies (CON-26.3), the error answer of a reply
 //! (CON-30.1) and the only redirects (CON-30.3).
 
-use ceyx_contracts::document::DocumentIdentity;
+use ceyx_contracts::document::{
+    AcceptedValue, ContractName, ContractVersion, DocumentIdentity, DocumentLimits, Finding,
+    Findings, JsonPointer, MaxDepth, MaxDocumentBytes, Rejection, read_document,
+};
 use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use uuid::Uuid;
 
@@ -286,4 +289,106 @@ fn con_45_7_only_cyx_sign_token_invalid_answers_400() {
             status
         );
     }
+}
+
+#[test]
+fn con_46_1_a_number_is_a_strong_etag_on_200_and_304_only() {
+    let first = Reply::new(Status::Ok, ReplyBody::Json(b"{}".to_vec())).with_entity_tag(0);
+    assert_eq!(values_of(&finished(first), "ETag"), ["\"0\""]);
+    let later = Reply::new(Status::NotModified, ReplyBody::Empty).with_entity_tag(17);
+    assert_eq!(values_of(&finished(later), "ETag"), ["\"17\""]);
+    let none = Reply::new(Status::NoContent, ReplyBody::Empty).with_entity_tag(3);
+    assert!(values_of(&finished(none), "ETag").is_empty());
+    let failed = Reply::failure(Failure::internal()).with_entity_tag(3);
+    assert!(values_of(&finished(failed), "ETag").is_empty());
+}
+
+/// The rejection of a `ceyx.person` whose `name` and the `email` hold `null`, and `extra` more
+/// `null` items of `favorites`.
+fn rejection_of_nulls(extra: usize) -> Rejection {
+    let favorites = vec!["null"; extra].join(",");
+    let text = format!(
+        "{{\"contract\":\"ceyx.person\",\"contract_version\":\"1.0.0\",\"email\":null,\
+         \"favorites\":[{favorites}],\"name\":null}}"
+    );
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(1_000_000).unwrap(),
+        depth: MaxDepth::new(10).unwrap(),
+    };
+    let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    read_document(
+        text.as_bytes(),
+        ContractName::Person,
+        &versions,
+        limits,
+        &|_| true,
+    )
+    .unwrap_err()
+}
+
+#[test]
+fn con_46_2_a_refused_document_answers_every_finding_with_the_first_at_the_top() {
+    let rejection = rejection_of_nulls(0);
+    let first = rejection.findings().as_slice()[0].clone();
+    let answer = finished(Reply::rejection(rejection));
+    assert_eq!(answer.status, 400);
+    assert_eq!(code_in(&answer.body), first.code().as_str());
+    let body = String::from_utf8(answer.body).unwrap();
+    let request_id = format!("\"request_id\":\"{REQUEST_ID_TEXT}\"");
+    assert_eq!(body.matches(&request_id).count(), 3);
+    assert_eq!(body.matches("\"contract\":\"ceyx.error\"").count(), 3);
+    assert_eq!(body.matches("{\"pointer\":\"/email\"}").count(), 2);
+    assert_eq!(body.matches("{\"pointer\":\"/name\"}").count(), 1);
+    assert_eq!(body.matches("\"status\":400").count(), 1);
+    assert!(!body.contains("findings_omitted"));
+}
+
+#[test]
+fn con_46_2_one_finding_has_no_findings_and_more_than_100_say_how_many_were_left_out() {
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(10).unwrap(),
+        depth: MaxDepth::new(10).unwrap(),
+    };
+    let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    let over = read_document(
+        &[b' '; 11],
+        ContractName::Person,
+        &versions,
+        limits,
+        &|_| true,
+    )
+    .unwrap_err();
+    let body = String::from_utf8(finished(Reply::rejection(over)).body).unwrap();
+    assert_eq!(code_in(body.as_bytes()), "CYX_CON_LIMIT");
+    assert!(body.contains("\"location\":{\"pointer\":\"\"}"));
+    assert!(body.contains("\"limit\":\"document_bytes\""));
+    assert!(body.contains("\"accepted\":[10]"));
+    assert!(!body.contains("\"findings\""));
+    let many = rejection_of_nulls(100);
+    assert_eq!(many.findings().omitted(), 2);
+    let body = String::from_utf8(finished(Reply::rejection(many)).body).unwrap();
+    assert!(body.contains("\"findings_omitted\":2"));
+    assert_eq!(body.matches("\"contract\":\"ceyx.error\"").count(), 101);
+}
+
+#[test]
+fn con_46_2_the_accepted_texts_and_booleans_of_a_finding_are_answered() {
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(1_024).unwrap(),
+        depth: MaxDepth::new(8).unwrap(),
+    };
+    let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    let bytes = br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#;
+    let document =
+        read_document(bytes, ContractName::Folder, &versions, limits, &|_| true).unwrap();
+    let place = JsonPointer::root().property("kind");
+    let accepted = vec![
+        AcceptedValue::Text("folder".to_owned()),
+        AcceptedValue::Boolean(true),
+    ];
+    let position = document.position_of(&place);
+    let finding = Finding::new(ErrorCode::CON_VALUE_INVALID, place, position, accepted);
+    let rejection = Rejection::new(Findings::new([finding])).unwrap();
+    let body = String::from_utf8(finished(Reply::rejection(rejection)).body).unwrap();
+    assert!(body.contains("\"accepted\":[\"folder\",true]"), "{body}");
 }

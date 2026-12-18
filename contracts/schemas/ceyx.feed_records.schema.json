@@ -456,6 +456,7 @@
                   "ceyx.folder",
                   "ceyx.public_link",
                   "ceyx.person",
+                  "ceyx.person_change",
                   "ceyx.sessions",
                   "ceyx.sign_out",
                   "ceyx.step",

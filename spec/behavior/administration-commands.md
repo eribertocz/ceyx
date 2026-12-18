@@ -134,6 +134,21 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   `storage.empty` (`ok`, or `FAIL storage.empty CYX_STO_NOT_EMPTY`), then `restore.write`.
   Without `--confirm`, `restore.write` prints `skip restore.write` and nothing is written
   (ADM-7.4); with it, `ok restore.write` or `FAIL restore.write <code>` with the object name.
+- **ADM-7.13.** **The steps of `ceyx serve`**, in this order: the steps of `ceyx check`
+  (ADM-2.3) with their needs, then `brand.store`, `server.register` and `server.listen`, each
+  needing every step before it. In `serve`, `storage.folder` also takes the lock of STO-4.3: a
+  folder in use prints `FAIL storage.folder CYX_STO_FOLDER_IN_USE`. `brand.store` applies only
+  with the table `brand`: it writes as content (STO-2.1) the files `brand` read, written again as
+  ADM-10.2 says, and names them in the resources sequence; a file whose object is already named
+  there is not written again. `server.register` creates the server's step in the registry
+  (STO-5.9). `server.listen` opens the address of the configuration. After `ok server.listen`
+  the server serves and prints nothing more until it stops; the index is loaded after that, and
+  the server reports not ready until it is (ADM-6.1, STO-5.16). A step that fails ends the start
+  as ADM-7.6 says: `failed` and exit code 1, or `not run` and exit code 2 when `configuration` or
+  `secrets` failed.
+- **ADM-7.14.** **Stopping `ceyx serve`.** The signal to stop (ADM-8.6) is `SIGTERM` or `SIGINT`,
+  and on Windows Ctrl-C or Ctrl-Break. Once ADM-8.6 is done the server prints `passed` and ends
+  with exit code 0. A second signal while it stops changes nothing.
 
 ## Errors
 
@@ -162,3 +177,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 13 | `ceyx storage rollback --confirm` on a store of layout 1 | `ok` for each step before, `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED`, `failed`; exit code 1; nothing written | ADM-7.10 |
 | 14 | `ceyx backup --archive a.zip` on a valid local folder | `ok` for `configuration`, `secrets`, `storage.folder`, `storage.layout`, `backup.write`, then `passed`; exit code 0 | ADM-7.11 |
 | 15 | `ceyx restore --archive a.zip` without `--confirm`; with it into an empty folder; with it into the same folder again | `ok` up to `storage.empty`, `skip restore.write`, `failed`; then `ok restore.write`, `passed`; then `FAIL storage.empty CYX_STO_NOT_EMPTY`, `skip restore.write`, `failed` | ADM-7.12, ADM-7.4 |
+| 16 | `ceyx serve` on a valid local folder with a `brand` table | `ok` for `configuration`, `secrets`, `storage.folder`, `storage.proof`, `storage.layout`, `identity.discovery`, `brand`, `brand.store`, `server.register`, `server.listen`, then nothing while it serves; not ready until the index is loaded | ADM-7.13 |
+| 17 | A second `ceyx serve` on the same folder | `FAIL storage.folder CYX_STO_FOLDER_IN_USE`, `skip` for every later step but `identity.discovery` and `brand`, then `failed`; exit code 1 | ADM-7.13, STO-4.3 |
+| 18 | Two starts with the same logo | The second writes no object for it | ADM-7.13 |
+| 19 | `SIGTERM` to a serving server; `SIGINT`; Ctrl-C on Windows | "Not ready", ADM-8.6 done, then `passed`; exit code 0 | ADM-7.14, ADM-8.6 |

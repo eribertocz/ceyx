@@ -473,14 +473,18 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_tst_2_5_cin_1_4_pull_requests_run_chromium_in_english(self):
         scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))["scripts"]
+        generate = "npm run generate && "
+        for kind in ("image", "interaction", "accessibility", "full-matrix"):
+            with self.subTest(kind=kind):
+                self.assertTrue(scripts[kind].startswith(generate), scripts[kind])
         for kind in ("image", "interaction", "accessibility"):
             with self.subTest(kind=kind):
-                script = scripts[kind]
+                script = scripts[kind].removeprefix(generate)
                 self.assertTrue(script.startswith(END_TO_END_CONFIGURATION + " "))
                 self.assertIn(f"--project '{kind}-chromium-*-en'", script)
                 self.assertNotIn("--retries", script)
                 self.assertEqual("--pass-with-no-tests" in script, kind == "image")
-        self.assertEqual(scripts["full-matrix"], END_TO_END_CONFIGURATION)
+        self.assertEqual(scripts["full-matrix"].removeprefix(generate), END_TO_END_CONFIGURATION)
 
     def test_tst_2_5_image_comparison_is_exact_and_nothing_is_retried(self):
         configuration = (ROOT / "browser" / "tests" / "end-to-end" /

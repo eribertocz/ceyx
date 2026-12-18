@@ -134,6 +134,8 @@ instead of a case.
 | ADM-6.16 | 0.4.0 |
 | ADM-7 | 0.1.0 |
 | ADM-7.3 | 0.13.0 |
+| ADM-7.13 | 0.2.0 |
+| ADM-7.14 | 0.2.0 |
 | ERR-1 | 0.1.0 |
 | ERR-1.3 | exempt | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
 | ERR-1.5 | 0.3.0 |
@@ -227,6 +229,7 @@ instead of a case.
 | CON-43 | 0.2.0 |
 | CON-44 | 0.2.0 |
 | CON-45 | 0.2.0 |
+| CON-46 | 0.2.0 |
 | CON-14.12 | 0.2.0 |
 | CON-15 | 0.3.0 |
 | CON-16 | 0.3.0 |
