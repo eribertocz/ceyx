@@ -88,6 +88,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | Type | Schema |
 |---|---|
 | boolean | `{"type":"boolean"}` |
+| version | `{"type":"string","maxLength":40,"pattern":"^(0\|[1-9][0-9]*)\\.(0\|[1-9][0-9]*)\\.(0\|[1-9][0-9]*)$"}` |
 | integer | `{"type":"integer","minimum":<least>,"maximum":<most>}` |
 | text | `{"type":"string","minLength":<least>,"maxLength":<most>}` |
 | duration | `{"type":"string","pattern":"^(0\|[1-9][0-9]*)(ms\|s\|m\|h\|d)$"}` |
@@ -139,8 +140,9 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   needing every step before it. In `serve`, `storage.folder` also takes the lock of STO-4.3: a
   folder in use prints `FAIL storage.folder CYX_STO_FOLDER_IN_USE`. `brand.store` applies only
   with the table `brand`: it writes as content (STO-2.1) the files `brand` read, written again as
-  ADM-10.2 says, and names them in the resources sequence; a file whose object is already named
-  there is not written again. `server.register` creates the server's step in the registry
+  ADM-10.2 says, and names them in the resources sequence (STO-2.3, CON-47); a file whose content
+  name is already in the last step is not written again, and a step is created only when the
+  list it would hold differs from the last step's. `server.register` creates the server's step in the registry
   (STO-5.9). `server.listen` opens the address of the configuration. After `ok server.listen`
   the server serves and prints nothing more until it stops; the index is loaded after that, and
   the server reports not ready until it is (ADM-6.1, STO-5.16). A step that fails ends the start

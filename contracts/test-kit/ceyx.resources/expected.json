@@ -1,0 +1,18 @@
+{
+  "without_typefaces.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/brand/typefaces"
+  },
+  "a_logo_not_a_content_name.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/brand/logo_light"
+  },
+  "five_typefaces.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/brand/typefaces"
+  },
+  "an_unknown_field.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/brand/color"
+  }
+}
