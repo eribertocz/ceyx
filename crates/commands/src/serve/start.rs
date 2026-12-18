@@ -5,11 +5,13 @@
 
 use std::sync::Arc;
 
-use ceyx_clock_and_randomness::{Clock, Randomness};
+use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
 use ceyx_configuration::{Configuration, Secrets};
 use ceyx_contracts::error::Failure;
+use ceyx_contracts::generated::Uuid;
 use ceyx_http_server::{CURRENT_VERSION, ServerSettings, listen};
 use ceyx_storage::feed::{FeedWriter, Version};
+use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::store::ObjectStore;
 
 use super::brand_store::{BRAND, store_brand};
@@ -99,18 +101,22 @@ async fn start_steps(
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
     let lasting = Lasting::keep(store, ports);
-    if configuration.is_table_written(BRAND) {
-        match store_brand(&configuration, lasting.store).await {
-            Ok(()) => lines.ok(Step::BrandStore)?,
-            Err(failure) => return fail(Step::BrandStore, &failure, lines),
-        }
-    }
+    let identity = match brand_step(&configuration, &lasting, lines).await? {
+        Ok(identity) => identity,
+        Err(status) => return Ok(status),
+    };
     let version = Version::from(CURRENT_VERSION);
-    let feed =
-        match FeedWriter::start(lasting.store, lasting.clock, lasting.randomness, version).await {
-            Ok(feed) => feed,
-            Err(failure) => return fail(Step::ServerRegister, &failure, lines),
-        };
+    let started = FeedWriter::start_as(
+        lasting.store,
+        lasting.clock,
+        lasting.randomness,
+        version,
+        identity,
+    );
+    let feed = match started.await {
+        Ok(feed) => feed,
+        Err(failure) => return fail(Step::ServerRegister, &failure, lines),
+    };
     lines.ok(Step::ServerRegister)?;
     if let Ok(identity) = uuid::Uuid::parse_str(feed.identity().as_str()) {
         configuration.name_server(identity);
@@ -132,6 +138,55 @@ async fn start_steps(
     serving.await;
     lines.last(LastLine::Passed)?;
     Ok(ExitStatus::Passed)
+}
+
+/// The feed identity drawn (STO-5.1), then the step `brand.store` with it when
+/// `configuration` writes the table `brand` (ADM-7.13): the identity, or the status of the
+/// start that ends here.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+async fn brand_step(
+    configuration: &Configuration,
+    lasting: &Lasting,
+    lines: &mut Lines<'_>,
+) -> Result<Result<Uuid, ExitStatus>, OutputBroken> {
+    let has_brand = configuration.is_table_written(BRAND);
+    let first = if has_brand {
+        Step::BrandStore
+    } else {
+        Step::ServerRegister
+    };
+    let identity = match feed_identity(lasting) {
+        Ok(identity) => identity,
+        Err(failure) => return fail(first, &failure, lines).map(Err),
+    };
+    if has_brand {
+        let writer = StepWriter {
+            store: lasting.store,
+            clock: lasting.clock,
+            randomness: lasting.randomness,
+            server: identity.clone(),
+        };
+        match store_brand(configuration, &writer).await {
+            Ok(()) => lines.ok(Step::BrandStore)?,
+            Err(failure) => return fail(Step::BrandStore, &failure, lines).map(Err),
+        }
+    }
+    Ok(Ok(identity))
+}
+
+/// The feed identity of the server (STO-5.1), drawn from the ports of `lasting` before
+/// `brand.store`, which writes its steps with it, and registered by `server.register`
+/// (ADM-7.13).
+///
+/// # Errors
+///
+/// [`Failure::internal`] when the ports give no identifier.
+fn feed_identity(lasting: &Lasting) -> Result<Uuid, Failure> {
+    let identifier = new_identifier(lasting.clock, lasting.randomness)?;
+    Uuid::parse(&identifier.hyphenated().to_string()).ok_or_else(Failure::internal)
 }
 
 /// The step `server.listen`: the settings of the server read and its address opened.

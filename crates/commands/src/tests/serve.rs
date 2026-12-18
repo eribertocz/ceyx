@@ -2,6 +2,7 @@
 //! hands its start to, and its end after the signal to stop (ADM-7.14). The provider and the
 //! server are fakes: no test reaches the network beyond the loopback address it opens.
 
+mod brand;
 mod pki;
 
 use std::ffi::OsString;
