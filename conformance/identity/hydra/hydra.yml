@@ -1,0 +1,30 @@
+# The configuration of Ory Hydra for the conformance suite (TST-3.2). Every value is invented
+# for these tests. The login and consent addresses are never opened: the tests read the
+# challenge from the address Hydra sends the person to and accept it through the admin API.
+serve:
+  public:
+    port: 4444
+  admin:
+    port: 4445
+  tls:
+    cert:
+      path: /etc/x509/server.pem
+    key:
+      path: /etc/x509/server.key
+urls:
+  self:
+    issuer: https://localhost:4444
+  login: https://login.invalid/login
+  consent: https://login.invalid/consent
+  logout: https://login.invalid/logout
+secrets:
+  system:
+    - invented-system-secret-of-the-tests
+oidc:
+  subject_identifiers:
+    supported_types:
+      - public
+strategies:
+  access_token: opaque
+log:
+  level: warn
