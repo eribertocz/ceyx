@@ -1,0 +1,184 @@
+//! The handlers of the routes other modules serve, over the state the server shares: sign-in
+//! and the person, built for each request around the feed it holds, and the ports of
+//! capabilities, the event stream and sign-out (SGN-3, SGN-4.5, SGN-7, CON-12, CON-19, CON-33).
+
+use ceyx_contracts::error::Failure;
+use ceyx_http_server::{Handler, InboundRequest, Reply, ReplyFuture, RequestHead};
+use ceyx_sign_in::attempt::{ProviderMetadata, SecretText};
+use ceyx_sign_in::id_token::LogoutTokenExpectations;
+use ceyx_sign_in::session::ValidSession;
+use ceyx_sign_in::sign_out::{BackChannel, BackChannelOutcome, SignedOut};
+use ceyx_web_door::capabilities::{RoleFuture, RoleOfRequest};
+use ceyx_web_door::events::{StreamSession, StreamSessionFuture};
+use ceyx_web_door::me::MeRoutes;
+use ceyx_web_door::sign_in::SignInRoutes;
+use ceyx_web_door::sign_out::{BackChannelPorts, SignOutFuture, SignOutPorts};
+
+use super::shared::{Shared, feed_left};
+
+/// Which routes a [`FeedRoutes`] serves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FeedRoutesKind {
+    /// `GET /signin` and `GET /signin/return` (SGN-3).
+    SignIn,
+    /// `GET` and `PATCH /me`, `GET /me/sessions` and `DELETE /me/sessions/{session}` (CON-19).
+    Person,
+}
+
+/// The handler of the routes whose handler borrows the feed of the server for one request.
+pub(crate) struct FeedRoutes {
+    /// What the server shares.
+    pub(crate) shared: &'static Shared,
+    /// Which routes it serves.
+    pub(crate) kind: FeedRoutesKind,
+}
+
+impl FeedRoutes {
+    /// The reply to `request`, the feed held while it runs; `CYX_STO_UNAVAILABLE` once the
+    /// server wrote "leaving".
+    async fn reply(&self, request: InboundRequest) -> Reply {
+        let shared = self.shared;
+        let kept = shared.feed.read().await;
+        let Some(feed) = kept.as_ref() else {
+            return Reply::failure(feed_left());
+        };
+        match self.kind {
+            FeedRoutesKind::SignIn => {
+                let routes = SignInRoutes {
+                    store: shared.store,
+                    keys: &shared.values.keys,
+                    clock: shared.clock,
+                    randomness: shared.randomness,
+                    server: shared.server.clone(),
+                    calls: shared.calls.as_ref(),
+                    provider: &shared.provider,
+                    identity: &shared.values.identity,
+                    attempts: &shared.values.attempts,
+                    limits: &shared.values.limits,
+                    grants: &shared.grants,
+                    index: &shared.index,
+                    feed,
+                    memory: &shared.memory,
+                };
+                routes.handle(request).await
+            }
+            FeedRoutesKind::Person => {
+                let routes = MeRoutes {
+                    store: shared.store,
+                    keys: &shared.values.keys,
+                    clock: shared.clock,
+                    randomness: shared.randomness,
+                    server: shared.server.clone(),
+                    index: &shared.index,
+                    feed,
+                    memory: &shared.memory,
+                };
+                routes.handle(request).await
+            }
+        }
+    }
+}
+
+impl Handler for FeedRoutes {
+    fn handle(&self, request: InboundRequest) -> ReplyFuture<'_> {
+        Box::pin(self.reply(request))
+    }
+}
+
+/// The ports of the server that capabilities, the event stream and sign-out ask for.
+pub(crate) struct ServerPorts(pub(crate) &'static Shared);
+
+/// The valid session of `head` (SGN-4.5), the feed and the sessions in memory held while it is
+/// found.
+///
+/// # Errors
+///
+/// `not_signed_in` without a valid session; `CYX_STO_UNAVAILABLE` once the server wrote
+/// "leaving"; the failure of storage.
+async fn valid_session(shared: &Shared, head: &RequestHead) -> Result<ValidSession, Failure> {
+    let kept = shared.feed.read().await;
+    let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
+    let mut memory = shared.memory.lock().await;
+    shared
+        .sessions()
+        .of_request(&mut feed, &mut memory, head)
+        .await
+}
+
+impl RoleOfRequest for ServerPorts {
+    fn role_of<'request>(&'request self, head: &'request RequestHead) -> RoleFuture<'request> {
+        Box::pin(async move { Ok(valid_session(self.0, head).await?.record().role) })
+    }
+}
+
+impl StreamSession for ServerPorts {
+    fn sequence<'request>(
+        &'request self,
+        head: &'request RequestHead,
+    ) -> StreamSessionFuture<'request> {
+        Box::pin(async move { valid_session(self.0, head).await?.sequence() })
+    }
+}
+
+impl SignOutPorts for ServerPorts {
+    fn end_session<'port>(
+        &'port self,
+        head: &'port RequestHead,
+    ) -> SignOutFuture<'port, Result<SignedOut, Failure>> {
+        Box::pin(async move {
+            let shared = self.0;
+            let kept = shared.feed.read().await;
+            let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
+            let mut memory = shared.memory.lock().await;
+            shared
+                .sessions()
+                .sign_out(&mut feed, &mut memory, head)
+                .await
+        })
+    }
+
+    fn provider(&self) -> SignOutFuture<'_, Option<ProviderMetadata>> {
+        Box::pin(async move {
+            let shared = self.0;
+            if shared
+                .issuer
+                .refresh(&shared.issuer_source())
+                .await
+                .is_err()
+            {
+                return None;
+            }
+            shared.issuer.metadata().await
+        })
+    }
+}
+
+impl BackChannelPorts for ServerPorts {
+    fn sign_out(
+        &self,
+        token: SecretText,
+    ) -> SignOutFuture<'_, Result<BackChannelOutcome, Failure>> {
+        Box::pin(async move {
+            let shared = self.0;
+            shared.issuer.refresh(&shared.issuer_source()).await?;
+            let issuer = shared.issuer.held().await;
+            let read = issuer.as_ref().ok_or_else(Failure::internal)?;
+            let identity = &shared.values.identity;
+            let back_channel = BackChannel {
+                sessions: shared.sessions(),
+                seen: &shared.seen,
+                expectations: LogoutTokenExpectations {
+                    issuer: &identity.issuer,
+                    client_id: identity.client.client_id(),
+                    algorithms: &identity.algorithms,
+                    keys: read.keys.set(),
+                    now: shared.clock.wall_time(),
+                },
+            };
+            let kept = shared.feed.read().await;
+            let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
+            let mut memory = shared.memory.lock().await;
+            back_channel.sign_out(&mut feed, &mut memory, &token).await
+        })
+    }
+}
