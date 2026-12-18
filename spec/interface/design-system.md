@@ -26,11 +26,10 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   themes.
 - **DSG-1.7.** Forced colors are a separate mode. Under `forced-colors: active` Ceyx uses system
   colors only: text `CanvasText`, surfaces `Canvas`, links and actions `LinkText`, controls
-  `ButtonFace` and `ButtonText`, focus `Highlight`, selected text (`::selection`) `Highlight`
-  with `HighlightText`, disabled `GrayText`. A selected item (DSG-6.3: a segmented option, an
-  option of a list, a selected row) keeps `CanvasText` on `Canvas` and shows its selection by a
-  2 px `Highlight` border and its check mark (the engines' `HighlightText` on `Highlight` can be
-  under 4.5:1). Focus rings are `outline`, never a shadow. What the engines draw follows DSG-1.9.
+  `ButtonFace` and `ButtonText`, focus `Highlight`, `::selection` `HighlightText` on `Highlight`,
+  disabled `GrayText`. A selected item (DSG-6.3) keeps `CanvasText` on `Canvas` with a 2 px
+  `Highlight` border and its check mark. Focus rings are `outline`, never a shadow. What the
+  engines draw follows DSG-1.9.
 - **DSG-1.8.** Precedence, strongest first: forced colors; the person's high contrast; the
   dashboard's `look.theme` (CON-2); the person's theme. `look.density` is only the default of a
   dashboard: the person's density wins when the person set one. A dashboard never turns off high
@@ -347,6 +346,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `dialog.width` | 560 px (the widest a dialog is, DSG-10.4) |
 | `frame.bar.collapsed`, `frame.bar.expanded` | 56 px, 240 px (the left bar, NAV-2.1) |
 | `logo.width`, `logo.height` | 160 px, 32 px (the box of the logo, ADM-10.3) |
+| `signin.card.width`, `signin.logo.width`, `signin.logo.height` | 400 px, 240 px, 72 px (the card and the box of the logo on the Sign-in screen, NAV-13.2) |
 | `grid.row`, `grid.gap` | 16 px, 8 px (LAY-1.1) |
 | `size-class` | The bounds of LAY-1.12 |
 | `map.land`, `map.water`, `map.boundary`, `map.road`, `map.label` | Per theme: `surface-sunken`; blue step 1 (light themes) or step 9 (dark themes); `border-control`; `border`; `text-muted` (MAP-3.1) |

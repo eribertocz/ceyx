@@ -10,7 +10,7 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
 
 | Screen | Who | What it is for |
 |---|---|---|
-| Sign-in | everyone | One button that goes to the company's identity provider. Ceyx never asks for a password. |
+| Sign-in | everyone | One button that goes to the company's identity provider (NAV-13). Ceyx never asks for a password. |
 | Home | signed-in | Search, favorites, recent, shared with me (NAV-12). |
 | Folders | signed-in | Every dashboard the person may see, as a list or as cards with a thumbnail (NAV-12). |
 | Dashboard | signed-in | View, filter, explore, export. Inner views: a tab, one panel full screen, the receipt, presentation, screen mode. |
