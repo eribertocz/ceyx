@@ -40,6 +40,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | path | A string of 1 to 4 096 bytes, an absolute path on the platform, used as written. Whether it names what the key needs is checked by the step that uses it (STO-4.10), not when the file is read | Empty |
 | address | An absolute `http` or `https` address with a host, an optional port, no path but `/`, and no user, query or fragment | `http`, `https` |
 | https address | An address whose scheme is `https` | `https` |
+| issuer | An `https` address with a host, an optional port, an optional path and no user, query or fragment, as OpenID Connect Discovery 1.0 section 4 allows an issuer; compared with the `issuer` of the discovery document by exact text (SGN-2.2) | `https` |
 | listening address | An IP address and a port, written `<IPv4>:<port>` or `[<IPv6>]:<port>`; the host is never a name; the port 1 to 65 535 | `1`, `65535` |
 | destination | The word `stdout`, for `observability.logs` only, or an OTLP address: an `https` address with a host, an optional port, an optional path and no user, query or fragment (ADM-6.8). `http` is accepted only in development mode (ADM-8.8), from the version that brings it | `stdout` (for `observability.logs`), then `https` |
 | credentials | One of the words `environment`, `web_identity` and `instance`, or the table `{ file = "<path>" }` naming the file of static keys of STO-4.17, a path; the table holds only `file` | `environment`, `web_identity`, `instance`, `file` |
@@ -124,7 +125,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 
 | Rule | Key | Type | Default | Bounds | Used by |
 |---|---|---|---|---|---|
-| CFG-3.1 | `identity.issuer` | https address | Required | — | SGN-2.2 |
+| CFG-3.1 | `identity.issuer` | issuer | Required | — | SGN-2.2 |
 | CFG-3.2 | `identity.client_id`, `identity.client_secret` | text; secret | `client_id` required; `client_secret` as CFG-1.9 | — | SGN-2.3 |
 | CFG-3.3 | `identity.algorithms` | list | `RS256`, `PS256`, `ES256`, `EdDSA` | A non-empty subset of the four | SGN-2.3 |
 | CFG-3.4 | `identity.logout_hint` | boolean | `false` | — | SGN-2.3, SGN-7.1 |
@@ -287,6 +288,7 @@ ADM-2.1: `CYX_ADM_CONFIG_INVALID` and `CYX_ADM_SECRET_UNREADABLE`.
 | 9l | `identity.algorithms = ["RS256", "RS256"]`; `= []` | A finding at `/identity/algorithms/1`; one at `/identity/algorithms` accepting the four | CFG-1.7, CFG-3.3 |
 | 9m | `roles.authors = []`; `roles.readers = ["", "Sales"]`; the three role keys left out | A finding at `/roles/authors`; one at `/roles/readers/0`; accepted | CFG-1.7, CFG-3.7, SGN-2.1 |
 | 9n | `language.locale = "es-UY"`; `brand.color = "#1A73E8"`; `brand.typeface` with one path | Refused at each key; the first accepting the ten locales | CFG-1.7, CFG-9.2, CFG-9.3 |
+| 9o | `identity.issuer = "https://id.example.com/realms/ceyx"`; `= "https://id.example.com/realms/ceyx?x=1"`; `= "http://id.example.com"` | Accepted; refused at `/identity/issuer`, accepting `https`; refused the same way | CFG-1.7, CFG-3.1 |
 | 10 | `storage.region = "EU West"; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
 | 11 | No table `storage`; both `storage.folder` and `storage.endpoint`; `storage.endpoint` without `storage.bucket`; `storage.folder` with `storage.region` | One finding each, at `/storage`, `/storage`, `/storage/bucket` and `/storage/region` | CFG-1.8 |
 | 12 | `observability.traces = "http://collector:4318"` outside development mode; `observability.metrics = "stdout"` | Refused at each key | CFG-1.7 |

@@ -109,6 +109,7 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
         ValueKind::Path => path_members(),
         ValueKind::Address => string_pattern(ADDRESS_PATTERN),
         ValueKind::HttpsAddress
+        | ValueKind::Issuer
         | ValueKind::Destination {
             standard_output: false,
         } => string_pattern(HTTPS_PATTERN),
