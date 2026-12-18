@@ -2,6 +2,7 @@
 import type { Theme } from "../design_layer";
 import type { InstallationDocument } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
+import type { PreferencesSource } from "./preferences/source";
 
 /** The properties of the root of the Shell. */
 export interface RootProperties {
@@ -17,4 +18,6 @@ export interface RootProperties {
   readonly catalog: Catalog;
   /** What "Sign out" does. */
   readonly onSignOut: () => void;
+  /** What the Preferences screen is drawn from, once the person's record can be read. */
+  readonly preferences?: PreferencesSource;
 }
