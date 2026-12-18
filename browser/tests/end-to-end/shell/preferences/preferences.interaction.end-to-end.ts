@@ -13,7 +13,6 @@ const ENGLISH = catalogOf("en").texts;
 
 test("nav_14_4_dsg_9_2_language_changed_to_espanol_without_a_reload_and_saved_announced_once", async ({
   page,
-  t,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const sent = await openPreferences(page, { language: "en" });
