@@ -146,6 +146,11 @@ impl Server {
             index: &self.index,
             feed,
             memory: &self.memory,
+            session_limits: ceyx_sign_in::session::SessionLimits {
+                idle: std::time::Duration::from_hours(2),
+                longest: std::time::Duration::from_hours(12),
+                screen_longest: None,
+            },
         }
     }
 

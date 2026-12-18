@@ -4,6 +4,7 @@
 //! `keys.sessions` of the run.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier, random_bytes};
 use ceyx_configuration::{Registry, read};
@@ -11,7 +12,7 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
 use ceyx_http_client::HttpClient;
 use ceyx_index::session::SessionIndex;
-use ceyx_sign_in::session::Sessions;
+use ceyx_sign_in::session::{SessionLimits, Sessions};
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::session::{SealedSteps, SessionKeys};
 use ceyx_storage::store::{ObjectStore, StoreOpening, named_store};
@@ -39,6 +40,14 @@ impl From<Failure> for OpeningFailed {
         Self(failure.code_text().to_owned())
     }
 }
+
+/// The times a session of the measurement lives: the longest the configuration allows
+/// (CFG-3.10, CFG-3.11), so that no session of a case ends by time while it is measured.
+const LIMITS: SessionLimits = SessionLimits {
+    idle: Duration::from_hours(24),
+    longest: Duration::from_hours(7 * 24),
+    screen_longest: None,
+};
 
 /// The key of `keys.sessions` of the run: 64 lowercase hexadecimal digits of the randomness
 /// port (SGN-4.12). It is held in memory only: never printed nor written.
@@ -116,6 +125,7 @@ impl Server {
         Sessions {
             steps: self.steps(),
             index: &self.index,
+            limits: LIMITS,
         }
     }
 
