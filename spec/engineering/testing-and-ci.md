@@ -353,7 +353,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   and sets its body to the release notes (CIN-4.4).
 
 - **CIN-4.6.** The browser application and the container image of CIN-4.5:
-  - The executable holds the files `npm run build` writes in `browser/dist/`, each with its
+  - The executable holds the files `npm run build` writes in `target/browser/`, each with its
     Brotli and gzip forms made by that build (ADM-8.12), embedded when the crate is built with
     `CEYX_APPLICATION` naming that folder. Without it the executable holds no browser
     application and serves an empty entry document; only the release workflow and the tests
