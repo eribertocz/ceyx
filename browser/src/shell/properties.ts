@@ -2,6 +2,7 @@
 import type { Theme } from "../design_layer";
 import type { InstallationDocument } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
+import type { Session } from "./session";
 
 /** The properties of the root of the Shell. */
 export interface RootProperties {
@@ -17,4 +18,6 @@ export interface RootProperties {
   readonly catalog: Catalog;
   /** What "Sign out" does. */
   readonly onSignOut: () => void;
+  /** The session part whose warning the root draws (SGN-4.7); none is drawn when absent. */
+  readonly session?: Session;
 }

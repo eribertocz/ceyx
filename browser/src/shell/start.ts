@@ -11,6 +11,7 @@ import { ServerCalls } from "../server_client/calls/index";
 import { catalogOf } from "../texts";
 import { navigationProtocol, type TimelineEntry } from "./frame/connection";
 import { mountRoot } from "./Mount.svelte";
+import { Session } from "./session";
 
 /** What the Shell takes from the browser when it starts. */
 export interface ShellEnvironment {
@@ -22,7 +23,7 @@ export interface ShellEnvironment {
   readonly system: SystemAppearance;
   /** The path of the address. */
   readonly path: string;
-  /** Goes to `address`, leaving the application. */
+  /** Goes to `address`, leaving the application and replacing the page (SGN-7.3). */
   readonly leave: (address: string) => void;
 }
 
@@ -37,7 +38,7 @@ export function browserEnvironment(): ShellEnvironment {
     },
     path: location.pathname,
     leave: (address) => {
-      location.assign(address);
+      location.replace(address);
     },
   };
 }
@@ -50,7 +51,8 @@ const NOTHING_DRAWN: StopShell = () => undefined;
 
 /**
  * Starts the Shell in `target`, inside `page`, with `environment`, and returns what removes it.
- * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9).
+ * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). The session part reads
+ * the event stream and draws the session warning (SGN-4.7).
  */
 export async function startShell(
   page: Document,
@@ -70,7 +72,14 @@ export async function startShell(
   page.documentElement.lang = installation.language;
   page.documentElement.dataset["theme"] = theme;
   page.documentElement.dataset["density"] = "comfortable";
-  return mountRoot(target, {
+  const session = new Session({
+    ports: environment.ports,
+    now: () => performance.now(),
+    place: () => location.pathname + location.search,
+    leave: environment.leave,
+  });
+  session.start();
+  const unmount = mountRoot(target, {
     installation,
     protocol: navigationProtocol(environment.timeline),
     theme,
@@ -83,5 +92,10 @@ export async function startShell(
         }
       });
     },
+    session,
   });
+  return () => {
+    session.stop();
+    unmount();
+  };
 }

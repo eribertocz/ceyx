@@ -358,10 +358,25 @@ function installationIn(language: "en" | "es") {
   };
 }
 
-/** Ports whose `fetch` answers each path with `answers`, or fails when none is given. */
+/** The event stream (CON-33): a request that stays open until it is aborted. */
+function openEvents(init: RequestInit): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    init.signal?.addEventListener("abort", () => {
+      reject(new DOMException("aborted", "AbortError"));
+    });
+  });
+}
+
+/**
+ * Ports whose `fetch` answers each path with `answers`, the event stream with a request that
+ * stays open, or fails when none is given.
+ */
 function ports(answers: Readonly<Record<string, () => Response>>): Ports {
   return {
-    fetch: (url) => {
+    fetch: (url, init) => {
+      if (url === "/api/v1/events") {
+        return openEvents(init);
+      }
       const reply = answers[url];
       return reply === undefined
         ? Promise.reject(new TypeError("offline"))
@@ -447,10 +462,12 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
     const given: ShellEnvironment = {
       ...environment({ "/installation": () => answer(200, installationIn("en")) }, "h2", leave),
       ports: {
-        fetch: (url) =>
+        fetch: (url, init) =>
           url === "/installation"
             ? Promise.resolve(answer(200, installationIn("en")))
-            : (signOuts.shift() ?? (() => Promise.reject(new TypeError("none"))))(),
+            : url === "/api/v1/events"
+              ? openEvents(init)
+              : (signOuts.shift() ?? (() => Promise.reject(new TypeError("none"))))(),
         random: () => 0,
         wait: () => Promise.resolve(),
       },
@@ -473,15 +490,15 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
 
 describe("the environment of the browser (NAV-1.1)", () => {
   test("nav_1_1_the_browser_gives_its_timeline_appearance_path_and_way_to_leave", () => {
-    const assign = vi.fn();
+    const replace = vi.fn();
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("dark") }));
-    vi.stubGlobal("location", { pathname: "/preferences", assign });
+    vi.stubGlobal("location", { pathname: "/preferences", replace });
     const given = browserEnvironment();
     expect(given.system).toEqual({ prefersDark: true, prefersMoreContrast: false });
     expect(given.path).toBe("/preferences");
     expect(Array.isArray(given.timeline)).toBe(true);
     given.leave("/");
-    expect(assign).toHaveBeenCalledWith("/");
+    expect(replace).toHaveBeenCalledWith("/");
   });
 
   test("nav_1_1_the_entry_of_the_application_starts_the_shell_in_the_body", async () => {
