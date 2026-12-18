@@ -25,13 +25,11 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   which. DSG-2.3 and DSG-3.1 list its values, and the checks of DSG-2.4 and DSG-3.5 run in all four
   themes.
 - **DSG-1.7.** Forced colors are a separate mode. Under `forced-colors: active` Ceyx uses system
-  colors only: text `CanvasText`, surfaces `Canvas`, links and actions `LinkText`, text on an
-  action (`text-on-action`, as the Primary Button and the initials of the person draw it)
-  `Canvas`, so that it is the engine's own pair of a link, reversed; controls `ButtonFace` and
-  `ButtonText`, focus `Highlight`, `::selection` `HighlightText` on `Highlight`,
-  disabled `GrayText`. A selected item (DSG-6.3) keeps `CanvasText` on `Canvas` with a 2 px
-  `Highlight` border and its check mark. Focus rings are `outline`, never a shadow. What the
-  engines draw follows DSG-1.9.
+  colors only: text `CanvasText`, surfaces `Canvas`, links and actions `LinkText`,
+  `text-on-action` `Canvas` (a link's own pair, reversed), controls `ButtonFace` and `ButtonText`,
+  focus `Highlight`, `::selection` `HighlightText` on `Highlight`, disabled `GrayText`. A selected
+  item (DSG-6.3) keeps `CanvasText` on `Canvas` with a 2 px `Highlight` border and its check mark.
+  Focus rings are `outline`, never a shadow. What the engines draw follows DSG-1.9.
 - **DSG-1.8.** Precedence, strongest first: forced colors; the person's high contrast; the
   dashboard's `look.theme` (CON-2); the person's theme. `look.density` is only the default of a
   dashboard: the person's density wins when the person set one. A dashboard never turns off high
