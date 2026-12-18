@@ -318,6 +318,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Storage | `ceyx.feed_records` (11.11) | The records of one step of a server's feed: announcements, ends of acts, notices, signs of life | Server | Server | Yes |
 | Storage | `ceyx.server_registration` (11.11) | One step of the registry: a feed identity that starts to serve | Server | Server | Yes |
 | Storage | `ceyx.activity_group` (11.11) | The records of the activity log written in one step of a chain | Server | Server, commands | Yes |
+| Storage | `ceyx.resources` (CON-47) | One step of the resources sequence: the content names of the files the configuration brings | Server | Server, commands | Yes |
 | Storage | `ceyx.layout` (11.11) | One step of the layout sequence: the layout servers write from then on | Server | Server, commands | Yes |
 | Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
 | Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |

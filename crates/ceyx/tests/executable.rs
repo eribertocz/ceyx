@@ -4,12 +4,59 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-/// Runs the built executable with `arguments`, without `CEYX_CONFIG`.
+/// An invented certificate of `ceyx.example`, signed by an invented authority: test data of
+/// the secrets of the table `server` (TST-1.5).
+const CERTIFICATE: &str = "\
+-----BEGIN CERTIFICATE-----\n\
+MIIByjCCAXCgAwIBAgIUIL6+jgoaVodMMryZlvGUgnl/olIwCgYIKoZIzj0EAwIw\n\
+IjEgMB4GA1UEAwwXSW52ZW50ZWQgdGVzdCBhdXRob3JpdHkwIBcNMjYxMjEzMTg1\n\
+MzM2WhgPMjEyNjExMTkxODUzMzZaMBcxFTATBgNVBAMMDGNleXguZXhhbXBsZTBZ\n\
+MBMGByqGSM49AgEGCCqGSM49AwEHA0IABGlY3G+odW+EWESdZMNbUaqaKS/54Kub\n\
+JMZjQiUAHm9shp1NtrfyJh3LOiNxqcKfB9+GLw6xZK2VicjlR6KGcK6jgYwwgYkw\n\
+FwYDVR0RBBAwDoIMY2V5eC5leGFtcGxlMAkGA1UdEwQCMAAwEwYDVR0lBAwwCgYI\n\
+KwYBBQUHAwEwDgYDVR0PAQH/BAQDAgeAMB0GA1UdDgQWBBTmTWy5nOmYGdcRQ8PC\n\
+MNzfHPn7ODAfBgNVHSMEGDAWgBTEJwQdhqFMYkryMAeIwKO85Fj9WTAKBggqhkjO\n\
+PQQDAgNIADBFAiAKGc8BsGIcCOEt+bJuGYGy90MT6gUk/OoyVqYqU1JtawIhAP/l\n\
+BlpJ6fJTb2Xw6dJtp9Gs4jclc9Ojghgq0hqD948t\n\
+-----END CERTIFICATE-----\n";
+
+/// The invented key of [`CERTIFICATE`].
+const KEY: &str = "\
+-----BEGIN PRIVATE KEY-----\n\
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg3KS3Vop/TfReVZ5y\n\
+WTnj/R1P0K7g+FhsCizQsZUf/YChRANCAARpWNxvqHVvhFhEnWTDW1Gqmikv+eCr\n\
+myTGY0IlAB5vbIadTba38iYdyzojcanCnwffhi8OsWStlYnI5UeihnCu\n\
+-----END PRIVATE KEY-----\n";
+
+/// The invented key of `keys.sessions`: the bytes 0x20 to 0x3f.
+const SESSION_KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
+
+/// Runs the built executable with `arguments`, without `CEYX_CONFIG`, with the secrets of
+/// [`configuration_of`] in its variables.
 fn ceyx(arguments: &[&std::ffi::OsStr]) -> std::io::Result<Output> {
     Command::new(env!("CARGO_BIN_EXE_ceyx"))
         .args(arguments)
         .env_remove("CEYX_CONFIG")
+        .env("TLS_CERTIFICATE", CERTIFICATE)
+        .env("TLS_KEY", KEY)
+        .env("CLIENT_SECRET", "invented-secret")
+        .env("SESSION_KEY", SESSION_KEY)
         .output()
+}
+
+/// The configuration of 0.2.0 of the store folder `folder`, with the tables 0.2.0 requires and
+/// their secrets in variables; its issuer is under `.invalid`, so that no provider answers.
+fn configuration_of(folder: &Path) -> String {
+    format!(
+        "[storage]\nfolder = '{}'\n\n\
+         [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:8443\"\n\
+         tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
+         [identity]\nissuer = \"https://issuer.invalid\"\nclient_id = \"ceyx\"\n\
+         client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
+         [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\n\
+         [accipiter]\nresource = \"https://accipiter.example\"\n",
+        folder.display()
+    )
 }
 
 #[test]
@@ -37,22 +84,19 @@ fn adm_7_2_adm_7_6_the_executable_check_of_a_file_that_is_not_toml_failed() {
 }
 
 #[test]
-fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_passed() {
+fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_fails_only_identity_discovery() {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ceyx-check-folder");
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ceyx-check-folder.toml");
-    std::fs::write(
-        &path,
-        format!("[storage]\nfolder = '{}'\n", folder.display()),
-    )
-    .unwrap();
+    std::fs::write(&path, configuration_of(&folder)).unwrap();
     let output = ceyx(&["check".as_ref(), "--config".as_ref(), path.as_os_str()]).unwrap();
-    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
         "ok configuration\nok secrets\nok storage.folder\nok storage.proof\n\
-         ok storage.layout\npassed\n"
+         ok storage.layout\nFAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE \
+         /identity/issuer\nfailed\n"
     );
 }
 
@@ -62,11 +106,7 @@ fn adm_7_9_the_executable_storage_check_of_a_clean_folder_passed() {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ceyx-storage-check-folder.toml");
-    std::fs::write(
-        &path,
-        format!("[storage]\nfolder = '{}'\n", folder.display()),
-    )
-    .unwrap();
+    std::fs::write(&path, configuration_of(&folder)).unwrap();
     let output = ceyx(&[
         "storage".as_ref(),
         "check".as_ref(),
@@ -91,10 +131,7 @@ fn folder_configuration(name: &str) -> std::io::Result<PathBuf> {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder)?;
     let path = tests.join(format!("{name}.toml"));
-    std::fs::write(
-        &path,
-        format!("[storage]\nfolder = '{}'\n", folder.display()),
-    )?;
+    std::fs::write(&path, configuration_of(&folder))?;
     Ok(path)
 }
 

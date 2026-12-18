@@ -1,20 +1,20 @@
-//! The storage steps of `ceyx check`: `storage.folder`, `storage.proof`, `storage.clock` and
-//! `storage.layout` (ADM-2.3, STO-4.2, STO-4.5, STO-4.10, STO-11.15), on one `tokio` runtime of
-//! the current thread.
+//! The storage steps of `ceyx check` and `ceyx serve`: `storage.folder`, `storage.proof`,
+//! `storage.clock` and `storage.layout` (ADM-2.3, ADM-7.13, STO-4.2, STO-4.5, STO-4.10,
+//! STO-11.15), on one `tokio` runtime of the current thread.
 
 use std::sync::Arc;
 
 use ceyx_contracts::error::Failure;
 use ceyx_http_client::HttpClient;
-use ceyx_storage::store::{FolderUse, NamedStore, StoreOpening};
+use ceyx_storage::store::{FolderUse, NamedStore, ObjectStore, StoreOpening};
 
 use crate::layout_step::read_layout;
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::ports::Ports;
 
-/// How the storage steps ended before their lines of failure: each passed, or the step that
-/// failed and its failure.
-type StepsOutcome = Result<(), (Step, Failure)>;
+/// How the storage steps ended before their lines of failure: each passed, with the store they
+/// opened, or the step that failed and its failure.
+type StepsOutcome = Result<Arc<dyn ObjectStore>, (Step, Failure)>;
 
 /// The storage steps that apply to `named`, in their order (ADM-7.6). A store the
 /// configuration cannot name fails at `storage.proof`, the first step of every store.
@@ -45,19 +45,20 @@ pub(crate) fn skip_storage_steps(
         .try_for_each(|step| lines.skip(*step))
 }
 
-/// Runs the storage steps that apply to `named` with `ports`, and tells whether every one
-/// passed. A step that fails prints `FAIL <step> <code>`, each later step that applies
-/// `skip <step>`. A store that cannot be named, or a runtime that cannot be built, is a
-/// failure of `storage.proof`.
+/// Runs the storage steps that apply to `named` with `ports`, a local folder opened for
+/// `folder_use`, and gives the store they opened when every one passed. A step that fails
+/// prints `FAIL <step> <code>`, each later step that applies `skip <step>`. A store that
+/// cannot be named, or a runtime that cannot be built, is a failure of `storage.proof`.
 ///
 /// # Errors
 ///
 /// [`OutputBroken`] as soon as a line cannot be written; nothing more is tried.
 pub(crate) fn run_storage_steps(
     named: Result<NamedStore, Failure>,
+    folder_use: FolderUse,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
-) -> Result<bool, OutputBroken> {
+) -> Result<Option<Arc<dyn ObjectStore>>, OutputBroken> {
     let steps = applying(&named);
     let outcome = match named {
         Err(failure) => Err((Step::StorageProof, failure)),
@@ -65,21 +66,23 @@ pub(crate) fn run_storage_steps(
             .enable_all()
             .build()
         {
-            Ok(runtime) => runtime.block_on(store_steps(named, ports, lines))?,
+            Ok(runtime) => runtime.block_on(store_steps(named, folder_use, ports, lines))?,
             Err(_) => Err((Step::StorageProof, Failure::internal())),
         },
     };
-    let Err((failed, failure)) = outcome else {
-        return Ok(true);
+    let (failed, failure) = match outcome {
+        Ok(store) => return Ok(Some(store)),
+        Err(failed) => failed,
     };
     lines.failure(failed, &failure)?;
     for later in steps.iter().skip_while(|step| **step != failed).skip(1) {
         lines.skip(*later)?;
     }
-    Ok(false)
+    Ok(None)
 }
 
-/// The steps of the store `named`, printing `ok <step>` for each that passes, until one fails.
+/// The steps of the store `named`, a local folder opened for `folder_use`, printing
+/// `ok <step>` for each that passes, until one fails.
 /// The layout is read from the store the proof opened, writing nothing.
 /// The client of outbound calls is built for object storage only, as part of `storage.proof`.
 ///
@@ -88,6 +91,7 @@ pub(crate) fn run_storage_steps(
 /// [`OutputBroken`] as soon as a line cannot be written.
 async fn store_steps(
     named: NamedStore,
+    folder_use: FolderUse,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<StepsOutcome, OutputBroken> {
@@ -104,7 +108,7 @@ async fn store_steps(
         Arc::clone(&ports.randomness),
         http,
     );
-    match opening.open_folder(FolderUse::Command) {
+    match opening.open_folder(folder_use) {
         None => {}
         Some(Ok(())) => lines.ok(Step::StorageFolder)?,
         Some(Err(failure)) => return Ok(Err((Step::StorageFolder, failure))),
@@ -125,5 +129,5 @@ async fn store_steps(
         return Ok(Err((Step::StorageLayout, failure)));
     }
     lines.ok(Step::StorageLayout)?;
-    Ok(Ok(()))
+    Ok(Ok(store))
 }

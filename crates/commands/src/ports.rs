@@ -1,10 +1,19 @@
 //! The ports a command reads the world through: the clock, the randomness, the variables of
-//! the store and the calls to the identity provider (ENG-4.2, STO-4.7, SGN-2.2).
+//! the store, the calls to the identity provider and the server of `ceyx serve` (ENG-4.2,
+//! STO-4.7, SGN-2.2, ADM-7.13).
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
 use ceyx_clock_and_randomness::{Clock, Randomness};
+use ceyx_configuration::{Configuration, Secrets};
+use ceyx_contracts::error::Failure;
+use ceyx_http_server::ServerSettings;
 use ceyx_sign_in::attempt::ProviderCalls;
+use ceyx_storage::feed::FeedWriter;
+use ceyx_storage::store::ObjectStore;
+use tokio::net::TcpListener;
 
 /// The ports of a command. The composition root gives the real ones (8.7); tests give
 /// controlled ones, so that the same inputs print the same lines (ENG-4.1).
@@ -18,4 +27,45 @@ pub struct Ports<'lookup> {
     /// The calls to the identity provider of `ceyx check` (SGN-2.2), or `None` when its client
     /// could not be built: the step `identity.discovery` then fails as `CYX_INTERNAL`.
     pub identity_provider: Option<&'lookup dyn ProviderCalls>,
+    /// The server `ceyx serve` hands its start to, or `None` when there is none: the step
+    /// `server.listen` then fails as `CYX_INTERNAL`.
+    pub server: Option<&'lookup dyn ServerDoor>,
+}
+
+/// What `ceyx serve` hands to the server once `server.listen` opened its address
+/// (ADM-7.13). The store, the clock and the randomness live as long as the process: every
+/// request of the server holds them.
+pub struct StartedServer {
+    /// The configuration, `server.name` given the feed identity when the file leaves it out
+    /// (CFG-2.15).
+    pub configuration: Configuration,
+    /// The secrets of the configuration.
+    pub secrets: Secrets,
+    /// The settings of the server: its address, origin, TLS and trusted proxies (ADM-8.3).
+    pub settings: ServerSettings,
+    /// The address of the configuration, opened.
+    pub listener: TcpListener,
+    /// The store, proved (STO-4.2), with the lock of its folder (STO-4.3).
+    pub store: &'static dyn ObjectStore,
+    /// The clock port.
+    pub clock: &'static dyn Clock,
+    /// The randomness port.
+    pub randomness: &'static dyn Randomness,
+    /// The feed of the server, its identity registered (STO-5.9).
+    pub feed: FeedWriter<'static>,
+}
+
+/// The future of a server that serves: it ends once the server stopped as ADM-8.6 says.
+pub type ServingFuture<'door> = Pin<Box<dyn Future<Output = ()> + 'door>>;
+
+/// The server of `ceyx serve`, which the composition root gives (8.7): the doors and every
+/// module the commands do not use.
+pub trait ServerDoor: Sync {
+    /// The server made of `started`, which serves when the future is polled, until the signal
+    /// to stop (ADM-7.14).
+    ///
+    /// # Errors
+    ///
+    /// The failure of building the server; nothing is served.
+    fn start(&self, started: StartedServer) -> Result<ServingFuture<'_>, Failure>;
 }
