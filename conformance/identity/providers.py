@@ -180,17 +180,20 @@ def register_hydra_client(provider, authority):
 def wait_for_discovery(provider, authority):
     """Waits until the discovery document of `provider` answers 200."""
     address = provider.issuer + "/.well-known/openid-configuration"
+    last_error = None
     for _ in range(READY_ATTEMPTS):
         try:
             with urllib.request.urlopen(address, context=authority.context()) as answer:
                 if answer.status == 200:
                     return
-        except (urllib.error.URLError, ConnectionError):
-            pass
+        except (urllib.error.URLError, ConnectionError) as error:
+            last_error = error
         time.sleep(READY_PAUSE_SECONDS)
     logs = subprocess.run(["docker", "logs", provider.container], capture_output=True,
                           text=True, check=False)
-    raise RuntimeError(f"{provider.container} did not start:\n{logs.stdout}{logs.stderr}")
+    raise RuntimeError(
+        f"{provider.container} did not start ({last_error!r}):\n{logs.stdout}{logs.stderr}"
+    )
 
 
 def stop(provider):
