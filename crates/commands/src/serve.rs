@@ -36,14 +36,13 @@ pub(crate) fn serve(
             Err(status) => return Ok(status),
         };
     let ports = inputs.ports;
-    let store = run_storage_steps(
-        named_store(&configuration),
-        FolderUse::Server,
-        ports,
+    let store = run_storage_steps(named_store(&configuration), FolderUse::Server, ports, lines)?;
+    let identity_passed = identity_step(
+        &configuration,
+        Some(&secrets),
+        ports.identity_provider,
         lines,
     )?;
-    let identity_passed =
-        identity_step(&configuration, Some(&secrets), ports.identity_provider, lines)?;
     let brand_passed = brand_step(&configuration, lines)?;
     match store {
         Some(store) if identity_passed && brand_passed => {

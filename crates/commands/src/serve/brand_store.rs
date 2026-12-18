@@ -39,7 +39,8 @@ fn brand_files(configuration: &Configuration) -> Result<Vec<Vec<u8>>, Failure> {
     let mut files = Vec::new();
     for key in LOGO_KEYS.iter().filter_map(|key| KeyPath::parse(key)) {
         if let Some(path) = configuration.path(&key) {
-            let bytes = read_bounded(path).ok_or_else(|| Failure::new(ErrorCode::ADM_BRAND_LOGO))?;
+            let bytes =
+                read_bounded(path).ok_or_else(|| Failure::new(ErrorCode::ADM_BRAND_LOGO))?;
             files.push(clean_logo(&bytes)?.file().to_vec());
         }
     }
@@ -48,8 +49,8 @@ fn brand_files(configuration: &Configuration) -> Result<Vec<Vec<u8>>, Failure> {
         .unwrap_or_default();
     for item in typefaces {
         if let Value::Path(path) = item {
-            let bytes = read_bounded(&path)
-                .ok_or_else(|| Failure::new(ErrorCode::DSG_TYPEFACE_REFUSED))?;
+            let bytes =
+                read_bounded(&path).ok_or_else(|| Failure::new(ErrorCode::DSG_TYPEFACE_REFUSED))?;
             check_typeface_file(&bytes)?;
             files.push(bytes);
         }

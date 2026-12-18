@@ -106,12 +106,11 @@ async fn start_steps(
         }
     }
     let version = Version::from(CURRENT_VERSION);
-    let feed = match FeedWriter::start(lasting.store, lasting.clock, lasting.randomness, version)
-        .await
-    {
-        Ok(feed) => feed,
-        Err(failure) => return fail(Step::ServerRegister, &failure, lines),
-    };
+    let feed =
+        match FeedWriter::start(lasting.store, lasting.clock, lasting.randomness, version).await {
+            Ok(feed) => feed,
+            Err(failure) => return fail(Step::ServerRegister, &failure, lines),
+        };
     lines.ok(Step::ServerRegister)?;
     if let Ok(identity) = uuid::Uuid::parse_str(feed.identity().as_str()) {
         configuration.name_server(identity);

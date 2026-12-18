@@ -189,7 +189,10 @@ fn con_26_7_screens_and_health_pass_the_checks_in_0_2_0() {
             target: path.to_owned(),
             headers: Vec::new(),
         };
-        assert!(check(&table, &head, OWN_ORIGIN, REQUEST_ID).is_ok(), "{path}");
+        assert!(
+            check(&table, &head, OWN_ORIGIN, REQUEST_ID).is_ok(),
+            "{path}"
+        );
     }
 }
 

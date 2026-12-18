@@ -116,7 +116,11 @@ fn secrets() -> MemorySource {
 /// Runs `ceyx serve --config <path>` with the registry of 0.2.0, `source`, the provider and
 /// `door`; gives the output and the status.
 fn serve(path: &Path, source: &MemorySource, door: Option<&Door>) -> (String, ExitStatus) {
-    let arguments = [OsString::from("serve"), OsString::from("--config"), path.into()];
+    let arguments = [
+        OsString::from("serve"),
+        OsString::from("--config"),
+        path.into(),
+    ];
     let no_variable = |_: &str| None;
     let mut ports = ports(&no_variable);
     ports.identity_provider = Some(&Provider);
@@ -181,9 +185,15 @@ fn adm_7_13_sto_4_3_test_case_17_a_second_serve_on_the_same_folder_is_refused() 
 #[test]
 fn adm_7_13_adm_7_6_a_failed_configuration_or_secret_does_not_run() {
     let folder = store_folder("serve-not-run");
-    let path = file("serve-not-run.toml", &format!("[storage]\nfolder = '{}'\n", folder.display()));
+    let path = file(
+        "serve-not-run.toml",
+        &format!("[storage]\nfolder = '{}'\n", folder.display()),
+    );
     let (output, status) = serve(&path, &secrets(), Some(&Door::default()));
-    assert!(output.starts_with("FAIL configuration CYX_ADM_CONFIG_INVALID"), "{output}");
+    assert!(
+        output.starts_with("FAIL configuration CYX_ADM_CONFIG_INVALID"),
+        "{output}"
+    );
     assert!(output.ends_with("\nnot run\n"), "{output}");
     assert_eq!(status, ExitStatus::CouldNotRun);
     let path = configuration("serve-no-secret", &folder, "");
@@ -212,7 +222,10 @@ fn adm_7_13_a_server_that_cannot_be_built_fails_server_listen() {
         &secrets(),
         None,
     );
-    assert!(output.ends_with("FAIL server.listen CYX_INTERNAL\nfailed\n"), "{output}");
+    assert!(
+        output.ends_with("FAIL server.listen CYX_INTERNAL\nfailed\n"),
+        "{output}"
+    );
 }
 
 #[test]

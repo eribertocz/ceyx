@@ -75,7 +75,9 @@ pub fn run(
         ports,
     };
     let outcome = match read_arguments(arguments, environment) {
-        Ok(Invocation::Serve { configuration }) => serve::serve(&configuration, &inputs, &mut lines),
+        Ok(Invocation::Serve { configuration }) => {
+            serve::serve(&configuration, &inputs, &mut lines)
+        }
         Ok(Invocation::Check {
             configuration,
             print,
