@@ -35,6 +35,7 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `signin.sign_in_again` | Sign in again | Iniciar sesión de nuevo | SGN-10.1 |
 | `signin.wait` | {seconds, plural, one {You can try again in # second.} other {You can try again in # seconds.}} | {seconds, plural, one {Puede intentarlo de nuevo en # segundo.} other {Puede intentarlo de nuevo en # segundos.}} | SGN-10.1, ERR-5.8 |
 | `signin.language` | Language | Idioma | NAV-6.5 |
+| `signin.help` | You will sign in with your company account. | Iniciará sesión con la cuenta de su empresa. | NAV-13.2 |
 | `language.es` | Español | Español | NAV-6.5, DSG-9.2 |
 | `language.en` | English | English | NAV-6.5, DSG-9.2 |
 | `session.ending.minutes` | {minutes, plural, one {Your session ends in # minute.} other {Your session ends in # minutes.}} | {minutes, plural, one {Su sesión termina en # minuto.} other {Su sesión termina en # minutos.}} | SGN-4.7, SGN-10.1 |

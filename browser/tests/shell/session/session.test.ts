@@ -39,11 +39,24 @@ const CAPABILITIES = {
   contract_version: "1.0.0",
 };
 
+/** The answer of a request without a session (SGN-4.5). */
+const NOT_SIGNED_IN = {
+  contract: "ceyx.error",
+  contract_version: "1.0.0",
+  code: "CYX_SIGN_REQUIRED",
+  class: "not_signed_in",
+  source: "ceyx",
+  message: "Sign in to continue.",
+  request_id: "01938f2a-5b6c-7d8e-9f01-23456789abcd",
+};
+
 /** Ports whose requests are recorded and whose waits and clock the test moves. */
 class Double {
   readonly sent: Sent[] = [];
   readonly waits: Waiting[] = [];
   now = 0;
+  /** Whether `GET /me` answers that the person is not signed in. */
+  signedOut = false;
   readonly #events: ReadableStreamDefaultController<Uint8Array>[] = [];
 
   readonly ports: Ports = {
@@ -52,6 +65,14 @@ class Double {
       this.sent.push({ url, method: init.method ?? "GET", cause: headers.get("Ceyx-Request") });
       if (url === "/api/v1/events") {
         return Promise.resolve(this.#stream(init.signal ?? undefined));
+      }
+      if (url === "/api/v1/me" && this.signedOut) {
+        return Promise.resolve(
+          new Response(JSON.stringify(NOT_SIGNED_IN), {
+            status: 401,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
       }
       const document = url === "/installation" ? installation("en") : CAPABILITIES;
       return Promise.resolve(
@@ -385,6 +406,7 @@ describe("the start of the session part (SGN-4.7)", () => {
     await settle();
     expect(double.sent.map((sent) => [sent.url, sent.cause])).toEqual([
       ["/installation", null],
+      ["/api/v1/me", "auto"],
       ["/api/v1/events", "auto"],
     ]);
     double.send(
@@ -399,6 +421,22 @@ describe("the start of the session part (SGN-4.7)", () => {
     );
     stop();
     await double.pass(60_000);
-    expect(double.sent).toHaveLength(2);
+    expect(double.sent).toHaveLength(3);
+  });
+
+  test("sgn_4_7_not_signed_in_there_is_no_session_to_warn_about_and_no_event_stream", async () => {
+    const double = new Double();
+    double.signedOut = true;
+    const stop = await startShell(document, document.body, {
+      ports: double.ports,
+      timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
+      system: { prefersDark: false, prefersMoreContrast: false },
+      path: "/",
+      leave: () => undefined,
+    });
+    await settle();
+    expect(double.sent.map((sent) => sent.url)).toEqual(["/installation", "/api/v1/me"]);
+    expect(within(document.body).queryByRole("alertdialog")).toBeNull();
+    stop();
   });
 });

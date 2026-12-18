@@ -80,6 +80,7 @@ export interface SharedGroups {
   readonly dialog: TokenTree<Measure>;
   readonly frame: TokenTree<Measure>;
   readonly logo: TokenTree<Measure>;
+  readonly signin: TokenTree<Measure>;
   readonly "size-class": TokenTree<Measure>;
 }
 

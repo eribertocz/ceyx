@@ -1,5 +1,6 @@
 <!--
-  The root of the Shell (NAV-1.1): it composes the screens of 0.2.0. Signed in, it draws the frame
+  The root of the Shell (NAV-1.1): it composes the screens of 0.2.0. Not signed in, it draws the
+  Sign-in screen in place of the frame (NAV-1.8, NAV-13). Signed in, it draws the frame
   around the screen the path names (NAV-1.7): Home here; Preferences and the notice screens are
   drawn by their own parts of the Shell, which take their places in `main`. Over it, the
   session warning of the session part, when it is given (SGN-4.7). The catalog is the one
@@ -16,6 +17,7 @@
   import Home from "./Home.svelte";
   import type { RootProperties } from "./properties";
   import { WarningDialog } from "./session";
+  import { SignIn } from "./signin";
 
   const properties: RootProperties = $props();
 
@@ -24,17 +26,25 @@
   const screen = $derived(screenOf(properties.path));
 </script>
 
-<Frame
-  brand={brandOf(properties.installation, properties.theme)}
-  help={properties.installation.help}
-  development={properties.installation.development}
-  connection={connectionOf(properties.protocol)}
-  onSignOut={properties.onSignOut}
->
-  {#if screen === "home"}
-    <Home />
-  {/if}
-</Frame>
+{#if properties.signIn !== undefined}
+  <SignIn
+    installation={properties.installation}
+    theme={properties.theme}
+    values={properties.signIn}
+  />
+{:else}
+  <Frame
+    brand={brandOf(properties.installation, properties.theme)}
+    help={properties.installation.help}
+    development={properties.installation.development}
+    connection={connectionOf(properties.protocol)}
+    onSignOut={properties.onSignOut}
+  >
+    {#if screen === "home"}
+      <Home />
+    {/if}
+  </Frame>
+{/if}
 {#if properties.session !== undefined}
   <WarningDialog session={properties.session} />
 {/if}
