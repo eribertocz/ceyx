@@ -345,12 +345,32 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `ceyx-contracts-<version>.tar.gz` (`contracts/`) and `ceyx-conformance-<version>.tar.gz` (`conformance/`) | 0.1.0 |
 | `traceability-<version>.md`: each rule of `coverage/<version>.md` with the tests and cases that cite it, and each exempt rule with its check (TST-1.4), written by `scripts/release/traceability.py` from `rule_citations.py` | 0.1.0 |
 | The browser application inside the executable, the container image (ADM-8.1) and the design tokens | 0.2.0 |
-| `compatibility.json` (CIN-5.1) | 0.2.0 |
+| `compatibility.json` (CIN-5.1) | 0.4.0, the version whose `ceyx check` first reads it (ADM-2.3) |
 
   On a pull request that changes the release workflow or `scripts/release/`, the workflow runs
   every step but the publication. The publication is one last step, after every other
   succeeded, that attaches all the assets at once to the release the maintainer published
   and sets its body to the release notes (CIN-4.4).
+
+- **CIN-4.6.** The browser application and the container image of CIN-4.5:
+  - The executable holds the files `npm run build` writes in `browser/dist/`, each with its
+    Brotli and gzip forms made by that build (ADM-8.12), embedded when the crate is built with
+    `CEYX_APPLICATION` naming that folder. Without it the executable holds no browser
+    application and serves an empty entry document; only the release workflow and the tests
+    that need the application set it.
+  - The container image is built for `x86_64-unknown-linux-gnu` only, from the executable of
+    that target and a minimal base image pinned by digest that holds what the executable
+    links. It runs `ceyx serve` as user and group 65532; its file system is read-only apart
+    from its data folder `/data`. It is attached as an OCI image layout archive,
+    `ceyx-<version>-x86_64-unknown-linux-gnu.oci.tar`, pushed to no registry, with its bill of
+    materials `<archive>.cdx.json` (CycloneDX 1.5 JSON, the base image and the packages of the
+    executable) and a signed build provenance attestation, as each executable has; that
+    attestation is its signature (ADM-8.1).
+- **CIN-4.7.** The restore of the previous version's archive (STO-11.11): the release workflow
+  takes the executable of the previous release from that release, checked against its
+  `SHA256SUMS`; with it, makes an empty folder store and `ceyx backup` of it; then, with the
+  new executable, runs `ceyx restore` of that archive into an empty folder and
+  `ceyx storage check` of the result, and fails unless both succeed.
 
 ## CIN-5 Compatibility matrix
 
