@@ -26,7 +26,7 @@ use crate::id_token::{
     ExpectedNonce, IdTokenExpectations, LogoutTokenExpectations, person_at_sign_in,
     validate_id_token,
 };
-use crate::session::{CreatedSession, NewSession, Sessions};
+use crate::session::{CreatedSession, NewSession, SessionLimits, Sessions};
 use store::MemoryStore;
 use tokens::{KEY_X, NOW_SECONDS};
 
@@ -128,6 +128,11 @@ impl Setup {
                 server: Uuid::parse("01938f2a-0000-7000-8000-000000000001").unwrap(),
             },
             index: &self.index,
+            limits: SessionLimits {
+                idle: std::time::Duration::from_hours(2),
+                longest: std::time::Duration::from_hours(12),
+                screen_longest: None,
+            },
         }
     }
 

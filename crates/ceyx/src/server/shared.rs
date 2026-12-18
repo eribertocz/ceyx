@@ -90,6 +90,7 @@ impl Shared {
         Sessions {
             steps: self.sealed_steps(),
             index: &self.index,
+            limits: self.values.session_limits,
         }
     }
 

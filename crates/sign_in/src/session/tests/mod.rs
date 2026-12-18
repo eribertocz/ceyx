@@ -1,17 +1,20 @@
-//! The tests of the sessions (SGN-1.6, SGN-4.1, SGN-4.2, SGN-4.5, SGN-4.8, SGN-4.10, SGN-4.15),
-//! with a store in memory that counts its requests, one file per part: the device kind,
-//! creation and what is kept, the checks of every request, use, and the end.
+//! The tests of the sessions (SGN-1.6, SGN-4.1, SGN-4.2, SGN-4.3, SGN-4.5, SGN-4.8, SGN-4.9,
+//! SGN-4.10, SGN-4.15), with a store in memory that counts its requests, one file per part: the
+//! device kind, creation and what is kept, the checks of every request, use, the end by time
+//! and the end.
 
 mod contested;
 mod create;
 mod device;
 mod end;
+mod lifetime;
 mod record;
 mod request;
 mod usage;
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_configuration::{Registry, read};
@@ -24,7 +27,7 @@ use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
-use super::{CreatedSession, NewSession, Sessions};
+use super::{CreatedSession, NewSession, SessionLimits, Sessions};
 use crate::attempt::{ExchangedTokens, SecretText};
 use crate::id_token::{ExpectedNonce, IdTokenExpectations, person_at_sign_in, validate_id_token};
 
@@ -241,6 +244,7 @@ impl Setup {
         Sessions {
             steps: self.steps_on(store, &self.keys),
             index: &self.index,
+            limits: limits(),
         }
     }
 
@@ -266,6 +270,16 @@ impl Setup {
             .create(feed, memory, new_session(SessionsSessionDevice::Phone))
             .await
             .unwrap()
+    }
+}
+
+/// The times a session of the tests lives: idle 2 hours, longest 12 hours, and no longest life
+/// of a `screen` session.
+pub(super) const fn limits() -> SessionLimits {
+    SessionLimits {
+        idle: Duration::from_hours(2),
+        longest: Duration::from_hours(12),
+        screen_longest: None,
     }
 }
 
@@ -301,9 +315,24 @@ pub(super) fn new_session(device: SessionsSessionDevice) -> NewSession {
     new_session_of(device, TOKEN)
 }
 
+/// The `screen` session of the person of the token on a device of `device` (SGN-4.9).
+pub(super) fn new_screen_session(device: SessionsSessionDevice) -> NewSession {
+    new_session_of_kind(device, TOKEN, SessionsSessionKind::Screen)
+}
+
 /// The session of the person of the ID token `id_token` on a device of `device`, with the
 /// tokens of its sign-in.
 pub(super) fn new_session_of(device: SessionsSessionDevice, id_token: &str) -> NewSession {
+    new_session_of_kind(device, id_token, SessionsSessionKind::Person)
+}
+
+/// The session of kind `kind` of the person of the ID token `id_token` on a device of `device`,
+/// with the tokens of its sign-in.
+pub(super) fn new_session_of_kind(
+    device: SessionsSessionDevice,
+    id_token: &str,
+    kind: SessionsSessionKind,
+) -> NewSession {
     let set =
         format!(r#"{{"keys":[{{"kty":"OKP","crv":"Ed25519","kid":"key-1","x":"{KEY_X}"}}]}}"#);
     let keys = JsonWebKeySet::read(set.as_bytes()).unwrap();
@@ -324,7 +353,7 @@ pub(super) fn new_session_of(device: SessionsSessionDevice, id_token: &str) -> N
         refresh_token: Some(SecretText::new(REFRESH_TOKEN.to_owned())),
         expires_in: Some(300),
     };
-    NewSession::at_sign_in(&person, &token, tokens, SessionsSessionKind::Person, device)
+    NewSession::at_sign_in(&person, &token, tokens, kind, device)
 }
 
 /// The text of the cookie a session was created with: its 64 lowercase hexadecimal digits.

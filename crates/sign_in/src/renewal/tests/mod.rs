@@ -30,7 +30,7 @@ use crate::attempt::{
     ClientIdentity, ClientProof, ExchangedTokens, GroupsSource, ProviderMetadata, SecretText,
 };
 use crate::id_token::{ExpectedNonce, IdTokenExpectations, person_at_sign_in, validate_id_token};
-use crate::session::{NewSession, SessionRecord, Sessions};
+use crate::session::{NewSession, SessionLimits, SessionRecord, Sessions};
 use fakes::{MemoryStore, Scripted, ScriptedProvider};
 
 /// The instant the session is signed in at, in seconds.
@@ -218,6 +218,11 @@ impl Server {
                 .unwrap(),
             },
             index: &self.index,
+            limits: SessionLimits {
+                idle: Duration::from_hours(2),
+                longest: Duration::from_hours(12),
+                screen_longest: None,
+            },
         }
     }
 

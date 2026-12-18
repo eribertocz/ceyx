@@ -29,8 +29,8 @@ impl Sessions<'_> {
     /// # Errors
     ///
     /// `CYX_SIGN_REQUIRED` without a cookie, or for an identifier no server gave;
-    /// `CYX_SIGN_SESSION_ENDED` for a session that ended, or whose stored step does not open or
-    /// holds no session (SGN-4.3); the failure of storage, unchanged.
+    /// `CYX_SIGN_SESSION_ENDED` for a session that ended, by time as [`Sessions::limits`] says
+    /// or otherwise, or whose stored step does not open or holds no session (SGN-4.3, SGN-4.9); the failure of storage, unchanged.
     pub async fn of_request(
         &self,
         feed: &mut FeedWriter<'_>,
@@ -45,7 +45,11 @@ impl Sessions<'_> {
             SealedRead::NotOpened => return Err(ended()),
         };
         let record = live_record(&step)?;
-        let now = whole_milliseconds(self.steps.clock.wall_time());
+        let wall_time = self.steps.clock.wall_time();
+        if self.limits.ended_by_time(&record, wall_time) {
+            return Err(ended());
+        }
+        let now = whole_milliseconds(wall_time);
         if !writes_last_used(record.last_used, now, session_use(head)) {
             return Ok(ValidSession::new(identifier, record, step));
         }

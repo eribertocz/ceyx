@@ -1,10 +1,11 @@
 <!--
   The root of the Shell (NAV-1.1): it composes the screens of 0.2.0. Not signed in, it draws the
-  Sign-in screen in place of the frame (NAV-1.8, NAV-13). Signed in, it draws the frame
-  around the screen the path names (NAV-1.7): Home here; Preferences and the notice screens are
-  drawn by their own parts of the Shell, which take their places in `main`. Over it, the
-  session warning of the session part, when it is given (SGN-4.7). The catalog is the one
-  it is first given: a change of language draws the root again.
+  Sign-in screen in place of the frame (NAV-1.8, NAV-13). Signed in, it draws the frame around the
+  screen the path names (NAV-1.7): Home, or Preferences (NAV-14) once the person's record can be
+  read; the notice screens are drawn by their own parts of the Shell, which take their places in
+  `main`. Over it, the session warning of the session part, when it is given (SGN-4.7). The
+  catalog is the one it is first given; a catalog that follows the language redraws each text in
+  place, without a reload (DSG-9.2).
 -->
 <script lang="ts">
   import { untrack } from "svelte";
@@ -15,6 +16,7 @@
   import Frame from "./frame/Frame.svelte";
   import { screenOf } from "./frame/screens";
   import Home from "./Home.svelte";
+  import Preferences from "./preferences/Preferences.svelte";
   import type { RootProperties } from "./properties";
   import { WarningDialog } from "./session";
   import { SignIn } from "./signin";
@@ -42,6 +44,8 @@
   >
     {#if screen === "home"}
       <Home />
+    {:else if screen === "preferences" && properties.preferences !== undefined}
+      <Preferences source={properties.preferences} />
     {/if}
   </Frame>
 {/if}

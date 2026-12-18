@@ -2,6 +2,7 @@
 import type { Theme } from "../design_layer";
 import type { InstallationDocument } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
+import type { PreferencesSource } from "./preferences/source";
 import type { Session } from "./session";
 import type { SignInValues } from "./signin";
 
@@ -19,6 +20,8 @@ export interface RootProperties {
   readonly catalog: Catalog;
   /** What "Sign out" does. */
   readonly onSignOut: () => void;
+  /** What the Preferences screen is drawn from, once the person's record can be read. */
+  readonly preferences?: PreferencesSource;
   /** The session part whose warning the root draws (SGN-4.7); none is drawn when absent. */
   readonly session?: Session;
   /**

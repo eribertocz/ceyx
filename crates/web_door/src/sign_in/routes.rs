@@ -12,7 +12,7 @@ use ceyx_roles::RoleGrants;
 use ceyx_sign_in::attempt::{
     AttemptSettings, ClientIdentity, GroupsSource, ProviderCalls, SignInAttempts, StartLimits,
 };
-use ceyx_sign_in::session::Sessions;
+use ceyx_sign_in::session::{SessionLimits, Sessions};
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
@@ -72,6 +72,8 @@ pub struct SignInRoutes<'a, 'feed> {
     pub feed: &'a tokio::sync::Mutex<FeedWriter<'feed>>,
     /// The sessions the server holds in memory (STO-7.7).
     pub memory: &'a tokio::sync::Mutex<HeldSessions>,
+    /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
+    pub session_limits: SessionLimits,
 }
 
 impl SignInRoutes<'_, '_> {
@@ -111,6 +113,7 @@ impl SignInRoutes<'_, '_> {
         Sessions {
             steps: self.sealed_steps(),
             index: self.index,
+            limits: self.session_limits,
         }
     }
 

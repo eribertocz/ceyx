@@ -60,6 +60,7 @@ impl FeedRoutes {
                     index: &shared.index,
                     feed,
                     memory: &shared.memory,
+                    session_limits: shared.values.session_limits,
                 };
                 routes.handle(request).await
             }
@@ -73,6 +74,7 @@ impl FeedRoutes {
                     index: &shared.index,
                     feed,
                     memory: &shared.memory,
+                    session_limits: shared.values.session_limits,
                 };
                 routes.handle(request).await
             }

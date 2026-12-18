@@ -7,15 +7,18 @@ use ceyx_index::session::SessionIndex;
 use ceyx_storage::sequence::{SequenceName, Step};
 use ceyx_storage::session::{SealedSteps, SessionIdentifier};
 
+use super::limits::SessionLimits;
 use super::record::SessionRecord;
 
 /// The sessions of one server: its sealed steps, with its clock and randomness ports (SGN-1.6),
-/// and its index of sessions (SGN-4.10).
+/// its index of sessions (SGN-4.10) and the times a session lives (SGN-2.10).
 pub struct Sessions<'a> {
     /// The sealed steps of the server (STO-7.6).
     pub steps: SealedSteps<'a>,
     /// The index of sessions of the server.
     pub index: &'a SessionIndex,
+    /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
+    pub limits: SessionLimits,
 }
 
 /// A session found valid for a request, or just created: its identifier, what is kept of it
