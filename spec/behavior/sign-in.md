@@ -170,9 +170,9 @@ a program identifies itself, and the identity of the public. It builds on sectio
   kind, started, last used) and may end any of them.
 - **SGN-4.7.** The warning. `session_ending` (CON-14) is sent the time of SGN-2.10 before an
   idle end and before the longest life. It is shown as an alert dialog that takes focus,
-  with the time left written as text and one action, "Continue". Before an idle end,
-  "Continue" is an act of the person (SGN-4.8) and nothing else happens. Before the longest
-  life, "Continue" signs in again in the same tab (SGN-3), after saving the unsaved edits as
+  with the time left as text (NAV-1.6) and one action, "Continue". Before an idle end, it sends
+  `GET /api/v1/capabilities` as an act (SGN-4.8) and closes. Before the longest life, it goes in
+  the same tab to `/signin?place=` with the path and query (SGN-3), after saving the unsaved edits as
   SGN-4.13 says: no popup window and no frame; with a live session at the provider the person
   types nothing. A warning not answered changes nothing: the session ends at its time
   (SGN-10.1).
@@ -289,7 +289,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   `sid`, or of that person when there is no `sid` (SGN-4.10), and applies SGN-8.8. A `jti`
   already seen within 10 minutes is ignored.
 - **SGN-7.3.** After sign-out the browser keeps nothing: results lived only in memory (8.1)
-  and the page is replaced.
+  and the page is replaced (`location.replace`), so "Back" does not bring it back.
 
 ## SGN-8 Programs
 
@@ -360,7 +360,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 
 | Moment | Text | What else |
 |---|---|---|
-| Not signed in | (none) | Straight to the provider; after signing in, back to where they were going (SGN-3.3) |
+| Not signed in | (none) | The Sign-in screen (NAV-13), whose one button goes to the provider; after signing in, back to where they were going (SGN-3.3) |
 | Could not sign in | "Could not sign in." | One screen, without the reason (ERR-5.2): the title, "Try signing in again. If it happens again, ask your administrator.", the action "Retry" and the request identifier under "Details" |
 | Too many attempts | "Too many attempts. Try again in a moment." | The seconds to wait |
 | No role | "You do not have access to Ceyx. Ask your administrator." | Nothing about what exists |
