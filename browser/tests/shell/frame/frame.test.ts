@@ -447,10 +447,15 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
     const given: ShellEnvironment = {
       ...environment({ "/installation": () => answer(200, installationIn("en")) }, "h2", leave),
       ports: {
-        fetch: (url) =>
-          url === "/installation"
-            ? Promise.resolve(answer(200, installationIn("en")))
-            : (signOuts.shift() ?? (() => Promise.reject(new TypeError("none"))))(),
+        fetch: (url) => {
+          if (url === "/installation") {
+            return Promise.resolve(answer(200, installationIn("en")));
+          }
+          if (url === "/api/v1/me") {
+            return Promise.reject(new TypeError("unreachable"));
+          }
+          return (signOuts.shift() ?? (() => Promise.reject(new TypeError("none"))))();
+        },
         random: () => 0,
         wait: () => Promise.resolve(),
       },
