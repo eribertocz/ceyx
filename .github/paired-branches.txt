@@ -25,3 +25,5 @@
 538 spec/preferences-screen
 537 spec/serve-answers
 549 spec/issuer-path
+569 spec/release-0-2-0
+556 spec/release-0-2-0
