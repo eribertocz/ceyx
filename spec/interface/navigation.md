@@ -42,7 +42,10 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
   the table "The texts of the screens of 0.2.0" (`interface/navigation-texts.md`), with these values; the texts of the codes
   are those of ERR-5.10: each text of SGN-10.1 that is the message of a code is that code's
   title (`error.sign_failed.title`, `error.sign_no_role.title`…), and "Your session ends in
-  <time>." is `session.ending.minutes` or, under one minute, `session.ending.seconds`. A text a later version adds enters the table with its rule. Spanish addresses the
+  <time>." is `session.ending.minutes` (the whole minutes left, rounded down) or, under one
+  minute, `session.ending.seconds` (the whole seconds left); the text follows the time, counted
+  from the arrival of the event, and only the opening of the dialog is announced. Not answered,
+  it stays at 0 until `session_ended`; a new `session_ending` replaces it. A text a later version adds enters the table with its rule. Spanish addresses the
   person as *usted*. A screen's name is one key, `screen.<name>`, for its title and every place that opens it. A name of a language is written in that language (`language.es`
   "Español" in both catalogs); the names of the `formats` locales are written in the language
   of the interface.
