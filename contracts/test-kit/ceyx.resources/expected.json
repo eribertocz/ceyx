@@ -5,10 +5,10 @@
   },
   "a_logo_not_a_content_name.json": {
     "code": "CYX_CON_VALUE_INVALID",
-    "pointer": "/brand/logo_light"
+    "pointer": "/brand/logo_light/sha256"
   },
   "five_typefaces.json": {
-    "code": "CYX_CON_VALUE_INVALID",
+    "code": "CYX_CON_LIMIT",
     "pointer": "/brand/typefaces"
   },
   "an_unknown_field.json": {

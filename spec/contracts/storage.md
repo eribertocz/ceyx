@@ -89,9 +89,10 @@ reads the same bytes the same way.
 
 - **CON-47.1.** The body of a step of the resources sequence (STO-2.3, ADM-7.13): `contract`
   (`ceyx.resources`), `contract_version` and `brand`, an object with `logo_light`, `logo_dark`
-  and `typefaces`. `logo_light` and `logo_dark` are each a content name (STO-3.1,
-  `content/<64 hexadecimal digits>/<generation>`) or absent when the configuration writes no
-  such file; `typefaces` is a list of 0 to 4 content names, in the order of `brand.typeface`.
+  and `typefaces`. `logo_light` and `logo_dark` are each a content name or absent when the configuration writes
+  no such file; `typefaces` is a list of 0 to 4 content names, in the order of `brand.typeface`.
+  A content name is an object of `sha256` (the 64 lowercase hexadecimal digits) and
+  `generation` (integer 0..999999), the two parts of the object name of STO-3.1.
   `brand` and its `typefaces` are required; with no table `brand`, `typefaces` is empty and the
   logos are absent. Every step holds the whole list (STO-3.10). A body that fails this contract is `CYX_STO_CORRUPT`.
 
