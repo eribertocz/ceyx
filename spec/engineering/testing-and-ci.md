@@ -110,7 +110,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   of people, go in the release notes of the version.
 - **TST-2.7.** **A reference image is the one CI drew.** The exactness of TST-2.1 holds on the
   runner of CI and nowhere else: the same pinned container draws a few pixels differently on
-  another machine. So when `image` fails, the workflow uploads one artifact, kept 7 days, with
+  another machine. So when `image`, or the `end-to-end` job of the nightly `full-matrix`, fails,
+  the workflow uploads one artifact, kept 7 days, with
   the images it drew, the references they were compared with and the differences, and a
   reference image is always taken from that artifact, never drawn on another machine. The
   artifact holds only images of invented data (TST-1.5); nothing else is uploaded, and a run
