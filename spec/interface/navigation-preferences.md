@@ -7,7 +7,7 @@ themselves in CON-19.6.
 ## NAV-14 The Preferences screen
 
 - **NAV-14.1.** **Look.** The screen is drawn as `reference/preferences-*.png`, inside the frame
-  (NAV-2), from the tokens alone (ENG-3.15). Its column is at most 760 px wide; at 1 024 px or
+  (NAV-2), from the tokens alone (ENG-3.15). Its column is at most 760 px wide (`size-class.large.width` + 2 × `space.48` + `space.24`); at 1 024 px or
   more an index of its three sections sits at its start side (NAV-14.6).
 - **NAV-14.2.** **Order.** The `h1` `screen.preferences`, and under it `preferences.intro` in
   `text-muted`; then four cards (`surface-raised-1`, `radius.panel`), each with an `h2` but the
@@ -18,7 +18,8 @@ themselves in CON-19.6.
   2. `preferences.section.language`: `preferences.language` (a Segmented control of the two
      languages, each written in its own language and `lang`) and `preferences.formats` (a
      Select of the closed list of capabilities, under its label `preferences.formats.example`
-     with a number and a date in the chosen format);
+     with the number 1234567.89 and the date 2026-12-18, short and numeric, in the chosen format,
+     joined by ` · `);
   3. `preferences.section.appearance`: `preferences.theme` as three choices drawn as small
      previews of a light screen, a dark screen and one half of each, named
      `preferences.theme.light`, `preferences.theme.dark` and `preferences.as_system` (a
@@ -37,7 +38,8 @@ themselves in CON-19.6.
   error notice of the card.
 - **NAV-14.5.** **Sessions.** One row per session of `GET /me/sessions` (CON-44): the icon of
   its device kind, its kind's text (SGN-4.15), `preferences.sessions.started` and
-  `preferences.sessions.last_used` with their moments in the person's formats; the current
+  `preferences.sessions.last_used` with their moments (the date as in NAV-14.2, then hours and
+  minutes of 24 hours, in the device's time zone) in the person's formats, the current one too; the current
   session carries the mark `preferences.sessions.current` in `positive` and has no button;
   every other has a Button `preferences.sessions.end`, which ends it (CON-44.3) and leaves
   `preferences.sessions.ended` in its place. Under 640 px the two moments are on two lines
