@@ -161,7 +161,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   configuration is valid; the proof of storage passed at start (STO-4.2); the index is loaded
   and not behind (STO-5.16, STO-5.10); the layout is known (STO-11.2); the identity keys are
   loaded (SGN-2.2); the server is not stopping (ADM-8.6); and what ADM-6.16 adds. They reveal no
-  version, address or name: they answer the status code only (CON-27.3).
+  version, address or name: they answer the status code only (CON-27.3). "Alive" and "ready"
+  answer 200, "not ready" 503, each with no body and no `Retry-After`, with `Cache-Control:
+  no-store` and the headers of ADM-8.4.
 - **ADM-6.2.** Logs, traces and metrics follow OpenTelemetry (8.8). Each request has one
   identifier, given to the person in every error (SC-12), found in the log, and passed to
   Accipiter so both sides can be joined.

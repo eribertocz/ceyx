@@ -8,8 +8,8 @@ use crate::document::{
 use crate::error::ErrorCode;
 
 #[test]
-fn con_1_21_the_closed_list_has_the_33_contracts_of_the_table() {
-    assert_eq!(ContractName::ALL.len(), 33);
+fn con_1_21_the_closed_list_has_the_34_contracts_of_the_table() {
+    assert_eq!(ContractName::ALL.len(), 34);
     assert_eq!(ContractName::ALL[0].as_str(), "ceyx.dashboard");
     assert_eq!(ContractName::ALL[13].as_str(), "ceyx.event");
     assert_eq!(ContractName::ALL[14].as_str(), "ceyx.installation");
@@ -21,9 +21,10 @@ fn con_1_21_the_closed_list_has_the_33_contracts_of_the_table() {
     assert_eq!(ContractName::ALL[24].as_str(), "ceyx.feed_records");
     assert_eq!(ContractName::ALL[25].as_str(), "ceyx.server_registration");
     assert_eq!(ContractName::ALL[26].as_str(), "ceyx.activity_group");
-    assert_eq!(ContractName::ALL[27].as_str(), "ceyx.layout");
-    assert_eq!(ContractName::ALL[28].as_str(), "ceyx.ui_manifest");
-    assert_eq!(ContractName::ALL[32].as_str(), "ceyx.reference");
+    assert_eq!(ContractName::ALL[27].as_str(), "ceyx.resources");
+    assert_eq!(ContractName::ALL[28].as_str(), "ceyx.layout");
+    assert_eq!(ContractName::ALL[29].as_str(), "ceyx.ui_manifest");
+    assert_eq!(ContractName::ALL[33].as_str(), "ceyx.reference");
     for name in ContractName::ALL {
         assert_eq!(ContractName::from_name(name.as_str()), Some(name));
     }

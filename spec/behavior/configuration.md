@@ -49,6 +49,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | group | A string of 1 to 256 characters, compared by exact text (SGN-6.1) | `1`, `256` |
 | text | A string of 1 to 64 characters | `1`, `64` |
 | color | `#` and six lowercase hexadecimal digits, `#rrggbb` | Empty |
+| version | `MAJOR.MINOR.PATCH`: three decimals without a leading zero, at most 40 characters (CON-12.12) | Empty |
 | locale | One of the list of DSG-4.12, in its order: `es-ES`, `es-MX`, `es-AR`, `es-BO`, `es-CL`, `es-CO`, `es-PE`, `es-US`, `en-US`, `en-GB` | The ten, in that order |
 
 A list is checked item by item; an item that fails is a finding at the item (`/server/trusted_proxies/3`).
@@ -155,7 +156,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 |---|---|---|---|---|---|
 | CFG-4.1 | `accipiter.address` | https address | Required | — | ADM-4.1 |
 | CFG-4.2 | `accipiter.resource` | text | Required | — | SGN-2.6 |
-| CFG-4.3 | `accipiter.version` | version | Required | Inside the matrix of RDM-4 | ADM-4.1, RDM-4.5 |
+| CFG-4.3 | `accipiter.version` | version | Required | Inside the matrix of RDM-4, checked from 0.4.0 (ADM-4.1) | ADM-4.1, RDM-4.5 |
 | CFG-4.4 | `accipiter.background` | boolean | `false` | `true` only if the issuer grants `accipiter:background` | SGN-2.6, EXP-6.3 |
 | CFG-4.5 | `accipiter.capabilities_refresh` | duration | `5m` | `1m`–`1h` | ADM-4.1 |
 | CFG-4.6 | `accipiter.news_interval` | duration | `15s` | `5s`–`5m` | PRF-6.19 |

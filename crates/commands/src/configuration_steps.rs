@@ -3,7 +3,9 @@
 
 use std::path::Path;
 
-use ceyx_configuration::{Configuration, Finding, Registry, SecretSource, read_file, read_secrets};
+use ceyx_configuration::{
+    Configuration, Finding, Registry, SecretSource, Secrets, read_file, read_secrets,
+};
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::status::ExitStatus;
@@ -21,16 +23,32 @@ pub(crate) fn read_configuration(
     secrets: &dyn SecretSource,
     lines: &mut Lines<'_>,
 ) -> Result<Result<Configuration, ExitStatus>, OutputBroken> {
+    read_configuration_and_secrets(path, registry, secrets, lines)
+        .map(|read| read.map(|(configuration, _)| configuration))
+}
+
+/// [`read_configuration`], giving also the secrets read.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+pub(crate) fn read_configuration_and_secrets(
+    path: &Path,
+    registry: &Registry,
+    source: &dyn SecretSource,
+    lines: &mut Lines<'_>,
+) -> Result<Result<(Configuration, Secrets), ExitStatus>, OutputBroken> {
     let configuration = match read_file(path, registry) {
         Ok(configuration) => configuration,
         Err(refusal) => return not_run(Step::Configuration, refusal.findings(), lines).map(Err),
     };
     lines.ok(Step::Configuration)?;
-    if let Err(refusal) = read_secrets(&configuration, secrets) {
-        return not_run(Step::Secrets, refusal.findings(), lines).map(Err);
-    }
+    let secrets = match read_secrets(&configuration, source) {
+        Ok(secrets) => secrets,
+        Err(refusal) => return not_run(Step::Secrets, refusal.findings(), lines).map(Err),
+    };
     lines.ok(Step::Secrets)?;
-    Ok(Ok(configuration))
+    Ok(Ok((configuration, secrets)))
 }
 
 /// The `FAIL` lines of `findings` for `step`, then `not run`: the command could not run.
