@@ -115,6 +115,8 @@ describe("the busy state (DSG-10.5)", () => {
   });
 
   test("dsg_10_5_the_icons_of_the_sign_in_screen_are_copied", () => {
-    expect(ICON_NAMES).toEqual(expect.arrayContaining(["log-in", "lock", "loader-circle"]));
+    expect(ICON_NAMES).toEqual(
+      expect.arrayContaining(["log-in", "lock", "loader-circle", "clock", "globe"]),
+    );
   });
 });
