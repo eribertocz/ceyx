@@ -94,6 +94,10 @@ fn adm_7_13_every_route_of_0_2_0_has_its_handler() {
         .enable_all()
         .build()
         .unwrap();
+    shared.round_completed(clock.monotonic());
+    runtime
+        .block_on(shared.issuer.refresh(&shared.issuer_source()))
+        .unwrap();
     let table = route_table().unwrap();
     let served: Vec<_> = table
         .routes()
