@@ -6,6 +6,6 @@ export { default as SignIn } from "./SignIn.svelte";
 export { signInAddress } from "./address";
 export { signInLanguage } from "./language";
 export { noticeOfFragment, type SignInNotice } from "./notice";
-export { SWITCH_OPTIONS, announcementOf } from "./screen";
+export { SWITCH_OPTIONS, titleOf } from "./screen";
 export type { SignInValues } from "./values";
 export { signInValuesOf, type SignInEnvironment } from "./session";

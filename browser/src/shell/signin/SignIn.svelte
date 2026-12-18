@@ -5,7 +5,7 @@
   is centered across with its center at 45 % of the height, `signin.card.width` wide and never
   wider than the screen less `space.16` on each side (NAV-13.2). With the installation's logo in
   the card, the signature of Ceyx is centered under it (NAV-13.4). The polite live region
-  announces the notice once (NAV-6.9). A choice of language draws the screen again in that
+  of the screen (NAV-6.9) announces the notice once. A choice of language draws the screen again in that
   language at once, and is never stored (NAV-13.3).
 -->
 <script lang="ts">
@@ -19,7 +19,8 @@
   import Backdrop from "./Backdrop.svelte";
   import { SwitchableCatalog } from "./catalog.svelte";
   import { Countdown } from "./countdown.svelte";
-  import { SWITCH_OPTIONS, announcementOf, markLanguages } from "./screen";
+  import { Announcer, LiveRegion } from "../announce";
+  import { SWITCH_OPTIONS, markLanguages, titleOf } from "./screen";
   import type { SignInValues } from "./values";
   import SignInCard from "./SignInCard.svelte";
 
@@ -44,14 +45,16 @@
   const countdown = new Countdown(notice?.kind === "too-many-attempts" ? notice.seconds : 0);
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
-  let announcement = $state("");
+  const announcer = new Announcer(() => undefined);
 
   $effect(() => {
     document.documentElement.lang = catalog.language;
   });
 
   onMount(() => {
-    announcement = announcementOf(catalog, notice);
+    if (notice !== undefined) {
+      announcer.error("sign-in", titleOf(notice));
+    }
     return countdown.start();
   });
 </script>
@@ -89,7 +92,7 @@
       {/if}
     </div>
   </main>
-  <div class="live" role="status" aria-live="polite">{announcement}</div>
+  <LiveRegion {announcer} />
 </div>
 
 <style>
@@ -172,14 +175,5 @@
   .signature-mark {
     inline-size: var(--icon-20);
     block-size: var(--icon-20);
-  }
-
-  .live {
-    position: absolute;
-    inline-size: var(--stroke-1);
-    block-size: var(--stroke-1);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>
