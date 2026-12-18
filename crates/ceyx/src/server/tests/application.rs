@@ -255,7 +255,11 @@ fn adm_8_12_test_case_29_a_static_file_in_brotli_gzip_or_neither_by_accept_encod
 fn adm_8_10_the_entry_document_has_no_inline_script_or_style() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../browser/index.html");
     let document = std::fs::read_to_string(path).unwrap();
-    assert!(document.starts_with("<!doctype html>\n"), "{document}");
+    assert_eq!(
+        document.lines().next(),
+        Some("<!doctype html>"),
+        "{document}"
+    );
     assert!(
         document.contains("<meta charset=\"utf-8\" />"),
         "{document}"
