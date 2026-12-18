@@ -1,5 +1,7 @@
 /**
- * The entry of the browser application (8.6). It mounts nothing yet: the Shell composes the
- * screens and is mounted here when it has them.
+ * The entry of the browser application (8.6): it mounts the Shell, which composes the screens,
+ * into the body of the document.
  */
-export {};
+import { browserEnvironment, startShell } from "./shell";
+
+void startShell(document, document.body, browserEnvironment());
