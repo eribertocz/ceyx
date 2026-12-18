@@ -142,8 +142,9 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   with the table `brand`: it writes as content (STO-2.1) the files `brand` read, written again as
   ADM-10.2 says, and names them in the resources sequence (STO-2.3, CON-47); a file whose content
   name is already in the last step is not written again, and a step is created only when the
-  list it would hold differs from the last step's. `server.register` creates the server's step in the registry
-  (STO-5.9). `server.listen` opens the address of the configuration. After `ok server.listen`
+  list it would hold differs from the last step's. The server draws its feed identity (STO-5.1)
+  before `brand.store`, which writes its steps with it; `server.register` creates the step of
+  that same identity in the registry (STO-5.9), and a start that stops before it registers none. `server.listen` opens the address of the configuration. After `ok server.listen`
   the server serves and prints nothing more until it stops; the index is loaded after that, and
   the server reports not ready until it is (ADM-6.1, STO-5.16). A step that fails ends the start
   as ADM-7.6 says: `failed` and exit code 1, or `not run` and exit code 2 when `configuration` or
