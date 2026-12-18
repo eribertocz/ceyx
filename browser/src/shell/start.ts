@@ -2,8 +2,9 @@
  * The start of the Shell: it reads the installation values (CON-43.1), puts the design layer on
  * the document with the installation's brand scale, and draws the root of the screens of 0.2.0
  * (NAV-1.1) in the installation's language. Until `GET /installation` answers nothing is drawn
- * (NAV-1.8); what is shown when it cannot be read is the work of the notice screens, and which of
- * Sign-in or the frame is drawn the work of the session part of the Shell.
+ * (NAV-1.8); what is shown when it cannot be read is the work of the notice screens. When the
+ * person is not signed in the root draws the Sign-in screen in place of the frame, in the
+ * language of NAV-6.5 (NAV-13, `signin/session.ts`).
  */
 import { designStylesheet, themeOf, type SystemAppearance } from "../design_layer";
 import { browserPorts, type Ports } from "../server_client";
@@ -11,6 +12,7 @@ import { ServerCalls } from "../server_client/calls/index";
 import { catalogOf } from "../texts";
 import { navigationProtocol, type TimelineEntry } from "./frame/connection";
 import { mountRoot } from "./Mount.svelte";
+import { signInValuesOf } from "./signin";
 
 /** What the Shell takes from the browser when it starts. */
 export interface ShellEnvironment {
@@ -24,6 +26,19 @@ export interface ShellEnvironment {
   readonly path: string;
   /** Goes to `address`, leaving the application. */
   readonly leave: (address: string) => void;
+  /** The browser's languages, in its order of preference; none when absent. */
+  readonly languages?: readonly string[];
+  /** The fragment of the address, `#` included, removed from the address; none when absent. */
+  readonly takeFragment?: () => string;
+}
+
+/** The fragment of the address of the document, removed from the address once read. */
+function takeLocationFragment(): string {
+  const fragment = location.hash;
+  if (fragment !== "") {
+    history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+  }
+  return fragment;
 }
 
 /** What the browser gives the Shell when it starts. */
@@ -39,6 +54,8 @@ export function browserEnvironment(): ShellEnvironment {
     leave: (address) => {
       location.assign(address);
     },
+    languages: navigator.languages,
+    takeFragment: takeLocationFragment,
   };
 }
 
@@ -67,15 +84,27 @@ export async function startShell(
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(designStylesheet(installation.scale));
   page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
-  page.documentElement.lang = installation.language;
+  const signIn = await signInValuesOf(
+    calls,
+    {
+      languages: environment.languages ?? [],
+      path: environment.path,
+      leave: environment.leave,
+      takeFragment: environment.takeFragment ?? (() => ""),
+    },
+    installation,
+  );
+  const language = signIn?.language ?? installation.language;
+  page.documentElement.lang = language;
   page.documentElement.dataset["theme"] = theme;
   page.documentElement.dataset["density"] = "comfortable";
   return mountRoot(target, {
+    ...(signIn === undefined ? {} : { signIn }),
     installation,
     protocol: navigationProtocol(environment.timeline),
     theme,
     path: environment.path,
-    catalog: catalogOf(installation.language),
+    catalog: catalogOf(language),
     onSignOut: () => {
       void calls.signOut().then((outcome) => {
         if (outcome.kind === "document") {

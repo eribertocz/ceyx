@@ -211,6 +211,9 @@ const SHARED: readonly (readonly [string, string, string])[] = [
   ["frame.bar.expanded", "240px", "NAV-2.1"],
   ["logo.width", "160px", "ADM-10.3"],
   ["logo.height", "32px", "ADM-10.3"],
+  ["signin.card.width", "400px", "NAV-13.2"],
+  ["signin.logo.width", "240px", "NAV-13.2"],
+  ["signin.logo.height", "72px", "NAV-13.2"],
 ];
 
 /**
