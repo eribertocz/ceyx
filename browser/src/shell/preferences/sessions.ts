@@ -5,6 +5,7 @@
  * that cannot be read, or an end that fails, is shown as the error notice of the card.
  */
 import type { Called, Ending, Session, SessionsDocument } from "../../server_client/calls/index";
+import type { IconName } from "../../icons";
 import type { TextKey } from "../../texts";
 import { failureMessage } from "./editor";
 
@@ -17,6 +18,8 @@ export interface SessionRow {
   readonly session: Session;
   /** The key of the text of its device kind (SGN-4.15). */
   readonly device: TextKey;
+  /** The icon of its device kind, none for a kind that is not known. */
+  readonly icon: IconName | undefined;
   /** What it is now. */
   readonly state: RowState;
 }
@@ -37,6 +40,14 @@ const DEVICE_TEXTS: Readonly<Record<Session["device"], TextKey>> = {
   unknown: "preferences.sessions.device.unknown",
 };
 
+/** The icon of each device kind, as the reference images show them; none for `unknown`. */
+const DEVICE_ICONS: Readonly<Record<Session["device"], IconName | undefined>> = {
+  computer: "monitor",
+  tablet: "tablet",
+  phone: "smartphone",
+  unknown: undefined,
+};
+
 /** What the list reads and ends sessions with. */
 export interface SessionsServer {
   /** Reads the person's sessions (CON-44.1). */
@@ -53,6 +64,7 @@ export function sessionsViewOf(called: Called<SessionsDocument>): SessionsView {
   const rows = called.value.sessions.map((session): SessionRow => ({
     session,
     device: DEVICE_TEXTS[session.device],
+    icon: DEVICE_ICONS[session.device],
     state: session.current ? "current" : "open",
   }));
   return { rows, failure: undefined };

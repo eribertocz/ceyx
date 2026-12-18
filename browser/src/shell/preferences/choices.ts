@@ -5,6 +5,7 @@
  * person's name. Moments are shown in the time zone of the device.
  */
 import type { SegmentedOptions } from "../../base_components";
+import type { IconName } from "../../icons";
 import type { Preferences } from "../../server_client/calls/index";
 import { isTextKey, type Language, type TextKey } from "../../texts";
 
@@ -34,11 +35,17 @@ export const LANGUAGE_CHOICES: SegmentedOptions<Choice<Language>> = [
   { value: "es", text: "language.es" },
 ];
 
+/** A theme of the screen: its choice and the icon drawn before its name. */
+export interface ThemeOption extends Choice<ThemeChoice> {
+  /** The icon before its name, as the reference images show it. */
+  readonly icon: IconName;
+}
+
 /** The three themes, as three previews (NAV-14.2). */
-export const THEME_CHOICES: readonly Choice<ThemeChoice>[] = [
-  { value: "light", text: "preferences.theme.light" },
-  { value: "dark", text: "preferences.theme.dark" },
-  { value: "system", text: "preferences.as_system" },
+export const THEME_CHOICES: readonly ThemeOption[] = [
+  { value: "light", text: "preferences.theme.light", icon: "sun" },
+  { value: "dark", text: "preferences.theme.dark", icon: "moon" },
+  { value: "system", text: "preferences.as_system", icon: "monitor" },
 ];
 
 /** High contrast: as the system, on, off. */

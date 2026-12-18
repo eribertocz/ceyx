@@ -284,6 +284,23 @@ describe("the sessions (NAV-14.5)", () => {
     expect(view.failure).toBeUndefined();
   });
 
+  test("nav_14_5_the_icon_of_each_device_kind_and_none_for_an_unknown_one", () => {
+    const view = sessionsViewOf(
+      listOf(
+        session(HANDLE("a"), "computer", true),
+        session(HANDLE("b"), "phone", false),
+        session(HANDLE("c"), "tablet", false),
+        session(HANDLE("d"), "unknown", false),
+      ),
+    );
+    expect(view.rows.map((row) => row.icon)).toEqual([
+      "monitor",
+      "smartphone",
+      "tablet",
+      undefined,
+    ]);
+  });
+
   test("nav_14_5_a_list_that_cannot_be_read_is_the_error_of_the_card", () => {
     expect(sessionsViewOf({ kind: "unreachable" })).toEqual({
       rows: [],

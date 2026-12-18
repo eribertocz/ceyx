@@ -11,8 +11,13 @@ export const ICON_NAMES = [
   "circle-check",
   "circle-exclamation-point",
   "house",
+  "monitor",
+  "moon",
   "panel-left-close",
   "panel-left-open",
+  "smartphone",
+  "sun",
+  "tablet",
   "triangle-exclamation-point",
   "x",
 ] as const;

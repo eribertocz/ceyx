@@ -131,6 +131,16 @@ describe("the order of the screen (NAV-14.2, navigation-preferences test case 2)
     ]);
     expect(radios[1]?.closest("label")?.querySelector('[data-icon="check"]')).not.toBeNull();
   });
+
+  test("nav_14_2_each_theme_name_has_its_icon_sun_moon_and_monitor", () => {
+    const { view } = drawPreferences();
+    const radios = within(view.getByRole("radiogroup", { name: "Theme" })).getAllByRole("radio");
+    expect(
+      radios.map((radio) =>
+        radio.closest("label")?.querySelector(".text [data-icon]")?.getAttribute("data-icon"),
+      ),
+    ).toEqual(["sun", "moon", "monitor"]);
+  });
 });
 
 describe("the rows (NAV-14.3)", () => {
@@ -229,6 +239,22 @@ describe("the sessions (NAV-14.5, navigation-preferences test case 6)", () => {
     expect(within(rows[1] as HTMLElement).getByText(/^Started /u)).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText(/^Last used /u)).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText("Tablet")).toBeTruthy();
+  });
+
+  test("nav_14_5_each_row_has_the_icon_of_its_device_kind", async () => {
+    const { view } = drawPreferences();
+    const rows = await sessionRows(view);
+    expect(
+      rows.map((row) => row.querySelector(".device [data-icon]")?.getAttribute("data-icon")),
+    ).toEqual(["monitor", "smartphone", "tablet"]);
+  });
+
+  test("nav_14_5_a_session_of_an_unknown_device_kind_has_no_icon", async () => {
+    const unknown = { ...(SESSIONS[2] as (typeof SESSIONS)[number]), device: "unknown" as const };
+    const { view } = drawPreferences({ sessions: [unknown] });
+    const rows = await sessionRows(view);
+    expect(within(rows[0] as HTMLElement).getByText("Unknown device")).toBeTruthy();
+    expect(rows[0]?.querySelector(".device [data-icon]")).toBeNull();
   });
 
   test("nav_14_5_end_session_on_the_phone_leaves_session_ended_in_its_place", async () => {

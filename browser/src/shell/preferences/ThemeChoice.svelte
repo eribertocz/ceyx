@@ -50,7 +50,9 @@
             <span class="check"><Icon name="check" size={16} /></span>
           {/if}
         </span>
-        <span class="text">{textIn(catalog, choice.text)}</span>
+        <span class="text">
+          <Icon name={choice.icon} size={16} />{textIn(catalog, choice.text)}
+        </span>
       </label>
     {/each}
   </div>
@@ -166,6 +168,16 @@
     border-radius: var(--radius-full);
     background-color: var(--color-action);
     color: var(--color-text-on-action);
+  }
+
+  .text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .choice:not([data-chosen]) .text {
+    color: var(--color-text-muted);
   }
 
   .choice[data-chosen] .text {

@@ -9,6 +9,7 @@
 <script lang="ts">
   import { Button, catalogInUse, focusAfterRemoval, textIn } from "../../base_components";
   import type { TextKey } from "../../texts";
+  import { Icon } from "../../icons";
   import Card from "./Card.svelte";
   import { momentText } from "./choices";
   import type { SessionRow } from "./sessions";
@@ -55,6 +56,9 @@
   <ul class="sessions" data-stacked={properties.stacked ? "" : undefined}>
     {#each properties.rows as row (row.session.handle)}
       <li class="session" id={`session-${row.session.handle}`}>
+        <span class="device" aria-hidden="true">
+          {#if row.icon !== undefined}<Icon name={row.icon} size={20} />{/if}
+        </span>
         <span class="about">
           <span class="kind">
             <span>{textIn(catalog, row.device)}</span>
@@ -110,8 +114,8 @@
 
   .session {
     display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "about end";
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "device about end";
     align-items: center;
     column-gap: var(--space-16);
     row-gap: var(--space-8);
@@ -123,11 +127,24 @@
   }
 
   .sessions[data-stacked] .session {
-    grid-template-columns: 1fr;
+    grid-template-columns: auto 1fr;
     grid-template-areas:
-      "about"
-      "end";
+      "device about"
+      ". end";
     align-items: start;
+  }
+
+  .device {
+    grid-area: device;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--space-32) + var(--space-8));
+    block-size: calc(var(--space-32) + var(--space-8));
+    border: var(--stroke-1) solid var(--color-border);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface-dimmed);
+    color: var(--color-text-dimmed);
   }
 
   .about {
