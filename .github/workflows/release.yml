@@ -1,8 +1,13 @@
-# Release of a version (CIN-4.3 to CIN-4.5, TST-1.4). Triggered by the tag `vX.Y.Z` that only
+# Release of a version (CIN-4.3 to CIN-4.7, TST-1.4). Triggered by the tag `vX.Y.Z` that only
 # the maintainer creates (CIN-4.1): `check-tag` checks the tag against `main` and the workspace
-# version; `build` builds the executable `ceyx` for the four platforms, reproducibly (the Linux
-# one twice, byte-identical), with its bill of materials; `attest` signs a build provenance of
-# each executable; `assets` writes the archives of `contracts/` and `conformance/`, the
+# version; `browser` builds the browser application once (`npm run build`, `target/browser/`);
+# `build` builds the executable `ceyx` with that application inside (`CEYX_APPLICATION`,
+# CIN-4.6) for the four platforms, reproducibly (the Linux one twice, byte-identical), with its
+# bill of materials; `image` builds the container image from the Linux executable as an OCI
+# image layout archive, pushed to no registry, with its bill of materials (ADM-8.1, CIN-4.6);
+# `restore` restores the archive of the previous release with the new executable (CIN-4.7,
+# STO-11.11); `attest` signs a build provenance of each executable and of the image archive;
+# `assets` writes the archives of `contracts/` and `conformance/`, the design tokens, the
 # traceability table and `SHA256SUMS`, and uploads every asset as the artifact `release`;
 # `publish` attaches all of them at once to the release the maintainer published, and sets its
 # body to the release notes, in one last step after every other succeeded, without replacing
@@ -10,6 +15,8 @@
 #
 # On a pull request that changes this workflow or `scripts/release/`, every job runs but
 # `attest` and `publish`: the artifact `release` shows what the release would attach (CIN-4.5).
+# `attest` writes to the attestations of the code host and to the public transparency log of
+# its signatures, so it is part of the publication and runs only on a tag.
 #
 # Actions are pinned by commit hash, with the least permissions, widened only on the job that
 # needs it (CIN-1.3); no secret but the automatic token is used (CIN-3.4).
@@ -62,10 +69,31 @@ jobs:
             exit 1
           fi
 
+  browser:
+    name: browser
+    # CIN-4.6, ADM-8.12: the files `npm run build` writes in `target/browser/`, each with its
+    # Brotli and gzip forms, built once and embedded in every executable.
+    needs: check-tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run generate
+      - run: npm --prefix browser run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser
+          path: target/browser/
+          if-no-files-found: error
+
   build:
     name: build (${{ matrix.target }})
-    # CIN-4.5: the executable of the crate `ceyx` and its bill of materials, per platform.
-    needs: check-tag
+    # CIN-4.5, CIN-4.6: the executable of the crate `ceyx` with the browser application inside
+    # and its bill of materials, per platform.
+    needs: [check-tag, browser]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -87,10 +115,15 @@ jobs:
       RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
       VERSION: ${{ needs.check-tag.outputs.version }}
       TARGET: ${{ matrix.target }}
+      CEYX_APPLICATION: ${{ github.workspace }}/target/browser
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser
+          path: target/browser
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
       - name: Build the executable
@@ -124,10 +157,107 @@ jobs:
           path: assets/
           if-no-files-found: error
 
+  image:
+    name: image
+    # ADM-8.1, CIN-4.6: the container image of the Linux executable, an OCI image layout archive
+    # pushed to no registry, with its bill of materials.
+    needs: [check-tag, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.check-tag.outputs.version }}
+      TARGET: x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-x86_64-unknown-linux-gnu
+          path: built
+      - name: Build the image
+        run: |
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          context="$RUNNER_TEMP/image"
+          mkdir -p "$context/data"
+          cp "built/ceyx-$VERSION-$TARGET" "$context/ceyx"
+          podman build --timestamp "$SOURCE_DATE_EPOCH" --tag "localhost/ceyx:$VERSION" \
+            --file scripts/release/Containerfile "$context"
+      - name: The image runs ceyx serve as 65532, its files read-only apart from /data
+        run: |
+          configuration="$(podman image inspect --format \
+            '{{.Config.User}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' \
+            "localhost/ceyx:$VERSION")"
+          if [ "$configuration" != '65532:65532 ["/ceyx"] ["serve"]' ]; then
+            echo "ADM-8.1: the image runs $configuration, not ceyx serve as 65532:65532"
+            exit 1
+          fi
+          podman run --rm --read-only --network none --volume ceyx-data:/data \
+            "localhost/ceyx:$VERSION" schema > /dev/null
+      - name: The OCI image layout archive and its bill of materials
+        run: |
+          archive="ceyx-$VERSION-$TARGET.oci.tar"
+          mkdir -p assets
+          podman save --format oci-archive --output "assets/$archive" "localhost/ceyx:$VERSION"
+          for entry in oci-layout index.json; do
+            if ! tar -tf "assets/$archive" | grep -qx "$entry"; then
+              echo "CIN-4.6: $archive is not an OCI image layout: it has no $entry"
+              exit 1
+            fi
+          done
+          python3 scripts/release/bill_of_materials.py --target "$TARGET" \
+            --containerfile scripts/release/Containerfile --output "assets/$archive.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: assets/
+          if-no-files-found: error
+
+  restore:
+    name: restore
+    # CIN-4.7, STO-11.11: the archive of the previous release, made by its executable checked
+    # against its SHA256SUMS, restored and checked by the new executable.
+    needs: [check-tag, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.check-tag.outputs.version }}
+      TARGET: x86_64-unknown-linux-gnu
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-x86_64-unknown-linux-gnu
+          path: built
+      - name: The executable of the previous release
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/tags"
+          previous="$(python3 scripts/release/previous_release.py tag --version "$VERSION" \
+            < "$RUNNER_TEMP/tags")"
+          executable="ceyx-${previous#v}-$TARGET"
+          mkdir -p previous
+          gh release download "$previous" --repo "$GITHUB_REPOSITORY" --dir previous \
+            --pattern "$executable" --pattern SHA256SUMS
+          python3 scripts/release/previous_release.py verify --sums previous/SHA256SUMS \
+            --file "previous/$executable"
+          chmod +x "previous/$executable" "built/ceyx-$VERSION-$TARGET"
+          echo "PREVIOUS_VERSION=${previous#v}" >> "$GITHUB_ENV"
+      - name: Restore of the previous version's archive
+        run: |
+          python3 scripts/release/restore_previous.py \
+            --previous "previous/ceyx-$PREVIOUS_VERSION-$TARGET" \
+            --previous-version "$PREVIOUS_VERSION" \
+            --current "built/ceyx-$VERSION-$TARGET" --work "$RUNNER_TEMP/restore"
+
   attest:
     name: attest
-    # CIN-4.5: a signed build provenance attestation of each executable, only on a tag.
-    needs: build
+    # CIN-4.5, CIN-4.6: a signed build provenance attestation of each executable and of the
+    # image archive, only on a tag.
+    needs: [build, image]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -141,6 +271,10 @@ jobs:
           pattern: build-*
           path: assets
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: assets
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: assets/ceyx-*-x86_64-unknown-linux-gnu
@@ -153,11 +287,15 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: assets/ceyx-*-x86_64-pc-windows-msvc.exe
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: assets/ceyx-*-x86_64-unknown-linux-gnu.oci.tar
 
   assets:
     name: assets
-    # CIN-4.5, TST-1.4: the archives, the traceability table and SHA256SUMS, as one artifact.
-    needs: [check-tag, build]
+    # CIN-4.5, TST-1.4: the archives, the design tokens, the traceability table and SHA256SUMS,
+    # as one artifact, once the image is built and the previous archive restored.
+    needs: [check-tag, build, image, restore]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -173,6 +311,12 @@ jobs:
           pattern: build-*
           path: release
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: release
+      - name: Design tokens
+        run: cp contracts/design-tokens/ceyx.design_tokens.json release/
       - name: Archives of the contracts and the conformance suite
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
