@@ -23,6 +23,7 @@
 | Personal views | A saved state of a dashboard (tab, filters, choices, selections, drill), one of them "my start", shareable among those who can already see the dashboard; and views named by the author inside the dashboard | 2.2, NAV-11 |
 | Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |
 | Printing | The browser's own print (and its "Save as PDF") gives a layout made for paper: no chart cut between pages, no menus or buttons, always a light background, a header with the title, the active filters and "Data as of", the receipt reference at the foot of each panel and a closing list of receipts; one tab or all | LAY-2 |
+| Alerts and subscriptions | Alerts on a KPI value and scheduled subscriptions to a dashboard or a view, by email through the company's mail service; every figure with its verified receipt; only to the person whose permissions ran it | RDM-2 (0.17.0) |
 | Public | Public links with optional expiry, password and export; preview as public; list of links; "Public" mark. All public visitors are one identity for Accipiter, in its `external` lane, whose limits bound every link | 2.6, SC-11, CON-18 |
 | Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |
@@ -40,7 +41,6 @@
 | Dashboard texts in several languages (the author adds translations; each reader sees their language, or the original when one is missing) | Most companies work in one language; adds work to the editor, tests and dashboard files |
 | Comments between people on a dashboard or a chart (replies, mentions, resolved; each comment keeps the filters and the data time it was written on) | A whole function of its own (storage, permissions, notices, moderation); worth most together with email; author notes cover 1.0 |
 | The assistant's panel: context of what is on screen, actions it may ask for, proposed changes accepted or rejected one by one, the assistant's part shown in the history | Waits for Nucifraga 1.0 |
-| Alerts and scheduled subscriptions by email | Accipiter 1.0 sends no notifications; needs a mail service |
 | Embedding dashboards in other applications | A separate security design |
 | Sharing with individual people; per-dashboard permissions | Decision 2.3: simplicity first |
 | Export of a whole dashboard to PDF or image | Needs a server-side renderer |
