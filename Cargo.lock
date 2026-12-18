@@ -190,7 +190,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -218,7 +218,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-activity-log"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -238,14 +238,14 @@ dependencies = [
 
 [[package]]
 name = "ceyx-archive"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "zip",
 ]
 
 [[package]]
 name = "ceyx-clock-and-randomness"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-contracts",
  "serde",
@@ -256,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-commands"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-configuration"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-contracts",
@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-contracts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "serde",
@@ -306,7 +306,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-crypto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aws-lc-rs",
  "ceyx-clock-and-randomness",
@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-events"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -346,7 +346,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-http-client"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -366,7 +366,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-http-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "axum",
  "ceyx-clock-and-randomness",
@@ -388,7 +388,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-images"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "brotli-decompressor",
  "ceyx-clock-and-randomness",
@@ -406,7 +406,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-index"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -425,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-maintenance"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-roles"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -467,7 +467,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-sign-in"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -489,7 +489,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-storage"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-archive",
  "ceyx-clock-and-randomness",
@@ -508,7 +508,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-telemetry"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -525,7 +525,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-text"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -541,7 +541,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-web-door"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
