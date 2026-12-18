@@ -55,7 +55,8 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
   an icon that starts an act which leaves the page is busy from the press until the page leaves:
   the icon `loader-circle` turns in place of its icon (one turn per `duration.move`, linear;
   still under reduced motion, DSG-7.3), with `aria-busy`, and a second press does nothing. This
-  is the one exception to the skeleton of the Loading state (DSG-6.3). The lock icon is `lock`.
+  is the one exception to the skeleton of the Loading state (DSG-6.3). The icons of the Sign-in
+  screen are `lock` (No role), `clock` (Too many attempts) and `globe` (before the language switch).
 ## Test cases
 
 | # | Input | Expected | Rule |
