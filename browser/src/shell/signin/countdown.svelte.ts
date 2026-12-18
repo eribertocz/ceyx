@@ -8,14 +8,18 @@ const SECOND = 1000;
 
 /** The seconds left of a wait, counting down once started. */
 export class Countdown {
-  /** The seconds left. */
-  seconds = $state(0);
+  #seconds: number = $state(0);
 
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   /** A wait of `seconds`. */
   constructor(seconds: number) {
-    this.seconds = seconds;
+    this.#seconds = seconds;
+  }
+
+  /** The seconds left. */
+  get seconds(): number {
+    return this.#seconds;
   }
 
   /** Starts counting down; returns what stops it. */
@@ -27,11 +31,11 @@ export class Countdown {
   }
 
   #next(): void {
-    if (this.seconds <= 0) {
+    if (this.#seconds <= 0) {
       return;
     }
     this.#timer = setTimeout(() => {
-      this.seconds -= 1;
+      this.#seconds -= 1;
       this.#next();
     }, SECOND);
   }

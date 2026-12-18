@@ -1,7 +1,7 @@
 <!--
   The Sign-in screen (NAV-13): the screen a person sees before signing in. The language switch is
   outside the card, in the top corner at the end of the reading direction, `space.24` from both
-  edges (`space.12` under 640 px), the first stop of the keyboard (NAV-13.3, NAV-13.6). The card
+  edges (`space.12` under 640 px), after the icon `globe`, the first stop of the keyboard (NAV-13.3, NAV-13.6). The card
   is centered across with its center at 45 % of the height, `signin.card.width` wide and never
   wider than the screen less `space.16` on each side (NAV-13.2). With the installation's logo in
   the card, the signature of Ceyx is centered under it (NAV-13.4). The polite live region
@@ -15,6 +15,7 @@
   import { widthOf, type Theme } from "../../design_layer";
   import type { InstallationDocument } from "../../server_client/calls/index";
   import { brandOf } from "../frame/brand";
+  import { Icon } from "../../icons";
   import Backdrop from "./Backdrop.svelte";
   import { SwitchableCatalog } from "./catalog.svelte";
   import { Countdown } from "./countdown.svelte";
@@ -44,16 +45,9 @@
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
   let announcement = $state("");
-  let switchPlace: HTMLElement | undefined = $state();
 
   $effect(() => {
     document.documentElement.lang = catalog.language;
-  });
-
-  $effect(() => {
-    if (switchPlace !== undefined) {
-      markLanguages(switchPlace);
-    }
   });
 
   onMount(() => {
@@ -66,7 +60,8 @@
 
 <div class="screen" data-width={widthOf(viewportWidth)} data-part="sign-in">
   <Backdrop />
-  <header class="switch" bind:this={switchPlace}>
+  <header class="switch" {@attach markLanguages}>
+    <span class="globe"><Icon name="globe" /></span>
     <SegmentedControl
       label="signin.language"
       options={SWITCH_OPTIONS}
@@ -103,7 +98,6 @@
     box-sizing: border-box;
     min-block-size: 100dvh;
     background-color: var(--color-surface-dimmed);
-    color: var(--color-text);
     font-family: var(--font-size-text-font-family);
   }
 
@@ -118,6 +112,9 @@
   }
 
   .switch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
     position: absolute;
     inset-block-start: var(--space-24);
     inset-inline-end: var(--space-24);
@@ -127,6 +124,11 @@
   .screen[data-width="narrow"] .switch {
     inset-block-start: var(--space-12);
     inset-inline-end: var(--space-12);
+  }
+
+  .globe {
+    display: inline-flex;
+    color: var(--color-text-muted);
   }
 
   .switch :global(.label) {

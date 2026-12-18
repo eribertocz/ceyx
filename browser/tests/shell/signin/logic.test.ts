@@ -4,13 +4,10 @@
 // what the live region announces (NAV-13.2, NAV-6.9), with the texts of SGN-10.1.
 import { describe, expect, test } from "vitest";
 
-import {
-  SWITCH_OPTIONS,
-  announcementOf,
-  noticeOfFragment,
-  signInAddress,
-  signInLanguage,
-} from "../../../src/shell/signin";
+import { signInAddress } from "../../../src/shell/signin/address";
+import { signInLanguage } from "../../../src/shell/signin/language";
+import { noticeOfFragment } from "../../../src/shell/signin/notice";
+import { SWITCH_OPTIONS, announcementOf } from "../../../src/shell/signin/screen";
 import { catalogOf } from "../../../src/texts";
 
 describe("the fragment of a failed sign-in (CON-43.4, NAV-13.2)", () => {

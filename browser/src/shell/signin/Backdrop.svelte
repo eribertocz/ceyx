@@ -10,8 +10,12 @@
   <div class="dots"></div>
   <svg class="lines" viewBox="0 0 1440 200" preserveAspectRatio="none" focusable="false">
     <path
-      class="line solid"
+      class="area"
       d="M0 112 C 180 96 300 102 460 76 S 700 26 860 40 S 1040 60 1200 28 S 1380 0 1440 4 L 1440 200 L 0 200 Z"
+    />
+    <path
+      class="line solid"
+      d="M0 112 C 180 96 300 102 460 76 S 700 26 860 40 S 1040 60 1200 28 S 1380 0 1440 4"
     />
     <path
       class="line dashed"
@@ -63,7 +67,7 @@
     inset-inline: 0;
     inset-block-end: 0;
     inline-size: 100%;
-    block-size: 20%;
+    block-size: 16%;
   }
 
   .line {
@@ -71,10 +75,14 @@
     stroke-width: var(--stroke-1-5);
   }
 
-  .solid {
-    stroke: var(--color-chart-ceyx-1);
+  .area {
     fill: var(--color-chart-ceyx-1);
     fill-opacity: 0.08;
+  }
+
+  .solid {
+    fill: none;
+    stroke: var(--color-chart-ceyx-1);
   }
 
   .dashed {

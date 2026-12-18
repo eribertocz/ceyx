@@ -1,7 +1,7 @@
 <!--
   The notice of a failed sign-in inside the card (NAV-13.2, SGN-10.1, ERR-5.2): "Could not sign
   in" in `negative`, with its icon and the word `common.error`, the sentence of what to do and the
-  request identifier under `common.details`; "Too many attempts" in `warning`, with the seconds
+  request identifier under `common.details`; "Too many attempts" in `warning`, with the icon `clock` and the seconds
   left (`signin.wait`) while there are any; "No role" in `text-muted`, with the icon `lock`. It
   never shows the code (ERR-5.5) and never takes the focus.
 -->
@@ -44,7 +44,7 @@
       {/if}
     </div>
   {:else if properties.notice.kind === "too-many-attempts"}
-    <span class="tone"><Icon name="triangle-exclamation-point" /></span>
+    <span class="tone"><Icon name="clock" /></span>
     <div class="body">
       <p class="title">{textIn(catalog, "error.sign_too_many_attempts.title")}</p>
       {#if properties.seconds > 0}
