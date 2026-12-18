@@ -194,5 +194,6 @@ def wait_for_discovery(provider, authority):
 
 
 def stop(provider):
-    """Stops the container of `provider`; it removes itself."""
-    subprocess.run(["docker", "stop", provider.container], capture_output=True, check=False)
+    """Stops and removes the container of `provider`."""
+    subprocess.run(["docker", "rm", "--force", provider.container], capture_output=True,
+                   check=False)
