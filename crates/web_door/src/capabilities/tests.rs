@@ -367,3 +367,68 @@ fn con_29_6_capabilities_asked_again_with_its_etag_answer_304_with_no_body() {
     let headers = [("If-None-Match", tag.as_str())];
     assert_eq!(reply_of(&door, request(&headers, None)), served(&renewed));
 }
+
+#[test]
+fn con_12_12_the_document_of_0_2_0_holds_the_fields_of_0_2_0_and_accipiter_0_0_0() {
+    let versions = NeighborVersions {
+        accipiter: "0.0.0".to_owned(),
+        unicode: "16.0.0".to_owned(),
+    };
+    let values = CapabilitiesValues::read(&configuration(EXAMPLE_LANGUAGE), versions).unwrap();
+    let now = example_clock().wall_time();
+    for (role, written) in [
+        (Role::Reader, CapabilitiesRole::Reader),
+        (Role::Author, CapabilitiesRole::Author),
+        (Role::Administrator, CapabilitiesRole::Administrator),
+    ] {
+        let held = made_document(&values, role, ContractMajor::NEWEST, now).unwrap();
+        let document = read_strictly(&held.bytes);
+        assert_eq!(document.contract_version, "1.0.0");
+        assert_eq!(document.ceyx_version, "0.2.0");
+        assert_eq!(document.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
+        assert_eq!(document.role, written);
+        assert_eq!(document.accipiter.version, "0.0.0");
+        assert!(document.accipiter.contract_versions.is_empty());
+        assert!(document.accipiter.functions.is_empty());
+        assert_eq!(document.may, [CapabilitiesMayItem::OwnActivity]);
+        assert_eq!(document.themes.len(), 4);
+        assert_eq!(document.unicode_version, "16.0.0");
+        assert_eq!(document.languages.interface.len(), 2);
+        assert_eq!(document.languages.locales.len(), 10);
+        assert!(document.design_defaults.sets.is_empty());
+        for empty in [
+            &document.panel_types,
+            &document.palettes,
+            &document.size_classes,
+            &document.commands,
+            &document.typefaces,
+            &document.export_formats,
+            &document.operators,
+            &document.link_hosts,
+        ] {
+            assert!(empty.is_empty());
+        }
+        assert!(document.limits.contracts.is_empty());
+        assert!(document.limits.r#use.is_empty());
+        assert!(document.limits.accipiter.is_empty());
+        let text = String::from_utf8(held.bytes).unwrap();
+        assert!(text.contains(concat!(
+            r#""contracts":[{"contract":"ceyx.capabilities","major":1},"#,
+            r#"{"contract":"ceyx.error","major":1},{"contract":"ceyx.event","major":1},"#,
+            r#"{"contract":"ceyx.installation","major":1},{"contract":"ceyx.person","major":1},"#,
+            r#"{"contract":"ceyx.sessions","major":1}]"#,
+        )));
+        for absent in [
+            "\"in_matrix\"",
+            "\"current\"",
+            "\"operations\"",
+            "\"suggestion\"",
+            "\"check\"",
+            "\"intent\"",
+            "\"scopes\"",
+            "\"host\"",
+        ] {
+            assert!(!text.contains(absent), "{absent}");
+        }
+    }
+}
