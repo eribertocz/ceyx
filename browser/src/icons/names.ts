@@ -10,6 +10,8 @@ export const ICON_NAMES = [
   "chevron-down",
   "circle-check",
   "circle-exclamation-point",
+  "clock",
+  "globe",
   "house",
   "loader-circle",
   "lock",
