@@ -1,5 +1,5 @@
 //! `ceyx.capabilities` and `GET /api/v1/capabilities` (CON-12.1, CON-12.3, CON-12.4, CON-12.5,
-//! CON-12.9, CON-29.6).
+//! CON-12.9, CON-12.12, CON-29.6).
 
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
@@ -67,7 +67,7 @@ fn configuration(more: &str) -> Configuration {
 /// The versions of the example.
 fn versions() -> NeighborVersions {
     NeighborVersions {
-        accipiter: "0.8.0".to_owned(),
+        accipiter: "0.0.0".to_owned(),
         unicode: "16.0.0".to_owned(),
     }
 }
@@ -366,4 +366,24 @@ fn con_29_6_capabilities_asked_again_with_its_etag_answer_304_with_no_body() {
     let renewed = expected("", Role::Author, clock.wall_time());
     let headers = [("If-None-Match", tag.as_str())];
     assert_eq!(reply_of(&door, request(&headers, None)), served(&renewed));
+}
+
+#[test]
+fn con_12_12_the_document_of_0_2_0_holds_the_fields_of_0_2_0_and_accipiter_0_0_0() {
+    let now = example_clock().wall_time();
+    let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
+    assert_eq!(example.ceyx_version, "0.2.0");
+    assert_eq!(example.accipiter.version, "0.0.0");
+    for (role, written) in [
+        (Role::Reader, CapabilitiesRole::Reader),
+        (Role::Author, CapabilitiesRole::Author),
+        (Role::Administrator, CapabilitiesRole::Administrator),
+    ] {
+        let held = expected(EXAMPLE_LANGUAGE, role, now);
+        let ours = read_strictly(&held.bytes);
+        assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
+        example.role = written;
+        example.keep_until = ours.keep_until.clone();
+        assert_eq!(canonical_bytes(&write_capabilities(&example)), held.bytes);
+    }
 }

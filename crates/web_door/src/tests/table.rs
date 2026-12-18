@@ -107,3 +107,40 @@ fn con_26_5_each_route_finds_itself() {
         }
     }
 }
+
+/// The last cell of `row`: the column "From" of the tables of CON-27.
+fn version_of_row(row: &str) -> &str {
+    row.trim()
+        .trim_end_matches('|')
+        .rsplit('|')
+        .next()
+        .unwrap()
+        .trim()
+}
+
+#[test]
+fn con_27_3_con_26_7_each_route_outside_api_comes_in_the_version_of_its_row() {
+    let text = binding_text();
+    let table = route_table().unwrap();
+    let mut count = 0;
+    for row in table_rows(&text, "- **CON-27.3.**", "## CON-28") {
+        for (method, path) in routes_of_row(row) {
+            if path == "/" {
+                assert_eq!(table.screens_from().to_string(), version_of_row(row));
+                continue;
+            }
+            let route = table
+                .routes()
+                .iter()
+                .find(|route| route.method.as_str() == method && route.pattern.as_str() == path)
+                .unwrap();
+            assert_eq!(
+                route.from.to_string(),
+                version_of_row(row),
+                "{method} {path}"
+            );
+            count += 1;
+        }
+    }
+    assert_eq!(count, 16);
+}

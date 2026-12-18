@@ -7,10 +7,11 @@
 - The tests are the Rust functions under `crates/` with `#[test]` or `#[tokio::test…]` and
   without `#[ignore…]`, and the Python functions `test_*` of the files `test_*.py` under
   `scripts/` and `conformance/` not decorated with a skip of `unittest`, and the calls
-  `test("…")` and `it("…")` of the files `*.test.ts` under `browser/tests/` whose first argument
-  is a string literal, outside a `describe.skip`, `describe.skipIf`, `describe.runIf`,
-  `describe.todo` or `xdescribe`; `test.skip`, `it.skip`, `test.todo`, `it.todo`, `xtest` and
-  `xit` are not such calls. A conformance case of `conformance/cases/` cites the rules of its
+  `test("…")` and `it("…")` of the files `*.test.ts` and `*.end-to-end.ts` under
+  `browser/tests/` whose first argument is a string literal, outside a `describe.skip`,
+  `describe.skipIf`, `describe.runIf`, `describe.todo`, `describe.fixme` or `xdescribe`, with or
+  without a leading `test.`; `test.skip`, `it.skip`, `test.todo`, `it.todo`, `test.fixme`,
+  `xtest` and `xit` are not such calls. A conformance case of `conformance/cases/` cites the rules of its
   field `rules`.
 - The rules of the prefixes of TST-1.7 never need a test.
 """
@@ -39,10 +40,10 @@ IGNORE_ATTRIBUTE = re.compile(r"^#\[\s*ignore\b")
 SKIPS = {"skip", "skipIf", "skipUnless"}
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 BROWSER_TESTS = "browser/tests"
-BROWSER_TEST_SUFFIX = ".test.ts"
+BROWSER_TEST_SUFFIXES = [".test.ts", ".end-to-end.ts"]
 BROWSER_TEST_CALLS = {"test", "it"}
 BROWSER_SKIPPED_GROUPS = {"xdescribe"}
-BROWSER_SKIPPED_GROUP_MODIFIERS = {"skip", "skipIf", "runIf", "todo"}
+BROWSER_SKIPPED_GROUP_MODIFIERS = {"skip", "skipIf", "runIf", "todo", "fixme"}
 SCRIPT_TOKEN = re.compile(
     r"(?P<space>\s+)|(?P<line_comment>//[^\n]*)|(?P<block_comment>/\*.*?(?:\*/|\Z))"
     r"|(?P<string>'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\")"
@@ -200,7 +201,7 @@ def citations(tree):
                     Citation(path, "test", name, cited_rules(name))
                     for name in python_tests(tree.read(path))
                 ]
-    for path in tree.paths(BROWSER_TESTS, [BROWSER_TEST_SUFFIX]):
+    for path in tree.paths(BROWSER_TESTS, BROWSER_TEST_SUFFIXES):
         found += [
             Citation(path, "test", name, cited_rules(name))
             for name in browser_tests(tree.read(path))
@@ -343,7 +344,7 @@ def skipped_spans(tokens):
     """Return (start, end) of the token spans of the arguments of every skipped group."""
     spans = []
     for index, (kind, text) in enumerate(tokens):
-        if kind != "name" or follows_dot(tokens, index):
+        if kind != "name" or (follows_dot(tokens, index) and not is_test_member(tokens, index)):
             continue
         after = index + 1
         if text == "describe" and tokens[after : after + 1] == [("other", ".")]:
@@ -353,6 +354,11 @@ def skipped_spans(tokens):
         elif text in BROWSER_SKIPPED_GROUPS:
             spans.append((index, calls_end(tokens, after)))
     return spans
+
+
+def is_test_member(tokens, index):
+    """Whether the token at `index` is a member of a bare `test`: `test.describe` of Playwright."""
+    return index > 1 and tokens[index - 2] == ("name", "test") and not follows_dot(tokens, index - 2)
 
 
 def calls_end(tokens, index):

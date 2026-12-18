@@ -155,8 +155,8 @@ const OUTSIDE_API_ROUTES: [RouteRow; 16] = [
     (Get, "/brand/{identity}", V0_2),
     (Get, "/.well-known/oauth-protected-resource", V0_14),
     (Get, "/.well-known/ceyx-keys", V0_7),
-    (Get, "/contracts/{version}/…", V0_2),
-    (Get, "/tokens/{version}/…", V0_2),
+    (Get, "/contracts/{version}/…", V0_3),
+    (Get, "/tokens/{version}/…", V0_3),
     (Get, "/pieces/{mount}/…", V0_16),
     (Get, "/downloads/{download}", V0_7),
 ];
