@@ -38,9 +38,9 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
-  answers of the library (`spec/contracts/library-requests.md`), paired with issue #613
-  (CIN-3.11), which carries it; its own pull request #606 is closed once #613 is merged, and the
-  line of #613 leaves `.github/paired-branches.txt`.
+  answers of the library (`spec/contracts/library-requests.md`), paired with issue #616
+  (CIN-3.11), which replaces #613 and carries it; its own pull request #606 is closed once #616 is merged, and the
+  line of #616 leaves `.github/paired-branches.txt`.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
