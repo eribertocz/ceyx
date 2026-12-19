@@ -43,6 +43,9 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   line of #616 leaves `.github/paired-branches.txt`.
 - The change of the roadmap for 0.4.0 "Delivery" (#614) is the branch `spec/version-delivery`,
   paired with issue #620 (CIN-3.11), which moves the route versions in the code after #616.
+- CI runs one pull request or commit at a time, at the maintainer's request of 2026-12-19: the
+  specification author pauses and re-runs runs by hand until #622 builds CIN-3.13 to CIN-3.17;
+  #622 goes first in the queue.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
