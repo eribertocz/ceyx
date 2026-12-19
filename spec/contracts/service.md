@@ -81,21 +81,21 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 |---|---|---|
 | `contract`, `contract_version`, `ceyx_version`, `keep_until`, `role` | 0.2.0 | — |
 | `contracts` | 0.2.0: one entry for each of `ceyx.capabilities`, `ceyx.error`, `ceyx.event`, `ceyx.installation`, `ceyx.person` and `ceyx.sessions`, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date). The other contracts of 0.2.0 enter this list in 0.3.0 | — |
-| `accipiter` | 0.4.0: `version`, the configured version (ADM-4.1, CFG-4.3), and `in_matrix`, `contract_versions` and `functions` from Accipiter with the person's token (CON-12.6) | `version` `0.0.0`, no `in_matrix`, `contract_versions` empty and `functions` empty: 0.2.0 has no key `accipiter.version` |
+| `accipiter` | 0.5.0: `version`, the configured version (ADM-4.1, CFG-4.3), and `in_matrix`, `contract_versions` and `functions` from Accipiter with the person's token (CON-12.6) | `version` `0.0.0`, no `in_matrix`, `contract_versions` empty and `functions` empty: 0.2.0 has no key `accipiter.version` |
 | `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
 | `themes` | 0.2.0: the four themes | — |
 | `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.12), `language` and `locale` in use | — |
 | `unicode_version` | 0.2.0 | — |
 | `design_defaults` | 0.3.0 | `sets` empty and no `current` |
-| `panel_types` | 0.4.0 | Empty |
-| `palettes` | 0.5.0 (`ceyx`); 0.14.0 (the others, DSG-3.10, DSG-3.11) | Empty |
-| `size_classes`, `commands`, `typefaces` | 0.6.0 | Empty |
-| `export_formats` | 0.7.0 | Empty |
-| `operators`, `limits` | 0.8.0 | Empty; `limits` with its three groups empty |
-| `operations`, `suggestion`, `check` | 0.9.0 | Absent |
-| `link_hosts` | 0.9.0 | Empty |
-| `intent`, `scopes` | 0.14.0 | Absent |
-| `host` | 0.16.0 | Absent |
+| `panel_types` | 0.5.0 | Empty |
+| `palettes` | 0.6.0 (`ceyx`); 0.15.0 (the others, DSG-3.10, DSG-3.11) | Empty |
+| `size_classes`, `commands`, `typefaces` | 0.7.0 | Empty |
+| `export_formats` | 0.8.0 | Empty |
+| `operators`, `limits` | 0.9.0 | Empty; `limits` with its three groups empty |
+| `operations`, `suggestion`, `check` | 0.10.0 | Absent |
+| `link_hosts` | 0.10.0 | Empty |
+| `intent`, `scopes` | 0.15.0 | Absent |
+| `host` | 0.17.0 | Absent |
 
 ## CON-13 `ceyx.error`
 

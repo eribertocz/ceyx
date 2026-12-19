@@ -387,7 +387,7 @@ are in 8.5 and 8.6.
 | 23 | The theme or density changes while a piece is open | `theme` carries the new values; the piece follows | CON-23.3 |
 | 24 | A token removed between two releases of one major version | CI fails | CON-23.3 |
 | 25 | The pairs of the file of 0.2.0 in the four themes | 65 pairs per theme, 260 in all, each passing DSG-2.1 or DSG-1.5 | CON-23.5, DSG-2.4 |
-| 26 | The file of 0.2.0 holds a token of `pattern` (VIS-14.7) | The test of CON-23.4 fails: its rule enters in 0.5.0 | CON-23.5 |
+| 26 | The file of 0.2.0 holds a token of `pattern` (VIS-14.7) | The test of CON-23.4 fails: its rule enters in 0.6.0 | CON-23.5 |
 | 25 | One module answers the search after 2 seconds, another fails | The first is added when it answers; the second is named in one line | CON-24.3 |
 | 26 | A search entry with an unknown field or a title of 201 characters | Dropped; the others show | CON-24.4 |
 | 27 | A reference to a missing object, to one the person may not see, to a module not mounted | The same `not_found` answer | CON-25.3 |

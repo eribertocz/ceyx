@@ -169,5 +169,5 @@ It builds on PRI-4 (no receipt, no number), 8.4, CON-10 and Accipiter's receipt 
 - The fingerprint algorithm written in Ceyx must give Accipiter's result on Accipiter's own
   published test cases (RDM-5.10); if Accipiter publishes it as a library, Ceyx uses that
   instead.
-- By measurement before 0.4.0 ends: the cost per row of RCT-2.6 on the reference machine
+- By measurement before 0.5.0 ends: the cost per row of RCT-2.6 on the reference machine
   (RDM-5.23).

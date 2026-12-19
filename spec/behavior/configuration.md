@@ -161,7 +161,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 |---|---|---|---|---|---|
 | CFG-4.1 | `accipiter.address` | https address | Required | — | ADM-4.1 |
 | CFG-4.2 | `accipiter.resource` | text | Required | — | SGN-2.6 |
-| CFG-4.3 | `accipiter.version` | version | Required | Inside the matrix of RDM-4, checked from 0.4.0 (ADM-4.1) | ADM-4.1, RDM-4.5 |
+| CFG-4.3 | `accipiter.version` | version | Required | Inside the matrix of RDM-4, checked from 0.5.0 (ADM-4.1) | ADM-4.1, RDM-4.5 |
 | CFG-4.4 | `accipiter.background` | boolean | `false` | `true` only if the issuer grants `accipiter:background` | SGN-2.6, EXP-6.3 |
 | CFG-4.5 | `accipiter.capabilities_refresh` | duration | `5m` | `1m`–`1h` | ADM-4.1 |
 | CFG-4.6 | `accipiter.news_interval` | duration | `15s` | `5s`–`5m` | PRF-6.19 |

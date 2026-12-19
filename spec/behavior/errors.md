@@ -175,7 +175,7 @@ ERR).
   the registry; the other three values are in the table "The texts of the codes" below. The
   texts address the person as *usted* in Spanish. A screen that adds a time, a limit or a name
   to a text (ERR-5.8) does it with a message of its own, never by joining pieces (ENG-3.17).
-  The findings of the check have their texts with the editor (0.9.0).
+  The findings of the check have their texts with the editor (0.10.0).
 
 ## ERR-6 The technical side
 

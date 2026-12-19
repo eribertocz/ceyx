@@ -265,6 +265,6 @@ exports), PVT-7 and RCT-5.3.
 
 ## To verify
 
-- By measurement before 0.7.0 ends: that a workbook at the limits of EXP-4.5 is built
+- By measurement before 0.8.0 ends: that a workbook at the limits of EXP-4.5 is built
   within its memory cap with the approved library (9.3); if not, the limits are lowered,
   never the cap raised by a temporary file.

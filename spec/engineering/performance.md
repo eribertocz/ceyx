@@ -24,17 +24,17 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 
 | ID | Target | Starts at | Ends at | Fixture | Machine | Budget | Statistic | From |
 |---|---|---|---|---|---|---|---|---|
-| PRF-1.3 | First opening on a computer | The start of the navigation to the address of the dashboard, with a valid session cookie, no file of the application in the browser's cache and no sign-in redirect | The frame in which the last panel of the first screen is drawn with the verdict "verified" | Dashboard A | Reference computer | 1.5 s | Median | 0.6.0 |
-| PRF-1.4 | First opening on a phone | As PRF-1.3 | As PRF-1.3 | Dashboard A | Phone profile | 3 s | Median | 0.15.0 |
-| PRF-1.5 | What the server adds to a query whose result has at most 500 rows | The last byte of the `ceyx.panel_request` received by the server | The last byte of that query's answer, with its verdict, sent by the server | Dashboard B | Reference server | 50 ms | 95th percentile of 1 000 queries | 0.4.0 |
-| PRF-1.6 | Recomputing the fingerprint of a result above 500 rows | The first row received | The verdict | Reference map, 1 000 000 rows | Reference server | 60 µs per row and per core; 6 s per 1 000 000 rows [to measure before 0.4.0] | Median | 0.4.0 |
-| PRF-1.7 | Reaction to a filter, a choice or a selection | The input event that sets the value (key down, pointer up) | The frame in which the control shows the new value and the source mark is emphasized (SEL-4.4) | Dashboard B | Reference computer | 100 ms | 95th percentile of 100 acts | 0.8.0 |
-| PRF-1.8 | A panel is drawn once its result has arrived | The last byte of the panel's answer received by the browser, verdict included | The frame in which the panel is drawn | Dashboard B, results of at most 2 000 rows | Reference computer | 100 ms [to measure before 0.5.0] | 95th percentile of 100 panels | 0.5.0 |
-| PRF-1.9 | Change to a tab whose results are held in memory | The input event | The frame in which the first screen of the tab is drawn | Dashboard B | Reference computer | 100 ms [to measure before 0.6.0] | 95th percentile of 100 changes | 0.6.0 |
-| PRF-1.10 | Scrolling a table | The first step of the scripted scroll, top to bottom in 10 s | Its last frame | Reference table, as a table panel | Reference computer | 60 frames per second | PRF-1.1 | 0.10.0 |
-| PRF-1.11 | Scrolling a pivot table of 100 000 cells | The first step of the scripted scroll, end to end in both directions in 20 s, blocks loading as they are reached | Its last frame | Reference pivot | Reference computer | 60 frames per second | PRF-1.1 | 0.10.0 |
-| PRF-1.12 | Moving and zooming a map | The first step of the scripted pan and zoom of 10 s | Its last frame | Reference map, at the point limit in force for the device (MAP-6) | Reference computer; phone profile | 60 frames per second | PRF-1.1 | 0.13.0 |
-| PRF-1.13 | First drawing of a map at its point limit | The last byte of Accipiter's answer received by the server | The frame in which every point is drawn | Reference map, at the point limit in force for the device (MAP-6) | Reference server and reference computer | 5 s [to measure before 0.13.0] | Median | 0.13.0 |
+| PRF-1.3 | First opening on a computer | The start of the navigation to the address of the dashboard, with a valid session cookie, no file of the application in the browser's cache and no sign-in redirect | The frame in which the last panel of the first screen is drawn with the verdict "verified" | Dashboard A | Reference computer | 1.5 s | Median | 0.7.0 |
+| PRF-1.4 | First opening on a phone | As PRF-1.3 | As PRF-1.3 | Dashboard A | Phone profile | 3 s | Median | 0.16.0 |
+| PRF-1.5 | What the server adds to a query whose result has at most 500 rows | The last byte of the `ceyx.panel_request` received by the server | The last byte of that query's answer, with its verdict, sent by the server | Dashboard B | Reference server | 50 ms | 95th percentile of 1 000 queries | 0.5.0 |
+| PRF-1.6 | Recomputing the fingerprint of a result above 500 rows | The first row received | The verdict | Reference map, 1 000 000 rows | Reference server | 60 µs per row and per core; 6 s per 1 000 000 rows [to measure before 0.5.0] | Median | 0.5.0 |
+| PRF-1.7 | Reaction to a filter, a choice or a selection | The input event that sets the value (key down, pointer up) | The frame in which the control shows the new value and the source mark is emphasized (SEL-4.4) | Dashboard B | Reference computer | 100 ms | 95th percentile of 100 acts | 0.9.0 |
+| PRF-1.8 | A panel is drawn once its result has arrived | The last byte of the panel's answer received by the browser, verdict included | The frame in which the panel is drawn | Dashboard B, results of at most 2 000 rows | Reference computer | 100 ms [to measure before 0.6.0] | 95th percentile of 100 panels | 0.6.0 |
+| PRF-1.9 | Change to a tab whose results are held in memory | The input event | The frame in which the first screen of the tab is drawn | Dashboard B | Reference computer | 100 ms [to measure before 0.7.0] | 95th percentile of 100 changes | 0.7.0 |
+| PRF-1.10 | Scrolling a table | The first step of the scripted scroll, top to bottom in 10 s | Its last frame | Reference table, as a table panel | Reference computer | 60 frames per second | PRF-1.1 | 0.11.0 |
+| PRF-1.11 | Scrolling a pivot table of 100 000 cells | The first step of the scripted scroll, end to end in both directions in 20 s, blocks loading as they are reached | Its last frame | Reference pivot | Reference computer | 60 frames per second | PRF-1.1 | 0.11.0 |
+| PRF-1.12 | Moving and zooming a map | The first step of the scripted pan and zoom of 10 s | Its last frame | Reference map, at the point limit in force for the device (MAP-6) | Reference computer; phone profile | 60 frames per second | PRF-1.1 | 0.14.0 |
+| PRF-1.13 | First drawing of a map at its point limit | The last byte of Accipiter's answer received by the server | The frame in which every point is drawn | Reference map, at the point limit in force for the device (MAP-6) | Reference server and reference computer | 5 s [to measure before 0.14.0] | Median | 0.14.0 |
 
 - **PRF-1.14.** A map whose point limit the administrator raised above the default (MAP-6) is
   measured by the scripts of PRF-1.12 and PRF-1.13 at 1 000 000 points; the result is reported
@@ -126,7 +126,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-3.21 | Editor | 250 KB |
 | PRF-3.22 | Pivot table | 90 KB |
 | PRF-3.23 | Arrow reader | 60 KB |
-| PRF-3.24 | Administration; host frame | One chunk each; budget [to measure before 0.3.0] and [to measure before 0.16.0] |
+| PRF-3.24 | Administration; host frame | One chunk each; budget [to measure before 0.3.0] and [to measure before 0.17.0] |
 
 - **PRF-3.25.** A chunk other than the entry is loaded only when a visible panel or the screen
   the person opened needs it. A test reads the network log of opening Dashboard A and fails when
@@ -135,7 +135,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   a filter change or a scroll. Decoding a result that travels as Arrow (PRF-3.15), reducing the
   points of a line (VIS-9.3) and preparing the buffers of a map run in a worker, with buffers
   transferred, never copied. There are at most 4 workers per browser tab.
-- **PRF-3.27.** The thresholds of drawing are these [Default; to measure before 0.5.0]. They are
+- **PRF-3.27.** The thresholds of drawing are these [Default; to measure before 0.6.0]. They are
   stated in the capabilities (CON-12):
 
 | ID | What | Threshold |
@@ -215,7 +215,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   open.
 - **PRF-6.5.** Before the maximum of PRF-6.2 is reached, the server refuses new work class by
   class, in this order, each class from the share of the maximum stated
-  [Default; to measure before 0.19.0]:
+  [Default; to measure before 0.20.0]:
 
 | ID | Order | Class of work | Refused from |
 |---|---|---|---|
@@ -257,7 +257,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 |---|---|---|---|---|
 | PRF-7.2 | Deterministic budgets | Every pull request (`speed-budgets`, CIN-1.4) | Counts that do not depend on the load of the machine: storage requests and Accipiter requests per act; bytes sent; the chunk budgets of PRF-3.16 and the loading rule of PRF-3.25; instructions executed by the planner, the canonical form, the fingerprint and the context calculations, counted as Accipiter ENG-7.3 does, against the committed counts of the last release | The pull request, from the version of each target (PRF-1.2). A count more than 10 % over its committed value fails |
 | PRF-7.3 | Absolute budgets | Nightly on the reference machines (`speed-absolute`, CIN-2.1) | Every row of PRF-1.2 against its budget; PRF-3.9, PRF-3.11 and PRF-3.26 from the browser's trace | A release, from the version of each target; a failed night is a red `main` (CIN-3.7) |
-| PRF-7.4 | Soak | Nightly for 4 h, and for 24 h before a release (`soak`, CIN-2.1) | Screen mode on Dashboard B, advancing every 10 s and updating every minute: used memory, document nodes, listeners and open connections of the browser stay within 10 % of their values after the first 10 minutes; the server's memory likewise | A release, from 0.6.0 |
+| PRF-7.4 | Soak | Nightly for 4 h, and for 24 h before a release (`soak`, CIN-2.1) | Screen mode on Dashboard B, advancing every 10 s and updating every minute: used memory, document nodes, listeners and open connections of the browser stay within 10 % of their values after the first 10 minutes; the server's memory likewise | A release, from 0.7.0 |
 
 - **PRF-7.5.** An image test never measures speed, and a speed test never compares images.
 - **PRF-7.6.** A speed test is never retried until it passes (TST-1.3). The committed counts of
@@ -321,8 +321,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 ## To verify
 
 - Whether `reference_time` is part of the key of Accipiter's cache, so that PRF-6.18 has the
-  effect PRF-7.8 tests. Checked against Accipiter 0.8.0 before Ceyx 0.4.0 starts.
+  effect PRF-7.8 tests. Checked against Accipiter 0.8.0 before Ceyx 0.5.0 starts.
 - The cost per row of the fingerprint (PRF-1.6): estimated at 25 to 45 µs per row and core, not
-  measured. Measured before 0.4.0 closes.
+  measured. Measured before 0.5.0 closes.
 - Whether the members of a batch count one by one against `concurrent_requests` (RDM-5.20); the
   rule of PRF-6.15 assumes they do.
