@@ -113,6 +113,28 @@
           "$ref": "common.schema.json#/$defs/id"
         }
       }
+    },
+    "trash_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since",
+        "until"
+      ],
+      "properties": {
+        "since": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "until": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "with": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
     }
   },
   "properties": {
@@ -158,6 +180,9 @@
       "items": {
         "$ref": "#/$defs/effective_grant"
       }
+    },
+    "trash": {
+      "$ref": "#/$defs/trash_state"
     },
     "may": {
       "type": "array",

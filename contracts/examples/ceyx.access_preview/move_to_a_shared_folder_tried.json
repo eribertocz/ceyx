@@ -1,0 +1,13 @@
+{
+  "contract": "ceyx.access_preview",
+  "contract_version": "1.0.0",
+  "act": "move",
+  "changes": [
+    {
+      "group": "finance",
+      "entry": "d_margin",
+      "after": "view"
+    }
+  ],
+  "changes_omitted": 3
+}
