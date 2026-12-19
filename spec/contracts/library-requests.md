@@ -1,0 +1,185 @@
+# 11.6 Library and access (continued): requests and answers
+
+The bodies the routes of the library take, the answer of `try`, the page of a list and its
+parameters, search in 0.3.0, and a folder deleted with its content. It continues
+[`library-and-access.md`](library-and-access.md); the routes are in CON-27.1.
+
+## CON-62 `ceyx.library_request`
+
+- **CON-62.1.** **One body for the library.** `POST /folders`, `POST /folders/{folder}/acts`,
+  `POST /entries/{entry}/acts`, `POST /search` and the ways of `POST /entries` other than
+  `import` take `ceyx.library_request`. Its `request` names what is asked, and each route takes
+  only these values; another value answers `CYX_HTTP_BODY_INVALID` (CON-26.3):
+
+| Route | `request` |
+|---|---|
+| `POST /folders` | `create_folder` |
+| `POST /folders/{folder}/acts` | `rename_folder`, `move_folder`, `delete_folder`, `recover_folder` (CON-66.3), `set_grants`, `reassign_personal_folder` |
+| `POST /entries` | `create_dashboard` (with its `way`), `save_library_panel` |
+| `POST /entries/{entry}/acts` | `rename`, `set_tags`, `move`, `publish`, `restore`, `delete`, `recover`, `endorse`, `remove_endorsement`, `download_definition` |
+| `POST /search` | `search` (CON-65) |
+
+- **CON-62.2.** **The fields of `ceyx.library_request`.** Besides `contract`,
+  `contract_version` and `request`, each request has exactly the fields of its row; any other
+  is `CYX_CON_UNKNOWN_FIELD`. "On" is `on`, the `identity` of the entry or folder named by the
+  path (CON-16.9); a name is 1 to 200 characters (CON-16.10, CON-17.8):
+
+| `request` | Required | Optional |
+|---|---|---|
+| `create_folder` | `name` | `parent` (absent: at the top) |
+| `rename_folder` | `on`, `name` | — |
+| `move_folder` | `on` | `parent` (absent: to the top), `try` |
+| `delete_folder`, `recover_folder` | `on` | — |
+| `set_grants` | `on`, `grants`: the whole list, each `group` (1 to 256 characters) and `level` (`view`, `edit`, `manage`), at most 100 | `try` |
+| `reassign_personal_folder` | `on`, `owner` (a person, CON-16.23) | — |
+| `rename` | `on`, `name` | `description` (at most 2 000 characters; absent: none) |
+| `set_tags` | `on`, `tags` (at most 20, each 1 to 50 characters) | — |
+| `move` | `on`, `folder` | `try` |
+| `delete`, `recover`, `endorse`, `remove_endorsement` | `on` | — |
+| `search` | `text` (1 to 200 characters) | `kind`, `after`, `limit` (CON-65.1) |
+| `create_dashboard` | `way`: `empty`, `from_pattern`, `from_metric`, `duplicate` or `copy_on_conflict` | The input of its way, with the version that brings it (CON-62.5) |
+| `save_library_panel`, `publish`, `restore`, `download_definition` | — | Their input, with the version that brings them (CON-62.5) |
+
+- **CON-62.3.** **`try`.** `try` is accepted only by `move`, `move_folder` and `set_grants`
+  (CON-17.4). With `true` the act is checked as if it were done, answers 200 with
+  `ceyx.access_preview` (CON-63), changes nothing and writes no activity record. Absent or
+  `false`, the act is done.
+- **CON-62.4.** **The answer of an act.** An act that is done answers 200 with the document of
+  its item after the act, `ceyx.entry` or `ceyx.folder`, and its `identity` as `ETag`
+  (CON-29.6); `create_folder` answers 201 with the new `ceyx.folder`, and a creation of
+  `POST /entries` 201 with the new `ceyx.entry` (CON-16.13). `delete` and `delete_folder`
+  answer the item with its `trash`; `recover` and `recover_folder` answer it out of the trash
+  bin.
+- **CON-62.5.** **A request of a later version.** In 0.3.0, a body that meets the schema and
+  asks one of these answers `CYX_NOT_YET_AVAILABLE` with that version in `available_in`
+  (CON-26.7). It is answered after the session is checked and the body read, before the role
+  is checked and before any item is read, and it is not recorded, as a route of a later
+  version is not:
+
+| Asked | Version |
+|---|---|
+| `publish`, `restore`, `download_definition` (CON-16.7, CON-16.6, EXP-7.1) | 0.4.0 |
+| The `order` `opened` of `GET /entries` (CON-64.5) | 0.4.0 |
+| `create_dashboard` with any `way` (EDT-3.1 to EDT-3.4, EDT-20.4) | 0.9.0 |
+| The parameter `broken` of `GET /entries` (CON-16.17) | 0.9.0 |
+| `save_library_panel` (EDT-6.1) | 0.14.0 |
+
+  The input of each is specified, and checked, with the rule that brings it; until then the
+  schema accepts any field beside `request` and `way`.
+- **CON-62.6.** Limits (constants): a `ceyx.library_request` is at most 64 KiB; the texts and
+  lists as CON-62.2.
+
+## CON-63 `ceyx.access_preview`
+
+- **CON-63.1.** **What `try` shows.** The answer of an act in `try` mode lists each group
+  whose access changes: for `set_grants` and `move_folder`, on the folder and on each folder
+  under it whose `effective` level for that group would change; for `move`, on the entry,
+  whose level is the one of its folder before and after. A level absent is no access, so a
+  group that gains access has only `after` and one that loses it only `before`. A change is
+  listed only on a folder where the person who asks has `grant`, and for `move` only when they
+  have `grant` on both folders (CON-17.6). Public links affected are listed with the links
+  themselves (CON-18, 0.15.0).
+- **CON-63.2.** **The fields of `ceyx.access_preview`:**
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.access_preview` |
+| `act` | enum | Yes | `move`, `move_folder` or `set_grants`: the act tried |
+| `changes` | array | Yes | Each `group` (1 to 256 characters), exactly one of `folder` and `entry` (an `id`), and `before`, `after` or both (`view`, `edit`, `manage`), never equal; at most 1 000 |
+| `changes_omitted` | integer | No | How many changes past the first 1 000 are not listed; absent when none |
+
+- **CON-63.3.** **Order.** `changes` is ordered by the `id` of the folder or entry, then by
+  `group`, both in the order of their code points, so the same tree and the same act give the
+  same bytes (ENG-4.1).
+- **CON-63.4.** Limits (constants): an access preview is at most 1 MiB; 1 000 changes.
+
+## CON-64 `ceyx.page` and the parameters of a list
+
+- **CON-64.1.** **Every list is a page.** Every route that answers a list answers 200 with
+  `ceyx.page`: `items`, and `after` when more remain (CON-31.1). Each item is a whole document
+  of the contract the route lists, with its own `contract` and `contract_version`:
+
+| Route | Items |
+|---|---|
+| `GET /folders` | `ceyx.folder` |
+| `GET /entries`, `POST /search` | `ceyx.entry`; also `ceyx.search_entry` in search, from 0.16.0 (CON-24) |
+| `GET /activity` | `ceyx.activity_record` |
+
+- **CON-64.2.** **The fields of `ceyx.page`:**
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.page` |
+| `items` | array | Yes | At most 200 documents, each of a contract of CON-64.1; empty when nothing is listed |
+| `after` | string | No | The cursor of the next page (CON-31.2), 1 to 512 characters; absent on the last page |
+
+- **CON-64.3.** **Query parameters.** A parameter of a list is `name=value` in the query
+  string, each at most once, with the values of its rule; a value of a boolean parameter is
+  `true` only, and `false` is written by leaving it out. `limit` is the decimal digits of an
+  integer 1 to 200, 50 when absent (CON-31.3). An unknown parameter, a parameter given twice
+  or a value outside its rule is refused before any item is read.
+- **CON-64.4.** **`GET /folders`** (`parent`, `trash`, `after`, `limit`) lists the folders the
+  person may view, in the order `name` of CON-16.4: with `parent`, only the folders directly
+  in it; without, all of them. With `trash`, only the folders in the trash bin (CON-66.2).
+- **CON-64.5.** **`GET /entries`** (`folder`, `kind`, `order`, `trash`, `broken`, `after`,
+  `limit`) lists the entries the person may view (CON-16.4): with `folder`, only those
+  directly in it; with `kind` (`dashboard`, `pattern` or `library_panel`), only of that kind;
+  in the `order` `name` (when absent), `changed` or `opened`. Without `trash`, the entries out
+  of the trash bin; with it, only those in it, and with `folder` those that came from it
+  (`trash.from`).
+- **CON-64.6.** Limits (constants): a page is at most 16 MiB and 200 items.
+
+## CON-65 Search in 0.3.0
+
+- **CON-65.1.** **The request and the answer.** `POST /search` takes `ceyx.library_request`
+  `search`: `text`, and optionally `kind` and `after`, and `limit` as CON-64.3. It answers a
+  `ceyx.page` of `ceyx.entry`, at most `limit` items, in the order `name` of CON-16.4. A later
+  page repeats the same body with `after` (CON-31.1).
+- **CON-65.2.** **What is read.** Search finds an entry the person may view, out of the trash
+  bin, whose name, description or tags match `text` (CNV-4). The names of tabs and the titles
+  of panels of a draft count only for a person who receives the draft (`edit` on the folder,
+  CON-16.10). The names of metrics and fields count with CON-16.15 (0.4.0).
+
+## CON-66 A folder deleted with its content
+
+- **CON-66.1.** **One act.** `delete_folder` sends to the trash bin, in one act, the folder,
+  every folder under it and every entry they hold that is not in the trash bin already. All of
+  them get the same `trash.since` and `trash.until`; each folder and entry under the folder
+  deleted also holds `trash.with`, the `id` of that folder, and `trash.from`, its own folder
+  before the act. An entry already in the trash bin keeps its own `trash`.
+- **CON-66.2.** **What the trash bin shows.** The folder deleted is listed by
+  `GET /folders` with `trash`; a folder whose `trash` holds `with` is not listed, and a read of
+  it or an act on it answers `CYX_LIB_NOT_FOUND`. An entry with `with` is listed and may be
+  recovered alone; its folder is then gone, so it goes to the personal folder of whoever
+  recovers it (CON-16.8).
+- **CON-66.3.** **Recovered as one.** `recover_folder` (`folders`, recorded, CON-15.8) on the
+  folder deleted brings it back into its `trash.from`, or to the top when it has none, with
+  every folder and entry still in the trash bin whose `trash.with` names it, each into its own
+  `trash.from`, in one act. Its name is claimed among its new siblings first (CON-17.9):
+  `CYX_LIB_NAME_TAKEN` recovers nothing.
+- **CON-66.4.** **Removal as one.** When `trash.until` passes, the folder deleted and every
+  folder and entry whose `trash.with` names it are removed together.
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | `POST /folders/{folder}/acts` with `request` `rename`; `POST /search` with `delete` | `CYX_HTTP_BODY_INVALID` both | CON-62.1 |
+| 2 | A `rename` with `try` `true`; a `set_tags` with 21 tags | `CYX_CON_UNKNOWN_FIELD` at `/try`; `CYX_CON_LIMIT` at `/tags` | CON-62.2, CON-62.3 |
+| 3 | `move` of an entry in `try` mode from a personal folder to a folder where `finance` has `view` | 200 `ceyx.access_preview`: `finance` on the entry with `after` `view` only; the entry unchanged; no activity record | CON-62.3, CON-63.1 |
+| 4 | `rename` done; `create_folder` done | 200 `ceyx.entry` with its new `identity` as `ETag`; 201 `ceyx.folder` | CON-62.4 |
+| 5 | In 0.3.0: `publish`; `create_dashboard` `empty`; `GET /entries?broken=true`; `save_library_panel`; `publish` by a person without `publish` | `CYX_NOT_YET_AVAILABLE` with `available_in` 0.4.0; 0.9.0; 0.9.0; 0.14.0; 0.4.0, no record in any | CON-62.5 |
+| 6 | `set_grants` in `try` mode by someone with `grant` on the folder but not on a folder under it | Changes listed on the folder only | CON-63.1 |
+| 7 | The same tree and `set_grants` tried twice | The same bytes; changes ordered by `id`, then `group` | CON-63.3 |
+| 8 | A `set_grants` tried that changes 1 200 levels | 1 000 changes and `changes_omitted` 200 | CON-63.2, CON-63.4 |
+| 9 | `GET /entries?folder=f_sales&limit=2` on a folder of 3 entries, then with `after` | `ceyx.page` of 2 items and `after`; then 1 item and no `after` | CON-64.1, CON-64.2 |
+| 10 | `GET /entries?kind=report`; `?limit=201`; `?trash=false`; `?folder=a&folder=b`; `?colour=red` | Refused, nothing read | CON-64.3 |
+| 11 | `GET /folders?parent=f_company` | The folders directly in `f_company` the person may view, by name | CON-64.4 |
+| 12 | `GET /entries?trash=true&folder=f_sales` | Only the entries in the trash bin that came from `f_sales` | CON-64.5 |
+| 13 | A search for a word in the title of a panel of a draft, by a reader with `view` and by an author with `edit` | The reader finds nothing by it; the author finds the entry | CON-65.2 |
+| 14 | A search that matches an entry in the trash bin | Not found | CON-65.2 |
+| 15 | `delete_folder` of a folder with a sub-folder and 3 entries, one already in the trash bin | One act; 2 entries and the sub-folder with `with`; the third entry's `trash` unchanged | CON-66.1 |
+| 16 | `GET /folders?trash=true` after case 15; a read of the sub-folder | The folder deleted only; `CYX_LIB_NOT_FOUND` | CON-66.2 |
+| 17 | `recover` of one entry of case 15, then `recover_folder` | The entry goes to the personal folder; the folder returns with its sub-folder and the other entry, one record `recover_folder` | CON-66.2, CON-66.3 |
+| 18 | `recover_folder` when a sibling with the same name was created meanwhile | `CYX_LIB_NAME_TAKEN`; nothing recovered | CON-66.3 |
+| 19 | The trash time of the folder of case 15 passes | The folder, its sub-folder and the entries with `with` are removed together | CON-66.4 |

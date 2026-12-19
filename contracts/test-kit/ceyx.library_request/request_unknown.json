@@ -1,0 +1,6 @@
+{
+  "contract": "ceyx.library_request",
+  "contract_version": "1.0.0",
+  "request": "publish_all",
+  "on": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+}

@@ -1,0 +1,12 @@
+{
+  "contract": "ceyx.access_preview",
+  "contract_version": "1.0.0",
+  "act": "rename",
+  "changes": [
+    {
+      "group": "finance",
+      "folder": "f_sales",
+      "after": "view"
+    }
+  ]
+}

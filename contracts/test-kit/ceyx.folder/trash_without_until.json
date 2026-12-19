@@ -1,0 +1,17 @@
+{
+  "contract": "ceyx.folder",
+  "contract_version": "1.0.0",
+  "id": "f_sales",
+  "name": "Sales",
+  "parent": "f_company",
+  "kind": "shared",
+  "may": [
+    "view",
+    "folders"
+  ],
+  "identity": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+  "trash": {
+    "since": "2027-01-04T10:00:00Z",
+    "from": "f_company"
+  }
+}
