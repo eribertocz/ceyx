@@ -77,6 +77,7 @@ allow-git = []
 # - opentelemetry-http: Telemetry: the HTTP client trait of the exporters
 # - icu_normalizer: Text: the NFC check (CNV-4)
 # - icu_collator: Text: collation (CNV-4)
+# - icu_casemap: Text: default and simple case folding (CNV-4.1, CNV-4.2)
 # - jiff: Dates: calendar arithmetic and time zones (9.8)
 # - aws-lc-rs: Crypto: the only cryptographic library (ENG-7.2)
 # - arrow: Arrow: reading results (9.3)
