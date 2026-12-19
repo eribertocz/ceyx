@@ -166,6 +166,19 @@ fn con_26_7_the_program_door_comes_in_0_14_0() {
 }
 
 #[test]
+fn con_26_7_the_versions_and_the_draft_of_an_entry_come_in_0_4_0() {
+    for path in [
+        "/api/v1/entries/x/versions",
+        "/api/v1/entries/x/versions/x",
+        "/api/v1/entries/x/draft",
+    ] {
+        let answer = answer("GET", path, &[("Ceyx-Request", "act")]);
+        assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE", "{path}");
+        assert_eq!(member(&answer, "available_in"), "0.4.0", "{path}");
+    }
+}
+
+#[test]
 fn con_26_7_con_29_4_public_links_and_later_routes_outside_api() {
     let public = answer(
         "GET",
@@ -173,11 +186,9 @@ fn con_26_7_con_29_4_public_links_and_later_routes_outside_api() {
         &[("Ceyx-Request", "act")],
     );
     assert_eq!(member(&public, "available_in"), "0.15.0");
-    for path in ["/.well-known/ceyx-keys", "/downloads/x"] {
-        let answer = answer("GET", path, &[]);
-        assert_eq!(member(&answer, "available_in"), "0.7.0", "{path}");
-        assert_eq!(header(&answer, "Ceyx-Contract-Version"), None, "{path}");
-    }
+    let downloads = answer("GET", "/downloads/x", &[]);
+    assert_eq!(member(&downloads, "available_in"), "0.7.0");
+    assert_eq!(header(&downloads, "Ceyx-Contract-Version"), None);
 }
 
 #[test]
@@ -225,8 +236,9 @@ fn con_26_8_no_request_reaches_a_route_after_0_2_0() {
 }
 
 #[test]
-fn con_27_3_con_26_7_the_published_contracts_and_tokens_come_in_0_3_0() {
+fn con_27_3_con_26_7_the_published_contracts_tokens_and_key_set_come_in_0_3_0() {
     for path in [
+        "/.well-known/ceyx-keys",
         "/contracts/0.2.0/schemas/ceyx.error.schema.json",
         "/tokens/0.2.0/ceyx.design_tokens.json",
     ] {
