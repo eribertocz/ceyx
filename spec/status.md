@@ -261,6 +261,16 @@ the dependency board eribertocz/ornis#28 and acts on every yellow or red row in 
 for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
 changes (RDM-9.3).
 
+The specification author keeps every session moving:
+- Before an issue is approved, it checks its "Files" against everything the change must touch:
+  the code, the generator of any generated code, the tests that mirror it, the closed lists of
+  names on both sides, the coverage floors and the manifests. A path that is missing stops the
+  session and costs a replacement issue (FLU-4.9).
+- It approves in one pull request every issue that is ready, and it pushes to an open pull
+  request of its own only to fix it, never while that pull request's checks run.
+- It answers every blocker at the check-in in which it reads it, every 10 minutes at most, and
+  starts the replacement session at once.
+
 ## Waiting for the maintainer
 
 - The pull request of `spec/approve-610-611` (approves rows 2 and 4 and #613), once its checks are
