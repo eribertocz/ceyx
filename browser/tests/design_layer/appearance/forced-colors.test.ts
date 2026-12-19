@@ -64,6 +64,10 @@ describe("forced colors (DSG-1.7)", () => {
     }
   });
 
+  test("dsg_1_7_text_on_an_action_takes_canvas", () => {
+    expect(declaredValues(forcedColorsStylesheet)).toContain("--color-text-on-action: Canvas");
+  });
+
   test("dsg_1_7_the_focus_ring_is_an_outline_never_a_shadow", () => {
     const values = declaredValues(forcedColorsStylesheet);
     expect(values).toContain("outline: var(--stroke-focus) solid Highlight");

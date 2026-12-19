@@ -1,7 +1,8 @@
 /**
  * Forced colors (DSG-1.7), a mode of its own. Under `forced-colors: active` the system colors
  * take the place of the theme: text `CanvasText`, surfaces `Canvas`, links and actions
- * `LinkText`, controls `ButtonFace` and `ButtonText`, focus and selection `Highlight` with
+ * `LinkText`, text on an action `Canvas` (the engine's own pair of a link, reversed), controls
+ * `ButtonFace` and `ButtonText`, focus and selection `Highlight` with
  * `HighlightText`, disabled `GrayText`. The roles of the tokens that are text, surfaces, action,
  * focus and selection are given those colors, so that what reads them draws in system colors;
  * the elements are given them too. The focus ring is an outline, never a shadow. The stylesheet
@@ -21,6 +22,7 @@ const ROLE_COLORS: readonly (readonly [role: string, systemColor: string])[] = [
   ["surface-raised-2", "Canvas"],
   ["surface-dimmed", "Canvas"],
   ["action", "LinkText"],
+  ["text-on-action", "Canvas"],
   ["focus", "Highlight"],
   ["selection", "Highlight"],
 ];
