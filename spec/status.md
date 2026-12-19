@@ -30,11 +30,15 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   Ceyx talks to Accipiter alone (platform 6.3). Ceyx 0.3.0 calls no Accipiter. Ceyx 0.4.0 needs
   Accipiter 0.8.0, which is not released and has no date: Accipiter sets none after its 0.4.0.
 - The plan of 0.3.0 below was approved on 2026-12-19 (pull request #593). Now: the
-  specification work S1 to S23, then the issues, wave by wave. S1 is the pull request of the
-  branch `spec/text-case-folding`: one new dependency, `icu_casemap`, for the case folding of
-  CNV-4; signing (`aws-lc-rs`), the archive (`zip`) and long lists in the browser
-  (`@tanstack/virtual-core`) need nothing new.
-- Row C1 is issue #595, approved in the same pull request as S1.
+  specification work S1 to S23, then the issues, wave by wave. S1 is merged (#594): one new
+  dependency, `icu_casemap`, for the case folding of CNV-4; signing (`aws-lc-rs`), the archive
+  (`zip`) and long lists in the browser (`@tanstack/virtual-core`) need nothing new. S8 and S20
+  are merged (#596).
+- Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19.
+- S2 is the branch `spec/library-storage-forms`: the fourteen contracts of the stored forms
+  (`spec/contracts/library-storage.md`). Its new contracts need the closed list of names
+  (CON-1.21), so it is paired with issue #599 (CIN-3.11): its own pull request is closed and
+  #599 carries it. Once #599 is merged, remove its line from `.github/paired-branches.txt`.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
@@ -254,7 +258,8 @@ Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors a
 
 ## Waiting for the maintainer
 
-- The pull request of `spec/text-case-folding` (S1), once its checks are green.
+- The pull request of `spec/pair-library-storage` (approves #599 and pairs it with S2), once its
+  checks are green; then the pull request of #599, once its checks are green.
 - The checklist of TST-2.2 for sign-in and the pass on real phones (release row R4 of 0.2.0),
   by the maintainer or someone they name.
 
