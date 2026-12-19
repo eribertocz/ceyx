@@ -30,3 +30,4 @@
 574 spec/coverage-0-2-0
 582 spec/forced-colors-actions
 616 spec/library-requests
+620 spec/version-delivery
