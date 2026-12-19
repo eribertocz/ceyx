@@ -1,0 +1,12 @@
+[package]
+name = "ceyx-library"
+description = "Library (8.5, number 22): folders, dashboard definitions, drafts, published versions, history, trash bin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+

@@ -203,6 +203,8 @@ dependencies = [
  "ceyx-http-server",
  "ceyx-images",
  "ceyx-index",
+ "ceyx-library",
+ "ceyx-limits",
  "ceyx-maintenance",
  "ceyx-roles",
  "ceyx-sign-in",
@@ -424,6 +426,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-library"
+version = "0.2.0"
+
+[[package]]
+name = "ceyx-limits"
+version = "0.2.0"
+
+[[package]]
 name = "ceyx-maintenance"
 version = "0.2.0"
 dependencies = [
@@ -553,6 +563,8 @@ dependencies = [
  "ceyx-http-server",
  "ceyx-images",
  "ceyx-index",
+ "ceyx-library",
+ "ceyx-limits",
  "ceyx-maintenance",
  "ceyx-roles",
  "ceyx-sign-in",

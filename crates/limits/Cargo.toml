@@ -1,0 +1,12 @@
+[package]
+name = "ceyx-limits"
+description = "Limits (8.5, number 19): limits of use, the queue of queries per person, the maximums and the refusal order under overload (ADM-5, PRF-6)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
