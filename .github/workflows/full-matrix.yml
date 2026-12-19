@@ -1,26 +1,61 @@
-# The scheduled check `full-matrix` (CIN-2.1): every case of `image`, `interaction` and
-# `accessibility` in Chromium, Firefox and WebKit, in every interface language and in the four
-# appearances (TST-2.3, TST-2.5 kinds 9 to 11), inside the container of Playwright 1.66.0 pinned
-# by its digest, as an unprivileged user (TST-2.1, TST-3.4, CIN-1.1); and every case of the
+# The check `full-matrix` (CIN-2.1): every case of `image`, `interaction` and `accessibility` in
+# Chromium, Firefox and WebKit, in every interface language and in the four appearances
+# (TST-2.3, TST-2.5 kinds 9 to 11), inside the container of Playwright 1.66.0 pinned by its
+# digest, as an unprivileged user (TST-2.1, TST-3.4, CIN-1.1); and every case of the
 # conformance suite. Image tests run in Chromium alone, the one pinned browser of TST-2.1. It
-# runs nightly against `main` and on demand.
+# runs nightly against `main`, on demand, and on every push to the branch of a pull request,
+# beside CI and outside its budgets (CIN-3.12).
+#
+# The first job, `changes`, reads the kind of change (CIN-3.9): on a pull request of kind `text`
+# both jobs of the matrix report as skipped; in every other run, nightly and on demand included,
+# the kind is `full` and both run in full. The checks a person sees are `full-matrix end-to-end`
+# and `full-matrix conformance`, apart from the jobs of `end-to-end.yml` and `conformance.yml`.
 #
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret is used
-# (CIN-3.4). Nothing is retried (TST-1.3) and nothing is cancelled (CIN-3.8). A failure of a
-# scheduled run on `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7).
+# (CIN-3.4). Nothing is retried (TST-1.3). A push to the branch of a pull request cancels the run
+# of its earlier commit; nothing else is cancelled (CIN-3.8). A failure of a scheduled run on
+# `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7); a failure on a pull request does not.
 name: full-matrix
 
 on:
   schedule:
     - cron: "41 2 * * *"
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
+# CIN-3.8: a push to the branch of a pull request cancels the run of its earlier commit. Every
+# other run is alone in its group, so a scheduled or manual run is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: changes
+    # CIN-3.9: the kind of change of a pull request (`text`, `browser` or `full`), read from
+    # the paths it changes; `full` for every other event.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      kind: ${{ steps.kind.outputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: kind
+        run: python3 scripts/ci/changed_paths.py
   end-to-end:
-    name: end-to-end
+    name: full-matrix end-to-end
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # TST-2.5 kinds 9 to 11, TST-2.3
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -44,7 +79,9 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
   conformance:
-    name: conformance
+    name: full-matrix conformance
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # CFS-1: every case of the suite, not only the smoke list.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
