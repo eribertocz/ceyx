@@ -1,0 +1,29 @@
+{
+  "contract": "ceyx.access_preview",
+  "contract_version": "1.0.0",
+  "act": "set_grants",
+  "changes": [
+    {
+      "group": "sales-analysts",
+      "folder": "f_sales",
+      "before": "view",
+      "after": "edit"
+    },
+    {
+      "group": "sales-analysts",
+      "folder": "f_sales_europe",
+      "before": "view",
+      "after": "edit"
+    },
+    {
+      "group": "sales-team",
+      "folder": "f_sales",
+      "before": "view"
+    },
+    {
+      "group": "sales-team",
+      "folder": "f_sales_europe",
+      "before": "view"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "contract": "ceyx.library_request",
+  "contract_version": "1.0.0",
+  "request": "search",
+  "text": "margin",
+  "kind": "dashboard",
+  "limit": 20
+}
