@@ -382,7 +382,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   8. backup, restore, upgrade and rollback, step by step (STO-11, ADM-4.4, ADM-7.4);
   9. every key of the configuration, by reference to CFG.
 - **ADM-9.2.** Each item of ADM-9.1 enters the guide in the version whose rules it describes;
-  the guide is complete in 0.18.0. A test of every release follows the guide's steps from an
+  the guide is complete in 0.19.0. A test of every release follows the guide's steps from an
   empty machine, with the store and one identity provider of TST-3, until a person signs in.
 - **ADM-9.3.** A check of CI fails when the guide cites a rule that does not exist or holds a
   configuration key that is not in CFG.

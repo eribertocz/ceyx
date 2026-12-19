@@ -3,8 +3,9 @@
 The one screen where a project is written: its dashboards, its semantic model and, when Mergus
 is mounted, its transformations. It applies PRI-25 and PRI-26 and section 6.9: every screen is
 Ceyx's, and each part keeps one owner. Ceyx draws the workspace; Menura alone reads and checks
-the model; Mergus alone reads, checks and runs its transformations, inside its own piece
-(11.7).
+the model, reached through Accipiter (6.9); Mergus alone reads, checks and runs its
+transformations, inside its own piece (11.7). The workspace enters in 0.18.0 (RDM-2), the
+first version in which each kind it opens has its editor.
 
 ## WSP-1 Rules
 
@@ -46,8 +47,8 @@ the model; Mergus alone reads, checks and runs its transformations, inside its o
   in the review (WSP-1.8).
 - **WSP-1.8.** **Review before publishing.** Publishing a draft of the model first shows the
   difference with the published version as Menura gives it (its semantic diff): the list of
-  what is added, changed and removed, and the two texts side by side. Publishing hands the
-  version on as section 6.9 says; it is an act of the activity log (CON-15).
+  what is added, changed and removed, and the two texts side by side. Publishing registers
+  the version in Accipiter as section 6.9 says; it is an act of the activity log (CON-15).
 - **WSP-1.9.** **Data only from what is published.** Values of data are shown only for the
   published model, through Accipiter, with the person's permissions (PRI-8, section 6.2). A
   draft of the model shows its diagnostics and its difference, never data.
@@ -57,9 +58,10 @@ the model; Mergus alone reads, checks and runs its transformations, inside its o
 - **WSP-1.11.** **Parity.** Everything the workspace does on a dashboard or on the model is an
   act or an edit that a program can do through the program door (PRI-24); the workspace has no
   private function.
-- **WSP-1.12.** **Open points.** Settled before 0.3.0: the action of ROL-2.5 that lets a person
-  write the model; the form of a draft of the model in storage; how Ceyx runs Menura
-  (RDM-5.32) and hands a version to Mergus (RDM-5.33).
+- **WSP-1.12.** **Open points.** Settled before 0.18.0, in the chapter of the model editor
+  written before it starts (RDM-2.2): the action of ROL-2.5 that lets a person write the
+  model; the form of a draft of the model in storage; the acts and the contracts of the
+  editor; the answers of Accipiter to RDM-5.32.
 
 ## Test cases
 

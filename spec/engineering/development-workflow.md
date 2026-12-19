@@ -178,6 +178,7 @@ them are listed in TST-1.7.
 | A pull request is ready: CI and `full-matrix` green on its head (CIN-3.12), no blocking finding | Tells the maintainer in one short message, with the link and its recommendation |
 | The maintainer merges a pull request | Archives the session of its issue, updates `status.md`, and starts the sessions of the issues that depended on it |
 | Accipiter, Menura or Mergus publish something that affects Ceyx | Opens a `cross-module` issue with its analysis (FLU-8.3) |
+| The plan of a version is about to be written, or a version is about to be released | Reads the last release of each neighbor and brings RDM-9.1 and RDM-5 up to date (RDM-9.2) |
 | Every gate of a version passes | Tells the maintainer the version is ready to tag, with the release notes |
 
 - **FLU-12.2.** While `main` is red (CIN-3.7), a red nightly `full-matrix` included, the

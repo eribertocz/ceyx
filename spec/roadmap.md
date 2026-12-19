@@ -32,8 +32,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Version | Theme | What enters | Specification | Needs Accipiter | At the end a person can | Target date |
 |---|---|---|---|---|---|---|
 | 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 11.8, 13, 19 (part), 22 to 24, 26 (deterministic budgets), 27 (part) | — | Validate contracts and a configuration; storage proven under load | Released 2026-12-12 |
-| 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | — | Sign in and move around an empty Ceyx | 2026-12-31 |
-| 0.3.0 | Library and model | Folders and grants, entries, drafts, publish, history, trash, search, favorites and recents, activity log, the Administration screen for them; the model editor (6.9) in the workspace (10.11): OSSIE drafts on the same drafts and history, validated by Menura, handed to Mergus | 2, 6.9, 10.11, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize, share and find dashboards (imported as files); write the model without editing YAML by hand | — |
+| 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | — | Sign in and move around an empty Ceyx | Released 2026-12-18 |
+| 0.3.0 | Library | Folders and grants, entries, drafts, publish, history, trash, search, favorites and recents, activity log, the Administration screen for them | 2, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize, share and find dashboards (imported as files) | — |
 | 0.4.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt) | 0.8.0 | Open a dashboard of KPI cards with verified receipts | — |
 | 0.5.0 | Chart engine | Own engine; bar, line, area, pie, table view; every quality rule and motion rule with image tests | 14 (part), 10.6 | 0.8.0 | Read dashboards with the core charts at full quality | — |
 | 0.6.0 | The dashboard | Layout and sizes, the four navigation layouts, groups, the single-page rules, sessions and "new data", "see as of", view state in the address, command palette, screen mode, print | 10.2, 10.4, 11.4 (view state) | 0.8.0 | Use a complete dashboard as a reader | — |
@@ -48,7 +48,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.15.0 | Public and phone | Public links end to end; the phone experience of every screen | 2.6, 11.6 (links), 12 (public), 10.x (phone) | 0.11.0 | Share with the public; read on a phone | — |
 | 0.16.0 | Host | Pieces of other modules mounted in the frame: manifest, messages, tokens, search, references, the signed statement | 11.7 | 0.11.0 | Use Mergus's screens inside Ceyx | — |
 | 0.17.0 | Alerts and subscriptions | Alerts on a KPI value under the person's own filters and scheduled subscriptions to a dashboard or a personal view, by email through the company's mail service; every figure sent with its verified receipt and only to the person whose identity ran it; the screen to pause and delete them; the mail service in Administration and `ceyx check`. No image or PDF of the dashboard (4.2) | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Be told when a figure crosses a threshold; get a dashboard by email on a schedule | — |
-| 0.18.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | — |
+| 0.18.0 | Workspace and model | The workspace (10.11), the one screen where a project is written: its explorer, editors in tabs, problems and status bar; the model editor (6.9): OSSIE drafts on the drafts and history of the library, as text and as a diagram, validated by Menura through Accipiter, reviewed and published through Accipiter | 6.9, 10.11 | The version that answers RDM-5.32 | Write the model without editing YAML by hand, beside the dashboards and the transformations | — |
+| 0.19.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | — |
 | **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | — |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
@@ -100,7 +101,9 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
   Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.4.0 (SGN-5.2). Ceyx
   0.3.0 needs only Accipiter's identity (0.2.0): it shows no data. Public links
   (0.15.0) need Accipiter's external lane (0.9.0). Alerts and subscriptions (0.17.0) need
-  Accipiter's jobs (0.11.0) and the scope `accipiter:background` (RDM-5.38 to RDM-5.41).
+  Accipiter's jobs (0.11.0) and the scope `accipiter:background` (RDM-5.38 to RDM-5.41). The
+  model editor (0.18.0) needs the Accipiter version that answers RDM-5.32, and the scope
+  `accipiter:admin` for whoever publishes a model (RDM-5.33).
 - **RDM-4.5.** Before a person's token exists, the Accipiter version Ceyx expects comes from
   the configuration and Accipiter's readiness answer proves only that it can be reached.
   Capabilities are read with the first valid token of a person, and per person for what
@@ -140,8 +143,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.28 | Accipiter | Whether `reference_time` enters the cache key; the lane's time limit and longest queue wait per person in capabilities | Sharing the cache (PRF-6.18); exact time limits (PRF-4.4) | `reference_time` truncated to the minute; the lane limit from the documented defaults |
 | RDM-5.29 | Menura, through Accipiter | A mark for the main fields of a metric or a dataset, and a mark that a metric is a rate | "From a metric" (EDT-3.3); amounts on maps (`CYX_CHECK_MAP_AMOUNT`) | The first time field and three text fields in catalog order; a rate is recognised by a percentage unit |
 | RDM-5.30 | Menura, through Accipiter | Forecast and anomalies for a series. Menura answered that a forecast is outside its scope (it compiles fixed SQL); it gives the fitted trend and its limits (RDM-5.35), and a point outside those limits can be marked | KPI trend (KPI-1.26) | Not offered |
-| RDM-5.32 | Menura | How Ceyx runs `validate` and `describe` on a draft model: a library linked into the server, or a function of Accipiter; the release to pin | The model editor (6.9) | Not offered: the model is written as a file (6.9) |
-| RDM-5.33 | Mergus | How it receives a published model from Ceyx: a branch or pull request on `ossie/`, or an intake of its own; who signs it | The model editor (6.9) | Not offered: the model is written as a file (6.9) |
+| RDM-5.32 | Accipiter | Three functions for a draft of the model, asked with the token of the person who writes it and registering nothing: Menura's `validate` of a model document against the catalog schema of the adopted publication, answered as Menura's report; Menura's `diff` of that document against the active version; and the tables and columns of that publication the person may use. Accipiter 0.4.0 validates only when it registers a version, which it then keeps (Accipiter ADM-3.1, ADM-3.9), and gives the catalog schema to no client | The model editor (6.9): diagnostics after each saved edit (WSP-1.5), the review before publishing (WSP-1.8), the tables to build on and completion | Not offered: the model is written as a file (6.9) |
+| RDM-5.33 | Accipiter | Registering, proposing, approving and activating a version of the model with the token of a person who holds the scope `accipiter:admin` (Accipiter ADM-3, from its 0.3.0) | Publishing a model from the model editor (6.9) | Not offered: the model is registered with Accipiter's own command |
 | RDM-5.34 | Menura, through Accipiter | Groups of equal width for a number field (bins), with their limits, as a field of the model (planned for Menura 1.7.0, 2027-02-28) | A histogram (CHT-2.3) | Not offered; the author uses a field of ranges the model already has |
 | RDM-5.35 | Menura, through Accipiter | A fitted trend for a series (the line and its two limits), computed by the model and named in the catalog as such (a linear regression; planned for Menura 1.7.0, 2027-02-28) | A trend line over `line`, `bar` and `scatter` | Not offered; Ceyx fits nothing (PRI-2, VIS-11.1) |
 | RDM-5.36 | Menura, through Accipiter | Percentiles as metrics marked in the catalog as one family (lowest, lower quartile, median, upper quartile, highest) of the same base (planned for Menura 1.7.0, 2027-02-28) | A box plot (CHT-2.3) filled by picking one metric | Not offered until the catalog names the family; Menura already computes percentiles |
@@ -157,8 +160,8 @@ specification for the version that can deliver it.
 
 ## RDM-6 After 1.0
 
-What is later is listed in 4.2; this is its order, unless the maintainer changes it: the model
-editor, in several versions of its own; two authors editing at once; comments on dashboards;
+What is later is listed in 4.2; this is its order, unless the maintainer changes it: two authors
+editing at once; comments on dashboards;
 texts in several languages; a whole dashboard as PDF or image, also in a subscription;
 embedding; sharing with one person; the optional MCP door; custom chart types and themes.
 
@@ -210,3 +213,25 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   what shipped; anything moved out is listed in a later row, never dropped. Its rules move in
   `coverage/sections.md` to that later version (RDM-2.1), so the release gate (CIN-4.2) checks
   what ships.
+
+## RDM-9 The versions of the neighbors
+
+- **RDM-9.1.** Ceyx depends on one module, Accipiter (6.3); Menura and Mergus reach it only
+  through Accipiter, and Mergus's pieces through the host contracts Ceyx itself writes (11.7).
+  This table says what each has released and what the next version of Ceyx uses of it. It is
+  a reading on a date, not a promise: a neighbor releases when it chooses, so the table is
+  read again as RDM-9.2 says and a version of Ceyx is built and released against the exact
+  versions its row of RDM-2 names (RDM-1.7).
+
+| Neighbor | Last release read | Read on | What Ceyx uses of it |
+|---|---|---|---|
+| Accipiter | 0.4.0, which pins Menura 1.5.0 and reads the publications of Mergus 0.7.0 | 2026-12-19 | Ceyx 0.3.0 calls no Accipiter (RDM-4.4). Ceyx 0.4.0 waits for Accipiter 0.8.0 |
+| Menura | 1.5.0 | 2026-12-19 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5) |
+| Mergus | 0.7.0 | 2026-12-19 | Nothing before the Host (0.16.0, RDM-5.11) |
+
+- **RDM-9.2.** The specification author reads the last release of each neighbor, its release
+  notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at three
+  moments: before the plan of a version is presented (RDM-2.2); before a version is released
+  (CIN-4.2); and when `upstream-watch` (CIN-2.1) opens an issue. A release that answers a
+  need of RDM-5, or changes what a planned version of Ceyx uses, is told to the maintainer
+  with its effect on the plan (FLU-11).
