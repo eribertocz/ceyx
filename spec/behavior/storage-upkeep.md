@@ -68,7 +68,7 @@ and the measurement that proves the design.
 - **STO-9.8.** A whole sequence is removed by first creating its last step, `removed`, so no act
   can add to it; then its other steps are deleted; the `removed` step goes at a later turn. An
   act that meets it answers as for something that does not exist (ERR-1.5).
-- **STO-9.9.** Cleaning is one-at-a-time work (STO-7.4), once a day [Default]. The configuration
+- **STO-9.9.** Cleaning is one-at-a-time work (STO-7.4), once a day [Default] (CFG-5.15). The configuration
   says who does it: `server` [Default], where the servers take the turn; or `command`, where no
   server ever deletes and the operator runs `ceyx storage clean` (ADM-7.1) with credentials of
   its own. A damaged object is reported and never deleted (STO-11.6).

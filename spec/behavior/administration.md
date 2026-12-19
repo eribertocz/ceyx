@@ -68,7 +68,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 - **ADM-2.4.** A change of configuration takes effect on restart; several servers are
   restarted one by one without stopping the service (8.9). Servers alive with different
-  configurations of roles or keys are found through their signs of life (STO-7.5) and shown
+  configurations (the hash of STO-7.5) are found through their signs of life (STO-7.5) and shown
   in Health within 2 minutes.
 - **ADM-2.5.** The brand color is checked when the configuration is read, by the tests of
   DSG-2.5. A color that fails is refused with `CYX_DSG_BRAND_REFUSED`: one finding at
