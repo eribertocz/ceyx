@@ -1,0 +1,14 @@
+{
+  "version_with_a_suffix.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/versions/1/version"
+  },
+  "no_version.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/versions"
+  },
+  "without_files.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/versions/0/files"
+  }
+}

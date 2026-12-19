@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.grants.schema.json",
+  "title": "`ceyx.grants` (CON-51)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "grants"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.grants"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "grants": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group",
+          "level"
+        ],
+        "properties": {
+          "group": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "view",
+              "edit",
+              "manage"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

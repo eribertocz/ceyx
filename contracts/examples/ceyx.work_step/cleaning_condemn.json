@@ -1,0 +1,10 @@
+{
+  "contract": "ceyx.work_step",
+  "contract_version": "1.0.0",
+  "condemned": {
+    "generation": 0,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "phase": "condemn",
+  "work": "cleaning"
+}

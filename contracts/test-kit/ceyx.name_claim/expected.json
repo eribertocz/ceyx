@@ -1,0 +1,14 @@
+{
+  "claimed_without_item.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/item"
+  },
+  "released_with_item.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/item"
+  },
+  "a_name_in_the_claim.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/name"
+  }
+}

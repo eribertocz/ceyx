@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.name_claim.schema.json",
+  "title": "`ceyx.name_claim` (CON-52)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "state"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.name_claim"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "claimed",
+        "released"
+      ]
+    },
+    "item": {
+      "$ref": "common.schema.json#/$defs/id"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "claimed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "item"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "item"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind_view.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/kind"
+  },
+  "without_first_version.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/first_version"
+  },
+  "with_may.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/may"
+  },
+  "with_identity.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/identity"
+  },
+  "published_with_identity.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/published/identity"
+  },
+  "texts_201.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/search/texts"
+  }
+}

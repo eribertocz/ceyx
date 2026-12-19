@@ -1,0 +1,18 @@
+{
+  "contract": "ceyx.snapshot_part",
+  "contract_version": "1.0.0",
+  "bucket": 769,
+  "sequences": [
+    {
+      "body": {
+        "name": "Sales overview"
+      },
+      "number": 3,
+      "sequence": "entries/d_sales_overview"
+    },
+    {
+      "number": 2,
+      "sequence": "sessions/630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd"
+    }
+  ]
+}

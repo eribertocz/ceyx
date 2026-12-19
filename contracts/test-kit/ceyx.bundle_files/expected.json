@@ -1,0 +1,14 @@
+{
+  "path_empty.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/files/1/path"
+  },
+  "content_an_identity.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/files/2/content"
+  },
+  "without_version.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/version"
+  }
+}

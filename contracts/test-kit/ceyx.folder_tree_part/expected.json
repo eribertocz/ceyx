@@ -1,0 +1,22 @@
+{
+  "personal_without_last_used_on.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/folders/1/last_used_on"
+  },
+  "shared_with_owner.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/folders/0/owner"
+  },
+  "folder_with_grants.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/folders/0/grants"
+  },
+  "no_folder.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/folders"
+  },
+  "name_empty.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/folders/2/name"
+  }
+}

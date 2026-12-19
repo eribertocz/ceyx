@@ -1,0 +1,14 @@
+{
+  "name_empty.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/names/0"
+  },
+  "without_names.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/names"
+  },
+  "name_of_513.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/names/0"
+  }
+}

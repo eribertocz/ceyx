@@ -1,0 +1,14 @@
+{
+  "delivered_attempted.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records/0/delivered"
+  },
+  "no_record.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/records"
+  },
+  "a_title_in_a_record.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/records/1/record/title"
+  }
+}
