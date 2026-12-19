@@ -20,10 +20,10 @@ metrics of their catalog. The model is written in the workspace (10.11).
 | Dataset | Name, description, its fields | `label`, `description`, `fields` |
 | Field | Name, description, type, whether it is a date and its levels, the datasets it belongs to | `label`, `description`, `type`, `is_time`, `grains` |
 | Metric | Name, description, type, the datasets it reaches | `reference` (a metric has no `label` today), `description`, `type`, `reachable_datasets` |
-| Any of the three, when the model declares it (Menura 1.4.0, RDM-5.2) | Unit, synonyms, owner, certification mark and its date | `business`: `unit`, `synonyms`, `owner`, `certification` |
+| Any of the three, when the model declares it (Menura 1.5.0, RDM-5.2) | Unit, synonyms, owner, certification mark and its date | `business`: `unit`, `synonyms`, `owner`, `certification` |
 
   The catalog carries no format and no number of decimals: the explorer shows none. It does
-  not show or use the metric's `class` (RDM-5). A value the catalog does not give is absent,
+  not show or use the metric's `kind` (RDM-5). A value the catalog does not give is absent,
   never invented (PRI-5).
 - **MDL-1.5.** "Can be combined with": for a metric, the datasets it reaches and their visible
   fields, as Accipiter answers (Accipiter DIS-3.2), in the item's own page.

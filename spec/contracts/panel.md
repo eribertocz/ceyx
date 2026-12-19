@@ -15,7 +15,7 @@ unchanged.
 - **CON-3.2.** A catalog item is named by an object with `reference` (text(500): the model's
   name, as Menura's query takes it) and, when the model declares it, `id` (text(200)). Ceyx
   resolves by `id` first, so a renamed item keeps working; without `id`, a rename is a broken
-  reference (10.8). Stable `id`s arrive with Menura 1.4.0 (RDM-5.2, RDM-5.21).
+  reference (10.8). Stable `id`s arrive with Menura 1.5.0 (RDM-5.2, RDM-5.21).
 - **CON-3.3.** Panels without data use the same contract: `text` (CON-3.11), `image`
   (CON-3.13), `button` (CON-3.14) and the types of CON-3.15. Links follow CON-3.12.
 - **CON-3.4.** A color is always a slot of the palette or a status, never a free color code,

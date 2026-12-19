@@ -118,7 +118,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /installation` | `ceyx.installation` (CON-43) | 0.2.0 |
 | `GET /brand/{identity}` | A logo or typeface file of the brand (CON-43.3) | 0.2.0 |
 | `GET /.well-known/oauth-protected-resource` | The resource metadata of RFC 9728 for the program door (SGN-8) | 0.14.0 |
-| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set | 0.7.0 |
+| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set | 0.3.0 |
 | `GET /contracts/{version}/…`, `GET /tokens/{version}/…` | The schemas, examples and test kit (CON-1.20); the design tokens (CON-23) | 0.3.0 |
 | `GET /pieces/{mount}/…` | Piece files under a mount address (CON-20.11) | 0.16.0 |
 | `GET /downloads/{download}` | A one-use download (CON-34.2) | 0.7.0 |
@@ -359,7 +359,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-35.3.** What the catalog does not give is not invented: a metric has no label (its
   name is its reference, or the label a receipt's column carries), no item has a format or
   decimals, and `unit`, synonyms, owner and certification are present only when the model
-  gives `business` (Menura 1.4.0). News compares only the previous active model with the
+  gives `business` (Menura 1.5.0). News compares only the previous active model with the
   current one, and shows a rename as such only where items have a stable `id`.
 - **CON-35.4.** Values and estimates are queries: they pass the queue of CON-9.13, count in
   the person's limits, and values are shown only after their receipt is verified (PRI-4).
@@ -475,7 +475,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   of a field" returns at most 1 000 values with no cursor (DIS-5.3); "what can be combined"
   returns reachable datasets and visible fields (DIS-3.2); news of the model compares the
   previous active model with the current one (DIS-8.2); freshness is per dataset (DIS-6.1).
-- `accipiter.catalog` lists for a metric `reference`, `id`, `description`, `type`, `class`,
+- `accipiter.catalog` lists for a metric `reference`, `id`, `description`, `type`, `kind`,
   `reachable_datasets` and `business` (`unit`, `synonyms`, `owner`, `certification`): no
   label, no format, no decimals.
 

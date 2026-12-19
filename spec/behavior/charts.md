@@ -30,7 +30,7 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
   (VIS-13). A review link outside the repository is never the authority.
 - **CHT-1.8.** Who states that parts add up, and what is drawn when nobody does:
   1. The catalog, when it says how the metric adds over the dividing field (RDM-5.3). The
-     `class` of Accipiter's catalog is not read as that until RDM-5.15 is answered.
+     `kind` of a metric in Accipiter's catalog (`base`, `derived` or `context`) does not say it.
   2. Until then, the author: the panel field `data.parts_of_whole` (CON-3.19), `false` by
      default, set in the editor (EDT-5.11).
   3. Not stated: the honest form of CHT-1.9, with the notice "these values do not add up to

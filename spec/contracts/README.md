@@ -352,7 +352,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - `accipiter.catalog` (Accipiter's specification, `contracts/catalog.md`, read 2026-12-09). A
   field carries `reference`, `id`, `label`, `description`, `type`, `is_time`, `grains`,
   `ai_context` and `business`; a metric carries `reference`, `id`, `description`, `type`,
-  `class`, `reachable_datasets` and `business`; `business` holds `unit`, `synonyms`, `owner`
+  `kind`, `reachable_datasets` and `business`; `business` holds `unit`, `synonyms`, `owner`
   and `certification`. Missing for Ceyx: the label of a metric and any display format or number
   of decimals (RDM-5.15, RDM-5.16). Until they exist the name of a metric is its `reference`,
   and decimals come from the type of the result. The sample of members comes from "values of a

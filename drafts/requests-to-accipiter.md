@@ -20,8 +20,8 @@ in PR eribertocz/accipiter#185 (decision 0090).
 
 | ID | Point | Answer | Effect on Ceyx |
 |---|---|---|---|
-| F-1 | Version of Menura F1 | Menura 1.4.0; reaches clients in the first Accipiter minor version after it (RDM-5.3) | Windows, ranking and top N wait for that Accipiter version |
-| F-2 | Version of `id` and `business` | Menura 1.4.0; Accipiter corrected DIS-2.7, DIS-10.1, RCP-2.6, roadmap | Units, certification and safe renames wait for Menura 1.4.0 |
+| F-1 | Version of Menura F1 | Menura 1.5.0, released, which Accipiter 0.4.0 pins; reaches clients in the first Accipiter minor version after it (RDM-5.3) | Windows, ranking and top N wait for that Accipiter version |
+| F-2 | Version of `id` and `business` | Menura 1.5.0, released; Accipiter corrected DIS-2.7, DIS-10.1, RCP-2.6, roadmap | Units, certification and safe renames wait for the catalog of Accipiter 0.8.0 |
 | F-3 | Public machine client | Own issuer with `user_type = external`, `allow_external_machines = true`, `client_id` in `machine_clients`; lane `external` | Installation requirement (section 6.5) |
 
 ## Pending, not yet sent (to send through the maintainer)
