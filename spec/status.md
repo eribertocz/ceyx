@@ -35,11 +35,14 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   (`zip`) and long lists in the browser (`@tanstack/virtual-core`) need nothing new. S8 and S20
   are merged (#596).
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
-  issue #607, which replaces #603 (its "Files" lacked `coverage-floors.toml`).
-- S2 is the branch `spec/library-storage-forms`: the fourteen contracts of the stored forms
-  (`spec/contracts/library-storage.md`). Its new contracts need the closed list of names
-  (CON-1.21), so it is paired with issue #599 (CIN-3.11): its own pull request is closed and
-  #599 carries it. Once #599 is merged, remove its line from `.github/paired-branches.txt`.
+  issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
+  takes CFG-5.15, which S8 added after the plan.
+- S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
+  answers of the library (`spec/contracts/library-requests.md`), paired with issue #616
+  (CIN-3.11), which replaces #613 and carries it; its own pull request #606 is closed once #616 is merged, and the
+  line of #616 leaves `.github/paired-branches.txt`.
+- The change of the roadmap for 0.4.0 "Delivery" (#614) is the branch `spec/version-delivery`,
+  paired with issue #620 (CIN-3.11), which moves the route versions in the code after #616.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
@@ -255,12 +258,25 @@ The maintainer opens a session on this repository with one message: "You are the
 author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything else is in this file.
 Before any other work, the session reads the last release, the release notes and the roadmap of
 Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
-(RDM-9.2).
+(RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads
+the dependency board eribertocz/ornis#28 and acts on every yellow or red row in which others wait
+for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
+changes (RDM-9.3).
+
+The specification author keeps every session moving:
+- Before an issue is approved, it checks its "Files" against everything the change must touch:
+  the code, the generator of any generated code, the tests that mirror it, the closed lists of
+  names on both sides, the coverage floors and the manifests. A path that is missing stops the
+  session and costs a replacement issue (FLU-4.9).
+- It approves in one pull request every issue that is ready, and it pushes to an open pull
+  request of its own only to fix it, never while that pull request's checks run.
+- It answers every blocker at the check-in in which it reads it, every 10 minutes at most, and
+  starts the replacement session at once.
 
 ## Waiting for the maintainer
 
-- The pull request of #599 (session `Ceyx #599`), once its checks are green; then #602 is closed.
-- The pull request of `spec/approve-607` (approves row 1, #607), once its checks are green.
+- The pull request of `spec/approve-610-611` (approves rows 2 and 4 and #613), once its checks are
+  green.
 - The checklist of TST-2.2 for sign-in and the pass on real phones (release row R4 of 0.2.0),
   by the maintainer or someone they name.
 

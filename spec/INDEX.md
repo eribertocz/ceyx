@@ -105,7 +105,7 @@ Where every chapter and every rule lives.
 | CHT-7 | The same in every chart | [`behavior/charts.md`](behavior/charts.md) | CHT-7.1, CHT-7.2, CHT-7.3, CHT-7.4 |
 | CIN-1 | On every pull request and every push to `main` | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-1.1, CIN-1.2, CIN-1.3, CIN-1.4, CIN-1.5 |
 | CIN-2 | Scheduled | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-2.1 |
-| CIN-3 | Rules of CI | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12 |
+| CIN-3 | Rules of CI | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16 |
 | CIN-4 | Releasing a version | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-4.1, CIN-4.2, CIN-4.3, CIN-4.4, CIN-4.5, CIN-4.6, CIN-4.7 |
 | CIN-5 | Compatibility matrix | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-5.1 |
 | CNV-1 | Rules and their identifiers | [`README.md`](README.md) | CNV-1.1, CNV-1.2, CNV-1.3, CNV-1.4, CNV-1.5 |
@@ -320,7 +320,7 @@ Where every chapter and every rule lives.
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11 |
-| RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2 |
+| RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
 | ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2, ROL-2.3, ROL-2.4, ROL-2.5, ROL-2.6 |
 | ROL-3 | Folder permissions | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.5, ROL-3.6, ROL-3.7 |

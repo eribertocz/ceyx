@@ -238,3 +238,14 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   `upstream-watch` (CIN-2.1) opens an issue. A release that answers a
   need of RDM-5, or changes what a planned version of Ceyx uses, is told to the maintainer
   with its effect on the plan (FLU-11).
+- **RDM-9.3.** **The platform installer.** `ornis` installs the modules of the platform. Ceyx's
+  request issue to it is https://github.com/eribertocz/ceyx/issues/614. The request issues of the
+  other modules are eribertocz/accipiter#348, eribertocz/menura#850, eribertocz/mergus#783 and
+  eribertocz/nucifraga#1. At the start of every specification session, before any other work,
+  together with RDM-9.2, the specification author:
+  1. reads every comment of #614 and answers there;
+  2. reads the dependency board, https://github.com/eribertocz/ornis/issues/28, and acts on
+     every yellow or red row in which others wait for Ceyx;
+  3. keeps in RDM-5 what Ceyx needs from the other modules, with their versions and dates,
+     because `ornis` copies the board from there;
+  4. says on #614, the same day, when a version or a date Ceyx promised changes.
