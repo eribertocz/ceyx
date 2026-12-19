@@ -34,6 +34,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   branch `spec/text-case-folding`: one new dependency, `icu_casemap`, for the case folding of
   CNV-4; signing (`aws-lc-rs`), the archive (`zip`) and long lists in the browser
   (`@tanstack/virtual-core`) need nothing new.
+- Row C1 is issue #595, approved in the same pull request as S1.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
