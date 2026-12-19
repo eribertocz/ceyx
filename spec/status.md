@@ -47,6 +47,31 @@ The handover of the specification author (FLU-14). Kept current; read first in a
    `publish` writes the title and the notes.
 5. The specification author follows the release workflow until `publish` passes.
 
+## How the specification author works
+
+- Subscribe at once to every open pull request, the implementers' included; every round lists the
+  open pull requests first.
+- Give the maintainer a link to merge only when every check of the head is green (success or
+  skipped), none queued or in progress, and read its state again right before.
+- After each merge: archive the session of the merged pull request, launch the sessions it
+  unblocks, merge `main` into the specification branches that conflict, check the CI of `main`.
+- Before asking the maintainer for any action, verify everything it needs, so it works the first
+  time; give a direct link, prefilled where the page allows it.
+- An outage gets one re-run of the failed jobs; a second failure is a defect.
+- Run `python3 scripts/build_index.py --check` and read its exit code, never through a pipe.
+- An implementation session starts with `create_session`: source
+  `https://github.com/eribertocz/ceyx`, title `Ceyx #N`, the issue's branch as revision when it
+  exists, and this first message: "Implement issue #N of eribertocz/ceyx with the implement-issue
+  skill. Do it now. Check CI yourself after each push and do not stop until every check is green or
+  you post a blocker on the issue. An outage of a runner is not a blocker: re-run the failed jobs
+  once. If you need `full-matrix`, post one comment on #N with the branch name. Write no text in
+  this chat, only tool calls and the final line."
+
+## How a specification session starts
+
+The maintainer opens a session on this repository with one message: "You are the specification
+author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything else is in this file.
+
 ## Waiting for the maintainer
 
 - Pull request #589, once its `full-matrix` run passes.
