@@ -180,6 +180,9 @@ test.describe("the state Empty inside a dialog (DSG-6.3, design system test case
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: t("screen.home"), exact: true });
     await expect(dialog).toBeVisible();
+    // Visible is not yet open: the dialog has opened once it holds the focus, and only then does
+    // it know what to give the focus back to (DSG-10.2).
+    await expect(dialog.locator(":focus")).toHaveCount(1);
     const empty = dialog.locator("[data-state='empty']");
     await expect(empty).toHaveText(t("common.no_results"));
     await expect(empty.locator("button, a[href]")).toHaveCount(0);
