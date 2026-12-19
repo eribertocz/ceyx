@@ -25,16 +25,21 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - The first tag of 0.2.0, on f261a7b, attached nothing: the release notes were not yet on that
   commit, and the job `publish` needs them (CIN-4.3). The maintainer deleted that release and
   tag and published again on 2053a6b.
-- Open after 0.2.0: pull request #589 (issue #587), a test of the state Pressed that read it in two
-  steps; it waits for a `full-matrix` run on its branch before its link is given.
+- Pull request #589 (issue #587) was merged on 2026-12-19 after its `full-matrix` run passed;
+  `main` 257be1f is green. Issue #577 (`red-main`) is still open from the red runs of
+  2026-12-18, all repaired since.
 - 0.3.0 inherits NAV-1.7 and NAV-2.7 (the Router and the Not-found screen) and CON-27.4 (the
   routes of the published contracts and tokens). On the phone, the segmented controls of
   Preferences crowd their labels ("Desactivado", "Comfortable") and the icons of the sessions
   draw as empty squares, in both languages: fix them in 0.3.0.
-- Before the plan of 0.3.0, write in the specification the three changes of the lessons of
-  2026-12-18: the full matrix runs on every pull request that touches the browser before it
-  merges; a red nightly `full-matrix` stops new work until it is green; the specification
-  author reads `full-matrix` in every round, not only the CI of `main`.
+- The three lessons of 2026-12-18 are written in the pull request of the branch
+  `spec/full-matrix-before-merge`: `full-matrix` on every pull request that is not text, before
+  it merges (CIN-3.12, from 0.3.0); a red nightly `full-matrix` stops new work, and every round
+  reads `full-matrix` (FLU-12.2). The workflow change of CIN-3.12 is the first row of the plan
+  of 0.3.0. Until it is merged, the specification author has `full-matrix` run on the head of
+  every pull request that is not text before giving its link.
+- Next: the plan of 0.3.0, reviewed as Milestones 2 of `lessons.md` says, then presented to the
+  maintainer.
 
 ## How a version is closed (from the release of 0.2.0)
 
@@ -74,7 +79,7 @@ author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything els
 
 ## Waiting for the maintainer
 
-- Pull request #589, once its `full-matrix` run passes.
+- The pull request of `spec/full-matrix-before-merge`, once its checks are green.
 - The checklist of TST-2.2 for sign-in and the pass on real phones (release row R4 of 0.2.0),
   by the maintainer or someone they name.
 
