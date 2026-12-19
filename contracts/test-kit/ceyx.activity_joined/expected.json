@@ -1,0 +1,14 @@
+{
+  "day_not_a_date.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/day"
+  },
+  "count_negative.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/count"
+  },
+  "part_an_identity.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/parts/2"
+  }
+}

@@ -320,6 +320,20 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Storage | `ceyx.activity_group` (11.11) | The records of the activity log written in one step of a chain | Server | Server, commands | Yes |
 | Storage | `ceyx.resources` (CON-47) | One step of the resources sequence: the content names of the files the configuration brings | Server | Server, commands | Yes |
 | Storage | `ceyx.layout` (11.11) | One step of the layout sequence: the layout servers write from then on | Server | Server, commands | Yes |
+| Storage | `ceyx.entry_state` (CON-48) | One step of an entry's sequence: what is stored of the item, without what is computed per person or from other items | Server | Server, commands | Yes |
+| Storage | `ceyx.folder_tree` (CON-49) | One step of the folder tree: the content names of its parts | Server | Server, commands | Yes |
+| Storage | `ceyx.folder_tree_part` (CON-50) | The folders of one bucket of the tree, with the last use of each personal folder | Server | Server, commands | As content |
+| Storage | `ceyx.grants` (CON-51) | One step of a folder's grants: the whole list | Server | Server, commands | Yes |
+| Storage | `ceyx.name_claim` (CON-52) | One step of a name claim: claimed by an item, or released | Server | Server | Yes |
+| Storage | `ceyx.work_step` (CON-53) | One step of a work sequence: the turn taken and what it records | Server, commands | Server, commands | Yes |
+| Storage | `ceyx.snapshot` (CON-54) | A snapshot of the index: positions in the registry and the feeds, unsettled announcements, the content names of its parts | Server | Server | As content |
+| Storage | `ceyx.snapshot_part` (CON-55) | The indexed sequences of one bucket, with the body of each state | Server | Server | As content |
+| Storage | `ceyx.condemned` (CON-56) | The names a cleaning turn condemned | Server, commands | Server, commands | As content |
+| Storage | `ceyx.activity_joined` (CON-57) | The step of a closed day that names its joined parts | Server | Server, commands | Yes |
+| Storage | `ceyx.activity_day` (CON-58) | Records of a closed day in time order, with the delivered outcome of each `attempted` | Server | Server, commands | As content |
+| Storage | `ceyx.bundles` (CON-59) | One step of the bundles sequence: every stored version of the browser application | Server | Server, commands | Yes |
+| Storage | `ceyx.bundle_files` (CON-60) | The files of one version of the browser application | Server | Server | As content |
+| Storage | `ceyx.end` (CON-61) | The last step of a sequence: removed, or a person forgotten | Server, commands | Server, commands | Yes |
 | Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
 | Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |
 | Host | `ceyx.design_tokens` | The design of 10.1 as design tokens, in the W3C Design Tokens format | Ceyx | Modules | Published with each release |

@@ -12,7 +12,8 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 - **CON-16.2.** The address of an item uses its `id`, never its name or folder: renaming or
   moving never breaks a link, a favorite or a reference.
 - **CON-16.3.** In one folder, two items of the same kind cannot have the same name, compared
-  as CNV-4 says (case and accents folded). The second is refused with `CYX_LIB_NAME_TAKEN`;
+  as CNV-4.2 says (case folded, diacritics significant: "papa" and "papá" are two names). The
+  second is refused with `CYX_LIB_NAME_TAKEN`;
   CON-16.14 says how this is decided between servers.
 - **CON-16.4.** Lists show only what the person may view; counts, search results and
   "used in" never count what they may not (CON-13.4). A list is paged by a cursor (CON-31),
@@ -179,7 +180,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `reassign_personal_folder` | `library_admin` | The new owner (ROL-8) |
 
 - **CON-17.11.** Limits (constants): a folder document is at most 64 KiB; 100 grants; 10 000
-  folders per installation is the size STO-12 measures, not a refusal.
+  folders per installation is the size STO-12 measures, not a refusal. The only refusal by
+  number is a part of the folder tree over 64 MB (`CYX_LIB_TOO_MANY`, CON-50.4), reached only
+  near a million folders (CON-49.3).
 
 ## CON-18 `ceyx.public_link`
 
@@ -285,7 +288,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `CYX_LIB_GROUP_UNKNOWN` | A grant names a group that is not declared | `invalid_document` | This group is not declared. | CON-17.1 |
 | `CYX_LIB_DEPTH` | A folder would lie deeper than the limit | `limit` | Folders cannot be nested deeper. | CON-17.9 |
 | `CYX_LIB_FOLDER_CYCLE` | A folder would be moved inside itself | `invalid_document` | A folder cannot be moved inside itself. | CON-17.9 |
-| `CYX_LIB_TOO_MANY` | Over a count limit: tags, named restore points, personal views | `limit` | The limit of items was reached. | CON-16.10, CON-5.18, CON-16.19 |
+| `CYX_LIB_TOO_MANY` | Over a count limit: tags, named restore points, personal views, folders in one part of the folder tree | `limit` | The limit of items was reached. | CON-16.10, CON-5.18, CON-16.19, CON-50.4 |
 | `CYX_LINK_NOT_AVAILABLE` | The link does not exist, expired, was revoked or renewed, or its dashboard is in the trash bin | `not_found` | This link is not available. | CON-18.3 |
 | `CYX_LINK_PASSWORD_REQUIRED` | A protected link is opened without the cookie of CON-18.9, or with a wrong password | `not_allowed` | This link needs its password. | CON-18.9, CON-18.11 |
 | `CYX_LINK_TOO_MANY_ATTEMPTS` | The password brake | `too_many_requests` | Too many attempts. Try again later. | CON-18.11 |

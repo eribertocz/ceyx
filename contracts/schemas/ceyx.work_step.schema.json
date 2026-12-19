@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.work_step.schema.json",
+  "title": "`ceyx.work_step` (CON-53)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "work"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.work_step"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "work": {
+      "type": "string",
+      "enum": [
+        "snapshots",
+        "day_close",
+        "cleaning",
+        "verification"
+      ]
+    },
+    "snapshot": {
+      "$ref": "#/$defs/content_name"
+    },
+    "day": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "condemn",
+        "delete",
+        "start",
+        "done"
+      ]
+    },
+    "condemned": {
+      "$ref": "#/$defs/content_name"
+    },
+    "damaged": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "$defs": {
+    "content_name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "sha256"
+      ],
+      "properties": {
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "work"
+        ],
+        "properties": {
+          "work": {
+            "const": "snapshots"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "snapshot"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "snapshot"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "work"
+        ],
+        "properties": {
+          "work": {
+            "const": "day_close"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "day"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "day"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "work"
+        ],
+        "properties": {
+          "work": {
+            "const": "cleaning"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "condemned"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "condemned"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "work"
+        ],
+        "properties": {
+          "work": {
+            "enum": [
+              "cleaning",
+              "verification"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "phase"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "phase"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "phase"
+        ],
+        "properties": {
+          "phase": {
+            "const": "done"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "damaged"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "damaged"
+          ]
+        }
+      }
+    }
+  ]
+}

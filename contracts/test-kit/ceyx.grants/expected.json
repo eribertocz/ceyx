@@ -1,0 +1,14 @@
+{
+  "level_remove.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/grants/1/level"
+  },
+  "grants_101.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/grants"
+  },
+  "grant_to_a_person.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/grants/0/person"
+  }
+}

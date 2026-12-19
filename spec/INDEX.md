@@ -48,6 +48,7 @@ Where every chapter and every rule lives.
 | 11.9 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) |
 | 11.10 | Panel (continued): the options of each type | [`contracts/panel-options.md`](contracts/panel-options.md) |
 | 11.10 | Panel | [`contracts/panel.md`](contracts/panel.md) |
+| 11.11 | Storage (continued): the library and the work of one server | [`contracts/library-storage.md`](contracts/library-storage.md) |
 | 11.11 | Storage: the step | [`contracts/storage.md`](contracts/storage.md) |
 | 12 | Sign-in | [`behavior/sign-in.md`](behavior/sign-in.md) |
 | 13 | Storage (continued): the store | [`behavior/storage-store.md`](behavior/storage-store.md) |
@@ -157,6 +158,20 @@ Where every chapter and every rule lives.
 | CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8, CON-45.9 |
 | CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5 |
 | CON-47 | `ceyx.resources` | [`contracts/storage.md`](contracts/storage.md) | CON-47.1 |
+| CON-48 | `ceyx.entry_state` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-48.1, CON-48.2, CON-48.3, CON-48.4, CON-48.5 |
+| CON-49 | `ceyx.folder_tree` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-49.1, CON-49.2, CON-49.3, CON-49.4, CON-49.5 |
+| CON-50 | `ceyx.folder_tree_part` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-50.1, CON-50.2, CON-50.3, CON-50.4 |
+| CON-51 | `ceyx.grants` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-51.1, CON-51.2, CON-51.3 |
+| CON-52 | `ceyx.name_claim` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-52.1, CON-52.2, CON-52.3 |
+| CON-53 | `ceyx.work_step` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-53.1, CON-53.2, CON-53.3, CON-53.4, CON-53.5 |
+| CON-54 | `ceyx.snapshot` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-54.1, CON-54.2, CON-54.3, CON-54.4, CON-54.5 |
+| CON-55 | `ceyx.snapshot_part` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-55.1, CON-55.2, CON-55.3, CON-55.4 |
+| CON-56 | `ceyx.condemned` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-56.1, CON-56.2, CON-56.3 |
+| CON-57 | `ceyx.activity_joined` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-57.1, CON-57.2, CON-57.3 |
+| CON-58 | `ceyx.activity_day` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-58.1, CON-58.2, CON-58.3, CON-58.4 |
+| CON-59 | `ceyx.bundles` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-59.1, CON-59.2, CON-59.3 |
+| CON-60 | `ceyx.bundle_files` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-60.1, CON-60.2, CON-60.3 |
+| CON-61 | `ceyx.end` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-61.1, CON-61.2, CON-61.3 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |

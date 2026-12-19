@@ -1,0 +1,14 @@
+{
+  "no_sequence.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/sequences"
+  },
+  "number_zero.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/sequences/1/number"
+  },
+  "body_without_contract.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/sequences/0/body/contract"
+  }
+}

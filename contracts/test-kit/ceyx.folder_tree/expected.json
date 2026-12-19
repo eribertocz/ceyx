@@ -1,0 +1,14 @@
+{
+  "bucket_256.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/parts/0/bucket"
+  },
+  "folders_in_the_body.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/folders"
+  },
+  "part_without_content.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/parts/1/content"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "contract": "ceyx.entry_state",
+  "contract_version": "1.0.0",
+  "id": "d_sales_overview",
+  "kind": "dashboard",
+  "name": "Sales overview",
+  "description": "Monthly sales by region and channel.",
+  "tags": [
+    "sales",
+    "monthly"
+  ],
+  "folder": "f_sales",
+  "first_version": {
+    "generation": 0,
+    "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  "published": {
+    "content": {
+      "generation": 0,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "at": "2026-06-30T05:00:00.000Z",
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    },
+    "note": "Adds the channel tab."
+  },
+  "endorsed": {
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    },
+    "at": "2026-06-30T06:00:00.000Z"
+  },
+  "uses": [
+    {
+      "id": "lp_margin_card",
+      "version": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  ],
+  "search": {
+    "catalog": [
+      {
+        "reference": "sales.revenue",
+        "id": "m_revenue"
+      },
+      {
+        "reference": "sales.region"
+      }
+    ],
+    "texts": [
+      "Summary",
+      "Channels",
+      "Revenue by region"
+    ]
+  },
+  "created": {
+    "at": "2026-05-02T10:00:00.000Z",
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    }
+  },
+  "identity": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+}

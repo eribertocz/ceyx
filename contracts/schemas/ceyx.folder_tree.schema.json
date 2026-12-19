@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.folder_tree.schema.json",
+  "title": "`ceyx.folder_tree` (CON-49)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "parts"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.folder_tree"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bucket",
+          "content"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "content": {
+            "$ref": "#/$defs/content_name"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "content_name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "sha256"
+      ],
+      "properties": {
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "day_close_without_day.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/day"
+  },
+  "snapshots_with_day.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/day"
+  },
+  "cleaning_without_phase.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/phase"
+  },
+  "work_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/work"
+  },
+  "verification_done_without_damaged.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/damaged"
+  },
+  "verification_without_phase.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/phase"
+  },
+  "damaged_negative.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/damaged"
+  },
+  "start_with_damaged.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/damaged"
+  }
+}

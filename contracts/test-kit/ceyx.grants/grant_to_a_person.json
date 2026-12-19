@@ -1,0 +1,18 @@
+{
+  "contract": "ceyx.grants",
+  "contract_version": "1.0.0",
+  "grants": [
+    {
+      "group": "sales-team",
+      "level": "view",
+      "person": {
+        "issuer": "https://login.example.invalid",
+        "subject": "a1b2c3d4"
+      }
+    },
+    {
+      "group": "sales-leads",
+      "level": "manage"
+    }
+  ]
+}
