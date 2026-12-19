@@ -89,18 +89,18 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   administrator chooses after seeing the list. The list holds only dashboards the
   administrator may see, with the count of the others (STO-3.14 decides a removal that
   crosses a publication).
-- **ADM-3.4.** The Administration screen has these areas, each complete in the version named:
+- **ADM-3.4.** The Administration screen has these areas, each from the version named; a part that says its own version enters then:
 
 | ID | Area | What the administrator does | From |
 |---|---|---|---|
 | ADM-3.5 | Folders | Create, rename, move, delete; grants to groups, with "see before doing" (CON-17) | 0.3.0 |
 | ADM-3.6 | Public links | Create after seeing the dashboard as the public; set expiry, password, export, what may be moved; renew; move to a newer version; revoke; list with dashboard, creator, expiry, day of last use (ROL-6, CON-18) | 0.15.0 |
 | ADM-3.7 | People | List with role, groups used, last sign-in; see and end sessions (SGN-4.6); personal folders unused for 90 days [Default] and reassign them (ROL-8); forget a person (CON-19.3) | 0.3.0 |
-| ADM-3.8 | Library | List every entry: dashboards and library panels, as definitions after Delivery, never data; the Trash bin of everyone; reassign. From 0.9.0, the dashboards with broken references the administrator may see (SC-13) | 0.3.0 |
+| ADM-3.8 | Library | List every entry: dashboards and library panels, never data; the Trash bin of everyone; reassign. From 0.4.0, their definitions after Delivery. From 0.9.0, the dashboards with broken references the administrator may see (SC-13) | 0.3.0 |
 | ADM-3.9 | Resources | Install, replace and remove: base map and boundary sets (MAP-3, MAP-4); from 0.14.0, patterns of the company (10.8) | 0.13.0 |
 | ADM-3.10 | Modules | The pieces mounted, their versions and permissions; which groups hold each permission (CON-21) | 0.16.0 |
 | ADM-3.11 | Activity | Read and filter the activity log; verify its chains; download a range (CON-15) | 0.3.0 |
-| ADM-3.12 | Health | State of the neighbors (identity provider, Accipiter, storage); versions and compatibility; the last proof of storage and the clock (STO-4.2, STO-4.5); servers alive and their configurations (ADM-2.4); read-only mode (ADM-6.6); lag of the feeds; size of the index (STO-5.7); damage found (STO-11.6); current limits of use | 0.3.0 |
+| ADM-3.12 | Health | State of the neighbors (identity provider, storage; from 0.4.0, Accipiter, with its version and compatibility); the last proof of storage and the clock (STO-4.2, STO-4.5); servers alive and their configurations (ADM-2.4); read-only mode (ADM-6.6); lag of the feeds; size of the index (STO-5.7); damage found (STO-11.6); current limits of use | 0.3.0 |
 
 ## ADM-4 Versions and neighbors
 
