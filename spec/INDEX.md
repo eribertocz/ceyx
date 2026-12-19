@@ -314,7 +314,7 @@ Where every chapter and every rule lives.
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11 |
-| RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2 |
+| RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
 | ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2, ROL-2.3, ROL-2.4, ROL-2.5, ROL-2.6 |
 | ROL-3 | Folder permissions | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.5, ROL-3.6, ROL-3.7 |

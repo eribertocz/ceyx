@@ -256,7 +256,10 @@ The maintainer opens a session on this repository with one message: "You are the
 author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything else is in this file.
 Before any other work, the session reads the last release, the release notes and the roadmap of
 Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
-(RDM-9.2).
+(RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads
+the dependency board eribertocz/ornis#28 and acts on every yellow or red row in which others wait
+for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
+changes (RDM-9.3).
 
 ## Waiting for the maintainer
 
