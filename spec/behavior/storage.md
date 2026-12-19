@@ -336,8 +336,11 @@ the measurement (STO-8 to STO-12).
   the middle is followed by the next step. Never a clock slot, and no lock is held or released.
   All such work gives a correct result when two servers do it at once.
 - **STO-7.5.** Each server writes a sign of life in its feed every 30 seconds [Default]: its
-  version, the layouts it writes, the contract versions it reads and a hash of its configuration
-  of roles and keys. A server is alive for another one while the other has read a sign of life
+  version, the layouts it writes, the contract versions it reads and a hash of its configuration:
+  the SHA-256 of the canonical form (CON-1) of the effective configuration that
+  `ceyx check --print` prints (CFG-1.6), without `server.name`, with each item of `keys.*` given
+  by its identifier (SGN-4.12, SGN-11.1) and each other secret by where it is read, lists kept
+  in their order. A server is alive for another one while the other has read a sign of life
   from it in the last 90 seconds of its own clock. From them every server knows how many are
   alive (ADM-5.3), whether all run the same version (STO-11.5, STO-11.7) and whether their
   configurations differ (ADM-2.4).

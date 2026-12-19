@@ -30,7 +30,10 @@ through the key named here; a limit not listed here is a constant of the specifi
   the bytes of the file or of the variable without one final line end (`\n` or `\r\n`).
 - **CFG-1.5.** The configuration is read once at start; a change takes effect on restart
   (ADM-2.4). Every server of one installation must have the same configuration, except
-  `server.name`; a difference is shown in Health (ADM-2.4).
+  `server.name`; a difference is shown in Health (ADM-2.4). What two servers compare is the
+  hash of the configuration of STO-7.5. During an upgrade the servers of the newer version
+  hold the keys it adds and those of the older one cannot (CFG-1.2): Health shows that
+  difference until the last server of the older version stops, and it is no fault.
 - **CFG-1.6.** The effective configuration, without secrets, is printed by
   `ceyx check --print` and is part of the support bundle (ADM-7).
 - **CFG-1.7.** **Forms of values.** The types of the tables are these:
@@ -48,6 +51,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 | prefix | Empty, or 1 to 256 characters in the form of an object name (STO-4.11) | `0`, `256` |
 | network | An IPv4 or IPv6 address, or a network in CIDR form (`192.0.2.0/24`, `2001:db8::/32`) whose bits after the prefix are zero; never a name | Empty |
 | group | A string of 1 to 256 characters, compared by exact text (SGN-6.1) | `1`, `256` |
+| shareable group | The table `{ group = "<group>", name = "<text>" }`: the group, and the name people see for it (ROL-1.5); the table holds only these two keys, both required | `group`, `name` |
 | text | A string of 1 to 64 characters | `1`, `64` |
 | color | `#` and six lowercase hexadecimal digits, `#rrggbb` | Empty |
 | version | `MAJOR.MINOR.PATCH`: three decimals without a leading zero, at most 40 characters (CON-12.12) | Empty |
@@ -132,7 +136,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 | CFG-3.5 | `identity.groups_claim` | text | `groups` | 1–64 characters | SGN-2.4 |
 | CFG-3.6 | `identity.groups_from` | `id_token` or `userinfo` | `id_token` | — | SGN-2.4 |
 | CFG-3.7 | `roles.administrators`, `.authors`, `.readers` | lists of groups | Empty (left out); written, at least one group (CFG-1.7) | At most 1 000 groups each | ROL-1, SGN-2.5 |
-| CFG-3.8 | `roles.shareable_groups` | list of groups | Empty | At most 10 000 | ROL-3, SGN-2.5 |
+| CFG-3.8 | `roles.shareable_groups` | list of shareable groups | Empty | At most 10 000; no two with one group, and no two with one name compared as CNV-4.2 says (a finding at the later item, at its `group` or its `name`) | ROL-1.5, ROL-3, SGN-2.5 |
 | CFG-3.9 | `roles.wall_displays` | list of groups | Empty | At most 100 | SGN-4.9 |
 | CFG-3.10 | `session.idle` | duration | `2h` | `5m`–`24h` | SGN-2.10 |
 | CFG-3.11 | `session.longest` | duration | `12h` | `1h`–`7d`, and not under `session.idle` | SGN-2.10 |
@@ -147,7 +151,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 | CFG-3.20 | `programs.resource` | text | Required when `programs.enabled` | — | SGN-2.8 |
 | CFG-3.21 | `programs.invalid_tokens`, `programs.refusal` | integer per 60 s; duration | 20; `5m` | 5–1 000; `1m`–`1h` | SGN-8.6 |
 | CFG-3.22 | `public.enabled`, `public.issuer`, `public.client_id`, `public.client_secret` | boolean; address; text; secret | `false`; the rest required when enabled | — | SGN-2.7, SGN-9 |
-| CFG-3.23 | `keys.signing` | list of secrets | Required | 1–4 keys, the first signs | SGN-11 |
+| CFG-3.23 | `keys.signing` | list of secrets | Required | 1–4 keys, each one PKCS#8 `PRIVATE KEY` block, at most 64 KiB: Ed25519, which signs with `EdDSA`, or P-256, which signs with `ES256`; the `kid` of a key is the JWK thumbprint of its public key (RFC 7638, SHA-256, base64url without padding), never configured; no two with one `kid`, a finding at the later item; the first signs, the others are only published | SGN-11.1, SGN-11.2 |
 | CFG-3.24 | `keys.sessions` | list of secrets | Required | 1–4 keys of 256 bits, each 64 lowercase hexadecimal digits, no two with one identifier; the first seals (SGN-4.12) | SGN-4.2, SGN-4.12 |
 | CFG-3.25 | `identity.client_key` | secret | None; exactly one of it and `identity.client_secret` (CFG-1.9) | One PKCS#8 `PRIVATE KEY` block, at most 64 KiB: RSA of 2 048 to 8 192 bits, P-256 or Ed25519 | SGN-2.3, SGN-2.12 |
 
@@ -182,6 +186,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 | CFG-5.12 | `storage.verify_every` | duration | `30d` | `1d`–`90d` | STO-11.6 |
 | CFG-5.13 | `storage.draft_snapshot_edits` | integer | 50 | 10–1 000 | STO-6.1 |
 | CFG-5.14 | `storage.token_service` | https address | `https://sts.<region>.amazonaws.com`, with the region of CFG-5.3 (CFG-1.8) | — | STO-4.20 |
+| CFG-5.15 | `storage.cleaning_every` | duration | `24h` | `1h`–`7d` | STO-9.9 |
 
 ## CFG-6 Keeping times
 
@@ -289,6 +294,9 @@ ADM-2.1: `CYX_ADM_CONFIG_INVALID` and `CYX_ADM_SECRET_UNREADABLE`.
 | 9m | `roles.authors = []`; `roles.readers = ["", "Sales"]`; the three role keys left out | A finding at `/roles/authors`; one at `/roles/readers/0`; accepted | CFG-1.7, CFG-3.7, SGN-2.1 |
 | 9n | `language.locale = "es-UY"`; `brand.color = "#1A73E8"`; `brand.typeface` with one path | Refused at each key; the first accepting the ten locales | CFG-1.7, CFG-9.2, CFG-9.3 |
 | 9o | `identity.issuer = "https://id.example.com/realms/ceyx"`; `= "https://id.example.com/realms/ceyx?x=1"`; `= "http://id.example.com"` | Accepted; refused at `/identity/issuer`, accepting `https`; refused the same way | CFG-1.7, CFG-3.1 |
+| 9p | `roles.shareable_groups = [{ group = "bi-sales", name = "Sales" }, { group = "bi-sales-eu", name = "sales" }]`; an item without `name`; an item with a third key | A finding at `/roles/shareable_groups/1/name`; one at the item, accepting `group` and `name`; the same | CFG-1.7, CFG-3.8 |
+| 9q | `keys.signing` holding an RSA key; a P-384 key; the same Ed25519 key twice; five keys | `CYX_ADM_CONFIG_INVALID` at `/keys/signing/0`; at `/keys/signing/0`; at `/keys/signing/1`; at `/keys/signing`, each | CFG-3.23, SGN-11.1 |
+| 9r | Two servers that differ only in `server.name`; in the order of `roles.readers`; in a key of `keys.signing` | The same hash, no difference in Health; different hashes, shown; different hashes, shown | CFG-1.5, STO-7.5 |
 | 10 | `storage.region = "EU West"; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
 | 11 | No table `storage`; both `storage.folder` and `storage.endpoint`; `storage.endpoint` without `storage.bucket`; `storage.folder` with `storage.region` | One finding each, at `/storage`, `/storage`, `/storage/bucket` and `/storage/region` | CFG-1.8 |
 | 12 | `observability.traces = "http://collector:4318"` outside development mode; `observability.metrics = "stdout"` | Refused at each key | CFG-1.7 |

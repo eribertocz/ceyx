@@ -215,9 +215,9 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
      ended 10 minutes ago, when the last step's `day` is not D, or is D and its `at` is more than
      10 minutes old: a turn that stopped is taken again.
   3. `cleaning`: after a `condemn`, a `delete` with the same `condemned`, once
-     `storage.removal_wait` (CFG-5.11) has passed since it; after a `delete`, a `condemn`, 24
-     hours after the last `condemn`; with no step, a `condemn`, at once. One list waits at a
-     time.
+     `storage.removal_wait` (CFG-5.11) has passed since it; after a `delete`, a `condemn`, once
+     `storage.cleaning_every` (CFG-5.15) has passed since the last `condemn`; with no step, a
+     `condemn`, at once. One list waits at a time.
   4. `verification`: a `start`, when the `at` of the last `start` plus `storage.verify_every`
      (CFG-5.12) has passed; with no step, at once.
 - **CON-53.5.** Limits (constants): a body is at most 1 KB; depth 2.
