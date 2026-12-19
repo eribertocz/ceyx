@@ -57,7 +57,9 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
   version.
 - **RDM-2.2.** Before each version starts, the specification author presents it to the
   maintainer: what it delivers, its quality bar (reference images to approve, FLU-6.5), its issues
-  (D-8). Work starts only after approval.
+  (D-8). Its first line names the version of each module it depends on that it needs, and
+  whether that version is released, as read by RDM-9.2 on that day (for example: "needs
+  Accipiter 0.8.0, not released"). Work starts only after approval.
 
 ## RDM-3 Gates
 
@@ -230,8 +232,9 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 | Mergus | 0.7.0 | 2026-12-19 | Nothing before the Host (0.16.0, RDM-5.11) |
 
 - **RDM-9.2.** The specification author reads the last release of each neighbor, its release
-  notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at three
-  moments: before the plan of a version is presented (RDM-2.2); before a version is released
-  (CIN-4.2); and when `upstream-watch` (CIN-2.1) opens an issue. A release that answers a
+  notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at four
+  moments: at the start of every specification session, before any other work; before the
+  plan of a version is presented (RDM-2.2); before a version is released (CIN-4.2); and when
+  `upstream-watch` (CIN-2.1) opens an issue. A release that answers a
   need of RDM-5, or changes what a planned version of Ceyx uses, is told to the maintainer
   with its effect on the plan (FLU-11).
