@@ -48,7 +48,7 @@ uses it.
 | `serde_json` | Contracts |
 | `toml` | Configuration |
 | `opentelemetry`, `opentelemetry_sdk`, `opentelemetry-otlp`, `opentelemetry-http` | Telemetry |
-| `icu_normalizer`, `icu_collator` | Text (`text/`) |
+| `icu_normalizer`, `icu_collator`, `icu_casemap` | Text (`text/`) |
 | `jiff` | Dates |
 | `arrow` | Arrow |
 | `parquet`, `rust_xlsxwriter` | Export |
@@ -95,7 +95,7 @@ A library that another library uses inside itself (for example `aws-lc-rs` insid
 | ZIP (several export files in one download; a dashboard as a file, written and read) | `zip`, inside the door `archive/`. `rust_xlsxwriter` already requires it, so it adds nothing to the dependency tree. Reading applies Ceyx's own limits of count, size and expansion before anything is unpacked (EXP-7) | zip-rs project | 9.9.0 (2026-11-28), MIT |
 | Sign-in (OpenID Connect, authorization code with PKCE) | Written inside Ceyx over `hyper`; signatures checked with `aws-lc-rs` | Ceyx | As Accipiter does for tokens |
 | Exact decimal arithmetic (the four calculations of PRI-2: difference, percentage difference, percentage of one over another, rank) | Written inside Ceyx on `i128` with a scale, the form of Arrow's 38-digit decimals. Addition, subtraction and comparison are exact; division follows the one rule of ENG-4.5 (scale, rounding, zero and negative base); a value that does not fit is never rounded further | Ceyx | No dependency: `rust_decimal` holds only 28 digits |
-| Unicode: NFC check, case and accent folding, collation (CNV-4) | `icu_normalizer` and `icu_collator` of ICU4X, with their data compiled in, behind the door `text/`. The server rejects text that is not NFC; it never changes it. The Unicode version is the one of the pinned release and is stated in the capabilities | Unicode Consortium | Version fixed when it enters the approved list (9.1) |
+| Unicode: NFC check, case and accent folding, collation (CNV-4) | `icu_normalizer` (NFC, NFKC, the decomposition that finds diacritics), `icu_casemap` (default and simple case folding) and `icu_collator` (collation) of ICU4X, version 2.4, with their data compiled in, behind the door `text/`. The server rejects text that is not NFC; it never changes it. The Unicode version is the one of the pinned release and is stated in the capabilities | Unicode Consortium | Version fixed when it enters the approved list (9.1) |
 | Decoding and writing images again (CON-3.3) | `image`, with only its PNG, JPEG and WebP decoders and encoders enabled, behind the door `images/`. No other format is compiled in; SVG is never read | image-rs organization | 0.25.10, MIT OR Apache-2.0 |
 | Reading a company typeface (ADM-10.5, DSG-4.11) | The WOFF2 container is read inside Ceyx: its header, its table directory and its one Brotli stream, which is read to no more than the size the header declares and at most 16 MiB. Only the tables `head`, `hhea`, `cmap`, `hmtx` and `GSUB` are read; none of them is ever transformed in WOFF2 except `hmtx`, whose advance widths stay as stored, so no glyph is reconstructed or drawn. Brotli by `brotli-decompressor`, the tables by `read-fonts`, both behind the door `images/`. The file served is the file received (ADM-8.9) | Dropbox; Google Fonts (fontations) | `brotli-decompressor` 6.4.2, BSD-3-Clause OR MIT; `read-fonts` 0.47.0, MIT OR Apache-2.0 |
 | Compression of answers | Static files of the browser application are compressed when the application is built, with Brotli and gzip, by a build script that uses the `zlib` module of Node.js; the server sends the file that `Accept-Encoding` allows and compresses none of them itself. JSON answers of 1 KiB or more are compressed with gzip, when the caller accepts it, by `flate2` (pure Rust back end), behind the door HTTP server; Arrow frames, exports and event streams never are (CON-29.8, CON-29.12). Reason: `flate2` is already in the dependency tree through `zip`, so this adds no crate; Brotli at run time and Accipiter's zstd would each add one, and no browser reads zstd without one more library | rust-lang (flate2); Node.js project | Version fixed when it enters the approved list (9.1) |
@@ -250,5 +250,5 @@ Versions, dates and licenses read from the npm registry and crates.io on 2026-12
   runs an export on a read-only file system, before 0.7.0 starts.
 - That the token service of the S3-compatible stores of TST-3.3 answers in the XML the reader of
   9.3.2 knows. Before 0.1.0 closes.
-- The versions and the complete dependency trees of `icu_normalizer`, `icu_collator`, `image`
-  and `flate2` against 9.1, with `cargo deny`. Before the first issue that uses each.
+- The versions and the complete dependency trees of `icu_normalizer`, `icu_collator`,
+  `icu_casemap`, `image` and `flate2` against 9.1, with `cargo deny`. Before the first issue that uses each.

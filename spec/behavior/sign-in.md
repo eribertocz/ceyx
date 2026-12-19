@@ -378,7 +378,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   keys are published at `/.well-known/ceyx-keys` (CON-27.3) as a key set, each with a `kid`.
 - **SGN-11.2.** Replacing a key: the new one is published before it is used and the old one
   stays published until every statement signed with it has expired, and for as long as a
-  digest signed with it is kept. The key that protects stored sessions is replaced as SGN-4.12
+  digest signed with it is kept (CFG-6.1). The key that protects stored sessions is replaced as SGN-4.12
   says.
 - **SGN-11.3.** Private keys and secrets are read from files or the environment, never from
   storage, and never leave the server.
