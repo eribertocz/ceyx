@@ -43,7 +43,7 @@ the measurement (STO-8 to STO-12).
 | State of each item | `ceyx.entry`, a sequence | The item leaves the Trash bin (CON-16.8) |
 | Draft history, with the key of each edit | `ceyx.edit`, a sequence | STO-6.3 |
 | Proposals | `ceyx.edit` beside the draft (CON-5.10) | Accepted, rejected or 30 days old [Default] |
-| Folder tree | One sequence (STO-3.13) | Never; steps before the last whole tree, after 400 days |
+| Folder tree | One sequence (STO-3.13), its parts as content | Never; old steps, after 400 days |
 | Grants of a folder | `ceyx.folder`, a sequence | The folder is deleted; old steps, 24 hours |
 | Name claims | A sequence per name (STO-3.12) | Released or over, plus 24 hours |
 | Public links | `ceyx.public_link`, a sequence | Removed by the administrator |
@@ -87,9 +87,22 @@ the measurement (STO-8 to STO-12).
 | A sign-in attempt (SGN-3.2) | `sign_in_attempts/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of its identifier (STO-7.6) | Sealed (STO-7.6) |
 | The resources (STO-2.1) | `resources` | `ceyx.resources` (CON-47), every step the whole list |
 | A renewal claim (STO-7.2) | `renewal_claims/<session>/<generation>`, `<session>` the `<name>` of the session's sequence and `<generation>` the token generation it claims (STO-7.2), in decimal without leading zeros | Sealed (STO-7.6) |
+| The state of an entry (CON-16) | `entries/<id>`, `<id>` the entry's `id` (CON-1.6) | `ceyx.entry_state` (CON-48); the last step `removed` (CON-61) |
+| The draft of an entry (STO-6.1) | `drafts/<id>`, `<id>` the entry's `id` | `ceyx.edit` as stored (CON-5.22), one `change` per edit |
+| The folder tree (STO-3.13) | `folders` | `ceyx.folder_tree` (CON-49), every step the whole tree, its parts `ceyx.folder_tree_part` (CON-50) |
+| The grants of a folder (CON-17.8) | `grants/<id>`, `<id>` the folder's `id` (CON-1.6) | `ceyx.grants` (CON-51); the last step `removed` |
+| A name claim (STO-3.12) | `names/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of the folder's `id`, the kind and the name, as CON-52.1 gives the bytes | `ceyx.name_claim` (CON-52) |
+| A work sequence (STO-7.4) | `work/<work>`, `<work>` one of `snapshots`, `day_close`, `cleaning` and `verification` | `ceyx.work_step` (CON-53) |
+| A joined day of the activity log (STO-8.2) | `activity/<day>/joined`, `<day>` the UTC day as `YYYY-MM-DD` | `ceyx.activity_joined` (CON-57), one step |
+| The bundles (STO-11.7) | `bundles` | `ceyx.bundles` (CON-59), every step the whole list |
 
-  Everything under `activity/` is the activity prefix of CON-15.13. The names of the other
-  sequences enter with the rows of the plan that write them.
+  The record of a person ends with the step `forgotten` (CON-61). The steps of `entries/…`,
+  `folders`, `grants/…`, `names/…`, `work/…`, `activity/<day>/joined` and `bundles` are of
+  kind `state` (STO-3.10). The content documents their steps name are `ceyx.folder_tree_part`,
+  `ceyx.snapshot` and `ceyx.snapshot_part` (CON-54, CON-55), `ceyx.condemned` (CON-56),
+  `ceyx.activity_day` (CON-58) and `ceyx.bundle_files` (CON-60). Everything under `activity/` is the activity
+  prefix of CON-15.13. The sequences of later versions (public links, proposals, pending
+  exports and others) enter with the versions that write them.
 
 ## STO-3 Objects, steps and how an act is decided
 
@@ -139,15 +152,15 @@ the measurement (STO-8 to STO-12).
 - **STO-3.9.** **No gaps.** A writer creates step n+1 only after it has read step n. A reader
   advances only through contiguous numbers: it never uses step n+1 before it holds step n.
 - **STO-3.10.** A step holds the whole state of its sequence, except in the sequences of
-  changes: a draft (STO-6.1), the folder tree (STO-3.13), a feed (STO-5.1), the registry
+  changes: a draft (STO-6.1), a feed (STO-5.1), the registry
   (STO-5.9), a chain of the activity log and the digests sequence (STO-8.6).
 - **STO-3.11.** **A void step** changes nothing. A server writes it in the sequence of another
   server's act to settle an act that was promised and not seen (STO-5.8, STO-3.12). It names
   what it settles. "Create" decides between the void step and the late step of the act: the
   loser's act is not done.
 - **STO-3.12.** **Name claims** decide CON-16.3. A claim sequence is named by the SHA-256 of
-  the folder identifier, the kind and the name as CNV-4 normalizes it. To give an item a name
-  in a folder (create, rename, move, recover), the server:
+  the folder identifier, the kind and the name as CNV-4.2 normalizes it (CON-52.1). To give an
+  item a name in a folder (create, rename, move, recover), the server:
   1. reads the claim sequence. An absent or released claim, or a claim of the same item, is
      free. A claim of another item holds when that item's state has this folder and name: the
      act answers `CYX_LIB_NAME_TAKEN` (CON-16.3). Otherwise the claim is over when a step of that item
@@ -159,8 +172,8 @@ the measurement (STO-8 to STO-12).
 - **STO-3.13.** **The folder tree** is one sequence. Every act on the structure of folders
   (create, rename, move, delete, reassign) is one step of it, so two such acts never both
   succeed on the same state. The step is refused when it would give two folders of one parent
-  the same name (CNV-4), make a cycle or pass the depth of CON-17. Every 100 steps the step
-  also names the whole tree as content.
+  the same name (CNV-4.2), make a cycle or pass the depth of CON-17. Every step holds the whole
+  tree, its folders in parts named as content (CON-49).
 - **STO-3.14.** Every rule that spans more than one item names the sequence that decides it:
 
 | Invariant | Decided by |
@@ -219,7 +232,8 @@ the measurement (STO-8 to STO-12).
   in each feed and the announcements not yet settled. It is taken as work for one server at a
   time (STO-7.4) every 10 minutes, or every 5 000 feed records if sooner [Default]. When the
   index has not changed it names the earlier content again with the new positions. A server
-  that starts loads the last snapshot and reads the feeds after it.
+  that starts loads the last snapshot and reads the feeds after it. Their forms are CON-54 and
+  CON-55.
 - **STO-5.6.** Draft edits are not announced and not indexed. After an edit is saved the server
   writes a notice (STO-5.11) with the draft and its last step, at most once per draft every 500
   ms. The index mark "has unpublished changes" is set at the first edit after a publication.
@@ -316,8 +330,9 @@ the measurement (STO-8 to STO-12).
   overwritten and nothing expires by itself: the records go with the feed (STO-2.1).
 - **STO-7.4.** Work that only one server does at a time (snapshots, cleaning, closing a day of
   the activity log, the monthly verification) is taken by creating the next step of that work's
-  sequence; whoever creates it does the work and writes a notice. The next step is due when the
-  time of the work has passed since the last step, on the taker's clock. A server that stops in
+  sequence; whoever creates it does the work, or has done it when the step names what the work
+  wrote (CON-53.3), and writes a notice. The next step is due when the time of the work has
+  passed since the last step, on the taker's clock (CON-53.4). A server that stops in
   the middle is followed by the next step. Never a clock slot, and no lock is held or released.
   All such work gives a correct result when two servers do it at once.
 - **STO-7.5.** Each server writes a sign of life in its feed every 30 seconds [Default]: its

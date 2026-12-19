@@ -1,0 +1,14 @@
+{
+  "bucket_4096.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/parts/0/bucket"
+  },
+  "without_unsettled.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/unsettled"
+  },
+  "server_not_a_uuid.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/feeds/1/server"
+  }
+}

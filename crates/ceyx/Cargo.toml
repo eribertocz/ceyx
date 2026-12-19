@@ -37,4 +37,6 @@ ceyx-commands.workspace = true
 ceyx-images.workspace = true
 ceyx-roles.workspace = true
 ceyx-sign-in.workspace = true
+ceyx-limits.workspace = true
 ceyx-events.workspace = true
+ceyx-library.workspace = true

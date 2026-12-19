@@ -1,0 +1,37 @@
+{
+  "contract": "ceyx.snapshot",
+  "contract_version": "1.0.0",
+  "feeds": [
+    {
+      "number": 412,
+      "server": "01938f2a-0000-7000-8000-000000000001"
+    },
+    {
+      "number": 37,
+      "server": "server-2"
+    }
+  ],
+  "parts": [
+    {
+      "bucket": 769,
+      "content": {
+        "generation": 0,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "bucket": 2048,
+      "content": {
+        "generation": 0,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    }
+  ],
+  "registry": 4,
+  "unsettled": [
+    {
+      "number": 3,
+      "sequence": "entries/d_sales_overview"
+    }
+  ]
+}

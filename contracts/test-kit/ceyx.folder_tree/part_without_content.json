@@ -1,0 +1,16 @@
+{
+  "contract": "ceyx.folder_tree",
+  "contract_version": "1.0.0",
+  "parts": [
+    {
+      "bucket": 18,
+      "content": {
+        "generation": 0,
+        "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+      }
+    },
+    {
+      "bucket": 201
+    }
+  ]
+}

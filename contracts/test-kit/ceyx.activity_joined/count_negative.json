@@ -1,0 +1,20 @@
+{
+  "contract": "ceyx.activity_joined",
+  "contract_version": "1.0.0",
+  "count": -1,
+  "day": "2026-06-30",
+  "parts": [
+    {
+      "generation": 0,
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    {
+      "generation": 0,
+      "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "generation": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

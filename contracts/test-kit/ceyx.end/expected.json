@@ -1,0 +1,14 @@
+{
+  "reason_deleted.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/reason"
+  },
+  "without_reason.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/reason"
+  },
+  "with_a_body.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/body"
+  }
+}

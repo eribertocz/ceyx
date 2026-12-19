@@ -17,6 +17,7 @@ and the measurement that proves the design.
   the chain and every record's identity stay verifiable. The joined objects also hold, per
   `attempted` record, whether the step it names exists and names it: the delivered outcome
   `done` or `not_done` (CON-15.4). Before the join, a reader derives it by reading that step.
+  The joined day is the sequence `activity/<day>/joined` (CON-57) and its parts (CON-58).
   Reading by person, object, act or time reads those objects of the days asked.
 - **STO-8.3.** A chain opens and closes with the records of CON-15.11. A server closes its chain
   when the day ends and when it stops (ADM-8.6). A chain left open is closed by the day-close
@@ -45,19 +46,20 @@ and the measurement that proves the design.
 - **STO-9.1.** Only the cleaning work removes objects, and only what STO-2.1 says may go:
   items past their time in the Trash bin, reduced draft history, old steps, ended sessions,
   activity older than its keeping time, view states unused for 13 months (CON-8.6), feeds and
-  snapshots past their time, content no kept step names any more. What a step names is found by
+  snapshots past their time, content no kept step names any more, directly or through content
+  it names (STO-11.13). What a step names is found by
   reading the sequences in storage, never from the index.
 - **STO-9.2.** "Used" for a view state is one mark per state per month.
 - **STO-9.3.** Removing has two phases, 24 hours apart [Default], so a slow server never needs
   something just removed: condemning (STO-9.5) and deleting (STO-9.7).
 - **STO-9.4.** Forgetting a person (CON-19.3) creates the last step of their sequence,
-  `forgotten`, ends their sessions and writes the act in the activity log. From that step no
-  server delivers their record or views. The objects are deleted by the next cleaning turn
+  `forgotten` (CON-61), ends their sessions and writes the act in the activity log. From that
+  step no server delivers their record or views. The objects are deleted by the next cleaning turn
   without the wait of STO-9.3: nothing can name them again.
 - **STO-9.5.** **Condemning.** A cleaning turn lists the store, reads the sequences, and writes
-  the names of everything removable as one content object, named with the instant by a step of
-  the cleaning sequence and by a notice (STO-5.11). Every server keeps the condemned names of
-  content in its index.
+  the names of everything removable as one content object (CON-56), named with the instant by a
+  step of the cleaning sequence (CON-53) and by a notice (STO-5.11). Every server keeps the
+  condemned names of content in its index.
 - **STO-9.6.** A writer never names condemned content in a new step. To save content whose name
   is condemned it writes the same bytes under the next generation (STO-3.1). Content that is not
   condemned in the writer's index is named only in a step sent within 10 seconds of a complete
@@ -65,13 +67,13 @@ and the measurement that proves the design.
 - **STO-9.7.** **Deleting.** A later turn, at least 24 hours [Default] after the condemning
   step, reads the sequences again. It deletes what was condemned and is still removable, and
   spares the rest. It never deletes a name that was not condemned.
-- **STO-9.8.** A whole sequence is removed by first creating its last step, `removed`, so no act
-  can add to it; then its other steps are deleted; the `removed` step goes at a later turn. An
-  act that meets it answers as for something that does not exist (ERR-1.5).
-- **STO-9.9.** Cleaning is one-at-a-time work (STO-7.4), once a day [Default] (CFG-5.15). The configuration
-  says who does it: `server` [Default], where the servers take the turn; or `command`, where no
-  server ever deletes and the operator runs `ceyx storage clean` (ADM-7.1) with credentials of
-  its own. A damaged object is reported and never deleted (STO-11.6).
+- **STO-9.8.** A whole sequence is removed by first creating its last step, `removed`
+  (CON-61), so no act can add to it; then its other steps are deleted; the `removed` step goes
+  at a later turn. An act that meets it answers as for something that does not exist (ERR-1.5).
+- **STO-9.9.** Cleaning is one-at-a-time work (STO-7.4), once a day [Default] (CFG-5.15). The
+  configuration says who does it: `server` [Default], where the servers take the turn; or
+  `command`, where no server ever deletes and the operator runs `ceyx storage clean` (ADM-7.1)
+  with credentials of its own. A damaged object is reported and never deleted (STO-11.6).
 
 ## STO-10 Protection
 
@@ -115,11 +117,13 @@ and the measurement that proves the design.
   started in; only sequences that start later use the new layout. Objects of the old layout are
   never rewritten. Every Ceyx 1.x reads every earlier 1.x layout.
 - **STO-11.6.** Besides the check at every read (STO-3.1), the cleaning work verifies every
-  content object against its name once a month [Default] and reports damage in Health; a damaged
-  object is never served and never deleted by Ceyx.
+  content object against its name once a month [Default] and reports damage in Health: every
+  server shows the number of damaged objects of the last finished verification (CON-53.3); a
+  damaged object is never served and never deleted by Ceyx.
 - **STO-11.7.** **Two versions at once.** A server writes each document in the oldest contract
   version that every server alive reads (STO-7.5, CON-1.4). At start a server stores the files
-  of its browser application as content and names them in a step of the bundles sequence; any
+  of its browser application as content and names them in a step of the bundles sequence
+  (CON-59, CON-60); any
   server serves any hashed file of any stored version from storage (ADM-8.7).
 - **STO-11.8.** `ceyx storage rollback` takes the store back to the layout before the last
   change. It runs only when no server is alive (`CYX_STO_ROLLBACK_REFUSED` otherwise). It lists
@@ -155,7 +159,13 @@ and the measurement that proves the design.
 
   A step names content only where its contract says so; in 0.1.0 that is `stored.snapshot` of
   a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that
-  adds a field naming content adds it here. Nothing is written: no proof, no sign of life.
+  adds a field naming content adds it here. In 0.3.0: `first_version` and `published.content`
+  of `ceyx.entry_state`, `parts` of `ceyx.folder_tree`, `snapshot` and `condemned` of
+  `ceyx.work_step`, `parts` of `ceyx.activity_joined` and `files` of `ceyx.bundles`; a step
+  names as well what the content it names names in turn: `parts` of `ceyx.snapshot` and
+  `files` of `ceyx.bundle_files` (CON-48 to CON-60). Such content is verified, and its absence
+  makes the step unusable, as for content the step names itself. Nothing is written: no proof,
+  no sign of life.
 - **STO-11.14.** **Repair.** With `--repair` and `--confirm` (ADM-7.4), it first refuses when a
   server is alive (a sign of life of the last 90 seconds of its own clock in any feed,
   STO-7.5): `CYX_STO_STORE_IN_USE`, and nothing is deleted. Otherwise it deletes every step
@@ -184,7 +194,9 @@ and the measurement that proves the design.
   In 0.2.0 the sealed sequences (`sessions/…`, `sign_in_attempts/…` and `renewal_claims/…`,
   STO-2.3) are left out too, so an archive holds no sealed step, and `ceyx restore` refuses an
   entry under them (STO-11.18). Each version that adds a sequence to STO-2.3 says here whether
-  it is kept.
+  it is kept. In 0.3.0 `entries/…`, `folders`, `grants/…`, `names/…`, `bundles` and
+  `activity/<day>/joined` are kept; `work/…` is left out (STO-11.4), and with it the snapshots
+  and condemned lists only its steps name.
 - **STO-11.17.** **`ceyx backup`** writes the archive to the path of `--archive`. It refuses a
   path where a file exists with `CYX_STO_ARCHIVE_EXISTS` and writes nothing. It makes the cut
   of STO-11.9 from a local folder opened without the lock (STO-4.3) or from object storage,

@@ -8,23 +8,42 @@ use crate::document::{
 use crate::error::ErrorCode;
 
 #[test]
-fn con_1_21_the_closed_list_has_the_34_contracts_of_the_table() {
-    assert_eq!(ContractName::ALL.len(), 34);
-    assert_eq!(ContractName::ALL[0].as_str(), "ceyx.dashboard");
-    assert_eq!(ContractName::ALL[13].as_str(), "ceyx.event");
-    assert_eq!(ContractName::ALL[14].as_str(), "ceyx.installation");
-    assert_eq!(ContractName::ALL[15].as_str(), "ceyx.sign_out");
-    assert_eq!(ContractName::ALL[20].as_str(), "ceyx.person");
-    assert_eq!(ContractName::ALL[21].as_str(), "ceyx.sessions");
-    assert_eq!(ContractName::ALL[22].as_str(), "ceyx.person_change");
-    assert_eq!(ContractName::ALL[23].as_str(), "ceyx.step");
-    assert_eq!(ContractName::ALL[24].as_str(), "ceyx.feed_records");
-    assert_eq!(ContractName::ALL[25].as_str(), "ceyx.server_registration");
-    assert_eq!(ContractName::ALL[26].as_str(), "ceyx.activity_group");
-    assert_eq!(ContractName::ALL[27].as_str(), "ceyx.resources");
-    assert_eq!(ContractName::ALL[28].as_str(), "ceyx.layout");
-    assert_eq!(ContractName::ALL[29].as_str(), "ceyx.ui_manifest");
-    assert_eq!(ContractName::ALL[33].as_str(), "ceyx.reference");
+fn con_1_21_the_closed_list_has_the_48_contracts_of_the_table() {
+    let expected = [
+        (0, "ceyx.dashboard"),
+        (13, "ceyx.event"),
+        (14, "ceyx.installation"),
+        (15, "ceyx.sign_out"),
+        (20, "ceyx.person"),
+        (21, "ceyx.sessions"),
+        (22, "ceyx.person_change"),
+        (23, "ceyx.step"),
+        (24, "ceyx.feed_records"),
+        (25, "ceyx.server_registration"),
+        (26, "ceyx.activity_group"),
+        (27, "ceyx.resources"),
+        (28, "ceyx.layout"),
+        (29, "ceyx.entry_state"),
+        (30, "ceyx.folder_tree"),
+        (31, "ceyx.folder_tree_part"),
+        (32, "ceyx.grants"),
+        (33, "ceyx.name_claim"),
+        (34, "ceyx.work_step"),
+        (35, "ceyx.snapshot"),
+        (36, "ceyx.snapshot_part"),
+        (37, "ceyx.condemned"),
+        (38, "ceyx.activity_joined"),
+        (39, "ceyx.activity_day"),
+        (40, "ceyx.bundles"),
+        (41, "ceyx.bundle_files"),
+        (42, "ceyx.end"),
+        (43, "ceyx.ui_manifest"),
+        (47, "ceyx.reference"),
+    ];
+    assert_eq!(ContractName::ALL.len(), 48);
+    for (position, name) in expected {
+        assert_eq!(ContractName::ALL[position].as_str(), name, "{position}");
+    }
     for name in ContractName::ALL {
         assert_eq!(ContractName::from_name(name.as_str()), Some(name));
     }

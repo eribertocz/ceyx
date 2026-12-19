@@ -1,0 +1,24 @@
+{
+  "contract": "ceyx.entry_state",
+  "contract_version": "1.0.0",
+  "id": "lp_margin_card",
+  "kind": "library_panel",
+  "name": "Margin card",
+  "folder": "f_sales",
+  "first_version": {
+    "generation": 0,
+    "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+  },
+  "trash": {
+    "since": "2026-07-01T08:00:00.000Z",
+    "until": "2026-07-31T08:00:00.000Z",
+    "from": "f_finance"
+  },
+  "created": {
+    "at": "2026-05-03T10:00:00.000Z",
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "e5f6a7b8"
+    }
+  }
+}

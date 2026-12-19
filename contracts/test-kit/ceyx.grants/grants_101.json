@@ -1,0 +1,410 @@
+{
+  "contract": "ceyx.grants",
+  "contract_version": "1.0.0",
+  "grants": [
+    {
+      "group": "g000",
+      "level": "view"
+    },
+    {
+      "group": "g001",
+      "level": "view"
+    },
+    {
+      "group": "g002",
+      "level": "view"
+    },
+    {
+      "group": "g003",
+      "level": "view"
+    },
+    {
+      "group": "g004",
+      "level": "view"
+    },
+    {
+      "group": "g005",
+      "level": "view"
+    },
+    {
+      "group": "g006",
+      "level": "view"
+    },
+    {
+      "group": "g007",
+      "level": "view"
+    },
+    {
+      "group": "g008",
+      "level": "view"
+    },
+    {
+      "group": "g009",
+      "level": "view"
+    },
+    {
+      "group": "g010",
+      "level": "view"
+    },
+    {
+      "group": "g011",
+      "level": "view"
+    },
+    {
+      "group": "g012",
+      "level": "view"
+    },
+    {
+      "group": "g013",
+      "level": "view"
+    },
+    {
+      "group": "g014",
+      "level": "view"
+    },
+    {
+      "group": "g015",
+      "level": "view"
+    },
+    {
+      "group": "g016",
+      "level": "view"
+    },
+    {
+      "group": "g017",
+      "level": "view"
+    },
+    {
+      "group": "g018",
+      "level": "view"
+    },
+    {
+      "group": "g019",
+      "level": "view"
+    },
+    {
+      "group": "g020",
+      "level": "view"
+    },
+    {
+      "group": "g021",
+      "level": "view"
+    },
+    {
+      "group": "g022",
+      "level": "view"
+    },
+    {
+      "group": "g023",
+      "level": "view"
+    },
+    {
+      "group": "g024",
+      "level": "view"
+    },
+    {
+      "group": "g025",
+      "level": "view"
+    },
+    {
+      "group": "g026",
+      "level": "view"
+    },
+    {
+      "group": "g027",
+      "level": "view"
+    },
+    {
+      "group": "g028",
+      "level": "view"
+    },
+    {
+      "group": "g029",
+      "level": "view"
+    },
+    {
+      "group": "g030",
+      "level": "view"
+    },
+    {
+      "group": "g031",
+      "level": "view"
+    },
+    {
+      "group": "g032",
+      "level": "view"
+    },
+    {
+      "group": "g033",
+      "level": "view"
+    },
+    {
+      "group": "g034",
+      "level": "view"
+    },
+    {
+      "group": "g035",
+      "level": "view"
+    },
+    {
+      "group": "g036",
+      "level": "view"
+    },
+    {
+      "group": "g037",
+      "level": "view"
+    },
+    {
+      "group": "g038",
+      "level": "view"
+    },
+    {
+      "group": "g039",
+      "level": "view"
+    },
+    {
+      "group": "g040",
+      "level": "view"
+    },
+    {
+      "group": "g041",
+      "level": "view"
+    },
+    {
+      "group": "g042",
+      "level": "view"
+    },
+    {
+      "group": "g043",
+      "level": "view"
+    },
+    {
+      "group": "g044",
+      "level": "view"
+    },
+    {
+      "group": "g045",
+      "level": "view"
+    },
+    {
+      "group": "g046",
+      "level": "view"
+    },
+    {
+      "group": "g047",
+      "level": "view"
+    },
+    {
+      "group": "g048",
+      "level": "view"
+    },
+    {
+      "group": "g049",
+      "level": "view"
+    },
+    {
+      "group": "g050",
+      "level": "view"
+    },
+    {
+      "group": "g051",
+      "level": "view"
+    },
+    {
+      "group": "g052",
+      "level": "view"
+    },
+    {
+      "group": "g053",
+      "level": "view"
+    },
+    {
+      "group": "g054",
+      "level": "view"
+    },
+    {
+      "group": "g055",
+      "level": "view"
+    },
+    {
+      "group": "g056",
+      "level": "view"
+    },
+    {
+      "group": "g057",
+      "level": "view"
+    },
+    {
+      "group": "g058",
+      "level": "view"
+    },
+    {
+      "group": "g059",
+      "level": "view"
+    },
+    {
+      "group": "g060",
+      "level": "view"
+    },
+    {
+      "group": "g061",
+      "level": "view"
+    },
+    {
+      "group": "g062",
+      "level": "view"
+    },
+    {
+      "group": "g063",
+      "level": "view"
+    },
+    {
+      "group": "g064",
+      "level": "view"
+    },
+    {
+      "group": "g065",
+      "level": "view"
+    },
+    {
+      "group": "g066",
+      "level": "view"
+    },
+    {
+      "group": "g067",
+      "level": "view"
+    },
+    {
+      "group": "g068",
+      "level": "view"
+    },
+    {
+      "group": "g069",
+      "level": "view"
+    },
+    {
+      "group": "g070",
+      "level": "view"
+    },
+    {
+      "group": "g071",
+      "level": "view"
+    },
+    {
+      "group": "g072",
+      "level": "view"
+    },
+    {
+      "group": "g073",
+      "level": "view"
+    },
+    {
+      "group": "g074",
+      "level": "view"
+    },
+    {
+      "group": "g075",
+      "level": "view"
+    },
+    {
+      "group": "g076",
+      "level": "view"
+    },
+    {
+      "group": "g077",
+      "level": "view"
+    },
+    {
+      "group": "g078",
+      "level": "view"
+    },
+    {
+      "group": "g079",
+      "level": "view"
+    },
+    {
+      "group": "g080",
+      "level": "view"
+    },
+    {
+      "group": "g081",
+      "level": "view"
+    },
+    {
+      "group": "g082",
+      "level": "view"
+    },
+    {
+      "group": "g083",
+      "level": "view"
+    },
+    {
+      "group": "g084",
+      "level": "view"
+    },
+    {
+      "group": "g085",
+      "level": "view"
+    },
+    {
+      "group": "g086",
+      "level": "view"
+    },
+    {
+      "group": "g087",
+      "level": "view"
+    },
+    {
+      "group": "g088",
+      "level": "view"
+    },
+    {
+      "group": "g089",
+      "level": "view"
+    },
+    {
+      "group": "g090",
+      "level": "view"
+    },
+    {
+      "group": "g091",
+      "level": "view"
+    },
+    {
+      "group": "g092",
+      "level": "view"
+    },
+    {
+      "group": "g093",
+      "level": "view"
+    },
+    {
+      "group": "g094",
+      "level": "view"
+    },
+    {
+      "group": "g095",
+      "level": "view"
+    },
+    {
+      "group": "g096",
+      "level": "view"
+    },
+    {
+      "group": "g097",
+      "level": "view"
+    },
+    {
+      "group": "g098",
+      "level": "view"
+    },
+    {
+      "group": "g099",
+      "level": "view"
+    },
+    {
+      "group": "g100",
+      "level": "view"
+    }
+  ]
+}

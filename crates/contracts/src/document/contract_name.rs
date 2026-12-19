@@ -15,7 +15,7 @@ macro_rules! contract_names {
 
         impl ContractName {
             /// Every contract, in the order of the table.
-            pub const ALL: [Self; 34] = [$(Self::$variant,)*];
+            pub const ALL: [Self; 48] = [$(Self::$variant,)*];
 
             /// The exact name of the contract, such as `ceyx.dashboard`.
             ///
@@ -64,6 +64,20 @@ contract_names! {
     ActivityGroup => "ceyx.activity_group",
     Resources => "ceyx.resources",
     Layout => "ceyx.layout",
+    EntryState => "ceyx.entry_state",
+    FolderTree => "ceyx.folder_tree",
+    FolderTreePart => "ceyx.folder_tree_part",
+    Grants => "ceyx.grants",
+    NameClaim => "ceyx.name_claim",
+    WorkStep => "ceyx.work_step",
+    Snapshot => "ceyx.snapshot",
+    SnapshotPart => "ceyx.snapshot_part",
+    Condemned => "ceyx.condemned",
+    ActivityJoined => "ceyx.activity_joined",
+    ActivityDay => "ceyx.activity_day",
+    Bundles => "ceyx.bundles",
+    BundleFiles => "ceyx.bundle_files",
+    End => "ceyx.end",
     UiManifest => "ceyx.ui_manifest",
     UiMessage => "ceyx.ui_message",
     DesignTokens => "ceyx.design_tokens",
