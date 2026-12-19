@@ -248,6 +248,9 @@ and the release notes say so first.
 
 The maintainer opens a session on this repository with one message: "You are the specification
 author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything else is in this file.
+Before any other work, the session reads the last release, the release notes and the roadmap of
+Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
+(RDM-9.2).
 
 ## Waiting for the maintainer
 
