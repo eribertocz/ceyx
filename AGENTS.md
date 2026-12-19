@@ -148,4 +148,8 @@ The full rules are in `spec/engineering/standards.md`; CI enforces most of them 
    request (FLU-3.5).
 5. Respond to review with new commits, stating what changed and in which commit. Never
    rebase, amend or force-push a pushed branch (FLU-3.6).
+   Push once per round: the commits of one round of work or of review go in one push, never
+   one push per commit and never a push only to see what CI says. Every run takes runners
+   that all modules of the platform share (CIN-3.16).
+   Read the output of a failed job once, fix every failure it shows, and push once.
 6. Stop. Only the maintainer merges, tags and releases.

@@ -258,7 +258,20 @@ The maintainer opens a session on this repository with one message: "You are the
 author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything else is in this file.
 Before any other work, the session reads the last release, the release notes and the roadmap of
 Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
-(RDM-9.2).
+(RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads
+the dependency board eribertocz/ornis#28 and acts on every yellow or red row in which others wait
+for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
+changes (RDM-9.3).
+
+The specification author keeps every session moving:
+- Before an issue is approved, it checks its "Files" against everything the change must touch:
+  the code, the generator of any generated code, the tests that mirror it, the closed lists of
+  names on both sides, the coverage floors and the manifests. A path that is missing stops the
+  session and costs a replacement issue (FLU-4.9).
+- It approves in one pull request every issue that is ready, and it pushes to an open pull
+  request of its own only to fix it, never while that pull request's checks run.
+- It answers every blocker at the check-in in which it reads it, every 10 minutes at most, and
+  starts the replacement session at once.
 
 ## Waiting for the maintainer
 
