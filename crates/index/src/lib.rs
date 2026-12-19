@@ -3,4 +3,6 @@
 //! [`session`]: the sessions every server knows (SGN-4).
 
 pub mod follow;
+pub mod library;
 pub mod session;
+pub mod snapshot;
