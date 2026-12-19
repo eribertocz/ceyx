@@ -12,7 +12,7 @@ use crate::finding::{ConfigurationCode, Finding};
 use crate::forms::{Credentials, Destination};
 use crate::key::{KeyPath, pointer};
 use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
-use crate::registry::Registry;
+use crate::registry::{CrossRule, Registry};
 
 /// The table of storage (CFG-5).
 const STORAGE: &str = "storage";
@@ -60,54 +60,81 @@ impl Registry {
     /// check, the key of the first certificate (CFG-2.14), are not in it.
     #[must_use]
     pub fn installation_0_2_0() -> Self {
-        let mut keys = [
-            observability_keys(),
-            storage_keys(),
-            storage_bounded_keys(),
-            server::server_keys(),
-            people::identity_keys(),
-            people::role_keys(),
-            people::session_keys(),
-            people::key_keys(),
-            content::accipiter_and_limit_keys(),
-            content::content_keys(),
-        ]
-        .concat();
-        keys.sort_by(|first, second| first.path.cmp(&second.path));
-        let mut required_tables = vec![
-            STORAGE,
-            server::SERVER,
-            people::IDENTITY,
-            people::KEYS,
-            content::ACCIPITER,
-        ];
-        required_tables.sort_unstable();
         Self::of_version(
-            keys,
-            vec![
-                storage_is_written,
-                one_kind_of_storage,
-                object_storage_has_a_bucket,
-                folder_has_no_object_storage_key,
-                tables_of_0_2_0_are_written,
-                people::one_client_proof,
-                server::address_is_https_outside_development,
-                server::development_is_local,
-                people::longest_not_under_idle,
-            ],
+            sorted(keys_of_0_2_0()),
+            cross_rules_after(tables_of_0_2_0_are_written),
             vec![complete_storage],
-            required_tables,
+            required_tables_of_0_2_0(),
         )
     }
+}
+
+/// The keys of 0.2.0, in no order.
+pub(super) fn keys_of_0_2_0() -> Vec<KeySpec> {
+    [
+        observability_keys(),
+        storage_keys(),
+        storage_bounded_keys(),
+        server::server_keys(),
+        people::identity_keys(),
+        people::role_keys(),
+        people::session_keys(),
+        people::key_keys(),
+        content::accipiter_and_limit_keys(),
+        content::content_keys(),
+    ]
+    .concat()
+}
+
+/// `keys` ordered by path.
+fn sorted(mut keys: Vec<KeySpec>) -> Vec<KeySpec> {
+    keys.sort_by(|first, second| first.path.cmp(&second.path));
+    keys
+}
+
+/// The tables the file of 0.2.0 must hold, in byte order (CFG-1.8, CFG-1.9).
+fn required_tables_of_0_2_0() -> Vec<&'static str> {
+    let mut required_tables = vec![
+        STORAGE,
+        server::SERVER,
+        people::IDENTITY,
+        people::KEYS,
+        content::ACCIPITER,
+    ];
+    required_tables.sort_unstable();
+    required_tables
+}
+
+/// The rules of CFG-1.8, then `required_tables` (rule 1 of CFG-1.9), then the other rules of
+/// CFG-1.9 and CFG-3.11, in their order.
+fn cross_rules_after(required_tables: CrossRule) -> Vec<CrossRule> {
+    vec![
+        storage_is_written,
+        one_kind_of_storage,
+        object_storage_has_a_bucket,
+        folder_has_no_object_storage_key,
+        required_tables,
+        people::one_client_proof,
+        server::address_is_https_outside_development,
+        server::development_is_local,
+        people::longest_not_under_idle,
+    ]
 }
 
 /// Rule 1 of CFG-1.9: the tables `server`, `identity`, `keys` and `accipiter` are required;
 /// each missing one is a finding at its table, accepting its required keys.
 fn tables_of_0_2_0_are_written(configuration: &Configuration) -> Vec<Finding> {
+    missing_tables(configuration, &people::KEYS_REQUIRED)
+}
+
+/// The findings of rule 1 of CFG-1.9, the table `keys` requiring `keys_required`: one at each
+/// of `server`, `identity`, `keys` and `accipiter` that is missing, accepting its required
+/// keys.
+fn missing_tables(configuration: &Configuration, keys_required: &[&str]) -> Vec<Finding> {
     let tables: [(&str, &[&str]); 4] = [
         (server::SERVER, &server::REQUIRED),
         (people::IDENTITY, &people::IDENTITY_REQUIRED),
-        (people::KEYS, &people::KEYS_REQUIRED),
+        (people::KEYS, keys_required),
         (content::ACCIPITER, &content::ACCIPITER_REQUIRED),
     ];
     tables
