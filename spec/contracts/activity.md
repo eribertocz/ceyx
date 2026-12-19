@@ -88,7 +88,11 @@ this file fixes what a record is, when it is written and how the log proves it i
 - **CON-15.12.** Day close. After each day ends, one `day_closed` record lists that day's
   chains with their head identities (the identity of each `chain_closed`) and counts (the
   `count` of each `chain_closed`) and is signed as a JWS with the key of
-  SGN-11; the same digest is written to the technical log (ADM-6). It is one-at-a-time work
+  SGN-11; the same digest is written to the technical log (ADM-6). The JWS is in compact form:
+  its header holds `alg` and `kid` of the first key of `keys.signing` and `typ`
+  `ceyx-day-digest+jws`; its payload is the canonical form (CON-1) of the record without its
+  `signature`. It verifies when a key of the key set with that `kid` verifies it and the payload
+  equals the record that carries it. It is one-at-a-time work
   (STO-7) and safe when two servers do it. `ceyx activity verify` (ADM-7) fails on a missing
   day, a missing chain, a chain without its closing record, a wrong count, a broken
   `previous` or a signature that does not verify.
