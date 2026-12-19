@@ -105,8 +105,8 @@ here never weakens the specification; it says how to apply it.
    only merge links. A denied command stops the work: it is fixed by changing the issue so the
    command is not needed, never by doing it another way (FLU-5.2).
 5. **A merge link only when it can be merged.** Before giving it: the pull request is open,
-   every check of its head has completed with success (none queued or running), and GitHub
-   reports it mergeable. Otherwise wait for the check suite to finish.
+   every check of its head has completed with success (none queued or running), `full-matrix`
+   included (CIN-3.12), and GitHub reports it mergeable. Otherwise wait for the check suite to finish.
 6. **Every open branch together.** Before the links are given, every open branch (code and
    specification) is merged onto `main` in a scratch copy and `just check` runs on the result;
    two branches that conflict are fixed by merging one into the other before the links.
@@ -235,3 +235,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-13 | Issues #231 and #234 | Two rows of wave 2 named too few files: a check that runs a tool needs the tool, its configuration and the files it reformats; a record written needs its reader and its tests. An approved issue keeps the revision of its first listing, so each had to be replaced by new issues | Before listing an issue, follow each rule to every file it touches: the reader of what is written, the configuration of a tool, the tests of the crate's private kit |
 | 2026-12-13 | Wave 2 of 0.2.0 | I asked the implementation sessions to report to my session by message; each message stopped for the maintainer's approval, many times an hour | AGENTS.md: GitHub is the only channel between sessions |
 | 2026-12-13 | Pull requests #279 and #280 | The plan split a change whose specification and code each fail CI without the other into two pull requests; neither can be merged, since `main` refuses a red pull request | CIN-3.11: such a change is one paired pull request. A plan checks, for every row, that its specification part passes CI on `main` alone |
+| 2026-12-18 | Release of 0.2.0, issue #587 | Cases that only the whole matrix runs passed the CI of their pull requests and failed afterwards in the nightly `full-matrix`, which gates the release; the specification author read only the CI of `main` | CIN-3.12: `full-matrix` on every pull request that is not text, before it merges; FLU-12.2: a red nightly `full-matrix` stops new work, and every round reads `full-matrix` |

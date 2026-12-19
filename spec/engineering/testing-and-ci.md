@@ -180,7 +180,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `image`, `interaction` and `accessibility` run on a pull request only: the cases of the rules
   its issue names; the fixed smoke list `conformance/smoke.txt`; in Chromium; in English and the
   pseudo-language; in the four appearances. Every other check of CIN-1.4 runs whole. The full
-  matrix (every case, three browsers, every language) runs nightly (`full-matrix`, CIN-2.1).
+  matrix (every case, three browsers, every language) runs nightly (`full-matrix`, CIN-2.1),
+  and on a pull request beside CI, outside this budget (CIN-3.12).
 - **CIN-1.3.** Workflows use only actions pinned by commit hash, with the least permissions.
 - **CIN-1.4.** The checks are these; "from" names the first version in which a check has
   something to run, and before it the check passes empty:
@@ -229,7 +230,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | Check | When | Does |
 |---|---|---|
 | `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`), the unmaintained and unsound ones included; one issue each, never two for one advisory: an advisory with an issue, open or closed, gets no other. A yanked version is printed and opens nothing. The run fails only when a tool's output cannot be read or a needed issue cannot be opened; an advisory never makes it fail, since its issue tracks it |
-| `full-matrix` | Nightly, from 0.2.0 | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
+| `full-matrix` | Nightly, from 0.2.0; also on a pull request, from 0.3.0 (CIN-3.12) | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.4.0 | TST-2.5 kind 14 |
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
@@ -313,6 +314,15 @@ what a product with an interface adds: image tests, real browsers, accessibility
   at the head of the pull request is the content at the head of the paired branch, and fails
   on any other. The paired branch's own pull request is merged first or closed, never changed
   after the pairing. A line is removed once its pull request is merged.
+- **CIN-3.12.** **The full matrix before a merge.** From 0.3.0, `full-matrix` also runs on
+  every push to the branch of a pull request whose kind of CIN-3.9 is not `text`, in its own
+  workflow beside CI: the whole matrix takes about half an hour, so it is outside the budgets
+  of CIN-1.2 and CIN-3.10, and CI waits for it in nothing. It blocks as the checks of CIN-1.4
+  do: a pull request is merged only when `full-matrix` passed on its head. A push cancels the
+  run of the branch's earlier commit (CIN-3.8). A failure on a pull request opens no `red-main`
+  issue (CIN-3.7); a pull request of kind `text` reports `full-matrix` as skipped. The reason:
+  in 0.2.0, cases that only the whole matrix runs passed every check of their pull requests
+  and failed afterwards in the nightly run, which gates the release (CIN-4.2).
 
 ## CIN-4 Releasing a version
 

@@ -175,13 +175,17 @@ them are listed in TST-1.7.
 | An implementer asks or reports a blocker in its issue | Answers in the issue; for a specification defect, opens the specification pull request that corrects it |
 | A pull request is opened or updated | Subscribes to it and reviews it (FLU-6.1); a blocking finding is explained in the pull request |
 | CI of a pull request fails | Checks that the implementer reacts; a failure caused by the specification or a check is corrected through its own channel |
-| A pull request is ready: CI green, no blocking finding | Tells the maintainer in one short message, with the link and its recommendation |
+| A pull request is ready: CI and `full-matrix` green on its head (CIN-3.12), no blocking finding | Tells the maintainer in one short message, with the link and its recommendation |
 | The maintainer merges a pull request | Archives the session of its issue, updates `status.md`, and starts the sessions of the issues that depended on it |
 | Accipiter, Menura or Mergus publish something that affects Ceyx | Opens a `cross-module` issue with its analysis (FLU-8.3) |
 | Every gate of a version passes | Tells the maintainer the version is ready to tag, with the release notes |
 
-- **FLU-12.2.** While `main` is red (CIN-3.7) the specification author starts no new wave and
-  gives the issue that repairs it to an implementer first.
+- **FLU-12.2.** While `main` is red (CIN-3.7), a red nightly `full-matrix` included, the
+  specification author starts no new wave, publishes no new issue and starts no new session:
+  it gives the issue that repairs it to an implementer first, and new work resumes once the
+  check that failed is green on `main`. In every round it reads the last runs of the checks of
+  CIN-2.1 on `main`, `full-matrix` first, and the `full-matrix` of every open pull request,
+  not only CI.
 - **FLU-12.3.** How it hears of events. It subscribes to every open pull request with the
   session tool `subscribe_pr_activity`, which delivers comments, reviews, CI results and the
   merge into its session. That covers no issue: for issues, their comments, and as a safety
