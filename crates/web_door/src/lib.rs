@@ -11,10 +11,15 @@
 //! other route goes to the handler the composition root gives for it
 //! ([`WebDoor::with_handler`]).
 
+pub mod activity;
+pub mod admin;
 pub mod capabilities;
+pub mod cursor;
 pub mod events;
 pub mod health;
+pub mod library;
 pub mod me;
+pub mod published;
 pub mod sign_in;
 pub mod sign_out;
 

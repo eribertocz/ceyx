@@ -26,6 +26,7 @@ text = { lines = 100.0, regions = 100.0 }
 web_door = { lines = 95.27, regions = 92.44 }
 
 [browser]
+administration = { lines = 100.0, branches = 100.0 }
 base_components = { lines = 73.08, branches = 69.39 }
 contracts = { lines = 96.41, branches = 92.21 }
 design_layer = { lines = 99.27, branches = 91.56 }
