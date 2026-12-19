@@ -37,10 +37,10 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
-- S2 is the branch `spec/library-storage-forms`: the fourteen contracts of the stored forms
-  (`spec/contracts/library-storage.md`). Its new contracts need the closed list of names
-  (CON-1.21), so it is paired with issue #599 (CIN-3.11): its own pull request is closed and
-  #599 carries it. Once #599 is merged, remove its line from `.github/paired-branches.txt`.
+- S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
+  answers of the library (`spec/contracts/library-requests.md`), paired with issue #613
+  (CIN-3.11), which carries it; its own pull request #606 is closed once #613 is merged, and the
+  line of #613 leaves `.github/paired-branches.txt`.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
@@ -260,8 +260,8 @@ Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors a
 
 ## Waiting for the maintainer
 
-- The pull request of #599 (session `Ceyx #599`), once its checks are green; then #602 is closed.
-- The pull request of `spec/approve-610-611` (approves rows 2 and 4), once its checks are green.
+- The pull request of `spec/approve-610-611` (approves rows 2 and 4 and #613), once its checks are
+  green.
 - The checklist of TST-2.2 for sign-in and the pass on real phones (release row R4 of 0.2.0),
   by the maintainer or someone they name.
 
