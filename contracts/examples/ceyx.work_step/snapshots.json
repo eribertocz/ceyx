@@ -1,0 +1,9 @@
+{
+  "contract": "ceyx.work_step",
+  "contract_version": "1.0.0",
+  "snapshot": {
+    "generation": 0,
+    "sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "work": "snapshots"
+}

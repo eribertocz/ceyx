@@ -1,0 +1,17 @@
+{
+  "contract": "ceyx.bundles",
+  "contract_version": "1.0.0",
+  "versions": [
+    {
+      "last_seen": "2026-12-01T03:00:00.000Z",
+      "version": "0.3.0"
+    },
+    {
+      "files": {
+        "generation": 0,
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "version": "0.3.1"
+    }
+  ]
+}

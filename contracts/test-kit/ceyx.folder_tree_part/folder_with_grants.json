@@ -1,0 +1,29 @@
+{
+  "contract": "ceyx.folder_tree_part",
+  "contract_version": "1.0.0",
+  "bucket": 18,
+  "folders": [
+    {
+      "id": "f_finance",
+      "name": "Finance",
+      "kind": "shared",
+      "grants": []
+    },
+    {
+      "id": "f_personal_a1",
+      "name": "My dashboards",
+      "kind": "personal",
+      "owner": {
+        "issuer": "https://login.example.invalid",
+        "subject": "a1b2c3d4"
+      },
+      "last_used_on": "2026-12-18"
+    },
+    {
+      "id": "f_sales_emea",
+      "name": "EMEA",
+      "parent": "f_finance",
+      "kind": "shared"
+    }
+  ]
+}
