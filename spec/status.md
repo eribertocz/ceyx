@@ -35,7 +35,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   (`zip`) and long lists in the browser (`@tanstack/virtual-core`) need nothing new. S8 and S20
   are merged (#596).
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19.
-- S2 is the branch `spec/library-storage`: the stored forms CON-48 to CON-61
+- S2 is the branch `spec/library-storage`: the fourteen contracts of the stored forms
   (`spec/contracts/library-storage.md`). Its new contracts need the closed list of names
   (CON-1.21), so it is paired with issue #599 (CIN-3.11): its own pull request is closed and
   #599 carries it. Once #599 is merged, remove its line from `.github/paired-branches.txt`.
