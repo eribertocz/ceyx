@@ -1,0 +1,881 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.library_request.schema.json",
+  "title": "`ceyx.library_request` (CON-62)",
+  "type": "object",
+  "required": [
+    "contract",
+    "contract_version",
+    "request"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "level"
+      ],
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "view",
+            "edit",
+            "manage"
+          ]
+        }
+      }
+    },
+    "later": {
+      "type": "object"
+    },
+    "create_dashboard": {
+      "type": "object",
+      "required": [
+        "way"
+      ],
+      "properties": {
+        "way": {
+          "type": "string",
+          "enum": [
+            "empty",
+            "from_pattern",
+            "from_metric",
+            "duplicate",
+            "copy_on_conflict"
+          ]
+        }
+      }
+    },
+    "create_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "name"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "create_folder"
+        },
+        "parent": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "rename_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "name"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "rename_folder"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "move_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "move_folder"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "parent": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "try": {
+          "type": "boolean"
+        }
+      }
+    },
+    "delete_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "delete_folder"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "recover_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "recover_folder"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "set_grants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "grants"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "set_grants"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "grants": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/grant"
+          }
+        },
+        "try": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reassign_personal_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "owner"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "reassign_personal_folder"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "owner": {
+          "$ref": "#/$defs/person_identity"
+        }
+      }
+    },
+    "rename": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "name"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "rename"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "set_tags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "tags"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "set_tags"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        }
+      }
+    },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "folder"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "move"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "folder": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "try": {
+          "type": "boolean"
+        }
+      }
+    },
+    "delete": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "delete"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "recover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "recover"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "endorse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "endorse"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "remove_endorsement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "remove_endorsement"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "text"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "search"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "pattern",
+            "library_panel"
+          ]
+        },
+        "after": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.library_request"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "request": {
+      "type": "string",
+      "enum": [
+        "create_folder",
+        "rename_folder",
+        "move_folder",
+        "delete_folder",
+        "recover_folder",
+        "set_grants",
+        "reassign_personal_folder",
+        "create_dashboard",
+        "save_library_panel",
+        "rename",
+        "set_tags",
+        "move",
+        "publish",
+        "restore",
+        "delete",
+        "recover",
+        "endorse",
+        "remove_endorsement",
+        "download_definition",
+        "search"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "create_folder"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/create_folder"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "rename_folder"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/rename_folder"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "move_folder"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/move_folder"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "delete_folder"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/delete_folder"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "recover_folder"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/recover_folder"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "set_grants"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/set_grants"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "reassign_personal_folder"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/reassign_personal_folder"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "create_dashboard"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/create_dashboard"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "save_library_panel"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/later"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "rename"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/rename"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "set_tags"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/set_tags"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "move"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/move"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "publish"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/later"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "restore"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/later"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "delete"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/delete"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "recover"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/recover"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "endorse"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/endorse"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "remove_endorsement"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/remove_endorsement"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "download_definition"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/later"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "search"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/search"
+      }
+    }
+  ]
+}

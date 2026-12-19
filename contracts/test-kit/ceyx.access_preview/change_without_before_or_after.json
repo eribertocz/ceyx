@@ -1,0 +1,11 @@
+{
+  "contract": "ceyx.access_preview",
+  "contract_version": "1.0.0",
+  "act": "set_grants",
+  "changes": [
+    {
+      "group": "finance",
+      "folder": "f_sales"
+    }
+  ]
+}
