@@ -154,6 +154,11 @@ here never weakens the specification; it says how to apply it.
    pages of the code host, on the phone or the computer, from a link: a release is published
    on its release page, as in the other modules. Before a workflow is specified, walk through
    that page and what it starts (CIN-4.1).
+5. **The neighbors are read before the plan.** Before the plan of a version is written, and
+   again before its release, the last release of Accipiter, Menura and Mergus is read from
+   their repositories: tags, release notes, roadmap and the contracts Ceyx names (RDM-9.2). A
+   roadmap table of a neighbor can be behind its own releases: the tag and the release notes
+   decide. A question to the maintainer about another module is asked only after this reading.
 
 ## Economy
 
@@ -236,3 +241,4 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-13 | Wave 2 of 0.2.0 | I asked the implementation sessions to report to my session by message; each message stopped for the maintainer's approval, many times an hour | AGENTS.md: GitHub is the only channel between sessions |
 | 2026-12-13 | Pull requests #279 and #280 | The plan split a change whose specification and code each fail CI without the other into two pull requests; neither can be merged, since `main` refuses a red pull request | CIN-3.11: such a change is one paired pull request. A plan checks, for every row, that its specification part passes CI on `main` alone |
 | 2026-12-18 | Release of 0.2.0, issue #587 | Cases that only the whole matrix runs passed the CI of their pull requests and failed afterwards in the nightly `full-matrix`, which gates the release; the specification author read only the CI of `main` | CIN-3.12: `full-matrix` on every pull request that is not text, before it merges; FLU-12.2: a red nightly `full-matrix` stops new work, and every round reads `full-matrix` |
+| 2026-12-19 | Plan of 0.3.0 | I asked the maintainer how to split 0.3.0 without reading what Accipiter 0.4.0, Menura 1.5.0 and Mergus 0.7.0 had released, took a date from a stale roadmap table of Mergus, and changed my recommendation three times as I read | RDM-9.2 and Milestones 5: the neighbors are read first, from their tags and release notes; one recommendation, given once the reading is complete |

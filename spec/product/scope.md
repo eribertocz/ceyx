@@ -5,8 +5,8 @@
 |---|---|---|
 | Access | Sign-in with the identity provider; roles from groups; deny by default | 2.1 |
 | Finding | Home with favorites, recent, shared with me and a dashboard search; folders; a read-only explorer of the model the person may ask (10.10) | SC-1 |
-| Model editor | The screens that write the OSSIE model of the platform: the gold tables Mergus delivers, relations and metrics, with a view of the YAML; drafts, history and versions as for dashboards; every draft validated by Menura; a published version handed to Mergus, which publishes it with the data (6.9) | 6.9 |
-| Host of the platform | Ceyx mounts the pieces of other modules (Mergus first) inside its frame, isolated, with common navigation, search, theme and sign-in; the last functional version of 1.0 (0.16.0) | 11.7 |
+| Model editor | The screens that write the OSSIE model of the platform: the gold tables Mergus delivers, relations and metrics, with a view of the YAML; drafts, history and versions as for dashboards; every draft validated by Menura, through Accipiter; a published version registered in Accipiter and offered as a file for the project Mergus reads (6.9) | 6.9 |
+| Host of the platform | Ceyx mounts the pieces of other modules (Mergus first) inside its frame, isolated, with common navigation, search, theme and sign-in; in 0.16.0 | 11.7 |
 | Organization | Folders and subfolders, personal folder, group permissions View/Edit/Manage, trash bin | 2.3, 2.5 |
 | Viewing | Dashboards with tabs, shown in a navigation layout chosen among four (tabs on top, a side bar, pages one at a time, one long page with a section per tab: 10.4), set by the author and changeable by each reader for themself; one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
 | Filters | Dates (relative and fixed), lists with search, ranges, dependent filters, cross-filter, per-chart filter scope, filters kept in the address | SC-3 |

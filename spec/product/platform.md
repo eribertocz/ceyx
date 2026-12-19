@@ -28,9 +28,9 @@ flowchart LR
 
 ## 6.3 Who Ceyx never talks to
 - Menura, DuckLake, ClickHouse or any data store: every figure and everything about the
-  published model comes through Accipiter. The model editor (6.9) is the only exception, in
-  the two ways 6.9 names. Ceyx reaches another module only to relay the requests of that
-  module's own pieces (11.7); it never reads that module's data for itself.
+  model comes through Accipiter, the drafts of the model editor included (6.9). Ceyx reaches
+  another module only to relay the requests of that module's own pieces (11.7); it never
+  reads that module's data for itself.
 - Any third-party service on the internet: no usage analytics, no external fonts, no external map
   tiles, no content delivery networks. A Ceyx installation works inside a closed network.
 - Mail services on the internet: Ceyx sends email only through the company's own mail
@@ -87,10 +87,14 @@ This section applies PRI-25 and PRI-26.
   rules and `validate`. Ceyx owns writing it: the model editor, its drafts, its history and
   who may edit it. Mergus owns publishing it with the data (`ossie/<model_hash>.yaml`): it
   validates again with Menura and publishes nothing that fails.
-- The model editor validates each draft with Menura, in the way RDM-5.32 settles,
-  and hands a published version to Mergus in the way RDM-5.33 settles. Until both are
-  settled the model is written as a file in the repository Mergus reads, and Ceyx reads it
-  through Accipiter.
+- The model editor (0.18.0, RDM-2) talks to Accipiter alone. Each draft is validated by
+  Menura through Accipiter, which registers nothing for it (RDM-5.32). Publishing a version
+  registers it in Accipiter and proposes it for activation, with the token of the person who
+  publishes, who holds Accipiter's scope `accipiter:admin` (RDM-5.33); Accipiter validates it
+  again and keeps its own copy. Ceyx hands nothing to Mergus: a published version can be
+  downloaded as a file, and whoever operates Mergus places it in the project Mergus reads.
+  Until the editor exists the model is written as a file, registered with Accipiter's own
+  command, and Ceyx reads it through Accipiter.
 
 ## Verification
 - Keycloak and Ory Hydra as reference providers: confirmed in the Accipiter specification

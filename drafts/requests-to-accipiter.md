@@ -20,8 +20,8 @@ in PR eribertocz/accipiter#185 (decision 0090).
 
 | ID | Point | Answer | Effect on Ceyx |
 |---|---|---|---|
-| F-1 | Version of Menura F1 | Menura 1.4.0; reaches clients in the first Accipiter minor version after it (RDM-5.3) | Windows, ranking and top N wait for that Accipiter version |
-| F-2 | Version of `id` and `business` | Menura 1.4.0; Accipiter corrected DIS-2.7, DIS-10.1, RCP-2.6, roadmap | Units, certification and safe renames wait for Menura 1.4.0 |
+| F-1 | Version of Menura F1 | Menura 1.5.0, released, which Accipiter 0.4.0 pins; reaches clients in the first Accipiter minor version after it (RDM-5.3) | Windows, ranking and top N wait for that Accipiter version |
+| F-2 | Version of `id` and `business` | Menura 1.5.0, released; Accipiter corrected DIS-2.7, DIS-10.1, RCP-2.6, roadmap | Units, certification and safe renames wait for the catalog of Accipiter 0.8.0 |
 | F-3 | Public machine client | Own issuer with `user_type = external`, `allow_external_machines = true`, `client_id` in `machine_clients`; lane `external` | Installation requirement (section 6.5) |
 
 ## Pending, not yet sent (to send through the maintainer)
@@ -53,3 +53,36 @@ as a custom element in the host's page); (2) a piece never calls the Mergus API 
 asks the host, and the Ceyx server relays the request; (3) "the host's answer" of MG-REQ-1410
 is a statement signed by Ceyx (actor, permissions held, at most 60 seconds), verified by Mergus
 against Ceyx's published keys and checked at every action.
+
+## P-6 (pending, for Accipiter): the model editor
+Written 2026-12-19, against Accipiter 0.4.0, Menura 1.5.0 and Mergus 0.7.0. Not yet sent.
+
+Ceyx owns the screens that write the OSSIE model (Ceyx 6.9, PRI-25, PRI-26) and depends on one
+module, Accipiter (Ceyx 6.3). Menura alone validates. A person writes a draft of the model in
+Ceyx; Ceyx stores the draft and its history and shows what Menura says of it. Publishing a
+version already works with what Accipiter 0.3.0 gives: Ceyx registers it and proposes it with
+the person's token (ADM-3.1, ADM-3.4). Writing the draft does not: `validate` needs the catalog
+schema of the adopted publication, which only Accipiter holds, and Accipiter validates only when
+it registers a version, which it then keeps for the retention of the audit log (ADM-3.9). A draft
+is checked after each saved edit, so it must not be registered.
+
+Requests, each asked with the token of the person who writes, in a version Accipiter names:
+1. **Validate without registering.** A function that takes a model document (at most the 10 MiB
+   of ADM-3.1), runs Menura's `validate` against the catalog schema of the adopted publication
+   and answers Menura's validation report unchanged. It registers nothing and keeps nothing.
+   Which scope it needs (`accipiter:admin`, or one of its own for people who write the model and
+   do not activate it), its limits of use and its audit record are Accipiter's to say.
+2. **Compare without registering.** The same for Menura's `diff` between that document and the
+   active version, answered as Menura's document, for the review a person sees before publishing.
+3. **The tables and columns to build on.** The catalog schema of the adopted publication, or the
+   part of it the person may use: tables, columns and their types, with no value of data. The
+   editor lists them and completes their names. If Accipiter prefers not to give the schema, say
+   what a person who writes a model may see of it.
+4. **Confirm** that registering, proposing, approving and activating (ADM-3.1, ADM-3.4) take the
+   access token of a person who holds `accipiter:admin`, obtained by Ceyx at that person's
+   sign-in, exactly as the queries of that person do; and whether Ceyx must ask the identity
+   provider for that scope only for the people who publish models.
+
+Until answered, Ceyx offers no model editor: the model is written as a file and registered with
+Accipiter's own command. Nothing is asked of Menura or of Mergus: Ceyx talks to neither. A
+published version can be downloaded from Ceyx as a file for the project Mergus reads.

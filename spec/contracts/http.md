@@ -359,7 +359,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-35.3.** What the catalog does not give is not invented: a metric has no label (its
   name is its reference, or the label a receipt's column carries), no item has a format or
   decimals, and `unit`, synonyms, owner and certification are present only when the model
-  gives `business` (Menura 1.4.0). News compares only the previous active model with the
+  gives `business` (Menura 1.5.0). News compares only the previous active model with the
   current one, and shows a rename as such only where items have a stable `id`.
 - **CON-35.4.** Values and estimates are queries: they pass the queue of CON-9.13, count in
   the person's limits, and values are shown only after their receipt is verified (PRI-4).
@@ -475,7 +475,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   of a field" returns at most 1 000 values with no cursor (DIS-5.3); "what can be combined"
   returns reachable datasets and visible fields (DIS-3.2); news of the model compares the
   previous active model with the current one (DIS-8.2); freshness is per dataset (DIS-6.1).
-- `accipiter.catalog` lists for a metric `reference`, `id`, `description`, `type`, `class`,
+- `accipiter.catalog` lists for a metric `reference`, `id`, `description`, `type`, `kind`,
   `reachable_datasets` and `business` (`unit`, `synonyms`, `owner`, `certification`): no
   label, no format, no decimals.
 

@@ -215,7 +215,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   open.
 - **PRF-6.5.** Before the maximum of PRF-6.2 is reached, the server refuses new work class by
   class, in this order, each class from the share of the maximum stated
-  [Default; to measure before 0.18.0]:
+  [Default; to measure before 0.19.0]:
 
 | ID | Order | Class of work | Refused from |
 |---|---|---|---|

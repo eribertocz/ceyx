@@ -40,7 +40,7 @@ From top to bottom, always in this order:
 - **DSH-2.4.** Yes or no.
 - **DSH-2.5.** Cascade: the values of one filter are limited by another (country, then city),
   as DSH-2.31 says.
-- **DSH-2.6.** A parameter of the model, when the model gives parameters (Menura 1.6.0, once
+- **DSH-2.6.** A parameter of the model, when the model gives parameters (Menura 1.7.0, once
   Accipiter carries it). "Top N" is not a filter control: it is part of the question of a panel
   (CHT-4.2) and, as a control for the reader, waits for the model (RDM-5.7).
 - **DSH-2.7.** Waiting: a filter on the result of a metric (RDM-5.6). It is not offered.
