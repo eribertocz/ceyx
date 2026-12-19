@@ -3,7 +3,17 @@
 // DSG-10.4 (components test case 6).
 import type { Locator, Page } from "@playwright/test";
 
+import { PRESS_DURATION } from "../../../src/base_components/timing";
 import { expect, openFixture, test } from "./gallery";
+
+/** The moment the clock of the page starts from, before it stands still. */
+const CLOCK_START = new Date("2026-12-14T09:00:00Z");
+
+/**
+ * The moment the clock of the page stands at while a press is read: an hour after it starts, so
+ * that it is still ahead of the clock however long the step between the two takes.
+ */
+const PRESS_MOMENT = new Date("2026-12-14T10:00:00Z");
 
 /** The computed value of the custom property `name` on the root, as a color or a length. */
 async function tokenColor(page: Page, name: string): Promise<string> {
@@ -36,6 +46,10 @@ test.describe("the states every component has (DSG-6.3)", () => {
   });
 
   test("dsg_6_3_a_press_draws_selection_behind_it", async ({ page, t }) => {
+    // The state Pressed ends by a timer of `duration.touch`: the clock of the page stands still
+    // until its look is read, so that a slow run cannot end it between the steps (TST-1.3).
+    await page.clock.install({ time: CLOCK_START });
+    await page.clock.pauseAt(PRESS_MOMENT);
     await openFixture(page, "gallery");
     const button = page.getByRole("button", { name: t("common.continue") });
     await button.click();
@@ -43,6 +57,7 @@ test.describe("the states every component has (DSG-6.3)", () => {
     expect(await styleOf(button, "background-color")).toBe(
       await tokenColor(page, "--color-selection"),
     );
+    await page.clock.runFor(PRESS_DURATION);
     await expect(button).not.toHaveAttribute("data-pressed", "");
   });
 
