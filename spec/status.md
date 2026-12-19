@@ -35,7 +35,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   (`zip`) and long lists in the browser (`@tanstack/virtual-core`) need nothing new. S8 and S20
   are merged (#596).
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
-  issue #607, which replaces #603 (its "Files" lacked `coverage-floors.toml`).
+  issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
+  takes CFG-5.15, which S8 added after the plan.
 - S2 is the branch `spec/library-storage-forms`: the fourteen contracts of the stored forms
   (`spec/contracts/library-storage.md`). Its new contracts need the closed list of names
   (CON-1.21), so it is paired with issue #599 (CIN-3.11): its own pull request is closed and
@@ -260,7 +261,7 @@ Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors a
 ## Waiting for the maintainer
 
 - The pull request of #599 (session `Ceyx #599`), once its checks are green; then #602 is closed.
-- The pull request of `spec/approve-607` (approves row 1, #607), once its checks are green.
+- The pull request of `spec/approve-610-611` (approves rows 2 and 4), once its checks are green.
 - The checklist of TST-2.2 for sign-in and the pass on real phones (release row R4 of 0.2.0),
   by the maintainer or someone they name.
 
