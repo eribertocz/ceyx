@@ -40,11 +40,14 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row 3 is issue #627. Rows 5a and 5b are one issue, #628: fewer and larger issues, because CI
   runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
-  answers of the library (`spec/contracts/library-requests.md`), paired with issue #616
-  (CIN-3.11), which replaces #613 and carries it; its own pull request #606 is closed once #616 is merged, and the
-  line of #616 leaves `.github/paired-branches.txt`.
+  answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
+  (CIN-3.11), which replaces #616 and #613 and carries it; its own pull request #606 is closed once #625 is merged, and the
+  line of #625 leaves `.github/paired-branches.txt`.
 - The change of the roadmap for 0.4.0 "Delivery" (#614) is the branch `spec/version-delivery`,
-  paired with issue #620 (CIN-3.11), which moves the route versions in the code after #616.
+  paired with issue #620 (CIN-3.11), which moves the route versions in the code after #625.
+- CI runs one pull request or commit at a time, at the maintainer's request of 2026-12-19: the
+  specification author pauses and re-runs runs by hand until #622 builds CIN-3.13 to CIN-3.17;
+  #622 goes first in the queue.
 - The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
   on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
   #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
