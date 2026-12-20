@@ -101,8 +101,8 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #716 (replacing #703, with the browser calls of the paired contracts), once #714 is merged, with the paired branch `spec/administration-schemas` |
 | Commands, composition and measurements | 22, 23, M1, B9 | #699, once #714, #716 and #698 are merged |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
-| Browser foundations | B0, B1, B3 | #717 (replacing #671; the calls of the paired contracts are in #716) |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #717 is merged; B9 is in #699 |
+| Browser foundations | B0, B1, B3 | #726 (replacing #717, which replaced #671; with the return of the focus of `Dialog`; the calls of the paired contracts are in #716) |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #726 is merged; B9 is in #699 |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
