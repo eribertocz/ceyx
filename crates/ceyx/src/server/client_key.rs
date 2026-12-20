@@ -27,7 +27,7 @@ pub(crate) fn client_key(pem: &[u8]) -> Result<ClientKey, Failure> {
 
 /// The bytes the base64 of the first block `PRIVATE KEY` of `pem` writes; `None` when there is
 /// no such block or its base64 is not valid.
-fn private_key_document(pem: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn private_key_document(pem: &[u8]) -> Option<Vec<u8>> {
     let mut lines = pem.split(|byte| *byte == b'\n').map(<[u8]>::trim_ascii);
     lines.by_ref().find(|line| *line == BEGIN)?;
     let mut text = Vec::new();

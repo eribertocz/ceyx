@@ -16,7 +16,7 @@ use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, Provid
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
-use ceyx_configuration::read_secrets;
+use ceyx_configuration::{Registry, read, read_secrets};
 
 use super::{ISSUER, built, configuration_text, folder, free_port};
 use crate::server::door::{CountedDoor, web_door};
@@ -270,4 +270,100 @@ fn con_15_15_rol_7_1_a_person_reads_their_own_sign_in_through_get_activity() {
     ceyx_web_door::sign_out::BackChannelPorts::refused(&crate::server::handlers::ServerPorts(
         shared,
     ));
+}
+
+/// Signs in through `door`, whose shared state is `shared` and whose randomness `script`, and
+/// gives the headers of a request of the browser with the session cookie.
+fn signed_in(door: &CountedDoor, shared: &Shared, script: &[u8]) -> String {
+    let _ = answer(door, get("/signin", &[]));
+    let target =
+        format!("/signin/return?state={STATE}&code=invented-code&iss=https%3A%2F%2Fid.example.com");
+    let attempt = format!("__Host-ceyx-signin={ATTEMPT_COOKIE}");
+    let _ = answer(door, get(&target, &[("Cookie", &attempt)]));
+    session_cookie(shared, script)
+}
+
+#[test]
+fn adm_5_6_a_signed_in_request_to_me_is_counted_and_answered_by_its_route() {
+    let (door, shared, script) = door("door-limit-me");
+    let cookie = signed_in(&door, shared, &script);
+    let headers = [("Cookie", cookie.as_str()), ("Ceyx-Request", "auto")];
+    let me = format!("{:?}", answer(&door, get("/api/v1/me", &headers)));
+    assert!(me.contains("body: Json("), "{me}");
+}
+
+/// Two invented Ed25519 keys of `keys.signing`, as PEM: the old one, then the new one.
+const SIGNING_KEYS: [&str; 2] = [
+    "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n\
+     -----END PRIVATE KEY-----\n",
+    "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj9A\n\
+     -----END PRIVATE KEY-----\n",
+];
+
+/// The door of a configuration of 0.3.0 with `limits.requests_per_minute = 300` and the two
+/// keys of [`SIGNING_KEYS`] in `keys.signing`, over the shared state of [`door`].
+fn door_of_0_3_0(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
+    let (_, shared, script) = door(name);
+    let text = configuration_text(&folder(&format!("{name}-0-3-0")), free_port()).replace(
+        "[keys]\n",
+        "[keys]\nsigning = [{ env = \"SIGNING_KEY_OLD\" }, { env = \"SIGNING_KEY_NEW\" }]\n",
+    ) + "\n[limits]\nrequests_per_minute = 300\n";
+    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let mut values = super::secrets().0;
+    values.insert("SIGNING_KEY_OLD", SIGNING_KEYS[0]);
+    values.insert("SIGNING_KEY_NEW", SIGNING_KEYS[1]);
+    let secrets = read_secrets(&configuration, &super::Secrets(values)).unwrap();
+    let door = web_door(shared, &configuration)
+        .unwrap()
+        .with_key_set(&secrets)
+        .unwrap();
+    (door, shared, script)
+}
+
+/// The bytes of the JSON body of the answer `answer`, from its form for debugging.
+fn json_body(answer: &str) -> String {
+    let start = answer.find("body: Json([").unwrap() + "body: Json([".len();
+    let end = start + answer[start..].find("])").unwrap();
+    let bytes: Vec<u8> = answer[start..end]
+        .split(", ")
+        .map(|byte| byte.parse().unwrap())
+        .collect();
+    String::from_utf8(bytes).unwrap()
+}
+
+#[test]
+fn sgn_11_2_the_door_of_the_server_publishes_both_keys_of_keys_signing_in_their_order() {
+    let (both, _, _) = door_of_0_3_0("door-key-set");
+    let keys = json_body(&format!(
+        "{:?}",
+        answer(&both, get("/.well-known/ceyx-keys", &[]))
+    ));
+    assert_eq!(keys.matches("\"kid\":").count(), 2, "{keys}");
+    assert_eq!(keys.matches("\"alg\":\"EdDSA\"").count(), 2, "{keys}");
+    assert!(!keys.contains("\"d\":"), "{keys}");
+    let (empty, _, _) = door("door-key-set-empty");
+    let none = json_body(&format!(
+        "{:?}",
+        answer(
+            &empty
+                .with_key_set(&ceyx_configuration::Secrets::default())
+                .unwrap(),
+            get("/.well-known/ceyx-keys", &[])
+        )
+    ));
+    assert_eq!(none, "{\"keys\":[]}");
+}
+
+#[test]
+fn adm_5_2_request_301_of_a_person_through_the_door_of_the_server_waits() {
+    let (door, shared, script) = door_of_0_3_0("door-limit-301");
+    let cookie = signed_in(&door, shared, &script);
+    let headers = [("Cookie", cookie.as_str()), ("Ceyx-Request", "auto")];
+    for request in 0..300 {
+        let reply = format!("{:?}", answer(&door, get("/api/v1/capabilities", &headers)));
+        assert!(reply.contains("body: Json("), "{request}: {reply}");
+    }
+    let refused = format!("{:?}", answer(&door, get("/api/v1/capabilities", &headers)));
+    assert!(refused.contains("CYX_ADM_TOO_MANY_REQUESTS"), "{refused}");
+    assert!(refused.contains("RetryAfterSeconds(60)"), "{refused}");
 }
