@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """The time budget of CI (CIN-3.10).
 
-`--summary` (the job `timing` of `ci`, `conformance`, `contracts` and `guards`): writes to the
-summary of the run, for each of its jobs, how long it waited in the queue (from its creation to
-its start) and how long it ran (from its start to its end), in seconds.
+`--summary` (the job `timing` of `ci`): writes to the summary of the run, for each of its
+checks, how long it waited in the queue (from its creation to its start) and how long it ran
+(from its start to its end), in seconds. The legs of `full-matrix`, outside the budget
+(CIN-3.12) and run after the others (CIN-3.13), are left out.
 
-`--nightly` (the workflow `ci-time`): reads the pull-request runs of these four workflows of the
-7 days before the nightly run, and groups them by commit. A commit takes from the creation of
-its first run to the end of its last check, the job `timing` left out. A commit is `text` when
+`--nightly` (the workflow `ci-time`): reads the pull-request runs of `ci` of the 7 days before
+the nightly run, and of the workflows whose checks it took over (CIN-3.17), and groups them by
+commit. A commit takes from the creation of its first run to the end of its last check, the
+job `timing` and the legs of `full-matrix` left out. A commit is `text` when
 its job `test` was skipped (CIN-3.9) and `full` when it ran; a commit with a run cancelled or
 not finished, or without a job `test`, is left out, since it has no time of its own. When the
 median of a kind is over its budget, 10 minutes for `text` and 30 for `full`, it opens an issue
@@ -35,6 +37,7 @@ KINDS = (TEXT, FULL)
 BUDGET_SECONDS = {TEXT: 10 * 60, FULL: 30 * 60}
 WORKFLOWS = {"ci", "conformance", "contracts", "guards", "security"}
 TIMING_JOB = "timing"
+FULL_MATRIX = "full-matrix"
 TEST_JOB = "test"
 SKIPPED = "skipped"
 CANCELLED = "cancelled"
@@ -69,11 +72,16 @@ def job_times(job):
             seconds_between(job["started_at"], job["completed_at"]))
 
 
+def measured(job):
+    """Tell whether a job counts in the time of CI: not `timing`, not a leg of `full-matrix`."""
+    return job["name"] != TIMING_JOB and not job["name"].startswith(FULL_MATRIX)
+
+
 def run_summary(jobs):
-    """Return the summary of one run: the wait and run time of each job but `timing`."""
+    """Return the summary of one run: the wait and run time of each measured job."""
     rows = []
     for job in jobs:
-        if job["name"] == TIMING_JOB:
+        if not measured(job):
             continue
         times = job_times(job)
         if times is None:
@@ -101,8 +109,7 @@ def commit_time(sha, runs, jobs_of_run):
     """Return the CommitTime of the commit `sha` from its runs, or None when it has none."""
     if any(run["status"] != COMPLETED or run["conclusion"] == CANCELLED for run in runs):
         return None
-    jobs = [job for run in runs for job in jobs_of_run.get(run["id"], [])
-            if job["name"] != TIMING_JOB]
+    jobs = [job for run in runs for job in jobs_of_run.get(run["id"], []) if measured(job)]
     tests = [job for job in jobs if job["name"] == TEST_JOB]
     ends = [job["completed_at"] for job in jobs if job.get("completed_at")]
     if not tests or not ends:

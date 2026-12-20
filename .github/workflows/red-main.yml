@@ -27,6 +27,11 @@ jobs:
       ) &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'failure'
+    # CIN-3.17: in the one group of the repository, through this job, so that a run whose job
+    # does not run takes no place in the wait.
+    concurrency:
+      group: ${{ github.repository }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

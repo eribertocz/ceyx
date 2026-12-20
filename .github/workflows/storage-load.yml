@@ -6,6 +6,12 @@
 # STO-12.12 and STO-12.14, with the test identity provider in the program
 # (`crates/sign_in/examples/session_load/`). Each job has its own store.
 #
+# The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
+# it reports that result and the measurements do not run (CIN-3.16). The job `runners` watches,
+# on a scheduled run, for a job whose runner does not come within 60 minutes. The Cargo caches
+# are keyed by the lock file, the toolchain, the platform and the week, so that the runs start
+# from empty caches once a week (CIN-3.14).
+#
 # The access key and the secret of the store are made for this run only and masked; no secret
 # of the repository is used (CIN-3.4). Actions are pinned by commit hash, with the least
 # permissions (CIN-1.3). Nothing is retried (TST-1.3). A failure of a scheduled run on `main`
@@ -25,9 +31,61 @@ on:
 permissions:
   contents: read
 
+# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
+# in progress is never cancelled; while it runs only the newest waiting run is kept.
+concurrency:
+  group: ${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
+  previous:
+    name: previous
+    # CIN-3.16: a scheduled run whose commit of `main` passed in full the night before reports
+    # that result and runs no job; `week` empties the caches once a week (CIN-3.14).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.previous.outputs.passed }}
+      week: ${{ steps.previous.outputs.week }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: previous
+        run: python3 scripts/ci/nightly.py --previous
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  runners:
+    name: runners
+    needs: previous
+    if: ${{ github.event_name == 'schedule' && needs.previous.outputs.passed != 'true' }}
+    # CIN-3.16: a job of this run whose runner does not come within 60 minutes is an outage; the
+    # run is cancelled, and `outage.yml` runs that job again once.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/nightly.py --watch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   storage-load:
     name: storage-load
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
     # STO-12, TST-3.3
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -86,6 +144,15 @@ jobs:
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-storage-load-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -102,6 +169,8 @@ jobs:
 
   session-load:
     name: session-load
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
     # STO-12.12, STO-12.14, TST-3.3
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -160,6 +229,15 @@ jobs:
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-session-load-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: The measurement of sessions
         run: cargo run --locked --release -p ceyx-sign-in --example session_load
       - name: Stop SeaweedFS
