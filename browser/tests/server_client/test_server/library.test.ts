@@ -59,6 +59,7 @@ describe("the test implementation answers the calls of 0.3.0", () => {
     const person = PersonName.parse("1a".repeat(32));
     if (person !== undefined) {
       const administration = calls.administration();
+      expect((await administration.sessions(person, "act")).kind).toBe("document");
       expect((await administration.forget(person, "act")).kind).toBe("document");
       expect((await administration.endSession(person, "6b".repeat(32), "act")).kind).toBe(
         "document",

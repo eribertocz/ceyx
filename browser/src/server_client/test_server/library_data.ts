@@ -114,6 +114,22 @@ export const RECORDS: readonly SentDocument[] = [
   },
 ];
 
+/** The invented sessions of another person, as Administration reads them (CON-67.1). */
+export const PERSON_SESSIONS: SentDocument = {
+  contract: "ceyx.sessions",
+  contract_version: "1.0.0",
+  sessions: [
+    {
+      handle: "6b".repeat(32),
+      kind: "person",
+      device: "phone",
+      started: "2026-12-01T07:00:00Z",
+      last_used: "2026-12-01T07:30:00Z",
+      current: false,
+    },
+  ],
+};
+
 /** The invented answer of an act tried (CON-63): no group gains or loses access. */
 export const ACCESS_PREVIEW: SentDocument = {
   contract: "ceyx.access_preview",

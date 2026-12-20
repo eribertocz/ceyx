@@ -17,6 +17,7 @@ import {
   ENTRIES,
   FOLDERS,
   NOT_FOUND,
+  PERSON_SESSIONS,
   RECORDS,
 } from "./library_data";
 
@@ -108,6 +109,9 @@ function libraryAnswer(
 /** The answer of the calls of Administration, or none for another route. */
 function administrationAnswer(request: TestRequest): Response | undefined {
   const parts = request.path.slice(ADMINISTRATION_PATH.length).split("/");
+  if (request.method === "GET" && parts[1] === "people" && parts[3] === "sessions") {
+    return json(PERSON_SESSIONS);
+  }
   if (request.method === "DELETE" || (request.method === "POST" && parts[3] === "forget")) {
     return new Response(null, { status: NO_CONTENT });
   }

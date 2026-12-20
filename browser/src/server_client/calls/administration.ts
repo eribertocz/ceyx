@@ -1,15 +1,15 @@
 /**
- * The calls of Administration of 0.3.0 whose answers have their contracts (CON-67.1): ending a
- * session of a person, forgetting a person, and downloading the records of a range of days. A
- * person is named in a path by the name of their sequence, 64 lowercase hexadecimal digits; a
- * session by its `handle`. The lists of people and of personal folders, Health and the
- * verification of the log answer contracts that enter with their own issue, and so do the
- * sessions of a person, whose `ceyx.sessions` comes without `current`.
+ * The calls of Administration of 0.3.0 whose answers have their contracts (CON-67.1): the sessions
+ * of a person, ending one of them, forgetting a person, and downloading the records of a range of
+ * days. A person is named in a path by the name of their sequence, 64 lowercase hexadecimal digits;
+ * a session by its `handle`. The lists of people and of personal folders, Health and the
+ * verification of the log answer contracts that enter with their own issue.
  */
 import type { Cause } from "../headers";
 import type { RequestClient } from "../request";
-import type { Called } from "./answer";
+import { type Called, calledOf } from "./answer";
 import { queryOf } from "./body";
+import { SESSIONS, type SessionsDocument } from "./sessions";
 import { NO_CONTENT, OK } from "./statuses";
 
 /** The path of Administration, under the API (CON-67.1). */
@@ -62,6 +62,19 @@ export class AdministrationCalls {
   /** The calls sent through `requests`. */
   constructor(requests: RequestClient) {
     this.#requests = requests;
+  }
+
+  /**
+   * The sessions of `person` (`GET /admin/people/{person}/sessions`): `ceyx.sessions`, whose
+   * `current` is `true` only for the session of the request (CON-44.2).
+   */
+  async sessions(
+    person: PersonName,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Called<SessionsDocument>> {
+    const outcome = await this.#requests.read(`${personPath(person)}/sessions`, cause, signal);
+    return calledOf(outcome, SESSIONS, OK);
   }
 
   /** Ends the session `handle` of `person`: 204 (the act `sessions_ended`). */

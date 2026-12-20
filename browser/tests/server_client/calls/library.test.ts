@@ -331,7 +331,7 @@ describe("the activity log and Administration (CON-15.15, CON-67.1)", () => {
     );
   });
 
-  test("con_67_1_ending_a_session_of_a_person_forgetting_the_person_and_the_download", async () => {
+  test("con_67_1_the_sessions_of_a_person_ending_one_forgetting_the_person_and_the_download", async () => {
     const sent: Sent[] = [];
     const person = PersonName.parse("0f".repeat(32));
     expect(PersonName.parse("0F".repeat(32))).toBeUndefined();
@@ -339,6 +339,10 @@ describe("the activity log and Administration (CON-15.15, CON-67.1)", () => {
       return;
     }
     const administration = new ServerCalls(recorded(sent)).administration();
+    const sessions = await administration.sessions(person, "act");
+    expect(sessions.kind === "document" ? sessions.value.sessions[0]?.current : sessions).toBe(
+      false,
+    );
     expect(await administration.endSession(person, "6b".repeat(32), "act")).toEqual({
       kind: "document",
       value: "done",
@@ -347,6 +351,7 @@ describe("the activity log and Administration (CON-15.15, CON-67.1)", () => {
     const file = await administration.download("2026-12-01", "2026-12-07", "act");
     expect(file.kind === "document" ? (await file.value.text()).split("\n").length : file).toBe(2);
     expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+      `GET /api/v1/admin/people/${"0f".repeat(32)}/sessions`,
       `DELETE /api/v1/admin/people/${"0f".repeat(32)}/sessions/${"6b".repeat(32)}`,
       `POST /api/v1/admin/people/${"0f".repeat(32)}/forget`,
       "GET /api/v1/admin/activity/download?from=2026-12-01&to=2026-12-07",
