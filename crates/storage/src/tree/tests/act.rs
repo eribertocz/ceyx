@@ -72,3 +72,24 @@ async fn sto_3_13_sto_3_14_two_moves_that_make_a_cycle_at_once_one_is_written() 
     assert_eq!(at_the_top.count(), 1);
     assert!(tree.folder(&id("f_a")).is_some());
 }
+
+#[tokio::test]
+async fn sto_3_13_every_failure_of_the_store_while_the_tree_is_read_or_changed_is_answered() {
+    let store = FakeStore::default();
+    seed(
+        &store,
+        vec![shared("f_a", "A", None), shared("f_b", "B", None)],
+    )
+    .await;
+    let read = async |cut: &dyn crate::store::ObjectStore| read_tree(cut, &Lowercase).await;
+    assert!(crate::removal::tests::ports::every_cut(&store, read).await > 2);
+    let ports = Ports::new(1);
+    let witness = Witness::new(&ports.clock, 0);
+    let condemned = Condemned::default();
+    let act = moving("f_a", "A", "f_b", &condemned);
+    let sequence = folders_sequence().unwrap();
+    let moved = async |cut: &dyn crate::store::ObjectStore| {
+        run_act(&ports.writer(cut), &sequence, &act, &witness).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, moved).await > 3);
+}

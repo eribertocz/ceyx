@@ -232,3 +232,88 @@ impl ActWitness for Witness<'_> {
         })
     }
 }
+
+/// A store that answers its first `allowed` requests from a [`FakeStore`] and fails every later
+/// one with `CYX_STO_UNAVAILABLE`, as a store cut in the middle of an act.
+pub(crate) struct FailingStore<'a> {
+    /// The store.
+    store: &'a FakeStore,
+    /// The requests still answered.
+    allowed: std::sync::atomic::AtomicUsize,
+}
+
+impl<'a> FailingStore<'a> {
+    /// The store `store` cut after `allowed` requests.
+    pub(crate) const fn new(store: &'a FakeStore, allowed: usize) -> Self {
+        Self {
+            store,
+            allowed: std::sync::atomic::AtomicUsize::new(allowed),
+        }
+    }
+
+    /// Whether the next request is answered; counts it.
+    fn answers(&self) -> bool {
+        self.allowed
+            .fetch_update(
+                std::sync::atomic::Ordering::SeqCst,
+                std::sync::atomic::Ordering::SeqCst,
+                |left| left.checked_sub(1),
+            )
+            .is_ok()
+    }
+}
+
+impl ObjectStore for FailingStore<'_> {
+    fn create<'b>(&'b self, name: &'b ObjectName, body: Vec<u8>) -> StoreFuture<'b, CreateOutcome> {
+        if self.answers() {
+            return self.store.create(name, body);
+        }
+        Box::pin(async { Err(crate::store::unavailable()) })
+    }
+
+    fn read<'b>(
+        &'b self,
+        name: &'b ObjectName,
+        maximum_bytes: u64,
+    ) -> StoreFuture<'b, ReadOutcome> {
+        if self.answers() {
+            return self.store.read(name, maximum_bytes);
+        }
+        Box::pin(async { Err(crate::store::unavailable()) })
+    }
+
+    fn list<'b>(&'b self, prefix: &'b str) -> StoreFuture<'b, Vec<ObjectName>> {
+        if self.answers() {
+            return self.store.list(prefix);
+        }
+        Box::pin(async { Err(crate::store::unavailable()) })
+    }
+
+    fn delete<'b>(&'b self, name: &'b ObjectName) -> StoreFuture<'b, ()> {
+        self.store.delete(name)
+    }
+}
+
+/// Runs `act` on a copy of the objects of `store` cut after 0, 1, 2… requests, until it
+/// succeeds, and checks that each cut answers `CYX_STO_UNAVAILABLE`. It answers the number of
+/// cuts that failed.
+pub(crate) async fn every_cut<F, T>(store: &FakeStore, act: F) -> usize
+where
+    F: AsyncFn(&dyn ObjectStore) -> Result<T, Failure>,
+{
+    for allowed in 0..1_000 {
+        let copy = FakeStore::default();
+        for name in store.names() {
+            let object = ObjectName::new(&name).unwrap();
+            if let ReadOutcome::Found(bytes) = store.read(&object, u64::MAX).await.unwrap() {
+                copy.put(&name, bytes);
+            }
+        }
+        let cut = FailingStore::new(&copy, allowed);
+        match act(&cut).await {
+            Ok(_) => return allowed,
+            Err(failure) => assert_eq!(failure, crate::store::unavailable(), "cut after {allowed}"),
+        }
+    }
+    panic!("the act never succeeded");
+}

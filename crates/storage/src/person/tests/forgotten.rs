@@ -73,3 +73,22 @@ async fn con_61_3_a_forgotten_person_is_read_without_a_record_and_a_change_write
     assert_eq!(late.code_text(), "CYX_PERSON_NOT_FOUND");
     assert_eq!(store.names().len(), 2);
 }
+
+#[tokio::test]
+async fn con_61_1_every_failure_of_the_store_while_a_person_is_forgotten_is_answered() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let on = read_person(&store, &person_sequence()).await.unwrap();
+    change_person(
+        &ports.writer(&store),
+        &person_sequence(),
+        &on,
+        &first_record(),
+    )
+    .await
+    .unwrap();
+    let forget = async |cut: &dyn crate::store::ObjectStore| {
+        forget_person(&ports.writer(cut), &person_sequence()).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, forget).await > 2);
+}

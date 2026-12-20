@@ -337,3 +337,25 @@ async fn sto_9_8_an_act_whose_step_a_removal_took_answers_gone() {
     );
     assert_eq!(steps_of(&store, &grants).await.len(), 1);
 }
+
+#[tokio::test]
+async fn sto_3_15_every_failure_of_the_store_during_an_act_is_answered() {
+    let store = FakeStore::default();
+    let grants = sequence("grants/f_sales");
+    put(
+        &store,
+        &grants,
+        None,
+        StepHolding::State(raw_body(
+            "ceyx.grants",
+            tree_of(&published("examples", "ceyx.grants")[0]),
+        )),
+    )
+    .await;
+    let ports = Ports::new(1);
+    let witness = Witness::new(&ports.clock, 0);
+    let plan = StatePlan::new("grants/f_sales", &ports.clock, &witness);
+    let act =
+        async |cut: &dyn ObjectStore| run_act(&ports.writer(cut), &grants, &plan, &witness).await;
+    assert!(crate::removal::tests::ports::every_cut(&store, act).await > 2);
+}

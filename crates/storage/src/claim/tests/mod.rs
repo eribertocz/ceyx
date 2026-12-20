@@ -297,3 +297,40 @@ async fn sto_3_12_two_servers_create_sales_in_one_folder_at_once_1000_times() {
         assert_eq!(steps_of(&store, claim.sequence()).await.len(), 1);
     }
 }
+
+#[tokio::test]
+async fn sto_3_12_every_failure_of_the_store_while_a_name_is_claimed_is_answered() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let claim = claim_of("sales");
+    claim_name(
+        &ports.writer(&store),
+        &Holders::default(),
+        &claim,
+        &id("d_a"),
+    )
+    .await
+    .unwrap();
+    commit(
+        &store,
+        "d_c",
+        &StepPlace {
+            sequence: sequence("names/other"),
+            number: crate::sequence::StepNumber::FIRST,
+        },
+    )
+    .await;
+    ports.wait(11);
+    let given = async |cut: &dyn crate::store::ObjectStore| {
+        claim_name(&ports.writer(cut), &Holders::default(), &claim, &id("d_b")).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, given).await > 3);
+    let released = async |cut: &dyn crate::store::ObjectStore| {
+        release_name(&ports.writer(cut), &claim, &id("d_a")).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, released).await > 1);
+    let kept = async |cut: &dyn crate::store::ObjectStore| {
+        release_name(&ports.writer(cut), &claim, &id("d_z")).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, kept).await > 0);
+}

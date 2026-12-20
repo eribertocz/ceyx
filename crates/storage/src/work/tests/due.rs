@@ -129,3 +129,57 @@ async fn con_53_4_the_next_verification_start_is_due_only_after_the_period() {
             .unwrap()
     );
 }
+
+#[tokio::test]
+async fn sto_7_4_every_failure_of_the_store_while_work_is_read_taken_or_due_is_answered() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    take(
+        &store,
+        &ports,
+        &WorkStep::Verification(VerificationPhase::Start),
+    )
+    .await;
+    take(
+        &store,
+        &ports,
+        &WorkStep::Verification(VerificationPhase::Done { damaged: 0 }),
+    )
+    .await;
+    let every = Duration::from_hours(1);
+    let due = async |cut: &dyn crate::store::ObjectStore| {
+        let held = read_work(cut, Work::Verification).await?;
+        verification_due(cut, &ports.clock, &held, every).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, due).await > 2);
+    let taken = async |cut: &dyn crate::store::ObjectStore| {
+        let held = read_work(cut, Work::Verification).await?;
+        let start = WorkStep::Verification(VerificationPhase::Start);
+        super::super::take_work(&ports.writer(cut), &held, &start).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, taken).await > 2);
+    let store = FakeStore::default();
+    take(
+        &store,
+        &ports,
+        &WorkStep::Cleaning {
+            phase: CleaningPhase::Condemn,
+            condemned: name(1),
+        },
+    )
+    .await;
+    take(
+        &store,
+        &ports,
+        &WorkStep::Cleaning {
+            phase: CleaningPhase::Delete,
+            condemned: name(1),
+        },
+    )
+    .await;
+    let cleaning = async |cut: &dyn crate::store::ObjectStore| {
+        let held = read_work(cut, Work::Cleaning).await?;
+        cleaning_due(cut, &ports.clock, &held, every, every).await
+    };
+    assert!(crate::removal::tests::ports::every_cut(&store, cleaning).await > 2);
+}

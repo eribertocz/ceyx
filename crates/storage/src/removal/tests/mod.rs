@@ -266,3 +266,34 @@ async fn con_61_3_a_known_removed_step_with_nothing_after_it_is_gone_in_one_read
     );
     assert_eq!(store.take_reads().len(), 1);
 }
+
+#[tokio::test]
+async fn sto_9_8_every_failure_of_the_store_while_a_sequence_is_read_or_removed_is_answered() {
+    let store = FakeStore::default();
+    let entries = sequence("entries/d_a");
+    let first = put(&store, &entries, None, void_of("names/a")).await;
+    let state = put(
+        &store,
+        &entries,
+        Some(&first),
+        StepHolding::State(end_body(EndReason::Removed).unwrap()),
+    )
+    .await;
+    let reads = ports::every_cut(&store, async |cut| read_sequence(cut, &entries).await).await;
+    assert!(reads > 1);
+    let after =
+        async |cut: &dyn crate::store::ObjectStore| read_sequence_after(cut, first.clone()).await;
+    assert!(ports::every_cut(&store, after).await > 1);
+    let known =
+        async |cut: &dyn crate::store::ObjectStore| read_sequence_after(cut, state.clone()).await;
+    assert_eq!(ports::every_cut(&store, known).await, 1);
+    let ports = Ports::new(1);
+    let removal = async |cut: &dyn crate::store::ObjectStore| {
+        remove_sequence(&ports.writer(cut), &sequence("grants/f_a"), None).await
+    };
+    assert!(ports::every_cut(&store, removal).await > 0);
+    let saved = async |cut: &dyn crate::store::ObjectStore| {
+        save_content(cut, b"part".to_vec(), &Condemned::default()).await
+    };
+    assert_eq!(ports::every_cut(&store, saved).await, 1);
+}
