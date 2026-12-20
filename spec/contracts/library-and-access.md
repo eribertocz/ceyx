@@ -317,12 +317,12 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 3 | A reader searches the name of a metric that is not in their catalog | No dashboard is found by it; an author who has the metric finds them | CON-16.15 |
 | 4 | A list for a reader of a folder with one item in another folder they may not view | Not listed, not counted, also in "used in" | CON-16.4 |
 | 5 | `model_state` of one dashboard for two people with different catalogs | Each counts only what they may see; nothing stored | CON-16.16 |
-| 6 | Each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
+| 6 | An import through the browser; an import whose file is refused | A draft, whose answer holds `draft.identity`; no entry left by the refused one | CON-16.11, CON-16.13 |
 | 7 | A program asks `publish`; a program asks `set_grants` | `CYX_LIB_PROGRAM_NOT_ALLOWED` | CON-16.20 |
 | 8 | Publish of a draft whose check is not `publishable`, or was made for another identity | `CYX_LIB_NOT_PUBLISHABLE` | CON-16.7 |
 | 9 | Delete of a library panel used by 3 dashboards, one the person may not view | `CYX_LIB_PANEL_IN_USE`; 2 entries listed | CON-16.12 |
-| 10 | A dashboard goes to the trash bin | Readers get `not_found`; its public link stops within 5 seconds on every server | CON-16.8 |
-| 11 | A group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
+| 10 | A dashboard goes to the trash bin | Readers get `not_found` on every server | CON-16.8 |
+| 11 | A group loses "Edit" and one second later a member renames the entry | Refused: the grants were read from storage | CON-16.21 |
 | 12 | The 51st unnamed restore point | The oldest unnamed is dropped; named ones stay | CON-5.18 |
 | 13 | Two folder moves at once that would form a cycle | One succeeds; the other `CYX_LIB_FOLDER_CYCLE` | CON-17.9 |
 | 14 | A grant to a group that is not declared; a folder at level 9 | `CYX_LIB_GROUP_UNKNOWN`; `CYX_LIB_DEPTH` | CON-17.1, CON-17.9 |
@@ -343,6 +343,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 29 | A delivered link with `password_hash`; one without `has_password`; a stored link with `has_password` | `CYX_CON_VALUE_INVALID` at `/password_hash`; `CYX_CON_FIELD_MISSING` at `/has_password`; `CYX_CON_VALUE_INVALID` at `/has_password` | CON-18.10, CON-18.16 |
 | 30 | A `password_hash` of 100 000 iterations; `limits` without `queries_per_minute`; `queries_per_minute` 0 | `CYX_CON_VALUE_INVALID` at `/password_hash/iterations`; `CYX_CON_FIELD_MISSING` at `/limits/queries_per_minute`; `CYX_CON_VALUE_INVALID` there | CON-18.10, CON-18.12 |
 | 31 | `recover` of an entry not in the trash bin; `rename` of one in it by its folder's manager; `endorse` twice; `set_tags` with 21 tags; two crossed moves of folders A into B and B into A at once | `CYX_LIB_WRONG_STATE` three times; `CYX_CON_LIMIT` at `/tags`; one move done, the other `CYX_LIB_FOLDER_CYCLE` | CON-16.24, CON-17.9 |
+| 32 | From 0.14.0: each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
+| 33 | From 0.15.0: a dashboard with a public link goes to the trash bin | Its public link stops within 5 seconds on every server | CON-16.8 |
+| 34 | From 0.4.0: a group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
 
 ## Verification
 

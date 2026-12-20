@@ -147,11 +147,11 @@ this file fixes what a record is, when it is written and how the log proves it i
 
 | # | Case | Expected | Rule |
 |---|---|---|---|
-| 1 | Each act of CON-15.8, done through the browser and through the program door | One record each, with `door`, and `program` for the program | CON-15.1, CON-15.8 |
-| 2 | 1 000 openings of a public link | No activity record; the daily count of the link rises | CON-15.1 |
-| 3 | An export | The record names person, panel, version and receipt identifiers; no value, filter value or member | CON-15.2 |
-| 4 | Storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
-| 5 | Two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
+| 1 | Each act of CON-15.8 that 0.3.0 has, done through the browser | One record each, with `door` `browser` | CON-15.1, CON-15.8 |
+| 2 | From 0.15.0: 1 000 openings of a public link | No activity record; the daily count of the link rises | CON-15.1 |
+| 3 | From 0.7.0: an export | The record names person, panel, version and receipt identifiers; no value, filter value or member | CON-15.2 |
+| 4 | Storage refuses the record of a `create_folder` | No folder is created; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
+| 5 | Two servers rename the same entry at once, each to another name | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
 | 6 | The server stops between the record and the item step | The record reads `not_done`; the item is unchanged | CON-15.4 |
 | 7 | A reader asks for the records of another person | `CYX_ACT_NOT_ALLOWED`; their own are delivered | CON-15.5 |
 | 8 | A person is refused 50 acts in one minute | 10 `refused` records and one `refusals_summed` with `count` 40 | CON-15.9 |
@@ -161,7 +161,7 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 12 | One record is altered | `verify` fails on `previous` | CON-15.3 |
 | 13 | Two servers close the same day | One valid `day_closed` is read; `verify` passes | CON-15.12 |
 | 14 | Records older than the keeping time | Removed as whole chains; a `records_removed` record with the count | CON-15.5 |
-| 15 | `ceyx install` adds a map resource | A record with `actor.kind` `operator` and `door` `command` | CON-15.7 |
+| 15 | `ceyx storage clean` removes an item past its time in the trash bin | A record with `actor.kind` `operator`, `command` `storage clean` and `door` `command` | CON-15.7 |
 | 16 | A record with `actor.kind` `public`; a person actor without `person`; an operator actor with `person` | `CYX_CON_VALUE_INVALID` at `/actor/kind`; `CYX_CON_FIELD_MISSING` at `/actor/person`; `CYX_CON_VALUE_INVALID` at `/actor/person` | CON-15.7 |
 | 17 | `door` `program` without `program`; `door` `browser` with `program`; `refused` without `error`; `done` with `error` | `CYX_CON_FIELD_MISSING` at `/program`; `CYX_CON_VALUE_INVALID` at `/program`; `CYX_CON_FIELD_MISSING` at `/error`; `CYX_CON_VALUE_INVALID` at `/error` | CON-15.7 |
 | 18 | `export_asked` without `receipts`; `publish` with `count`; `day_closed` without `signature`; `publish` without `previous` | `CYX_CON_FIELD_MISSING` at `/receipts`; `CYX_CON_VALUE_INVALID` at `/count`; `CYX_CON_FIELD_MISSING` at `/signature`, at `/previous` | CON-15.7, CON-15.12 |
@@ -173,3 +173,8 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 24 | A server stops with its chain open; Maintenance of another server closes it | `chain_closed` with the closer's `server` and `object` `log` naming the chain; `verify` passes | CON-15.11 |
 | 25 | Someone who can write to the store but has no signing key replaces a day's chains and its `day_closed` | `verify` fails on the signature | CON-15.13 |
 | 26 | The day close | One line of the technical log with the event `activity_day_closed` | CON-15.12 |
+| 27 | From 0.14.0: each act of CON-15.8 done through the program door | One record each, with `door` `program` and `program` | CON-15.1, CON-15.8 |
+| 28 | A `create_folder`, a `rename` and an `import` | No field of the record holds a value of a dashboard, a filter value or a member; the import names the draft, never the content of the file | CON-15.2 |
+| 29 | From 0.4.0: storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
+| 30 | From 0.4.0: two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
+| 31 | From 0.13.0: `ceyx install` adds a map resource | A record with `actor.kind` `operator`, `command` `install` and `door` `command` | CON-15.7 |
