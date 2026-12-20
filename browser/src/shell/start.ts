@@ -54,7 +54,10 @@ export interface ShellEnvironment {
   readonly path: string;
   /** The query of the address, with its `?`; none when it has none. */
   readonly query?: string;
-  /** The History API; without it the address stays in memory (NAV-1.7). */
+  /**
+   * The History API; without it, or when it stands at another path than `path`, the address stays
+   * in memory (NAV-1.7).
+   */
   readonly history?: HistoryPort;
   /** Goes to `address`, leaving the application and replacing the page (SGN-7.3). */
   readonly leave: (address: string) => void;
@@ -225,6 +228,18 @@ class CallsOfRecord extends ServerCalls {
   }
 }
 
+/**
+ * The history the router of `environment` follows: the History API when it stands at the path of
+ * the environment; otherwise, as for a page that starts the Shell at another path than its own,
+ * the address of the environment kept in memory.
+ */
+function historyOf(environment: ShellEnvironment): HistoryPort {
+  const { history, path, query = "" } = environment;
+  return history !== undefined && history.location().path === path
+    ? history
+    : memoryHistory({ path, query });
+}
+
 /** The reads of an address (NAV-16.1), through `calls` and the person's `capabilities`. */
 function addressReads(calls: ServerCalls, person: PersonStart["person"]): AddressReads {
   const library = calls.library();
@@ -304,10 +319,7 @@ function startSignedIn(
     leave: environment.leave,
   });
   session.start();
-  const router = new Router(
-    environment.history ??
-      memoryHistory({ path: environment.path, query: environment.query ?? "" }),
-  );
+  const router = new Router(historyOf(environment));
   const properties = liveRootProperties({
     installation,
     protocol: navigationProtocol(environment.timeline),

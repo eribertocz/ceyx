@@ -8,6 +8,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { Ports } from "../../../src/server_client";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
 import { testServerPorts } from "../../../src/server_client/test_server/index";
+import { browserHistory } from "../../../src/router";
 import { Root, startShell } from "../../../src/shell";
 import { catalogOf } from "../../../src/texts";
 
@@ -183,6 +184,41 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
     await answered;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.body.querySelector("h1")).toBeNull();
+  });
+
+  test("nav_1_7_a_shell_started_at_another_path_than_its_page_keeps_its_address_in_memory", async () => {
+    stops.push(
+      await startShell(document, document.body, {
+        ports: testServerPorts(),
+        timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
+        system: { prefersDark: false, prefersMoreContrast: false },
+        path: "/nothing-here",
+        history: browserHistory(),
+        leave: () => undefined,
+      }),
+    );
+    await notFoundDrawn();
+    expect(location.pathname).toBe("/");
+  });
+
+  test("nav_1_7_a_shell_at_the_path_of_its_page_follows_the_history_api", async () => {
+    history.replaceState(null, "", "/d/sales");
+    stops.push(
+      await startShell(document, document.body, {
+        ports: testServerPorts(),
+        timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
+        system: { prefersDark: false, prefersMoreContrast: false },
+        path: "/d/sales",
+        history: browserHistory(),
+        leave: () => undefined,
+      }),
+    );
+    await notFoundDrawn();
+    const main = within(document.body.querySelector("main") ?? document.body);
+    await fireEvent.click(main.getByRole("link", { name: "Go to Home" }));
+    await waitFor(() => {
+      expect(location.pathname).toBe("/");
+    });
   });
 
   test("nav_1_7_go_to_home_opens_home_without_loading_the_page", async () => {
