@@ -431,11 +431,11 @@ async fn con_50_3_con_50_4_personal_folders_take_part_in_no_name_comparison() {
 async fn sto_3_13_several_changes_are_checked_in_order_and_written_as_one_step() {
     let store = FakeStore::default();
     let tree = seed(&store, vec![shared("f_top", "Top", None)]).await;
-    let changes = vec![
+    let both = vec![
         TreeChange::Create(personal_named("p_ana", "Ana")),
         create("f_inside", "Inside", Some("p_ana")),
     ];
-    let changed = apply_all(&tree, changes, &Lowercase, LEVELS).unwrap();
+    let changed = apply_all(&tree, both, &Lowercase, LEVELS).unwrap();
     let mut touched: Vec<u8> = vec![bucket_of(&id("p_ana")), bucket_of(&id("f_inside"))];
     touched.dedup();
     touched.sort_unstable();
