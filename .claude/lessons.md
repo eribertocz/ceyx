@@ -1,9 +1,10 @@
-# Lessons of the work
+# The recipe
 
-How the specification author works, and what each milestone taught. Read with `status.md` when a
-session resumes (FLU-14.3). Every defect of an issue or of a follow-up that cost a stop, a question
-or a second round is written here the day it is found, as a rule for the next issues. A rule
-here never weakens the specification; it says how to apply it.
+How the specification author of Ceyx works, and what each version taught (FLU-14.8). Read with
+`AGENTS.md` and `.claude/handoff.md` when a session starts (FLU-14.3). It grows and is never
+rewritten whole. Every mistake that cost a stop, a question or a second round is written here
+the day it is found, as a rule. A rule here never weakens the specification; it says how to
+apply it.
 
 ## Before an issue is published
 
@@ -130,10 +131,10 @@ here never weakens the specification; it says how to apply it.
 ## Milestones
 
 1. **A clean session per milestone.** When a milestone starts, the specification author first
-   writes in `status.md` and here everything needed to resume (FLU-14.3), opens the spec pull
-   request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
-   merged. The new session starts by reading `status.md` and this file; nothing lives only in
-   the chat.
+   writes in `.claude/handoff.md` and here everything needed to resume (FLU-14.3), opens the spec
+   pull request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
+   merged. The new session starts by reading `AGENTS.md`, the hand-over and this file; nothing
+   lives only in the chat.
 2. **The plan of a milestone is reviewed before it is presented.** Rule of the maintainer
    (2026-12-12). Before the plan goes to the maintainer:
    - a fresh agent, without the author's context, reviews it against the specification for
@@ -167,6 +168,90 @@ here never weakens the specification; it says how to apply it.
 2. Read only the lines needed (grep, ranges); never a whole file read twice.
 3. Do not open a pull request the maintainer did not expect: a question in the chat is answered
    in the chat; a defect found in follow-up is fixed and said in one line.
+
+
+## Lessons of 0.3.0 (2026-12-20)
+
+1. **A blocked session never wakes on a comment.** Answer the blocker, then start a new session
+   on the replacement issue or the same branch; when the blocked one has unpushed work, ask the
+   maintainer to write to it.
+2. **Every check-in reads the blockers first.** `list_sessions` with `children` and the new
+   `spec-defect` issues, before any other work; a blocker read late cost #655, #669 and #678
+   from 20 to 90 minutes each.
+3. **"Files" is parsed by its first word.** Write "`path` (detail)", never "path: detail" and
+   never "its lines of `path`".
+4. **A paired specification branch merges `main` after every merge.** Its CI alone fails, so
+   cancel its runs and let the paired implementation pull request run CI for both.
+5. **Count the rules by hand.** The count in `spec/status.md` and in `coverage/<version>.md`
+   is not checked by the script; set it after every merge of `main`.
+6. **Generated files are never edited.** `spec/INDEX.md`, `spec/coverage/*` (except
+   `sections.md`) and `spec/reference/error-codes.md` come from their sources; edit the source.
+
+## How the maintainer works
+
+- The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
+  and plain, the answer first, one question or step at a time (FLU-1.2).
+- Only the maintainer merges, tags, releases and changes repository settings. If a command is denied,
+  stop and say so; never look for another way (FLU-5.3).
+- Technical decisions are the specification author's. The maintainer is asked only about product, scope,
+  risk and cost, always with options and a recommendation (FLU-11).
+- No pull request unless the maintainer asks. Requests to other modules are files the
+  maintainer sends.
+- The maintainer approves by merging the specification and each milestone's plan; issues are then
+  created, approved and followed by the specification author without asking again (D-37). Quality is
+  never traded for speed (D-7); every part is always complete.
+
+## How a version is closed (from the release of 0.2.0)
+
+1. Every pull request of the version merged with every check of its head green, `full-matrix`
+   included.
+2. The release notes `spec/releases/X.Y.Z.md` merged on `main`.
+3. `full-matrix` run on `main` at that commit, and every check of `main` green.
+4. Nothing else merged; the maintainer publishes the release `vX.Y.Z` on `main` from the page
+   `releases/new?tag=vX.Y.Z&target=main&title=Ceyx%20X.Y.Z`, with no description: the job
+   `publish` writes the title and the notes.
+5. The specification author follows the release workflow until `publish` passes.
+
+## How the specification author works
+
+- Subscribe at once to every open pull request, the implementers' included; every round lists the
+  open pull requests first.
+- Give the maintainer a link to merge only when every check of the head is green (success or
+  skipped), none queued or in progress, and read its state again right before.
+- After each merge: archive the session of the merged pull request, launch the sessions it
+  unblocks, merge `main` into the specification branches that conflict, check the CI of `main`.
+- Before asking the maintainer for any action, verify everything it needs, so it works the first
+  time; give a direct link, prefilled where the page allows it.
+- An outage gets one re-run of the failed jobs; a second failure is a defect.
+- Run `python3 scripts/build_index.py --check` and read its exit code, never through a pipe.
+- An implementation session starts with `create_session`: source
+  `https://github.com/eribertocz/ceyx`, title `Ceyx #N`, the issue's branch as revision when it
+  exists, and this first message: "Implement issue #N of eribertocz/ceyx with the implement-issue
+  skill. Do it now. Check CI yourself after each push and do not stop until every check is green or
+  you post a blocker on the issue. An outage of a runner is not a blocker: re-run the failed jobs
+  once. If you need `full-matrix`, post one comment on #N with the branch name. Write no text in
+  this chat, only tool calls and the final line."
+
+## How a specification session starts
+
+The maintainer opens a session on this repository with one message: "You are the specification
+author of Ceyx. Read AGENTS.md, .claude/handoff.md and .claude/lessons.md, and continue."
+Before any other work, the session reads the last release, the release notes and the roadmap of
+Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
+(RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads
+the dependency board eribertocz/ornis#28 and acts on every yellow or red row in which others wait
+for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
+changes (RDM-9.3).
+
+The specification author keeps every session moving:
+- Before an issue is approved, it checks its "Files" against everything the change must touch:
+  the code, the generator of any generated code, the tests that mirror it, the closed lists of
+  names on both sides, the coverage floors and the manifests. A path that is missing stops the
+  session and costs a replacement issue (FLU-4.9).
+- It approves in one pull request every issue that is ready, and it pushes to an open pull
+  request of its own only to fix it, never while that pull request's checks run.
+- It answers every blocker at the check-in in which it reads it, every 10 minutes at most, and
+  starts the replacement session at once.
 
 ## Log
 
