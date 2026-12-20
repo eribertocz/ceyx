@@ -43,6 +43,14 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 | Popover | `dialog` without `aria-modal`; its title | Escape closes; the focus moves into it on opening | Default | Extra controls next to what opened them, the screen still usable | 0.6.0 |
 | Tooltip | `tooltip` joined by `aria-describedby`, or the name of an icon button | Escape hides it; it shows on focus as on hover (DSG-6.1) | Default | A short text that names or explains; never anything to act on | 0.2.0 |
 | Notice | Inside the polite live region of NAV-6.9, with a close button | Its shortcut (NAV-10.5); Escape closes when it has the focus | Default; positive, warning, negative by its icon and by its message, which states what happened; a negative notice also shows `common.error` | Something that happened, that needs no decision (ERR-5.4) | 0.2.0 |
+| Text field | `textbox`, a native `input`; its label, joined | Typing; Enter submits its form | Default, hover, focus, disabled, read-only, error | One short value typed in a form. Its limit (a name of 200 characters) is said under it once 90 % is reached; an error says what to change (ERR-5.4) | 0.3.0 |
+| Search field | `searchbox` inside a `search` landmark; its label | Enter searches; Escape clears it, and a second Escape leaves it | Default, hover, focus, loading | Finding by text (CON-16.5). It searches when Enter is pressed, never on each key, so a search is one request (ADM-5.1) | 0.3.0 |
+| Tree | `tree` of `treeitem`, each with `aria-level` and, when it has children, `aria-expanded`; its label | Arrow up and down move; Right opens, or moves to the first child; Left closes, or moves to the parent; Home, End; a letter jumps; Enter chooses | Default, hover, focus, selected, expanded, loading | A hierarchy opened level by level (the folders); its children are read when it opens | 0.3.0 |
+| List with columns | `table` with `aria-rowcount`, each row with `aria-rowindex`; a header that sorts is a `button` inside a `columnheader` with `aria-sort`; its label | Enter or Space on a header sorts; Tab reaches the controls of a row | Default, hover, focus, selected, loading, empty | Items with several properties to compare and sort (Folders, Trash bin, Administration). Only the rows in view are drawn (`@tanstack/virtual-core`); the counts stay true | 0.3.0 |
+| Card | `article` with a heading; its title | — (its controls are reached by Tab) | Default, hover, focus inside | One item among others in a grid, with its name and its place (Home) | 0.3.0 |
+| Breadcrumb | `nav` with its label, a list of Links; the last item is text with `aria-current="page"` | As Link | Default, hover, focus | Where the open folder lies in the tree. Under 640 px (DSG-5.6), only the Link to the parent | 0.3.0 |
+| Load more | A Button that names how many come: "Load {count} more" | Enter, Space | As button | The next page of a list paged by a cursor (CON-31). Never loads by itself on scrolling; the focus stays on it, and what was added is said in the polite live region (NAV-6.9) | 0.3.0 |
+| File chooser | A Button that opens the file picker of the system, joined to a native `input` of type `file` that is not drawn, and an area that takes a dropped file; its label | Enter, Space open the picker | Default, hover, focus, disabled, error, chosen | One file to send (an import, EXP-7). It names the kinds it accepts and the largest size; chosen, it shows the name and the size of the file and a button "Remove {name}" | 0.3.0 |
 
 - **DSG-10.4.** **Sizes.** A component has one height per density, the row of DSG-5.4 (44 px
   comfortable, 32 px compact), and 44 px on a coarse pointer. Its text is the body size of
@@ -57,6 +65,30 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
   still under reduced motion, DSG-7.3), with `aria-busy`, and a second press does nothing. This
   is the one exception to the skeleton of the Loading state (DSG-6.3). The icons of the Sign-in
   screen are `lock` (No role), `clock` (Too many attempts) and `globe` (before the language switch).
+- **DSG-10.6.** **The segmented control on a narrow screen.** A label of a segmented control is
+  never cut and never breaks into two lines. When its options do not fit side by side in the
+  width, each at the target of DSG-5.4, it is drawn as a Select with the same options, label and
+  value; the choice and the keys follow the Select.
+
+- **DSG-10.7.** **The icons of 0.3.0**, by their name in Lucide (DSG-8):
+
+| Meaning | Icon |
+|---|---|
+| A folder; an open folder; a personal folder; a new folder | `folder`; `folder-open`; `folder-lock`; `folder-plus` |
+| A dashboard | `layout-dashboard` |
+| Import a file | `file-up` |
+| Search | `search` |
+| Favorite; pinned | `star`; `pin` |
+| Trash bin; recover | `trash-2`; `undo-2` |
+| Rename; tags; move | `pencil`; `tag`; `folder-input` |
+| Who can view, edit and manage; People | `users` |
+| Reviewed (CON-16.12) | `badge-check` |
+| The menu of an item; More (NAV-2.1) | `ellipsis` |
+| A closed and an open branch of a tree; between folders of a breadcrumb | `chevron-right`, `chevron-down`; `chevron-right` |
+| Administration; Library; Activity; Health | `shield`; `library`; `activity`; `heart-pulse` |
+| Reload the application (ADM-8.13) | `refresh-cw` |
+| Remove a chosen file | `x` |
+
 ## Test cases
 
 | # | Input | Expected | Rule |
@@ -70,3 +102,12 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 | 7 | A Link through the keyboard, and a Link to another origin | Enter follows it; the other origin opens in a new tab with `rel="noopener noreferrer"` | DSG-10.3 |
 | 8 | A Menu with a link item, and Enter on it | Its address opens as a Link opens; the menu closes and the focus returns to its menu button | DSG-10.3 |
 | 9 | A Primary Button with an icon, pressed twice, under reduced motion | `text-on-action` on `action`; `loader-circle` turning in place of the icon, `aria-busy`; one act | DSG-10.5 |
+| 10 | A Search field: typing 5 letters, then Enter, then Escape twice | One search; the text cleared; the focus leaves the field | DSG-10.3 |
+| 11 | A Tree of three levels through the keyboard | Right opens and moves to the first child, Left closes and moves to the parent; `aria-level` and `aria-expanded` true at each step | DSG-10.3 |
+| 12 | A List with columns of 10 000 rows, scrolled to the end | At most the rows in view and a margin drawn; `aria-rowcount` 10 000 and the `aria-rowindex` of each drawn row true; sorting by a header sets `aria-sort` | DSG-10.3 |
+| 13 | Load more pressed through the keyboard | The next page added; the focus stays on the button; the count said in the polite live region; scrolling alone loads nothing | DSG-10.3 |
+| 14 | A File chooser: a file dropped, then removed through the keyboard; a file of a kind not accepted | Name and size shown, then nothing chosen; the error names the kinds accepted | DSG-10.3 |
+| 15 | A Breadcrumb at 1 280 px and at 360 px | Every folder of the path, the last `aria-current="page"`; only the Link to the parent | DSG-10.3 |
+| 16 | A segmented control of 4 options with long Spanish labels at 360 px | A Select with the same options, label and value; no label cut or broken | DSG-10.6 |
+| 17 | A Text field with the limit of 200 characters holding 181 | The limit said under it | DSG-10.3 |
+| 18 | Each meaning of DSG-10.7 on its screen of 0.3.0 | Drawn with its icon and no other | DSG-10.7 |
