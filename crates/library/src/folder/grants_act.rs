@@ -280,7 +280,7 @@ pub async fn try_move_folder(
 /// The grants and the parents of the tree before or after an act tried.
 type Shape<'a> = (
     &'a super::preview::GrantsById,
-    &'a dyn Fn(&Folder) -> Option<Identifier>,
+    &'a (dyn Fn(&Folder) -> Option<Identifier> + Sync),
 );
 
 /// The folder `id` and every folder under it, with their access before and after, listed

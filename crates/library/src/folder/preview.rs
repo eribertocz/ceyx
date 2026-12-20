@@ -71,7 +71,7 @@ pub(super) async fn read_all_grants(
 pub(super) fn effective_with(
     tree: &HeldTree,
     start: &Identifier,
-    parent_of: &dyn Fn(&Folder) -> Option<Identifier>,
+    parent_of: &(dyn Fn(&Folder) -> Option<Identifier> + Sync),
     grants: &GrantsById,
     roles: &RoleGrants,
 ) -> Effective {
