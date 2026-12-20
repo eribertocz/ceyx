@@ -255,8 +255,11 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   most 512 characters. The next page is asked with `after` in the same route, with the same
   other parameters; changed parameters with an old cursor answer `CYX_HTTP_CURSOR_INVALID`.
 - **CON-31.2.** A cursor holds the order key and the `id` of the last item delivered and a
-  check value made with a key of the server set; it holds no value of the business and
-  nothing of another person. A cursor that fails its check, or is older than 24 hours, is
+  check value: the HMAC-SHA-256 (RFC 2104) of the cursor under the key that is the HMAC-SHA-256
+  of the ASCII bytes `ceyx cursor` under the first key of `keys.sessions` (CFG-3.24), checked
+  with the key made the same way from each key of the list. It holds no value of the business and nothing of another person. A
+  cursor of the order `name` also holds the language of the interface it was made in (CNV-4.3):
+  used in another, it is `CYX_HTTP_CURSOR_INVALID`. A cursor that fails its check, or is older than 24 hours, is
   `CYX_HTTP_CURSOR_INVALID`. Any server reads a cursor any server wrote.
 - **CON-31.3.** A page has `limit` items: 50 by default, 200 at most. Paging is by key, never
   by position: an item created or removed between two pages is neither repeated nor does it
@@ -476,6 +479,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 37 | `POST /backchannel-logout` with a valid token; the same `jti` again; a token with a wrong `aud`; a body without `logout_token` | 200; 200 and nothing ended; 400 `CYX_SIGN_TOKEN_INVALID`; 400 `CYX_SIGN_TOKEN_INVALID` | CON-45.7 |
 | 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
 | 39 | `GET /entries?order=size`; `?limit=0`; `?trash=yes`; `?folder=a&folder=b`; `?colour=red`; a well-formed `folder` of someone else | `CYX_HTTP_PARAMETER_INVALID` at `/order`, `/limit`, `/trash`, `/folder`, `/colour`; `CYX_LIB_NOT_FOUND` | CON-31.5 |
+| 40 | A cursor of the order `name` made in Spanish, used in English; a cursor checked after the first key of `keys.sessions` moved to second place | `CYX_HTTP_CURSOR_INVALID`; accepted | CON-31.2 |
 
 ## Verification
 
