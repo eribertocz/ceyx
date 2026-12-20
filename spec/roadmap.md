@@ -51,7 +51,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.18.0 | Alerts and subscriptions | Alerts on a KPI value under the person's own filters and scheduled subscriptions to a dashboard or a personal view, by email through the company's mail service; every figure sent with its verified receipt and only to the person whose identity ran it; the screen to pause and delete them; the mail service in Administration and `ceyx check`. No image or PDF of the dashboard (4.2) | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Be told when a figure crosses a threshold; get a dashboard by email on a schedule | 2027-03-09 (estimate) |
 | 0.19.0 | Workspace and model | The workspace (10.11), the one screen where a project is written: its explorer, editors in tabs, problems and status bar; the model editor (6.9): OSSIE drafts on the drafts and history of the library, as text and as a diagram, validated by Menura through Accipiter, reviewed and published through Accipiter | 6.9, 10.11 | The version that answers RDM-5.32 | Write the model without editing YAML by hand, beside the dashboards and the transformations | 2027-03-14 (estimate) |
 | 0.20.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | 2027-03-19 (estimate) |
-| **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | — |
+| **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | 2027-03-24 (estimate) |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
   (`spec/coverage/<version>.md`), which is the authority: every rule enters exactly one
