@@ -140,7 +140,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
   entries; one that names nothing the person may see, existing or not, is kept and left out as
   CON-19.4 says, so a change never tells what exists (PRI-8).
 - **CON-46.8.** **`recent` in 0.3.0** is always empty: a recent is written by opening a dashboard
-  (CON-19.7), which enters in 0.4.0.
+  (CON-19.7), which enters in 0.5.0.
 
 ## Errors
 
