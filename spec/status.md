@@ -93,16 +93,16 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
-| Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 is in #703 |
+| Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 is in #716 |
 | Activity log | 9a, 9b, 9c | #708 (it replaces #708, #686, #678 and #662) |
-| Roles and folders | 10, 10b, 13 | #712 (replacing #691) holds 10 and 13 (the roles and the folders); 10b is in #703 |
-| Entries, the person and import | 14, 15, 18, 19 | #714 (replacing #696, with ROL-10.6), once #712 and #713 are merged |
-| Web door and limits | 11, 11b, 12, 12c, 19 | #713 (replacing #692) holds 11, 11b and 12; 12c is in #708; 19 is in #714 |
-| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #703, once #714 is merged, with the paired branch `spec/administration-schemas` |
-| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #714, #703 and #698 are merged |
+| Roles and folders | 10, 10b, 13 | #712 (replacing #691) holds 10 and 13 (the roles and the folders); 10b is in #716 |
+| Entries, the person and import | 14, 15, 18, 19 | #714 (replacing #696, with ROL-10.6), once #712 and #722 are merged |
+| Web door and limits | 11, 11b, 12, 12c, 19 | #722 (replacing #713 and #692) holds 11, 11b and 12; 12c is in #708; 19 is in #714 |
+| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #716 (replacing #703, with the browser calls of the paired contracts), once #714 is merged, with the paired branch `spec/administration-schemas` |
+| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #714, #716 and #698 are merged |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
-| Browser foundations | B0, B1, B3 | #671, once #680 is merged |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #671 is merged; B9 is in #699 |
+| Browser foundations | B0, B1, B3 | #717 (replacing #671; the calls of the paired contracts are in #716) |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #717 is merged; B9 is in #699 |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|

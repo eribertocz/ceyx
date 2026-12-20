@@ -428,6 +428,18 @@ dependencies = [
 [[package]]
 name = "ceyx-library"
 version = "0.2.0"
+dependencies = [
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-roles",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "tokio",
+]
 
 [[package]]
 name = "ceyx-limits"
