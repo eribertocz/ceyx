@@ -20,5 +20,6 @@
       "issuer": "https://login.example.invalid",
       "subject": "e5f6a7b8"
     }
-  }
+  },
+  "changed": "2026-05-03T10:00:00.000Z"
 }

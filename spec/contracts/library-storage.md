@@ -34,11 +34,12 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `folder` | id | Yes | The folder it is in (CON-16.10) |
 | `first_version` | object | Yes | The content name of the first version of its draft (CON-5.14): the draft `drafts/<id>` is that version followed by its steps (STO-6.2) |
 | `published` | object | No | The published version: `content` (its content name), `at` (instant) and `by` (person), required, and `note` (text(500)) |
-| `trash` | object | No | As CON-16.10: `since`, `until` (instants) and `from` (id), all required |
+| `trash` | object | No | As CON-16.10: `since`, `until` (instants) and `from` (id), required; and `with` (id), the folder whose deletion sent it there, when it was sent with its folder (CON-66.1); CON-66.3 recovers by it |
 | `endorsed` | object | No | As CON-16.10: `by` (person) and `at` (instant), both required |
 | `uses` | list ≤ 1 000 | No | As CON-16.10, of the published version: each `id` (id) and `version` (identity) |
 | `search` | object | No | What the index searches of the version indexed (CON-48.4) |
 | `created` | object | Yes | `at` (instant) and `by` (person), both required |
+| `changed` | instant | Yes | The `at` of the last act of CON-16.11, CON-16.12 or CON-17.7 that changed this state, set at its commit point; `created.at` until then. The order `changed` of CON-16.4 reads it |
 
 - **CON-48.3.** What is not stored, and why. The `ceyx.entry` delivered (CON-16.10) is built
   from this body: `identity` is the identity (CON-1.5) of the body; `published.identity` is
