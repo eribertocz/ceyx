@@ -177,7 +177,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
 | Browser components | B2, B5 | #669 (it replaces #665 and #653), which every screen needs first (FLU-4.4) |
-| Browser foundations | B0, B1, B3 | One issue |
+| Browser foundations | B0, B1, B3 | #671, once #669 and #635 are merged |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
 | Wave | # | Issue | Rules | Files | Depends on |
