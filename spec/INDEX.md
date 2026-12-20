@@ -22,6 +22,8 @@ Where every chapter and every rule lives.
 | 10.2 | Layout of a dashboard: sizes of every panel, and print | [`interface/layout.md`](interface/layout.md) |
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
 | 10.4 | Navigation (continued): the Administration screen and one's own activity | [`interface/navigation-administration.md`](interface/navigation-administration.md) |
+| 10.4 | Screens and navigation (continued): Folders, the menu of an item, its dialogs and the Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) |
+| 10.4 | Screens and navigation (continued): the addresses, the bars and Home of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) |
 | 10.4 | Navigation (continued): the Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) |
 | 10.4 | Screens and navigation (continued): the Sign-in screen | [`interface/navigation-sign-in.md`](interface/navigation-sign-in.md) |
 | 10.4 | Screens and navigation (continued): the texts of the screens | [`interface/navigation-texts.md`](interface/navigation-texts.md) |
@@ -289,6 +291,11 @@ Where every chapter and every rule lives.
 | NAV-13 | The Sign-in screen | [`interface/navigation-sign-in.md`](interface/navigation-sign-in.md) | NAV-13.1, NAV-13.2, NAV-13.3, NAV-13.4, NAV-13.5, NAV-13.6 |
 | NAV-14 | The Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) | NAV-14.1, NAV-14.2, NAV-14.3, NAV-14.4, NAV-14.5, NAV-14.6 |
 | NAV-15 | Administration | [`interface/navigation-administration.md`](interface/navigation-administration.md) | NAV-15.1, NAV-15.2, NAV-15.3, NAV-15.4, NAV-15.5, NAV-15.6, NAV-15.7, NAV-15.8, NAV-15.9, NAV-15.10 |
+| NAV-16 | The addresses and the bars of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) | NAV-16.1, NAV-16.2, NAV-16.3, NAV-16.4, NAV-16.5 |
+| NAV-17 | Home and the search results of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) | NAV-17.1, NAV-17.2, NAV-17.3, NAV-17.4 |
+| NAV-18 | Folders | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-18.1, NAV-18.2, NAV-18.3, NAV-18.4, NAV-18.5, NAV-18.6, NAV-18.7 |
+| NAV-19 | The dialogs of an item | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-19.1, NAV-19.2, NAV-19.3, NAV-19.4, NAV-19.5, NAV-19.6, NAV-19.7, NAV-19.8, NAV-19.9, NAV-19.10 |
+| NAV-20 | The Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-20.1, NAV-20.2, NAV-20.3, NAV-20.4 |
 | PRF-1 | Speed budgets | [`engineering/performance.md`](engineering/performance.md) | PRF-1.1, PRF-1.2, PRF-1.3, PRF-1.4, PRF-1.5, PRF-1.6, PRF-1.7, PRF-1.8, PRF-1.9, PRF-1.10, PRF-1.11, PRF-1.12, PRF-1.13, PRF-1.14, PRF-1.15, PRF-1.16 |
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |
