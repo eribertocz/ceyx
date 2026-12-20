@@ -11,30 +11,30 @@ use HttpMethod::{Delete, Get, Patch, Post};
 const V0_2: ReleaseVersion = ReleaseVersion::new(0, 2, 0);
 /// The version 0.3.0.
 const V0_3: ReleaseVersion = ReleaseVersion::new(0, 3, 0);
-/// The version 0.4.0.
-const V0_4: ReleaseVersion = ReleaseVersion::new(0, 4, 0);
-/// The version 0.6.0.
-const V0_6: ReleaseVersion = ReleaseVersion::new(0, 6, 0);
+/// The version 0.5.0.
+const V0_5: ReleaseVersion = ReleaseVersion::new(0, 5, 0);
 /// The version 0.7.0.
 const V0_7: ReleaseVersion = ReleaseVersion::new(0, 7, 0);
 /// The version 0.8.0.
 const V0_8: ReleaseVersion = ReleaseVersion::new(0, 8, 0);
 /// The version 0.9.0.
 const V0_9: ReleaseVersion = ReleaseVersion::new(0, 9, 0);
-/// The version 0.13.0.
-const V0_13: ReleaseVersion = ReleaseVersion::new(0, 13, 0);
-/// The version 0.14.0: the program door enters (CON-26.7).
+/// The version 0.10.0.
+const V0_10: ReleaseVersion = ReleaseVersion::new(0, 10, 0);
+/// The version 0.14.0.
 const V0_14: ReleaseVersion = ReleaseVersion::new(0, 14, 0);
-/// The version 0.15.0: public links enter (CON-26.7).
+/// The version 0.15.0: the program door enters (CON-26.7).
 const V0_15: ReleaseVersion = ReleaseVersion::new(0, 15, 0);
-/// The version 0.16.0.
+/// The version 0.16.0: public links enter (CON-26.7).
 const V0_16: ReleaseVersion = ReleaseVersion::new(0, 16, 0);
+/// The version 0.17.0.
+const V0_17: ReleaseVersion = ReleaseVersion::new(0, 17, 0);
 
 /// The version that serves the entry document on the screen paths (CON-27.3, first row).
 const SCREENS_FROM: ReleaseVersion = V0_2;
 
 /// The version from which the routes of the program door are served (CON-26.7).
-const PROGRAM_DOOR_FROM: ReleaseVersion = V0_14;
+const PROGRAM_DOOR_FROM: ReleaseVersion = V0_15;
 
 /// One row of the table: a method, the pattern of its paths and its version.
 type RouteRow = (HttpMethod, &'static str, ReleaseVersion);
@@ -57,56 +57,56 @@ macro_rules! web_door_routes {
             (Post, concat!($prefix, "/entries"), V0_3),
             (Get, concat!($prefix, "/entries/{entry}"), V0_3),
             (Post, concat!($prefix, "/entries/{entry}/acts"), V0_3),
-            (Get, concat!($prefix, "/entries/{entry}/versions"), V0_4),
+            (Get, concat!($prefix, "/entries/{entry}/versions"), V0_5),
             (
                 Get,
                 concat!($prefix, "/entries/{entry}/versions/{version}"),
-                V0_4,
+                V0_5,
             ),
-            (Get, concat!($prefix, "/entries/{entry}/draft"), V0_4),
-            (Post, concat!($prefix, "/entries/{entry}/edits"), V0_9),
-            (Post, concat!($prefix, "/entries/{entry}/images"), V0_9),
-            (Post, concat!($prefix, "/entries/{entry}/check"), V0_9),
-            (Post, concat!($prefix, "/intents"), V0_14),
+            (Get, concat!($prefix, "/entries/{entry}/draft"), V0_5),
+            (Post, concat!($prefix, "/entries/{entry}/edits"), V0_10),
+            (Post, concat!($prefix, "/entries/{entry}/images"), V0_10),
+            (Post, concat!($prefix, "/entries/{entry}/check"), V0_10),
+            (Post, concat!($prefix, "/intents"), V0_15),
             (
                 Get,
                 concat!(
                     $prefix,
                     "/entries/{entry}/versions/{version}/images/{image}"
                 ),
-                V0_7,
+                V0_8,
             ),
-            (Get, concat!($prefix, "/entries/{entry}/views"), V0_8),
-            (Post, concat!($prefix, "/entries/{entry}/views"), V0_8),
-            (Post, concat!($prefix, "/views/{view}/acts"), V0_8),
-            (Post, concat!($prefix, "/states"), V0_6),
-            (Get, concat!($prefix, "/states/{state}"), V0_6),
-            (Post, concat!($prefix, "/opens"), V0_4),
-            (Delete, concat!($prefix, "/opens/{open}"), V0_4),
-            (Post, concat!($prefix, "/opens/{open}/panels"), V0_4),
+            (Get, concat!($prefix, "/entries/{entry}/views"), V0_9),
+            (Post, concat!($prefix, "/entries/{entry}/views"), V0_9),
+            (Post, concat!($prefix, "/views/{view}/acts"), V0_9),
+            (Post, concat!($prefix, "/states"), V0_7),
+            (Get, concat!($prefix, "/states/{state}"), V0_7),
+            (Post, concat!($prefix, "/opens"), V0_5),
+            (Delete, concat!($prefix, "/opens/{open}"), V0_5),
+            (Post, concat!($prefix, "/opens/{open}/panels"), V0_5),
             (
                 Delete,
                 concat!($prefix, "/opens/{open}/calls/{call}/asks/{ask}"),
-                V0_4,
+                V0_5,
             ),
-            (Post, concat!($prefix, "/opens/{open}/exports"), V0_7),
-            (Get, concat!($prefix, "/exports/{export}"), V0_7),
-            (Delete, concat!($prefix, "/exports/{export}"), V0_7),
-            (Get, concat!($prefix, "/opens/{open}/receipt"), V0_4),
-            (Post, concat!($prefix, "/receipts/verify"), V0_7),
-            (Post, concat!($prefix, "/receipts/compare"), V0_7),
+            (Post, concat!($prefix, "/opens/{open}/exports"), V0_8),
+            (Get, concat!($prefix, "/exports/{export}"), V0_8),
+            (Delete, concat!($prefix, "/exports/{export}"), V0_8),
+            (Get, concat!($prefix, "/opens/{open}/receipt"), V0_5),
+            (Post, concat!($prefix, "/receipts/verify"), V0_8),
+            (Post, concat!($prefix, "/receipts/compare"), V0_8),
             (Get, concat!($prefix, "/events"), V0_2),
-            (Get, concat!($prefix, "/model/…"), V0_9),
-            (Post, concat!($prefix, "/model/…"), V0_9),
+            (Get, concat!($prefix, "/model/…"), V0_10),
+            (Post, concat!($prefix, "/model/…"), V0_10),
             (Get, concat!($prefix, "/activity"), V0_3),
-            (Get, concat!($prefix, "/links"), V0_15),
-            (Post, concat!($prefix, "/links"), V0_15),
-            (Get, concat!($prefix, "/links/{link}"), V0_15),
-            (Post, concat!($prefix, "/links/{link}/acts"), V0_15),
-            (Post, concat!($prefix, "/downloads"), V0_7),
-            (Get, concat!($prefix, "/maps/{resource}/…"), V0_13),
-            (Post, concat!($prefix, "/host/{module}/relay"), V0_16),
-            (Post, concat!($prefix, "/host/{module}/mount"), V0_16),
+            (Get, concat!($prefix, "/links"), V0_16),
+            (Post, concat!($prefix, "/links"), V0_16),
+            (Get, concat!($prefix, "/links/{link}"), V0_16),
+            (Post, concat!($prefix, "/links/{link}/acts"), V0_16),
+            (Post, concat!($prefix, "/downloads"), V0_8),
+            (Get, concat!($prefix, "/maps/{resource}/…"), V0_14),
+            (Post, concat!($prefix, "/host/{module}/relay"), V0_17),
+            (Post, concat!($prefix, "/host/{module}/mount"), V0_17),
             (Get, concat!($prefix, "/admin/…"), V0_3),
             (Post, concat!($prefix, "/admin/…"), V0_3),
         ]
@@ -119,32 +119,32 @@ const WEB_DOOR_ROUTES: [RouteRow; 51] = web_door_routes!("/api/v1");
 /// The routes of the program door, before its own version is applied (CON-28, CON-26.7).
 const PROGRAM_DOOR_ROUTES: [RouteRow; 51] = web_door_routes!("/program/v1");
 
-/// The routes of a public link, all from 0.15.0 (CON-27.2).
+/// The routes of a public link, all from 0.16.0 (CON-27.2).
 const PUBLIC_LINK_ROUTES: [RouteRow; 14] = [
-    (Get, "/api/v1/public/capabilities", V0_15),
-    (Post, "/api/v1/public/opens", V0_15),
-    (Delete, "/api/v1/public/opens/{open}", V0_15),
-    (Post, "/api/v1/public/opens/{open}/panels", V0_15),
+    (Get, "/api/v1/public/capabilities", V0_16),
+    (Post, "/api/v1/public/opens", V0_16),
+    (Delete, "/api/v1/public/opens/{open}", V0_16),
+    (Post, "/api/v1/public/opens/{open}/panels", V0_16),
     (
         Delete,
         "/api/v1/public/opens/{open}/calls/{call}/asks/{ask}",
-        V0_15,
+        V0_16,
     ),
-    (Get, "/api/v1/public/images/{image}", V0_15),
-    (Get, "/api/v1/public/maps/{resource}/…", V0_15),
-    (Get, "/api/v1/public/opens/{open}/receipt", V0_15),
-    (Post, "/api/v1/public/opens/{open}/exports", V0_15),
-    (Get, "/api/v1/public/exports/{export}", V0_15),
-    (Delete, "/api/v1/public/exports/{export}", V0_15),
-    (Post, "/api/v1/public/downloads", V0_15),
-    (Post, "/api/v1/public/enter", V0_15),
-    (Get, "/api/v1/public/dashboard", V0_15),
+    (Get, "/api/v1/public/images/{image}", V0_16),
+    (Get, "/api/v1/public/maps/{resource}/…", V0_16),
+    (Get, "/api/v1/public/opens/{open}/receipt", V0_16),
+    (Post, "/api/v1/public/opens/{open}/exports", V0_16),
+    (Get, "/api/v1/public/exports/{export}", V0_16),
+    (Delete, "/api/v1/public/exports/{export}", V0_16),
+    (Post, "/api/v1/public/downloads", V0_16),
+    (Post, "/api/v1/public/enter", V0_16),
+    (Get, "/api/v1/public/dashboard", V0_16),
 ];
 
 /// The routes outside `/api` (CON-27.3), besides the screen paths.
 const OUTSIDE_API_ROUTES: [RouteRow; 16] = [
     (Get, "/assets/{file}", V0_2),
-    (Get, "/public", V0_15),
+    (Get, "/public", V0_16),
     (Get, "/signin", V0_2),
     (Get, "/signin/return", V0_2),
     (Post, "/signout", V0_2),
@@ -153,12 +153,12 @@ const OUTSIDE_API_ROUTES: [RouteRow; 16] = [
     (Get, "/readyz", V0_2),
     (Get, "/installation", V0_2),
     (Get, "/brand/{identity}", V0_2),
-    (Get, "/.well-known/oauth-protected-resource", V0_14),
+    (Get, "/.well-known/oauth-protected-resource", V0_15),
     (Get, "/.well-known/ceyx-keys", V0_3),
     (Get, "/contracts/{version}/…", V0_3),
     (Get, "/tokens/{version}/…", V0_3),
-    (Get, "/pieces/{mount}/…", V0_16),
-    (Get, "/downloads/{download}", V0_7),
+    (Get, "/pieces/{mount}/…", V0_17),
+    (Get, "/downloads/{download}", V0_8),
 ];
 
 /// The closed table of routes (CON-26.5): the web door, the public link, the routes outside

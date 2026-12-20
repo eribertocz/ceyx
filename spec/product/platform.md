@@ -34,7 +34,7 @@ flowchart LR
 - Any third-party service on the internet: no usage analytics, no external fonts, no external map
   tiles, no content delivery networks. A Ceyx installation works inside a closed network.
 - Mail services on the internet: Ceyx sends email only through the company's own mail
-  service (SMTP), configured by the administrator, for alerts and subscriptions (0.17.0). It
+  service (SMTP), configured by the administrator, for alerts and subscriptions (0.18.0). It
   keeps no copy of what it sends.
 
 ## 6.4 One installation, one Accipiter
@@ -87,7 +87,7 @@ This section applies PRI-25 and PRI-26.
   rules and `validate`. Ceyx owns writing it: the model editor, its drafts, its history and
   who may edit it. Mergus owns publishing it with the data (`ossie/<model_hash>.yaml`): it
   validates again with Menura and publishes nothing that fails.
-- The model editor (0.18.0, RDM-2) talks to Accipiter alone. Each draft is validated by
+- The model editor (0.19.0, RDM-2) talks to Accipiter alone. Each draft is validated by
   Menura through Accipiter, which registers nothing for it (RDM-5.32). Publishing a version
   registers it in Accipiter and proposes it for activation, with the token of the person who
   publishes, who holds Accipiter's scope `accipiter:admin` (RDM-5.33); Accipiter validates it

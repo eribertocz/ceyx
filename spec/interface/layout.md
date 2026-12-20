@@ -186,6 +186,6 @@ The findings of the check that enforce this chapter (`CYX_CHECK_PANEL_TOO_SMALL`
 ## To verify
 
 - The bounds of LAY-1.12 against the reference images of each chart type in the four size
-  classes (CHT-1.7), before 0.5.0.
+  classes (CHT-1.7), before 0.6.0.
 - The print limits of LAY-2.3 and LAY-2.7 by measurement on the reference computer (PRF-2),
-  before 0.6.0.
+  before 0.7.0.

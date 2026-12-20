@@ -2,7 +2,7 @@
 //! answer (ADM-8.9).
 
 /// The content security policy of an answer, by its kind (ADM-8.9). The page of a public link
-/// (0.15.0) and the files of a piece (0.16.0) come with their versions.
+/// (0.16.0) and the files of a piece (0.17.0) come with their versions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContentPolicy {
     /// The application and every answer in JSON; every answer that is not a file.

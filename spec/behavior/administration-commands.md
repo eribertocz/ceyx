@@ -18,7 +18,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | `ceyx backup` | Writes one archive of what Ceyx stores (STO-11.4) | No | 0.1.0 |
 | `ceyx restore` | Verifies an archive and restores it into an empty store (STO-11.10) | Yes | 0.1.0 |
 | `ceyx activity verify` | Verifies the chains and the digests of the activity log for a range of days (CON-15.12) | No | 0.3.0 |
-| `ceyx install` | Installs a resource or a starter pack from a file (ADM-3.2, MAP) | Yes | 0.13.0 |
+| `ceyx install` | Installs a resource or a starter pack from a file (ADM-3.2, MAP) | Yes | 0.14.0 |
 
 - **ADM-7.2.** Each command prints one line per step and the detail only of what fails. It ends
   with exit code 0 when everything passed, 1 when a check or a step failed, and 2 when it

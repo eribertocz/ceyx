@@ -6,7 +6,7 @@
 | Access | Sign-in with the identity provider; roles from groups; deny by default | 2.1 |
 | Finding | Home with favorites, recent, shared with me and a dashboard search; folders; a read-only explorer of the model the person may ask (10.10) | SC-1 |
 | Model editor | The screens that write the OSSIE model of the platform: the gold tables Mergus delivers, relations and metrics, with a view of the YAML; drafts, history and versions as for dashboards; every draft validated by Menura, through Accipiter; a published version registered in Accipiter and offered as a file for the project Mergus reads (6.9) | 6.9 |
-| Host of the platform | Ceyx mounts the pieces of other modules (Mergus first) inside its frame, isolated, with common navigation, search, theme and sign-in; in 0.16.0 | 11.7 |
+| Host of the platform | Ceyx mounts the pieces of other modules (Mergus first) inside its frame, isolated, with common navigation, search, theme and sign-in; in 0.17.0 | 11.7 |
 | Organization | Folders and subfolders, personal folder, group permissions View/Edit/Manage, trash bin | 2.3, 2.5 |
 | Viewing | Dashboards with tabs, shown in a navigation layout chosen among four (tabs on top, a side bar, pages one at a time, one long page with a section per tab: 10.4), set by the author and changeable by each reader for themself; one Accipiter session per dashboard, "Data as of", stale data notice, empty result distinct from error | SC-2 |
 | Filters | Dates (relative and fixed), lists with search, ranges, dependent filters, cross-filter, per-chart filter scope, filters kept in the address | SC-3 |
@@ -23,7 +23,7 @@
 | Personal views | A saved state of a dashboard (tab, filters, choices, selections, drill), one of them "my start", shareable among those who can already see the dashboard; and views named by the author inside the dashboard | 2.2, NAV-11 |
 | Export | CSV, Excel and Parquet, each with its receipt; never truncated | SC-9 |
 | Printing | The browser's own print (and its "Save as PDF") gives a layout made for paper: no chart cut between pages, no menus or buttons, always a light background, a header with the title, the active filters and "Data as of", the receipt reference at the foot of each panel and a closing list of receipts; one tab or all | LAY-2 |
-| Alerts and subscriptions | Alerts on a KPI value and scheduled subscriptions to a dashboard or a view, by email through the company's mail service; every figure with its verified receipt; only to the person whose permissions ran it | RDM-2 (0.17.0) |
+| Alerts and subscriptions | Alerts on a KPI value and scheduled subscriptions to a dashboard or a view, by email through the company's mail service; every figure with its verified receipt; only to the person whose permissions ran it | RDM-2 (0.18.0) |
 | Public | Public links with optional expiry, password and export; preview as public; list of links; "Public" mark. All public visitors are one identity for Accipiter, in its `external` lane, whose limits bound every link | 2.6, SC-11, CON-18 |
 | Phone | Readers and public on a phone, stacked layout, touch | SC-10 |
 | Administration | Activity log, inactive personal folders, reassignment, Accipiter version check | 2.7, 2.8, SC-12 |

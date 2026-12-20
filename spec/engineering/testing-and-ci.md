@@ -100,7 +100,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code. Every function that reads bytes from outside the process (a request, an answer of another server, a stored object, the configuration, a secret, an uploaded file) has a fuzz target under `fuzz/targets/`, named by the function, with its corpus committed under `fuzz/corpus/<target>/`; a crash adds its input to the corpus and a unit test that fails first |
 | 16 | Upgrade | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
 
-- **TST-2.6.** Observation with people. From 0.6.0, before each release, the maintainer watches
+- **TST-2.6.** Observation with people. From 0.7.0, before each release, the maintainer watches
   three to five people of the audience of Ceyx (people who read or build dashboards) do tasks of
   that version, one person at a time, from a written guide that the specification author
   prepares: the task in plain words, what counts as done, nothing more. The maintainer helps
@@ -198,11 +198,11 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `dependency-graph`, `doors` | The order of 8.7; every library only behind its door; framework out of the logic (ENG-1, ENG-2) | Yes |
 | `boundaries` | Time and randomness only through the port (ENG-4.2); no markup from strings: no `{@html}`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `Function` in the browser application (ENG-3.12); styles only from design tokens: the literal check of DSG-1.3 (ENG-3.15). No result value to storage or logs (ENG-3.13) is proven by `silence` | Yes |
 | `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; compatibility with the last release (CON-1.11, CON-1.15) | Yes |
-| `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.4.0 |
+| `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.5.0 |
 | `security` | TST-2.5 kind 3 | Yes, from 0.2.0 |
 | `isolation`, `silence` | TST-2.5 kinds 4 and 5 | Yes, from 0.3.0 |
-| `receipt` | TST-2.5 kind 6 | Yes, from 0.4.0 |
-| `parity` | TST-2.5 kind 7 | Yes, from 0.9.0 |
+| `receipt` | TST-2.5 kind 6 | Yes, from 0.5.0 |
+| `parity` | TST-2.5 kind 7 | Yes, from 0.10.0 |
 | `image`, `interaction`, `accessibility` | TST-2.5 kinds 9 to 11, as CIN-1.2 | Yes, from 0.2.0 |
 | `palette` | The checks of DSG-3.5 on the values of the design tokens, in the four themes; this check is the authority on whether a color passes | Yes, from 0.2.0 |
 | `size-budget` | ENG-7.4, PRF-3.16 to PRF-3.25 | Yes |
@@ -232,10 +232,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`), the unmaintained and unsound ones included; one issue each, never two for one advisory: an advisory with an issue, open or closed, gets no other. A yanked version is printed and opens nothing. The run fails only when a tool's output cannot be read or a needed issue cannot be opened; an advisory never makes it fail, since its issue tracks it |
 | `full-matrix` | Nightly, from 0.2.0; also on a pull request, from 0.3.0 (CIN-3.12) | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
-| `failures` | Nightly, from 0.4.0 | TST-2.5 kind 14 |
+| `failures` | Nightly, from 0.5.0 | TST-2.5 kind 14 |
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
 | `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target | PRF-7.3 |
-| `soak` | Nightly for 4 h, from 0.6.0; for 24 h on the commit to be released | PRF-7.4 |
+| `soak` | Nightly for 4 h, from 0.7.0; for 24 h on the commit to be released | PRF-7.4 |
 | `upgrade` | Before each release, from 0.3.0 | TST-2.5 kind 16 |
 | `upstream-watch` | Daily | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
 
@@ -382,7 +382,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   includes `rule-coverage` over the whole scope of the version, the last `full-matrix`,
   `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; its
   reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); from
-  0.6.0, the observation with people done and its stopping notes closed (TST-2.6); the
+  0.7.0, the observation with people done and its stopping notes closed (TST-2.6); the
   release notes written, with every change of contract, default and rule.
 - **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main`
   and the version; builds the server for the four platforms with the browser application
@@ -405,7 +405,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `ceyx-contracts-<version>.tar.gz` (`contracts/`) and `ceyx-conformance-<version>.tar.gz` (`conformance/`) | 0.1.0 |
 | `traceability-<version>.md`: each rule of `coverage/<version>.md` with the tests and cases that cite it, and each exempt rule with its check (TST-1.4), written by `scripts/release/traceability.py` from `rule_citations.py` | 0.1.0 |
 | The browser application inside the executable, the container image (ADM-8.1) and the design tokens | 0.2.0 |
-| `compatibility.json` (CIN-5.1) | 0.4.0, the version whose `ceyx check` first reads it (ADM-2.3) |
+| `compatibility.json` (CIN-5.1) | 0.5.0, the version whose `ceyx check` first reads it (ADM-2.3) |
 
   On a pull request that changes the release workflow or `scripts/release/`, the workflow runs
   every step but the publication. The publication is one last step, after every other

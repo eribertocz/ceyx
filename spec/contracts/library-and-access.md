@@ -343,9 +343,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 29 | A delivered link with `password_hash`; one without `has_password`; a stored link with `has_password` | `CYX_CON_VALUE_INVALID` at `/password_hash`; `CYX_CON_FIELD_MISSING` at `/has_password`; `CYX_CON_VALUE_INVALID` at `/has_password` | CON-18.10, CON-18.16 |
 | 30 | A `password_hash` of 100 000 iterations; `limits` without `queries_per_minute`; `queries_per_minute` 0 | `CYX_CON_VALUE_INVALID` at `/password_hash/iterations`; `CYX_CON_FIELD_MISSING` at `/limits/queries_per_minute`; `CYX_CON_VALUE_INVALID` there | CON-18.10, CON-18.12 |
 | 31 | `recover` of an entry not in the trash bin; `rename` of one in it by its folder's manager; `endorse` twice; `set_tags` with 21 tags; two crossed moves of folders A into B and B into A at once | `CYX_LIB_WRONG_STATE` three times; `CYX_CON_LIMIT` at `/tags`; one move done, the other `CYX_LIB_FOLDER_CYCLE` | CON-16.24, CON-17.9 |
-| 32 | From 0.14.0: each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
-| 33 | From 0.15.0: a dashboard with a public link goes to the trash bin | Its public link stops within 5 seconds on every server | CON-16.8 |
-| 34 | From 0.4.0: a group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
+| 32 | From 0.15.0: each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
+| 33 | From 0.16.0: a dashboard with a public link goes to the trash bin | Its public link stops within 5 seconds on every server | CON-16.8 |
+| 34 | From 0.5.0: a group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
 
 ## Verification
 
