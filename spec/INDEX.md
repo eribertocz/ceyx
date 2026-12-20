@@ -78,7 +78,7 @@ Where every chapter and every rule lives.
 | ADM-2 | Configuration | [`behavior/administration.md`](behavior/administration.md) | ADM-2.1, ADM-2.2, ADM-2.3, ADM-2.4, ADM-2.5 |
 | ADM-3 | The Administration screen | [`behavior/administration.md`](behavior/administration.md) | ADM-3.1, ADM-3.2, ADM-3.3, ADM-3.4, ADM-3.5, ADM-3.6, ADM-3.7, ADM-3.8, ADM-3.9, ADM-3.10, ADM-3.11, ADM-3.12 |
 | ADM-4 | Versions and neighbors | [`behavior/administration.md`](behavior/administration.md) | ADM-4.1, ADM-4.2, ADM-4.3, ADM-4.4 |
-| ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5 |
+| ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5, ADM-5.6, ADM-5.7 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15, ADM-6.16 |
 | ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12, ADM-7.13, ADM-7.14 |
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
@@ -104,7 +104,7 @@ Where every chapter and every rule lives.
 | CHT-7 | The same in every chart | [`behavior/charts.md`](behavior/charts.md) | CHT-7.1, CHT-7.2, CHT-7.3, CHT-7.4 |
 | CIN-1 | On every pull request and every push to `main` | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-1.1, CIN-1.2, CIN-1.3, CIN-1.4, CIN-1.5 |
 | CIN-2 | Scheduled | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-2.1 |
-| CIN-3 | Rules of CI | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16, CIN-3.17 |
+| CIN-3 | Rules of CI | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16, CIN-3.17, CIN-3.18 |
 | CIN-4 | Releasing a version | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-4.1, CIN-4.2, CIN-4.3, CIN-4.4, CIN-4.5, CIN-4.6, CIN-4.7 |
 | CIN-5 | Compatibility matrix | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-5.1 |
 | CNV-1 | Rules and their identifiers | [`README.md`](README.md) | CNV-1.1, CNV-1.2, CNV-1.3, CNV-1.4, CNV-1.5 |
@@ -124,9 +124,9 @@ Where every chapter and every rule lives.
 | CON-11 | `ceyx.export_request` | [`contracts/results.md`](contracts/results.md) | CON-11.1, CON-11.2, CON-11.3, CON-11.4, CON-11.5, CON-11.6, CON-11.7, CON-11.8, CON-11.9 |
 | CON-12 | `ceyx.capabilities` | [`contracts/service.md`](contracts/service.md) | CON-12.1, CON-12.2, CON-12.3, CON-12.4, CON-12.5, CON-12.6, CON-12.7, CON-12.8, CON-12.9, CON-12.10, CON-12.11, CON-12.12 |
 | CON-13 | `ceyx.error` | [`contracts/service.md`](contracts/service.md) | CON-13.1, CON-13.2, CON-13.3, CON-13.4, CON-13.5, CON-13.6, CON-13.7, CON-13.8, CON-13.9, CON-13.10, CON-13.11, CON-13.12 |
-| CON-14 | `ceyx.event` | [`contracts/service.md`](contracts/service.md) | CON-14.1, CON-14.2, CON-14.3, CON-14.4, CON-14.5, CON-14.6, CON-14.7, CON-14.8, CON-14.9, CON-14.10, CON-14.11, CON-14.12 |
-| CON-15 | `ceyx.activity_record` | [`contracts/activity.md`](contracts/activity.md) | CON-15.1, CON-15.2, CON-15.3, CON-15.4, CON-15.5, CON-15.6, CON-15.7, CON-15.8, CON-15.9, CON-15.10, CON-15.11, CON-15.12, CON-15.13, CON-15.14 |
-| CON-16 | `ceyx.entry` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.5, CON-16.6, CON-16.7, CON-16.8, CON-16.9, CON-16.10, CON-16.11, CON-16.12, CON-16.13, CON-16.14, CON-16.15, CON-16.16, CON-16.17, CON-16.18, CON-16.19, CON-16.20, CON-16.21, CON-16.22, CON-16.23 |
+| CON-14 | `ceyx.event` | [`contracts/service.md`](contracts/service.md) | CON-14.1, CON-14.2, CON-14.3, CON-14.4, CON-14.5, CON-14.6, CON-14.7, CON-14.8, CON-14.9, CON-14.10, CON-14.11, CON-14.12, CON-14.13 |
+| CON-15 | `ceyx.activity_record` | [`contracts/activity.md`](contracts/activity.md) | CON-15.1, CON-15.2, CON-15.3, CON-15.4, CON-15.5, CON-15.6, CON-15.7, CON-15.8, CON-15.9, CON-15.10, CON-15.11, CON-15.12, CON-15.13, CON-15.14, CON-15.15, CON-15.16, CON-15.17 |
+| CON-16 | `ceyx.entry` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.5, CON-16.6, CON-16.7, CON-16.8, CON-16.9, CON-16.10, CON-16.11, CON-16.12, CON-16.13, CON-16.14, CON-16.15, CON-16.16, CON-16.17, CON-16.18, CON-16.19, CON-16.20, CON-16.21, CON-16.22, CON-16.23, CON-16.24 |
 | CON-17 | `ceyx.folder` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-17.1, CON-17.2, CON-17.3, CON-17.4, CON-17.5, CON-17.6, CON-17.7, CON-17.8, CON-17.9, CON-17.10, CON-17.11 |
 | CON-18 | `ceyx.public_link` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-18.1, CON-18.2, CON-18.3, CON-18.4, CON-18.5, CON-18.6, CON-18.7, CON-18.8, CON-18.9, CON-18.10, CON-18.11, CON-18.12, CON-18.13, CON-18.14, CON-18.15, CON-18.16 |
 | CON-19 | `ceyx.person` | [`contracts/person.md`](contracts/person.md) | CON-19.1, CON-19.2, CON-19.3, CON-19.4, CON-19.5, CON-19.6, CON-19.7, CON-19.8, CON-19.9, CON-19.10, CON-19.11 |
@@ -141,7 +141,7 @@ Where every chapter and every rule lives.
 | CON-28 | Routes of the program door | [`contracts/http.md`](contracts/http.md) | CON-28.1, CON-28.2, CON-28.3, CON-28.4, CON-28.5, CON-28.6 |
 | CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11, CON-29.12, CON-29.13 |
 | CON-30 | Status codes | [`contracts/http.md`](contracts/http.md) | CON-30.1, CON-30.2, CON-30.3, CON-30.4, CON-30.5 |
-| CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4 |
+| CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4, CON-31.5 |
 | CON-32 | A panel call | [`contracts/http.md`](contracts/http.md) | CON-32.1, CON-32.2, CON-32.3, CON-32.4, CON-32.5, CON-32.6 |
 | CON-33 | The event stream | [`contracts/http.md`](contracts/http.md) | CON-33.1, CON-33.2, CON-33.3, CON-33.4, CON-33.5, CON-33.6 |
 | CON-34 | Downloads and files | [`contracts/http.md`](contracts/http.md) | CON-34.1, CON-34.2, CON-34.3, CON-34.4, CON-34.5, CON-34.6 |
@@ -156,7 +156,7 @@ Where every chapter and every rule lives.
 | CON-43 | `ceyx.installation` | [`contracts/service.md`](contracts/service.md) | CON-43.1, CON-43.2, CON-43.3, CON-43.4 |
 | CON-44 | `ceyx.sessions` | [`contracts/person.md`](contracts/person.md) | CON-44.1, CON-44.2, CON-44.3, CON-44.4 |
 | CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8, CON-45.9 |
-| CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5 |
+| CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5, CON-46.6, CON-46.7, CON-46.8 |
 | CON-47 | `ceyx.resources` | [`contracts/storage.md`](contracts/storage.md) | CON-47.1 |
 | CON-48 | `ceyx.entry_state` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-48.1, CON-48.2, CON-48.3, CON-48.4, CON-48.5 |
 | CON-49 | `ceyx.folder_tree` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-49.1, CON-49.2, CON-49.3, CON-49.4, CON-49.5 |
@@ -181,7 +181,7 @@ Where every chapter and every rule lives.
 | DSG-7 | Motion | [`interface/design-system.md`](interface/design-system.md) | DSG-7.1, DSG-7.2, DSG-7.3, DSG-7.4, DSG-7.5 |
 | DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1, DSG-8.2 |
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
-| DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5 |
+| DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5, DSG-10.6, DSG-10.7 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
 | DSH-2 | Filters | [`interface/dashboard.md`](interface/dashboard.md) | DSH-2.1, DSH-2.2, DSH-2.3, DSH-2.4, DSH-2.5, DSH-2.6, DSH-2.7, DSH-2.8, DSH-2.9, DSH-2.10, DSH-2.11, DSH-2.12, DSH-2.13, DSH-2.14, DSH-2.15, DSH-2.16, DSH-2.17, DSH-2.18, DSH-2.19, DSH-2.20, DSH-2.21, DSH-2.22, DSH-2.23, DSH-2.24, DSH-2.25, DSH-2.26, DSH-2.27, DSH-2.28, DSH-2.29, DSH-2.30, DSH-2.31, DSH-2.32, DSH-2.33, DSH-2.34, DSH-2.35 |
 | DSH-3 | The reach of a filter, in view | [`interface/dashboard.md`](interface/dashboard.md) | DSH-3.1, DSH-3.2, DSH-3.3, DSH-3.4, DSH-3.5, DSH-3.6 |
@@ -242,7 +242,7 @@ Where every chapter and every rule lives.
 | EXP-4 | Excel | [`behavior/export.md`](behavior/export.md) | EXP-4.1, EXP-4.2, EXP-4.3, EXP-4.4, EXP-4.5, EXP-4.6 |
 | EXP-5 | Parquet | [`behavior/export.md`](behavior/export.md) | EXP-5.1, EXP-5.2, EXP-5.3, EXP-5.4 |
 | EXP-6 | Running an export | [`behavior/export.md`](behavior/export.md) | EXP-6.1, EXP-6.2, EXP-6.3, EXP-6.4, EXP-6.5, EXP-6.6, EXP-6.7, EXP-6.8, EXP-6.9, EXP-6.10 |
-| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, EXP-7.6 |
+| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, EXP-7.6, EXP-7.7, EXP-7.8, EXP-7.9, EXP-7.10 |
 | FLU-1 | Roles | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2 |
 | FLU-2 | Who does what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-2.1 |
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
@@ -323,6 +323,8 @@ Where every chapter and every rule lives.
 | ROL-6 | Links | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-6.1, ROL-6.2, ROL-6.3, ROL-6.4, ROL-6.5, ROL-6.6, ROL-6.7 |
 | ROL-7 | Activity log | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-7.1 |
 | ROL-8 | When someone leaves | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-8.1, ROL-8.2, ROL-8.3, ROL-8.4 |
+| ROL-9 | How `may` is decided | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-9.1, ROL-9.2, ROL-9.3, ROL-9.4, ROL-9.5, ROL-9.6 |
+| ROL-10 | The personal folder | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-10.1, ROL-10.2, ROL-10.3, ROL-10.4, ROL-10.5, ROL-10.6 |
 | SEL-1 | What can be selected | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-1.1, SEL-1.2, SEL-1.3, SEL-1.4, SEL-1.5, SEL-1.6, SEL-1.7, SEL-1.8, SEL-1.9 |
 | SEL-2 | How selections combine | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-2.1, SEL-2.2, SEL-2.3, SEL-2.4, SEL-2.5 |
 | SEL-3 | The three modes | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-3.1, SEL-3.2, SEL-3.3, SEL-3.4, SEL-3.5 |

@@ -116,6 +116,8 @@ export const SPANISH_ERRORS_DSG_TO_LIB: Readonly<
   "error.http_not_acceptable.action": "Pídalo por partes.",
   "error.http_origin.title": "Esta solicitud vino de otro sitio.",
   "error.http_origin.action": "Abra Ceyx desde su propia dirección.",
+  "error.http_parameter_invalid.title": "Un parámetro de esta solicitud no es válido.",
+  "error.http_parameter_invalid.action": "Abra la lista de nuevo.",
   "error.http_route_not_found.title": "No encontrado.",
   "error.http_route_not_found.action": "Vuelva al inicio.",
   "error.http_version_unsupported.title": "Esta versión del contrato no es compatible.",
@@ -150,4 +152,6 @@ export const SPANISH_ERRORS_DSG_TO_LIB: Readonly<
   "error.lib_state_changed.action": "Cárguelo de nuevo.",
   "error.lib_too_many.title": "Se alcanzó el límite de elementos.",
   "error.lib_too_many.action": "Quite uno que ya no necesite.",
+  "error.lib_wrong_state.title": "Esto no se puede hacer con este elemento ahora.",
+  "error.lib_wrong_state.action": "Cargue el elemento de nuevo para ver su estado.",
 };
