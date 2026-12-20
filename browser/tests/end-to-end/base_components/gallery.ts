@@ -6,7 +6,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { catalogOf, formatText, type MessageArguments, type TextKey } from "../../../src/texts";
 
 /** The fixtures of the test page that these tests open. */
-export type Fixture = "covered" | "gallery" | "layers" | "removal";
+export type Fixture = "covered" | "gallery" | "gallery-0-3-0" | "layers" | "removal";
 
 /** The text of `key` with `arguments_`, in the language of the project. */
 export type TextOf = (key: TextKey, arguments_?: MessageArguments) => string;

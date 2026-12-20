@@ -1,22 +1,32 @@
 /**
  * Base components (8.6, number 8): the door `ui/` of the base components and the door
- * `icons/`. The catalog of DSG-10.3 that the screens of 0.2.0 use, the states of DSG-6.3, and
+ * `icons/`. The catalog of DSG-10.3 that the screens of 0.2.0 and 0.3.0 use, the states of DSG-6.3, and
  * what every component keeps: the focus ring (DSG-5.5), the focus never covered (DSG-5.7) and
  * where it goes after a removal (DSG-5.8), and the reserved key combinations (NAV-10.3).
  */
 import "./control.css";
 
+export { default as Breadcrumb } from "./Breadcrumb.svelte";
 export { default as Button } from "./Button.svelte";
+export { default as Card } from "./Card.svelte";
+export { default as Checkbox } from "./Checkbox.svelte";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as EmptyState } from "./EmptyState.svelte";
 export { default as ErrorState } from "./ErrorState.svelte";
+export { default as FileChooser } from "./FileChooser.svelte";
 export { default as IconButton } from "./IconButton.svelte";
 export { default as Link } from "./Link.svelte";
+export { default as ListWithColumns } from "./ListWithColumns.svelte";
+export { default as LoadMore } from "./LoadMore.svelte";
 export { default as MenuButton } from "./MenuButton.svelte";
 export { default as Notice } from "./Notice.svelte";
+export { default as RadioGroup } from "./RadioGroup.svelte";
+export { default as SearchField } from "./SearchField.svelte";
 export { default as SegmentedControl } from "./SegmentedControl.svelte";
 export { default as Select } from "./Select.svelte";
+export { default as TextField } from "./TextField.svelte";
 export { default as Tooltip } from "./Tooltip.svelte";
+export { default as Tree } from "./Tree.svelte";
 export {
   COMPONENTS,
   COMPONENT_ATTRIBUTE,
@@ -35,6 +45,13 @@ export {
   type SegmentedOutcome,
 } from "./catalog/segmented";
 export { OTHER_ORIGIN_RELATION, linkOpening, type LinkOpening } from "./catalog/link";
+export { breadcrumbItems, type BreadcrumbItems, type PathFolder } from "./catalog/breadcrumb";
+export { fileChoice, type FileChoice, type FileFacts, type FileRule } from "./catalog/file-choice";
+export { sizeText } from "./catalog/file-size";
+export { ariaSortOf, nextSort, type Sort, type SortDirection } from "./catalog/sort";
+export { characterCount, limitIsSaid } from "./catalog/text-limit";
+export { treeAct, treeRows, type TreeAct, type TreeNode, type TreeRow } from "./catalog/tree";
+export { fitsSideBySide } from "./catalog/segmented";
 export { focusAfterRemoval } from "./focus/removal";
 export {
   COVERS_ATTRIBUTE,
@@ -58,4 +75,13 @@ export {
   type Modifier,
   type System,
 } from "./keyboard/shortcut";
-export { catalogInUse, provideCatalog, textIn, type Text, type TextWithArguments } from "./texts";
+export {
+  catalogInUse,
+  provideCatalog,
+  shownIn,
+  textIn,
+  type Content,
+  type Shown,
+  type Text,
+  type TextWithArguments,
+} from "./texts";

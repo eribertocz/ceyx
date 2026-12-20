@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+// The List with columns (DSG-10.3): a `table` whose `aria-rowcount` stays true while only the
+// rows in view are drawn, each with its `aria-rowindex`; a header that sorts sets `aria-sort`
+// (components test case 12, acceptance criterion 3).
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import { ariaSortOf, nextSort } from "../../src/base_components";
+import LongList from "./LongList.svelte";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("the sort of a list (DSG-10.3)", () => {
+  test("dsg_10_3_a_header_sorts_ascending_then_turns_its_direction", () => {
+    const first = nextSort(undefined, "name");
+    expect(first).toEqual({ column: "name", direction: "ascending" });
+    expect(nextSort(first, "name")).toEqual({ column: "name", direction: "descending" });
+    expect(nextSort({ column: "name", direction: "descending" }, "name")).toEqual(first);
+    expect(nextSort(first, "size")).toEqual({ column: "size", direction: "ascending" });
+    expect(ariaSortOf(first, "name")).toBe("ascending");
+    expect(ariaSortOf(first, "size")).toBe("none");
+  });
+});
+
+describe("the List with columns (DSG-10.3)", () => {
+  test("dsg_10_3_a_list_of_100_000_rows_draws_only_the_rows_in_view_with_true_counts", async () => {
+    const view = render(LongList, { props: { count: 100_000 } });
+    await tick();
+    const table = view.getByRole("table", { name: "More" });
+    expect(table.getAttribute("aria-rowcount")).toBe("100000");
+    const rows = Array.from(table.querySelectorAll("[role='row'][aria-rowindex]"));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(10 + 2 * 4);
+    rows.forEach((row, index) => {
+      expect(row.getAttribute("aria-rowindex")).toBe(String(index + 1));
+    });
+    expect(rows[0]?.textContent).toContain("Item 0");
+  });
+
+  test("dsg_10_3_the_test_case_12_sorting_by_a_header_sets_aria_sort", async () => {
+    const onSort = vi.fn();
+    const view = render(LongList, { props: { count: 10_000, onSort } });
+    const header = view.getByRole("columnheader", { name: "Language" });
+    expect(header.getAttribute("aria-sort")).toBe("none");
+    const button = view.getByRole("button", { name: "Language" });
+    expect(header.contains(button)).toBe(true);
+    await fireEvent.click(button);
+    expect(onSort).toHaveBeenCalledWith({ column: "name", direction: "ascending" });
+    expect(header.getAttribute("aria-sort")).toBe("ascending");
+    await fireEvent.click(button);
+    expect(header.getAttribute("aria-sort")).toBe("descending");
+    expect(view.getByRole("columnheader", { name: "Density" }).hasAttribute("aria-sort")).toBe(
+      false,
+    );
+  });
+
+  test("dsg_10_3_a_chosen_row_is_selected_with_a_check_mark", async () => {
+    const view = render(LongList, { props: { count: 3, selected: ["row-1"] } });
+    await tick();
+    const rows = view.container.querySelectorAll("[role='row'][aria-rowindex]");
+    expect(rows[1]?.getAttribute("aria-current")).toBe("true");
+    expect(rows[1]?.querySelector("[data-icon='check']")).not.toBeNull();
+    expect(rows[0]?.hasAttribute("aria-current")).toBe(false);
+  });
+
+  test("dsg_10_3_a_loading_list_is_busy_with_a_skeleton_of_its_rows", () => {
+    const view = render(LongList, { props: { count: 0, loading: true } });
+    const table = view.getByRole("table", { name: "More" });
+    expect(table.getAttribute("aria-busy")).toBe("true");
+    expect(table.querySelectorAll(".skeleton").length).toBeGreaterThan(0);
+    expect(view.container.querySelector("[data-state='empty']")).toBeNull();
+  });
+
+  test("dsg_10_3_dsg_6_3_an_empty_list_draws_the_state_empty_with_its_action", async () => {
+    const onEmpty = vi.fn();
+    const view = render(LongList, { props: { count: 0, onEmpty } });
+    expect(view.getByText("No results")).toBeTruthy();
+    expect(view.getByText("There is nothing here yet.")).toBeTruthy();
+    await fireEvent.click(view.getByRole("button", { name: "Go to Home" }));
+    expect(onEmpty).toHaveBeenCalledOnce();
+    expect(view.getByRole("table").getAttribute("aria-rowcount")).toBe("0");
+  });
+});

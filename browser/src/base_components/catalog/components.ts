@@ -16,6 +16,16 @@ export const COMPONENTS = {
   dialog: "0.2.0",
   tooltip: "0.2.0",
   notice: "0.2.0",
+  checkbox: "0.3.0",
+  "radio-group": "0.3.0",
+  "text-field": "0.3.0",
+  "search-field": "0.3.0",
+  tree: "0.3.0",
+  "list-with-columns": "0.3.0",
+  card: "0.3.0",
+  breadcrumb: "0.3.0",
+  "load-more": "0.3.0",
+  "file-chooser": "0.3.0",
 } as const;
 
 /** The name of a component of the catalog. */
@@ -47,10 +57,13 @@ const INTERACTIVE = [
     "option",
     "radio",
     "radiogroup",
+    "searchbox",
     "slider",
     "switch",
     "tab",
     "textbox",
+    "tree",
+    "treeitem",
   ].map((role) => `[role="${role}"]`),
 ].join(", ");
 
