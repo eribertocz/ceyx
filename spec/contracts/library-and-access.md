@@ -160,7 +160,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `owner` | person (CON-16.23) | Only `personal`, and there required | The person whose folder it is |
 | `grants` | array | No | What this folder adds: each a `group` (1 to 256 characters) and a `level` (`view`, `edit`, `manage`); at most 100. Never on a personal folder (CON-17.5) |
 | `effective` | array | Computed | Every group with access, its `level` and `from`, the `id` of the folder it comes from; at most 10 000 (CFG-3.8). Never on a personal folder |
-| `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do here |
+| `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do here (ROL-9) |
 | `identity` | identity | Yes | The state acts name as `on` |
 
 - **CON-17.9.** Every act on the structure of folders (create, rename, move, delete,
@@ -173,11 +173,11 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | Act | Action | Input |
 |---|---|---|
 | `create_folder` | `folders` on the parent | `parent`, `name` |
-| `rename_folder` | `folders` | `name` |
-| `move_folder` | `folders` on the folder and on the new parent | `parent`; `try` mode (CON-17.4) |
-| `delete_folder` | `folders` | — (CON-17.7) |
+| `rename_folder` | `folders` on the parent (ROL-9.3) | `name` |
+| `move_folder` | `folders` on the parent and on the new parent (ROL-9.3) | `parent`; `try` mode (CON-17.4) |
+| `delete_folder` | `folders` on the parent (ROL-9.3) | — (CON-17.7) |
 | `set_grants` | `grant` | The whole list of `grants`; `try` mode. Never by a program |
-| `reassign_personal_folder` | `library_admin` | The new owner (ROL-8) |
+| `reassign_personal_folder` | `library_admin` | The new owner (ROL-8, ROL-10.5) |
 
 - **CON-17.11.** Limits (constants): a folder document is at most 64 KiB; 100 grants; 10 000
   folders per installation is the size STO-12 measures, not a refusal. The only refusal by

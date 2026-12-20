@@ -323,6 +323,8 @@ Where every chapter and every rule lives.
 | ROL-6 | Links | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-6.1, ROL-6.2, ROL-6.3, ROL-6.4, ROL-6.5, ROL-6.6, ROL-6.7 |
 | ROL-7 | Activity log | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-7.1 |
 | ROL-8 | When someone leaves | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-8.1, ROL-8.2, ROL-8.3, ROL-8.4 |
+| ROL-9 | How `may` is decided | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-9.1, ROL-9.2, ROL-9.3, ROL-9.4, ROL-9.5, ROL-9.6 |
+| ROL-10 | The personal folder | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-10.1, ROL-10.2, ROL-10.3, ROL-10.4, ROL-10.5, ROL-10.6 |
 | SEL-1 | What can be selected | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-1.1, SEL-1.2, SEL-1.3, SEL-1.4, SEL-1.5, SEL-1.6, SEL-1.7, SEL-1.8, SEL-1.9 |
 | SEL-2 | How selections combine | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-2.1, SEL-2.2, SEL-2.3, SEL-2.4, SEL-2.5 |
 | SEL-3 | The three modes | [`interface/selection-and-cross-filter.md`](interface/selection-and-cross-filter.md) | SEL-3.1, SEL-3.2, SEL-3.3, SEL-3.4, SEL-3.5 |
