@@ -50,6 +50,9 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   `ceyx install`) is split: the part of 0.3.0 with an act of 0.3.0, and the rest as a row that
   starts with the version that brings it. The two rows numbered 34 and 35 of `storage-upkeep.md`
   are now 39 and 40.
+- S19 is the branch `spec/threat-model-0-3-0`: the assets, the boundary between two people and
+  the rows of the routes of 0.3.0 in `architecture/threat-model.md`, each with its attack case
+  (row C3).
 - CI runs one pull request or commit at a time, at the maintainer's request of 2026-12-19: the
   specification author pauses and re-runs runs by hand until #622 builds CIN-3.13 to CIN-3.17;
   #622 goes first in the queue.
