@@ -24,8 +24,8 @@ export type Session = SessionsDocument["sessions"][number];
 /** The outcome of ending a session: `ended`, or why not. */
 export type Ending = Called<"ended">;
 
-/** What `GET /me/sessions` answers. */
-const SESSIONS: Expected<SessionsDocument> = {
+/** What `GET /me/sessions` and the sessions of a person in Administration answer. */
+export const SESSIONS: Expected<SessionsDocument> = {
   contract: "ceyx.sessions",
   bytes: SESSIONS_BYTES,
   pick: (typed) => (typed.contract === "ceyx.sessions" ? typed.value : undefined),
