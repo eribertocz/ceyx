@@ -151,6 +151,8 @@ struct Server {
     memory: tokio::sync::Mutex<HeldSessions>,
     /// What the activity log records.
     recording: FakeRecording,
+    /// The refusals counted without a session (CON-15.9).
+    refusals: fakes::CountedRefusals,
 }
 
 /// A recorder of the activity log in memory, which fails when told to.
@@ -231,6 +233,7 @@ impl Server {
             index: SessionIndex::new(),
             memory: tokio::sync::Mutex::new(HeldSessions::new()),
             recording: FakeRecording::default(),
+            refusals: fakes::CountedRefusals::default(),
         }
     }
 
@@ -268,6 +271,7 @@ impl Server {
                 screen_longest: None,
             },
             recorder: &self.recording,
+            refusals: &self.refusals,
         }
     }
 

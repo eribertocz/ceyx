@@ -60,6 +60,9 @@ pub trait BackChannelPorts: Send + Sync {
     ///
     /// `CYX_ACT_UNAVAILABLE` when the record cannot be written.
     fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>>;
+
+    /// Counts one refused logout request in `ceyx_refusals_without_session_total` (CON-15.9).
+    fn refused(&self);
 }
 
 /// The handler of `POST /signout` (SGN-7.1, CON-45.6).
@@ -129,10 +132,15 @@ impl BackChannelHandler {
     /// the record cannot be written, the answer is `CYX_ACT_UNAVAILABLE`.
     async fn reply(&self, request: InboundRequest) -> Reply {
         let request_id = request.request_id;
+        let refused = Failure::new(ErrorCode::SIGN_TOKEN_INVALID);
         let Some(token) = logout_token_of(&request.head, request.body).await else {
-            return Reply::back_channel_failure(Failure::new(ErrorCode::SIGN_TOKEN_INVALID));
+            self.ports.refused();
+            return Reply::back_channel_failure(refused);
         };
         let outcome = self.ports.sign_out(token).await;
+        if outcome.as_ref().err() == Some(&refused) {
+            self.ports.refused();
+        }
         if let Ok(BackChannelOutcome::Ended {
             person: Some(person),
             ..

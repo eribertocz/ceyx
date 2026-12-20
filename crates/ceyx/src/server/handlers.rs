@@ -67,6 +67,7 @@ impl FeedRoutes {
                     memory: &shared.memory,
                     session_limits: shared.values.session_limits,
                     recorder: &shared.recorder,
+                    refusals: &shared.metrics,
                 };
                 routes.handle(request).await
             }
@@ -215,5 +216,9 @@ impl BackChannelPorts for ServerPorts {
 
     fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
         Box::pin(self.0.recorder.ended(act, Ended::Done))
+    }
+
+    fn refused(&self) {
+        self.0.metrics.refusal_without_session();
     }
 }

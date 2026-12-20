@@ -1,9 +1,12 @@
 //! The tests of the handlers of `POST /signout` and `POST /backchannel-logout` (SGN-7.1,
 //! SGN-7.2, CON-45.6, CON-45.7), over ports in memory.
 
+mod refusals;
+
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
@@ -65,6 +68,8 @@ struct BackChannelFakes {
     received: Mutex<Vec<String>>,
     /// The acts recorded.
     recorded: Mutex<Vec<Act>>,
+    /// The refusals counted without a session (CON-15.9).
+    refusals: AtomicUsize,
 }
 
 impl BackChannelPorts for BackChannelFakes {
@@ -82,6 +87,10 @@ impl BackChannelPorts for BackChannelFakes {
     fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
         self.recorded.lock().unwrap().push(act.clone());
         Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn refused(&self) {
+        self.refusals.fetch_add(1, Ordering::SeqCst);
     }
 }
 
@@ -202,6 +211,7 @@ fn back_channel(
         answer,
         received: Mutex::new(Vec::new()),
         recorded: Mutex::new(Vec::new()),
+        refusals: AtomicUsize::new(0),
     });
     (BackChannelHandler::new(fakes.clone()), fakes)
 }

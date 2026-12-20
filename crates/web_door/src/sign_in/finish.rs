@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure};
 use ceyx_contracts::generated::SessionsSessionKind;
 use ceyx_http_server::{CookieName, InboundRequest, Reply, SetCookie, request_cookie};
 use ceyx_roles::Groups;
@@ -63,6 +63,9 @@ impl SignInRoutes<'_, '_> {
                 navigation_page(place.as_str()).with_cookie(session_cookie)
             }
             Err(refusal) => {
+                if is_refusal(refusal.failure) {
+                    self.refusals.refused();
+                }
                 if let Some(name) = refusal.refusal {
                     refused(name, refusal.failure.code_text(), request.request_id);
                 }
@@ -196,6 +199,16 @@ fn provider_answer(target: &str) -> ProviderAnswer {
         iss: parameter(target, "iss"),
         error: parameter(target, "error"),
     }
+}
+
+/// Whether the return that answered `failure` was refused, and so counted in
+/// `ceyx_refusals_without_session_total` (CON-15.9): every failure but one of storage, of the
+/// activity log or of the server itself.
+fn is_refusal(failure: Failure) -> bool {
+    !matches!(
+        failure.class(),
+        ErrorClass::Unavailable | ErrorClass::Internal
+    )
 }
 
 /// The refusal of an answer that `failure` ended (SGN-3.5).

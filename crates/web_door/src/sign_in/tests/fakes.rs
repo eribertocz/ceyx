@@ -151,3 +151,20 @@ impl Subscriber for Collector {
 
     fn exit(&self, _: &Id) {}
 }
+
+/// The refusals without a session counted (CON-15.9).
+#[derive(Default)]
+pub(super) struct CountedRefusals(pub(super) std::sync::atomic::AtomicUsize);
+
+impl CountedRefusals {
+    /// How many were counted.
+    pub(super) fn count(&self) -> usize {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+impl crate::sign_in::RefusalCount for CountedRefusals {
+    fn refused(&self) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}

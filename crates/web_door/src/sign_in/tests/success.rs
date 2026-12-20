@@ -84,4 +84,16 @@ async fn con_15_4_a_sign_in_whose_record_cannot_be_written_ends_its_session() {
     let expected = super::failure_page_of("CYX_ACT_UNAVAILABLE").with_cookie(attempt_cleared());
     assert_eq!(reply, expected);
     assert_eq!(server.index.of_sid("provider-session-1").unwrap().len(), 0);
+    assert_eq!(server.refusals.count(), 0);
+}
+
+#[tokio::test]
+async fn con_15_9_a_return_that_signs_in_is_not_counted_as_a_refusal() {
+    let server = Server::new(ID_TOKEN);
+    let feed = server.feed().await;
+    let routes = server.routes(&feed);
+    let _ = get(&routes, "/signin", &[]).await;
+    let cookie = attempt_cookie();
+    let _ = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
+    assert_eq!(server.refusals.count(), 0);
 }
