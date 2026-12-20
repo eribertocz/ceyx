@@ -29,5 +29,5 @@
 556 spec/release-0-2-0
 574 spec/coverage-0-2-0
 582 spec/forced-colors-actions
-620 spec/version-delivery
+689 spec/version-delivery
 640 spec/batch-0-3-0-a
