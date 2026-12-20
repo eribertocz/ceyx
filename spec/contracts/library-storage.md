@@ -34,7 +34,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `folder` | id | Yes | The folder it is in (CON-16.10) |
 | `first_version` | object | Yes | The content name of the first version of its draft (CON-5.14): the draft `drafts/<id>` is that version followed by its steps (STO-6.2) |
 | `published` | object | No | The published version: `content` (its content name), `at` (instant) and `by` (person), required, and `note` (text(500)) |
-| `trash` | object | No | As CON-16.10: `since`, `until` (instants) and `from` (id), required; and `with` (id), the folder whose deletion sent it there, when it was sent with its folder (CON-66.1); CON-66.3 recovers by it |
+| `trash` | object | No | As CON-16.10: `since`, `until` (instants) and `from` (id), required; and `with` (id), the folder whose deletion sent it there, when it was sent with its folder (CON-66.1); CON-66.3 recovers by it; and `by` (person, as `created.by`, required), who deleted it, or the folder it was sent with, for ROL-9.5. `by` is stored only: `ceyx.entry` does not deliver it |
 | `endorsed` | object | No | As CON-16.10: `by` (person) and `at` (instant), both required |
 | `uses` | list ≤ 1 000 | No | As CON-16.10, of the published version: each `id` (id) and `version` (identity) |
 | `search` | object | No | What the index searches of the version indexed (CON-48.4) |
@@ -128,7 +128,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `kind` | enum | Yes | `shared` or `personal` |
 | `owner` | object | Only `personal`, and there required | The person whose folder it is |
 | `last_used_on` | date | Only `personal`, and there required | CON-49.4 |
-| `trash` | object | No | When the folder is in the trash bin, as in `ceyx.folder` (CON-17.8, CON-66): `since` and `until` (instants), required; `from` and `with` (ids), when present |
+| `trash` | object | No | When the folder is in the trash bin, as in `ceyx.folder` (CON-17.8, CON-66): `since` and `until` (instants), required; `from` and `with` (ids), when present; and `by` (person, as `owner`, required), who deleted it, for ROL-9.5, stored only: `ceyx.folder` does not deliver it |
 
 - **CON-50.4.** The reader of the tree reads every part the body names. The tree is damaged
   when a part's `bucket` differs from the one the body gives it or from the bucket of one of

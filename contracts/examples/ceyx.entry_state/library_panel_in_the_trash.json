@@ -12,7 +12,11 @@
   "trash": {
     "since": "2026-07-01T08:00:00.000Z",
     "until": "2026-07-31T08:00:00.000Z",
-    "from": "f_finance"
+    "from": "f_finance",
+    "by": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    }
   },
   "created": {
     "at": "2026-05-03T10:00:00.000Z",

@@ -144,6 +144,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "by",
         "since",
         "until"
       ],
@@ -159,6 +160,9 @@
         },
         "with": {
           "$ref": "common.schema.json#/$defs/id"
+        },
+        "by": {
+          "$ref": "#/$defs/person"
         }
       }
     }
