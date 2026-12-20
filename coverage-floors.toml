@@ -18,7 +18,8 @@ http_client = { lines = 94.89, regions = 94.96 }
 http_server = { lines = 96.94, regions = 95.86 }
 images = { lines = 95.84, regions = 92.07 }
 index = { lines = 94.89, regions = 91.89 }
-roles = { lines = 98.3, regions = 98.57 }
+library = { lines = 97.04, regions = 92.75 }
+roles = { lines = 99.29, regions = 99.49 }
 sign_in = { lines = 100.0, regions = 96.88 }
 storage = { lines = 96.11, regions = 91.59 }
 telemetry = { lines = 93.95, regions = 92.17 }

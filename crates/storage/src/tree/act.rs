@@ -1,7 +1,7 @@
 //! An act on the structure of folders run in the order of an act (STO-3.15): the tree read and
 //! the change checked on it, then its parts and its step written (STO-3.13).
 
-use super::change::{ChangedTree, TreeChange, apply, write_parts};
+use super::change::{ChangedTree, TreeChange, apply_all, write_parts};
 use super::folder::NameForm;
 use super::read::read_tree;
 use crate::act::{ActPlan, ActState, StepContent};
@@ -13,8 +13,8 @@ use crate::store::{ObjectStore, StoreFuture};
 /// lost the step to another one is checked against the new tree when it is run again
 /// (CON-17.9).
 pub struct TreeAct<'a> {
-    /// The change.
-    pub change: TreeChange,
+    /// The changes, checked in order on one tree and written as one step (STO-3.13).
+    pub changes: Vec<TreeChange>,
     /// The form of CNV-4.2 of names, the caller's.
     pub forms: &'a dyn NameForm,
     /// The condemned content the writer's index holds (STO-9.6).
@@ -32,7 +32,7 @@ impl ActPlan for TreeAct<'_> {
     ) -> StoreFuture<'a, ActState<ChangedTree>> {
         Box::pin(async move {
             let on = read_tree(store, self.forms).await?;
-            let changed = apply(&on, self.change.clone(), self.forms, self.levels)?;
+            let changed = apply_all(&on, self.changes.clone(), self.forms, self.levels)?;
             Ok(ActState::On {
                 after: changed.after().cloned(),
                 checked: changed,
