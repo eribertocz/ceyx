@@ -37,7 +37,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
-- Row 3 is issue #627. Rows 5a and 5b are one issue, #628: fewer and larger issues, because CI
+- Row 3 is issue #627. Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
   runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
   answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
@@ -145,7 +145,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
 | Text, signing keys and metrics | 3, 4, 6 | #636 grows to rows 4 and 6 before it is approved |
-| Storage | 5a, 5b | #628 |
+| Storage | 5a, 5b | #649 (it replaces #628) |
 | Index and maintenance | 7, 8, 16 | One issue |
 | Activity log | 9a, 9b, 9c | One issue |
 | Roles and folders | 10, 10b, 13 | One issue |
