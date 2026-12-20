@@ -97,7 +97,11 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 ## The texts of the base components of 0.3.0
 
 The texts the components of 0.3.0 of DSG-10.3 draw themselves, in the subset of ICU MessageFormat
-of ENG-3.17. The label of each component comes from the screen that uses it.
+of ENG-3.17. The label of each component comes from the screen that uses it. A size (`{size}`)
+is written in decimal units, `kB`, `MB` or `GB`, the largest that keeps the number at 1 or more,
+with at most one decimal, in the person's formats (`Intl.NumberFormat` with `style: "unit"`). The
+two errors of the File chooser are drawn in `negative` with its icon and `common.error`
+(DSG-6.4), under the chooser, and the file is not chosen.
 
 | Key | English | Spanish | Rule |
 |---|---|---|---|
@@ -109,3 +113,5 @@ of ENG-3.17. The label of each component comes from the screen that uses it.
 | `component.file.drop` | or drop it here | o suéltelo aquí | DSG-10.3 |
 | `component.file.accepts` | {kinds}, up to {size} | {kinds}, hasta {size} | DSG-10.3 |
 | `component.file.remove` | Remove {name} | Quitar {name} | DSG-10.3 |
+| `component.file.wrong_kind` | This kind of file cannot be used. Use {kinds}, up to {size}. | Este tipo de archivo no se puede usar. Use {kinds}, hasta {size}. | DSG-10.3 |
+| `component.file.too_large` | This file is larger than {size}. | Este archivo supera {size}. | DSG-10.3 |
