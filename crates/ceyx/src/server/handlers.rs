@@ -1,9 +1,14 @@
 //! The handlers of the routes other modules serve, over the state the server shares: sign-in
 //! and the person, built for each request around the feed it holds, and the ports of
-//! capabilities, the event stream and sign-out (SGN-3, SGN-4.5, SGN-7, CON-12, CON-19, CON-33).
+//! capabilities, the event stream and sign-out (SGN-3, SGN-4.5, SGN-7, CON-12, CON-19, CON-33),
+//! with sign-in, sign-out and ended sessions recorded (ROL-7.1) and the refusals without a
+//! session counted (CON-15.9).
 
-use ceyx_contracts::error::Failure;
-use ceyx_http_server::{Handler, InboundRequest, Reply, ReplyFuture, RequestHead};
+use ceyx_activity_log::record::{Act, Ended};
+use ceyx_contracts::error::{ErrorClass, Failure};
+use ceyx_http_server::{
+    FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
+};
 use ceyx_sign_in::attempt::{ProviderMetadata, SecretText};
 use ceyx_sign_in::id_token::LogoutTokenExpectations;
 use ceyx_sign_in::session::ValidSession;
@@ -61,6 +66,8 @@ impl FeedRoutes {
                     feed,
                     memory: &shared.memory,
                     session_limits: shared.values.session_limits,
+                    recorder: &shared.recorder,
+                    refusals: &shared.metrics,
                 };
                 routes.handle(request).await
             }
@@ -76,10 +83,21 @@ impl FeedRoutes {
                     memory: &shared.memory,
                     session_limits: shared.values.session_limits,
                 };
+                if is_session_ending(&request) {
+                    return routes
+                        .end_session_recorded(&request.head, request.request_id, &shared.recorder)
+                        .await;
+                }
                 routes.handle(request).await
             }
         }
     }
+}
+
+/// Whether `request` is `DELETE /me/sessions/{session}`, whose act is recorded (ROL-7.1).
+fn is_session_ending(request: &InboundRequest) -> bool {
+    matches!(&request.route, FoundRoute::Route(route)
+        if route.method == HttpMethod::Delete && route.pattern.as_str().ends_with("/{session}"))
 }
 
 impl Handler for FeedRoutes {
@@ -98,14 +116,22 @@ pub(crate) struct ServerPorts(pub(crate) &'static Shared);
 ///
 /// `not_signed_in` without a valid session; `CYX_STO_UNAVAILABLE` once the server wrote
 /// "leaving"; the failure of storage.
-async fn valid_session(shared: &Shared, head: &RequestHead) -> Result<ValidSession, Failure> {
+pub(super) async fn valid_session(
+    shared: &Shared,
+    head: &RequestHead,
+) -> Result<ValidSession, Failure> {
     let kept = shared.feed.read().await;
     let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
     let mut memory = shared.memory.lock().await;
     let session = shared
         .sessions()
         .of_request(&mut feed, &mut memory, head)
-        .await?;
+        .await
+        .inspect_err(|failure| {
+            if failure.class() == ErrorClass::NotSignedIn {
+                shared.metrics.refusal_without_session();
+            }
+        })?;
     track(shared, head, &session);
     Ok(session)
 }
@@ -156,6 +182,10 @@ impl SignOutPorts for ServerPorts {
             shared.issuer.metadata().await
         })
     }
+
+    fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
+        Box::pin(self.0.recorder.ended(act, Ended::Done))
+    }
 }
 
 impl BackChannelPorts for ServerPorts {
@@ -185,5 +215,13 @@ impl BackChannelPorts for ServerPorts {
             let mut memory = shared.memory.lock().await;
             back_channel.sign_out(&mut feed, &mut memory, &token).await
         })
+    }
+
+    fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
+        Box::pin(self.0.recorder.ended(act, Ended::Done))
+    }
+
+    fn refused(&self) {
+        self.0.metrics.refusal_without_session();
     }
 }

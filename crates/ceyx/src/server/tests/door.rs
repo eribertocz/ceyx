@@ -16,6 +16,8 @@ use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, Provid
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
+use ceyx_configuration::read_secrets;
+
 use super::{ISSUER, built, configuration_text, folder, free_port};
 use crate::server::door::{CountedDoor, web_door};
 use crate::server::shared::Shared;
@@ -114,7 +116,7 @@ pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
         RouteFound::NotFound => panic!("GET {target} finds no route"),
     };
     InboundRequest {
-        request_id: Uuid::from_u128(2),
+        request_id: Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0002),
         head: RequestHead {
             method: "GET".to_owned(),
             target: target.to_owned(),
@@ -218,4 +220,54 @@ fn adm_8_12_test_case_29_a_json_answer_and_an_event_stream_through_the_door() {
     assert!(capabilities.contains("body: Json("), "{capabilities}");
     let stream = format!("{:?}", answer(&door, get("/api/v1/events", &headers)));
     assert!(stream.contains("body: EventStream("), "{stream}");
+}
+
+#[test]
+fn con_15_15_rol_7_1_a_person_reads_their_own_sign_in_through_get_activity() {
+    let folder = folder("door-activity");
+    let text = configuration_text(&folder, free_port()).replace(ISSUER, TOKEN_ISSUER)
+        + "\n[roles]\nauthors = [\"bi-authors\"]\n";
+    let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
+        NOW_SECONDS * 1_000_000_000,
+    )));
+    let script = script();
+    let randomness: &'static dyn Randomness =
+        Box::leak(Box::new(ScriptedRandomness::new(script.clone())));
+    let (shared, configuration) = built(
+        &folder,
+        &text,
+        &clock,
+        randomness,
+        Arc::new(Provider::new()),
+    );
+    let secrets = read_secrets(&configuration, &super::secrets()).unwrap();
+    let door = web_door(shared, &configuration)
+        .unwrap()
+        .with_activity(&secrets)
+        .unwrap();
+    let _ = answer(&door, get("/signin", &[]));
+    let target =
+        format!("/signin/return?state={STATE}&code=invented-code&iss=https%3A%2F%2Fid.example.com");
+    let attempt = format!("__Host-ceyx-signin={ATTEMPT_COOKIE}");
+    let _ = answer(&door, get(&target, &[("Cookie", &attempt)]));
+    let cookie = session_cookie(shared, &script);
+    let headers = [("Cookie", cookie.as_str()), ("Ceyx-Request", "auto")];
+    let page = format!("{:?}", answer(&door, get("/api/v1/activity", &headers)));
+    let start = page.find("body: Json([").unwrap() + "body: Json([".len();
+    let end = start + page[start..].find("])").unwrap();
+    let bytes: Vec<u8> = page[start..end]
+        .split(", ")
+        .map(|byte| byte.parse().unwrap())
+        .collect();
+    let body = String::from_utf8(bytes).unwrap();
+    assert!(body.contains("\"act\":\"sign_in\""), "{body}");
+    assert!(body.contains("person-0001"), "{body}");
+    let without = format!(
+        "{:?}",
+        answer(&door, get("/api/v1/activity", &[("Ceyx-Request", "auto")]))
+    );
+    assert!(without.contains("CYX_SIGN_REQUIRED"), "{without}");
+    ceyx_web_door::sign_out::BackChannelPorts::refused(&crate::server::handlers::ServerPorts(
+        shared,
+    ));
 }

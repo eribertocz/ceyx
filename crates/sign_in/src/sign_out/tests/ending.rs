@@ -108,5 +108,11 @@ async fn sgn_7_2_a_failure_of_storage_is_answered_and_the_same_token_read_again(
     let again = back_channel
         .sign_out(&mut feed, &mut memory, &secret(VALID))
         .await;
-    assert_eq!(again, Ok(BackChannelOutcome::Ended { sessions: 1 }));
+    assert!(matches!(
+        again,
+        Ok(BackChannelOutcome::Ended {
+            sessions: 1,
+            person: Some(_)
+        })
+    ));
 }

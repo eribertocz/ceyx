@@ -6,18 +6,20 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ceyx_configuration::brand::BrandColor;
-use ceyx_configuration::{Configuration, KeyPath};
+use ceyx_configuration::{Configuration, KeyPath, Secrets};
 use ceyx_contracts::error::Failure;
-use ceyx_http_server::{Handler, HttpMethod, InboundRequest, ReplyFuture};
+use ceyx_http_server::{Handler, HttpMethod, InboundRequest, ReplyFuture, RequestHead};
 use ceyx_images::{Logo, clean_logo};
+use ceyx_web_door::activity::{ActivityHandler, ActivityReaders, Reader, ReaderFuture};
 use ceyx_web_door::capabilities::{CapabilitiesHandler, CapabilitiesValues, NeighborVersions};
+use ceyx_web_door::cursor::CursorKeys;
 use ceyx_web_door::events::EventsHandler;
 use ceyx_web_door::health::{HealthHandler, Readiness};
 use ceyx_web_door::sign_out::{BackChannelHandler, SignOutHandler};
 use ceyx_web_door::{Brand, InstallationValues, WebDoor};
 
 use super::application::application;
-use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts};
+use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts, valid_session};
 use super::shared::Shared;
 
 use HttpMethod::{Delete, Get, Patch, Post};
@@ -151,6 +153,40 @@ pub(crate) fn web_door(
         }
     }
     Ok(CountedDoor { door, shared })
+}
+
+impl CountedDoor {
+    /// The same door with the handler of `GET /api/v1/activity` (CON-15.15): who reads from the
+    /// session, the log from the store, its cursors under the keys of `keys.sessions` of
+    /// `secrets` (CON-31.2).
+    ///
+    /// # Errors
+    ///
+    /// `CYX_INTERNAL` when `keys.sessions` has no value or one is not of its form, which the
+    /// configuration refuses before a server starts (CFG-3.24).
+    pub(crate) fn with_activity(self, secrets: &Secrets) -> Result<Self, Failure> {
+        let Self { door, shared } = self;
+        let readers = Arc::new(ServerPorts(shared));
+        let keys = CursorKeys::from_secrets(secrets)?;
+        let handler =
+            ActivityHandler::new(readers, shared.store, keys, Arc::clone(&shared.clock_port));
+        let door = door.with_handler(Get, "/api/v1/activity", Arc::new(handler))?;
+        Ok(Self { door, shared })
+    }
+}
+
+impl ActivityReaders for ServerPorts {
+    fn reader_of<'request>(&'request self, head: &'request RequestHead) -> ReaderFuture<'request> {
+        Box::pin(async move {
+            let session = valid_session(self.0, head).await?;
+            let record = session.record();
+            Ok(Reader::of(
+                &record.entry.person,
+                record.role,
+                record.entry.kind,
+            ))
+        })
+    }
 }
 
 /// The handler of `GET /api/v1/capabilities` (CON-12), its role from `ports`.

@@ -69,7 +69,7 @@ pub fn sign_out_reply(
     let cleared = SetCookie::Clear(CookieName::Session);
     let sid = match signed_out {
         Err(failure) => return Reply::failure(failure).with_cookie(cleared),
-        Ok(SignedOut::Ended { sid }) => sid,
+        Ok(SignedOut::Ended { sid, .. }) => sid,
         Ok(SignedOut::NoSession) => None,
     };
     let address = provider
