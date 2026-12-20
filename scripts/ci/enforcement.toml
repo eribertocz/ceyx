@@ -73,17 +73,17 @@ job = "boundaries"
 test = "scripts/ci/tests/test_check_boundaries.py::BoundariesCheckTest::test_eng_4_2_tokio_timer_outside_the_port_fails"
 
 [contracts]
-workflow = ".github/workflows/contracts.yml"
+workflow = ".github/workflows/ci.yml"
 job = "contracts"
 test = "scripts/contracts/tests/test_check_contracts.py::ExampleTest::test_con_1_1_example_breaking_its_schema_fails"
 
 [conformance]
-workflow = ".github/workflows/conformance.yml"
+workflow = ".github/workflows/ci.yml"
 job = "conformance"
 test = "conformance/tests/test_runner.py::ValidationTests::test_cfs_1_1_case_without_rules_fails_before_running"
 
 [security]
-workflow = ".github/workflows/security.yml"
+workflow = ".github/workflows/ci.yml"
 job = "security"
 test = "conformance/security/test_leaks.py::SearchTests::test_sgn_1_3_a_token_in_the_printed_output_is_found"
 
@@ -100,17 +100,17 @@ version = "0.5.0"
 version = "0.10.0"
 
 [image]
-workflow = ".github/workflows/end-to-end.yml"
+workflow = ".github/workflows/ci.yml"
 job = "image"
 issue = 386
 
 [interaction]
-workflow = ".github/workflows/end-to-end.yml"
+workflow = ".github/workflows/ci.yml"
 job = "interaction"
 issue = 386
 
 [accessibility]
-workflow = ".github/workflows/end-to-end.yml"
+workflow = ".github/workflows/ci.yml"
 job = "accessibility"
 issue = 386
 
@@ -152,22 +152,22 @@ issue = 373
 test = "scripts/ci/tests/test_check_texts.py::TextsCheckTest::test_eng_3_17_key_missing_in_a_language_fails"
 
 [scope]
-workflow = ".github/workflows/guards.yml"
+workflow = ".github/workflows/ci.yml"
 job = "scope"
 test = "scripts/ci/tests/test_check_scope.py::ScopeCheckTest::test_flu_3_5_cin_3_5_path_not_under_files_fails"
 
 [co-author]
-workflow = ".github/workflows/guards.yml"
+workflow = ".github/workflows/ci.yml"
 job = "co-author"
 test = "scripts/ci/tests/test_pull_request_checks.py::CoAuthorCheckTest::test_flu_3_4_commit_without_trailer_fails"
 
 [issue-label]
-workflow = ".github/workflows/guards.yml"
+workflow = ".github/workflows/ci.yml"
 job = "issue-label"
 test = "scripts/ci/tests/test_pull_request_checks.py::IssueLabelCheckTest::test_flu_4_1_issue_with_both_labels_fails"
 
 [language]
-workflow = ".github/workflows/guards.yml"
+workflow = ".github/workflows/ci.yml"
 job = "language"
 test = "scripts/ci/tests/test_pull_request_checks.py::LanguageCheckTest::test_flu_10_1_spanish_description_warns"
 

@@ -181,8 +181,8 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
-| Browser components | B2, B5 | #669 (it replaces #665 and #653), which every screen needs first (FLU-4.4) |
-| Browser foundations | B0, B1, B3 | #671, once #669 is merged |
+| Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
+| Browser foundations | B0, B1, B3 | #671, once #680 is merged |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
 | Wave | # | Issue | Rules | Files | Depends on |
