@@ -7,12 +7,12 @@
 -->
 <script lang="ts">
   import { linkOpening } from "./catalog/link";
-  import { catalogInUse, textIn, type Text } from "./texts";
+  import { catalogInUse, shownIn, type Shown } from "./texts";
 
   /** The properties of a link. */
   interface Properties {
-    /** Its text, which is its accessible name. */
-    text: Text;
+    /** Its text, which is its accessible name: of the catalog, or content such as a folder name. */
+    text: Shown;
     /** The address it goes to. */
     href: string;
   }
@@ -30,5 +30,5 @@
   target={opening.tab === "new" ? "_blank" : undefined}
   rel={opening.tab === "new" ? opening.rel : undefined}
 >
-  {textIn(catalog, text)}
+  {shownIn(catalog, text)}
 </a>

@@ -158,14 +158,16 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
   read as an empty folder. A person whose role loses `personal_folder` keeps it, and sees it
   only when the role has it again.
 - **ROL-10.2.** It is at the top level (ROL-9.4). Its `name` is the person's name in
-  `ceyx.person` when it is stored, cut to 200 characters; its owner sees it under the text of
+  `ceyx.person` when it is stored, or its `subject` when it has no name, cut to 200
+  characters; its owner sees it under the text of
   the catalog for "My folder", others under that name. Names must be unique among the shared
   folders of a parent (CON-17.8); a personal folder takes part in no such comparison.
 - **ROL-10.3.** It counts toward the depth (CON-17.8): it is the first level of what it holds.
   In it, its owner holds Manage, without `grant` and `endorse`: it has no grants (CON-17.5) and
   nothing in it is marked reviewed.
-- **ROL-10.4.** **Last used** is the owner's last sign-in (CON-19). A personal folder is
-  **unused** when that sign-in is older than 90 days [Default] (ROL-8.3), or when there is none.
+- **ROL-10.4.** **Last used** is `last_used_on` of the folder (CON-49.4): the day of the last act
+  in it. A personal folder is **unused** when that day is older than
+  `keep.unused_personal_folders` (CFG-6.10, 90 days [Default], ROL-8.3).
 - **ROL-10.5.** **Reassigning** (`reassign_personal_folder`, CON-17.10) moves what the folder
   holds, as one act, into the personal folder of the new owner, as one folder named after the
   old owner (ROL-10.2), and removes the old personal folder. The new owner's personal folder is
@@ -190,7 +192,7 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 | 7 | An author who has never imported lists Folders; then imports a file | An empty personal folder that is not stored; after the import, stored by the same act | ROL-10.1 |
 | 8 | Two authors with the same name; a shared folder at the top level with that name | Three folders accepted | ROL-10.2 |
 | 9 | An author creates 8 levels in their personal folder | The eighth level under the personal folder is refused with `CYX_LIB_DEPTH` | ROL-10.3 |
-| 10 | An author signed in 91 days ago; one who never signed in since the folder was stored | Both listed as unused | ROL-10.4 |
+| 10 | An author who signs in every day and whose last act in the folder was 91 days ago; one whose last act there was 89 days ago | The first listed as unused, the second not | ROL-10.4 |
 | 11 | Reassign to an author with a personal folder holding a folder of the old owner's name; to a reader | `CYX_LIB_NAME_TAKEN`; `CYX_LIB_NOT_ALLOWED` | ROL-10.5 |
 | 12 | Reassign to an author with no stored personal folder | Its personal folder stored and holding one folder named after the old owner; the old one gone; one act recorded | ROL-10.5 |
 | 13 | Forget a person whose personal folder holds 3 dashboards; the administrator recovers it | One act to the trash bin; recovered as one folder in the administrator's personal folder | ROL-10.6 |

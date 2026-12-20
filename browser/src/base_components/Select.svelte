@@ -99,11 +99,19 @@
     justify-content: space-between;
   }
 
+  /* The list is as wide as its trigger, and wider when an option and its mark need more. */
   .select :global(.list:not([hidden])) {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+    box-sizing: border-box;
+    inline-size: max-content;
+    min-inline-size: 100%;
     padding: var(--space-8);
+  }
+
+  .select :global(.list [data-part="item-text"]) {
+    flex: auto;
   }
 
   .select :global(.list:focus-visible) {

@@ -1,6 +1,6 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.6,
-CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.12 to CIN-3.17, TST-2.5, TST-2.7, TST-1.9,
-ENG-5.8; testing-and-ci.md test cases 29 to 32), of the fuzz
+CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.12 to CIN-3.17, CIN-3.19, TST-2.5, TST-2.7,
+TST-1.9, ENG-5.8; testing-and-ci.md test cases 29 to 32), of the fuzz
 targets and their runner `fuzz/run.py` (TST-2.5 kind 15; the checks `fuzz` and `garbage`), and
 of the limit of booleans of `lint` (ENG-3.8; standards.md test case 15).
 
@@ -97,6 +97,11 @@ JOB_CONCURRENCY = "".join(f"    {line}\n" for line in ONE_GROUP.splitlines())
 JOB_CONCURRENCY_WORKFLOWS = {"red-main.yml": ["red-main"],
                              "preview-publish.yml": ["publish", "remove"],
                              "outage.yml": ["outage"]}
+# CIN-3.19: the one workflow outside the group of CIN-3.17, in a group of its own.
+REQUEUE = "requeue.yml"
+REQUEUE_HEAD = ("\non:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n\n"
+                "permissions:\n  actions: write\n\n"
+                "concurrency:\n  group: requeue\n  cancel-in-progress: true\n\njobs:\n")
 FULL_MATRIX_TRIGGERS = (
     "\non:\n"
     "  schedule:\n"
@@ -459,6 +464,8 @@ class WorkflowsTest(unittest.TestCase):
         """Test case 32: with a run in progress a second run waits and a third replaces it; the
         run in progress is never cancelled, and every workflow is in the same group."""
         for path in sorted(WORKFLOWS.glob("*.yml")):
+            if path.name == REQUEUE:
+                continue
             text = path.read_text(encoding="utf-8")
             with self.subTest(workflow=path.name):
                 self.assertNotIn("cancel-in-progress: true", text)
@@ -472,6 +479,22 @@ class WorkflowsTest(unittest.TestCase):
                 else:
                     self.assertEqual(text.count("concurrency:"), 1)
                     self.assertIn(CONCURRENCY + "\njobs:\n", text)
+
+    def test_cin_3_19_requeue_starts_when_ci_ends_in_a_group_of_its_own(self):
+        text = workflow(REQUEUE)
+        self.assertIn(REQUEUE_HEAD, text)
+        self.assertEqual(text.count("concurrency:"), 1)
+        self.assertNotIn(ONE_GROUP, text)
+        self.assertEqual(text.count("permissions:"), 1)
+
+    def test_cin_3_19_requeue_runs_its_script_in_5_minutes_and_never_on_a_fork(self):
+        found = jobs(workflow(REQUEUE))
+        self.assertEqual(list(found), ["requeue"])
+        body = found["requeue"]
+        self.assertIn("    if: ${{ !github.event.repository.fork }}\n", body)
+        self.assertIn("    timeout-minutes: 5\n", body)
+        self.assertEqual(run_blocks(body), ["python3 scripts/ci/requeue.py"])
+        self.assertNotIn("secrets.", body.replace("secrets.GITHUB_TOKEN", ""))
 
     def test_cin_3_17_the_checks_of_a_commit_run_in_one_workflow(self):
         for name in FORMER_WORKFLOWS:

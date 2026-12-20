@@ -1,12 +1,15 @@
 /**
  * The text catalog (ENG-3.17, DSG-9.1): one catalog per interface language, `es` and `en`, with
  * the same keys. Every text a person reads is one of its keys, and one state has one key
- * (ERR-5.7). The keys of 0.2.0 are those of NAV-1.6 and the two keys of each code of ERR-5.10.
+ * (ERR-5.7). The keys of 0.2.0 are those of NAV-1.6 and the two keys of each code of ERR-5.10;
+ * 0.3.0 adds the texts the base components draw themselves (DSG-10.3).
  */
+import { ENGLISH_COMPONENTS } from "./catalog/english/components";
 import { ENGLISH_ERRORS_ACT_TO_CON } from "./catalog/english/errors-act-to-con";
 import { ENGLISH_ERRORS_DSG_TO_LIB } from "./catalog/english/errors-dsg-to-lib";
 import { ENGLISH_ERRORS_LINK_TO_VIEW } from "./catalog/english/errors-link-to-view";
 import { ENGLISH_SCREENS } from "./catalog/english/screens";
+import { SPANISH_COMPONENTS } from "./catalog/spanish/components";
 import { SPANISH_ERRORS_ACT_TO_CON } from "./catalog/spanish/errors-act-to-con";
 import { SPANISH_ERRORS_DSG_TO_LIB } from "./catalog/spanish/errors-dsg-to-lib";
 import { SPANISH_ERRORS_LINK_TO_VIEW } from "./catalog/spanish/errors-link-to-view";
@@ -22,6 +25,7 @@ export const LANGUAGES: readonly Language[] = ["es", "en"];
 
 const ENGLISH = {
   ...ENGLISH_SCREENS,
+  ...ENGLISH_COMPONENTS,
   ...ENGLISH_ERRORS_ACT_TO_CON,
   ...ENGLISH_ERRORS_DSG_TO_LIB,
   ...ENGLISH_ERRORS_LINK_TO_VIEW,
@@ -35,6 +39,7 @@ export type Texts = Readonly<Record<TextKey, string>>;
 
 const SPANISH: Texts = {
   ...SPANISH_SCREENS,
+  ...SPANISH_COMPONENTS,
   ...SPANISH_ERRORS_ACT_TO_CON,
   ...SPANISH_ERRORS_DSG_TO_LIB,
   ...SPANISH_ERRORS_LINK_TO_VIEW,

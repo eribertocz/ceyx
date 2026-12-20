@@ -28,10 +28,10 @@ web_door = { lines = 95.27, regions = 92.44 }
 
 [browser]
 administration = { lines = 100.0, branches = 100.0 }
-base_components = { lines = 73.08, branches = 69.39 }
+base_components = { lines = 90.09, branches = 77.65 }
 contracts = { lines = 96.41, branches = 92.21 }
 design_layer = { lines = 99.27, branches = 91.56 }
-icons = { lines = 85.71, branches = 0.0 }
+icons = { lines = 87.5, branches = 0.0 }
 "main.ts" = { lines = 100.0, branches = 100.0 }
 router = { lines = 100.0, branches = 100.0 }
 server_client = { lines = 96.01, branches = 87.93 }
