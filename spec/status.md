@@ -132,7 +132,7 @@ and the release notes say so first.
 | 2 | 4 | Crypto: signing with `EdDSA` and `ES256`, the key set with a `kid` per key | SGN-11.1 | `crates/crypto/src/` | 1, S20 |
 | 2 | 5a | Storage: name claims, the folder tree, the sequence that decides each rule over several items, the order of an act and its abandonment | STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 | `crates/storage/src/claim/`, `crates/storage/src/tree/`, `crates/storage/src/act/` | 1, S2 |
 | 2 | 5b | Storage: work that one server does at a time, condemned content never named, the removal of a whole sequence, the last step of a forgotten person | STO-7.4, STO-9.6, STO-9.8 | `crates/storage/src/work/`, `crates/storage/src/removal/`, `crates/storage/src/person/forgotten.rs` | 1, S2 |
-| 2 | 6 | Telemetry: the metrics of 0.3.0 | ADM-6.4 (not a 0.3.0 rule) | `crates/telemetry/src/` | 1, S16 |
+| 2 | 6 | Telemetry: the metrics of 0.3.0 (ADM-6.11, rows "From" 0.3.0) | ADM-6.4 (not a 0.3.0 rule) | `crates/telemetry/src/` | 1, S16 |
 | 2 | B0 | Texts: one catalog file per screen of 0.3.0 in English and Spanish; the catalog passes `texts` (issue #373) | ENG-3.14, ENG-3.17 (not 0.3.0 rules) | `browser/src/texts/` | 1, S5, S6, S11 |
 | 2 | B2 | Base components and icons of 0.3.0; the segmented control no longer crowds its labels on the phone | DSG-8, DSG-10.3 (not 0.3.0 rules) | `browser/src/base_components/`, `browser/src/icons/`, `browser/tests/end-to-end/page/` | 1, S7 |
 | 2 | B3 | Server client: the calls of 0.3.0; the version of the server that answers; the test server answers folders, entries, search, activity, Administration and writes | CON-13.6 (not a 0.3.0 rule) | `browser/src/server_client/` | 1, S3, S4, S6, S8, S13, S14, S17 |

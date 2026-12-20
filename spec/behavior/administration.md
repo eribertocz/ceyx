@@ -184,7 +184,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   Accipiter, their time and outcome class; receipts refused; sign-ins and failures;
   sessions open; storage requests by operation, conflicts, void steps and time; the age of the
   last complete round of the feeds (STO-5.10); the size of the index; servers alive; exports
-  running; refusals without a session (CON-15.9); and the metrics of PRF-6.14. No label of a
+  running; refusals without a session (CON-15.9); requests over the limit (ADM-5.2); activity
+  records and days closed (CON-15); each maintenance turn (STO-7.4); the memory of the index
+  (STO-5); imports (EXP-7); and the metrics of PRF-6.14. No label of a
   metric holds a name of a person, a dashboard or a field.
 - **ADM-6.5.** No usage analytics leave the installation (6.3). What Ceyx counts stays in
   the installation's own metrics.
@@ -258,6 +260,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `ceyx_servers_alive` | gauge | none | 0.1.0 |
 | `ceyx_exports_running` | gauge | none | 0.7.0 |
 | `ceyx_refusals_without_session_total` | counter | none | 0.3.0 |
+| `ceyx_requests_over_limit_total` | counter | `door` (the requests per sliding 60 seconds of ADM-5.1 refused with `CYX_ADM_TOO_MANY_REQUESTS`) | 0.3.0 |
+| `ceyx_activity_records_total` | counter | `outcome` (as stored: `attempted`, `done`, `refused`, `failed`; CON-15) | 0.3.0 |
+| `ceyx_activity_days_closed_total` | counter | none | 0.3.0 |
+| `ceyx_maintenance_turns_total` | counter | `work` (`snapshots`, `day_close`, `cleaning`, `verification`; CON-53.1), `outcome` | 0.3.0 |
+| `ceyx_maintenance_turn_duration_seconds` | histogram | `work` | 0.3.0 |
+| `ceyx_index_memory_bytes` | gauge | none | 0.3.0 |
+| `ceyx_imports_total` | counter | `outcome` | 0.3.0 |
 | `ceyx_telemetry_dropped_total` | counter | `signal` (`logs`, `traces`, `metrics`) | 0.1.0 |
 
 - **ADM-6.12.** **How OTLP is sent.** Each signal has its own queue (ADM-6.10) and sends one call
