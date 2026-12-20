@@ -109,7 +109,7 @@
   <TextField
     label="preferences.theme"
     value="x"
-    error="component.file.too_large"
+    error={{ key: "component.file.too_large", arguments: { size: "5 MB" } }}
     onInput={() => {}}
   />
   <TextField label="preferences.density" value="Sales" status="read-only" onInput={() => {}} />
@@ -205,7 +205,7 @@
     largestBytes={5_000_000}
     formats="en-US"
     chosen={undefined}
-    error="component.file.too_large"
+    error={{ key: "component.file.too_large", arguments: { size: "5 MB" } }}
     onChoose={() => {}}
   />
   <FileChooser
