@@ -1,8 +1,9 @@
 # Publishes the preview of a pull request (CIN-3.6, FLU-6.4) and removes it when the pull request
 # closes. Both events run the code of `main`: `workflow_run` and `pull_request_target` take this
 # file from the default branch, and no job checks out, installs or runs anything of the pull
-# request. The artifact `preview`, built by `preview.yml` without any secret, is only static files
-# that are uploaded as they are; the files that would make Cloudflare Pages run code
+# request. It publishes when the run of `ci` ends, whatever its other checks gave (CIN-3.17). The
+# artifact `preview`, built by the job `preview` of `ci.yml` without any secret, is only static
+# files that are uploaded as they are; the files that would make Cloudflare Pages run code
 # (`_worker.js`, `_routes.json`, `functions/`) are removed first.
 #
 # The host is Cloudflare Pages, project `ceyx-preview`, every deployment behind Cloudflare Access.
@@ -11,7 +12,7 @@
 # updated on each run. When the pull request closes, the deployments of `pr-N` are deleted
 # through the Cloudflare API. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` come from the
 # GitHub environment `preview` and from nowhere else; without them nothing is published or
-# removed and the summary of the run says so. A run of `preview.yml` without the artifact (a pull
+# removed and the summary of the run says so. A run of `ci` without the artifact (a pull
 # request of kind `text`), or whose commit is no longer the head of an open pull request,
 # publishes nothing and comments nothing.
 #
@@ -21,7 +22,7 @@ name: preview-publish
 
 on:
   workflow_run:
-    workflows: [preview]
+    workflows: [ci]
     types: [completed]
   pull_request_target:
     types: [closed]
@@ -33,8 +34,12 @@ jobs:
     name: publish
     if: >-
       ${{ github.event_name == 'workflow_run' &&
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' }}
+      github.event.workflow_run.event == 'pull_request' }}
+    # CIN-3.17: in the one group of the repository, through this job, so that a run whose job
+    # does not run takes no place in the wait.
+    concurrency:
+      group: ${{ github.repository }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: preview
@@ -114,6 +119,11 @@ jobs:
   remove:
     name: remove
     if: ${{ github.event_name == 'pull_request_target' }}
+    # CIN-3.17: in the one group of the repository, through this job, so that a run whose job
+    # does not run takes no place in the wait.
+    concurrency:
+      group: ${{ github.repository }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: preview

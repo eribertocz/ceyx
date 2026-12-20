@@ -160,6 +160,17 @@ class CiTimeTest(unittest.TestCase):
         self.assertIn("| test | skipped | skipped |", summary)
         self.assertNotIn("timing", summary)
 
+    def test_cin_3_12_cin_3_10_the_full_matrix_is_outside_the_budget(self):
+        runs, jobs = history([("success", 25)])
+        jobs[10].append(job("full-matrix end-to-end", at(25), at(26), at(60)))
+        jobs[10].append(job("full-matrix conformance", at(25), at(26), at(50)))
+        [time] = commit_times(runs, jobs)
+        self.assertEqual(time.seconds, 25 * 60)
+        self.assertNotIn("full-matrix end-to-end", time.checks)
+        summary = run_summary(jobs[10])
+        self.assertNotIn("full-matrix", summary)
+        self.assertIn("| lint |", summary)
+
 
 if __name__ == "__main__":
     unittest.main()

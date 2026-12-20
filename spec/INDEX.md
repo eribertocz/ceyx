@@ -46,6 +46,7 @@ Where every chapter and every rule lives.
 | 11.5 | Service: capabilities, error, event | [`contracts/service.md`](contracts/service.md) |
 | 11.6 | Library and access (continued): the routes of Administration | [`contracts/administration-routes.md`](contracts/administration-routes.md) |
 | 11.6 | Library and access: entry, folder, public link | [`contracts/library-and-access.md`](contracts/library-and-access.md) |
+| 11.6 | Library and access (continued): requests and answers | [`contracts/library-requests.md`](contracts/library-requests.md) |
 | 11.6 | Library and access (continued): person | [`contracts/person.md`](contracts/person.md) |
 | 11.7 | Host: pieces of other modules | [`contracts/host.md`](contracts/host.md) |
 | 11.8 | The HTTP binding of the web door and the program door | [`contracts/http.md`](contracts/http.md) |
@@ -64,6 +65,7 @@ Where every chapter and every rule lives.
 | 17 | Receipt | [`behavior/receipt.md`](behavior/receipt.md) |
 | 18 | Export | [`behavior/export.md`](behavior/export.md) |
 | 19 | Administration and operation (continued): commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) |
+| 19 | Administration and operation (continued): two versions at once | [`behavior/administration-upgrade.md`](behavior/administration-upgrade.md) |
 | 19 | Administration and operation | [`behavior/administration.md`](behavior/administration.md) |
 | 20 | Errors | [`behavior/errors.md`](behavior/errors.md) |
 | 21 | Roadmap | [`roadmap.md`](roadmap.md) |
@@ -88,6 +90,7 @@ Where every chapter and every rule lives.
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
+| ADM-11 | Two versions at once | [`behavior/administration-upgrade.md`](behavior/administration-upgrade.md) | ADM-11.1, ADM-11.2, ADM-11.3, ADM-11.4, ADM-11.5 |
 | CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8, CFG-1.9 |
 | CFG-2 | Server and network | [`behavior/configuration.md`](behavior/configuration.md) | CFG-2.1, CFG-2.2, CFG-2.3, CFG-2.4, CFG-2.5, CFG-2.6, CFG-2.7, CFG-2.8, CFG-2.9, CFG-2.10, CFG-2.11, CFG-2.12, CFG-2.13, CFG-2.14, CFG-2.15 |
 | CFG-3 | Sign-in and people | [`behavior/configuration.md`](behavior/configuration.md) | CFG-3.1, CFG-3.2, CFG-3.3, CFG-3.4, CFG-3.5, CFG-3.6, CFG-3.7, CFG-3.8, CFG-3.9, CFG-3.10, CFG-3.11, CFG-3.12, CFG-3.13, CFG-3.14, CFG-3.15, CFG-3.16, CFG-3.17, CFG-3.18, CFG-3.19, CFG-3.20, CFG-3.21, CFG-3.22, CFG-3.23, CFG-3.24, CFG-3.25 |
@@ -176,6 +179,11 @@ Where every chapter and every rule lives.
 | CON-59 | `ceyx.bundles` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-59.1, CON-59.2, CON-59.3 |
 | CON-60 | `ceyx.bundle_files` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-60.1, CON-60.2, CON-60.3 |
 | CON-61 | `ceyx.end` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-61.1, CON-61.2, CON-61.3 |
+| CON-62 | `ceyx.library_request` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-62.1, CON-62.2, CON-62.3, CON-62.4, CON-62.5, CON-62.6 |
+| CON-63 | `ceyx.access_preview` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-63.1, CON-63.2, CON-63.3, CON-63.4 |
+| CON-64 | `ceyx.page` and the parameters of a list | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-64.1, CON-64.2, CON-64.3, CON-64.4, CON-64.5, CON-64.6 |
+| CON-65 | Search in 0.3.0 | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-65.1, CON-65.2 |
+| CON-66 | A folder deleted with its content | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-66.1, CON-66.2, CON-66.3, CON-66.4 |
 | CON-67 | The routes of Administration | [`contracts/administration-routes.md`](contracts/administration-routes.md) | CON-67.1, CON-67.2, CON-67.3, CON-67.4, CON-67.5, CON-67.6, CON-67.7, CON-67.8, CON-67.9, CON-67.10 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |

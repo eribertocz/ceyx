@@ -418,7 +418,7 @@ the measurement (STO-8 to STO-12).
 | 16 | A writer stops for good after its announcement | Settled by a void step within 60 seconds on every server; checks about the item read storage meanwhile | STO-5.8 |
 | 17 | Two servers create "Sales" in one folder at once, 1 000 times | One succeeds, one `CYX_LIB_NAME_TAKEN`, each time | STO-3.12 |
 | 18 | A server stops between claim and item step; the name is asked 11 seconds later | Given, after a void step | STO-3.12 |
-| 19 | Two folder moves that would form a cycle, at once | One succeeds, one `CYX_STO_CONFLICT` | STO-3.13 |
+| 19 | Two folder moves that would form a cycle, at once | One is written; the other, checked again on the tree it finds, is not written and answers `CYX_LIB_FOLDER_CYCLE` (CON-17.9) | STO-3.13 |
 | 20 | An item moved into a folder deleted at the same moment | The item is in the Trash bin | STO-3.14 |
 | 21 | A second `ceyx serve` on a local folder; `ceyx backup` beside the first | `CYX_STO_FOLDER_IN_USE`; the backup runs | STO-4.3 |
 | 22 | A clock 6 seconds from the store's | Does not start: `CYX_STO_CLOCK_SKEW` | STO-4.5 |

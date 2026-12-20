@@ -10,10 +10,12 @@
 //! Nothing here logs a step or a record.
 
 mod body;
+mod forgotten;
 mod held;
 mod limits;
 mod record;
 
+pub use forgotten::forget_person;
 pub use held::HeldPerson;
 pub use record::{change_person, read_person};
 

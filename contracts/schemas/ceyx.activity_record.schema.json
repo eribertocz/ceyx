@@ -296,6 +296,7 @@
         "rename_folder",
         "move_folder",
         "delete_folder",
+        "recover_folder",
         "set_grants",
         "reassign_personal_folder",
         "resource_changed",

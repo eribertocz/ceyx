@@ -1,0 +1,38 @@
+{
+  "request_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/request"
+  },
+  "rename_without_on.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/on"
+  },
+  "rename_in_try_mode.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/try"
+  },
+  "on_not_an_identity.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/on"
+  },
+  "tags_21.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/tags"
+  },
+  "search_text_of_201.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/text"
+  },
+  "search_limit_201.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/limit"
+  },
+  "way_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/way"
+  },
+  "grant_level_remove.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/grants/0/level"
+  }
+}

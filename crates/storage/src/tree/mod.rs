@@ -1,1 +1,29 @@
-//! The folder tree in storage.
+//! The folder tree in storage (STO-3.13, CON-49, CON-50).
+//!
+//! The tree is one sequence, `folders` (STO-2.3), whose every step holds the whole tree: its
+//! folders kept in parts, one per bucket, named as content ([`bucket_of`], CON-49.1). Every act
+//! on the structure of folders is one step of it, so two such acts never both succeed on the
+//! same state. [`read_tree`] reads and checks it whole (CON-50.4); [`apply`] checks a
+//! [`TreeChange`] on a state and refuses two names in one parent, a cycle and the depth
+//! (CON-17.9); [`write_parts`] writes only the part it changed and the body naming the others
+//! as they were; [`last_used`] gives the step that records the day a personal folder was last
+//! used (CON-49.4); [`TreeAct`] runs it in the order of an act (STO-3.15). Names are compared in
+//! the form of CNV-4.2 that the caller gives ([`NameForm`]): storage never folds a name.
+//!
+//! Nothing here logs a step, a body or a name.
+
+mod act;
+mod body;
+mod change;
+mod folder;
+mod held;
+mod read;
+
+pub use act::TreeAct;
+pub use change::{ChangedTree, TreeChange, apply, last_used, write_parts};
+pub use folder::{Folder, FolderKind, FolderOwner, NameForm, bucket_of};
+pub use held::HeldTree;
+pub use read::read_tree;
+
+#[cfg(test)]
+mod tests;

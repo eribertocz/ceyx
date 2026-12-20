@@ -21,8 +21,11 @@ on:
 permissions:
   contents: read
 
+# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
+# in progress is never cancelled; while it runs only the newest waiting run is kept.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   advisories:
