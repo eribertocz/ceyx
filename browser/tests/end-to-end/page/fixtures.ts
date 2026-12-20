@@ -4,6 +4,7 @@ import type { Component } from "svelte";
 
 import Covered from "./fixtures/Covered.svelte";
 import Gallery from "./fixtures/Gallery.svelte";
+import Gallery030 from "./fixtures/Gallery030.svelte";
 import Layers from "./fixtures/Layers.svelte";
 import Removal from "./fixtures/Removal.svelte";
 
@@ -11,6 +12,7 @@ import Removal from "./fixtures/Removal.svelte";
 export const FIXTURES = {
   covered: Covered,
   gallery: Gallery,
+  "gallery-0-3-0": Gallery030,
   layers: Layers,
   removal: Removal,
 } as const satisfies Readonly<Record<string, Component>>;

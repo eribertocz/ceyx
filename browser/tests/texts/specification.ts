@@ -83,8 +83,18 @@ export interface ScreenText {
 
 /** Every key of the table "The texts of the screens of 0.2.0", in its order. */
 export async function screenTexts(): Promise<readonly ScreenText[]> {
+  return navigationTexts("## The texts of the screens of 0.2.0");
+}
+
+/** Every key of the table "The texts of the base components of 0.3.0", in its order. */
+export async function componentTexts(): Promise<readonly ScreenText[]> {
+  return navigationTexts("## The texts of the base components of 0.3.0");
+}
+
+/** Every key of the table under `heading` of the texts of the screens, in its order. */
+async function navigationTexts(heading: string): Promise<readonly ScreenText[]> {
   const text = await textOf("spec/interface/navigation-texts.md");
-  return tableRows(text, "## The texts of the screens of 0.2.0").map((row) => ({
+  return tableRows(text, heading).map((row) => ({
     key: code(row[0]),
     english: row[1] ?? "",
     spanish: row[2] ?? "",

@@ -59,3 +59,12 @@ export function edgeOption(
 export function edgeOfKey(key: string): "first" | "last" | undefined {
   return key === "Home" ? "first" : key === "End" ? "last" : undefined;
 }
+
+/**
+ * Whether the options of a segmented control fit side by side (DSG-10.6): the width they need,
+ * each at the target of DSG-5.4 and no label cut or broken, is at most the width there is. When
+ * they do not, the control is drawn as a Select with the same options, label and value.
+ */
+export function fitsSideBySide(needed: number, available: number): boolean {
+  return needed <= available;
+}
