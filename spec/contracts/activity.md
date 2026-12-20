@@ -65,7 +65,7 @@ this file fixes what a record is, when it is written and how the log proves it i
 | `export_asked` | `export` | `rename`, `set_tags`, `move` | `organize` |
 | `receipt_failed` (RCT-2.5) | — | `publish`, `restore` | `publish` |
 | `download_definition` | `download_definition` | `delete`, `recover` | `delete` |
-| `create_folder`, `rename_folder`, `move_folder`, `delete_folder` | `folders` | `endorse`, `remove_endorsement` | `endorse` |
+| `create_folder`, `rename_folder`, `move_folder`, `delete_folder`, `recover_folder` | `folders` | `endorse`, `remove_endorsement` | `endorse` |
 | `set_grants` | `grant` | `restore_point_named`, `restore_point_returned` | `edit` |
 | `reassign_personal_folder` | `library_admin` | `create_link`, `change_link`, `renew_link`, `revoke_link`, `move_link_version` | `public_links` |
 | `resource_changed` | `resources` | `module_changed` | `operate` |

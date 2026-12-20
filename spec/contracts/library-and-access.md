@@ -52,7 +52,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `dashboard`, `owner` | id; person | Only `view`, and there required | The dashboard the view is of, and the person who owns it |
 | `published` | object | No | The published version: `identity`, `at` (instant), `by` (person), `note` (at most 500 characters). Absent when never published |
 | `draft` | object | No | The current draft: `identity`, `changed_at` (instant), `by` (person). Absent when equal to the published version. Delivered only with `edit` on the folder |
-| `trash` | object | No | When in the trash bin: `since` and `until` (instants), and `from`, the `id` of the folder it came from |
+| `trash` | object | No | When in the trash bin: `since` and `until` (instants), `from`, the `id` of the folder it came from, and `with`, the `id` of the folder whose deletion sent it there (CON-66.1) |
 | `endorsed` | object | No | The mark "reviewed": `by` and `at`. Removed by itself when a new version is published |
 | `public` | boolean | No | Whether a public link pins it; delivered only with `edit` on the folder or `public_links` |
 | `uses`, `used_in` | array; integer | No | For a dashboard, the library panels it links and their versions, each `id` and `version` (identity), at most 1 000 (the panels of a dashboard, CON-2); for a library panel, how many dashboards the person may view use it |
@@ -154,7 +154,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 - **CON-17.6.** `grants` and `effective` are delivered only to someone with `grant` on the
   folder. Others receive the folder's name and their own `may`.
 - **CON-17.7.** A folder is deleted only when empty; deleting with content sends the content
-  to the trash bin first, as one act that is recovered as one.
+  to the trash bin first, as one act that is recovered as one (CON-66).
 - **CON-17.8.** The fields of `ceyx.folder`:
 
 | Field | Type | Required | Detail |
@@ -166,6 +166,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `owner` | person (CON-16.23) | Only `personal`, and there required | The person whose folder it is |
 | `grants` | array | No | What this folder adds: each a `group` (1 to 256 characters) and a `level` (`view`, `edit`, `manage`); at most 100. Never on a personal folder (CON-17.5) |
 | `effective` | array | Computed | Every group with access, its `level` and `from`, the `id` of the folder it comes from; at most 10 000 (CFG-3.8). Never on a personal folder |
+| `trash` | object | No | When in the trash bin (CON-66): `since` and `until` (instants), and, when present, `from`, its parent before, and `with`, the folder whose deletion sent it there |
 | `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do here (ROL-9) |
 | `identity` | identity | Yes | The state acts name as `on` |
 
@@ -184,6 +185,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `rename_folder` | `folders` on the parent (ROL-9.3) | `name` |
 | `move_folder` | `folders` on the parent and on the new parent (ROL-9.3) | `parent`; `try` mode (CON-17.4) |
 | `delete_folder` | `folders` on the parent (ROL-9.3) | — (CON-17.7) |
+| `recover_folder` | `folders` on the parent (ROL-9.3) | — (CON-66.3) |
 | `set_grants` | `grant` | The whole list of `grants`; `try` mode. Never by a program |
 | `reassign_personal_folder` | `library_admin` | The new owner (ROL-8, ROL-10.5) |
 

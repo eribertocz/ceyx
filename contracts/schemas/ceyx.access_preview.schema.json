@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.access_preview.schema.json",
+  "title": "`ceyx.access_preview` (CON-63)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "act",
+    "changes"
+  ],
+  "$defs": {
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group"
+      ],
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "folder": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "entry": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "before": {
+          "type": "string",
+          "enum": [
+            "view",
+            "edit",
+            "manage"
+          ]
+        },
+        "after": {
+          "type": "string",
+          "enum": [
+            "view",
+            "edit",
+            "manage"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "folder"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "entry"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "entry"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "before"
+            ]
+          },
+          "else": {
+            "required": [
+              "after"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.access_preview"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "act": {
+      "type": "string",
+      "enum": [
+        "move",
+        "move_folder",
+        "set_grants"
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/change"
+      }
+    },
+    "changes_omitted": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

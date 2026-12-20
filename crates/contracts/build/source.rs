@@ -363,20 +363,21 @@ pub fn write_sample(
 }
 
 /// The source of the public `read_and_write`, which chooses the reader and the writer of a
-/// document by its contract (CON-1.18, CON-1.26): one arm for each of `contracts`, in their
-/// order, and `None` for a contract without a schema.
+/// document by its contract (CON-1.18, CON-1.26): a table with one row for each of `contracts`,
+/// in their order, and a lookup in it that gives `None` for a contract without a schema. The
+/// table keeps the size of the function the same however many contracts have a schema (ENG-3.5).
 pub fn write_dispatch(contracts: &[&str]) -> String {
-    let mut source = format!(
-        "/// Reads `document` with the schema of its contract and writes it again (CON-1.18): `None` when\n/// its contract has no schema.\n#[must_use]\npub fn read_and_write(document: &{PATH_DOCUMENT}::ReadDocument) -> Option<Result<{PATH_DOCUMENT}::Node, {PATH_DOCUMENT}::Rejection>> {{\n    match document.contract().as_str() {{\n"
-    );
-    for contract in contracts {
-        let short = contract.strip_prefix(CONTRACT_PREFIX).unwrap_or(contract);
-        let snake = snake_case(&pascal_case(short));
-        let _ = writeln!(
-            source,
-            "        \"{contract}\" => Some(read_{snake}(document).map(|read| write_{snake}(&read))),"
-        );
-    }
-    source.push_str("        _ => None,\n    }\n}\n");
-    source
+    let rows: Vec<String> = contracts
+        .iter()
+        .map(|contract| {
+            let short = contract.strip_prefix(CONTRACT_PREFIX).unwrap_or(contract);
+            let snake = snake_case(&pascal_case(short));
+            format!("    ({contract:?}, |document| read_{snake}(document).map(|read| write_{snake}(&read))),\n")
+        })
+        .collect();
+    format!(
+        "/// Reads a document with the schema of its contract and writes it again (CON-1.18).\ntype ReadAndWrite = fn(&{PATH_DOCUMENT}::ReadDocument) -> Result<{PATH_DOCUMENT}::Node, {PATH_DOCUMENT}::Rejection>;\n\n/// The reader and writer of each contract that has a schema (CON-1.18, CON-1.26).\nstatic READ_AND_WRITE: [(&str, ReadAndWrite); {count}] = [\n{rows}];\n\n/// Reads `document` with the schema of its contract and writes it again (CON-1.18): `None` when\n/// its contract has no schema.\n#[must_use]\npub fn read_and_write(document: &{PATH_DOCUMENT}::ReadDocument) -> Option<Result<{PATH_DOCUMENT}::Node, {PATH_DOCUMENT}::Rejection>> {{\n    let contract = document.contract();\n    READ_AND_WRITE\n        .iter()\n        .find(|(name, _)| *name == contract.as_str())\n        .map(|(_, read_and_write)| read_and_write(document))\n}}\n",
+        count = rows.len(),
+        rows = rows.concat(),
+    )
 }

@@ -1,0 +1,8 @@
+{
+  "contract": "ceyx.library_request",
+  "contract_version": "1.0.0",
+  "request": "rename",
+  "on": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "name": "Monthly sales",
+  "description": "Sales by region and month."
+}

@@ -126,6 +126,9 @@
         },
         "from": {
           "$ref": "common.schema.json#/$defs/id"
+        },
+        "with": {
+          "$ref": "common.schema.json#/$defs/id"
         }
       }
     },

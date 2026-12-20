@@ -483,7 +483,10 @@
                   "ceyx.ui_message",
                   "ceyx.design_tokens",
                   "ceyx.search_entry",
-                  "ceyx.reference"
+                  "ceyx.reference",
+                  "ceyx.library_request",
+                  "ceyx.access_preview",
+                  "ceyx.page"
                 ]
               },
               "version": {

@@ -1,0 +1,10 @@
+{
+  "contract": "ceyx.page",
+  "contract_version": "1.0.0",
+  "items": [
+    {
+      "contract": "ceyx.person",
+      "contract_version": "1.0.0"
+    }
+  ]
+}
