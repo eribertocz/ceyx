@@ -43,6 +43,8 @@ opentelemetry-otlp = { version = "0.33.1", default-features = false, features = 
 opentelemetry-http = { version = "0.33.1", default-features = false }
 icu_normalizer = "2.4.0"
 icu_collator = "2.4.1"
+icu_casemap = "2.4.0"
+icu_locale_core = "2.4.0"
 aws-lc-rs = "1.19.0"
 hyper = "1.13.1"
 hyper-util = "0.1.22"
