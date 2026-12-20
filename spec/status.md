@@ -1,88 +1,7 @@
 # Status
 
-The handover of the specification author (FLU-14). Kept current; read first in a new session.
-
-## How the maintainer works
-
-- The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
-  and plain, the answer first, one question or step at a time (FLU-1.2).
-- Only the maintainer merges, tags, releases and changes repository settings. If a command is denied,
-  stop and say so; never look for another way (FLU-5.3).
-- Technical decisions are the specification author's. The maintainer is asked only about product, scope,
-  risk and cost, always with options and a recommendation (FLU-11).
-- No pull request unless the maintainer asks. Requests to other modules are files the
-  maintainer sends.
-- The maintainer approves by merging the specification and each milestone's plan; issues are then
-  created, approved and followed by the specification author without asking again (D-37). Quality is
-  never traded for speed (D-7); every part is always complete.
-
-## Where the work stands (2026-12-19)
-
-- 0.1.0 was released on 2026-12-12 and 0.2.0 on 2026-12-18. The notes of 0.2.0 are
-  `spec/releases/0.2.0.md`.
-- The lessons of 2026-12-18 are merged (pull request #592): `full-matrix` on every pull request
-  that is not text before it merges (CIN-3.12, from 0.3.0); a red nightly `full-matrix` stops
-  new work, and every round reads `full-matrix` (FLU-12.2). Until row C1 of the plan is merged,
-  the specification author has `full-matrix` run on the head of every pull request that is not
-  text before giving its link.
-- Issue #577 (`red-main`) is closed: every red run of 2026-12-18 was repaired.
-- The neighbors were read on 2026-12-19 (RDM-9.1): Accipiter 0.4.0, Menura 1.5.0, Mergus 0.7.0.
-  Ceyx talks to Accipiter alone (platform 6.3). Ceyx 0.3.0 calls no Accipiter. Ceyx 0.5.0 needs
-  Accipiter 0.7.0, "Discover", on 2027-01-02 by the board of the platform (ornis#28, read on
-  2026-12-20).
-- Ceyx 0.4.0 "Delivery" was approved by the maintainer on 2026-12-19, at the request of `ornis`
-  (#614, the red row DEP-8 of the board eribertocz/ornis#28): releases under C6 1.0, target
-  2027-01-22. Every later version moved up by one: the first figure is 0.5.0. Its chapter is
-  written during 0.3.0 and its plan presented before 0.3.0 is released (RDM-2.2); its code merges
-  after 0.3.0 is tagged (RDM-8.4, RDM-8.5). The route versions in the code move with a code issue
-  paired with the branch of this change (CIN-3.11), after #616.
-- The plan of 0.3.0 below was approved on 2026-12-19 (pull request #593). Now: the
-  specification work S1 to S23, then the issues, wave by wave. S1 is merged (#594): one new
-  dependency, `icu_casemap`, for the case folding of CNV-4; signing (`aws-lc-rs`), the archive
-  (`zip`) and long lists in the browser (`@tanstack/virtual-core`) need nothing new. S8 and S20
-  are merged (#596).
-- Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
-  issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
-  takes CFG-5.15, which S8 added after the plan.
-- Row 3 is issue #668 (it replaces #636, which replaced #627). Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
-  runs one pull request at a time.
-- S2 is merged (#605, issue #599). S3 is merged with issue #625 (#635): the requests and answers of
-  the library (`spec/contracts/library-requests.md`).
-- The change of the roadmap for 0.4.0 "Delivery" (#614) is the branch `spec/version-delivery`,
-  paired with issue #620 (CIN-3.11), which moves the route versions in the code after #625.
-- S6 is the branch `spec/administration-0-3-0`: the routes of Administration and their
-  answers (CON-67, `contracts/administration-routes.md`), the screens of its five areas and of
-  one's own activity with their texts (NAV-15, `interface/navigation-administration.md`), and the
-  budget of its chunk (PRF-3.24). The schemas of CON-67 come with row 20a on a paired branch.
-- S5 is the branch `spec/library-screens-0-3-0`, on top of S6: the addresses and the bars of
-  0.3.0, the place of an entry while no dashboard opens, the notice of a read tried again after
-  the limit, Home and its search results (NAV-16, NAV-17, `interface/navigation-library.md`),
-  Folders, the menu of an item, its dialogs and the Trash bin (NAV-18 to NAV-20,
-  `interface/navigation-folders.md`), with their texts in English and Spanish.
-- S18 is the branch `spec/test-cases-0-3-0`: each test case of a rule of 0.3.0 that needed a
-  later version (the program door, public links, exports, publishing, the editor, the catalog,
-  `ceyx install`) is split: the part of 0.3.0 with an act of 0.3.0, and the rest as a row that
-  starts with the version that brings it. The two rows numbered 34 and 35 of `storage-upkeep.md`
-  are now 39 and 40.
-- S17 is the branch `spec/two-versions-0-3-0`, `behavior/administration-upgrade.md`: a hashed
-  file of another version, the header `Ceyx-Version` and the reload offer with its texts, the
-  configuration during an upgrade, the check `upgrade` and the comparison of the contracts
-  (ADM-11). Row 17 takes ADM-11.1 and ADM-11.2; row 20b ADM-11.3; row C4 ADM-11.4 and ADM-11.5.
-- S15 is the branch `spec/measurements-0-3-0`: the program and job of the measurements of 0.3.0,
-  the reference item, the data of 100 000 entries in 10 000 folders, how memory is measured and
-  the stop points of STO-12.10 (STO-12.19 to STO-12.23).
-- S12 and S22 are the branch `spec/cleaning-commands-0-3-0`: the steps, options and lines of
-  `ceyx activity verify`, `ceyx storage clean`, `ceyx storage check` in 0.3.0 and the layout
-  line of `ceyx check` (ADM-7.15 to ADM-7.18), and what cleaning removes in 0.3.0 (STO-9.10).
-- S19 is the branch `spec/threat-model-0-3-0`: the assets, the boundary between two people and
-  the rows of the routes of 0.3.0 in `architecture/threat-model.md`, each with its attack case
-  (row C3).
-- CI runs one pull request or commit at a time, at the maintainer's request of 2026-12-19: the
-  specification author pauses and re-runs runs by hand until #622 builds CIN-3.13 to CIN-3.17;
-  #622 goes first in the queue.
-- The specification defects #525, #506, #505, #472, #375, #317, #304, #303 and #281 were closed
-  on 2026-12-19: each was settled in a merged pull request. To check before closing: #521,
-  #345. #373 and #386 close with rows B0 and C6 of the plan; #286 is row C2.
+The plan of the version in course and the state of each of its rows. The hand-over is
+`.claude/handoff.md` and the recipe `.claude/lessons.md` (FLU-14).
 
 ## Plan of 0.3.0 (presented 2026-12-19)
 
@@ -168,22 +87,22 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Area | Rows | Issue |
 |---|---|---|
 | CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
-| CI and tools, the rest | C2 (#286), C3, C4, C6, C7, R1 | One issue, with the work of #286 |
+| CI and tools, the rest | C2, C3, C4, C6, C7, R1 | #700 (it replaces #286), once #699 is merged |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
-| Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 waits for 15 and 17 |
-| Activity log | 9a, 9b, 9c | #686 (it replaces #678 and #662) |
-| Roles and folders | 10, 10b, 13 | #691 holds 10 and 13 (the roles and the folders), once #686 is merged; 10b comes with the routes on its paired branch |
-| Entries, the person and import | 14, 15, 18 | One issue |
-| Web door and limits | 11, 11b, 12, 12c, 19 | #692 holds 11, 11b and 12, once #689 and #686 are merged; 12c is in #686; 19 comes with 13, 15 and 18 |
-| Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
-| Commands, composition and measurements | 22, 23, M1 | One issue |
+| Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 is in #697 |
+| Activity log | 9a, 9b, 9c | #693 (it replaces #686, #678 and #662) |
+| Roles and folders | 10, 10b, 13 | #691 holds 10 and 13 (the roles and the folders), once #693 is merged; 10b is in #697 |
+| Entries, the person and import | 14, 15, 18, 19 | #696, once #691, #692 and #693 are merged |
+| Web door and limits | 11, 11b, 12, 12c, 19 | #692 holds 11, 11b and 12, once #689 and #693 are merged; 12c is in #693; 19 is in #696 |
+| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #697, once #696 is merged, with the paired branch `spec/administration-schemas` |
+| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #696, #697 and #698 are merged |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #671, once #680 is merged |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #671 is merged; B9 is in #699 |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
@@ -246,113 +165,4 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | R3 | The reference images of 0.3.0 approved (FLU-6.5) | Maintainer |
 | R4 | The manual checklist TST-2.2 signed, in Spanish and English, for the paths of the library (folders and permissions; import and find), and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
 | R5 | `spec/releases/0.3.0.md`: every change of contract, default and rule; first, the new required key `keys.signing` | Specification author |
-| R6 | The tag `v0.3.0` and the release, as "How a version is closed" says | Maintainer |
-
-### When the maintainer is needed
-
-- Each pull request: merging it, from its page (about 75 in all: this plan, some 23 of
-  specification, 50 of code and the release notes; one or two minutes each).
-- S1: new dependencies, if any, are in a specification pull request; merging it approves them.
-- S5 and S6: the screens of the library and of Administration are new. They are written from
-  the rules and the design system; the maintainer sees them as reference images in R3, and
-  earlier in the preview of each pull request of a screen. Each screen issue adds its
-  reference images; row B9 lists them for the check.
-- R3, after row B9 (wave 9): the reference images of the screens of 0.3.0, approved together.
-- R4, after wave 10: the checklist of TST-2.2 and the pass on real phones; about two hours.
-- R6: the tag and the release.
-- Still open from 0.2.0: its checklist of TST-2.2 for sign-in, its pass on real phones, and
-  the approval of its reference images (the list of approved images is still empty).
-
-### Open points of the specification author
-
-- Before the plan of 0.5.0: split the check (CON-6, CON-36) by stage, so that 0.5.0 can publish
-  a dashboard of KPI cards (the form of the document, then the model through Accipiter's
-  catalog; the rest with the editor, 0.10.0). Until that is written, CON-16.7 and EXP-7.2 in
-  0.5.0 rest on rules listed in 0.10.0. In the same plan: how the definition as a file is
-  handed over in 0.5.0 (EXP-7.1), since the file routes of CON-34 are of 0.8.0; and that the
-  history of 0.5.0 has no summary of changes until CON-7 enters (0.10.0).
-- The measurements of row M1 confirm bounds that were designed and never measured (STO-12.6,
-  STO-12.7). M1 is in wave 8 so that a miss is known before the freeze; a miss is a defect
-  that the specification author brings to the maintainer with options (RDM-8.2).
-- Ceyx 0.5.0 needs Accipiter 0.7.0, on 2027-01-02. Before the plan of 0.5.0 the neighbors
-  are read again (RDM-9.2); if Accipiter 0.7.0 is late, the specification author
-  brings the maintainer the options, with a recommendation.
-- Request P-6 to Accipiter (the model editor, 0.19.0) is written and not sent. It is not
-  urgent: nothing before 0.19.0 waits for it.
-- The open points of WSP-1.12, before 0.19.0.
-- C2 (issue #286) waits for a tool outside Ceyx; if it is not ready at the freeze it moves to
-  0.4.0 without moving the date.
-
-## How a version is closed (from the release of 0.2.0)
-
-1. Every pull request of the version merged with every check of its head green, `full-matrix`
-   included.
-2. The release notes `spec/releases/X.Y.Z.md` merged on `main`.
-3. `full-matrix` run on `main` at that commit, and every check of `main` green.
-4. Nothing else merged; the maintainer publishes the release `vX.Y.Z` on `main` from the page
-   `releases/new?tag=vX.Y.Z&target=main&title=Ceyx%20X.Y.Z`, with no description: the job
-   `publish` writes the title and the notes.
-5. The specification author follows the release workflow until `publish` passes.
-
-## How the specification author works
-
-- Subscribe at once to every open pull request, the implementers' included; every round lists the
-  open pull requests first.
-- Give the maintainer a link to merge only when every check of the head is green (success or
-  skipped), none queued or in progress, and read its state again right before.
-- After each merge: archive the session of the merged pull request, launch the sessions it
-  unblocks, merge `main` into the specification branches that conflict, check the CI of `main`.
-- Before asking the maintainer for any action, verify everything it needs, so it works the first
-  time; give a direct link, prefilled where the page allows it.
-- An outage gets one re-run of the failed jobs; a second failure is a defect.
-- Run `python3 scripts/build_index.py --check` and read its exit code, never through a pipe.
-- An implementation session starts with `create_session`: source
-  `https://github.com/eribertocz/ceyx`, title `Ceyx #N`, the issue's branch as revision when it
-  exists, and this first message: "Implement issue #N of eribertocz/ceyx with the implement-issue
-  skill. Do it now. Check CI yourself after each push and do not stop until every check is green or
-  you post a blocker on the issue. An outage of a runner is not a blocker: re-run the failed jobs
-  once. If you need `full-matrix`, post one comment on #N with the branch name. Write no text in
-  this chat, only tool calls and the final line."
-
-## How a specification session starts
-
-The maintainer opens a session on this repository with one message: "You are the specification
-author of Ceyx. Read AGENTS.md and spec/status.md, and continue." Everything else is in this file.
-Before any other work, the session reads the last release, the release notes and the roadmap of
-Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
-(RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads
-the dependency board eribertocz/ornis#28 and acts on every yellow or red row in which others wait
-for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
-changes (RDM-9.3).
-
-The specification author keeps every session moving:
-- Before an issue is approved, it checks its "Files" against everything the change must touch:
-  the code, the generator of any generated code, the tests that mirror it, the closed lists of
-  names on both sides, the coverage floors and the manifests. A path that is missing stops the
-  session and costs a replacement issue (FLU-4.9).
-- It approves in one pull request every issue that is ready, and it pushes to an open pull
-  request of its own only to fix it, never while that pull request's checks run.
-- It answers every blocker at the check-in in which it reads it, every 10 minutes at most, and
-  starts the replacement session at once.
-
-## Waiting for the maintainer
-
-- The pull request of `spec/approve-610-611` (approves rows 2 and 4 and #613), once its checks are
-  green.
-- The checklist of TST-2.2 for sign-in and the pass on real phones (release row R4 of 0.2.0),
-  by the maintainer or someone they name.
-
-## Requests to other modules (in `drafts/`, sent only by the maintainer)
-
-| Request | To | State |
-|---|---|---|
-| P-1 How a metric adds, in the catalog (RDM-5.3) | Accipiter | Written, not sent |
-| P-2 Window calculations, member groups, statement rows, irregular hierarchies (RDM-5.7) | Menura, through Accipiter | Written, not sent; to rewrite first: windows are released (Menura 1.5.0) and statement rows are planned (Menura 1.9.0); member groups and irregular hierarchies remain |
-| P-3 Structured filters (RDM-5.8) | Menura | Written, not sent; the escape in `LIKE` is no longer asked (Ceyx uses `CONTAINS`, CON-3.23) |
-| P-4 Host contracts: sandboxed frame, request relay, signed statement (RDM-5.11) | Mergus | Written, not sent; to be brought in line with CON-22.3 and CON-22.11 before sending, and to add that the host chooses the language and that pieces use Ceyx's token names |
-| P-5 The needs of RDM-5.17 to RDM-5.30 that are still open (RDM-5.21 and RDM-5.24 are answered) | Accipiter | Not written |
-| P-6 The model editor: validate and compare a draft model without registering it; the tables and columns a person may use; the administration acts with the person's token (RDM-5.32, RDM-5.33) | Accipiter | Written, not sent; for Ceyx 0.19.0 |
-
-## Review mockups (the maintainer's, outside the repository)
-
-Linked at the end of each file of `spec/interface/`.
+| R6 | The tag `v0.3.0` and the release, as "How a version is closed" of `.claude/lessons.md` says | Maintainer |
