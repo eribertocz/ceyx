@@ -106,6 +106,7 @@ the whole project, never only when asked, and changes the strategy when a cause 
 | Window | Code merged | Queue idle | Failed rounds | Cost most | Strategy |
 |---|---|---|---|---|---|
 | 2026-12-20 08:00–13:45 | none | about 90 minutes: dropped runs of #690 and #702 re-run late | #690 (references missing, then 88 references of 1 px), #702 (coverage under its floor), #695 (pair moved twice) | Dropped runs seen late, and rounds that CI found, not the implementer | `requeue` (CIN-3.19); check-ins every 5 minutes; the prompt asks every check the change can break to run locally first (lesson 7) |
+| 2026-12-20 13:45–16:30 | #695, #707 (spec), #710 | about 40 minutes: `preview-publish` of `main` dropped pending runs five times; three links waited 30 to 50 minutes for a merge | #690 (1 px references, then every `-es` reference a copy of `-en`), #709 (re-run kept the old base) | Issues whose "Files" missed paths (#692, #711, #713: four rounds of additions) and a merge of #710 seen late | The check-in reads merged pull requests and every new comment first; before opening an issue, the author compiles the change of "Files" in thought: every struct literal, re-export and test that reaches the new code |
 
 ## Authorization
 
