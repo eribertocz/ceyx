@@ -1,10 +1,10 @@
-//! The forms of the secrets of 0.2.0, checked in the step `secrets` once each is read
-//! (CFG-2.14, CFG-3.24, CFG-3.25, SGN-4.12): the TLS certificate and key, the client key and
-//! the keys that protect stored sessions. A secret that fails its form is a finding
-//! `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted` empty; it never holds the
-//! value (CFG-1.2).
+//! The forms of the secrets of 0.2.0 and 0.3.0, checked in the step `secrets` once each is
+//! read (CFG-2.14, CFG-3.23, CFG-3.24, CFG-3.25, SGN-4.12): the TLS certificate and key, the
+//! client key, the keys that protect stored sessions and the keys that sign. A secret that
+//! fails its form is a finding `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted`
+//! empty; it never holds the value (CFG-1.2).
 
-use super::der::{KeyType, is_one_sequence, private_key_type};
+use super::der::{KeyType, is_one_sequence, private_key, private_key_type};
 use super::pem::blocks;
 use crate::finding::{ConfigurationCode, Finding};
 use crate::key::KeyPath;
@@ -56,21 +56,55 @@ pub(super) fn secret_finding(path: &KeyPath, value: &[u8]) -> Option<Finding> {
     (!accepted).then(|| invalid(path.pointer()))
 }
 
-/// The findings of the items `values` of the list of `path`, when it is `keys.sessions`
-/// (SGN-4.12): one at each item that is not 64 lowercase hexadecimal digits, and one at each
-/// item that repeats an earlier key.
+/// The findings of the items `values` of the list of `path`: when it is `keys.sessions`
+/// (SGN-4.12), one at each item that is not 64 lowercase hexadecimal digits and one at each
+/// item that repeats an earlier key; when it is `keys.signing` (CFG-3.23), one at each item
+/// that is not a signing key and one at each that has the `kid` of an earlier one.
 pub(super) fn list_findings(path: &KeyPath, values: &[&[u8]]) -> Vec<Finding> {
-    if (path.table(), path.key()) != ("keys", "sessions") {
-        return Vec::new();
-    }
+    let identities: Vec<Option<KeyIdentity<'_>>> = match (path.table(), path.key()) {
+        ("keys", "sessions") => values
+            .iter()
+            .map(|value| is_session_key(value).then_some(KeyIdentity::Session(value)))
+            .collect(),
+        ("keys", "signing") => values.iter().map(|value| signing_key(value)).collect(),
+        _ => return Vec::new(),
+    };
     let mut findings = Vec::new();
-    for (index, value) in values.iter().enumerate() {
-        let repeated = values.iter().take(index).any(|earlier| earlier == value);
-        if !is_session_key(value) || repeated {
+    for (index, identity) in identities.iter().enumerate() {
+        let repeated = identity.as_ref().is_some_and(|identity| {
+            identities
+                .iter()
+                .take(index)
+                .flatten()
+                .any(|earlier| earlier == identity)
+        });
+        if identity.is_none() || repeated {
             findings.push(invalid(format!("{}/{index}", path.pointer())));
         }
     }
     findings
+}
+
+/// What makes two keys of a list one key. It may hold a private key, so it is never printed
+/// (ENG-3.10).
+#[derive(PartialEq, Eq)]
+enum KeyIdentity<'bytes> {
+    /// A key of `keys.sessions`, by its digits (SGN-4.12).
+    Session(&'bytes [u8]),
+    /// A key of `keys.signing`, by its curve and its private value. The `kid` is the
+    /// thumbprint of the public key (CFG-3.23), and on one curve one private value gives one
+    /// public key and two give two, so two keys have one `kid` exactly when they have one
+    /// curve and one private value.
+    Signing(KeyType, Vec<u8>),
+}
+
+/// The identity of `value` when it is a signing key: one private key block of Ed25519 or
+/// P-256 (CFG-3.23).
+fn signing_key(value: &[u8]) -> Option<KeyIdentity<'static>> {
+    let content = private_key_block(value)?;
+    let key = private_key(&content)?;
+    matches!(key.key_type, KeyType::Ed25519 | KeyType::P256)
+        .then(|| KeyIdentity::Signing(key.key_type, key.secret.to_vec()))
 }
 
 /// Whether `value` is 64 lowercase hexadecimal digits.
@@ -97,23 +131,28 @@ fn is_certificate_chain(value: &[u8]) -> bool {
 /// `PRIVATE KEY` (PKCS #8) of RSA of 2 048 to 8 192 bits, P-256, P-384 or Ed25519 whose type
 /// `allowed` accepts.
 fn is_private_key(value: &[u8], allowed: fn(KeyType) -> bool) -> bool {
-    if value.len() > LARGEST_FILE {
-        return false;
-    }
-    let Some(blocks) = blocks(value) else {
-        return false;
-    };
-    let [block] = blocks.as_slice() else {
-        return false;
-    };
-    block.is_labeled(PRIVATE_KEY)
-        && private_key_type(block.content()).is_some_and(|key_type| {
+    private_key_block(value).is_some_and(|content| {
+        private_key_type(&content).is_some_and(|key_type| {
             allowed(key_type)
                 && match key_type {
                     KeyType::Rsa(bits) => (FEWEST_RSA_BITS..=MOST_RSA_BITS).contains(&bits),
                     KeyType::P256 | KeyType::P384 | KeyType::Ed25519 => true,
                 }
         })
+    })
+}
+
+/// The bytes of the block of `value` when it is a private key file: at most 64 KiB, PEM with
+/// exactly one block, a `PRIVATE KEY`.
+fn private_key_block(value: &[u8]) -> Option<Vec<u8>> {
+    if value.len() > LARGEST_FILE {
+        return None;
+    }
+    let mut blocks = blocks(value)?;
+    match (blocks.pop(), blocks.is_empty()) {
+        (Some(block), true) if block.is_labeled(PRIVATE_KEY) => Some(block.into_content()),
+        _ => None,
+    }
 }
 
 /// The finding `CYX_ADM_CONFIG_INVALID` at `place`, with `accepted` empty.

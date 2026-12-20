@@ -117,6 +117,11 @@ instead of a case.
 | STO-12.14 | 0.2.0 |
 | STO-12.15 | 0.3.0 |
 | STO-12.16 | 0.3.0 |
+| STO-12.19 | 0.3.0 |
+| STO-12.20 | 0.3.0 |
+| STO-12.21 | 0.3.0 |
+| STO-12.22 | 0.3.0 |
+| STO-12.23 | 0.3.0 |
 | STO-12.17 | 1.0.0 |
 | STO-12.18 | exempt | The workflow `storage-load` (CIN-2.1) and the release gate (CIN-4.2) |
 | ADM-1 | 0.1.0 |
@@ -137,6 +142,10 @@ instead of a case.
 | ADM-7.3 | 0.13.0 |
 | ADM-7.13 | 0.2.0 |
 | ADM-7.14 | 0.2.0 |
+| ADM-7.15 | 0.3.0 |
+| ADM-7.16 | 0.3.0 |
+| ADM-7.17 | 0.3.0 |
+| ADM-7.18 | 0.3.0 |
 | ERR-1 | 0.1.0 |
 | ERR-1.3 | exempt | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
 | ERR-1.5 | 0.3.0 |
@@ -212,6 +221,7 @@ instead of a case.
 | NAV-9.3 | 0.4.0 |
 | NAV-10 | 0.2.0 |
 | NAV-14 | 0.2.0 |
+| NAV-15 | 0.3.0 |
 | NAV-10.1 | 0.11.0 |
 | NAV-10.4 | 0.8.0 |
 | NAV-10.5 | 0.11.0 |
@@ -268,6 +278,7 @@ instead of a case.
 | CON-59 | 0.3.0 |
 | CON-60 | 0.3.0 |
 | CON-61 | 0.3.0 |
+| CON-67 | 0.3.0 |
 | STO-8 | 0.3.0 |
 | ROL-2 | 0.3.0 |
 | ROL-2.1 | 0.4.0 |
@@ -297,6 +308,11 @@ instead of a case.
 | NAV-2.4 | 0.15.0 |
 | NAV-2.5 | 0.16.0 |
 | NAV-12 | 0.3.0 |
+| NAV-16 | 0.3.0 |
+| NAV-17 | 0.3.0 |
+| NAV-18 | 0.3.0 |
+| NAV-19 | 0.3.0 |
+| NAV-20 | 0.3.0 |
 | NAV-12.4 | 0.4.0 |
 | SGN-4.11 | 0.4.0 |
 | SGN-5.2 | 0.4.0 |

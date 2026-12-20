@@ -21,6 +21,9 @@ Where every chapter and every rule lives.
 | 10.1 | Design system | [`interface/design-system.md`](interface/design-system.md) |
 | 10.2 | Layout of a dashboard: sizes of every panel, and print | [`interface/layout.md`](interface/layout.md) |
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
+| 10.4 | Navigation (continued): the Administration screen and one's own activity | [`interface/navigation-administration.md`](interface/navigation-administration.md) |
+| 10.4 | Screens and navigation (continued): Folders, the menu of an item, its dialogs and the Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) |
+| 10.4 | Screens and navigation (continued): the addresses, the bars and Home of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) |
 | 10.4 | Navigation (continued): the Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) |
 | 10.4 | Screens and navigation (continued): the Sign-in screen | [`interface/navigation-sign-in.md`](interface/navigation-sign-in.md) |
 | 10.4 | Screens and navigation (continued): the texts of the screens | [`interface/navigation-texts.md`](interface/navigation-texts.md) |
@@ -41,6 +44,7 @@ Where every chapter and every rule lives.
 | 11.4 | Viewing: view state, opening, panel request | [`contracts/viewing.md`](contracts/viewing.md) |
 | 11.5 | Service (continued): activity record | [`contracts/activity.md`](contracts/activity.md) |
 | 11.5 | Service: capabilities, error, event | [`contracts/service.md`](contracts/service.md) |
+| 11.6 | Library and access (continued): the routes of Administration | [`contracts/administration-routes.md`](contracts/administration-routes.md) |
 | 11.6 | Library and access: entry, folder, public link | [`contracts/library-and-access.md`](contracts/library-and-access.md) |
 | 11.6 | Library and access (continued): person | [`contracts/person.md`](contracts/person.md) |
 | 11.7 | Host: pieces of other modules | [`contracts/host.md`](contracts/host.md) |
@@ -80,7 +84,7 @@ Where every chapter and every rule lives.
 | ADM-4 | Versions and neighbors | [`behavior/administration.md`](behavior/administration.md) | ADM-4.1, ADM-4.2, ADM-4.3, ADM-4.4 |
 | ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5, ADM-5.6, ADM-5.7 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15, ADM-6.16 |
-| ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12, ADM-7.13, ADM-7.14 |
+| ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12, ADM-7.13, ADM-7.14, ADM-7.15, ADM-7.16, ADM-7.17, ADM-7.18 |
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
@@ -172,6 +176,7 @@ Where every chapter and every rule lives.
 | CON-59 | `ceyx.bundles` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-59.1, CON-59.2, CON-59.3 |
 | CON-60 | `ceyx.bundle_files` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-60.1, CON-60.2, CON-60.3 |
 | CON-61 | `ceyx.end` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-61.1, CON-61.2, CON-61.3 |
+| CON-67 | The routes of Administration | [`contracts/administration-routes.md`](contracts/administration-routes.md) | CON-67.1, CON-67.2, CON-67.3, CON-67.4, CON-67.5, CON-67.6, CON-67.7, CON-67.8, CON-67.9, CON-67.10 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |
@@ -285,6 +290,12 @@ Where every chapter and every rule lives.
 | NAV-12 | Home, folders, thumbnails and the list of dashboards to repair | [`interface/navigation.md`](interface/navigation.md) | NAV-12.1, NAV-12.2, NAV-12.3, NAV-12.4, NAV-12.5, NAV-12.6 |
 | NAV-13 | The Sign-in screen | [`interface/navigation-sign-in.md`](interface/navigation-sign-in.md) | NAV-13.1, NAV-13.2, NAV-13.3, NAV-13.4, NAV-13.5, NAV-13.6 |
 | NAV-14 | The Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) | NAV-14.1, NAV-14.2, NAV-14.3, NAV-14.4, NAV-14.5, NAV-14.6 |
+| NAV-15 | Administration | [`interface/navigation-administration.md`](interface/navigation-administration.md) | NAV-15.1, NAV-15.2, NAV-15.3, NAV-15.4, NAV-15.5, NAV-15.6, NAV-15.7, NAV-15.8, NAV-15.9, NAV-15.10 |
+| NAV-16 | The addresses and the bars of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) | NAV-16.1, NAV-16.2, NAV-16.3, NAV-16.4, NAV-16.5 |
+| NAV-17 | Home and the search results of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) | NAV-17.1, NAV-17.2, NAV-17.3, NAV-17.4 |
+| NAV-18 | Folders | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-18.1, NAV-18.2, NAV-18.3, NAV-18.4, NAV-18.5, NAV-18.6, NAV-18.7 |
+| NAV-19 | The dialogs of an item | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-19.1, NAV-19.2, NAV-19.3, NAV-19.4, NAV-19.5, NAV-19.6, NAV-19.7, NAV-19.8, NAV-19.9, NAV-19.10 |
+| NAV-20 | The Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-20.1, NAV-20.2, NAV-20.3, NAV-20.4 |
 | PRF-1 | Speed budgets | [`engineering/performance.md`](engineering/performance.md) | PRF-1.1, PRF-1.2, PRF-1.3, PRF-1.4, PRF-1.5, PRF-1.6, PRF-1.7, PRF-1.8, PRF-1.9, PRF-1.10, PRF-1.11, PRF-1.12, PRF-1.13, PRF-1.14, PRF-1.15, PRF-1.16 |
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |
@@ -350,10 +361,10 @@ Where every chapter and every rule lives.
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
 | STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8, STO-7.9 |
 | STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5, STO-8.6 |
-| STO-9 | Removing | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4, STO-9.5, STO-9.6, STO-9.7, STO-9.8, STO-9.9 |
+| STO-9 | Removing | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-9.1, STO-9.2, STO-9.3, STO-9.4, STO-9.5, STO-9.6, STO-9.7, STO-9.8, STO-9.9, STO-9.10 |
 | STO-10 | Protection | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-10.1, STO-10.2, STO-10.3, STO-10.4 |
 | STO-11 | Copies, moving and repair | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-11.1, STO-11.2, STO-11.3, STO-11.4, STO-11.5, STO-11.6, STO-11.7, STO-11.8, STO-11.9, STO-11.10, STO-11.11, STO-11.12, STO-11.13, STO-11.14, STO-11.15, STO-11.16, STO-11.17, STO-11.18, STO-11.19 |
-| STO-12 | The measurement that closes this chapter | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-12.1, STO-12.2, STO-12.3, STO-12.4, STO-12.5, STO-12.6, STO-12.7, STO-12.8, STO-12.9, STO-12.10, STO-12.11, STO-12.12, STO-12.13, STO-12.14, STO-12.15, STO-12.16, STO-12.17, STO-12.18 |
+| STO-12 | The measurement that closes this chapter | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-12.1, STO-12.2, STO-12.3, STO-12.4, STO-12.5, STO-12.6, STO-12.7, STO-12.8, STO-12.9, STO-12.10, STO-12.11, STO-12.12, STO-12.13, STO-12.14, STO-12.15, STO-12.16, STO-12.17, STO-12.18, STO-12.19, STO-12.20, STO-12.21, STO-12.22, STO-12.23 |
 | TBL-1 | Pivot table: structure | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-1.1, TBL-1.2, TBL-1.3, TBL-1.4, TBL-1.5, TBL-1.6, TBL-1.7, TBL-1.8 |
 | TBL-2 | Totals | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-2.1, TBL-2.2, TBL-2.3, TBL-2.4 |
 | TBL-3 | Size | [`interface/pivot-table-and-drill.md`](interface/pivot-table-and-drill.md) | TBL-3.1, TBL-3.2, TBL-3.3, TBL-3.4, TBL-3.5, TBL-3.6, TBL-3.7, TBL-3.8, TBL-3.9 |

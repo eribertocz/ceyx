@@ -4,7 +4,10 @@ use std::collections::BTreeMap;
 
 use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
 
-use crate::forms::{CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PREFIX, STANDARD_OUTPUT};
+use crate::forms::{
+    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PREFIX, STANDARD_OUTPUT,
+    shareable_group_kinds,
+};
 use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
 use crate::registry::Registry;
 
@@ -126,6 +129,7 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
             member("type", text("string")),
             member("maxLength", integer(i64::from(LONGEST_PREFIX))),
         ],
+        ValueKind::ShareableGroup => shareable_group_members(),
     }
 }
 
@@ -166,6 +170,23 @@ fn secret_members() -> Vec<(String, Node)> {
         member("additionalProperties", Node::Boolean(false)),
         member("minProperties", integer(1)),
         member("maxProperties", integer(1)),
+        member("properties", Node::Object(properties)),
+    ]
+}
+
+/// The members of the schema of a shareable group: an object of exactly `group` and `name`,
+/// each a string of its bounds (CFG-1.7).
+fn shareable_group_members() -> Vec<(String, Node)> {
+    let kinds = shareable_group_kinds();
+    let names: Vec<&str> = kinds.iter().map(|(name, _)| *name).collect();
+    let properties = kinds
+        .iter()
+        .map(|(name, kind)| member(name, Node::Object(kind_members(kind))))
+        .collect();
+    vec![
+        member("type", text("object")),
+        member("additionalProperties", Node::Boolean(false)),
+        member("required", words_node(&names)),
         member("properties", Node::Object(properties)),
     ]
 }
@@ -230,6 +251,10 @@ fn value_node(value: &Value) -> Node {
             Node::Object(vec![member("file", text(&path.to_string_lossy()))])
         }
         Value::Credentials(credentials) => text(credentials.word().unwrap_or_default()),
+        Value::ShareableGroup(shareable) => Node::Object(vec![
+            member("group", text(shareable.group())),
+            member("name", text(shareable.name())),
+        ]),
     }
 }
 
