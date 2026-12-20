@@ -137,6 +137,10 @@ instead of a case.
 | ADM-7.3 | 0.13.0 |
 | ADM-7.13 | 0.2.0 |
 | ADM-7.14 | 0.2.0 |
+| ADM-7.15 | 0.3.0 |
+| ADM-7.16 | 0.3.0 |
+| ADM-7.17 | 0.3.0 |
+| ADM-7.18 | 0.3.0 |
 | ERR-1 | 0.1.0 |
 | ERR-1.3 | exempt | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
 | ERR-1.5 | 0.3.0 |
