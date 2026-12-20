@@ -165,6 +165,21 @@ describe("the texts of the codes", () => {
     }
   });
 
+  test("con_13_6_every_code_has_a_text_and_what_to_do_in_each_language", async () => {
+    for (const row of await codeTexts()) {
+      const keys = errorTextKeys(row.code);
+      for (const language of LANGUAGES) {
+        const texts = catalogOf(language).texts;
+        const shownTexts = keys === undefined ? [] : [texts[keys.title], texts[keys.action]];
+        expect([
+          row.code,
+          language,
+          shownTexts.filter((text) => text.trim() !== "").length,
+        ]).toEqual([row.code, language, 2]);
+      }
+    }
+  });
+
   test("err_5_10_the_key_is_the_code_in_lower_case_without_its_prefix", () => {
     expect(errorTextKeys("CYX_SIGN_FAILED")).toEqual({
       title: "error.sign_failed.title",
