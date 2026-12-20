@@ -248,7 +248,7 @@ async fn con_46_6_case_31_the_limit_counts_the_items_kept_unseen() {
 }
 
 #[tokio::test]
-async fn con_46_8_case_33_con_19_2_no_recent_is_answered_in_0_3_0() {
+async fn con_46_8_con_19_2_case_33_no_recent_is_answered_in_0_3_0() {
     let server = Server::new();
     let feed = server.feed().await;
     let routes = server.routes(&feed);

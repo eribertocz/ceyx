@@ -6,7 +6,7 @@ use ceyx_http_server::{ReleaseVersion, Reply};
 use super::{Server, administrator, asked, code_of, create_folder, import};
 
 #[tokio::test]
-async fn con_64_3_case_10_a_parameter_outside_its_form_is_refused() {
+async fn con_16_22_con_64_3_case_10_a_parameter_outside_its_form_is_refused() {
     let server = Server::new().await;
     for target in [
         "/api/v1/entries?kind=report",

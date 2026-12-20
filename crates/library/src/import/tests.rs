@@ -86,7 +86,7 @@ async fn exp_7_2_exp_7_9_case_38_the_same_file_twice_into_a_folder_and_into_the_
 }
 
 #[tokio::test]
-async fn exp_7_3_con_16_13_case_6_the_draft_is_the_dashboard_with_a_new_id() {
+async fn exp_7_3_con_16_13_con_48_4_case_6_the_draft_is_the_dashboard_with_a_new_id() {
     let world = World::new().await;
     let admin = Someone::administrator();
     let bytes = file(&[("dashboard.json", PLAIN.as_bytes())]);
@@ -121,7 +121,7 @@ async fn exp_7_7_case_35_a_linked_panel_becomes_a_copy_and_other_members_are_not
 }
 
 #[tokio::test]
-async fn exp_7_7_exp_7_10_case_36_case_39_a_file_whose_documents_do_not_hold_is_refused() {
+async fn exp_7_7_exp_7_10_con_1_14_case_36_case_39_a_file_whose_documents_do_not_hold_is_refused() {
     let world = World::new().await;
     let admin = Someone::administrator();
     let steps = world.steps("");

@@ -26,10 +26,10 @@ const TREE_LIMITS: ContractLimits = ContractLimits {
     depth: 4,
 };
 
-/// The limits of a `ceyx.folder_tree_part` (CON-50.4): 64 MB, depth 4.
+/// The limits of a `ceyx.folder_tree_part` (CON-50.4): 64 MB, depth 5.
 pub(super) const PART_LIMITS: ContractLimits = ContractLimits {
     bytes: 64_000_000,
-    depth: 4,
+    depth: 5,
 };
 
 /// The content name of the part of each bucket the state step `step` of `folders` names

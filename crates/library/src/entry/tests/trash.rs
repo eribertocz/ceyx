@@ -188,3 +188,37 @@ async fn rol_10_6_rol_8_1_case_13_a_forgotten_owner_takes_only_the_personal_fold
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn rol_9_5_case_5_who_may_recover_an_entry_whose_folder_is_gone() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let top = folder(&world, "Company", &[("sales", Level::Manage)]).await;
+    let sales = world.create(&admin, Some(&top), "Sales").await;
+    let manager = Someone::author("ana", &["sales"]);
+    let other = Someone::author("eva", &["sales"]);
+    seed(&world, &dashboard("d_a", "Margin", &sales, &manager)).await;
+    act(&world, &manager, &id("d_a"), EntryChange::Delete)
+        .await
+        .unwrap();
+    let on = world.on(&sales).await;
+    world
+        .act(&admin, TreeRequest::Delete { folder: sales, on })
+        .await
+        .unwrap();
+    let names = |entry: &ceyx_contracts::generated::EntryDocument| -> Vec<String> {
+        entry
+            .may
+            .iter()
+            .map(|action| action.as_str().to_owned())
+            .collect()
+    };
+    let by_deleter = read(&world, &manager, &id("d_a")).await.unwrap();
+    assert_eq!(names(&by_deleter), ["delete"]);
+    assert_eq!(
+        code(read(&world, &other, &id("d_a")).await),
+        "CYX_LIB_NOT_FOUND"
+    );
+    let by_admin = read(&world, &admin, &id("d_a")).await.unwrap();
+    assert_eq!(names(&by_admin), ["delete"]);
+}

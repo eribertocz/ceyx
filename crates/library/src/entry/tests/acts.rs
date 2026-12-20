@@ -252,7 +252,7 @@ async fn con_16_20_case_7_a_program_never_deletes_and_never_moves_into_a_shared_
 }
 
 #[tokio::test]
-async fn pri_8_err_1_5_what_does_not_exist_and_what_may_not_be_seen_answer_the_same() {
+async fn err_1_5_con_13_4_what_does_not_exist_and_what_may_not_be_seen_answer_the_same() {
     let world = World::new().await;
     let sales = folder(&world, "Sales", &[]).await;
     let admin = Someone::administrator();

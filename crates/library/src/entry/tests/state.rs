@@ -71,7 +71,7 @@ fn con_48_5_a_state_over_its_limits_is_never_written() {
 }
 
 #[tokio::test]
-async fn con_16_10_con_16_23_the_entry_delivered_reads_with_its_contract() {
+async fn con_16_1_con_16_10_con_16_23_the_entry_delivered_reads_with_its_contract() {
     let world = World::new().await;
     let sales = folder(&world, "Sales", &[]).await;
     let admin = Someone::administrator();
