@@ -49,8 +49,13 @@ them are listed in TST-1.7.
 - **FLU-4.2.** An issue is created only when the rules it covers are merged in the
   specification, and is given to an implementer only after the specification author approved
   it, within the plan of its milestone merged by the maintainer (D-37).
-- **FLU-4.3.** An issue fits one session: small enough to be read, built and tested without
-  exploring. A larger piece of work is several issues.
+- **FLU-4.3.** **One area per issue, neither tiny nor huge.** An issue is cut by kind of work:
+  one area (signatures, storage, the folder tree, a screen), so the implementer keeps the
+  context of one kind of work. It fits one session and one review, and is one pull request,
+  so one run of CI: small issues of one area are one issue. An area is split only
+  when it would not fit in one review. Before an issue is opened, the specification author
+  checks every file the work will touch, tests and manifests included, and lists each under
+  "Files", so that no session is stopped by a missing file (FLU-4.6).
 - **FLU-4.4.** **No two open issues touch the same file.** The paths under "Files" of the
   issues of a milestone that may run at the same time are disjoint, generated files and lock
   files included. What several issues need (a shared type, a contract, a door, a dependency,

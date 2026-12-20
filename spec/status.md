@@ -123,6 +123,10 @@ and the release notes say so first.
 
 ### Issues
 
+The rows below are cut finer than FLU-4.3 asks. When their issues are created, the rows of one
+area and one wave are one issue (rows 5a and 5b are #628), and each issue lists every file its
+work touches.
+
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
 | 1 | C1 | `full-matrix` on every push of a pull request that is not text, in its own workflow, blocking the merge | CIN-3.12 (a check; not a 0.3.0 rule) | `.github/workflows/full-matrix.yml`, `scripts/ci/tests/test_workflows.py` | — |
