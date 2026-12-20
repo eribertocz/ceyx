@@ -93,13 +93,13 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
-| Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 is in #697 |
+| Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 is in #703 |
 | Activity log | 9a, 9b, 9c | #693 (it replaces #686, #678 and #662) |
-| Roles and folders | 10, 10b, 13 | #691 holds 10 and 13 (the roles and the folders), once #693 is merged; 10b is in #697 |
+| Roles and folders | 10, 10b, 13 | #691 holds 10 and 13 (the roles and the folders), once #693 is merged; 10b is in #703 |
 | Entries, the person and import | 14, 15, 18, 19 | #696, once #691, #692 and #693 are merged |
 | Web door and limits | 11, 11b, 12, 12c, 19 | #692 holds 11, 11b and 12, once #689 and #693 are merged; 12c is in #693; 19 is in #696 |
-| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #697, once #696 is merged, with the paired branch `spec/administration-schemas` |
-| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #696, #697 and #698 are merged |
+| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #703, once #696 is merged, with the paired branch `spec/administration-schemas` |
+| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #696, #703 and #698 are merged |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #671, once #680 is merged |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #671 is merged; B9 is in #699 |
