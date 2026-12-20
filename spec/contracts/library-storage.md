@@ -405,7 +405,8 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `reason` | enum | Yes | `removed` or `forgotten` |
 
 - **CON-61.3.** A reader that meets it as the state of a sequence (STO-3.2) holds the thing for
-  gone: an act or a read of it answers as for something that does not exist (ERR-1.5), the
+  gone: an act or a read of it answers as for something that does not exist (ERR-1.5): a
+  change of a forgotten person's record answers `CYX_PERSON_NOT_FOUND` and writes nothing. The
   index leaves it out, and nothing of a forgotten person is delivered (STO-9.4). Limits
   (constants): a body is at most 1 KB; depth 1.
 
@@ -438,6 +439,6 @@ None of its own: a damaged body or content document is `CYX_STO_CORRUPT` (CON-37
 | 18 | A cleaning turn that finds 50 001 removable objects | 50 000 condemned, in byte order; the last at the next turn | CON-56.1 |
 | 19 | A day of 2 500 records, one `attempted` whose step lost a race | A joined step with `count` 2 500 and 3 parts of 1 000, 1 000 and 500; that record `delivered` `not_done` | CON-57.2, CON-58.1 |
 | 20 | A server of 0.3.1 starting beside servers of 0.3.0 | A `bundles` step with both versions; 0.3.0 kept until 30 days after its last server, then left out | CON-59.3 |
-| 21 | A folder's grants sequence ended with `removed`, then `set_grants` on it; a person ended with `forgotten`, then a read of their record | As for what does not exist (ERR-1.5), each; nothing written | CON-61.3 |
+| 21 | A folder's grants sequence ended with `removed`, then `set_grants` on it; a person ended with `forgotten`, then a read of their record, then a change of it | As for what does not exist (ERR-1.5), each; the change `CYX_PERSON_NOT_FOUND`; nothing written | CON-61.3 |
 | 22 | `forgotten` in `entries/d_a`; a step after `removed` | `CYX_STO_CORRUPT`, each | CON-61.1 |
 | 23 | A verification turn that finds 2 damaged objects; then a `start` read before and after `storage.verify_every` | A `start` step, then a `done` step with `damaged` 2, shown in Health on every server and the names only in that server's log; the next `start` due only after the period | CON-53.3, CON-53.4 |

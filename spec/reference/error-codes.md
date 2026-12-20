@@ -191,7 +191,7 @@ Every code Ceyx can answer (ERR-1.2), with its fixed English message and the rul
 | `CYX_NAV_VIEW_LIMIT` | `limit` | The person has the most views allowed for that dashboard | You have reached the number of views for this dashboard. | NAV-11.3 | [`interface/navigation.md`](../interface/navigation.md) |
 | `CYX_NAV_VIEW_NAME_TAKEN` | `conflict` | The person already has a view of that dashboard with that name | You already have a view with that name. | NAV-11.3 | [`interface/navigation.md`](../interface/navigation.md) |
 | `CYX_NOT_YET_AVAILABLE` | `not_yet_available` | A function of a later version | This function is not available in this version. | RDM-4.1, ERR-4.3 | [`behavior/errors.md`](../behavior/errors.md) |
-| `CYX_PERSON_NOT_FOUND` | `not_found` | A person asked by someone with `people` does not exist | Person not found. | CON-19.3 | [`contracts/person.md`](../contracts/person.md) |
+| `CYX_PERSON_NOT_FOUND` | `not_found` | A person asked by someone with `people` does not exist, or the record of a forgotten person is changed (CON-61.3) | Person not found. | CON-19.3 | [`contracts/person.md`](../contracts/person.md) |
 | `CYX_PERSON_PREFERENCE_INVALID` | `invalid_document` | A preference has a value outside its list or range | This preference value is not accepted. | CON-19.6 | [`contracts/person.md`](../contracts/person.md) |
 | `CYX_PERSON_STATE_CHANGED` | `conflict` | The person's record changed since the state the change names | Your settings changed in another window. | CON-19.9 | [`contracts/person.md`](../contracts/person.md) |
 | `CYX_PERSON_TOO_MANY` | `limit` | More favorites or pinned items than the limit | The limit of items was reached. | CON-19.10 | [`contracts/person.md`](../contracts/person.md) |
