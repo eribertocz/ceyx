@@ -2,7 +2,7 @@
 
 # Exempt rules
 
-Rules that a check of CI or a review covers instead of a case: 281.
+Rules that a check of CI or a review covers instead of a case: 284.
 
 | File | Rules |
 |---|---|
