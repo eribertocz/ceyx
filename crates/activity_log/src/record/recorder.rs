@@ -127,7 +127,7 @@ impl<'a> Recorder<'a> {
         if let Actor::Person(person) = &act.actor {
             let minute = Minute::of(self.clock.wall_time());
             let (noted, due) =
-                self.note_refusal(|refusals| refusals.note(person, &act.door, minute))?;
+                self.note_refusal(|refusals| refusals.note(person, &act.door, *refusal, minute))?;
             self.queue_summed(due)?;
             if noted == Noted::Summed {
                 return Ok(());
@@ -218,15 +218,19 @@ impl<'a> Recorder<'a> {
         Ok(())
     }
 
-    /// The record `refusals_summed` of `sum` (CON-15.9).
+    /// The record `refusals_summed` of `sum` (CON-15.9): `refused`, with the code of the first
+    /// refusal it sums.
     fn summed_record(&self, sum: &Summed) -> Result<ActivityRecordDocument, Failure> {
         let count = usize::try_from(sum.count).map_err(|_| Failure::internal())?;
-        self.counted_record(
+        let mut record = self.counted_record(
             ActivityRecordAct::RefusalsSummed,
             &Actor::Person(sum.person.clone()),
             &sum.door,
             count,
-        )
+        )?;
+        record.outcome = ActivityRecordOutcome::Refused;
+        record.error = Some(sum.refusal.code_text().to_owned());
+        Ok(record)
     }
 
     /// A record `act` of `actor` through `door`, done, with `count` and no `object`.

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use ceyx_clock_and_randomness::WallTime;
+use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::ActivityRecordPersonIdentity;
 
 use super::act::Door;
@@ -41,6 +42,8 @@ pub(crate) struct Summed {
     pub(crate) person: ActivityRecordPersonIdentity,
     /// The door of the first refusal summed.
     pub(crate) door: Door,
+    /// The refusal of the first refusal summed, whose code the sum carries.
+    pub(crate) refusal: Failure,
     /// How many were summed.
     pub(crate) count: u64,
 }
@@ -51,8 +54,8 @@ struct OfPerson {
     minute: Minute,
     /// How many were recorded on their own.
     recorded: u32,
-    /// The door of the first refusal summed, and how many were summed.
-    summed: Option<(Door, u64)>,
+    /// The door and the refusal of the first refusal summed, and how many were summed.
+    summed: Option<(Door, Failure, u64)>,
 }
 
 /// The refusals of the minute, per person.
@@ -60,12 +63,13 @@ struct OfPerson {
 pub(crate) struct Refusals(BTreeMap<(String, String), OfPerson>);
 
 impl Refusals {
-    /// Notes a refusal of `person` through `door` in `minute`. Takes first the sums of the
-    /// minutes before `minute`, which are due.
+    /// Notes the refusal `refusal` of `person` through `door` in `minute`. Takes first the sums
+    /// of the minutes before `minute`, which are due.
     pub(crate) fn note(
         &mut self,
         person: &ActivityRecordPersonIdentity,
         door: &Door,
+        refusal: Failure,
         minute: Minute,
     ) -> (Noted, Vec<Summed>) {
         let due = self.due(minute);
@@ -80,8 +84,8 @@ impl Refusals {
             return (Noted::Recorded, due);
         }
         match &mut entry.summed {
-            Some((_, count)) => *count += 1,
-            None => entry.summed = Some((door.clone(), 1)),
+            Some((_, _, count)) => *count += 1,
+            None => entry.summed = Some((door.clone(), refusal, 1)),
         }
         (Noted::Summed, due)
     }
@@ -99,11 +103,12 @@ impl Refusals {
             .into_iter()
             .filter_map(|key| {
                 let of_person = self.0.remove(&key)?;
-                let (door, count) = of_person.summed?;
+                let (door, refusal, count) = of_person.summed?;
                 let (issuer, subject) = key;
                 Some(Summed {
                     person: ActivityRecordPersonIdentity { issuer, subject },
                     door,
+                    refusal,
                     count,
                 })
             })

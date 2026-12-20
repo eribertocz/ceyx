@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::generated::{
-    ActivityRecordAct, ActivityRecordActedOnKind, ActivityRecordOutcome, Identity, Instant,
+    ActivityRecordAct, ActivityRecordActedOnKind, ActivityRecordOutcome, Instant,
 };
 use ceyx_storage::sequence::{SequenceName, StepNumber, StepRead, read_step};
 
@@ -101,7 +101,9 @@ async fn con_15_4_with_a_version_only_the_step_after_it_decides() {
     let StepRead::Found(first) = read_step(&store, &entry, StepNumber::FIRST).await.unwrap() else {
         panic!("no step");
     };
-    let version: Identity = first.document().checksum.clone();
+    let body = &first.document().body.as_ref().unwrap().as_read;
+    let bytes = ceyx_contracts::document::canonical_bytes(body);
+    let version = crate::chain::tests::identity_of_bytes_for_tests(&bytes);
     let mut act = rename(1);
     act.object = Some(ActedOn::Item {
         kind: ActivityRecordActedOnKind::Dashboard,

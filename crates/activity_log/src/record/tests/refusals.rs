@@ -35,6 +35,7 @@ async fn con_15_9_fifty_refusals_in_one_minute_give_ten_refused_and_one_summed_w
     let refused: Vec<_> = written
         .iter()
         .filter(|record| record.outcome == ActivityRecordOutcome::Refused)
+        .filter(|record| record.act != ActivityRecordAct::RefusalsSummed)
         .collect();
     assert_eq!(refused.len(), 10);
     assert!(
@@ -49,6 +50,9 @@ async fn con_15_9_fifty_refusals_in_one_minute_give_ten_refused_and_one_summed_w
     assert_eq!(summed.len(), 1);
     assert_eq!(summed[0].count.map(SafeInteger::get), Some(40));
     assert_eq!(summed[0].actor.person.as_ref(), Some(&person(1)));
+    assert_eq!(summed[0].outcome, ActivityRecordOutcome::Refused);
+    assert_eq!(summed[0].error.as_deref(), Some("CYX_HTTP_ROUTE_NOT_FOUND"));
+    assert_eq!(summed[0].object, None);
     assert_eq!(written.last().unwrap().act, ActivityRecordAct::SignIn);
 }
 
@@ -71,6 +75,7 @@ async fn con_15_9_each_person_and_each_minute_counts_on_its_own() {
     let refused = written
         .iter()
         .filter(|record| record.outcome == ActivityRecordOutcome::Refused)
+        .filter(|record| record.act != ActivityRecordAct::RefusalsSummed)
         .count();
     assert_eq!(refused, 21);
     let summed: Vec<i64> = written

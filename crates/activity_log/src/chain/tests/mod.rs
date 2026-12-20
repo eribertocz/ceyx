@@ -128,6 +128,11 @@ pub(crate) fn sign_ins(count: usize) -> Vec<ActivityRecordDocument> {
     (0..count).map(sign_in).collect()
 }
 
+/// The identity of the canonical bytes `bytes` (CON-1.5).
+pub(crate) fn identity_of_bytes_for_tests(bytes: &[u8]) -> Identity {
+    Identity::parse(DocumentIdentity::of(bytes, &sha256).as_str()).unwrap()
+}
+
 /// The identity of `record` (CON-1.5).
 pub(crate) fn identity(record: &ActivityRecordDocument) -> Identity {
     let bytes = canonical_bytes(&write_activity_record(record));
