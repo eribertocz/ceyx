@@ -260,6 +260,7 @@ async fn create(
         name: name.to_owned(),
         parent: parent.cloned(),
         kind: FolderKind::Shared,
+        trash: None,
     };
     let mut changes: Vec<TreeChange> = stored.into_iter().collect();
     changes.push(TreeChange::Create(created));

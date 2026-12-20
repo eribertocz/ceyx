@@ -8,11 +8,11 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     FolderTreeContentName, FolderTreeContract, FolderTreeDocument, FolderTreePartContract,
     FolderTreePartDocument, FolderTreePartFolder, FolderTreePartFolderKind, FolderTreePartPerson,
-    FolderTreePartsItem, StepBody, read_folder_tree, read_folder_tree_part, write_folder_tree,
-    write_folder_tree_part,
+    FolderTreePartTrashState, FolderTreePartsItem, StepBody, read_folder_tree,
+    read_folder_tree_part, write_folder_tree, write_folder_tree_part,
 };
 
-use super::folder::{Folder, FolderKind, FolderOwner};
+use super::folder::{Folder, FolderKind, FolderOwner, FolderTrash};
 use crate::removal::strict::{
     BODY_VERSION, ContractLimits, read_strict, state_body, state_document,
 };
@@ -102,6 +102,12 @@ fn folder_of(written: FolderTreePartFolder) -> Result<Folder, Failure> {
         name: written.name,
         parent: written.parent,
         kind,
+        trash: written.trash.map(|trash| FolderTrash {
+            since: trash.since,
+            until: trash.until,
+            from: trash.from,
+            with: trash.with,
+        }),
     })
 }
 
@@ -128,6 +134,12 @@ fn written_folder(folder: &Folder) -> FolderTreePartFolder {
         name: folder.name.clone(),
         owner,
         parent: folder.parent.clone(),
+        trash: folder.trash.as_ref().map(|trash| FolderTreePartTrashState {
+            from: trash.from.clone(),
+            since: trash.since.clone(),
+            until: trash.until.clone(),
+            with: trash.with.clone(),
+        }),
     }
 }
 
