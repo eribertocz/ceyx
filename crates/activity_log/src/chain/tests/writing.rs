@@ -205,3 +205,28 @@ async fn con_41_1_every_written_step_is_a_change_holding_an_activity_group() {
         );
     }
 }
+
+#[tokio::test]
+async fn con_15_10_a_chain_belongs_to_one_server_and_one_day_in_the_order_of_previous() {
+    let store = MemoryStore::default();
+    let ports = Ports::new(1);
+    let mut writer = ChainWriter::new(ports.steps(&store));
+    assert_eq!(writer.write(sign_ins(2)).await.written, 2);
+    ports.to_july_1();
+    assert_eq!(writer.write(sign_ins(2)).await.written, 2);
+    for day in ["2026-06-30", "2026-07-01"] {
+        let records: Vec<_> = groups_of(&store, day).await.concat();
+        assert_eq!(records[0].act, ActivityRecordAct::ChainOpened, "{day}");
+        let sign_ins = records
+            .iter()
+            .filter(|record| record.act == ActivityRecordAct::SignIn);
+        assert_eq!(sign_ins.count(), 2, "{day}");
+        assert_linked(&records);
+    }
+    assert!(
+        store
+            .names()
+            .iter()
+            .all(|name| name.contains(&format!("/{}/", server().as_str())))
+    );
+}

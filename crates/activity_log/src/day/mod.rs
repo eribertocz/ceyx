@@ -24,7 +24,7 @@ pub use removal::{ExpiredDay, KeepingTime, expired_days};
 
 pub(crate) use chains::{DayChainRead, chains_of};
 pub(crate) use digest::{day_of_digest, read_digests};
-pub(crate) use join::joined_sequence;
+pub(crate) use join::{is_whole_joined, joined_sequence};
 
 #[cfg(test)]
 pub(crate) mod tests;

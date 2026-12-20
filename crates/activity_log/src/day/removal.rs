@@ -15,7 +15,7 @@ use ceyx_storage::store::{ObjectName, ObjectStore};
 use ceyx_text::normalization::is_nfc;
 
 use super::digest::{day_of_digest, read_digests};
-use super::join::joined_sequence;
+use super::join::{is_whole_joined, joined_sequence};
 use crate::chain::failures::corrupt;
 use crate::chain::records::Day;
 
@@ -125,5 +125,8 @@ async fn joined_count(store: &dyn ObjectStore, day: &Day) -> Result<Option<i64>,
     )
     .map_err(|_| corrupt())?;
     let joined = read_activity_joined(&read).map_err(|_| corrupt())?;
+    if !is_whole_joined(&joined, day) {
+        return Err(corrupt());
+    }
     Ok(Some(joined.count.get()))
 }

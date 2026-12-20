@@ -20,7 +20,7 @@ use ceyx_text::normalization::is_nfc;
 use super::outcome::{Delivered, delivered};
 use crate::chain::failures::corrupt;
 use crate::chain::records::Day;
-use crate::day::{chains_of, joined_sequence};
+use crate::day::{chains_of, is_whole_joined, joined_sequence};
 
 /// The most records of a page (CON-15.14).
 pub const MOST_PER_PAGE: usize = 200;
@@ -239,6 +239,10 @@ async fn records_of_day(store: &dyn ObjectStore, day: &Day) -> Result<Vec<ReadRe
 }
 
 /// The joined day of `day`, when its step exists.
+///
+/// # Errors
+///
+/// `CYX_STO_CORRUPT` when it is damaged (CON-57.3); the failure of the store.
 async fn joined_of(
     store: &dyn ObjectStore,
     day: &Day,
@@ -254,7 +258,11 @@ async fn joined_of(
         MOST_JOINED_BYTES,
         DEEPEST_JOINED,
     )?;
-    read_activity_joined(&read).map(Some).map_err(|_| corrupt())
+    let joined = read_activity_joined(&read).map_err(|_| corrupt())?;
+    if !is_whole_joined(&joined, day) {
+        return Err(corrupt());
+    }
+    Ok(Some(joined))
 }
 
 /// The records of every part of `joined`, each with the outcome it delivers (CON-58.3).

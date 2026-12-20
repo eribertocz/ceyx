@@ -2,13 +2,16 @@
 
 use std::time::Duration;
 
+use ceyx_contracts::document::SafeInteger;
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, read_document,
 };
 use ceyx_contracts::generated::{
-    ActivityDayDocument, ActivityDayRecordsItemDelivered, ActivityRecordOutcome, read_activity_day,
+    ActivityDayDocument, ActivityDayRecordsItemDelivered, ActivityJoinedContract,
+    ActivityJoinedDocument, ActivityRecordOutcome, Date, StepBody, read_activity_day,
+    write_activity_joined,
 };
-use ceyx_storage::sequence::{ContentName, read_content};
+use ceyx_storage::sequence::{ContentName, NewStep, SequenceName, StepHolding, read_content};
 use ceyx_storage::store::ReadOutcome;
 use ceyx_text::normalization::is_nfc;
 
@@ -16,6 +19,7 @@ use super::{NothingCondemned, OTHER_SERVER, id_of, item_step, steps_of};
 use crate::chain::ChainWriter;
 use crate::chain::tests::{MemoryStore, Ports, sign_ins};
 use crate::day::{close_open_chains, join_day};
+use crate::read::{Filters, read_page};
 use crate::record::RecordedAct;
 use crate::record::tests::{act_of, recorder, records};
 
@@ -165,4 +169,54 @@ async fn con_57_1_a_day_with_an_open_chain_is_not_joined() {
         .await
         .unwrap_err();
     assert_eq!(failure.code_text(), "CYX_STO_CORRUPT");
+}
+
+/// Writes, as another server, a joined day of 2026-06-30 that holds `day`, `count` and no part,
+/// then reads the log: the code of its failure, if any.
+async fn read_with_joined(day: &str, count: i64) -> Option<&'static str> {
+    let store = MemoryStore::default();
+    let ports = Ports::new(1);
+    let mut writer = ChainWriter::new(ports.steps(&store));
+    assert_eq!(writer.write(sign_ins(3)).await.written, 3);
+    writer.close().await.unwrap();
+    let joined = ActivityJoinedDocument {
+        contract: ActivityJoinedContract::CeyxActivityJoined,
+        contract_version: "1.0.0".to_owned(),
+        count: SafeInteger::new(count).unwrap(),
+        day: Date::parse(day).unwrap(),
+        parts: Vec::new(),
+    };
+    let step = NewStep {
+        holding: StepHolding::State(StepBody {
+            contract: "ceyx.activity_joined".to_owned(),
+            contract_version: "1.0.0".to_owned(),
+            as_read: write_activity_joined(&joined),
+        }),
+        record_id: None,
+        claim: None,
+    };
+    let closer = Ports::new(2);
+    let sequence = SequenceName::new("activity/2026-06-30/joined").unwrap();
+    closer
+        .steps(&store)
+        .write(&sequence, None, step)
+        .await
+        .unwrap();
+    read_page(&store, &Filters::default(), 10)
+        .await
+        .err()
+        .map(|failure| failure.code_text())
+}
+
+#[tokio::test]
+async fn con_57_3_a_joined_day_of_another_day_or_with_too_few_parts_is_damaged() {
+    assert_eq!(read_with_joined("2026-06-30", 0).await, None);
+    assert_eq!(
+        read_with_joined("2026-06-29", 0).await,
+        Some("CYX_STO_CORRUPT")
+    );
+    assert_eq!(
+        read_with_joined("2026-06-30", 5).await,
+        Some("CYX_STO_CORRUPT")
+    );
 }

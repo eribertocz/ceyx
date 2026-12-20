@@ -36,6 +36,15 @@ pub(crate) fn joined_sequence(day: &Day) -> Result<SequenceName, Failure> {
     SequenceName::new(&format!("activity/{}/joined", day.as_str()))
 }
 
+/// Whether `joined` is whole as the joined day of `day` (CON-57.3): its `day` is `day`, and
+/// it names `count` divided by 1 000, rounded up, parts. Any other body is damaged.
+pub(crate) fn is_whole_joined(joined: &ActivityJoinedDocument, day: &Day) -> bool {
+    let parts = u64::try_from(joined.count.get())
+        .ok()
+        .map(|count| count.div_ceil(RECORDS_PER_PART as u64));
+    joined.day.as_str() == day.as_str() && parts == u64::try_from(joined.parts.len()).ok()
+}
+
 /// Joins `day`, whose chains are all closed (STO-8.2): writes its parts, each a
 /// `ceyx.activity_day` content (CON-58), then the one step of `activity/<day>/joined`, of kind
 /// `state`, holding the `ceyx.activity_joined` that names them in order (CON-57). The parts
