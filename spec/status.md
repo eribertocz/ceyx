@@ -147,8 +147,8 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Text | 3 | #636: rows 7 and 12c need it first (FLU-4.4) |
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
-| Index and maintenance | 7, 8, 16 | One issue |
-| Activity log | 9a, 9b, 9c | One issue |
+| Index and maintenance | 7, 8, 16 | #663 holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 waits for 15 and 17 |
+| Activity log | 9a, 9b, 9c | #662 |
 | Roles and folders | 10, 10b, 13 | One issue |
 | Entries, the person and import | 14, 15, 18 | One issue |
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
