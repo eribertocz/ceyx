@@ -156,7 +156,7 @@ Where every chapter and every rule lives.
 | CON-43 | `ceyx.installation` | [`contracts/service.md`](contracts/service.md) | CON-43.1, CON-43.2, CON-43.3, CON-43.4 |
 | CON-44 | `ceyx.sessions` | [`contracts/person.md`](contracts/person.md) | CON-44.1, CON-44.2, CON-44.3, CON-44.4 |
 | CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8, CON-45.9 |
-| CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5 |
+| CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5, CON-46.6, CON-46.7, CON-46.8 |
 | CON-47 | `ceyx.resources` | [`contracts/storage.md`](contracts/storage.md) | CON-47.1 |
 | CON-48 | `ceyx.entry_state` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-48.1, CON-48.2, CON-48.3, CON-48.4, CON-48.5 |
 | CON-49 | `ceyx.folder_tree` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-49.1, CON-49.2, CON-49.3, CON-49.4, CON-49.5 |
