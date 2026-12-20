@@ -2,13 +2,15 @@
 //! and the person, built for each request around the feed it holds, and the ports of
 //! capabilities, the event stream and sign-out (SGN-3, SGN-4.5, SGN-7, CON-12, CON-19, CON-33),
 //! with sign-in, sign-out and ended sessions recorded (ROL-7.1) and the refusals without a
-//! session counted (CON-15.9).
+//! session counted (CON-15.9); and the check of the session the door makes once, before it
+//! counts a request toward the requests of its person (ADM-5.6).
 
 use ceyx_activity_log::record::{Act, Ended};
 use ceyx_contracts::error::{ErrorClass, Failure};
 use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
 };
+use ceyx_limits::{PersonKey, Requester};
 use ceyx_sign_in::attempt::{ProviderMetadata, SecretText};
 use ceyx_sign_in::id_token::LogoutTokenExpectations;
 use ceyx_sign_in::session::ValidSession;
@@ -18,6 +20,7 @@ use ceyx_web_door::events::{StreamSession, StreamSessionFuture};
 use ceyx_web_door::me::MeRoutes;
 use ceyx_web_door::sign_in::SignInRoutes;
 use ceyx_web_door::sign_out::{BackChannelPorts, SignOutFuture, SignOutPorts};
+use ceyx_web_door::{GateFuture, RequestGate};
 
 use super::renewing::track;
 use super::shared::{Shared, feed_left};
@@ -134,6 +137,19 @@ pub(super) async fn valid_session(
         })?;
     track(shared, head, &session);
     Ok(session)
+}
+
+impl RequestGate for ServerPorts {
+    fn accept<'request>(&'request self, head: &'request RequestHead) -> GateFuture<'request> {
+        Box::pin(async move {
+            let session = valid_session(self.0, head).await?;
+            let person = &session.record().entry.person;
+            Ok(Requester::Person(PersonKey::new(
+                person.issuer(),
+                person.subject(),
+            )))
+        })
+    }
 }
 
 impl RoleOfRequest for ServerPorts {

@@ -1,19 +1,28 @@
 //! The handler of the web door: it serves the routes that need no other module (the browser
-//! application, `ceyx.installation`, the files of the brand) and hands every other route of
-//! the table to the handler it was given for it, after the cookies its check never reads are
-//! taken away (CON-29.2).
+//! application, `ceyx.installation`, the files of the brand, the published contracts and tokens
+//! and the key set) and hands every other route of the table to the handler it was given for
+//! it, after the cookies its check never reads are taken away (CON-29.2). With a limit, a
+//! request under `/api` is first checked by its session and counted toward the requests of its
+//! person (CON-26.8 step 6, ADM-5.6).
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
+use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::generated::Uuid;
 use ceyx_http_server::{
-    FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, Route,
+    FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead, Route,
 };
+use ceyx_limits::{RequestLimiter, Requester, ServersAlive};
+use ceyx_telemetry::{Door, Metrics};
 
 use crate::application::Application;
 use crate::brand::Brand;
 use crate::installation::{InstallationValues, installation_bytes, installation_reply};
-use crate::route_check::route_check;
+use crate::published::{KeySet, contracts_reply, tokens_reply};
+use crate::route_check::{RouteCheck, route_check};
 use crate::routes::route_table;
 
 /// The header that carries the cookies of a request.
@@ -25,9 +34,78 @@ const ASSETS_PATTERN: &str = "/assets/{file}";
 const INSTALLATION_PATTERN: &str = "/installation";
 /// The pattern of the files of the brand (CON-27.3).
 const BRAND_PATTERN: &str = "/brand/{identity}";
+/// The pattern of the published contracts (CON-27.4).
+const CONTRACTS_PATTERN: &str = "/contracts/{version}/…";
+/// The pattern of the published tokens (CON-27.4).
+const TOKENS_PATTERN: &str = "/tokens/{version}/…";
+/// The pattern of the key set (CON-27.3, SGN-11.1).
+const KEYS_PATTERN: &str = "/.well-known/ceyx-keys";
 
 /// The patterns of the `GET` routes the door serves itself.
-const OWN_PATTERNS: [&str; 3] = [ASSETS_PATTERN, INSTALLATION_PATTERN, BRAND_PATTERN];
+const OWN_PATTERNS: [&str; 6] = [
+    ASSETS_PATTERN,
+    INSTALLATION_PATTERN,
+    BRAND_PATTERN,
+    CONTRACTS_PATTERN,
+    TOKENS_PATTERN,
+    KEYS_PATTERN,
+];
+
+/// The start of the routes of a public link, which have their own limits (CON-27.2,
+/// CON-18.12).
+const PUBLIC_START: &str = "/api/v1/public/";
+
+/// The future of the check of a session.
+pub type GateFuture<'request> =
+    Pin<Box<dyn Future<Output = Result<Requester, Failure>> + Send + 'request>>;
+
+/// The check of the session of a request under `/api` (SGN-4.5), made once at step 6 of
+/// CON-26.8, before the request is counted (ADM-5.6).
+pub trait RequestGate: Send + Sync {
+    /// The person whose session `head` carries, once that session is accepted.
+    ///
+    /// # Errors
+    ///
+    /// The refusal of the session: `not_signed_in` without a valid session, or the failure of
+    /// what holds the sessions.
+    fn accept<'request>(&'request self, head: &'request RequestHead) -> GateFuture<'request>;
+}
+
+/// What the door needs to count the requests of each person (ADM-5.1, ADM-5.3, ADM-5.6).
+pub struct DoorLimit {
+    /// The check of the session.
+    pub gate: Arc<dyn RequestGate>,
+    /// The counts of this server.
+    pub limiter: Arc<RequestLimiter>,
+    /// The servers alive, whose number gives this server's share (STO-7.5).
+    pub alive: Arc<ServersAlive<Uuid>>,
+    /// The clock port (ENG-4.2).
+    pub clock: Arc<dyn Clock>,
+    /// The metrics, where a request over the limit is counted (ADM-6.4).
+    pub metrics: Metrics,
+}
+
+impl DoorLimit {
+    /// The check of the session of `head`, then the count of the request of its person: the
+    /// refusal of either, or `None` when the request goes on.
+    async fn refusal(&self, head: &RequestHead) -> Option<Failure> {
+        let requester = match self.gate.accept(head).await {
+            Ok(requester) => requester,
+            Err(failure) => return Some(failure),
+        };
+        let now = self.clock.monotonic();
+        let alive = self.alive.count(now);
+        let refused = self.limiter.count(&requester, now, alive).err()?;
+        self.metrics.request_over_limit(Door::Web);
+        Some(refused)
+    }
+}
+
+/// Whether a request of `route`, whose check is `check`, is counted toward the requests of its
+/// person: every route under `/api` but those of a public link (ADM-5.6).
+fn is_counted(check: RouteCheck, route: &Route) -> bool {
+    check == RouteCheck::AntiForgeryHeader && !route.pattern.as_str().starts_with(PUBLIC_START)
+}
 
 /// The handler another module gives for one route of the table.
 struct RouteHandler {
@@ -49,6 +127,10 @@ pub struct WebDoor {
     installation: Vec<u8>,
     /// The handlers of the routes other modules serve.
     handlers: Vec<RouteHandler>,
+    /// The key set (SGN-11.1).
+    key_set: KeySet,
+    /// The limit of requests, when the door counts them (ADM-5.1).
+    limit: Option<DoorLimit>,
 }
 
 impl WebDoor {
@@ -63,6 +145,24 @@ impl WebDoor {
             brand,
             installation,
             handlers: Vec::new(),
+            key_set: KeySet::default(),
+            limit: None,
+        }
+    }
+
+    /// The same door, publishing `key_set` at `/.well-known/ceyx-keys` (SGN-11.1).
+    #[must_use]
+    pub fn with_key_set(self, key_set: KeySet) -> Self {
+        Self { key_set, ..self }
+    }
+
+    /// The same door, checking the session of each request under `/api` and counting it
+    /// toward the requests of its person by `limit` (CON-26.8 step 6, ADM-5.6).
+    #[must_use]
+    pub fn with_limit(self, limit: DoorLimit) -> Self {
+        Self {
+            limit: Some(limit),
+            ..self
         }
     }
 
@@ -119,6 +219,9 @@ impl WebDoor {
                     .file(last_segment(target))
                     .unwrap_or_else(file_not_found),
             ),
+            CONTRACTS_PATTERN => Some(contracts_reply(target)),
+            TOKENS_PATTERN => Some(tokens_reply(target)),
+            KEYS_PATTERN => Some(self.key_set.reply()),
             _ => None,
         }
     }
@@ -142,10 +245,18 @@ impl Handler for WebDoor {
         if let Some(reply) = self.own_reply(&route, &request.head.target) {
             return ready(reply);
         }
-        match self.handler_of(route.method, route.pattern.as_str()) {
-            Some(handler) => handler.handle(request),
-            None => ready(Reply::failure(Failure::internal())),
-        }
+        let Some(handler) = self.handler_of(route.method, route.pattern.as_str()) else {
+            return ready(Reply::failure(Failure::internal()));
+        };
+        let Some(limit) = self.limit.as_ref().filter(|_| is_counted(check, &route)) else {
+            return handler.handle(request);
+        };
+        Box::pin(async move {
+            match limit.refusal(&request.head).await {
+                Some(refusal) => Reply::failure(refusal),
+                None => handler.handle(request).await,
+            }
+        })
     }
 }
 
