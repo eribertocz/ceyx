@@ -12,28 +12,28 @@ use super::records::Day;
 
 /// The end of a chain this writer saw.
 #[derive(Clone)]
-pub(super) struct ChainEnd {
+pub(crate) struct ChainEnd {
     /// The last step of the chain.
-    pub(super) step: Step,
+    pub(crate) step: Step,
     /// The identity of its last record.
-    pub(super) last: Identity,
+    pub(crate) last: Identity,
     /// The number of records of the chain, `chain_opened` included.
-    pub(super) count: usize,
+    pub(crate) count: usize,
 }
 
 /// A chain of one day.
-pub(super) struct DayChain {
+pub(crate) struct DayChain {
     /// The day.
-    pub(super) day: Day,
+    pub(crate) day: Day,
     /// Its sequence (STO-2.3).
-    pub(super) sequence: SequenceName,
+    pub(crate) sequence: SequenceName,
     /// Its end, when this writer saw a step of it.
-    pub(super) end: Option<ChainEnd>,
+    pub(crate) end: Option<ChainEnd>,
 }
 
 /// The chain of the writer.
 #[derive(Default)]
-pub(super) enum Chain {
+pub(crate) enum Chain {
     /// No chain is open, and the chain of the latest day has no step.
     #[default]
     Absent,
@@ -46,7 +46,7 @@ pub(super) enum Chain {
 }
 
 /// What reading the end of a chain found.
-pub(super) enum Found {
+pub(crate) enum Found {
     /// The chain is open, with this end, or none when it has no step.
     Open(Option<ChainEnd>),
     /// The chain ends with the `chain_closed` of this identity.
@@ -60,7 +60,7 @@ pub(super) enum Found {
 ///
 /// `CYX_STO_CORRUPT` when a step is damaged or the chain is shorter than the end this writer
 /// saw; otherwise the failure of the store.
-pub(super) async fn read_end(store: &dyn ObjectStore, chain: &DayChain) -> Result<Found, Failure> {
+pub(crate) async fn read_end(store: &dyn ObjectStore, chain: &DayChain) -> Result<Found, Failure> {
     let Some(last) = end_of(store, &chain.sequence).await? else {
         return match chain.end {
             Some(_) => Err(corrupt()),

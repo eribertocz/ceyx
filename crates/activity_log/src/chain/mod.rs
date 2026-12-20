@@ -12,13 +12,13 @@
 //! It does not decide which acts are recorded, nor pace the writes, nor close the day. Nothing
 //! here logs a record or a step body.
 
-mod end;
-mod failures;
-mod group;
-mod records;
+pub(crate) mod end;
+pub(crate) mod failures;
+pub(crate) mod group;
+pub(crate) mod records;
 mod writer;
 
 pub use writer::{ChainWriter, WriteReport};
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

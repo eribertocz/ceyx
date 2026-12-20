@@ -17,16 +17,16 @@ struct State {
 
 /// A store in memory.
 #[derive(Default)]
-pub(super) struct MemoryStore(Mutex<State>);
+pub(crate) struct MemoryStore(Mutex<State>);
 
 impl MemoryStore {
     /// Makes the next create of `name` fail with `CYX_STO_UNAVAILABLE`, writing nothing.
-    pub(super) fn fail_next_create_of(&self, name: &str) {
+    pub(crate) fn fail_next_create_of(&self, name: &str) {
         self.0.lock().unwrap().failing.insert(name.to_owned());
     }
 
     /// The names of every object.
-    pub(super) fn names(&self) -> Vec<String> {
+    pub(crate) fn names(&self) -> Vec<String> {
         self.0.lock().unwrap().objects.keys().cloned().collect()
     }
 }

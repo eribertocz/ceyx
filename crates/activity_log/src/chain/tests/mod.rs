@@ -3,7 +3,7 @@
 
 mod closing;
 mod day_close;
-mod memory_store;
+pub(crate) mod memory_store;
 mod writing;
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
@@ -23,7 +23,7 @@ use ceyx_storage::sequence::{SequenceName, StepNumber, StepRead, StepWriter, rea
 use ceyx_storage::store::ObjectStore;
 use ceyx_text::normalization::is_nfc;
 
-use memory_store::MemoryStore;
+pub(crate) use memory_store::MemoryStore;
 
 /// 2026-06-30T10:00:00Z in nanoseconds since 1970.
 const JUNE_30: i128 = 1_782_813_600_000_000_000;
@@ -35,16 +35,16 @@ const JULY_1: i128 = 1_782_864_005_000_000_000;
 const SERVER: &str = "01938f2a-0000-7000-8000-000000000001";
 
 /// The clock and randomness ports of one test server.
-pub(super) struct Ports {
+pub(crate) struct Ports {
     /// The clock, on 2026-06-30 until a test moves it.
-    pub(super) clock: ManualClock,
+    pub(crate) clock: ManualClock,
     /// The randomness.
-    pub(super) randomness: ScriptedRandomness,
+    pub(crate) randomness: ScriptedRandomness,
 }
 
 impl Ports {
     /// The ports of a server whose randomness starts from `seed`.
-    pub(super) fn new(seed: u32) -> Self {
+    pub(crate) fn new(seed: u32) -> Self {
         let bytes = (0..400_000_u32)
             .map(|index| u8::try_from((index * 7 + seed * 13) % 251).unwrap())
             .collect();
@@ -55,13 +55,13 @@ impl Ports {
     }
 
     /// Moves the clock to 2026-07-01.
-    pub(super) fn to_july_1(&self) {
+    pub(crate) fn to_july_1(&self) {
         self.clock
             .set_wall_time(WallTime::from_unix_nanoseconds(JULY_1));
     }
 
     /// The step writer of the test server on `store`.
-    pub(super) fn steps<'a>(&'a self, store: &'a dyn ObjectStore) -> StepWriter<'a> {
+    pub(crate) fn steps<'a>(&'a self, store: &'a dyn ObjectStore) -> StepWriter<'a> {
         StepWriter {
             store,
             clock: &self.clock,
@@ -72,17 +72,17 @@ impl Ports {
 }
 
 /// The feed identity of the test server.
-pub(super) fn server() -> Uuid {
+pub(crate) fn server() -> Uuid {
     Uuid::parse(SERVER).unwrap()
 }
 
 /// The chain of the test server on `day`.
-pub(super) fn chain_of(day: &str) -> SequenceName {
+pub(crate) fn chain_of(day: &str) -> SequenceName {
     SequenceName::new(&format!("activity/{day}/{SERVER}")).unwrap()
 }
 
 /// The object name of step `number` of the chain of `day`.
-pub(super) fn step_name(day: &str, number: u64) -> String {
+pub(crate) fn step_name(day: &str, number: u64) -> String {
     chain_of(day)
         .step_object(StepNumber::new(number).unwrap())
         .unwrap()
@@ -91,7 +91,7 @@ pub(super) fn step_name(day: &str, number: u64) -> String {
 }
 
 /// The sign-in record of person `number`, given as an act's module gives it: no `previous`.
-pub(super) fn sign_in(number: usize) -> ActivityRecordDocument {
+pub(crate) fn sign_in(number: usize) -> ActivityRecordDocument {
     ActivityRecordDocument {
         act: ActivityRecordAct::SignIn,
         actor: ActivityRecordActing {
@@ -124,12 +124,12 @@ pub(super) fn sign_in(number: usize) -> ActivityRecordDocument {
 }
 
 /// `count` sign-in records.
-pub(super) fn sign_ins(count: usize) -> Vec<ActivityRecordDocument> {
+pub(crate) fn sign_ins(count: usize) -> Vec<ActivityRecordDocument> {
     (0..count).map(sign_in).collect()
 }
 
 /// The identity of `record` (CON-1.5).
-pub(super) fn identity(record: &ActivityRecordDocument) -> Identity {
+pub(crate) fn identity(record: &ActivityRecordDocument) -> Identity {
     let bytes = canonical_bytes(&write_activity_record(record));
     Identity::parse(DocumentIdentity::of(&bytes, &sha256).as_str()).unwrap()
 }
@@ -145,7 +145,7 @@ fn limits() -> DocumentLimits {
 /// The body of `step` read strictly as a `ceyx.activity_group`, with its canonical size, after
 /// checking that the step is a `change`; each record is also read strictly on its own as a
 /// `ceyx.activity_record` (CON-41.1).
-pub(super) fn group_of(step: &StepDocument) -> (ActivityGroupDocument, usize) {
+pub(crate) fn group_of(step: &StepDocument) -> (ActivityGroupDocument, usize) {
     assert_eq!(step.kind, StepKind::Change);
     let body = canonical_bytes(&step.body.as_ref().unwrap().as_read);
     let versions = [ContractVersion::parse("1.0.0").unwrap()];
@@ -174,7 +174,7 @@ pub(super) fn group_of(step: &StepDocument) -> (ActivityGroupDocument, usize) {
 }
 
 /// Every step of the chain of `day`, from step 1 to the first absent one.
-pub(super) async fn steps_of(store: &dyn ObjectStore, day: &str) -> Vec<StepDocument> {
+pub(crate) async fn steps_of(store: &dyn ObjectStore, day: &str) -> Vec<StepDocument> {
     let chain = chain_of(day);
     let mut steps = Vec::new();
     let mut number = StepNumber::FIRST;
@@ -186,7 +186,7 @@ pub(super) async fn steps_of(store: &dyn ObjectStore, day: &str) -> Vec<StepDocu
 }
 
 /// The records of every step of the chain of `day`, step by step.
-pub(super) async fn groups_of(
+pub(crate) async fn groups_of(
     store: &dyn ObjectStore,
     day: &str,
 ) -> Vec<Vec<ActivityRecordDocument>> {
@@ -198,18 +198,18 @@ pub(super) async fn groups_of(
 }
 
 /// Checks that every record of `records` after the first names the one before it.
-pub(super) fn assert_linked(records: &[ActivityRecordDocument]) {
+pub(crate) fn assert_linked(records: &[ActivityRecordDocument]) {
     for pair in records.windows(2) {
         assert_eq!(pair[1].previous.as_ref(), Some(&identity(&pair[0])));
     }
 }
 
 /// The code of `failure`.
-pub(super) fn code(failure: Option<&Failure>) -> Option<&'static str> {
+pub(crate) fn code(failure: Option<&Failure>) -> Option<&'static str> {
     failure.map(Failure::code_text)
 }
 
 /// A text node of `length` characters `a`.
-pub(super) fn text_of(length: usize) -> Node {
+pub(crate) fn text_of(length: usize) -> Node {
     Node::Text("a".repeat(length))
 }

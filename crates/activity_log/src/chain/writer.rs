@@ -10,7 +10,7 @@ use ceyx_storage::sequence::{NewStep, Step, StepHolding, StepWriter, WriteOutcom
 use super::end::{Chain, ChainEnd, DayChain, Found, read_end};
 use super::failures::{act_unavailable, corrupt, is_corrupt};
 use super::group::{Group, Waiting, next_group, read_group};
-use super::records::{Day, chain_closed, chain_opened, check_given};
+use super::records::{Closer, Day, chain_closed, chain_opened, check_given};
 
 /// What a write did (CON-15.4): the first `written` records given are in the chain, so their
 /// acts may go on; the others are not, and their acts answer `CYX_ACT_UNAVAILABLE`.
@@ -334,7 +334,13 @@ impl<'a> ChainWriter<'a> {
             self.chain = Chain::Absent;
             return Ok(Closing::Nothing);
         };
-        match chain_closed(&self.steps, &chain.sequence, end.last, end.count) {
+        match chain_closed(
+            &self.steps,
+            &chain.sequence,
+            end.last,
+            end.count,
+            Closer::Own,
+        ) {
             Ok(record) => self.write_closing(chain, record).await,
             Err(failure) => {
                 self.chain = Chain::Open(chain);

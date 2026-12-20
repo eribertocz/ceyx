@@ -34,23 +34,23 @@ const MOST_GROUP_BYTES: usize = 1_048_576;
 const DEEPEST_STEP: u32 = 32;
 
 /// A record waiting for its step.
-pub(super) struct Waiting {
+pub(crate) struct Waiting {
     /// The record, without `previous` unless it is `chain_opened`.
-    pub(super) record: ActivityRecordDocument,
+    pub(crate) record: ActivityRecordDocument,
     /// Whether the caller gave it, so that its act waits for it.
-    pub(super) given: bool,
+    pub(crate) given: bool,
 }
 
 /// The records of one step, in the order of the chain.
-pub(super) struct Group {
+pub(crate) struct Group {
     /// The body of the step.
-    pub(super) body: StepBody,
+    pub(crate) body: StepBody,
     /// The number of records in it.
-    pub(super) records: usize,
+    pub(crate) records: usize,
     /// The number of those the caller gave.
-    pub(super) given: usize,
+    pub(crate) given: usize,
     /// The identity of its last record.
-    pub(super) last: Identity,
+    pub(crate) last: Identity,
 }
 
 /// The next group of `waiting`, taken from its front, or `None` when nothing waits: as many
@@ -61,7 +61,7 @@ pub(super) struct Group {
 ///
 /// [`Failure::internal`] when the first record does not fit in a group alone, a defect of the
 /// caller (CON-15.14). The record stays waiting.
-pub(super) fn next_group(
+pub(crate) fn next_group(
     waiting: &mut VecDeque<Waiting>,
     mut previous: Option<Identity>,
 ) -> Result<Option<Group>, Failure> {
@@ -103,7 +103,7 @@ pub(super) fn next_group(
 }
 
 /// Whether `record` fits in a group alone once it names a record before it (STO-8.6).
-pub(super) fn fits_alone(record: &ActivityRecordDocument, placeholder: &Identity) -> bool {
+pub(crate) fn fits_alone(record: &ActivityRecordDocument, placeholder: &Identity) -> bool {
     let mut named = record.clone();
     named.previous = Some(placeholder.clone());
     let tree = write_activity_group(&group_of(vec![named]));
@@ -129,13 +129,13 @@ fn body_of(group: &ActivityGroupDocument) -> StepBody {
 }
 
 /// What a step of a chain holds, read back.
-pub(super) struct ReadGroup {
+pub(crate) struct ReadGroup {
     /// The number of its records.
-    pub(super) records: usize,
+    pub(crate) records: usize,
     /// The act of its last record.
-    pub(super) last_act: ActivityRecordAct,
+    pub(crate) last_act: ActivityRecordAct,
     /// The identity of its last record.
-    pub(super) last: Identity,
+    pub(crate) last: Identity,
 }
 
 /// The group of `step`, read strictly (CON-41.1).
@@ -144,19 +144,33 @@ pub(super) struct ReadGroup {
 ///
 /// `CYX_STO_CORRUPT` when the step is not a `change` or its body is not a
 /// `ceyx.activity_group` whose records are `ceyx.activity_record` documents.
-pub(super) fn read_group(step: &Step) -> Result<ReadGroup, Failure> {
+pub(crate) fn read_group(step: &Step) -> Result<ReadGroup, Failure> {
+    let records = records_of(step)?;
+    let last = records.last().ok_or_else(corrupt)?;
+    Ok(ReadGroup {
+        records: records.len(),
+        last_act: last.act,
+        last: identity_of(last)?,
+    })
+}
+
+/// The records of `step`, read strictly as one `ceyx.activity_group` (CON-41.1), in the order
+/// of the chain.
+///
+/// # Errors
+///
+/// `CYX_STO_CORRUPT` as [`read_group`].
+pub(crate) fn records_of(step: &Step) -> Result<Vec<ActivityRecordDocument>, Failure> {
     let document = step.document();
     if document.kind != StepKind::Change {
         return Err(corrupt());
     }
     let body = document.body.as_ref().ok_or_else(corrupt)?;
     let group = group_from_bytes(&canonical_bytes(&body.as_read)).ok_or_else(corrupt)?;
-    let last = group.records.last().ok_or_else(corrupt)?;
-    Ok(ReadGroup {
-        records: group.records.len(),
-        last_act: last.act,
-        last: identity_of(last)?,
-    })
+    if group.records.is_empty() {
+        return Err(corrupt());
+    }
+    Ok(group.records)
 }
 
 /// The group `bytes` hold, read strictly as a `ceyx.activity_group` of version `1.0.0` within

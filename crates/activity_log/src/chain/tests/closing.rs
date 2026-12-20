@@ -7,7 +7,7 @@ use super::{MemoryStore, Ports, assert_linked, groups_of, identity, sign_ins, st
 use crate::chain::ChainWriter;
 
 #[tokio::test]
-async fn con_15_11_two_records_then_close_append_chain_closed_with_count_3() {
+async fn con_15_11_two_records_then_close_append_chain_closed_with_count_3_and_no_object() {
     let store = MemoryStore::default();
     let ports = Ports::new(1);
     let mut writer = ChainWriter::new(ports.steps(&store));
@@ -20,9 +20,10 @@ async fn con_15_11_two_records_then_close_append_chain_closed_with_count_3() {
     assert_eq!(closed.act, ActivityRecordAct::ChainClosed);
     assert_eq!(closed.count.map(SafeInteger::get), Some(3));
     assert_eq!(closed.previous.as_ref(), Some(&identity(&groups[0][2])));
-    let object = closed.object.as_ref().unwrap();
+    assert_eq!(closed.object, None);
+    let opened = groups[0][0].object.as_ref().unwrap();
     assert_eq!(
-        object.id.as_deref(),
+        opened.id.as_deref(),
         Some("activity/2026-06-30/01938f2a-0000-7000-8000-000000000001")
     );
 }
