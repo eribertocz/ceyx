@@ -21,7 +21,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   needs HTTP/2 between the browser and Ceyx or its proxy: with HTTP/1.1 it shows the notice of
   ADM-8.11 and opens no dashboard.
 - **CON-26.3.** Bodies are JSON in UTF-8 (`application/json`), one document of the contract
-  the route names, except where a route names another type (CON-32, CON-33, CON-34). A body
+  the route names, except where a route names another type (CON-32, CON-33, CON-34, EXP-7.8). A body
   of a contract carries `contract` and `contract_version` (CON-1.1). A request body is at
   most 4 MiB, or the limit of its contract when smaller; over it the answer is
   `CYX_HTTP_BODY_TOO_LARGE`, before the body is read further (CON-1.13). A body that is not
@@ -68,7 +68,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `POST /folders/{folder}/acts` | An act of CON-17.10, `on`, `try` | `ceyx.folder`, or the `try` answer | Per act | 0.3.0 |
 | `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`) | — | List of `ceyx.entry` | `view` | 0.3.0 |
 | `POST /search` | `text`, `kind`, `after` | List of `ceyx.entry` and of `ceyx.search_entry` (CON-16.5, CON-24) | `view` | 0.3.0 |
-| `POST /entries` | A way of CON-16.11 and its input | `ceyx.entry`, 201 | Per way | 0.3.0 |
+| `POST /entries` | A way of CON-16.11 and its input; for `import`, the file (EXP-7.8) | `ceyx.entry`, 201 | Per way | 0.3.0 |
 | `GET /entries/{entry}` | — | `ceyx.entry` | `view` | 0.3.0 |
 | `POST /entries/{entry}/acts` | An act of CON-16.12, `on`, `try` | `ceyx.entry`, or the `try` answer | Per act | 0.3.0 |
 | `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` | 0.3.0 |
