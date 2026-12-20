@@ -408,7 +408,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 7 | A panel and a filter with the same `id`; an `id` "P 1" | `CYX_CON_ID_REPEATED`; `CYX_CON_ID_INVALID` | CON-1.6 |
 | 8 | A document of 2 MB plus one byte; a name of 201 code points | `CYX_CON_LIMIT` naming the limit and its value, before the rest is read | CON-1.13 |
 | 9 | A placement naming a panel that is not in `panels` | `CYX_CON_REFERENCE_UNRESOLVED` | CON-1.14 |
-| 10 | A panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |
+| 10 | An import of a file whose panel names a metric the model does not have | Accepted and stored as a draft | CON-1.14 |
 | 11 | A document with three defects | Three findings, ordered by place and then code | CON-1.19 |
 | 12 | A stored document of the previous contract version | Read through the step function; the stored bytes unchanged | CON-1.4 |
 | 13 | A schema change that rejects an example of the last release, without a major version | CI fails | CON-1.15 |
@@ -443,3 +443,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 42 | In a `timestamp` column of precision `ms` with time zone: `"2026-06-30T16:00:00.123Z"`; `"2026-06-30T16:00:00Z"`, `"2026-02-30T16:00:00.123Z"`, `"2026-06-30T16:00:00.123"` | The first accepted; each of the others `CYX_CON_VALUE_INVALID` at that value | CON-1.27 |
 | 43 | In a `list` column of `text`: `["a", null]`; `["a", 1]` | The first accepted; the second `CYX_CON_VALUE_INVALID` at `1` of that value | CON-1.27 |
 | 44 | A `members` answer with two `columns`; a `then.rows` row of 3 values for 4 columns | `CYX_CON_VALUE_INVALID` at `/members`; at that row | CON-1.27 |
+| 45 | From 0.4.0: a panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |
