@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-// Where the focus goes when the focused element is removed (DSG-5.8), and the scroll padding that
-// keeps a focused element clear of the areas that cover an edge (DSG-5.7).
+// Where the focus goes when the focused element is removed (DSG-5.8), the scroll padding that
+// keeps a focused element clear of the areas that cover an edge (DSG-5.7), and the return of the
+// focus to what opened a dialog once it closes (DSG-10.3).
+import { cleanup, render, waitFor } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
-import { focusAfterRemoval, scrollPaddingOf } from "../../src/base_components";
+import { Dialog, focusAfterRemoval, scrollPaddingOf } from "../../src/base_components";
+import { FocusReturn } from "../../src/base_components/focus";
 
 /** A container with a heading and a list of `count` items, each a button. */
 function listOf(count: number): HTMLElement {
@@ -77,5 +81,115 @@ describe("the focus is never covered (DSG-5.7)", () => {
 
   test("dsg_5_7_a_scrolling_area_without_covering_areas_has_no_scroll_padding", () => {
     expect(scrollPaddingOf([])).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+});
+
+/** A button named `name`, put in the body. */
+function buttonOf(name: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.textContent = name;
+  document.body.append(button);
+  return button;
+}
+
+/**
+ * The element that has the focus at the moment the element of `role` leaves the page, read when
+ * the page tells its removal.
+ */
+function focusWhenRemoved(role: string): Promise<Element | null> {
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector(`[role=${role}]`) === null) {
+        observer.disconnect();
+        resolve(document.activeElement);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+/**
+ * The focus returns to what opened a dialog, also when the focus moved before the browser started
+ * to hold it inside: the browser's own timing never decides where it returns.
+ */
+describe("the focus returns to what opened a dialog (DSG-10.3, components test case 2)", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  for (const kind of ["dialog", "alertdialog"] as const) {
+    test(`dsg_10_3_the_opener_has_the_focus_once_the_${kind}_closes`, async () => {
+      const opener = buttonOf("Sign out");
+      opener.focus();
+      const view = render(Dialog, {
+        props: {
+          title: "screen.preferences",
+          open: true,
+          kind,
+          onClose: () => undefined,
+          children: createRawSnippet(() => ({ render: () => "<button>Continue</button>" })),
+        },
+      });
+      opener.blur();
+      await waitFor(() => {
+        expect(document.activeElement?.closest(`[role=${kind}]`)).not.toBeNull();
+      });
+      const focusedWhenGone = focusWhenRemoved(kind);
+      await view.rerender({ open: false });
+      expect(await focusedWhenGone).toBe(opener);
+    });
+  }
+
+  test("dsg_10_3_the_focus_is_kept_and_given_back_once", () => {
+    const opener = buttonOf("Open");
+    const other = buttonOf("Other");
+    const focusReturn = new FocusReturn();
+    focusReturn.keep(opener);
+    other.focus();
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(opener);
+    other.focus();
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(other);
+  });
+
+  test("dsg_10_3_an_opener_gone_before_the_dialog_took_the_focus_gives_way_to_what_had_it", () => {
+    const opener = buttonOf("Keyboard shortcuts");
+    const menuButton = buttonOf("Your menu");
+    const focusReturn = new FocusReturn();
+    const inside = buttonOf("Close");
+    focusReturn.keep(opener);
+    focusReturn.taken(null);
+    focusReturn.taken(menuButton);
+    focusReturn.taken(inside);
+    opener.remove();
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(menuButton);
+  });
+
+  test("dsg_10_3_an_opener_that_cannot_take_the_focus_gives_way_to_what_had_it", () => {
+    const menu = document.createElement("div");
+    document.body.append(menu);
+    const menuButton = buttonOf("Your menu");
+    const focusReturn = new FocusReturn();
+    focusReturn.keep(menu);
+    focusReturn.taken(menuButton);
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(menuButton);
+  });
+
+  test("dsg_10_3_an_opener_no_longer_in_the_page_is_not_given_the_focus", () => {
+    const opener = buttonOf("Open");
+    const other = buttonOf("Other");
+    const focusReturn = new FocusReturn();
+    focusReturn.keep(opener);
+    focusReturn.keep(null);
+    other.focus();
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(other);
+    focusReturn.keep(opener);
+    opener.remove();
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(other);
   });
 });
