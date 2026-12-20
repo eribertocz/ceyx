@@ -348,7 +348,9 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `delivered` | enum | No | `done` when the item's step that names the record's `record_id` exists, `not_done` otherwise; present exactly when the record's `outcome` is `attempted` |
 
 - **CON-58.4.** A part is damaged when its `day` differs from that of the joined day, a record's
-  `at` is of another day, its records are out of order, or `delivered` is present or absent
+  `at` is of another day (except a `chain_closed`, whose `at` may be after its day when the
+  day-close work or the first write of the next day closed it, STO-8.3), its records are out
+  of order, or `delivered` is present or absent
   against `outcome`. Limits (constants): a part is at most 20 MB; depth 32.
 
 ## CON-59 `ceyx.bundles`

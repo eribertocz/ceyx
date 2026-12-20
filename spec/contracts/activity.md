@@ -23,9 +23,12 @@ this file fixes what a record is, when it is written and how the log proves it i
   when the item's sequence holds a step that names the record, `not_done` otherwise (the
   step lost a race or the server stopped). An act with no item step (`sign_in`, `sign_out`,
   `sessions_ended`, `export_asked`, `receipt_failed`) is written once with its final outcome,
-  before it is answered. The step that names the record is in the sequence of STO-2.3 that the
+  before it is answered; when that record cannot be written, the act is undone where it can be
+  and answers `CYX_ACT_UNAVAILABLE`: a session just created by a sign-in is ended again and the
+  sign-in shows "Could not sign in"; a session that a sign-out or `sessions_ended` ended stays
+  ended. The step that names the record is in the sequence of STO-2.3 that the
   act changes, found from the record alone; the reader looks at the step after the one
-  `object.version` names when the record has `object.version`, and at every step of the
+  whose body has the identity `object.version` (CON-1) when the record has `object.version`, and at every step of the
   sequence otherwise:
 
   | Acts of 0.3.0 | Sequence of the step |
@@ -38,7 +41,8 @@ this file fixes what a record is, when it is written and how the log proves it i
   `sessions_ended` has `object` of kind `person` naming the person whose sessions ended, one
   record for every session ended by one act; ending one session by its handle gives `object`
   of kind `session` with the handle as `id`. A sign-out the identity provider asks (SGN-7.2)
-  is `sign_out` with `actor` the person and `door` `server`. A session that ends by its own
+  is `sign_out` with `actor` the person and `door` `server`, without `object`: one record for
+  each logout request that ended at least one session, none for one that ended none. A session that ends by its own
   time (SGN-4) is not an act and is not recorded.
 - **CON-15.5.** Reading. Someone with `activity` (ROL-2.5) reads and filters by person,
   object, act, outcome and time; a person with `own_activity` reads their own records;
@@ -93,7 +97,17 @@ this file fixes what a record is, when it is written and how the log proves it i
   its code, at most 10 per person per minute [Default]; beyond that the refusals of that
   minute are summed into one `refusals_summed` record with their `count`. A refusal of a
   request without a valid session, token or link is counted in a metric (ADM-6.4) and never
-  recorded: an anonymous caller cannot make Ceyx write.
+  recorded: an anonymous caller cannot make Ceyx write. `refusals_summed` has `outcome`
+  `refused` with the `error` of the first refusal it sums, `actor` the person, the `door` of
+  that first refusal, no `object`, and `count` the refusals of that minute after the tenth; it is
+  written with the first record the server writes after that minute ends, or when its chain
+  closes, whichever comes first. In 0.3.0 the act a signed-in person can have refused is
+  ending a session by a handle that is not one of their live sessions (`DELETE
+  /me/sessions/{session}`): `sessions_ended` `refused` with `CYX_HTTP_ROUTE_NOT_FOUND` and
+  `object` of kind `session` with the handle, recorded only when the handle has the form of a
+  handle (64 lowercase hexadecimal digits, CON-44.2); any other form is not recorded.
+  `ceyx_refusals_without_session_total` counts every answer of class `not_signed_in` to a route that needs a session, every refused
+  `GET /signin/return` and every refused back-channel logout request.
 - **CON-15.10.** A chain belongs to one server and one day (UTC). Records are written in
   groups (STO-8); within a chain their order is the order of `previous`.
 - **CON-15.11.** A chain opens with `chain_opened`, which names the identity of the last
@@ -106,7 +120,8 @@ this file fixes what a record is, when it is written and how the log proves it i
   sequence. A server that closes its own chain gives no `object`.
 - **CON-15.12.** Day close. After each day ends, one `day_closed` record lists that day's
   chains with their head identities (the identity of each `chain_closed`) and counts (the
-  `count` of each `chain_closed`) and is signed as a JWS with the key of
+  `count` of each `chain_closed`), has `object` of kind `log` with `id` the sequence of its
+  joined day, `activity/<day>/joined` (CON-57.1), and is signed as a JWS with the key of
   SGN-11; the technical log (ADM-6.9) gets a line with the event `activity_day_closed`, so a
   day close shows outside the store too. The JWS is in compact form:
   its header holds `alg` and `kid` of the first key of `keys.signing` and `typ`
@@ -194,3 +209,8 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 29 | From 0.4.0: storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
 | 30 | From 0.4.0: two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
 | 31 | From 0.13.0: `ceyx install` adds a map resource | A record with `actor.kind` `operator`, `command` `install` and `door` `command` | CON-15.7 |
+| 32 | 13 refused acts of one person in one minute, the first with `CYX_HTTP_ROUTE_NOT_FOUND` | 10 records `refused`; then one `refusals_summed` `refused` with that code and `count` 3, written with the next record of the server or when its chain closes | CON-15.9 |
+| 33 | `DELETE /me/sessions/{session}` with a handle of 64 lowercase hexadecimal digits that is not a live session of the person; with the handle `abc` | `sessions_ended` `refused` with `CYX_HTTP_ROUTE_NOT_FOUND` and `object` of kind `session`; no record | CON-15.9 |
+| 34 | Storage refuses the record of a sign-in; of a sign-out | The new session ended again and "Could not sign in"; the session stays ended; `CYX_ACT_UNAVAILABLE`, each | CON-15.4 |
+| 35 | A back-channel logout that ends 2 sessions of one person; one that ends none | One `sign_out` with `door` `server` and no `object`; no record | CON-15.4 |
+| 36 | The `day_closed` of 2026-06-30 | `object` of kind `log` with `id` `activity/2026-06-30/joined` | CON-15.12 |
