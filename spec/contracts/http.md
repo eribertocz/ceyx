@@ -263,6 +263,12 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   hide another. No list answers a total count unless its rule says so (CON-16.4).
 - **CON-31.4.** The cursors of pivot headers and blocks (CON-9.9) have the same form and also
   name the opening; they end with it.
+- **CON-31.5.** A parameter of the address of a list or of a search that the route does not
+  name, that is given twice, or whose value is outside its form (an `order` or a `kind` not
+  listed, a `limit` outside 1 to 200, a `trash` that is not `true` or `false`, a `folder` that is
+  not an `id`) is refused with `CYX_HTTP_PARAMETER_INVALID`, which names the parameter in
+  `location.pointer` as `/<name>` (CON-13.3). A well-formed `folder` that does not exist, or may not be seen, is
+  `CYX_LIB_NOT_FOUND` (CON-13.4).
 
 ## CON-32 A panel call
 
@@ -419,6 +425,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28, a file of `/assets`, `/brand`, `/contracts` or `/tokens` that does not exist, or a `{session}` of CON-44.3 that is not one of the person's own live sessions | `not_found` | Not found. | CON-26.5 |
 | `CYX_HTTP_HEADER_MISSING` | A request to `/api` without a valid `Ceyx-Request` | `not_allowed` | This request lacks a required header. | CON-29.1 |
 | `CYX_HTTP_ORIGIN` | A request with a cookie that comes from another origin | `not_allowed` | This request came from another site. | CON-29.3 |
+| `CYX_HTTP_PARAMETER_INVALID` | A parameter of a list or a search address that is unknown, repeated or outside its form | `invalid_document` | A parameter of this request is not valid. | CON-31.5 |
 | `CYX_HTTP_VERSION_UNSUPPORTED` | `Ceyx-Contract-Version` names a major the server does not support | `invalid_document` | This contract version is not supported. | CON-29.4 |
 | `CYX_HTTP_BODY_TOO_LARGE` | A request body over the limit | `limit` | The request is too large. | CON-26.3 |
 | `CYX_HTTP_BODY_INVALID` | A body that is not JSON in UTF-8 and NFC, or not the type the route takes | `invalid_document` | The request body cannot be read. | CON-26.3 |
@@ -468,6 +475,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 36 | `POST /signout` with a valid session; with an ended one; with a provider without `end_session_endpoint` | 200 with an `address` that has `logout_hint`; 200 with an `address` without it, the cookie cleared; 200 with no `address`, the session ended | CON-45.6, CON-45.9 |
 | 37 | `POST /backchannel-logout` with a valid token; the same `jti` again; a token with a wrong `aud`; a body without `logout_token` | 200; 200 and nothing ended; 400 `CYX_SIGN_TOKEN_INVALID`; 400 `CYX_SIGN_TOKEN_INVALID` | CON-45.7 |
 | 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
+| 39 | `GET /entries?order=size`; `?limit=0`; `?trash=yes`; `?folder=a&folder=b`; `?colour=red`; a well-formed `folder` of someone else | `CYX_HTTP_PARAMETER_INVALID` at `/order`, `/limit`, `/trash`, `/folder`, `/colour`; `CYX_LIB_NOT_FOUND` | CON-31.5 |
 
 ## Verification
 

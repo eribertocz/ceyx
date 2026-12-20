@@ -130,6 +130,12 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   `start`, or with `folder` (`CYX_CON_FIELD_MISSING`, `CYX_CON_VALUE_INVALID` at the field),
   and any other kind without `folder`, or with `dashboard`, `owner` or `start`.
 
+- **CON-16.24.** **Acts and states.** An act on an entry whose state does not take it is refused
+  with `CYX_LIB_WRONG_STATE`: `recover` of an item that is not in the trash bin; any other act
+  on an item in the trash bin, for someone who may see it there (ROL-9.5); `endorse` of an item
+  that is endorsed, and `remove_endorsement` of one that is not. More than 20 tags in `set_tags`
+  is refused as in any document, `CYX_CON_LIMIT` at `/tags` (CON-16.10).
+
 ## CON-17 `ceyx.folder`
 
 - **CON-17.1.** Grants name only groups, only from the list the administrator declared
@@ -168,6 +174,8 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   decides names among siblings, depth and cycles; two such acts at once are ordered by it
   and the second is checked against the first. A move that would put a folder inside itself
   is `CYX_LIB_FOLDER_CYCLE`; one that would pass the depth limit is `CYX_LIB_DEPTH`.
+  Two moves that would make a cycle only together are ordered by the tree: the second
+  answers `CYX_LIB_FOLDER_CYCLE`, never `CYX_STO_CONFLICT`.
 - **CON-17.10.** The acts on a folder, each made on a state (`on`) and recorded (CON-15.8):
 
 | Act | Action | Input |
@@ -287,8 +295,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `CYX_LIB_PANEL_IN_USE` | A library panel in use is deleted | `conflict` | This library panel is in use. | CON-16.12 |
 | `CYX_LIB_GROUP_UNKNOWN` | A grant names a group that is not declared | `invalid_document` | This group is not declared. | CON-17.1 |
 | `CYX_LIB_DEPTH` | A folder would lie deeper than the limit | `limit` | Folders cannot be nested deeper. | CON-17.9 |
+| `CYX_LIB_WRONG_STATE` | An act on an entry whose state does not take it (CON-16.24) | `conflict` | This cannot be done to this item now. | CON-16.24 |
 | `CYX_LIB_FOLDER_CYCLE` | A folder would be moved inside itself | `invalid_document` | A folder cannot be moved inside itself. | CON-17.9 |
-| `CYX_LIB_TOO_MANY` | Over a count limit: tags, named restore points, personal views, folders in one part of the folder tree | `limit` | The limit of items was reached. | CON-16.10, CON-5.18, CON-16.19, CON-50.4 |
+| `CYX_LIB_TOO_MANY` | Over a count limit: named restore points, personal views, folders in one part of the folder tree | `limit` | The limit of items was reached. | CON-16.10, CON-5.18, CON-16.19, CON-50.4 |
 | `CYX_LINK_NOT_AVAILABLE` | The link does not exist, expired, was revoked or renewed, or its dashboard is in the trash bin | `not_found` | This link is not available. | CON-18.3 |
 | `CYX_LINK_PASSWORD_REQUIRED` | A protected link is opened without the cookie of CON-18.9, or with a wrong password | `not_allowed` | This link needs its password. | CON-18.9, CON-18.11 |
 | `CYX_LINK_TOO_MANY_ATTEMPTS` | The password brake | `too_many_requests` | Too many attempts. Try again later. | CON-18.11 |
@@ -331,6 +340,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 28 | A grant of level `remove`; a group of 257 characters; 101 grants | `CYX_CON_VALUE_INVALID` at its `level`; `CYX_CON_LIMIT` at its `group`; at `/grants` | CON-17.2, CON-17.8 |
 | 29 | A delivered link with `password_hash`; one without `has_password`; a stored link with `has_password` | `CYX_CON_VALUE_INVALID` at `/password_hash`; `CYX_CON_FIELD_MISSING` at `/has_password`; `CYX_CON_VALUE_INVALID` at `/has_password` | CON-18.10, CON-18.16 |
 | 30 | A `password_hash` of 100 000 iterations; `limits` without `queries_per_minute`; `queries_per_minute` 0 | `CYX_CON_VALUE_INVALID` at `/password_hash/iterations`; `CYX_CON_FIELD_MISSING` at `/limits/queries_per_minute`; `CYX_CON_VALUE_INVALID` there | CON-18.10, CON-18.12 |
+| 31 | `recover` of an entry not in the trash bin; `rename` of one in it by its folder's manager; `endorse` twice; `set_tags` with 21 tags; two crossed moves of folders A into B and B into A at once | `CYX_LIB_WRONG_STATE` three times; `CYX_CON_LIMIT` at `/tags`; one move done, the other `CYX_LIB_FOLDER_CYCLE` | CON-16.24, CON-17.9 |
 
 ## Verification
 

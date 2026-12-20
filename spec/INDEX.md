@@ -126,7 +126,7 @@ Where every chapter and every rule lives.
 | CON-13 | `ceyx.error` | [`contracts/service.md`](contracts/service.md) | CON-13.1, CON-13.2, CON-13.3, CON-13.4, CON-13.5, CON-13.6, CON-13.7, CON-13.8, CON-13.9, CON-13.10, CON-13.11, CON-13.12 |
 | CON-14 | `ceyx.event` | [`contracts/service.md`](contracts/service.md) | CON-14.1, CON-14.2, CON-14.3, CON-14.4, CON-14.5, CON-14.6, CON-14.7, CON-14.8, CON-14.9, CON-14.10, CON-14.11, CON-14.12 |
 | CON-15 | `ceyx.activity_record` | [`contracts/activity.md`](contracts/activity.md) | CON-15.1, CON-15.2, CON-15.3, CON-15.4, CON-15.5, CON-15.6, CON-15.7, CON-15.8, CON-15.9, CON-15.10, CON-15.11, CON-15.12, CON-15.13, CON-15.14 |
-| CON-16 | `ceyx.entry` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.5, CON-16.6, CON-16.7, CON-16.8, CON-16.9, CON-16.10, CON-16.11, CON-16.12, CON-16.13, CON-16.14, CON-16.15, CON-16.16, CON-16.17, CON-16.18, CON-16.19, CON-16.20, CON-16.21, CON-16.22, CON-16.23 |
+| CON-16 | `ceyx.entry` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.5, CON-16.6, CON-16.7, CON-16.8, CON-16.9, CON-16.10, CON-16.11, CON-16.12, CON-16.13, CON-16.14, CON-16.15, CON-16.16, CON-16.17, CON-16.18, CON-16.19, CON-16.20, CON-16.21, CON-16.22, CON-16.23, CON-16.24 |
 | CON-17 | `ceyx.folder` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-17.1, CON-17.2, CON-17.3, CON-17.4, CON-17.5, CON-17.6, CON-17.7, CON-17.8, CON-17.9, CON-17.10, CON-17.11 |
 | CON-18 | `ceyx.public_link` | [`contracts/library-and-access.md`](contracts/library-and-access.md) | CON-18.1, CON-18.2, CON-18.3, CON-18.4, CON-18.5, CON-18.6, CON-18.7, CON-18.8, CON-18.9, CON-18.10, CON-18.11, CON-18.12, CON-18.13, CON-18.14, CON-18.15, CON-18.16 |
 | CON-19 | `ceyx.person` | [`contracts/person.md`](contracts/person.md) | CON-19.1, CON-19.2, CON-19.3, CON-19.4, CON-19.5, CON-19.6, CON-19.7, CON-19.8, CON-19.9, CON-19.10, CON-19.11 |
@@ -141,7 +141,7 @@ Where every chapter and every rule lives.
 | CON-28 | Routes of the program door | [`contracts/http.md`](contracts/http.md) | CON-28.1, CON-28.2, CON-28.3, CON-28.4, CON-28.5, CON-28.6 |
 | CON-29 | Headers | [`contracts/http.md`](contracts/http.md) | CON-29.1, CON-29.2, CON-29.3, CON-29.4, CON-29.5, CON-29.6, CON-29.7, CON-29.8, CON-29.9, CON-29.10, CON-29.11, CON-29.12, CON-29.13 |
 | CON-30 | Status codes | [`contracts/http.md`](contracts/http.md) | CON-30.1, CON-30.2, CON-30.3, CON-30.4, CON-30.5 |
-| CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4 |
+| CON-31 | Cursors and paging | [`contracts/http.md`](contracts/http.md) | CON-31.1, CON-31.2, CON-31.3, CON-31.4, CON-31.5 |
 | CON-32 | A panel call | [`contracts/http.md`](contracts/http.md) | CON-32.1, CON-32.2, CON-32.3, CON-32.4, CON-32.5, CON-32.6 |
 | CON-33 | The event stream | [`contracts/http.md`](contracts/http.md) | CON-33.1, CON-33.2, CON-33.3, CON-33.4, CON-33.5, CON-33.6 |
 | CON-34 | Downloads and files | [`contracts/http.md`](contracts/http.md) | CON-34.1, CON-34.2, CON-34.3, CON-34.4, CON-34.5, CON-34.6 |
