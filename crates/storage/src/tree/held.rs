@@ -1,0 +1,45 @@
+//! The folder tree as a server read it: the state its acts are made on (STO-3.13).
+
+use std::collections::BTreeMap;
+
+use ceyx_contracts::document::Identifier;
+
+use super::folder::Folder;
+use crate::sequence::{ContentName, Step};
+
+/// The folder tree as read or written: the last step of `folders`, its folders and the content
+/// names of its parts (CON-49, CON-50).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldTree {
+    /// The last step of `folders`, `None` before the first.
+    pub(super) last: Option<Step>,
+    /// The folders, by `id`, in increasing byte order of `id`.
+    pub(super) folders: BTreeMap<String, Folder>,
+    /// The content name of the part of each bucket that has a folder.
+    pub(super) parts: BTreeMap<u8, ContentName>,
+}
+
+impl HeldTree {
+    /// The last step of `folders`, `None` before the first: the state an act is made on.
+    #[must_use]
+    pub const fn last(&self) -> Option<&Step> {
+        self.last.as_ref()
+    }
+
+    /// The folder `id`, or `None`.
+    #[must_use]
+    pub fn folder(&self, id: &Identifier) -> Option<&Folder> {
+        self.folders.get(id.as_str())
+    }
+
+    /// Every folder, in increasing byte order of `id`.
+    pub fn folders(&self) -> impl Iterator<Item = &Folder> {
+        self.folders.values()
+    }
+
+    /// The content name of the part of `bucket`, or `None` when no folder is in it.
+    #[must_use]
+    pub fn part(&self, bucket: u8) -> Option<&ContentName> {
+        self.parts.get(&bucket)
+    }
+}
