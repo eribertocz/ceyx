@@ -152,21 +152,21 @@ fn con_29_4_the_contract_version_on_the_real_table() {
 }
 
 #[test]
-fn con_26_7_the_program_door_comes_in_0_14_0() {
+fn con_26_7_the_program_door_comes_in_0_15_0() {
     for (method, path) in [
         ("GET", "/program/v1/folders"),
         ("POST", "/program/v1/intents"),
     ] {
         let answer = answer(method, path, &[]);
         assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE");
-        assert_eq!(member(&answer, "available_in"), "0.14.0");
+        assert_eq!(member(&answer, "available_in"), "0.15.0");
     }
     let later = answer("POST", "/program/v1/host/x/relay", &[]);
-    assert_eq!(member(&later, "available_in"), "0.16.0");
+    assert_eq!(member(&later, "available_in"), "0.17.0");
 }
 
 #[test]
-fn con_26_7_the_versions_and_the_draft_of_an_entry_come_in_0_4_0() {
+fn con_26_7_the_versions_and_the_draft_of_an_entry_come_in_0_5_0() {
     for path in [
         "/api/v1/entries/x/versions",
         "/api/v1/entries/x/versions/x",
@@ -174,7 +174,7 @@ fn con_26_7_the_versions_and_the_draft_of_an_entry_come_in_0_4_0() {
     ] {
         let answer = answer("GET", path, &[("Ceyx-Request", "act")]);
         assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE", "{path}");
-        assert_eq!(member(&answer, "available_in"), "0.4.0", "{path}");
+        assert_eq!(member(&answer, "available_in"), "0.5.0", "{path}");
     }
 }
 
@@ -185,9 +185,9 @@ fn con_26_7_con_29_4_public_links_and_later_routes_outside_api() {
         "/api/v1/public/dashboard",
         &[("Ceyx-Request", "act")],
     );
-    assert_eq!(member(&public, "available_in"), "0.15.0");
+    assert_eq!(member(&public, "available_in"), "0.16.0");
     let downloads = answer("GET", "/downloads/x", &[]);
-    assert_eq!(member(&downloads, "available_in"), "0.7.0");
+    assert_eq!(member(&downloads, "available_in"), "0.8.0");
     assert_eq!(header(&downloads, "Ceyx-Contract-Version"), None);
 }
 

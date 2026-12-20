@@ -41,9 +41,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | The file against its schema; each secret readable | 0.1.0 |
 | Storage: the proof of STO-4.2, the clock (STO-4.5), the layout (STO-11.2), the folder (STO-4.10) | 0.1.0 |
 | The issuer reachable and its discovery valid (SGN-2.2); the company brand (ADM-10) | 0.2.0 |
-| Accipiter reachable (its `/readyz`, Accipiter API-9.2) and the configured version inside the compatibility matrix | 0.4.0 |
-| The public identity obtains a token; the limits of the public links fit its lane (CON-18.12) | 0.15.0 |
-| Each module manifest and its hashes (CON-20.4) | 0.16.0 |
+| Accipiter reachable (its `/readyz`, Accipiter API-9.2) and the configured version inside the compatibility matrix | 0.5.0 |
+| The public identity obtains a token; the limits of the public links fit its lane (CON-18.12) | 0.16.0 |
+| Each module manifest and its hashes (CON-20.4) | 0.17.0 |
 
   Its steps (ADM-7.6) are, in this order: `configuration` (the file against its schema),
   `secrets`, `storage.folder` (STO-4.10, a local folder only), `storage.proof` (STO-4.2),
@@ -94,13 +94,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | ID | Area | What the administrator does | From |
 |---|---|---|---|
 | ADM-3.5 | Folders | Create, rename, move, delete; grants to groups, with "see before doing" (CON-17) | 0.3.0 |
-| ADM-3.6 | Public links | Create after seeing the dashboard as the public; set expiry, password, export, what may be moved; renew; move to a newer version; revoke; list with dashboard, creator, expiry, day of last use (ROL-6, CON-18) | 0.15.0 |
+| ADM-3.6 | Public links | Create after seeing the dashboard as the public; set expiry, password, export, what may be moved; renew; move to a newer version; revoke; list with dashboard, creator, expiry, day of last use (ROL-6, CON-18) | 0.16.0 |
 | ADM-3.7 | People | List with role, groups used, last sign-in; see and end sessions (SGN-4.6); personal folders unused for 90 days [Default] and reassign them (ROL-8); forget a person (CON-19.3) | 0.3.0 |
-| ADM-3.8 | Library | List every entry: dashboards and library panels, never data; the Trash bin of everyone; reassign. From 0.4.0, their definitions after Delivery. From 0.9.0, the dashboards with broken references the administrator may see (SC-13) | 0.3.0 |
-| ADM-3.9 | Resources | Install, replace and remove: base map and boundary sets (MAP-3, MAP-4); from 0.14.0, patterns of the company (10.8) | 0.13.0 |
-| ADM-3.10 | Modules | The pieces mounted, their versions and permissions; which groups hold each permission (CON-21) | 0.16.0 |
+| ADM-3.8 | Library | List every entry: dashboards and library panels, never data; the Trash bin of everyone; reassign. From 0.5.0, their definitions after Delivery. From 0.10.0, the dashboards with broken references the administrator may see (SC-13) | 0.3.0 |
+| ADM-3.9 | Resources | Install, replace and remove: base map and boundary sets (MAP-3, MAP-4); from 0.15.0, patterns of the company (10.8) | 0.14.0 |
+| ADM-3.10 | Modules | The pieces mounted, their versions and permissions; which groups hold each permission (CON-21) | 0.17.0 |
 | ADM-3.11 | Activity | Read and filter the activity log; verify its chains; download a range (CON-15) | 0.3.0 |
-| ADM-3.12 | Health | State of the neighbors (identity provider, storage; from 0.4.0, Accipiter, with its version and compatibility); the last proof of storage and the clock (STO-4.2, STO-4.5); servers alive and their configurations (ADM-2.4); read-only mode (ADM-6.6); lag of the feeds; size of the index (STO-5.7); damage found (STO-11.6); current limits of use | 0.3.0 |
+| ADM-3.12 | Health | State of the neighbors (identity provider, storage; from 0.5.0, Accipiter, with its version and compatibility); the last proof of storage and the clock (STO-4.2, STO-4.5); servers alive and their configurations (ADM-2.4); read-only mode (ADM-6.6); lag of the feeds; size of the index (STO-5.7); damage found (STO-11.6); current limits of use | 0.3.0 |
 
 ## ADM-4 Versions and neighbors
 
@@ -241,13 +241,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `ceyx_requests_total` | counter | `door`, `route`, `outcome` | 0.1.0 |
 | `ceyx_request_duration_seconds` | histogram | `door`, `route` | 0.1.0 |
 | `ceyx_requests_in_progress` | gauge | none | 0.1.0 |
-| `ceyx_requests_refused_total` | counter | `class` (the order number of PRF-6.5, `1` to `6`) | 0.4.0 |
-| `ceyx_event_streams_open` | gauge | none | 0.4.0 |
-| `ceyx_person_queue_length` | histogram | none | 0.4.0 |
-| `ceyx_accipiter_queries_total` | counter | `outcome` | 0.4.0 |
-| `ceyx_accipiter_query_duration_seconds` | histogram | none | 0.4.0 |
-| `ceyx_accipiter_retries_total` | counter | `decision` (`made`, `refused`) | 0.4.0 |
-| `ceyx_receipts_refused_total` | counter | none | 0.4.0 |
+| `ceyx_requests_refused_total` | counter | `class` (the order number of PRF-6.5, `1` to `6`) | 0.5.0 |
+| `ceyx_event_streams_open` | gauge | none | 0.5.0 |
+| `ceyx_person_queue_length` | histogram | none | 0.5.0 |
+| `ceyx_accipiter_queries_total` | counter | `outcome` | 0.5.0 |
+| `ceyx_accipiter_query_duration_seconds` | histogram | none | 0.5.0 |
+| `ceyx_accipiter_retries_total` | counter | `decision` (`made`, `refused`) | 0.5.0 |
+| `ceyx_receipts_refused_total` | counter | none | 0.5.0 |
 | `ceyx_sign_ins_total` | counter | `outcome` | 0.2.0 |
 | `ceyx_sessions_open` | gauge | none | 0.2.0 |
 | `ceyx_storage_requests_total` | counter | `operation` (`read`, `create`, `list`, `delete`), `outcome` | 0.1.0 |
@@ -257,7 +257,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `ceyx_feeds_round_age_seconds` | gauge | none | 0.1.0 |
 | `ceyx_index_entries` | gauge | none | 0.1.0 |
 | `ceyx_servers_alive` | gauge | none | 0.1.0 |
-| `ceyx_exports_running` | gauge | none | 0.7.0 |
+| `ceyx_exports_running` | gauge | none | 0.8.0 |
 | `ceyx_refusals_without_session_total` | counter | none | 0.3.0 |
 | `ceyx_requests_over_limit_total` | counter | `door` (the requests per sliding 60 seconds of ADM-5.1 refused with `CYX_ADM_TOO_MANY_REQUESTS`) | 0.3.0 |
 | `ceyx_activity_records_total` | counter | `outcome` (as stored: `attempted`, `done`, `refused`, `failed`; CON-15) | 0.3.0 |
@@ -290,7 +290,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   ignored, and Ceyx sends none to its neighbors: the request identifier joins the two sides
   (ADM-6.2). Times come from the clock port. Nothing else enters a span (ADM-6.3), and the calls
   of OTLP itself are never traced.
-- **ADM-6.16.** From 0.4.0 "ready" also needs Accipiter reached at least once, and the server not
+- **ADM-6.16.** From 0.5.0 "ready" also needs Accipiter reached at least once, and the server not
   over PRF-6.13 (ADM-6.1).
 
 
@@ -399,7 +399,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   8. backup, restore, upgrade and rollback, step by step (STO-11, ADM-4.4, ADM-7.4);
   9. every key of the configuration, by reference to CFG.
 - **ADM-9.2.** Each item of ADM-9.1 enters the guide in the version whose rules it describes;
-  the guide is complete in 0.19.0. A test of every release follows the guide's steps from an
+  the guide is complete in 0.20.0. A test of every release follows the guide's steps from an
   empty machine, with the store and one identity provider of TST-3, until a person signs in.
 - **ADM-9.3.** A check of CI fails when the guide cites a rule that does not exist or holds a
   configuration key that is not in CFG.
@@ -491,8 +491,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 - That the strict-policy build of the map library draws base map, labels and symbols with
   `img-src 'self'` and `worker-src 'self'`, and that no chart library needs more than
-  `style-src-attr`. Before 0.5.0 (charts) and 0.13.0 (maps); a library that needs more is a
+  `style-src-attr`. Before 0.6.0 (charts) and 0.14.0 (maps); a library that needs more is a
   specification defect, not a wider policy.
-- That every library of 9.4 works under `require-trusted-types-for 'script'`. Before 0.5.0.
+- That every library of 9.4 works under `require-trusted-types-for 'script'`. Before 0.6.0.
 - Whether the members of a batch count one by one toward Accipiter's `concurrent_requests`
   (Accipiter API-5.2 and Accipiter LIM-4.3), which decides the numbers of ADM-9.1 item 4.

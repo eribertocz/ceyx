@@ -367,7 +367,7 @@ and the measurement that proves the design.
 | 38 | The archive of 35 restored with `--confirm` into an empty folder | Every object written; `ceyx storage check` passes; a second `ceyx backup` gives the same bytes | STO-11.18, STO-11.10 |
 | 39 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
 | 40 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
-| 41 | From 0.4.0: two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
+| 41 | From 0.5.0: two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
 | 42 | An entry 30 days and 1 minute in the trash bin; two cleaning turns 24 hours apart | The first condemns it; the second ends its sequence with `removed`, releases its name, and the index of every server drops it | STO-9.10, STO-9.3 |
 | 43 | A folder deleted with 3 entries, past its time | The folder and the 3 entries removed in the same turn | STO-9.10 |
 | 44 | A session ended 3 days ago; a draft with 500 edits and an old step of a folder | The session and its renewal claims removed; the draft history and the old step kept | STO-9.10 |

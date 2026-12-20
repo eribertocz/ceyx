@@ -481,7 +481,7 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 - The expected scales and nearest colors of test cases 7 and 8, computed again with the gamut
   mapping of CSS Color 4 (DSG-2.5) by the specification author in S5, before 14b.
 - The values of the palettes `soft`, `vivid` and `color_safe` of DSG-3.10, made as DSG-3.12
-  says and written here by the specification author with the check of DSG-3.5 before 0.14.0
+  says and written here by the specification author with the check of DSG-3.5 before 0.15.0
   starts.
 - The categorical values of DSG-3.1 against DSG-3.2 and DSG-3.8. Computed on 2026-12-09 with
   the method of DSG-3.2, they do not pass for every pair (adjacent slots do, at 20 or more under

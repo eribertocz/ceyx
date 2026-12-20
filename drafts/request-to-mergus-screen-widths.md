@@ -4,7 +4,7 @@ Subject: The same four screen widths for the screens of Mergus
 
 Context
 - Mergus will have screens of its own (`spec/ui/experience.md`, phase 0.10), and some of them
-  will be mounted inside Ceyx (Ceyx 0.16.0, host). A person moves between them in one frame.
+  will be mounted inside Ceyx (Ceyx 0.17.0, host). A person moves between them in one frame.
 - MG-REQ-1426 asks for speed, WCAG 2.2 AA, states with color, icon and text, a table
   alternative to the graph and full use by keyboard. It says nothing about the width of the
   screen: phone, tablet, laptop, desktop and large screens.
