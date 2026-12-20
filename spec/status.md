@@ -37,6 +37,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
+- Row 3 is issue #627. Rows 5a and 5b are one issue, #628: fewer and larger issues, because CI
+  runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
   answers of the library (`spec/contracts/library-requests.md`), paired with issue #616
   (CIN-3.11), which replaces #613 and carries it; its own pull request #606 is closed once #616 is merged, and the
