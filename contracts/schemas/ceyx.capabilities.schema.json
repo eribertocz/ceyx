@@ -180,10 +180,36 @@
     },
     "may": {
       "type": "array",
-      "maxItems": 1,
+      "maxItems": 14,
       "items": {
         "enum": [
-          "own_activity"
+          "own_activity",
+          "view",
+          "favorites",
+          "create",
+          "organize",
+          "delete",
+          "endorse",
+          "folders",
+          "grant",
+          "personal_folder",
+          "library_admin",
+          "activity",
+          "people",
+          "operate"
+        ]
+      }
+    },
+    "administration": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "enum": [
+          "folders",
+          "people",
+          "library",
+          "activity",
+          "health"
         ]
       }
     },
