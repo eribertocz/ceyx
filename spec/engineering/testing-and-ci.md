@@ -344,6 +344,16 @@ what a product with an interface adds: image tests, real browsers, accessibility
   running again. A job whose runner does not come within 60 minutes is an outage, not a
   failure: it is run again once.
 
+- **CIN-3.17.** **One run at a time.** A commit of a pull request or of `main` runs its checks
+  in one workflow, `ci`, whose jobs are the checks of CIN-1.4 and, after them, `full-matrix`
+  (CIN-3.13). Every workflow of the repository, the nightly ones of CIN-2.1 included, is in one
+  `concurrency` group for the whole repository, without cancelling the run in progress: one
+  run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
+  from the wait in this way reports as cancelled, never as failed. Each check-in, the
+  specification author re-runs the dropped runs of the heads of open pull requests and of the
+  last commit of `main`, one at a time, `main` first. The release workflow (CIN-4) waits in
+  the same group.
+
 ## CIN-4 Releasing a version
 
 - **CIN-4.1.** Only the maintainer releases, by publishing on the code host the release
@@ -455,3 +465,4 @@ This chapter defines no error code.
 | 29 | A pull request whose `lint` fails | `full-matrix` does not start; the pull request cannot be merged | CIN-3.13 |
 | 30 | A job that runs past its limit | It fails and its runner is freed | CIN-3.15 |
 | 31 | The nightly run on a commit of `main` that passed in full the night before | It reports that result and runs no job | CIN-3.16 |
+| 32 | Two pull requests pushed while a run is in progress | The first waits and is dropped when the second arrives; one run at a time; the dropped one reports as cancelled | CIN-3.17 |
