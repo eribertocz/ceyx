@@ -7,9 +7,15 @@
 # beside CI and outside its budgets (CIN-3.12).
 #
 # The first job, `changes`, reads the kind of change (CIN-3.9): on a pull request of kind `text`
-# both jobs of the matrix report as skipped; in every other run, nightly and on demand included,
-# the kind is `full` and both run in full. The checks a person sees are `full-matrix end-to-end`
+# the jobs of the matrix report as skipped; in every other run, nightly and on demand included,
+# the kind is `full` and they run in full. The checks a person sees are `full-matrix end-to-end`
 # and `full-matrix conformance`, apart from the jobs of `end-to-end.yml` and `conformance.yml`.
+#
+# CIN-3.18: the end-to-end cases run in four parallel parts of Playwright (`--shard=1/4` to
+# `--shard=4/4`), each a job on its own runner; every case still runs once, in every browser,
+# language and appearance. The last job, `full-matrix end-to-end`, passes only when the four
+# parts passed, so the check keeps its name. A part that fails names its cases at the end of
+# its log, in the summary of the list reporter.
 #
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret is used
 # (CIN-3.4). Nothing is retried (TST-1.3). A push to the branch of a pull request cancels the run
@@ -52,13 +58,17 @@ jobs:
           python-version: "3.13"
       - id: kind
         run: python3 scripts/ci/changed_paths.py
-  end-to-end:
-    name: full-matrix end-to-end
+  end-to-end-part:
+    name: full-matrix end-to-end part ${{ matrix.part }} of 4
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
-    # TST-2.5 kinds 9 to 11, TST-2.3
+    # TST-2.5 kinds 9 to 11, TST-2.3, CIN-3.18
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -67,17 +77,30 @@ jobs:
         with:
           persist-credentials: false
       - run: npm --prefix browser ci --no-audit --no-fund
-      - run: npm --prefix browser run full-matrix
-      # TST-2.7: only when the run fails, one artifact kept 7 days with the images it drew, the
-      # references they were compared with and the differences; a reference image is taken from
-      # it. A run that passes uploads nothing.
+      - env:
+          PART: ${{ matrix.part }}
+        run: npm --prefix browser run full-matrix -- "--shard=${PART}/4"
+      # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
+      # drew, the references they were compared with and the differences; a reference image is
+      # taken from it. A part that passes uploads nothing.
       - if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: image
+          name: image-part-${{ matrix.part }}
           path: target/end-to-end/**/*.png
           retention-days: 7
           if-no-files-found: ignore
+  end-to-end:
+    name: full-matrix end-to-end
+    needs: [changes, end-to-end-part]
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # CIN-3.18: passes only when the four parts passed.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          PARTS: ${{ needs.end-to-end-part.result }}
+        run: test "${PARTS}" = success
   conformance:
     name: full-matrix conformance
     needs: changes
