@@ -317,7 +317,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 3 | A reader searches the name of a metric that is not in their catalog | No dashboard is found by it; an author who has the metric finds them | CON-16.15 |
 | 4 | A list for a reader of a folder with one item in another folder they may not view | Not listed, not counted, also in "used in" | CON-16.4 |
 | 5 | `model_state` of one dashboard for two people with different catalogs | Each counts only what they may see; nothing stored | CON-16.16 |
-| 6 | An import through the browser; an import whose file is refused | A draft, whose answer holds `draft.identity`; no entry left by the refused one | CON-16.11, CON-16.13 |
+| 6 | An import through the browser; an import whose file is refused | A draft, the `first_version` of its entry; from 0.10.0, when `edit` enters, the answer also holds `draft.identity` (CON-16.10); no entry left by the refused one | CON-16.11, CON-16.13 |
 | 7 | A program asks `publish`; a program asks `set_grants` | `CYX_LIB_PROGRAM_NOT_ALLOWED` | CON-16.20 |
 | 8 | Publish of a draft whose check is not `publishable`, or was made for another identity | `CYX_LIB_NOT_PUBLISHABLE` | CON-16.7 |
 | 9 | Delete of a library panel used by 3 dashboards, one the person may not view | `CYX_LIB_PANEL_IN_USE`; 2 entries listed | CON-16.12 |
