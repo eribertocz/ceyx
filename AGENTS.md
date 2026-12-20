@@ -17,6 +17,12 @@ module of the platform, is named anywhere (FLU-10.2).
 - **Specification session:** edit only the specification scope
   (`.github/specification-scope.txt`), on `spec/<topic>` branches; create issues; review every
   implementation pull request; follow the repository without being asked (FLU-12).
+- **Issues by area, never small (FLU-4.3).** The specification author cuts every issue by
+  area (signatures, storage, the folder tree, a screen, CI): all the work of one area in a
+  version is one issue, one pull request and one run of CI. A small issue of its own is never
+  opened for a fix, a text, a check or a tool: it joins the open issue of its area, or the
+  next one. Only what several issues need first has an issue of its own (FLU-4.4). An area
+  is split only when it would not fit in one review.
 - Never merge, approve, tag, release or change repository settings. These commands are denied
   by `.claude/settings.json`. If any command or tool is denied, stop: never reach the same
   result through another command, another tool (including MCP tools) or a program of your own
