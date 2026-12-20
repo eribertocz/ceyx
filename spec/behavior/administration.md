@@ -154,6 +154,16 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-5.5.** Ceyx keeps a person inside Accipiter's own limits by the queue of PRF-6.15,
   sized from that person's capabilities, and the public by the queue of PRF-6.16. The limits
   an installation must give in Accipiter are in the installation guide (ADM-9.1).
+- **ADM-5.6.** **Which requests count** toward the requests per sliding 60 seconds (ADM-5.1):
+  each request under `/api` or `/program` whose session or token was accepted at step 6 of
+  CON-26.8, counted at that step, whether it is accepted or refused afterwards (by the role,
+  the body or the act). Not counted: a request refused before that step; a request refused by
+  this limit itself; the files of the application, the screens and the health checks, which
+  have no session check; public links, which have their own limits (CON-18.12). The event
+  stream counts once, when it is opened; what it carries afterwards is not a request.
+- **ADM-5.7.** **The wait.** `retry_after_seconds` (ERR-2.2) is the whole seconds, rounded up,
+  until the oldest request counted in the window of this server is 60 seconds old: at least 1
+  and at most 60, as SGN-3.19 computes it. Each server counts against its share (ADM-5.3).
 
 ## ADM-6 Watching the installation
 
@@ -466,6 +476,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 38 | `ceyx check` with an issuer answering 302; a document listing `RS256 ES256 RS256` and an Ed25519 key | `FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer`; `FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted RS256 ES256` | ADM-2.3, SGN-2.12 |
 | 39 | `ceyx check` with an unreadable secret and a document without `private_key_jwt` | `secrets` fails; `identity.discovery` fails on the method only | ADM-2.3 |
 | 40 | The document served over `http/1.1`; over `h2`; with an empty `nextHopProtocol` | The notice in the content of the screen inside the frame, no dashboard opened; no notice; no notice | ADM-8.11 |
+| 41 | One person sends 300 requests under `/api` at 0 s, 0.2 s … 59.8 s on the only server alive, one of them refused by its body, then a 301st at 59.9 s | The 301st: `CYX_ADM_TOO_MANY_REQUESTS` with `retry_after_seconds` 1; the refused one was counted | ADM-5.6, ADM-5.7 |
+| 42 | A request without a session, a request refused by the limit, a file of the application and an open event stream that carries 50 events | None counted but the opening of the stream, once | ADM-5.6 |
+| 43 | Over the limit, a request whose body is too large | `CYX_ADM_TOO_MANY_REQUESTS`, not the error of the body (CON-26.8) | ADM-5.6 |
 
 ## To verify
 
