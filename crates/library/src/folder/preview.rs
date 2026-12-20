@@ -180,3 +180,29 @@ pub(super) fn access_preview(
         contract_version: PREVIEW_VERSION.to_owned(),
     })
 }
+
+/// The access preview of `move` of the entry `entry` (CON-63.1): each group whose level on the
+/// entry changes, from `before`, the access of its folder now, to `after`, that of the folder
+/// reached; listed only when `listed`, that is when the person has `grant` on both folders.
+///
+/// # Errors
+///
+/// [`Failure::internal`] when a level or a count has no form in the contract, which they have.
+pub fn entry_access_preview(
+    entry: &Identifier,
+    before: &Effective,
+    after: &Effective,
+    listed: bool,
+) -> Result<AccessPreviewDocument, Failure> {
+    let tried = Tried {
+        id: entry.clone(),
+        before: before.clone(),
+        after: after.clone(),
+        listed,
+    };
+    let mut preview = access_preview(AccessPreviewAct::Move, vec![tried])?;
+    for change in &mut preview.changes {
+        change.entry = change.folder.take();
+    }
+    Ok(preview)
+}

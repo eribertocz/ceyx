@@ -210,7 +210,7 @@ async fn rol_10_5_case_12_reassigning_stores_the_new_personal_folder_in_one_act(
 }
 
 /// A witness that records nothing, for an act a test runs on storage alone.
-struct Unrecorded;
+pub(crate) struct Unrecorded;
 
 impl ceyx_storage::act::ActWitness for Unrecorded {
     fn announce<'a>(

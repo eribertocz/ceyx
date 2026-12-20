@@ -7,11 +7,11 @@ use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, S
 
 /// A store in memory.
 #[derive(Default)]
-pub(super) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
+pub(crate) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
 
 impl MemoryStore {
     /// How many objects are named under `prefix`.
-    pub(super) fn count(&self, prefix: &str) -> usize {
+    pub(crate) fn count(&self, prefix: &str) -> usize {
         self.0
             .lock()
             .unwrap()

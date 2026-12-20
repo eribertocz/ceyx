@@ -22,7 +22,7 @@ fn grants_of(pairs: &[(&str, Level)]) -> Vec<Grant> {
 }
 
 /// Sets the grants `pairs` on `folder` as the administrator.
-pub(super) async fn grant(world: &World, folder: &Identifier, pairs: &[(&str, Level)]) {
+pub(crate) async fn grant(world: &World, folder: &Identifier, pairs: &[(&str, Level)]) {
     let request = GrantsRequest {
         folder: folder.clone(),
         on: world.on(folder).await,

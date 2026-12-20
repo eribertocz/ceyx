@@ -434,6 +434,7 @@ dependencies = [
  "ceyx-configuration",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-index",
  "ceyx-roles",
  "ceyx-storage",
  "ceyx-telemetry",

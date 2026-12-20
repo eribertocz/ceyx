@@ -4,9 +4,10 @@
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::WallTime;
+use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::Instant;
-use ceyx_storage::tree::TrashTime;
+use ceyx_contracts::generated::{EntryStateTrash, Instant};
+use ceyx_storage::tree::{Folder, TrashTime};
 
 /// The instant `now` as Ceyx writes it (CON-1.12).
 ///
@@ -34,5 +35,47 @@ pub fn trash_time(now: WallTime, keep: Duration) -> Result<TrashTime, Failure> {
     Ok(TrashTime {
         since: instant_of(now)?,
         until: instant_of(WallTime::from_unix_nanoseconds(until))?,
+    })
+}
+
+/// Where an entry is in the trash bin, as it is delivered (CON-16.10, CON-66.1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EntryTrash {
+    /// When it was sent there.
+    pub since: Instant,
+    /// When it is removed.
+    pub until: Instant,
+    /// The folder it came from.
+    pub from: Identifier,
+    /// The folder whose deletion sent it there, when it went with its folder.
+    pub with: Option<Identifier>,
+}
+
+/// Where an entry is in the trash bin, from its own `trash` and its folder `folder`, whose
+/// place in the folder tree `folder_of` gives: its own `trash` when it was deleted alone;
+/// otherwise, when its folder is in the trash bin, it went there with that folder (STO-3.14,
+/// CON-66.1): the same `since` and `until`, `from` its folder and `with` the folder deleted.
+/// `None` out of the trash bin.
+#[must_use]
+pub fn trash_of<'a>(
+    own: Option<&EntryStateTrash>,
+    folder: &Identifier,
+    folder_of: impl Fn(&Identifier) -> Option<&'a Folder>,
+) -> Option<EntryTrash> {
+    if let Some(trash) = own {
+        return Some(EntryTrash {
+            since: trash.since.clone(),
+            until: trash.until.clone(),
+            from: trash.from.clone(),
+            with: trash.with.clone(),
+        });
+    }
+    let held = folder_of(folder)?;
+    let trash = held.trash.as_ref()?;
+    Some(EntryTrash {
+        since: trash.since.clone(),
+        until: trash.until.clone(),
+        from: folder.clone(),
+        with: Some(trash.with.clone().unwrap_or_else(|| held.id.clone())),
     })
 }
