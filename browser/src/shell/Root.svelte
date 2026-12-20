@@ -1,9 +1,10 @@
 <!--
   The root of the Shell (NAV-1.1): it composes the screens of 0.2.0. Not signed in, it draws the
   Sign-in screen in place of the frame (NAV-1.8, NAV-13). Signed in, it draws the frame around the
-  screen the path names (NAV-1.7): Home, or Preferences (NAV-14) once the person's record can be
-  read; the notice screens are drawn by their own parts of the Shell, which take their places in
-  `main`. Over it, the session warning of the session part, when it is given (SGN-4.7). The
+  screen the address names, as the router reads it (NAV-1.7, NAV-16.1): Home, Preferences (NAV-14)
+  once the person's record can be read, or the notice screen "Not found" (NAV-1.3), also when what
+  the address names is not found. The screens of 0.3.0 enter with their rows; until then their
+  addresses draw nothing in `main`. Over it, the session warning of the session part, when it is given (SGN-4.7). The
   catalog is the one it is first given; a catalog that follows the language redraws each text in
   place, without a reload (DSG-9.2).
 -->
@@ -16,6 +17,7 @@
   import Frame from "./frame/Frame.svelte";
   import { screenOf } from "./frame/screens";
   import Home from "./Home.svelte";
+  import { NotFound } from "./notices";
   import Preferences from "./preferences/Preferences.svelte";
   import type { RootProperties } from "./properties";
   import { WarningDialog } from "./session";
@@ -25,7 +27,11 @@
 
   provideCatalog(untrack(() => properties.catalog));
 
-  const screen = $derived(screenOf(properties.path));
+  const screen = $derived(
+    properties.shown?.kind === "not-found"
+      ? "not-found"
+      : screenOf(properties.path, properties.query),
+  );
 </script>
 
 {#if properties.signIn !== undefined}
@@ -46,6 +52,8 @@
       <Home />
     {:else if screen === "preferences" && properties.preferences !== undefined}
       <Preferences source={properties.preferences} />
+    {:else if screen === "not-found"}
+      <NotFound />
     {/if}
   </Frame>
 {/if}

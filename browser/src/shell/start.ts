@@ -7,9 +7,20 @@
  * `signin/session.ts`). Signed in, it reads the person's record (`GET /me`) for their language,
  * theme and density (CON-19.8), and draws the frame in the person's language, else the
  * installation's. A change of preference applies at once to the document and its texts, without a
- * reload (DSG-9.2, NAV-14.4).
+ * reload (DSG-9.2, NAV-14.4). Signed in, a link to an address of a screen opens through the router,
+ * without loading the page, and each address shown is read for what it shows (NAV-1.3, NAV-16.1).
  */
 import { designStylesheet, type SystemAppearance } from "../design_layer";
+import {
+  type AddressReads,
+  type HistoryPort,
+  Router,
+  browserHistory,
+  linkPressOf,
+  memoryHistory,
+  routedHref,
+  shownAt,
+} from "../router";
 import { browserPorts, type Ports } from "../server_client";
 import {
   type CapabilitiesDocument,
@@ -41,6 +52,10 @@ export interface ShellEnvironment {
   readonly system: SystemAppearance;
   /** The path of the address. */
   readonly path: string;
+  /** The query of the address, with its `?`; none when it has none. */
+  readonly query?: string;
+  /** The History API; without it the address stays in memory (NAV-1.7). */
+  readonly history?: HistoryPort;
   /** Goes to `address`, leaving the application and replacing the page (SGN-7.3). */
   readonly leave: (address: string) => void;
   /** The browser's languages, in its order of preference; none when absent. */
@@ -68,6 +83,8 @@ export function browserEnvironment(): ShellEnvironment {
       prefersMoreContrast: matchMedia("(prefers-contrast: more)").matches,
     },
     path: location.pathname,
+    query: location.search,
+    history: browserHistory(),
     leave: (address) => {
       location.replace(address);
     },
@@ -123,7 +140,7 @@ function personPreferences(
     locales: async () => offeredLocales(await capabilities.ask("auto")),
     installationLocale: installation.locale,
   };
-  return { record, source };
+  return { record, source, capabilities };
 }
 
 /** "Sign out": goes to the address of its answer, or else to `/` (NAV-1.9). */
@@ -208,6 +225,65 @@ class CallsOfRecord extends ServerCalls {
   }
 }
 
+/** The reads of an address (NAV-16.1), through `calls` and the person's `capabilities`. */
+function addressReads(calls: ServerCalls, person: PersonStart["person"]): AddressReads {
+  const library = calls.library();
+  return {
+    folder: (id, signal) => library.folder(id, "act", signal),
+    entry: (id, signal) => library.entry(id, "act", signal),
+    may: async () => {
+      const called = await person.capabilities.ask("auto");
+      return called.kind === "document" ? called.value.may : [];
+    },
+  };
+}
+
+/**
+ * Follows the addresses of `router` in `properties`: each one shown is read for what it shows, a
+ * later address replacing a read still running; and a press on a link of `target` to an address
+ * of a screen opens it without loading the page (NAV-1.7). Returns what stops it.
+ */
+function followAddresses(
+  target: HTMLElement,
+  router: Router,
+  reads: AddressReads,
+  properties: LiveRootProperties,
+): () => void {
+  let running: AbortController | undefined;
+  const show = (): void => {
+    running?.abort();
+    const current = new AbortController();
+    running = current;
+    const address = router.address;
+    void shownAt(address, reads, current.signal).then((shown) => {
+      if (!current.signal.aborted) {
+        properties.shown = shown;
+      }
+    });
+  };
+  const stopListening = router.listen(() => {
+    const { path, query } = router.location;
+    properties.path = path;
+    properties.query = query;
+    properties.shown = undefined;
+    show();
+  });
+  const pressed = (event: MouseEvent): void => {
+    const href = routedHref(linkPressOf(event), location.origin);
+    if (href !== undefined) {
+      event.preventDefault();
+      router.open(href);
+    }
+  };
+  target.addEventListener("click", pressed);
+  show();
+  return () => {
+    running?.abort();
+    stopListening();
+    target.removeEventListener("click", pressed);
+  };
+}
+
 /**
  * Draws the frame in `target` in the person's preferences when their record was read, else in
  * the installation's language (DSG-9.2, CON-19.8), with the session warning (SGN-4.7).
@@ -228,11 +304,16 @@ function startSignedIn(
     leave: environment.leave,
   });
   session.start();
+  const router = new Router(
+    environment.history ??
+      memoryHistory({ path: environment.path, query: environment.query ?? "" }),
+  );
   const properties = liveRootProperties({
     installation,
     protocol: navigationProtocol(environment.timeline),
     theme: appearanceOf(preferences, environment.system, installation.language).theme,
-    path: environment.path,
+    path: router.location.path,
+    query: router.location.query,
     catalog,
     onSignOut: signOutOf(calls, environment),
     session,
@@ -240,7 +321,9 @@ function startSignedIn(
   });
   root.properties = properties;
   const unmount = mountRoot(target, properties);
+  const stopFollowing = followAddresses(target, router, addressReads(calls, person), properties);
   return () => {
+    stopFollowing();
     session.stop();
     unmount();
   };
