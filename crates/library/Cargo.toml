@@ -10,3 +10,17 @@ publish.workspace = true
 [lints]
 workspace = true
 
+
+[dependencies]
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-text.workspace = true
+ceyx-crypto.workspace = true
+ceyx-storage.workspace = true
+ceyx-activity-log.workspace = true
+ceyx-roles.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+ceyx-telemetry.workspace = true
