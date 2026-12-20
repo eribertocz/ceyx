@@ -271,7 +271,7 @@ and the measurement that proves the design.
 | # | Case | Expected | Rule |
 |---|---|---|---|
 | 1 | The store fails while an activity record is written | The act is not done; it answers `CYX_ACT_UNAVAILABLE` with `retry_after_seconds` 5 | STO-8.1, CON-15.4 |
-| 2 | Two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
+| 2 | Two servers rename one entry at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
 | 3 | A server stops without closing its chain, then writes to it after the day closed | The chain is closed by the day-close work; the late write fails and opens a new chain | STO-8.3 |
 | 4 | A digest step removed from the store | `ceyx activity verify` fails on that day | STO-8.4 |
 | 5 | A day older than the keeping time | Removed whole; its digest stays; the removal is recorded | STO-8.5 |
@@ -305,11 +305,12 @@ and the measurement that proves the design.
 | 33 | Two servers start at once on an empty store | One layout step 1, layout 1; both serve | STO-11.15, STO-3.3 |
 | 34 | A store with a session of 3 steps whose step 2 is 36 bytes, an attempt whose step 1 is absent and step 2 present, and a claim of one step of 37 bytes of noise; `keys.sessions` configured | Steps 2 and 3 of the session and step 2 of the attempt listed; the claim kept; no step opened, no key read, nothing written | STO-11.19, STO-11.13 |
 | 35 | `ceyx backup` of a store with sessions, attempts and claims; `ceyx restore` of an archive with the entry `sessions/630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd/000000000/000000000001` | No entry under `sessions/`, `sign_in_attempts/` or `renewal_claims/`; `CYX_STO_ARCHIVE_INVALID`, nothing written | STO-11.4, STO-11.16, STO-11.18 |
-| 34 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
-| 35 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
 | 36 | `ceyx backup` to a path where a file exists; a backup whose store fails during the copy | `CYX_STO_ARCHIVE_EXISTS`, the file unchanged; no file at the path | STO-11.17 |
 | 37 | Archives with a compressed entry; two entries of one name; an entry `feeds/<server>/000000000/000000000001`; a step of 5 000 001 bytes | `CYX_STO_ARCHIVE_INVALID`, nothing written, each | STO-11.18 |
 | 38 | The archive of 35 restored with `--confirm` into an empty folder | Every object written; `ceyx storage check` passes; a second `ceyx backup` gives the same bytes | STO-11.18, STO-11.10 |
+| 39 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
+| 40 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
+| 41 | From 0.4.0: two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
 
 ## To verify
 
