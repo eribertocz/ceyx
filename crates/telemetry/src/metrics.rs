@@ -1,5 +1,7 @@
-//! The metrics of 0.1.0 and 0.2.0 (ADM-6.4, ADM-6.11, ADM-6.14): one method per metric, and no label but
-//! `door`, `route`, `outcome`, `operation` and `signal`.
+//! The metrics of 0.1.0, 0.2.0 and 0.3.0 (ADM-6.4, ADM-6.11, ADM-6.14): one method per metric,
+//! and no label but `door`, `route`, `outcome`, `operation`, `work` and `signal`.
+
+mod of_0_3_0;
 
 use std::sync::Arc;
 
@@ -8,6 +10,9 @@ use opentelemetry::metrics::{Counter, Gauge, Histogram, Meter};
 
 use crate::export::Signal;
 use crate::trace_names::{Door, Outcome};
+
+use of_0_3_0::InstrumentsOf030;
+pub use of_0_3_0::{ActivityOutcome, MaintenanceWork};
 
 /// The upper bounds of every histogram in seconds (ADM-6.14).
 const SECONDS_BOUNDS: [f64; 13] = [
@@ -40,7 +45,7 @@ impl StorageOperation {
     }
 }
 
-/// The instruments of the metrics of 0.1.0 and 0.2.0.
+/// The instruments of the metrics of 0.1.0, 0.2.0 and 0.3.0.
 struct Instruments {
     /// `ceyx_requests_total`.
     requests: Counter<u64>,
@@ -66,6 +71,8 @@ struct Instruments {
     sign_ins: Counter<u64>,
     /// `ceyx_sessions_open`.
     sessions_open: Gauge<u64>,
+    /// The instruments of 0.3.0.
+    of_0_3_0: InstrumentsOf030,
 }
 
 /// A histogram in seconds named `name`, with the bounds of ADM-6.14.
@@ -95,11 +102,12 @@ impl Instruments {
             servers_alive: meter.u64_gauge("ceyx_servers_alive").build(),
             sign_ins: meter.u64_counter("ceyx_sign_ins_total").build(),
             sessions_open: meter.u64_gauge("ceyx_sessions_open").build(),
+            of_0_3_0: InstrumentsOf030::new(meter),
         }
     }
 }
 
-/// The handle that records the metrics of 0.1.0 and 0.2.0; a disabled one records nothing.
+/// The handle that records the metrics of 0.1.0, 0.2.0 and 0.3.0; a disabled one records nothing.
 #[derive(Clone)]
 pub struct Metrics(Option<Arc<Instruments>>);
 

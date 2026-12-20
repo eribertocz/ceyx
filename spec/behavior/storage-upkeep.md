@@ -75,6 +75,28 @@ and the measurement that proves the design.
   `command`, where no server ever deletes and the operator runs `ceyx storage clean` (ADM-7.1)
   with credentials of its own. A damaged object is reported and never deleted (STO-11.6).
 
+- **STO-9.10.** **What cleaning removes in 0.3.0.** Until the version of STO-9.1, a cleaning
+  turn removes only these, each when STO-2.1 says, through the two phases of STO-9.3:
+  1. **An item past its time in the trash bin** (CON-16.8, CON-17.7): its sequence ends with
+     `removed` (STO-9.8), its name claim is released (CON-16.14), every server drops its place
+     in the index when it reads that step (STO-5), and the content no kept step names any more
+     is condemned. A folder deleted with its content goes with every item deleted with it, in
+     the same turn.
+  2. **Activity records past their keeping time**, as whole days (STO-8.5).
+  3. **A forgotten person** (STO-9.4), without the wait of STO-9.3.
+  4. **Feeds and the server registry covered by a snapshot**, plus 24 hours, and snapshots
+     older than the last 3, after 24 hours (STO-5.5).
+  5. **The browser application of a version** 30 days after the last server of that version
+     stopped (STO-11.7): its step of the bundles sequence and its files.
+  6. **Sessions ended** more than one day ago with their renewal claims, and **sign-in
+     attempts** older than 10 minutes plus one day (SGN-3.2).
+  7. **Its own work**: work sequences and condemned lists older than 30 days, and proof
+     objects older than 24 hours.
+
+  Everything else of STO-2.1 is kept until the version of STO-9.1: old steps, draft history,
+  proposals, view states and their marks. A turn writes in its log what it removed, by kind and
+  count.
+
 ## STO-10 Protection
 
 - **STO-10.1.** Sessions and sign-in attempts are sealed with a key of the configuration
@@ -254,6 +276,41 @@ and the measurement that proves the design.
   starts. The rows run again, without the added delay, against each store before it is named in
   the installation guide (STO-4.4), and at every release.
 
+- **STO-12.19.** **The rows of 0.3.0**: STO-12.5, STO-12.6, STO-12.7, STO-12.9, STO-12.10,
+  STO-12.15 and STO-12.16, run by the program `crates/maintenance/examples/library_load/` in the
+  job `library-load` of `.github/workflows/storage-load.yml`, with its own store, on the
+  reference server (PRF-2.5) and on the schedule and paths of that workflow. It prints one line
+  per row as ADM-7.6 does (`ok <row>` or `FAIL <row>`, with the measured values after it) and
+  the measured values of every row, so a run that passes still shows how close it came.
+- **STO-12.20.** **The reference item.** A `ceyx.entry` of kind `dashboard` with a name of 40
+  characters, a description of 200, 5 tags of 10 characters, `published` and `draft` present,
+  and a draft whose indexed texts (CON-16.5) are those of Dashboard A (PRF-2.7): one tab name
+  and 12 panel titles of 30 characters. The largest indexed item of STO-5.7 is the same item
+  with every text and list at its limit (CON-16.10, CON-16.22).
+- **STO-12.21.** **The data.** The program writes, before it measures, 10 000 folders and
+  100 000 entries through the acts of the library (CON-16.11, CON-17.10), never by writing
+  objects directly, then takes a snapshot (STO-5.5). 100 are personal folders of 100 invented
+  people, at the top (ROL-9.4). The other 9 900 are shared: 10 at the top, then each folder of
+  a level holds 10 until all are written, breadth first, so the tree is 4 levels deep and its
+  last level is not full. Every folder holds 10 entries. Each top folder has grants for 3 groups,
+  and one folder in 10 of the second level adds one. Names, texts and groups are invented
+  (TST-1.5), drawn from a fixed seed through Clock and randomness (ENG-4.2), so every run
+  writes the same items. The rows STO-12.5 and STO-12.6 run on this data, once with reference
+  items and once with every item at the largest indexed size.
+- **STO-12.22.** **How memory is measured.** The gate of STO-12.6 is the index's own count of
+  its bytes, the value of `ceyx_index_memory_bytes` (ADM-6.11): the sum of the sizes of the
+  structures the index holds, including their reserved capacity. The program also reports the
+  peak resident memory of its process, read from the operating system before the data is
+  loaded and after, so a count that drifts from the process shows in the report; that value
+  reports and never gates.
+- **STO-12.23.** **The stop points of STO-12.10.** The program runs each kind of write of
+  0.3.0 (an act of an entry, an act of a folder with its step of the folder tree, a name claim,
+  a step of the activity log, a cleaning turn in each of its two phases) through a store that
+  stops the server, without the stop of ADM-8.6, at each of these points: before each storage
+  request the write makes, after each of them, and after the last with its answer lost. Every
+  point of every kind runs once per run; after each, another server finishes or settles the
+  write, and the checks of the row run.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -311,6 +368,11 @@ and the measurement that proves the design.
 | 39 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
 | 40 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
 | 41 | From 0.4.0: two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
+| 42 | An entry 30 days and 1 minute in the trash bin; two cleaning turns 24 hours apart | The first condemns it; the second ends its sequence with `removed`, releases its name, and the index of every server drops it | STO-9.10, STO-9.3 |
+| 43 | A folder deleted with 3 entries, past its time | The folder and the 3 entries removed in the same turn | STO-9.10 |
+| 44 | A session ended 3 days ago; a draft with 500 edits and an old step of a folder | The session and its renewal claims removed; the draft history and the old step kept | STO-9.10 |
+| 45 | The last server of a version stopped 31 days ago | Its bundles step and its files removed; those of a version still alive kept | STO-9.10, STO-11.7 |
+| 46 | A forgotten person | Removed at the next turn, without the 24 hours | STO-9.10, STO-9.4 |
 
 ## To verify
 
@@ -318,7 +380,8 @@ and the measurement that proves the design.
   alone on a draft, and 1.48 over all 50 authors: the five of the shared draft read again after
   each conflict. A bound for the
   shared draft is set once a measurement shows what a conflict costs at least.
-- The bounds of STO-12.6 and STO-12.7 are designed, not yet measured: the first run of
-  STO-12 confirms or corrects them before 0.1.0 closes.
+- The bounds of STO-12.6 and STO-12.7 are designed, not yet measured: the first run of the job
+  `library-load` (STO-12.19) confirms or corrects them before 0.3.0 closes, and its values are
+  written here.
 - The price of the requests of STO-5.13 on each store named, for the installation guide
   (ADM-9.1).

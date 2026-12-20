@@ -44,6 +44,16 @@ pub(super) enum KeyType {
     Ed25519,
 }
 
+/// A private key read from PKCS #8: its type and the bytes of its secret, which name the key.
+/// It may hold a private key, so it is never printed (ENG-3.10).
+pub(super) struct PrivateKey<'bytes> {
+    /// The type of the key.
+    pub(super) key_type: KeyType,
+    /// The secret of the key: the private value of a curve (RFC 5915, RFC 8410), or the
+    /// `RSAPrivateKey` of RSA (RFC 8017).
+    pub(super) secret: &'bytes [u8],
+}
+
 /// Reads the elements of DER one by one.
 struct Reader<'bytes>(&'bytes [u8]);
 
@@ -110,6 +120,12 @@ pub(super) fn is_one_sequence(bytes: &[u8]) -> bool {
 /// The type of the PKCS #8 private key `bytes`, or `None` when they are not one of RSA,
 /// P-256, P-384 or Ed25519.
 pub(super) fn private_key_type(bytes: &[u8]) -> Option<KeyType> {
+    private_key(bytes).map(|key| key.key_type)
+}
+
+/// The PKCS #8 private key `bytes`, or `None` when they are not one of RSA, P-256, P-384 or
+/// Ed25519.
+pub(super) fn private_key(bytes: &[u8]) -> Option<PrivateKey<'_>> {
     let mut outer = Reader(bytes);
     let mut info = Reader(outer.take(SEQUENCE)?);
     if !outer.is_empty() || !matches!(info.take(INTEGER)?, [0 | 1]) {
@@ -137,7 +153,10 @@ pub(super) fn private_key_type(bytes: &[u8]) -> Option<KeyType> {
 
 /// The RSA key whose parameters are left in `algorithm` and whose `RSAPrivateKey` (RFC 8017)
 /// is `private_key`: the parameters are `NULL`, the version 0 and the modulus positive.
-fn rsa_key(algorithm: &mut Reader<'_>, private_key: &[u8]) -> Option<KeyType> {
+fn rsa_key<'bytes>(
+    algorithm: &mut Reader<'_>,
+    private_key: &'bytes [u8],
+) -> Option<PrivateKey<'bytes>> {
     if !algorithm.take(NULL)?.is_empty() || !algorithm.is_empty() {
         return None;
     }
@@ -145,7 +164,10 @@ fn rsa_key(algorithm: &mut Reader<'_>, private_key: &[u8]) -> Option<KeyType> {
     if key.take(INTEGER)? != [0] {
         return None;
     }
-    positive_bits(key.take(INTEGER)?).map(KeyType::Rsa)
+    positive_bits(key.take(INTEGER)?).map(|bits| PrivateKey {
+        key_type: KeyType::Rsa(bits),
+        secret: private_key,
+    })
 }
 
 /// The bits of the positive DER integer `content`, or `None` when it is not positive or not
@@ -169,7 +191,10 @@ fn positive_bits(content: &[u8]) -> Option<u32> {
 
 /// The key of a curve named in `algorithm`, whose `ECPrivateKey` (RFC 5915) is
 /// `private_key`: version 1 and a private key of the length of the curve.
-fn elliptic_curve_key(algorithm: &mut Reader<'_>, private_key: &[u8]) -> Option<KeyType> {
+fn elliptic_curve_key<'bytes>(
+    algorithm: &mut Reader<'_>,
+    private_key: &'bytes [u8],
+) -> Option<PrivateKey<'bytes>> {
     let curve = algorithm.take(OBJECT_IDENTIFIER)?;
     let (key_type, length) = match curve {
         P256 => (KeyType::P256, 32),
@@ -180,7 +205,11 @@ fn elliptic_curve_key(algorithm: &mut Reader<'_>, private_key: &[u8]) -> Option<
         return None;
     }
     let mut key = Reader(Reader(private_key).take(SEQUENCE)?);
-    if key.take(INTEGER)? != [1] || key.take(OCTET_STRING)?.len() != length {
+    if key.take(INTEGER)? != [1] {
+        return None;
+    }
+    let secret = key.take(OCTET_STRING)?;
+    if secret.len() != length {
         return None;
     }
     while let Some(tag) = key.next_tag() {
@@ -189,12 +218,16 @@ fn elliptic_curve_key(algorithm: &mut Reader<'_>, private_key: &[u8]) -> Option<
         }
         key.element()?;
     }
-    Some(key_type)
+    Some(PrivateKey { key_type, secret })
 }
 
 /// The Ed25519 key whose `CurvePrivateKey` (RFC 8410) is `private_key`: an `OCTET STRING`
 /// of 32 bytes.
-fn ed25519_key(private_key: &[u8]) -> Option<KeyType> {
+fn ed25519_key(private_key: &[u8]) -> Option<PrivateKey<'_>> {
     let mut key = Reader(private_key);
-    (key.take(OCTET_STRING)?.len() == ED25519_LENGTH && key.is_empty()).then_some(KeyType::Ed25519)
+    let secret = key.take(OCTET_STRING)?;
+    (secret.len() == ED25519_LENGTH && key.is_empty()).then_some(PrivateKey {
+        key_type: KeyType::Ed25519,
+        secret,
+    })
 }

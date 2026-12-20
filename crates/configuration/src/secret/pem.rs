@@ -28,6 +28,11 @@ impl Block {
     pub(super) fn content(&self) -> &[u8] {
         &self.content
     }
+
+    /// The bytes the base64 of the block writes, taken from it.
+    pub(super) fn into_content(self) -> Vec<u8> {
+        self.content
+    }
 }
 
 /// The blocks of the PEM text `text`, in their order, or `None` when a block is not closed by

@@ -1,14 +1,20 @@
 //! The forms of values of CFG-1.7: path, address, https address, destination, credentials,
 //! bucket, region and prefix (0.1.0); issuer, listening address, network and color (0.2.0,
-//! the last three in `network`).
+//! the last three in `network`); shareable group (0.3.0, in `shareable`).
 
 mod network;
+mod shareable;
 
 use std::path::{Path, PathBuf};
 
 use crate::kind::{Value, ValueKind};
 
 pub(crate) use network::{LONGEST_PORT, is_loopback, listening_address};
+pub use shareable::ShareableGroup;
+pub(crate) use shareable::{
+    SHAREABLE_GROUP_KEYS, check_shareable_group, repeated_group, shareable_group_kinds,
+    shareable_group_toml,
+};
 
 /// The longest path, in bytes (CFG-1.7).
 const LONGEST_PATH: usize = 4_096;
