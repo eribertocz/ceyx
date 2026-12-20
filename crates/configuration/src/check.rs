@@ -4,7 +4,7 @@
 use crate::brand::{BrandColor, check_brand_color};
 use crate::duration::Duration;
 use crate::finding::{ConfigurationCode, Finding};
-use crate::forms::{Credentials, check_form, path};
+use crate::forms::{Credentials, check_form, check_shareable_group, path, repeated_group};
 use crate::key::pointer;
 use crate::kind::{Value, ValueKind};
 use crate::secret::SecretReference;
@@ -25,6 +25,7 @@ pub(crate) fn check_value(
         ValueKind::Subset(words) => check_subset(value, words, place, kind),
         ValueKind::Credentials => check_credentials(value, place),
         ValueKind::Color => check_color(value, place),
+        ValueKind::ShareableGroup => check_shareable_group(value, place),
         _ => check_single(value, kind).ok_or_else(|| vec![invalid(place, kind)]),
     }
 }
@@ -121,8 +122,9 @@ fn check_credentials(value: &toml::Value, place: &str) -> Result<Value, Vec<Find
 
 /// The list `value` written at `place`, of items of the kind `item` and from `least` to
 /// `most` of them, or every finding: one at `place` when it is not an array or has too few or
-/// too many items, and one at `place/<index>` for each wrong item. An empty list that must
-/// have items is a finding with `accepted` empty, as CFG-1.7 says of a role list.
+/// too many items, one at `place/<index>` for each wrong item, and one at the group of each
+/// shareable group whose group an earlier one has (CFG-3.8). An empty list that must have
+/// items is a finding with `accepted` empty, as CFG-1.7 says of a role list.
 fn check_list(
     value: &toml::Value,
     item: &ValueKind,
@@ -146,7 +148,10 @@ fn check_list(
     let mut checked = Vec::with_capacity(items.len());
     for (index, written) in items.iter().enumerate() {
         match check_value(written, item, &format!("{place}/{index}")) {
-            Ok(value) => checked.push(value),
+            Ok(value) => {
+                findings.extend(repeated_group(&checked, &value, place, index));
+                checked.push(value);
+            }
             Err(item_findings) => findings.extend(item_findings),
         }
     }
