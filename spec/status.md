@@ -39,10 +39,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   takes CFG-5.15, which S8 added after the plan.
 - Row 3 is issue #668 (it replaces #636, which replaced #627). Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
   runs one pull request at a time.
-- S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
-  answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
-  (CIN-3.11), which replaces #616 and #613 and carries it; its own pull request #606 is closed once #625 is merged, and the
-  line of #625 leaves `.github/paired-branches.txt`.
+- S2 is merged (#605, issue #599). S3 is merged with issue #625 (#635): the requests and answers of
+  the library (`spec/contracts/library-requests.md`).
 - The change of the roadmap for 0.4.0 "Delivery" (#614) is the branch `spec/version-delivery`,
   paired with issue #620 (CIN-3.11), which moves the route versions in the code after #625.
 - S6 is the branch `spec/administration-0-3-0`: the routes of Administration and their
@@ -82,7 +80,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 ## Plan of 0.3.0 (presented 2026-12-19)
 
 Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
-RDM-8.5). 288 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
+RDM-8.5). 310 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
 wave delivers. The files of a row include the tests that mirror them (`crates/*/tests/`,
@@ -170,14 +168,14 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
 | Index and maintenance | 7, 8, 16 | #663 holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 waits for 15 and 17 |
-| Activity log | 9a, 9b, 9c | #662 |
+| Activity log | 9a, 9b, 9c | #678 (it replaces #662) |
 | Roles and folders | 10, 10b, 13 | One issue |
 | Entries, the person and import | 14, 15, 18 | One issue |
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
 | Browser components | B2, B5 | #669 (it replaces #665 and #653), which every screen needs first (FLU-4.4) |
-| Browser foundations | B0, B1, B3 | #671, once #669 and #635 are merged |
+| Browser foundations | B0, B1, B3 | #671, once #669 is merged |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
 | Wave | # | Issue | Rules | Files | Depends on |
