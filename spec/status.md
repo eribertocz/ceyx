@@ -37,7 +37,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
-- Row 3 is issue #636 (it replaces #627). Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
+- Row 3 is issue #668 (it replaces #636, which replaced #627). Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
   runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
   answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
@@ -156,7 +156,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | CI and tools, the rest | C2 (#286), C3, C4, C6, C7, R1 | One issue, with the work of #286 |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
-| Text | 3 | #636: rows 7 and 12c need it first (FLU-4.4) |
+| Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
 | Index and maintenance | 7, 8, 16 | #663 holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 waits for 15 and 17 |
@@ -166,7 +166,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
-| Browser components | B2, B5 | #665 (it replaces #653), which every screen needs first (FLU-4.4) |
+| Browser components | B2, B5 | #669 (it replaces #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | One issue |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
