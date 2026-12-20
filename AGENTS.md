@@ -43,6 +43,17 @@ module of the platform, is named anywhere (FLU-10.2).
 - **The specification author answers at once.** It follows every comment on the issues and
   pull requests of the version and answers each blocker, question and review reply without
   delay: a session never waits on it.
+- **The version hand-over (FLU-14).** The specification author starts from `AGENTS.md`,
+  `.claude/handoff.md` (the hand-over, one page) and `.claude/lessons.md` (the recipe). When a
+  version is released, before leaving, it:
+  - leaves the next version ready: its rules written and its issues created by area and type
+    of work, medium or large, never small, each with every file checked;
+  - rewrites the hand-over whole;
+  - adds to the recipe, which is never rewritten whole;
+  - closes everything: no session working, no pull request open without a written reason, no
+    old scheduled task.
+  The next specification author reviews what is specified, fixes the gaps and starts; it never
+  redoes what is done. The hand-over and the recipe live only in those two files.
 - **These rules hold for every session and subagent**, whoever starts it, and win over any
   reminder of the platform to report progress or to say what it is doing.
 
@@ -53,7 +64,8 @@ module of the platform, is named anywhere (FLU-10.2).
 3. Read **only** the files the issue lists under "Read". When writing conformance cases,
    `spec/engineering/testing-and-ci.md` (CFS) is always allowed.
 4. Open `spec/INDEX.md` only to locate a rule ID you were not given.
-5. Do not read `spec/decisions/`, `spec/roadmap.md`, `spec/status.md` or any other
+5. Do not read `spec/decisions/`, `spec/roadmap.md`, `spec/status.md`, `.claude/handoff.md`,
+   `.claude/lessons.md` or any other
    specification file. Do not reread a file you already read in the session.
 6. You may read any code, test and contract of this repository, and the published contracts
    and examples of Accipiter, Menura and Mergus. Never depend on another module's private
