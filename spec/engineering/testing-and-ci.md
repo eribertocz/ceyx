@@ -356,6 +356,12 @@ what a product with an interface adds: image tests, real browsers, accessibility
   specification author re-runs the dropped runs of the heads of open pull requests and of the
   last commit of `main`, one at a time, `main` first. The release workflow (CIN-4) waits in
   the same group.
+- **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
+  its cases in four parallel parts of the test runner (`--shard=1/4` to `4/4`), each on its own
+  runner, and one last job named `full-matrix end-to-end` passes only when all four passed, so
+  the check a person and the merge rule see keeps its name. Every case still runs once, in the
+  same browsers, languages and appearances (TST-2.3): only the wall time falls, from about half
+  an hour to about a quarter of it. A part that fails names its cases in the summary.
 
 ## CIN-4 Releasing a version
 
@@ -470,3 +476,4 @@ This chapter defines no error code.
 | 31 | The nightly run on a commit of `main` that passed in full the night before | It reports that result and runs no job | CIN-3.16 |
 | 32 | Two pull requests pushed while a run is in progress | The first waits and is dropped when the second arrives; one run at a time; the dropped one reports as cancelled | CIN-3.17 |
 | 33 | A pull request that changes only `spec/status.md` and `.github/approved-issues.txt` | Kind `text`: only the checks of CIN-3.9 run, `full-matrix` is skipped | CIN-3.9 |
+| 34 | The end-to-end matrix of a pull request of kind `full` | Four parts run at once; the check `full-matrix end-to-end` passes only when the four passed, and fails when one fails | CIN-3.18 |

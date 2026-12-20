@@ -39,6 +39,12 @@ class ChangedPathsTest(unittest.TestCase):
     def test_cin_3_9_case_6_the_specification_scope_is_read_by_checks(self):
         self.assert_kind(PULL_REQUEST, [".github/specification-scope.txt"], FULL)
 
+    def test_cin_3_9_case_33_the_list_of_approved_issues_with_the_status_is_text(self):
+        self.assert_kind(PULL_REQUEST, ["spec/status.md", ".github/approved-issues.txt"], TEXT)
+
+    def test_cin_3_9_case_33_the_list_of_paired_branches_alone_is_text(self):
+        self.assert_kind(PULL_REQUEST, [".github/paired-branches.txt"], TEXT)
+
     def test_cin_3_9_case_7_a_push_to_main_runs_everything(self):
         self.assert_kind("push", ["spec/lessons.md"], FULL)
 
@@ -51,7 +57,8 @@ class ChangedPathsTest(unittest.TestCase):
     def test_cin_3_9_every_text_path_of_the_rule(self):
         for path in ("spec/README.md", "drafts/idea.md", "CLAUDE.md", "LICENSE",
                      ".claude/settings.json", ".github/CODEOWNERS",
-                     ".github/PULL_REQUEST_TEMPLATE.md"):
+                     ".github/PULL_REQUEST_TEMPLATE.md", ".github/approved-issues.txt",
+                     ".github/paired-branches.txt"):
             with self.subTest(path=path):
                 self.assert_kind(PULL_REQUEST, [path], TEXT)
 
