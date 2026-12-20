@@ -75,6 +75,28 @@ and the measurement that proves the design.
   `command`, where no server ever deletes and the operator runs `ceyx storage clean` (ADM-7.1)
   with credentials of its own. A damaged object is reported and never deleted (STO-11.6).
 
+- **STO-9.10.** **What cleaning removes in 0.3.0.** Until the version of STO-9.1, a cleaning
+  turn removes only these, each when STO-2.1 says, through the two phases of STO-9.3:
+  1. **An item past its time in the trash bin** (CON-16.8, CON-17.7): its sequence ends with
+     `removed` (STO-9.8), its name claim is released (CON-16.14), every server drops its place
+     in the index when it reads that step (STO-5), and the content no kept step names any more
+     is condemned. A folder deleted with its content goes with every item deleted with it, in
+     the same turn.
+  2. **Activity records past their keeping time**, as whole days (STO-8.5).
+  3. **A forgotten person** (STO-9.4), without the wait of STO-9.3.
+  4. **Feeds and the server registry covered by a snapshot**, plus 24 hours, and snapshots
+     older than the last 3, after 24 hours (STO-5.5).
+  5. **The browser application of a version** 30 days after the last server of that version
+     stopped (STO-11.7): its step of the bundles sequence and its files.
+  6. **Sessions ended** more than one day ago with their renewal claims, and **sign-in
+     attempts** older than 10 minutes plus one day (SGN-3.2).
+  7. **Its own work**: work sequences and condemned lists older than 30 days, and proof
+     objects older than 24 hours.
+
+  Everything else of STO-2.1 is kept until the version of STO-9.1: old steps, draft history,
+  proposals, view states and their marks. A turn writes in its log what it removed, by kind and
+  count.
+
 ## STO-10 Protection
 
 - **STO-10.1.** Sessions and sign-in attempts are sealed with a key of the configuration
@@ -346,6 +368,11 @@ and the measurement that proves the design.
 | 39 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
 | 40 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
 | 41 | From 0.4.0: two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
+| 42 | An entry 30 days and 1 minute in the trash bin; two cleaning turns 24 hours apart | The first condemns it; the second ends its sequence with `removed`, releases its name, and the index of every server drops it | STO-9.10, STO-9.3 |
+| 43 | A folder deleted with 3 entries, past its time | The folder and the 3 entries removed in the same turn | STO-9.10 |
+| 44 | A session ended 3 days ago; a draft with 500 edits and an old step of a folder | The session and its renewal claims removed; the draft history and the old step kept | STO-9.10 |
+| 45 | The last server of a version stopped 31 days ago | Its bundles step and its files removed; those of a version still alive kept | STO-9.10, STO-11.7 |
+| 46 | A forgotten person | Removed at the next turn, without the 24 hours | STO-9.10, STO-9.4 |
 
 ## To verify
 
