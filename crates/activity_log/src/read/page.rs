@@ -131,8 +131,31 @@ fn log_order(first: &ReadRecord, second: &ReadRecord) -> std::cmp::Ordering {
 
 /// Whether `record` is after `position` in the order of the log, newest first.
 fn after_position(position: &Position, record: &ReadRecord) -> bool {
-    (record.at.as_str(), record.record_id.as_str().as_bytes())
-        < (position.at.as_str(), position.record_id.as_str().as_bytes())
+    (
+        instant_order(&record.at),
+        record.record_id.as_str().as_bytes(),
+    ) < (
+        instant_order(&position.at),
+        position.record_id.as_str().as_bytes(),
+    )
+}
+
+/// The key that orders `instant` in time: its date and time to the second, then its fraction
+/// as 9 digits, so that `05:00:03Z` and `05:00:03.000Z` are the same instant and come before
+/// `05:00:03.001Z` (CON-15.15).
+fn instant_order(instant: &Instant) -> (&str, [u8; 9]) {
+    let text = instant.as_str();
+    let seconds = text.get(..19).unwrap_or(text);
+    let mut fraction = [b'0'; 9];
+    let digits = text
+        .get(19..)
+        .and_then(|rest| rest.strip_prefix('.'))
+        .and_then(|rest| rest.strip_suffix('Z'))
+        .unwrap_or_default();
+    for (place, digit) in fraction.iter_mut().zip(digits.bytes()) {
+        *place = digit;
+    }
+    (seconds, fraction)
 }
 
 /// Whether `filters` select `record`, its outcome already delivered.
@@ -157,11 +180,11 @@ fn selects(filters: &Filters, record: &ReadRecord) -> bool {
     let from = filters
         .from
         .as_ref()
-        .is_none_or(|from| record.at.as_str() >= from.as_str());
+        .is_none_or(|from| instant_order(&record.at) >= instant_order(from));
     let to = filters
         .to
         .as_ref()
-        .is_none_or(|to| record.at.as_str() < to.as_str());
+        .is_none_or(|to| instant_order(&record.at) < instant_order(to));
     let after = filters
         .after
         .as_ref()

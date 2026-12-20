@@ -179,6 +179,26 @@ async fn con_15_15_from_the_second_day_to_the_third_reads_only_the_second_newest
 }
 
 #[tokio::test]
+async fn con_15_15_from_and_to_compare_instants_written_with_or_without_a_fraction() {
+    let store = MemoryStore::default();
+    let ports = Ports::new(1);
+    three_days(&store, &ports).await;
+    let filters = Filters {
+        act: Some(ActivityRecordAct::SignIn),
+        from: Instant::parse("2026-06-30T10:00:00Z"),
+        to: Instant::parse("2026-06-30T10:01:00Z"),
+        ..Filters::default()
+    };
+    let page = read_page(&store, &filters, 200).await.unwrap();
+    let at: Vec<_> = page
+        .records
+        .iter()
+        .map(|record| record.at.as_str())
+        .collect();
+    assert_eq!(at, ["2026-06-30T10:00:00.000Z"]);
+}
+
+#[tokio::test]
 async fn con_15_5_con_15_15_one_persons_records_page_by_page_newest_first() {
     let store = MemoryStore::default();
     let ports = Ports::new(1);
