@@ -180,23 +180,10 @@
     },
     "may": {
       "type": "array",
-      "maxItems": 14,
+      "maxItems": 1,
       "items": {
         "enum": [
-          "own_activity",
-          "view",
-          "favorites",
-          "create",
-          "organize",
-          "delete",
-          "endorse",
-          "folders",
-          "grant",
-          "personal_folder",
-          "library_admin",
-          "activity",
-          "people",
-          "operate"
+          "own_activity"
         ]
       }
     },
