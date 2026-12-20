@@ -114,7 +114,7 @@ pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
         RouteFound::NotFound => panic!("GET {target} finds no route"),
     };
     InboundRequest {
-        request_id: Uuid::from_u128(2),
+        request_id: Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0002),
         head: RequestHead {
             method: "GET".to_owned(),
             target: target.to_owned(),

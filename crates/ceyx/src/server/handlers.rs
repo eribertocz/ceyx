@@ -116,7 +116,10 @@ pub(crate) struct ServerPorts(pub(crate) &'static Shared);
 ///
 /// `not_signed_in` without a valid session; `CYX_STO_UNAVAILABLE` once the server wrote
 /// "leaving"; the failure of storage.
-async fn valid_session(shared: &Shared, head: &RequestHead) -> Result<ValidSession, Failure> {
+pub(super) async fn valid_session(
+    shared: &Shared,
+    head: &RequestHead,
+) -> Result<ValidSession, Failure> {
     let kept = shared.feed.read().await;
     let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
     let mut memory = shared.memory.lock().await;

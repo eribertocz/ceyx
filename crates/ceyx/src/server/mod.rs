@@ -88,7 +88,7 @@ impl ServerDoor for WebServer {
         let values = ServerValues::read(&configuration, &secrets)?;
         let grants = RoleGrants::from_configuration(&configuration);
         let shared = shared_state(lasting, values, grants, self);
-        let door = web_door(shared, &configuration)?;
+        let door = web_door(shared, &configuration)?.with_activity(&secrets)?;
         let server = Server::new(
             settings,
             ServerParts {
