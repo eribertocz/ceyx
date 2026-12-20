@@ -169,7 +169,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Storage | 5a, 5b | #649 (it replaces #628) |
 | Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 waits for 15 and 17 |
 | Activity log | 9a, 9b, 9c | #678 (it replaces #662) |
-| Roles and folders | 10, 10b, 13 | #684 holds 10, which 10b, 13 and 14 need first (FLU-4.4); 10b and 13 in one issue once #678 is merged |
+| Roles and folders | 10, 10b, 13 | One issue for 10 and 13 (the roles and the folders), approved with the specification of 10b |
 | Entries, the person and import | 14, 15, 18 | One issue |
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #689 (it replaces #620) is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
