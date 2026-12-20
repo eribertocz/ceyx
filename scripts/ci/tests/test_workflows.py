@@ -109,8 +109,26 @@ FULL_MATRIX_TRIGGERS = (
     "    types: [opened, synchronize, reopened]\n"
     "\npermissions:\n"
 )
-FULL_MATRIX_NAMES = {"changes": "changes", "end-to-end": "full-matrix end-to-end",
+FULL_MATRIX_NAMES = {"changes": "changes",
+                     "end-to-end-part": "full-matrix end-to-end part ${{ matrix.part }} of 4",
+                     "end-to-end": "full-matrix end-to-end",
                      "conformance": "full-matrix conformance"}
+# CIN-3.18: the end-to-end cases run in four parallel parts; the last job, which keeps the name
+# of the check, passes only when the four passed.
+FULL_MATRIX_PARTS = (
+    "    strategy:\n"
+    "      fail-fast: false\n"
+    "      matrix:\n"
+    "        part: [1, 2, 3, 4]\n"
+)
+FULL_MATRIX_PART_COMMANDS = [
+    "npm --prefix browser ci --no-audit --no-fund",
+    'npm --prefix browser run full-matrix -- "--shard=${PART}/4"',
+]
+FULL_MATRIX_GATE = (
+    "    needs: [changes, end-to-end-part]\n"
+    "    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}\n"
+)
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
 CHANGES = "python3 scripts/ci/changed_paths.py"
@@ -141,6 +159,8 @@ UPLOAD_IMAGES = (
     "          retention-days: 7\n"
     "          if-no-files-found: ignore\n"
 )
+UPLOAD_PART_IMAGES = UPLOAD_IMAGES.replace("name: image\n",
+                                           "name: image-part-${{ matrix.part }}\n")
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -434,7 +454,7 @@ class WorkflowsTest(unittest.TestCase):
                         self.assertFalse(job_key(body, "needs"))
                         self.assertFalse(job_key(body, "if"))
                         continue
-                    self.assertIn("    needs: changes\n", body)
+                    self.assertRegex(body, r"\n    needs: (changes|\[changes, [a-z-]+\])\n")
                     self.assertIn(ONLY_FULL if job == "platforms" else UNLESS_TEXT, body)
 
     def test_cin_3_9_guards_always_run_in_full(self):
@@ -534,9 +554,11 @@ class WorkflowsTest(unittest.TestCase):
     def test_tst_2_7_no_other_job_uploads_anything(self):
         for name in ("end-to-end.yml", "full-matrix.yml"):
             for job, body in jobs(workflow(name)).items():
-                if (name, job) in (("end-to-end.yml", "image"), ("full-matrix.yml", "end-to-end")):
+                uploads = {("end-to-end.yml", "image"): UPLOAD_IMAGES,
+                           ("full-matrix.yml", "end-to-end-part"): UPLOAD_PART_IMAGES}
+                if (name, job) in uploads:
                     with self.subTest(workflow=name, job=job):
-                        self.assertTrue(body.endswith(UPLOAD_IMAGES), body)
+                        self.assertTrue(body.endswith(uploads[(name, job)]), body)
                         self.assertEqual(body.count("upload-artifact"), 1)
                     continue
                 with self.subTest(workflow=name, job=job):
@@ -548,10 +570,10 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("\n  workflow_dispatch:\n", text)
         self.assertIn("\npermissions:\n  contents: read\n", text)
         found = jobs(text)
-        self.assertEqual(list(found), ["changes", "end-to-end", "conformance"])
-        self.assertIn(IN_CONTAINER, found["end-to-end"])
+        self.assertEqual(list(found), ["changes", "end-to-end-part", "end-to-end", "conformance"])
+        self.assertIn(IN_CONTAINER, found["end-to-end-part"])
         self.assertEqual(recipes()["full-matrix"], END_TO_END["full-matrix"])
-        self.assertEqual(run_blocks(found["end-to-end"]), END_TO_END["full-matrix"])
+        self.assertEqual(run_blocks(found["end-to-end-part"]), FULL_MATRIX_PART_COMMANDS)
         self.assertIn("conformance/run --check", run_blocks(found["conformance"]))
         self.assertIn('conformance/run "${case}"', "\n".join(run_blocks(found["conformance"])))
 
@@ -567,17 +589,34 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(list(found)[0], "changes")
         self.assertIn(CHANGES, run_blocks(found["changes"]))
         self.assertFalse(job_key(found["changes"], "if"))
-        for job in ("end-to-end", "conformance"):
+        for job in ("end-to-end-part", "end-to-end", "conformance"):
             with self.subTest(job=job):
                 body = found[job]
-                self.assertIn("    needs: changes\n" + UNLESS_TEXT, body)
+                needs = FULL_MATRIX_GATE if job == "end-to-end" else "    needs: changes\n" + UNLESS_TEXT
+                self.assertIn(needs, body)
                 self.assertEqual(len(re.findall(r"(^|\n)\s+(- )?if:", body)),
-                                 2 if job == "end-to-end" else 1)
+                                 2 if job == "end-to-end-part" else 1)
                 self.assertNotIn("event_name", body)
         for event in ("schedule", "workflow_dispatch"):
             with self.subTest(event=event):
                 self.assertEqual(changed_paths.kind_of_change(event, ["spec/02-principles.md"]),
                                  changed_paths.FULL)
+
+    def test_cin_3_18_the_end_to_end_matrix_runs_in_four_parts_and_one_last_job(self):
+        found = jobs(workflow("full-matrix.yml"))
+        part = found["end-to-end-part"]
+        self.assertIn(FULL_MATRIX_PARTS, part)
+        self.assertEqual(part.count("--shard="), 1)
+        self.assertIn('"--shard=${PART}/4"', run_blocks(part)[1])
+        self.assertIn("          PART: ${{ matrix.part }}\n", part)
+        self.assertIn("    timeout-minutes: 60\n", part)
+        self.assertNotIn("--grep", part)
+        self.assertNotIn("--project", part)
+        last = found["end-to-end"]
+        self.assertIn("    name: full-matrix end-to-end\n" + FULL_MATRIX_GATE, last)
+        self.assertEqual(run_blocks(last), ['test "${PARTS}" = success'])
+        self.assertIn("          PARTS: ${{ needs.end-to-end-part.result }}\n", last)
+        self.assertNotIn("container:", last)
 
     def test_cin_3_12_cin_3_8_a_push_cancels_the_run_of_the_earlier_commit_only_on_a_pull_request(
             self):

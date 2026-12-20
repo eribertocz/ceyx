@@ -14,7 +14,9 @@
 //!   [`verify_compact_jws`], the verification of a JWS signed with `RS256`, `PS256`, `ES256` or
 //!   `EdDSA` with the key found by `kid` (SGN-3.10, SGN-3.11);
 //! - [`ClientKey`] and [`client_assertion`], the client assertion of `private_key_jwt`
-//!   (SGN-2.12).
+//!   (SGN-2.12);
+//! - [`SigningKey`], [`public_key_set`] and [`sign_compact_jws`], the keys with which Ceyx signs
+//!   (`EdDSA` or `ES256`), their key set and the JWS of what they sign (SGN-11.1, CON-15.12).
 //!
 //! Nothing here logs, prints or puts into an error a key, a nonce, a plaintext, associated
 //! data, a token or an assertion (ENG-3.10).
@@ -27,8 +29,10 @@ mod hmac;
 mod json_web_key;
 mod json_web_key_set;
 mod jws;
+mod jws_signing;
 mod sealing;
 mod signature_algorithm;
+mod signing_key;
 mod system_randomness;
 
 pub use client_assertion::{ClientAssertion, client_assertion};
@@ -37,8 +41,10 @@ pub use digest::sha256;
 pub use hmac::hmac_sha256;
 pub use json_web_key_set::{JsonWebKeySet, NotAKeySet};
 pub use jws::{JwsRefusal, VerifiedJws, verify_compact_jws};
+pub use jws_signing::{SignedContent, sign_compact_jws};
 pub use sealing::{NotOpened, SealingKey, open, seal};
 pub use signature_algorithm::SignatureAlgorithm;
+pub use signing_key::{SigningKey, public_key_set};
 pub use system_randomness::SystemRandomness;
 
 #[cfg(test)]
