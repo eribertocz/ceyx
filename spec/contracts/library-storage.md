@@ -136,7 +136,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
   the whole tree, when an `id` appears twice, a `parent` names no folder, the parents form a
   cycle, or two shared folders of one parent have the same name (CNV-4.2). The depth (CON-17.8) is a
   [Default] and is checked by the acts, never on reading. Limits (constants): a part is at
-  most 64 MB; depth 4. An act that creates, moves or renames a folder and would make its part
+  most 64 MB; depth 5 (a folder's `trash.by`). An act that creates, moves or renames a folder and would make its part
   pass 64 MB is refused with `CYX_LIB_TOO_MANY` (CON-17.11).
 
 ## CON-51 `ceyx.grants`
