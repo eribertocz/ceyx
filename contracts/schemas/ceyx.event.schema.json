@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ceyx.invalid/contracts/ceyx.event.schema.json",
-  "title": "`ceyx.event` (CON-14), the events of 0.2.0 (CON-14.11)",
+  "title": "`ceyx.event` (CON-14), the events of 0.3.0 (CON-14.11)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -30,11 +30,24 @@
         "capabilities_changed",
         "session_ending",
         "session_ended",
-        "resync"
+        "resync",
+        "library_changed"
       ]
     },
     "at": {
       "$ref": "common.schema.json#/$defs/instant"
+    },
+    "about": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "folder"
+      ],
+      "properties": {
+        "folder": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
     },
     "detail": {
       "type": "object",
@@ -79,6 +92,30 @@
         "not": {
           "required": [
             "detail"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "library_changed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "about"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "about"
           ]
         }
       }

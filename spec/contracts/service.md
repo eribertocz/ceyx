@@ -178,7 +178,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `id` | string | Yes | The cursor; at most 512 characters |
 | `event` | enum | Yes | One name of CON-14.9 |
 | `at` | instant | Yes | From the clock port |
-| `about` | object | No | The identifiers it concerns: `dashboard`, `version`, `open`, `export`, `person` (CON-14.3) |
+| `about` | object | No | The identifiers it concerns: `dashboard`, `version`, `open`, `export`, `person` (CON-14.3); for `library_changed`, `folder` and only it (CON-14.13) |
 | `detail` | object | No | Only for `session_ending`: `seconds_left` (integer) and `end` (`idle` or `longest`) (SGN-4.7) |
 
 - **CON-14.6.** When a session ends, every stream of it receives `session_ended` and is
@@ -205,6 +205,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `data_published` | Accipiter has a newer publication, of data or of the model, than the one of an opening | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
 | `export_ready`, `export_failed` | A long export finished | The server that polls the job (EXP-6.7); feed notice (STO-5.11) | Yes | Offers the download or shows the error |
 | `capabilities_changed` | Capabilities, permissions or the person's catalog changed | Feed | Yes | Asks for them again |
+| `library_changed` | What a folder the person may view holds, or the folder itself, changed (CON-14.13) | Feed | Yes | A list or a tree of that folder says that it changed and offers to load it again; it never loads again by itself |
 | `session_ending` | The person's session is about to end | Session record (CON-14.8) | No | The warning of SGN-4.7; unsaved work is not lost |
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
 | `resync` | Events were missed and cannot be replayed | The stream itself | No | Asks again for everything it shows that an event could have changed |
@@ -214,7 +215,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   reconnection delay of CON-33.4).
 - **CON-14.11.** The first events. From the first version with a stream, the stream carries
   `capabilities_changed`, `session_ending`, `session_ended` and `resync` as CON-14.9 says; each
-  other event of CON-14.9 enters with the function that causes it.
+  other event of CON-14.9 enters with the function that causes it: `library_changed` in 0.3.0.
 - **CON-14.12.** The carriers of the first events. A server that holds streams of a session
   reads that session again when a notice `session_step` names it (STO-5.11, STO-7.7), and the
   server that wrote the step does so at once, without waiting for its feed. When the step ends
@@ -222,6 +223,19 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   When the step holds another role or other groups than those the server held, a change of
   roles at renewal included (SGN-6.6), it sends `capabilities_changed`. A step that changes
   only "last used" or the tokens sends nothing.
+- **CON-14.13.** **The events of the library** (0.3.0). Their carrier is the feed record "done"
+  of the act (STO-3.15, step 5), which every server reads (CON-14.4); the server that made the
+  act sends them on its own streams at once.
+  1. After `set_grants`, or an act on the tree of folders (CON-17.10) that changes who may see
+     or do what, every stream of a session whose groups gained or lost a level on some folder
+     (the `effective` of before against after), and of every administrator, receives
+     `capabilities_changed`.
+  2. After an act of CON-16.12, CON-16.11 or CON-17.10, every stream of a session that may view
+     the folder before or after the act receives `library_changed` with that folder in
+     `about.folder`: one event per folder, so a move names the folder left and the folder
+     reached in two events. A personal folder's events go only to its owner.
+  3. Within one second, a stream receives each of these events at most once per folder; more
+     are joined into one.
 
 ## CON-43 `ceyx.installation`
 
@@ -301,6 +315,11 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | 29 | The application opened at `/#signin?code=CYX_SIGN_NO_ROLE&request=r1`; at `/#signin?code=<script>` | The screen "No role" and the fragment removed; the screen "Could not sign in" | CON-43.4 |
 | 30 | The capabilities of 0.2.0 for an author | `may` is `["own_activity"]`; `panel_types`, `palettes`, `commands` empty; no `operations`; no `accipiter.in_matrix`; valid against the schema | CON-12.12 |
 | 31 | A capabilities document of 0.2.0 with one entry in `panel_types`, or with `operations` | Refused by the schema of 0.2.0 | CON-12.12 |
+| 32 | Two servers; a person renames an entry of folder A through server 1 while a reader of A holds a stream on server 2 | `library_changed` with `about.folder` A on server 2 within 5 seconds as STO-5.3 measures it | CON-14.4, CON-14.13 |
+| 33 | `set_grants` gives group G View on folder A; a session of G, a session of another group, an administrator | `capabilities_changed` to the first and the third; nothing to the second | CON-14.13 |
+| 34 | An entry moved from A to B; a reader of A only; a reader of B only | Each receives one `library_changed` naming its folder | CON-14.13 |
+| 35 | 30 renames in one folder within one second | One `library_changed` per stream for that folder in that second | CON-14.13 |
+| 36 | An import into a personal folder | `library_changed` only to the owner's streams | CON-14.13 |
 
 ## Verification
 

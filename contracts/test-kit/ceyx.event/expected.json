@@ -18,5 +18,13 @@
   "end_other.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/detail/end"
+  },
+  "about_on_another_event.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/about"
+  },
+  "library_changed_without_about.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/about"
   }
 }
