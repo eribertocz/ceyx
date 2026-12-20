@@ -10,11 +10,13 @@ use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     ActivityRecordPersonIdentity, Instant, PageContract, PageDocument, PageItem, PageItemContract,
-    Uuid, write_activity_record, write_page,
+    SessionsSessionKind, Uuid, write_activity_record, write_page,
 };
 use ceyx_http_server::{
     Handler, InboundRequest, Reply, ReplyBody, ReplyFuture, RequestHead, Status,
 };
+use ceyx_index::session::SessionPerson;
+use ceyx_roles::Role;
 use ceyx_storage::store::ObjectStore;
 
 use super::parameters::Parameters;
@@ -32,6 +34,22 @@ pub struct Reader {
     pub person: ActivityRecordPersonIdentity,
     /// Whether they hold `activity`, which reads every record.
     pub reads_every_record: bool,
+}
+
+impl Reader {
+    /// The reader of a session of `person`, with `role`, of kind `kind`: `activity` is held by
+    /// an administrator, never on a `screen` session, which has only the actions of a Reader
+    /// (ROL-2.5, ROL-2.6).
+    #[must_use]
+    pub fn of(person: &SessionPerson, role: Role, kind: SessionsSessionKind) -> Self {
+        Self {
+            person: ActivityRecordPersonIdentity {
+                issuer: person.issuer().to_owned(),
+                subject: person.subject().to_owned(),
+            },
+            reads_every_record: role == Role::Administrator && kind != SessionsSessionKind::Screen,
+        }
+    }
 }
 
 /// The future of a [`Reader`].

@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use ceyx_configuration::{KeyPath, SecretValue, Secrets};
 use ceyx_contracts::error::Failure;
 use ceyx_crypto::hmac_sha256;
 
@@ -37,6 +38,19 @@ impl CursorKeys {
             return Err(Failure::internal());
         }
         Ok(Self { keys })
+    }
+
+    /// The keys of the values of `keys.sessions` in `secrets` (CFG-3.24).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when `keys.sessions` has no value or one is not of its form,
+    /// which the configuration refuses before a server starts.
+    pub fn from_secrets(secrets: &Secrets) -> Result<Self, Failure> {
+        let key = KeyPath::from_parts("keys", "sessions").ok_or_else(Failure::internal)?;
+        let values = secrets.list(&key).ok_or_else(Failure::internal)?;
+        let bytes: Vec<&[u8]> = values.iter().map(SecretValue::expose).collect();
+        Self::from_configured(&bytes)
     }
 
     /// The check value of `message` under the first key.

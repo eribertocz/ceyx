@@ -1,6 +1,7 @@
 //! The tests of the handlers of `POST /signout` and `POST /backchannel-logout` (SGN-7.1,
 //! SGN-7.2, CON-45.6, CON-45.7), over ports in memory.
 
+mod records;
 mod refusals;
 
 use std::future::Future;
@@ -11,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
 use ceyx_activity_log::record::Act;
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::ActivityRecordAct;
 use ceyx_http_server::{
     CookieName, FoundRoute, Handler, InboundRequest, Reply, ReplyBody, RequestBody, RequestHead,
@@ -40,6 +41,8 @@ struct SignOutFakes {
     provider: Option<ProviderMetadata>,
     /// The acts recorded.
     recorded: Mutex<Vec<Act>>,
+    /// Whether recording fails.
+    failing: bool,
 }
 
 impl SignOutPorts for SignOutFakes {
@@ -56,7 +59,7 @@ impl SignOutPorts for SignOutFakes {
 
     fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
         self.recorded.lock().unwrap().push(act.clone());
-        Box::pin(std::future::ready(Ok(())))
+        Box::pin(std::future::ready(recorded(self.failing)))
     }
 }
 
@@ -68,6 +71,8 @@ struct BackChannelFakes {
     received: Mutex<Vec<String>>,
     /// The acts recorded.
     recorded: Mutex<Vec<Act>>,
+    /// Whether recording fails.
+    failing: bool,
     /// The refusals counted without a session (CON-15.9).
     refusals: AtomicUsize,
 }
@@ -86,12 +91,24 @@ impl BackChannelPorts for BackChannelFakes {
 
     fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
         self.recorded.lock().unwrap().push(act.clone());
-        Box::pin(std::future::ready(Ok(())))
+        Box::pin(std::future::ready(recorded(self.failing)))
     }
 
     fn refused(&self) {
         self.refusals.fetch_add(1, Ordering::SeqCst);
     }
+}
+
+/// What recording answers: `CYX_ACT_UNAVAILABLE` when `failing` (CON-15.4).
+fn recorded(failing: bool) -> Result<(), Failure> {
+    if failing {
+        let wait = RetryAfterSeconds::new(5).unwrap();
+        return Err(Failure::retry_after(
+            RetryAfterErrorCode::ACT_UNAVAILABLE,
+            wait,
+        ));
+    }
+    Ok(())
 }
 
 /// The person of the tests.
@@ -161,6 +178,7 @@ fn signed_out_reply(
             signed_out,
             provider,
             recorded: Mutex::new(Vec::new()),
+            failing: false,
         }),
         settings,
     );
@@ -211,6 +229,7 @@ fn back_channel(
         answer,
         received: Mutex::new(Vec::new()),
         recorded: Mutex::new(Vec::new()),
+        failing: false,
         refusals: AtomicUsize::new(0),
     });
     (BackChannelHandler::new(fakes.clone()), fakes)
@@ -381,6 +400,7 @@ fn rol_7_1_con_15_4_a_sign_out_that_ended_the_session_is_recorded_through_the_br
             signed_out: Ok(signed_out),
             provider: None,
             recorded: Mutex::new(Vec::new()),
+            failing: false,
         });
         let settings = SignOutSettings {
             client_id: "ceyx-web".to_owned(),

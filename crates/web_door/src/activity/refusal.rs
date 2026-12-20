@@ -15,17 +15,19 @@ const EMPTY_PAGE: &[u8] = br#"{"contract":"ceyx.page","contract_version":"1.0.0"
 /// The answer `CYX_HTTP_PARAMETER_INVALID` at `/<name>`; `CYX_INTERNAL` should the empty page
 /// not be read.
 pub(super) fn parameter_invalid(name: &str) -> Reply {
+    rejection_at(name).map_or_else(|| Reply::failure(Failure::internal()), Reply::rejection)
+}
+
+/// The rejection of the one finding `CYX_HTTP_PARAMETER_INVALID` at `/<name>`, placed in the
+/// empty page.
+fn rejection_at(name: &str) -> Option<Rejection> {
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(1_024)?,
+        depth: MaxDepth::new(4)?,
+    };
+    let versions = [ContractVersion::parse("1.0.0")?];
+    let page = read_document(EMPTY_PAGE, ContractName::Page, &versions, limits, &|_| true).ok()?;
     let place = JsonPointer::root().property(name);
-    let limits = MaxDocumentBytes::new(1_024).zip(MaxDepth::new(4));
-    let versions = ContractVersion::parse("1.0.0").map(|version| [version]);
-    let (Some((bytes, depth)), Some(versions)) = (limits, versions) else {
-        return Reply::failure(Failure::internal());
-    };
-    let limits = DocumentLimits { bytes, depth };
-    let Ok(page) = read_document(EMPTY_PAGE, ContractName::Page, &versions, limits, &|_| true)
-    else {
-        return Reply::failure(Failure::internal());
-    };
     let position = page.position_of(&place);
     let finding = Finding::new(
         ErrorCode::HTTP_PARAMETER_INVALID,
@@ -34,5 +36,4 @@ pub(super) fn parameter_invalid(name: &str) -> Reply {
         Vec::new(),
     );
     Rejection::new(Findings::new([finding]))
-        .map_or_else(|| Reply::failure(Failure::internal()), Reply::rejection)
 }

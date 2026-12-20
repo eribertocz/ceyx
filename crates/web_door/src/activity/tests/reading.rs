@@ -115,3 +115,59 @@ async fn con_15_5_a_request_without_a_valid_session_reads_nothing() {
         ceyx_http_server::Reply::failure(not_signed_in())
     );
 }
+
+#[test]
+fn rol_2_5_rol_2_6_only_an_administrator_not_on_a_screen_reads_every_record() {
+    use ceyx_contracts::generated::SessionsSessionKind;
+    use ceyx_index::session::SessionPerson;
+    use ceyx_roles::Role;
+
+    use super::super::Reader;
+
+    let person = SessionPerson::new(super::ISSUER.to_owned(), "person-1".to_owned());
+    for (role, kind, every) in [
+        (Role::Administrator, SessionsSessionKind::Person, true),
+        (Role::Administrator, SessionsSessionKind::Screen, false),
+        (Role::Author, SessionsSessionKind::Person, false),
+        (Role::Reader, SessionsSessionKind::Person, false),
+    ] {
+        let reader = Reader::of(&person, role, kind);
+        assert_eq!(reader.person, super::person(1));
+        assert_eq!(reader.reads_every_record, every, "{role:?} {kind:?}");
+    }
+}
+
+#[tokio::test]
+async fn con_15_15_object_and_every_delivered_outcome_filter_the_records() {
+    let log = Log::new();
+    log.record(RecordedAct::SignIn, 1).await;
+    let handler = log.handler(Ok(reader(9, true)), log.now());
+    for query in [
+        "outcome=done",
+        "outcome=not_done",
+        "outcome=failed",
+        "object=dashboard:d_sales",
+        "object=person:https%3A%2F%2Fid.example.test%2Frealms%2Fceyx%20person-1",
+        "person=https%3A%2F%2Fid.example.test%2Frealms%2Fceyx%20person-1&outcome=done",
+    ] {
+        let body = body_of(&reply_of(&handler, &format!("/api/v1/activity?{query}")).await);
+        assert!(body.contains("ceyx.page"), "{query}");
+        let records = body
+            .matches("\"contract\":\"ceyx.activity_record\"")
+            .count();
+        assert_eq!(
+            records > 0,
+            query.contains("done") && !query.contains("not_done"),
+            "{query}"
+        );
+    }
+    for query in [
+        "person=%20person-1",
+        "person=issuer%20",
+        "object=dashboard:",
+    ] {
+        let reply = reply_of(&handler, &format!("/api/v1/activity?{query}")).await;
+        let name = query.split('=').next().unwrap();
+        assert!(parameter_invalid_at(&reply, name), "{query}");
+    }
+}

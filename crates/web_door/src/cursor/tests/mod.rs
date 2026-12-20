@@ -1,5 +1,7 @@
 //! Cursors (CON-31.1, CON-31.2; test cases 13 and 14 of `contracts/http.md`).
 
+mod pki;
+
 use ceyx_clock_and_randomness::WallTime;
 
 use super::{CursorKeys, CursorPlace, read_cursor, write_cursor};
@@ -103,4 +105,111 @@ fn con_31_2_the_keys_are_64_lowercase_hexadecimal_digits_and_their_debug_shows_n
         format!("{:?}", keys(&[FIRST_KEY, SECOND_KEY])),
         "CursorKeys(2)"
     );
+}
+
+#[test]
+fn con_31_2_a_place_holding_a_line_break_is_never_written() {
+    let keys = keys(&[FIRST_KEY]);
+    let mut place = place();
+    place.id.push('\n');
+    assert_eq!(
+        write_cursor(&keys, &place, b"", made()).unwrap_err(),
+        ceyx_contracts::error::Failure::internal()
+    );
+    place.id = "a".repeat(300);
+    assert_eq!(
+        write_cursor(&keys, &place, b"", made()).unwrap_err(),
+        ceyx_contracts::error::Failure::internal()
+    );
+}
+
+#[test]
+fn con_31_2_a_checked_text_without_three_fields_or_a_made_instant_is_invalid() {
+    use ceyx_crypto::hmac_sha256;
+
+    let derived = hmac_sha256(
+        &(0..32)
+            .map(|index| {
+                u8::from_str_radix(
+                    std::str::from_utf8(&FIRST_KEY[index * 2..index * 2 + 2]).unwrap(),
+                    16,
+                )
+                .unwrap()
+            })
+            .collect::<Vec<_>>(),
+        b"ceyx cursor",
+    );
+    let keys = keys(&[FIRST_KEY]);
+    for content in [
+        &b"1782795600000\nonly two"[..],
+        b"soon\na\nb",
+        b"1\na\nb\nc",
+        b"1782795600000\n\xff\nb",
+        b"1782795600000\na\n\xff",
+    ] {
+        let mut message = content.to_vec();
+        message.push(b'\n');
+        let mut bytes = content.to_vec();
+        bytes.extend_from_slice(&hmac_sha256(&derived, &message));
+        let text = bytes.iter().fold(String::new(), |mut text, byte| {
+            let _ = std::fmt::Write::write_fmt(&mut text, format_args!("{byte:02x}"));
+            text
+        });
+        let failure = read_cursor(&keys, &text, b"", made()).unwrap_err();
+        assert_eq!(failure.code_text(), "CYX_HTTP_CURSOR_INVALID");
+    }
+    assert!(read_cursor(&keys, "abc", b"", made()).is_err());
+}
+
+/// The secrets of `keys.sessions` read from a configuration whose one key is [`FIRST_KEY`].
+struct OneKey;
+
+impl ceyx_configuration::SecretSource for OneKey {
+    fn read_file(&self, path: &std::path::Path) -> Option<Vec<u8>> {
+        match path.to_str()? {
+            "/run/ceyx/certificate.pem" => {
+                Some(format!("{}{}", pki::CERTIFICATE, pki::AUTHORITY).into_bytes())
+            }
+            "/run/ceyx/key.pem" => Some(pki::KEY.as_bytes().to_vec()),
+            _ => None,
+        }
+    }
+
+    fn read_variable(&self, name: &str) -> Option<String> {
+        Some(if name == "CEYX_SESSION_KEY" {
+            String::from_utf8(FIRST_KEY.to_vec()).unwrap()
+        } else {
+            "invented-client-secret".to_owned()
+        })
+    }
+}
+
+#[test]
+fn con_31_2_the_keys_are_those_of_keys_sessions() {
+    let folder = if cfg!(windows) {
+        "'C:\\srv\\ceyx'"
+    } else {
+        "'/srv/ceyx'"
+    };
+    let text = format!(
+        "[storage]\nfolder = {folder}\n\n\
+         [server]\naddress = \"https://ceyx.example.com\"\n\
+         tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
+         tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n\n\
+         [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
+         client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
+         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
+         [accipiter]\nresource = \"https://accipiter.example.com\"\n"
+    );
+    let configuration =
+        ceyx_configuration::read(&text, &ceyx_configuration::Registry::installation_0_2_0())
+            .unwrap();
+    let secrets = ceyx_configuration::read_secrets(&configuration, &OneKey).unwrap();
+    let from_secrets = CursorKeys::from_secrets(&secrets).unwrap();
+    let text = write_cursor(&from_secrets, &place(), b"", made()).unwrap();
+    assert_eq!(
+        read_cursor(&keys(&[FIRST_KEY]), &text, b"", made()).unwrap(),
+        place()
+    );
+    assert!(CursorKeys::from_secrets(&ceyx_configuration::Secrets::default()).is_err());
 }
