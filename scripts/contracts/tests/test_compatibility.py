@@ -18,6 +18,8 @@ SCRIPTS = REPOSITORY / "scripts" / "contracts"
 COMPARISON = SCRIPTS / "compatibility.py"
 ERROR_SCHEMA = "contracts/schemas/ceyx.error.schema.json"
 FOLDER_SCHEMA = "contracts/schemas/ceyx.folder.schema.json"
+END_SCHEMA = "contracts/schemas/ceyx.end.schema.json"
+NAME_CLAIM_SCHEMA = "contracts/schemas/ceyx.name_claim.schema.json"
 COMMON_SCHEMA = "contracts/schemas/common.schema.json"
 MAJOR_TWO = "^2\\.[0-9]+\\.[0-9]+$"
 
@@ -99,9 +101,10 @@ class ComparisonTestCase(unittest.TestCase):
         return result
 
 
-def drop_kind_personal(schema):
-    """Removes the value `personal` of `kind`, which the example `personal_folder.json` uses."""
-    schema["properties"]["kind"]["enum"].remove("personal")
+def drop_reason_forgotten(schema):
+    """Removes the value `forgotten` of `reason`, which the example `forgotten.json` of
+    `ceyx.end` uses. No other contract holds a `ceyx.end`, so a major version excuses it."""
+    schema["properties"]["reason"]["enum"].remove("forgotten")
 
 
 def drop_class_internal(schema):
@@ -128,11 +131,11 @@ class ExampleOfTheReleaseTest(ComparisonTestCase):
     major version, fails; with the major version raised it passes."""
 
     def test_con_1_15_change_rejecting_an_example_of_the_release_fails(self):
-        self.change_schema(FOLDER_SCHEMA, drop_kind_personal)
-        self.assert_fails("contracts/examples/ceyx.folder/personal_folder.json", "'personal'")
+        self.change_schema(END_SCHEMA, drop_reason_forgotten)
+        self.assert_fails("contracts/examples/ceyx.end/forgotten.json", "'forgotten'")
 
     def test_con_1_15_same_change_with_a_major_version_passes(self):
-        self.change_schema(FOLDER_SCHEMA, lambda schema: (drop_kind_personal(schema), raise_major(schema)))
+        self.change_schema(END_SCHEMA, lambda schema: (drop_reason_forgotten(schema), raise_major(schema)))
         self.assert_passes()
 
     def test_con_1_15_major_version_of_a_held_contract_does_not_excuse_its_holder(self):
@@ -200,8 +203,8 @@ class NarrowingTest(ComparisonTestCase):
 
     def test_con_1_15_narrowing_with_a_major_version_passes(self):
         self.change_schema(
-            FOLDER_SCHEMA,
-            lambda schema: (schema["required"].append("owner"), raise_major(schema)),
+            NAME_CLAIM_SCHEMA,
+            lambda schema: (schema["required"].append("item"), raise_major(schema)),
         )
         self.assert_passes()
 
