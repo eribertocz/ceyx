@@ -76,13 +76,22 @@ test("nav_14_3_nav_14_6_at_390_px_each_control_under_its_label_at_full_width_and
   await page.setViewportSize({ width: 390, height: 844 });
   await openPreferences(page);
   await expect(page.getByRole("navigation", { name: t("preferences.sections") })).toHaveCount(0);
-  for (const name of ["preferences.high_contrast", "preferences.density"] as const) {
-    const group = page.getByRole("radiogroup", { name: t(name) });
-    const label = await group.getByText(t(name), { exact: true }).boundingBox();
-    const control = await group.locator(".segments").boundingBox();
-    const row = await page.locator(".row").filter({ has: group }).boundingBox();
-    expect((control?.y ?? 0) > (label?.y ?? 0)).toBe(true);
-    expect(control?.width).toBe(row?.width);
+  const density = page.getByRole("combobox", { name: t("preferences.density") });
+  const highContrast = page.getByRole("radiogroup", { name: t("preferences.high_contrast") });
+  const controls = [
+    { name: "preferences.density", owner: density, control: density },
+    {
+      name: "preferences.high_contrast",
+      owner: highContrast,
+      control: highContrast.locator(".segments"),
+    },
+  ] as const;
+  for (const { name, owner, control } of controls) {
+    const row = page.locator(".row").filter({ has: owner });
+    const label = await row.getByText(t(name), { exact: true }).boundingBox();
+    const box = await control.boundingBox();
+    expect((box?.y ?? 0) > (label?.y ?? 0)).toBe(true);
+    expect(box?.width).toBe((await row.boundingBox())?.width);
   }
 });
 
