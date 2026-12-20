@@ -54,7 +54,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 ## Plan of 0.3.0 (presented 2026-12-19)
 
-Theme: the library (RDM-2). Target date: 2027-01-01, with the freeze from 2026-12-25 (RDM-8.2,
+Theme: the library (RDM-2). Target date: 2026-12-28, with the freeze from 2026-12-25 (RDM-8.2,
 RDM-8.5). 140 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
