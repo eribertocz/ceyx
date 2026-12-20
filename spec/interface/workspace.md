@@ -4,7 +4,7 @@ The one screen where a project is written: its dashboards, its semantic model an
 is mounted, its transformations. It applies PRI-25 and PRI-26 and section 6.9: every screen is
 Ceyx's, and each part keeps one owner. Ceyx draws the workspace; Menura alone reads and checks
 the model, reached through Accipiter (6.9); Mergus alone reads, checks and runs its
-transformations, inside its own piece (11.7). The workspace enters in 0.18.0 (RDM-2), the
+transformations, inside its own piece (11.7). The workspace enters in 0.19.0 (RDM-2), the
 first version in which each kind it opens has its editor.
 
 ## WSP-1 Rules
@@ -28,7 +28,7 @@ first version in which each kind it opens has its editor.
   ("Saved", "Saving", "Not saved: no connection", EDT-2.1). Closing the last tab of an unsaved
   draft never loses an edit: drafts are saved as STO-6 says.
 - **WSP-1.4.** **Each kind has its editor.** A dashboard opens the editor of 10.8 from the version
-  that brings it (0.9.0, RDM-2); before it, as a reader sees it. A file of the
+  that brings it (0.10.0, RDM-2); before it, as a reader sees it. A file of the
   model opens the model editor (WSP-1.5, WSP-1.6). A transformation opens Mergus's piece in the
   tab, under the rules of hosting (CON-20 to CON-22): Ceyx never reads, checks or runs a
   transformation, and the piece draws only inside its tab.
@@ -58,7 +58,7 @@ first version in which each kind it opens has its editor.
 - **WSP-1.11.** **Parity.** Everything the workspace does on a dashboard or on the model is an
   act or an edit that a program can do through the program door (PRI-24); the workspace has no
   private function.
-- **WSP-1.12.** **Open points.** Settled before 0.18.0, in the chapter of the model editor
+- **WSP-1.12.** **Open points.** Settled before 0.19.0, in the chapter of the model editor
   written before it starts (RDM-2.2): the action of ROL-2.5 that lets a person write the
   model; the form of a draft of the model in storage; the acts and the contracts of the
   editor; the answers of Accipiter to RDM-5.32.

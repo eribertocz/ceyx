@@ -247,7 +247,7 @@ Versions, dates and licenses read from the npm registry and crates.io on 2026-12
   `cargo info` does not give them. The specification author reads them before issue 1 adds them.
 - That `rust_xlsxwriter` in its default mode creates no temporary file, and that saving to a
   buffer is supported by the pinned version. Read in its documentation and proven by a test that
-  runs an export on a read-only file system, before 0.7.0 starts.
+  runs an export on a read-only file system, before 0.8.0 starts.
 - That the token service of the S3-compatible stores of TST-3.3 answers in the XML the reader of
   9.3.2 knows. Before 0.1.0 closes.
 - The versions and the complete dependency trees of `icu_normalizer`, `icu_collator`,

@@ -444,7 +444,7 @@ defined in the file shown.
 
 - Whether a session opened by the `manifest_id` of the publication that is still current is of
   kind `past` (Accipiter SES-4.1 does not say). DSH-7.4 is written to be right in both cases.
-  Before 0.6.0.
-- The body of "open a session in the past" with `reference_time` (RDM-5.19). Before 0.6.0.
+  Before 0.7.0.
+- The body of "open a session in the past" with `reference_time` (RDM-5.19). Before 0.7.0.
 
 Review link (never authority): https://claude.ai/artifact/SBcgYZ7s8Lyeg3PoKNbdvG

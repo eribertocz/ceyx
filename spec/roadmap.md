@@ -14,7 +14,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
   delivers half a function; what does not exist yet answers "not yet available" with the
   version that brings it.
 - **RDM-1.4.** Security and the receipt are never postponed: from the first version that
-  shows a figure (0.4.0), every figure has a verified receipt (RCT-1.1), and no version
+  shows a figure (0.5.0), every figure has a verified receipt (RCT-1.1), and no version
   relaxes a rule of sign-in, isolation or silence to arrive sooner.
 - **RDM-1.5.** Quality is never postponed either (D-7): a version closes with its quality
   bar met, not with a list of things to polish later.
@@ -34,23 +34,24 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 11.8, 13, 19 (part), 22 to 24, 26 (deterministic budgets), 27 (part) | — | Validate contracts and a configuration; storage proven under load | Released 2026-12-12 |
 | 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | — | Sign in and move around an empty Ceyx | Released 2026-12-18 |
 | 0.3.0 | Library | Folders and grants, personal folders, entries and their drafts, the import of a dashboard file as a draft, the trash bin, search by name and text, favorites and pinned items, the activity log with its signed daily digest, the Administration screen for them, the limit of requests, maintenance | 2, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize folders, share them with groups, import dashboards as drafts and find them | 2026-12-24 |
-| 0.4.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words; Delivery, the first stages of the check, publish, history and restore, the definition as a file, thumbnails, recents | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt), 2 (part) | 0.8.0 | Publish an imported dashboard of KPI cards and open it with verified receipts | — |
-| 0.5.0 | Chart engine | Own engine; bar, line, area, pie, table view; every quality rule and motion rule with image tests | 14 (part), 10.6 | 0.8.0 | Read dashboards with the core charts at full quality | — |
-| 0.6.0 | The dashboard | Layout and sizes, the four navigation layouts, groups, the single-page rules, sessions and "new data", "see as of", view state in the address, command palette, screen mode, print | 10.2, 10.4, 11.4 (view state) | 0.8.0 | Use a complete dashboard as a reader | — |
-| 0.7.0 | Receipt and export | Verify online, compare, receipt of the dashboard; "What changed"; CSV and Excel export | 17, 18 (part), 25 | 0.8.0 | Prove and take away any figure | — |
-| 0.8.0 | Filters | Every control, the four scopes, chips, reach in view, cascades, personal views | 10.5 (filters), 11.2 (filters) | 0.8.0 | Filter any dashboard and save views | — |
-| 0.9.0 | Editor I | Catalog, building a panel, suggestion, canvas, properties, structure, edit operations, undo, draft safety, the complete check; read-only model explorer | 10.8 (part), 10.10, 11.2, 11.3, 11.9, 11.10, 14 (suggestion) | 0.8.0 | Build and publish a dashboard | — |
-| 0.10.0 | Pivot table | The whole of the pivot table: structure, totals, blocks, order, format, selection, Excel with structure | 10.7 (table), 15 (PVT-1 to PVT-5, PVT-7) | 0.11.0 | Analyze very large tables | — |
-| 0.11.0 | Drill and cross-filter | Drill in its three ways, path, "break down by", linked panels, breakdown tree; cross-filter; exploration without saving | 10.7 (drill), 10.9, 15 (PVT-6) | 0.11.0 | Go from a figure to its detail anywhere | — |
-| 0.12.0 | Chart catalog II | Combined, scatter, waterfall, bullet, slope, rank over time, heatmap, calendar, treemap, funnel, flow, radar, small multiples; notes on charts | 14 | 0.11.0 | Use the whole chart catalog | — |
-| 0.13.0 | Maps | Regions, points, density, flows; base map and boundaries; starter pack | 16 | 0.11.0 | See data on maps | — |
-| 0.14.0 | Editor II and programs | Library of panels, choices for the reader, conditions, buttons, detail window by the author, "see the states", speed, patterns, the chart palettes (DSG-3.10, DSG-3.11), add by typing; the program door, intents and proposals; Parquet export | 10.8 (rest), 11.2 (intent), 11.3 (propose), 12 (programs), 18 (rest) | 0.11.0 | Build advanced dashboards, by hand or through a program | — |
-| 0.15.0 | Public and phone | Public links end to end; the phone experience of every screen | 2.6, 11.6 (links), 12 (public), 10.x (phone) | 0.11.0 | Share with the public; read on a phone | — |
-| 0.16.0 | Host | Pieces of other modules mounted in the frame: manifest, messages, tokens, search, references, the signed statement | 11.7 | 0.11.0 | Use Mergus's screens inside Ceyx | — |
-| 0.17.0 | Alerts and subscriptions | Alerts on a KPI value under the person's own filters and scheduled subscriptions to a dashboard or a personal view, by email through the company's mail service; every figure sent with its verified receipt and only to the person whose identity ran it; the screen to pause and delete them; the mail service in Administration and `ceyx check`. No image or PDF of the dashboard (4.2) | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Be told when a figure crosses a threshold; get a dashboard by email on a schedule | — |
-| 0.18.0 | Workspace and model | The workspace (10.11), the one screen where a project is written: its explorer, editors in tabs, problems and status bar; the model editor (6.9): OSSIE drafts on the drafts and history of the library, as text and as a diagram, validated by Menura through Accipiter, reviewed and published through Accipiter | 6.9, 10.11 | The version that answers RDM-5.32 | Write the model without editing YAML by hand, beside the dashboards and the transformations | — |
-| 0.19.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | — |
-| **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | — |
+| 0.4.0 | Delivery | Releases under the delivery contract C6 1.0 of `ornis` (#614): archives and the image file, the image in a registry, checksums, signature bundles, bills of materials with licenses, the release sheet and its check by `ornis-delivery`; a program built for glibc 2.34; the commands `version` and `probe` and `verify_backup`; logs as JSON Lines; the configuration keys that C6 binds, such as several issuers in `identity.issuers` and separate listen keys, a change of the configuration announced here (RDM-8.8) | Its own chapter, written before it starts (RDM-2.2) | — | Install, upgrade and back up Ceyx with `ornis`, every file verified by its signature | 2026-12-29 (estimate) |
+| 0.5.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words; Delivery, the first stages of the check, publish, history and restore, the definition as a file, thumbnails, recents | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt), 2 (part) | 0.7.0 | Publish an imported dashboard of KPI cards and open it with verified receipts | 2027-01-03 (estimate) |
+| 0.6.0 | Chart engine | Own engine; bar, line, area, pie, table view; every quality rule and motion rule with image tests | 14 (part), 10.6 | 0.7.0 | Read dashboards with the core charts at full quality | 2027-01-08 (estimate) |
+| 0.7.0 | The dashboard | Layout and sizes, the four navigation layouts, groups, the single-page rules, sessions and "new data", "see as of", view state in the address, command palette, screen mode, print | 10.2, 10.4, 11.4 (view state) | 0.7.0 | Use a complete dashboard as a reader | 2027-01-13 (estimate) |
+| 0.8.0 | Receipt and export | Verify online, compare, receipt of the dashboard; "What changed"; CSV and Excel export | 17, 18 (part), 25 | 0.7.0 | Prove and take away any figure | 2027-01-18 (estimate) |
+| 0.9.0 | Filters | Every control, the four scopes, chips, reach in view, cascades, personal views | 10.5 (filters), 11.2 (filters) | 0.7.0 | Filter any dashboard and save views | 2027-01-23 (estimate) |
+| 0.10.0 | Editor I | Catalog, building a panel, suggestion, canvas, properties, structure, edit operations, undo, draft safety, the complete check; read-only model explorer | 10.8 (part), 10.10, 11.2, 11.3, 11.9, 11.10, 14 (suggestion) | 0.7.0 | Build and publish a dashboard | 2027-01-28 (estimate) |
+| 0.11.0 | Pivot table | The whole of the pivot table: structure, totals, blocks, order, format, selection, Excel with structure | 10.7 (table), 15 (PVT-1 to PVT-5, PVT-7) | 0.11.0 | Analyze very large tables | 2027-02-02 (estimate) |
+| 0.12.0 | Drill and cross-filter | Drill in its three ways, path, "break down by", linked panels, breakdown tree; cross-filter; exploration without saving | 10.7 (drill), 10.9, 15 (PVT-6) | 0.11.0 | Go from a figure to its detail anywhere | 2027-02-07 (estimate) |
+| 0.13.0 | Chart catalog II | Combined, scatter, waterfall, bullet, slope, rank over time, heatmap, calendar, treemap, funnel, flow, radar, small multiples; notes on charts | 14 | 0.11.0 | Use the whole chart catalog | 2027-02-12 (estimate) |
+| 0.14.0 | Maps | Regions, points, density, flows; base map and boundaries; starter pack | 16 | 0.11.0 | See data on maps | 2027-02-17 (estimate) |
+| 0.15.0 | Editor II and programs | Library of panels, choices for the reader, conditions, buttons, detail window by the author, "see the states", speed, patterns, the chart palettes (DSG-3.10, DSG-3.11), add by typing; the program door, intents and proposals; Parquet export | 10.8 (rest), 11.2 (intent), 11.3 (propose), 12 (programs), 18 (rest) | 0.11.0 | Build advanced dashboards, by hand or through a program | 2027-02-22 (estimate) |
+| 0.16.0 | Public and phone | Public links end to end; the phone experience of every screen | 2.6, 11.6 (links), 12 (public), 10.x (phone) | 0.11.0 | Share with the public; read on a phone | 2027-02-27 (estimate) |
+| 0.17.0 | Host | Pieces of other modules mounted in the frame: manifest, messages, tokens, search, references, the signed statement | 11.7 | 0.11.0 | Use Mergus's screens inside Ceyx | 2027-03-04 (estimate) |
+| 0.18.0 | Alerts and subscriptions | Alerts on a KPI value under the person's own filters and scheduled subscriptions to a dashboard or a personal view, by email through the company's mail service; every figure sent with its verified receipt and only to the person whose identity ran it; the screen to pause and delete them; the mail service in Administration and `ceyx check`. No image or PDF of the dashboard (4.2) | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Be told when a figure crosses a threshold; get a dashboard by email on a schedule | 2027-03-09 (estimate) |
+| 0.19.0 | Workspace and model | The workspace (10.11), the one screen where a project is written: its explorer, editors in tabs, problems and status bar; the model editor (6.9): OSSIE drafts on the drafts and history of the library, as text and as a diagram, validated by Menura through Accipiter, reviewed and published through Accipiter | 6.9, 10.11 | The version that answers RDM-5.32 | Write the model without editing YAML by hand, beside the dashboards and the transformations | 2027-03-14 (estimate) |
+| 0.20.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | 2027-03-19 (estimate) |
+| **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | 2027-03-24 (estimate) |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
   (`spec/coverage/<version>.md`), which is the authority: every rule enters exactly one
@@ -68,11 +69,11 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Conformance | Every rule in the version's scope has a passing test that names it; every row of the "Test cases" tables is a passing test | 0.1.0 |
 | Contracts | Every example meets its schema; the test kit passes; a changed schema raised its version; every example of earlier versions is still read (CON-1.15) | 0.1.0 |
 | Security | Sign-in attack cases, requests from other sites, isolation between people, silence ("not found" equals "someone else's"), nothing secret in logs | 0.2.0 |
-| Receipt | No figure reaches a screen or a file without a verified receipt; tested with a wrong signature, a changed value and Accipiter's keys unreachable | 0.4.0 |
+| Receipt | No figure reaches a screen or a file without a verified receipt; tested with a wrong signature, a changed value and Accipiter's keys unreachable | 0.5.0 |
 | Quality bar | The reference images of the version approved by the maintainer (FLU-6.5); image tests against them; every rule of 10.x in scope has its test | 0.2.0 |
 | Accessibility | Automatic checks without findings; keyboard tests of every function; the manual checklist of WCAG 2.2 AA signed for the version | 0.2.0 |
-| Speed | The budgets of PRF-1 that apply, tested in the three kinds of PRF-7 on the reference machines of PRF-2 | 0.4.0 |
-| Parity | Every editor function has a case that builds the same result from the definition alone; browser and program door give the same answers | 0.9.0; doors from 0.14.0 |
+| Speed | The budgets of PRF-1 that apply, tested in the three kinds of PRF-7 on the reference machines of PRF-2 | 0.5.0 |
+| Parity | Every editor function has a case that builds the same result from the definition alone; browser and program door give the same answers | 0.10.0; doors from 0.15.0 |
 | Real neighbors | The suite passes against the real Accipiter version named, Keycloak and Ory Hydra, and a real object store | 0.2.0 |
 | Compatibility | Version N+1 reads the storage and the documents of N; N and N+1 serve together | 0.3.0 |
 | Platforms | The server builds and passes on the four platforms; the browser application passes on the last two versions of Chromium, Firefox and Safari | 0.1.0; browsers from 0.2.0 |
@@ -93,18 +94,18 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Batch (0.11.0) | The queries of a screen go one by one, within the person's limits as capabilities state them, each with its receipt |
 | Check and estimate (0.11.0) | Validity from the catalog and "what can be combined"; the cost is shown as "not known", never invented |
 | Pages (0.11.0) | A table asks only what one query answers within Accipiter's limits; above them it refuses with the limit and offers a filter (PRI-1). The pivot table enters with pages |
-| Background jobs (0.11.0) | An export is built from one query within the limits; a larger one is refused with the limit until background jobs exist. Alerts and subscriptions (0.17.0) are not offered: they require Accipiter 0.11.0 or later |
+| Background jobs (0.11.0) | An export is built from one query within the limits; a larger one is refused with the limit until background jobs exist. Alerts and subscriptions (0.18.0) are not offered: they require Accipiter 0.11.0 or later |
 | Idempotency key (0.11.0) | A request whose answer was lost is asked again as a new request |
 
-- **RDM-4.4.** From Ceyx 0.4.0, the first version that shows a figure, Ceyx needs Accipiter
+- **RDM-4.4.** From Ceyx 0.5.0, the first version that shows a figure, Ceyx needs Accipiter
   0.8.0 or later: sessions, the cache, the catalog, values, freshness and capabilities all
   exist, so Delivery, the session and the receipt are never applied in a looser form. Ceyx
   0.2.0 calls no Accipiter: it asks the identity provider for tokens whose audience names
-  Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.4.0 (SGN-5.2). Ceyx
+  Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.5.0 (SGN-5.2). Ceyx
   0.3.0 needs only Accipiter's identity (0.2.0): it shows no data. Public links
-  (0.15.0) need Accipiter's external lane (0.9.0). Alerts and subscriptions (0.17.0) need
+  (0.16.0) need Accipiter's external lane (0.9.0). Alerts and subscriptions (0.18.0) need
   Accipiter's jobs (0.11.0) and the scope `accipiter:background` (RDM-5.38 to RDM-5.41). The
-  model editor (0.18.0) needs the Accipiter version that answers RDM-5.32, and the scope
+  model editor (0.19.0) needs the Accipiter version that answers RDM-5.32, and the scope
   `accipiter:admin` for whoever publishes a model (RDM-5.33).
 - **RDM-4.5.** Before a person's token exists, the Accipiter version Ceyx expects comes from
   the configuration and Accipiter's readiness answer proves only that it can be reached.
@@ -116,7 +117,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | # | From | What | For | Until then |
 |---|---|---|---|---|
 | RDM-5.1 | Accipiter | The version of each row of RDM-2; 1.0.0 for Ceyx 1.0.0 | Everything that shows data | RDM-4.3 |
-| RDM-5.2 | Menura, through Accipiter | Stable `id` and `business` data of items (Menura 1.5.0, released; in the catalog from Accipiter 0.8.0) | Renames without breaks; unit, owner, certification | Matched by name; values absent |
+| RDM-5.2 | Menura, through Accipiter | Stable `id` and `business` data of items (Menura 1.5.0, released; in the catalog from Accipiter 0.7.0, "Discover", as the board of the platform (ornis#28) gives it) | Renames without breaks; unit, owner, certification | Matched by name; values absent |
 | RDM-5.3 | Menura, through Accipiter | How a metric adds, in the catalog | Part-of-whole charts that state it | Totals are their own query; a part-of-whole chart warns (CHT-1.4) |
 | RDM-5.4 | Menura, through Accipiter | Subtotals of several levels in one request (planned for Menura 1.8.0, 2027-03-31) | A faster pivot table | One query per level (PVT-2) |
 | RDM-5.5 | Menura, through Accipiter | Row listings (tentative for Menura 1.11.0, no date) | "See the rows" one by one | Drill stops at the finest grouped level |
@@ -125,7 +126,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.8 | Menura | A structured form of filter, values apart from the text | No producer writes expression text | Ceyx writes the expression text itself, each value as a quoted literal (CON-3.7) |
 | RDM-5.9 | Menura | Marks on a field: ordered; latitude, longitude, region | Suggestions for charts and maps | The author chooses the fields |
 | RDM-5.10 | Accipiter | The exact metadata field of the receipt in Parquet and Arrow files (Accipiter names the key `accipiter.receipt`, its RCP-7.1, and fixes the field with its export, 0.11.0, its RCP-7.3). The test cases of the result fingerprint are published (Accipiter RCP-3.3b) | RCT-2, CON-11.4 | Every Parquet file carries its receipts under `ceyx.receipts` (EXP-5.2), renamed when Accipiter fixes one |
-| RDM-5.11 | Mergus | Its pieces and manifest; agreement on the sandboxed frame, the request relay and the signed statement exactly as CON-22.3 and CON-22.11 write them (`aud`, `jti` kept 60 seconds, `req`); its files asked with CORS under a mount address (CON-20.11, CON-20.12); no network from the piece | 0.16.0 | — |
+| RDM-5.11 | Mergus | Its pieces and manifest; agreement on the sandboxed frame, the request relay and the signed statement exactly as CON-22.3 and CON-22.11 write them (`aud`, `jti` kept 60 seconds, `req`); its files asked with CORS under a mount address (CON-20.11, CON-20.12); no network from the piece | 0.17.0 | — |
 | RDM-5.12 | Identity provider | What 6.5 lists | 0.2.0 | — |
 | RDM-5.13 | Menura, through Accipiter | Fiscal and custom calendars (planned for Menura 1.7.0, 2027-02-28) | Fiscal periods in filters, levels and comparisons | Calendar years; ISO weeks, Monday first |
 | RDM-5.14 | Menura, through Accipiter | The base metric and the modifier of a context metric, in the catalog | Choosing "previous period of X" by itself | Comparisons by a second query with the dates moved (CHT-4), or a context metric the author picks |
@@ -133,9 +134,9 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.16 | Menura | Display format of a metric (decimals, pattern) | Formats without the author | Unit from the model; decimals from the type of the result; the author may shorten |
 | RDM-5.17 | Accipiter | A list, for a person, of the publications still readable | "See as of" and "What changed" offering only moments that exist | The person names a moment; Ceyx says when it is no longer kept |
 | RDM-5.18 | Accipiter | A count of the members of a query without computing and storing its result | Knowing a count before drawing | A count query; for a table, the total of its set of pages |
-| RDM-5.19 | Accipiter | The request and answer bodies of: values, pages, verify, compare, session summary. Those of opening a session (in the past too), renewing it and its news are published (Accipiter SES-3.10, SES-5.2, SES-5.4, in its 0.4.0) | Ceyx 0.6.0, 0.7.0, 0.8.0, 0.10.0 | The function waits for the published form (PRI-20) |
+| RDM-5.19 | Accipiter | The request and answer bodies of: values, pages, verify, compare, session summary. Those of opening a session (in the past too), renewing it and its news are published (Accipiter SES-3.10, SES-5.2, SES-5.4, in its 0.4.0) | Ceyx 0.7.0, 0.8.0, 0.9.0, 0.11.0 | The function waits for the published form (PRI-20) |
 | RDM-5.20 | Accipiter | Whether the members of a batch count one by one against the simultaneous requests of a person; admission aware of batches | A whole tab in one call | Ceyx queues by the person's limits (CON-9) |
-| RDM-5.21 | Accipiter | Answered: Accipiter 0.4.0 pins Menura 1.5.0, which has `id` and `business`; they reach Ceyx with the catalog, in Accipiter 0.8.0 (its DIS-2.7) | RDM-5.2 | — |
+| RDM-5.21 | Accipiter | Answered: Accipiter 0.4.0 pins Menura 1.5.0, which has `id` and `business`; they reach Ceyx with the catalog, in Accipiter "Discover" (its DIS-2.7), 0.7.0 on the board of the platform | RDM-5.2 | — |
 | RDM-5.22 | Accipiter | Whether a set of pages that becomes a job needs the scope `accipiter:background` | The pivot table | Ceyx asks for the scope (SGN-2) |
 | RDM-5.23 | Accipiter | A cheaper element hash for the result fingerprint, if the measured cost per row misses PRF-1 | Verifying large results | Bounded pool and budget per row (RCT-2) |
 | RDM-5.24 | Accipiter | Answered (Accipiter IDN-11.7): only invalid tokens count toward the brake, and `ACC_IDN_TOO_MANY_FAILURES` always carries `Retry-After`. The brake is per network origin: while it holds, it stops every person behind Ceyx's address | SGN-5.7 | Ceyx brakes itself first (SGN-5.7) |
@@ -151,10 +152,11 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.35 | Menura, through Accipiter | A fitted trend for a series (the line and its two limits), computed by the model and named in the catalog as such (a linear regression; planned for Menura 1.7.0, 2027-02-28) | A trend line over `line`, `bar` and `scatter` | Not offered; Ceyx fits nothing (PRI-2, VIS-11.1) |
 | RDM-5.36 | Menura, through Accipiter | Percentiles as metrics marked in the catalog as one family (lowest, lower quartile, median, upper quartile, highest) of the same base (planned for Menura 1.7.0, 2027-02-28) | A box plot (CHT-2.3) filled by picking one metric | Not offered until the catalog names the family; Menura already computes percentiles |
 | RDM-5.37 | Menura | Rows defined by the model over members (sums, differences and ratios of named rows), for statements such as a profit and loss (planned for Menura 1.9.0, 2027-04-30) | Statement rows in the pivot table (TBL-5.9) | Not offered |
-| RDM-5.38 | Accipiter | A run for a person who is not signed in: Ceyx holds the person's offline grant (a refresh token with the scope `accipiter:background`) sealed, gets a fresh access token at each run, creates the job (`POST /v1/jobs`) and collects it with that same identity (Accipiter JOB-3.1); the actor is Ceyx's client (Accipiter IDN-8.1); the issuer's ceiling must allow the scope | Alerts and subscriptions (0.17.0), which require Accipiter 0.11.0 or later (jobs, their receipts and the `jobs` object of capabilities all arrive in 0.11.0) | When the configured Accipiter is older, or the person's identity does not get `accipiter:background`, alerts and subscriptions are unavailable with a message that says so; there is no fallback (no interactive query in their place, no other identity) |
+| RDM-5.38 | Accipiter | A run for a person who is not signed in: Ceyx holds the person's offline grant (a refresh token with the scope `accipiter:background`) sealed, gets a fresh access token at each run, creates the job (`POST /v1/jobs`) and collects it with that same identity (Accipiter JOB-3.1); the actor is Ceyx's client (Accipiter IDN-8.1); the issuer's ceiling must allow the scope | Alerts and subscriptions (0.18.0), which require Accipiter 0.11.0 or later (jobs, their receipts and the `jobs` object of capabilities all arrive in 0.11.0) | When the configured Accipiter is older, or the person's identity does not get `accipiter:background`, alerts and subscriptions are unavailable with a message that says so; there is no fallback (no interactive query in their place, no other identity) |
 | RDM-5.39 | Accipiter | Revocation: a refused refresh, or `ACC_JOB_PERMISSIONS_CHANGED` at collection when the person's permissions changed (Accipiter JOB-3.2); Ceyx then ends the alert or subscription | Nobody keeps receiving data they lost (PRI-7) | — |
 | RDM-5.40 | Accipiter | A receipt on every job result, and an audit record and a receipt for each collection (Accipiter JOB-1.1, JOB-3.3) | Every figure sent is verified (PRI-4) | — |
 | RDM-5.41 | Accipiter | The `jobs` object of capabilities for an identity with `accipiter:background`: concurrent jobs, stored bytes, result expiry, the installation's cap and current use (Accipiter DIS-7.1, `accipiter.capabilities` 1.1.0) | Scheduling runs within the limits | — |
+| RDM-5.42 | `ornis` | `ornis-delivery`, the check of a release sheet (C6 DLV-14.8), in `ornis` 0.1.0, planned for 2026-12-26; the bindings of C6 written in the forms of Ceyx's keys: a list of groups for each role, its keys of `keys.signing` and `keys.sessions`, `accipiter.resource` and `accipiter.version` (#614) | Ceyx 0.4.0 | The release is not made without the check; the operator writes the keys no binding covers |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
@@ -216,10 +218,22 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   what shipped; anything moved out is listed in a later row, never dropped. Its rules move in
   `coverage/sections.md` to that later version (RDM-2.1), so the release gate (CIN-4.2) checks
   what ships.
+- **RDM-8.12.** **Dates of the later versions.** Every version not yet approved has an
+  estimated date, marked "(estimate)" in the last column of RDM-2: one version every five
+  days after the one before it, and at least one day after the release of each version of
+  another module it needs (RDM-4, RDM-9). When one date moves, the later estimates move with
+  it, and the new dates are written on the request issue of `ornis`. An estimate becomes the
+  target date when the plan is approved (RDM-8.2).
+- **RDM-8.13.** **Finishing early.** A version whose planned items are all complete ships at
+  once (RDM-8.2), with only those items: nothing of a later version is added to it. Work on
+  the next version starts the same day; what is finished stays on `main` unreleased
+  (RDM-8.4) and ships with its own version, whose date comes earlier only when the versions of
+  other modules it needs are already released.
 
 ## RDM-9 The versions of the neighbors
 
-- **RDM-9.1.** Ceyx depends on one module, Accipiter (6.3); Menura and Mergus reach it only
+- **RDM-9.1.** Ceyx depends on one module, Accipiter (6.3), and from 0.4.0 its releases follow
+  the delivery contract C6 of `ornis` (#614); Menura and Mergus reach it only
   through Accipiter, and Mergus's pieces through the host contracts Ceyx itself writes (11.7).
   This table says what each has released and what the next version of Ceyx uses of it. It is
   a reading on a date, not a promise: a neighbor releases when it chooses, so the table is
@@ -228,9 +242,10 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 
 | Neighbor | Last release read | Read on | What Ceyx uses of it |
 |---|---|---|---|
-| Accipiter | 0.4.0, which pins Menura 1.5.0 and reads the publications of Mergus 0.7.0 | 2026-12-19 | Ceyx 0.3.0 calls no Accipiter (RDM-4.4). Ceyx 0.4.0 waits for Accipiter 0.8.0, which has no date: Accipiter sets none after its 0.4.0 |
+| Accipiter | 0.4.0, which pins Menura 1.5.0 and reads the publications of Mergus 0.7.0 | 2026-12-19 | Ceyx 0.3.0 calls no Accipiter (RDM-4.4). Ceyx 0.5.0 waits for Accipiter 0.7.0, "Discover", on 2027-01-02, and Ceyx 0.11.0 for Accipiter 0.11.0, "Jobs", on 2027-01-22 (the board of the platform, ornis#28, read on 2026-12-20) |
 | Menura | 1.5.0 | 2026-12-19 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5) |
-| Mergus | 0.7.0 | 2026-12-19 | Nothing before the Host (0.16.0, RDM-5.11) |
+| Mergus | 0.7.0 | 2026-12-19 | Nothing before the Host (0.17.0, RDM-5.11) |
+| `ornis` | None yet: 0.1.0, with `ornis-delivery`, is planned for 2026-12-26 | 2026-12-19 | Ceyx 0.4.0 delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42) |
 
 - **RDM-9.2.** The specification author reads the last release of each neighbor, its release
   notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at four

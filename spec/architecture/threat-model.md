@@ -15,7 +15,7 @@ the rows of its routes.
 | Tokens of the identity provider | They prove a person; Ceyx keeps none after sign-in (SGN-3) | Memory, for one sign-in |
 | The client key and the session keys | They sign the client assertion and protect sessions (SGN-2.12, CFG-3.25) | Secrets of the configuration, memory |
 | Person records and preferences | Personal data (SGN-3.7, CON-19) | Storage |
-| Results | Figures that must be exact and seen only by those allowed (PRI-4, PRI-14) | Never stored; from 0.4.0 |
+| Results | Figures that must be exact and seen only by those allowed (PRI-4, PRI-14) | Never stored; from 0.5.0 |
 | The activity log | Proof of who did what (ROL-8) | Storage |
 | Folders, their grants and the entries of the library | Who may see what; the work of authors (ROL-3, CON-16, CON-17) | Storage, and the index of each server (STO-5) |
 | Personal folders | What one author keeps for themselves (CON-17.5) | Storage |
