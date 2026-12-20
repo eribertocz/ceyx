@@ -41,11 +41,13 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | `--repair` | — | `storage check` (STO-11.1) |
 | `--confirm` | — | `storage rollback`, `restore`, and `storage check` with `--repair` (ADM-7.4) |
 | `--archive` | The path of the archive | `backup` and `restore`, required (STO-11.4, STO-11.10) |
+| `--from`, `--to` | A day, `YYYY-MM-DD` (UTC) | `activity verify` (ADM-7.15), each optional |
 
   These are refused with `CYX_ADM_ARGUMENTS_INVALID`, and the command does not run: no
   command; a command not in ADM-7.1, or from a later version; an option not in this table, or
   of another command; an option written twice; a value missing; a required option missing;
-  `--confirm` on `storage check` without `--repair`; neither `--config` nor `CEYX_CONFIG`.
+  `--confirm` on `storage check` without `--repair`; a day that is not a date of the calendar, or
+  `--to` before `--from`; neither `--config` nor `CEYX_CONFIG`.
   `--config` wins over `CEYX_CONFIG`. The arguments are read as Unicode; one that is not is
   refused the same way.
 - **ADM-7.6.** **Lines.** Every line goes to standard output, in English with ASCII characters
@@ -153,6 +155,44 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   and on Windows Ctrl-C or Ctrl-Break. Once ADM-8.6 is done the server prints `passed` and ends
   with exit code 0. A second signal while it stops changes nothing.
 
+- **ADM-7.15.** **The steps of `ceyx activity verify`**, in this order: `configuration`,
+  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout`
+  (STO-11.15), then `activity.days`, `activity.chains` and `activity.signatures`, each needing
+  the steps before it. The range is from `--from` (absent: the first day with a digest) to
+  `--to` (absent: the last closed day), both included; a day not closed yet is left out.
+  - `activity.days`: each day of the range has its step in the digests sequence (STO-8.4), and
+    the digests form one chain by `previous`. Each day that does not, `FAIL activity.days
+    CYX_ACT_CHAIN_BROKEN <the name of the step expected>`.
+  - `activity.chains`: each chain the digest of its day lists is whole (CON-15.11): its records
+    follow by `previous` from `chain_opened`, its `chain_closed` has the head identity and the
+    `count` of the digest, and nothing is written after it (STO-8.6). A day whose records were
+    removed (STO-8.5) is verified by its digest alone. Each chain that is not, `FAIL
+    activity.chains CYX_ACT_CHAIN_BROKEN <the name of its first object that does not
+    follow>`.
+  - `activity.signatures`: the JWS of each digest verifies with the key of its `kid` among the
+    keys of `keys.signing` (CON-15.12, SGN-11). Each that does not, `FAIL activity.signatures
+    CYX_ACT_CHAIN_BROKEN <the name of its step>`.
+
+  It writes nothing and records nothing. The last line is `passed` only when nothing failed.
+- **ADM-7.16.** **The steps of `ceyx storage clean`**, in this order: `configuration`,
+  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout`, then
+  `clean.turn`, `clean.condemn` and `clean.delete`, each needing the steps before it.
+  `clean.turn` takes the turn of the cleaning work (STO-7.4) by creating the next step of its
+  sequence, even when the turn is not yet due: another writer first is `FAIL clean.turn
+  CYX_STO_CONFLICT`. `clean.condemn` and `clean.delete` are the two phases of STO-9.3 for what
+  STO-9.10 removes: `ok`, or `FAIL <step> <code>` with the name of the object. It runs with the
+  cleaning set to `server` or to `command` (STO-9.9), and records what it removed as CON-15
+  says, with the actor `operator`.
+- **ADM-7.17.** **`ceyx storage check` in 0.3.0** reads the sequences and the content of 0.3.0
+  as STO-11.13 lists them; its steps and lines are those of ADM-7.9. The activity log is
+  verified by `ceyx activity verify`, not by it.
+- **ADM-7.18.** **Before an upgrade** (ADM-4.4). The step `storage.layout` of `ceyx check`
+  prints `ok storage.layout` when the store has no layout step yet or names the layout this
+  version writes, and `ok storage.layout changes <layout of the store> <layout of this
+  version>` when the store names an older one, which this version would write at its start; it
+  is the one line of ADM-7.6 that carries more after `ok`. 0.3.0 writes layout 1, so on a store
+  of 0.1.0 or 0.2.0 it prints `ok storage.layout`.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -184,3 +224,10 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 17 | A second `ceyx serve` on the same folder | `FAIL storage.folder CYX_STO_FOLDER_IN_USE`, `skip` for every later step but `identity.discovery` and `brand`, then `failed`; exit code 1 | ADM-7.13, STO-4.3 |
 | 18 | Two starts with the same logo | The second writes no object for it | ADM-7.13 |
 | 19 | `SIGTERM` to a serving server; `SIGINT`; Ctrl-C on Windows | "Not ready", ADM-8.6 done, then `passed`; exit code 0 | ADM-7.14, ADM-8.6 |
+| 20 | `ceyx activity verify` on a whole log of 3 days | `ok` for every step, `passed`; exit code 0; nothing written | ADM-7.15 |
+| 21 | The same with the last 3 records of a chain deleted | `FAIL activity.chains CYX_ACT_CHAIN_BROKEN` with the name of the object, `failed`; exit code 1 | ADM-7.15, CON-15.11 |
+| 22 | A digest of the range removed; a digest whose signature does not verify | `FAIL activity.days …` with the name of the step expected; `FAIL activity.signatures …` with the name of its step | ADM-7.15 |
+| 23 | `--from 2026-02-30`; `--from 2026-12-10 --to 2026-12-01` | `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2 | ADM-7.5 |
+| 24 | `ceyx storage clean` twice, 24 hours apart, with an entry past its time in the trash bin | The first condemns it; the second deletes it; both `passed`; records with the actor `operator` | ADM-7.16, STO-9.10 |
+| 25 | `ceyx storage clean` while a server takes the same turn | `FAIL clean.turn CYX_STO_CONFLICT`, `skip clean.condemn`, `skip clean.delete`, `failed`; exit code 1 | ADM-7.16 |
+| 26 | `ceyx check` of 0.3.0 on a store of 0.2.0; a test build that writes layout 2 on the same store | `ok storage.layout`; `ok storage.layout changes 1 2` | ADM-7.18 |
