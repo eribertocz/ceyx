@@ -5,8 +5,8 @@ use std::path::PathBuf;
 
 use crate::duration::Duration;
 use crate::forms::{
-    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PORT, LONGEST_PREFIX, STANDARD_OUTPUT,
-    storage_name_accepted,
+    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PORT, LONGEST_PREFIX, SHAREABLE_GROUP_KEYS,
+    STANDARD_OUTPUT, ShareableGroup, storage_name_accepted,
 };
 use crate::key::KeyPath;
 use crate::secret::SecretReference;
@@ -95,6 +95,9 @@ pub enum ValueKind {
     /// A prefix: empty, or 1 to 256 characters in the form of an object name (CFG-1.7,
     /// STO-4.11).
     Prefix,
+    /// A shareable group: the table `{ group = "<group>", name = "<text>" }` (CFG-1.7,
+    /// CFG-3.8).
+    ShareableGroup,
 }
 
 impl ValueKind {
@@ -138,6 +141,7 @@ impl ValueKind {
                 .collect(),
             Self::Bucket | Self::Region => storage_name_accepted(),
             Self::Prefix => vec!["0".to_owned(), LONGEST_PREFIX.to_string()],
+            Self::ShareableGroup => SHAREABLE_GROUP_KEYS.map(str::to_owned).to_vec(),
         }
     }
 }
@@ -173,6 +177,8 @@ pub enum Value {
     Destination(Destination),
     /// The value of a [`ValueKind::Credentials`].
     Credentials(Credentials),
+    /// The value of a [`ValueKind::ShareableGroup`].
+    ShareableGroup(ShareableGroup),
 }
 
 /// What a key takes when the file leaves it out (CFG-1.3, CFG-1.8).

@@ -117,6 +117,11 @@ instead of a case.
 | STO-12.14 | 0.2.0 |
 | STO-12.15 | 0.3.0 |
 | STO-12.16 | 0.3.0 |
+| STO-12.19 | 0.3.0 |
+| STO-12.20 | 0.3.0 |
+| STO-12.21 | 0.3.0 |
+| STO-12.22 | 0.3.0 |
+| STO-12.23 | 0.3.0 |
 | STO-12.17 | 1.0.0 |
 | STO-12.18 | exempt | The workflow `storage-load` (CIN-2.1) and the release gate (CIN-4.2) |
 | ADM-1 | 0.1.0 |

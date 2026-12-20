@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::configuration::Configuration;
-use crate::forms::{Credentials, Destination, STANDARD_OUTPUT};
+use crate::forms::{Credentials, Destination, STANDARD_OUTPUT, shareable_group_toml};
 use crate::kind::Value;
 
 /// The effective configuration as a TOML document: every table and key in byte order of
@@ -63,6 +63,7 @@ pub(crate) fn to_toml(value: &Value) -> toml::Value {
             toml::Value::String(STANDARD_OUTPUT.to_owned())
         }
         Value::Credentials(credentials) => credentials_toml(credentials),
+        Value::ShareableGroup(shareable) => shareable_group_toml(shareable),
     }
 }
 

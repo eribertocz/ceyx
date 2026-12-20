@@ -1,5 +1,5 @@
 //! Secrets: their references in the file and their reading (CFG-1.4, ADM-2.1), and the forms
-//! of those of 0.2.0 (`form`, CFG-2.14, CFG-3.24, CFG-3.25).
+//! of those of 0.2.0 and 0.3.0 (`form`, CFG-2.14, CFG-3.23, CFG-3.24, CFG-3.25).
 
 mod der;
 mod form;
@@ -147,8 +147,8 @@ impl Secrets {
 /// Unicode is a finding `CYX_ADM_SECRET_UNREADABLE` at its key or item; all of them are
 /// reported (ADM-2.1). A value keeps its exact bytes except one final `\n` or `\r\n`, which
 /// is removed. A secret read whose key gives it a form and that fails it is a finding
-/// `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted` empty (CFG-2.14, CFG-3.24,
-/// CFG-3.25).
+/// `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted` empty (CFG-2.14, CFG-3.23,
+/// CFG-3.24, CFG-3.25).
 ///
 /// # Errors
 ///

@@ -37,7 +37,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
-- Row 3 is issue #636 (it replaces #627). Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
+- Row 3 is issue #668 (it replaces #636, which replaced #627). Rows 5a and 5b are one issue, #649 (it replaces #628): fewer and larger issues, because CI
   runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
   answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
@@ -63,6 +63,9 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   file of another version, the header `Ceyx-Version` and the reload offer with its texts, the
   configuration during an upgrade, the check `upgrade` and the comparison of the contracts
   (ADM-11). Row 17 takes ADM-11.1 and ADM-11.2; row 20b ADM-11.3; row C4 ADM-11.4 and ADM-11.5.
+- S15 is the branch `spec/measurements-0-3-0`: the program and job of the measurements of 0.3.0,
+  the reference item, the data of 100 000 entries in 10 000 folders, how memory is measured and
+  the stop points of STO-12.10 (STO-12.19 to STO-12.23).
 - S12 and S22 are the branch `spec/cleaning-commands-0-3-0`: the steps, options and lines of
   `ceyx activity verify`, `ceyx storage clean`, `ceyx storage check` in 0.3.0 and the layout
   line of `ceyx check` (ADM-7.15 to ADM-7.18), and what cleaning removes in 0.3.0 (STO-9.10).
@@ -79,7 +82,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 ## Plan of 0.3.0 (presented 2026-12-19)
 
 Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
-RDM-8.5). 283 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
+RDM-8.5). 288 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
 wave delivers. The files of a row include the tests that mirror them (`crates/*/tests/`,
@@ -163,7 +166,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | CI and tools, the rest | C2 (#286), C3, C4, C6, C7, R1 | One issue, with the work of #286 |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
-| Text | 3 | #636: rows 7 and 12c need it first (FLU-4.4) |
+| Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
 | Signing keys and metrics | 4, 6 | Row 4 merged (#611); row 6 is #651, which the areas that record a metric need first (FLU-4.4) |
 | Storage | 5a, 5b | #649 (it replaces #628) |
 | Index and maintenance | 7, 8, 16 | #663 holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 waits for 15 and 17 |
@@ -173,7 +176,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
-| Browser components | B2, B5 | #665 (it replaces #653), which every screen needs first (FLU-4.4) |
+| Browser components | B2, B5 | #669 (it replaces #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | One issue |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
@@ -220,7 +223,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | 7 | 20b | Web door: Health: the servers alive and their configurations, the size of the index, damage found | ADM-2.4, ADM-3.12, CFG-1.5, STO-5.7, CON-67.5, ADM-11.3 | `crates/web_door/src/admin/health/` | 8, 12, 16, S6, S8 |
 | 7 | 23 | Commands: `ceyx activity verify`, `ceyx storage clean`, what `ceyx storage check` adds, the step of `ceyx check` of ADM-4.4 | ADM-7.1 (not a 0.3.0 rule), ADM-7.15 to ADM-7.18 | `crates/commands/src/` (but `serve.rs` and `serve/`) | 9b, 16, S12 |
 | 7 | B8a | Administration module: the areas Folders and People; see before doing | ADM-1.3, ADM-1.4, ADM-3.5, NAV-15.1, NAV-15.2, NAV-15.3, NAV-15.4, NAV-15.9, NAV-15.10 | `browser/src/administration/areas/`, `browser/src/administration/people/` | B7b, S6 |
-| 8 | M1 | The measurements of the library and of the index | STO-12.5, STO-12.6, STO-12.7, STO-12.9, STO-12.10, STO-12.15, STO-12.16 | The measuring programs under `crates/*/examples/`, `.github/workflows/storage-load.yml`, `scripts/ci/tests/test_workflows.py`, `justfile` | 8, 15, 16, 23, S15 |
+| 8 | M1 | The measurements of the library and of the index | STO-12.5, STO-12.6, STO-12.7, STO-12.9, STO-12.10, STO-12.15, STO-12.16, STO-12.19 to STO-12.23 | The measuring programs under `crates/*/examples/`, `.github/workflows/storage-load.yml`, `scripts/ci/tests/test_workflows.py`, `justfile` | 8, 15, 16, 23, S15 |
 | 8 | 22 | The composition root and the version: the library, the limits, the maintenance turns, the bundles and every route of 0.3.0 wired into `ceyx serve`; in the same pull request the version becomes 0.3.0, with the tests that pin "not yet available in 0.3.0" | CON-26.7 (not a 0.3.0 rule) | `crates/ceyx/src/`, `crates/commands/src/serve.rs`, `crates/commands/src/serve/`, `crates/http_server/src/version.rs`, manifests, lock files, the tests that name the version | 9c, 10b, 11b, 12, 14, 17, 19, 20a, 20b, 21, 23 |
 | 8 | B8b | Administration module: the areas Library, Activity and Health; the view of a person's own activity | NAV-15.5, NAV-15.6, NAV-15.7, NAV-15.8 (the screens of rules counted in 20a and 20b) | `browser/src/administration/activity/`, `browser/src/administration/health/`, `browser/src/administration/library/` | B8a, S6 |
 | 9 | C3 | The checks `isolation` and `silence` (TST-2.5 kinds 4 and 5) and the attack cases of the routes of 0.3.0 (kind 3), on the server of 22 | TST-2.5, ENG-5.9 (checks; not 0.3.0 rules) | `.github/workflows/security.yml`, `conformance/security/`, `scripts/ci/tests/test_workflows.py` | 22, S19 |
