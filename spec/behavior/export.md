@@ -190,7 +190,8 @@ exports), PVT-7 and RCT-5.3.
   panels it links written inside as copies and its images beside it, in one ZIP. It holds no
   data and nothing of the installation (CON-2.9).
 - **EXP-7.2.** "Import" (an act of CON-16.9) reads such a file, runs the check, and creates
-  a draft in the person's personal folder. What this installation lacks is listed one by one
+  a draft in the folder the person names, or in their personal folder when they name none
+  (EXP-7.9). What this installation lacks is listed one by one
   (CON-6, `needs`); nothing is dropped in silence and nothing is published by importing.
 - **EXP-7.3.** Importing the same file twice creates two dashboards; identifiers are given
   anew, and the links between them (detail tabs) are kept inside each.
@@ -207,6 +208,28 @@ exports), PVT-7 and RCT-5.3.
   and 2 per server [Default]; one more is refused with `CYX_EXP_IMPORT_BUSY`.
 - **EXP-7.6.** A dashboard at every limit of its contract (CON-2), downloaded as a file, is
   imported without a refusal; a test proves it.
+- **EXP-7.7.** **The members of the file.** A ZIP whose members are `dashboard.json`, the
+  `ceyx.dashboard` (CON-2); `panels/<id>.json`, one `ceyx.panel` for each library panel the
+  dashboard links, `<id>` its `id`; and `images/<name>`, each image the documents name, `<name>`
+  as they name it. Any other member counts toward the limits of EXP-7.4 and is not read. A file
+  without `dashboard.json` is `CYX_EXP_IMPORT_INVALID`.
+- **EXP-7.8.** **How the file is sent.** `POST /entries` with the way `import` takes the file
+  itself as its body, of type `application/zip`, with `way=import` and, when given, `folder`
+  as parameters of the address (CON-31.5). Its limit is the 20 MB of EXP-7.4, not the 4 MiB of
+  CON-26.3; over it the answer is `CYX_EXP_IMPORT_TOO_LARGE`, before the body is read further.
+- **EXP-7.9.** **Where the draft goes, and its name.** Into `folder`, where the person needs
+  `create` (`CYX_LIB_NOT_ALLOWED`; ROL-9.2); without `folder`, into their personal folder. Its
+  name is the `name` of `dashboard.json`; when that name is taken in the folder (CON-16.3), the
+  draft takes the name followed by a space and the smallest number from 2 in parentheses that
+  is free (`Sales (2)`), so importing the same file twice gives two drafts (EXP-7.3).
+- **EXP-7.10.** **What an import checks before the check of CON-6 exists.** Until the stages of
+  that check enter, an import checks each document against its contract (CON-1.19) and its own
+  references: every library panel the dashboard links is in `panels/`, every image named is in
+  `images/`, and every link between tabs and panels names one of the file. Nothing of the model
+  is checked. A finding answers `CYX_EXP_IMPORT_INVALID` with `location.pointer` inside the
+  member, prefixed by the member's name as one token of the pointer (`/panels~1p_a1.json/name`,
+  RFC 6901), and nothing is written (EXP-7.4). An accepted import answers 201 with the
+  `ceyx.entry` of the draft.
 
 ## Errors
 
@@ -262,6 +285,11 @@ exports), PVT-7 and RCT-5.3.
 | 32 | A dashboard at every contract limit, downloaded and imported | Accepted | EXP-7.6 |
 | 33 | Two imports of one person at once | The second gets `CYX_EXP_IMPORT_BUSY` | EXP-7.5 |
 | 34 | A tab asked in Parquet | `CYX_EXP_FORMAT` | EXP-5.3 |
+| 35 | A file with `dashboard.json`, two panels and an image, and a member `notes.txt` | One draft with the two panels and the image; `notes.txt` not read | EXP-7.7 |
+| 36 | A file without `dashboard.json` | `CYX_EXP_IMPORT_INVALID` | EXP-7.7 |
+| 37 | A body of 21 MB; a body sent as `application/json` | `CYX_EXP_IMPORT_TOO_LARGE` before reading further; `CYX_HTTP_BODY_INVALID` | EXP-7.8 |
+| 38 | The same file imported twice into one folder; once without `folder`; once into a folder where the person has View | `Sales` and `Sales (2)`; a draft in the personal folder; `CYX_LIB_NOT_ALLOWED` | EXP-7.9, EXP-7.3 |
+| 39 | A dashboard that links a panel missing from `panels/`; a panel whose `name` is empty; a metric the model does not have | `CYX_EXP_IMPORT_INVALID`; the same at `/panels~1p_a1.json/name`; accepted in 0.3.0 | EXP-7.10 |
 
 ## To verify
 
