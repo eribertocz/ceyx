@@ -9,6 +9,8 @@ from conformance.security.server import SESSION_KEY
 OTHER_SITE = "https://invented-elsewhere.example"
 NEW_SESSION_KEY = "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
 HELD_REQUESTS = 1000
+REQUESTS_PER_MINUTE = 300
+TOO_MANY_REQUESTS = b"CYX_ADM_TOO_MANY_REQUESTS"
 SESSIONS_FOLDER = "sessions"
 
 
@@ -74,7 +76,12 @@ class SessionFailures(SecurityCase):
         self.assertEqual(self.server.api("GET", "/api/v1/me/sessions", session).status, 200)
 
     def test_sgn_1_3_row_29_a_thousand_requests_on_a_held_session(self):
+        """The first 300 answer 200; the others answer the limit of ADM-5.1 (ADM-5.2)."""
         session = self.session_of(self.sign_in())
-        statuses = {self.me(session).status for _ in range(HELD_REQUESTS)}
-        self.assertEqual(statuses, {200})
+        answers = [self.me(session) for _ in range(HELD_REQUESTS)]
+        accepted, refused = answers[:REQUESTS_PER_MINUTE], answers[REQUESTS_PER_MINUTE:]
+        self.assertEqual({answer.status for answer in accepted}, {200})
+        self.assertEqual({answer.status for answer in refused}, {429})
+        for answer in refused:
+            self.assertIn(TOO_MANY_REQUESTS, answer.body)
 

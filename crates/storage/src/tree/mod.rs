@@ -4,7 +4,8 @@
 //! folders kept in parts, one per bucket, named as content ([`bucket_of`], CON-49.1). Every act
 //! on the structure of folders is one step of it, so two such acts never both succeed on the
 //! same state. [`read_tree`] reads and checks it whole (CON-50.4); [`apply`] checks a
-//! [`TreeChange`] on a state and refuses two names in one parent, a cycle and the depth
+//! [`TreeChange`], and [`apply_all`] several in order, on a state and refuses two names among
+//! the shared folders of one parent, a cycle and the depth
 //! (CON-17.9); [`write_parts`] writes only the part it changed and the body naming the others
 //! as they were; [`last_used`] gives the step that records the day a personal folder was last
 //! used (CON-49.4); [`TreeAct`] runs it in the order of an act (STO-3.15). Names are compared in
@@ -20,7 +21,7 @@ mod held;
 mod read;
 
 pub use act::TreeAct;
-pub use change::{ChangedTree, TreeChange, apply, last_used, write_parts};
+pub use change::{ChangedTree, TreeChange, apply, apply_all, last_used, write_parts};
 pub use folder::{Folder, FolderKind, FolderOwner, NameForm, bucket_of};
 pub use held::HeldTree;
 pub use read::read_tree;

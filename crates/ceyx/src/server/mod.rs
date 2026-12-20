@@ -32,6 +32,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_events::EventStreams;
 use ceyx_http_server::{Server, ServerParts};
 use ceyx_index::session::SessionIndex;
+use ceyx_limits::ServersAlive;
 use ceyx_roles::RoleGrants;
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_sign_in::sign_out::SeenLogoutTokens;
@@ -88,7 +89,9 @@ impl ServerDoor for WebServer {
         let values = ServerValues::read(&configuration, &secrets)?;
         let grants = RoleGrants::from_configuration(&configuration);
         let shared = shared_state(lasting, values, grants, self);
-        let door = web_door(shared, &configuration)?.with_activity(&secrets)?;
+        let door = web_door(shared, &configuration)?
+            .with_activity(&secrets)?
+            .with_key_set(&secrets)?;
         let server = Server::new(
             settings,
             ServerParts {
@@ -134,6 +137,7 @@ fn shared_state(
     };
     let clock = Arc::clone(&door.clock);
     let streams = EventStreams::new(Arc::clone(&clock), values.lifetimes);
+    let alive = Arc::new(ServersAlive::new(server.clone()));
     let shared = Shared {
         store: lasting.store,
         clock: lasting.clock,
@@ -153,6 +157,7 @@ fn shared_state(
         complete_round: Mutex::new(None),
         recorder: Recorder::new(steps, metrics.clone()),
         metrics,
+        alive,
         stopping: AtomicBool::new(false),
         in_course: AtomicUsize::new(0),
         values,

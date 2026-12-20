@@ -1,7 +1,7 @@
 //! An act on the structure of folders as one step of `folders`, refused when it would give two
 //! folders of one parent the same name, make a cycle or pass the depth (STO-3.13, CON-17.9).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -83,9 +83,9 @@ fn descends_from(folders: &BTreeMap<String, Folder>, folder: &Folder, ancestor: 
     false
 }
 
-/// Checks that the parent of `folder` exists, that it is not inside `folder`, that no sibling
-/// has its name in the form of `forms`, and that neither it nor a folder inside it passes
-/// `levels`.
+/// Checks that the parent of `folder` exists, that it is not inside `folder`, that no shared
+/// sibling of a shared folder has its name in the form of `forms` (a personal folder takes part
+/// in no such comparison, CON-50.3), and that neither it nor a folder inside it passes `levels`.
 fn check_placed(
     folders: &BTreeMap<String, Folder>,
     folder: &Folder,
@@ -101,9 +101,13 @@ fn check_placed(
         }
     }
     let form = forms.form(&folder.name);
-    let taken = folders.values().any(|other| {
-        other.id != folder.id && other.parent == folder.parent && forms.form(&other.name) == form
-    });
+    let taken = folder.kind == FolderKind::Shared
+        && folders.values().any(|other| {
+            other.id != folder.id
+                && other.kind == FolderKind::Shared
+                && other.parent == folder.parent
+                && forms.form(&other.name) == form
+        });
     if taken {
         return Err(Failure::new(ErrorCode::LIB_NAME_TAKEN));
     }
@@ -117,14 +121,13 @@ fn check_placed(
     Ok(())
 }
 
-/// The folders of `on` after `change`, checked, and the bucket it changes.
-fn changed_folders(
-    on: &HeldTree,
+/// Applies `change` to `folders`, checked, and answers the bucket it changes.
+fn change_folders(
+    folders: &mut BTreeMap<String, Folder>,
     change: TreeChange,
     forms: &dyn NameForm,
     levels: usize,
-) -> Result<(BTreeMap<String, Folder>, u8), Failure> {
-    let mut folders = on.folders.clone();
+) -> Result<u8, Failure> {
     let (folder, exists) = match change {
         TreeChange::Create(folder) => (folder, false),
         TreeChange::Update(folder) => (folder, true),
@@ -138,7 +141,7 @@ fn changed_folders(
             {
                 return Err(Failure::internal());
             }
-            return Ok((folders, bucket_of(&id)));
+            return Ok(bucket_of(&id));
         }
     };
     match (folders.contains_key(folder.id.as_str()), exists) {
@@ -148,8 +151,8 @@ fn changed_folders(
     }
     let bucket = bucket_of(&folder.id);
     folders.insert(folder.id.as_str().to_owned(), folder.clone());
-    check_placed(&folders, &folder, forms, levels)?;
-    Ok((folders, bucket))
+    check_placed(folders, &folder, forms, levels)?;
+    Ok(bucket)
 }
 
 /// Applies `change` to the tree `on` in memory (STO-3.13, CON-17.9): only the part of the
@@ -157,40 +160,76 @@ fn changed_folders(
 ///
 /// # Errors
 ///
-/// `CYX_LIB_NOT_FOUND` when the folder changed, or its new parent, is not in the tree;
-/// `CYX_LIB_FOLDER_CYCLE` when it would be inside itself; `CYX_LIB_NAME_TAKEN` when a folder of
-/// its parent has its name in the form `forms` gives (CNV-4.2); `CYX_LIB_DEPTH` when it, or a
-/// folder inside it, would lie deeper than `levels` (CON-17.8, a [Default] of the caller);
-/// `CYX_LIB_TOO_MANY` when its part would pass 64 MB (CON-50.4); [`Failure::internal`] when a
-/// created `id` exists, a deleted folder holds a folder, or a part would not be written.
+/// As [`apply_all`].
 pub fn apply(
     on: &HeldTree,
     change: TreeChange,
     forms: &dyn NameForm,
     levels: usize,
 ) -> Result<ChangedTree, Failure> {
-    let (folders, bucket) = changed_folders(on, change, forms, levels)?;
-    let mut in_bucket = folders
-        .values()
-        .filter(|folder| bucket_of(&folder.id) == bucket)
-        .peekable();
-    let bytes = if in_bucket.peek().is_some() {
-        let bytes = part_bytes(bucket, in_bucket)?;
-        if u64::try_from(bytes.len()).map_or(true, |length| length > PART_LIMITS.bytes) {
-            return Err(Failure::new(ErrorCode::LIB_TOO_MANY));
-        }
-        Some(bytes)
-    } else {
-        None
-    };
+    apply_all(on, vec![change], forms, levels)
+}
+
+/// Applies `changes` to the tree `on` in memory, each checked in order on the tree the ones
+/// before it left, as one step of `folders` (STO-3.13, CON-17.9): only the parts of the folders
+/// they change are written again (CON-49.1). Nothing is written.
+///
+/// # Errors
+///
+/// `CYX_LIB_NOT_FOUND` when a folder changed, or its new parent, is not in the tree;
+/// `CYX_LIB_FOLDER_CYCLE` when it would be inside itself; `CYX_LIB_NAME_TAKEN` when a shared
+/// folder of its parent has the name of a shared folder in the form `forms` gives (CNV-4.2);
+/// `CYX_LIB_DEPTH` when it, or a folder inside it, would lie deeper than `levels` (CON-17.8, a
+/// [Default] of the caller); `CYX_LIB_TOO_MANY` when a part would pass 64 MB (CON-50.4);
+/// [`Failure::internal`] when there is no change, a created `id` exists, a deleted folder holds
+/// a folder, or a part would not be written.
+pub fn apply_all(
+    on: &HeldTree,
+    changes: Vec<TreeChange>,
+    forms: &dyn NameForm,
+    levels: usize,
+) -> Result<ChangedTree, Failure> {
+    if changes.is_empty() {
+        return Err(Failure::internal());
+    }
+    let mut folders = on.folders.clone();
+    let mut buckets = BTreeSet::new();
+    for change in changes {
+        buckets.insert(change_folders(&mut folders, change, forms, levels)?);
+    }
     let mut kept = on.parts.clone();
-    kept.remove(&bucket);
+    let mut written = BTreeMap::new();
+    for bucket in buckets {
+        kept.remove(&bucket);
+        written.insert(bucket, part_of(&folders, bucket)?);
+    }
     Ok(ChangedTree {
         after: on.last.clone(),
         folders,
         kept,
-        written: BTreeMap::from([(bucket, bytes)]),
+        written,
     })
+}
+
+/// The canonical bytes of the part of `bucket` in `folders`, `None` when it holds no folder.
+///
+/// # Errors
+///
+/// `CYX_LIB_TOO_MANY` when the part would pass 64 MB (CON-50.4); [`Failure::internal`] when it
+/// would not be written.
+fn part_of(folders: &BTreeMap<String, Folder>, bucket: u8) -> Result<Option<Vec<u8>>, Failure> {
+    let mut in_bucket = folders
+        .values()
+        .filter(|folder| bucket_of(&folder.id) == bucket)
+        .peekable();
+    if in_bucket.peek().is_none() {
+        return Ok(None);
+    }
+    let bytes = part_bytes(bucket, in_bucket)?;
+    if u64::try_from(bytes.len()).map_or(true, |length| length > PART_LIMITS.bytes) {
+        return Err(Failure::new(ErrorCode::LIB_TOO_MANY));
+    }
+    Ok(Some(bytes))
 }
 
 /// The change that records `day` as the day the personal folder `id` was last used

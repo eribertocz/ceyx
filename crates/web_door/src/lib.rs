@@ -34,7 +34,7 @@ mod routes;
 pub use application::Application;
 pub use brand::Brand;
 pub use contract_version::document_version;
-pub use door::WebDoor;
+pub use door::{DoorLimit, GateFuture, RequestGate, WebDoor};
 pub use installation::InstallationValues;
 pub use route_check::{RouteCheck, route_check};
 pub use routes::route_table;

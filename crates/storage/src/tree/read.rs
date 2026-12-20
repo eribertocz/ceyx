@@ -6,7 +6,7 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 
 use super::body::{PART_LIMITS, part_folders, parts_of};
-use super::folder::{Folder, NameForm, bucket_of};
+use super::folder::{Folder, FolderKind, NameForm, bucket_of};
 use super::held::HeldTree;
 use crate::claim::FoldedName;
 use crate::sequence::{SequenceName, end_of, read_content, state_of};
@@ -27,11 +27,12 @@ pub(super) enum Fault {
     MissingParent,
     /// The parents form a cycle.
     Cycle,
-    /// Two folders of one parent have the same name (CNV-4.2).
+    /// Two shared folders of one parent have the same name (CNV-4.2).
     SameName,
 }
 
-/// The first fault of `folders`, or `None` when they form a tree.
+/// The first fault of `folders`, or `None` when they form a tree. Names are compared among the
+/// shared folders of a parent only (CON-50.4).
 pub(super) fn fault_of(folders: &BTreeMap<String, Folder>, forms: &dyn NameForm) -> Option<Fault> {
     let mut names: BTreeSet<(Option<&str>, FoldedName)> = BTreeSet::new();
     for folder in folders.values() {
@@ -39,7 +40,7 @@ pub(super) fn fault_of(folders: &BTreeMap<String, Folder>, forms: &dyn NameForm)
         if parent.is_some_and(|parent| !folders.contains_key(parent)) {
             return Some(Fault::MissingParent);
         }
-        if !names.insert((parent, forms.form(&folder.name))) {
+        if folder.kind == FolderKind::Shared && !names.insert((parent, forms.form(&folder.name))) {
             return Some(Fault::SameName);
         }
     }
@@ -94,8 +95,8 @@ async fn read_part(
 /// `CYX_STO_CORRUPT` when a step or a part is damaged or absent, a part's `bucket` differs from
 /// the one the body gives it or from the bucket of one of its folders, its folders are not in
 /// increasing byte order of `id`, an `id` appears twice, a `parent` names no folder, the
-/// parents form a cycle, or two folders of one parent have the same name (CON-50.4); otherwise
-/// the failure of the store.
+/// parents form a cycle, or two shared folders of one parent have the same name (CON-50.4);
+/// otherwise the failure of the store.
 pub async fn read_tree(store: &dyn ObjectStore, forms: &dyn NameForm) -> Result<HeldTree, Failure> {
     let last = end_of(store, &folders_sequence()?).await?;
     let mut held = HeldTree {

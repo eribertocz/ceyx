@@ -60,6 +60,16 @@ impl RoleGrants {
             .ok_or(NoRole)
     }
 
+    /// Whether `group`, by exact text, is given the role Reader and no higher role (CON-17.3).
+    #[must_use]
+    pub fn only_reader(&self, group: &str) -> bool {
+        Role::ALL
+            .into_iter()
+            .rev()
+            .find(|role| self.groups[Self::slot(*role)].contains(group))
+            == Some(Role::Reader)
+    }
+
     /// The place of `role` in [`Self::groups`].
     const fn slot(role: Role) -> usize {
         match role {
