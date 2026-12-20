@@ -182,7 +182,7 @@ fn con_26_7_a_route_of_the_program_door_is_not_yet_available() {
     ] {
         let answer = refused(&table, &head(method, path, &[]));
         assert_eq!(code(&answer), "CYX_NOT_YET_AVAILABLE");
-        assert_eq!(member(&answer, "available_in"), "0.14.0");
+        assert_eq!(member(&answer, "available_in"), "0.15.0");
         assert_eq!(
             header(&answer, "Ceyx-Contract-Version").as_deref(),
             Some("1")
@@ -194,7 +194,7 @@ fn con_26_7_a_route_of_the_program_door_is_not_yet_available() {
 fn con_26_7_con_29_4_screens_and_routes_outside_api_say_their_version() {
     let table = table();
     let answer = refused(&table, &head("GET", "/api/v1/public/dashboard", &act(&[])));
-    assert_eq!(member(&answer, "available_in"), "0.15.0");
+    assert_eq!(member(&answer, "available_in"), "0.16.0");
     for path in ["/healthz", "/", "/some/screen"] {
         let answer = refused(&table, &head("GET", path, &[]));
         assert_eq!(member(&answer, "available_in"), "0.3.0", "{path}");
