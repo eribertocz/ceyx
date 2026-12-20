@@ -30,6 +30,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `accipiter` | object | Yes | CON-12.6 |
 | `role` | enum | Yes | `public`, `reader`, `author` or `administrator` |
 | `may` | array of enum | Yes | CON-12.7 |
+| `administration` | array of enum | For an administrator | The areas of the Administration screen this person sees (ADM-3.1, ADM-3.4): `folders`, `public_links`, `people`, `library`, `resources`, `modules`, `activity`, `health`. Never sent to a person who is not an administrator |
 | `scopes` | array of enum | For a program | `ceyx:read`, `ceyx:edit` (SGN-8.3): what the token narrows `may` to |
 | `panel_types` | array | Yes | Each type: its places (what each accepts and how many), its options with default and allowed values, its minimum and suggested size per size class (LAY-1.12), and the equivalent place in each other type, used by `set_panel_type` (EDT-5.4) |
 | `size_classes` | array | Yes | The size classes and their thresholds (LAY-1.12), and the thresholds of PRF-3 the browser applies (marks drawn as vector, marks moved) |
@@ -80,13 +81,14 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | Field | Filled from | Its value before |
 |---|---|---|
 | `contract`, `contract_version`, `ceyx_version`, `keep_until`, `role` | 0.2.0 | — |
-| `contracts` | 0.2.0: one entry for each of `ceyx.capabilities`, `ceyx.error`, `ceyx.event`, `ceyx.installation`, `ceyx.person` and `ceyx.sessions`, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date). The other contracts of 0.2.0 enter this list in 0.3.0 | — |
+| `contracts` | 0.2.0: one entry for each of `ceyx.capabilities`, `ceyx.error`, `ceyx.event`, `ceyx.installation`, `ceyx.person` and `ceyx.sessions`, with `contract`, `major` (integer) and, for one about to stop, `stops` (a date). 0.3.0: every `ceyx.*` contract the HTTP door of the version sends or receives (CON-27), never a stored form (CON-48 to CON-61) | — |
 | `accipiter` | 0.4.0: `version`, the configured version (ADM-4.1, CFG-4.3), and `in_matrix`, `contract_versions` and `functions` from Accipiter with the person's token (CON-12.6) | `version` `0.0.0`, no `in_matrix`, `contract_versions` empty and `functions` empty: 0.2.0 has no key `accipiter.version` |
-| `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public` | — |
+| `may` | 0.2.0: the names of ROL-2.5 whose function exists in this version; in 0.2.0 only `own_activity`, for every role but `public`. 0.3.0 adds, as the role allows: `favorites`, `create` (by import), `organize`, `delete`, `endorse`, `folders`, `grant`, `personal_folder`, `library_admin`, `activity`, `people`, `operate` (Health) | — |
+| `administration` | 0.3.0: `folders`, `people`, `library`, `activity`, `health`; each other area from its version in ADM-3.4 | Absent |
 | `themes` | 0.2.0: the four themes | — |
 | `languages` | 0.2.0: `interface` (`es`, `en`), `locales` (the closed list of DSG-4.12), `language` and `locale` in use | — |
 | `unicode_version` | 0.2.0 | — |
-| `design_defaults` | 0.3.0 | `sets` empty and no `current` |
+| `design_defaults` | 0.6.0 | `sets` empty and no `current` |
 | `panel_types` | 0.4.0 | Empty |
 | `palettes` | 0.5.0 (`ceyx`); 0.14.0 (the others, DSG-3.10, DSG-3.11) | Empty |
 | `size_classes`, `commands`, `typefaces` | 0.6.0 | Empty |
