@@ -69,6 +69,8 @@ describe("the addresses of 0.3.0 (NAV-16.1)", () => {
   test("nav_16_1_nav_17_3_a_search_text_out_of_its_bounds_opens_home_without_a_search", () => {
     expect(named("/?search=")).toEqual({ screen: "home" });
     expect(named("/?search=%20sales")).toEqual({ screen: "home" });
+    expect(named("/?search=sales%20")).toEqual({ screen: "home" });
+    expect(named("/?search=%09sales")).toEqual({ screen: "home", search: "\tsales" });
     expect(named(`/?search=${"a".repeat(201)}`)).toEqual({ screen: "home" });
     expect(named(`/?search=${"a".repeat(200)}`)).toEqual({
       screen: "home",

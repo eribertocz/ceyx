@@ -35,6 +35,9 @@ const NOT_FOUND: Address = { screen: "not-found" };
 /** The separator of the segments of a path. */
 const SEPARATOR = "/";
 
+/** The space a search text neither starts nor ends with (NAV-16.1). */
+const SPACE = " ";
+
 /** The parameter of the search text of Home (NAV-17.3). */
 const SEARCH_PARAMETER = "search";
 
@@ -74,7 +77,8 @@ function searchTextOf(value: string | undefined): string | undefined {
     return undefined;
   }
   const length = [...value].length;
-  return value.trim() === value && length >= 1 && length <= SEARCH_TEXT_LONGEST ? value : undefined;
+  const spaced = value.startsWith(SPACE) || value.endsWith(SPACE);
+  return !spaced && length >= 1 && length <= SEARCH_TEXT_LONGEST ? value : undefined;
 }
 
 /** The identifier in `segment`, decoded; `undefined` when it is not one. */
