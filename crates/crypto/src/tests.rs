@@ -7,6 +7,7 @@ use ceyx_contracts::error::Failure;
 
 mod signature_vectors;
 mod signatures;
+mod signing_keys;
 
 use crate::{NotOpened, SealingKey, SystemRandomness, open, seal, sha256};
 
