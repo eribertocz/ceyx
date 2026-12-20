@@ -78,7 +78,7 @@ Where every chapter and every rule lives.
 | ADM-2 | Configuration | [`behavior/administration.md`](behavior/administration.md) | ADM-2.1, ADM-2.2, ADM-2.3, ADM-2.4, ADM-2.5 |
 | ADM-3 | The Administration screen | [`behavior/administration.md`](behavior/administration.md) | ADM-3.1, ADM-3.2, ADM-3.3, ADM-3.4, ADM-3.5, ADM-3.6, ADM-3.7, ADM-3.8, ADM-3.9, ADM-3.10, ADM-3.11, ADM-3.12 |
 | ADM-4 | Versions and neighbors | [`behavior/administration.md`](behavior/administration.md) | ADM-4.1, ADM-4.2, ADM-4.3, ADM-4.4 |
-| ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5 |
+| ADM-5 | Limits of use | [`behavior/administration.md`](behavior/administration.md) | ADM-5.1, ADM-5.2, ADM-5.3, ADM-5.4, ADM-5.5, ADM-5.6, ADM-5.7 |
 | ADM-6 | Watching the installation | [`behavior/administration.md`](behavior/administration.md) | ADM-6.1, ADM-6.2, ADM-6.3, ADM-6.4, ADM-6.5, ADM-6.6, ADM-6.7, ADM-6.8, ADM-6.9, ADM-6.10, ADM-6.11, ADM-6.12, ADM-6.13, ADM-6.14, ADM-6.15, ADM-6.16 |
 | ADM-7 | Commands | [`behavior/administration-commands.md`](behavior/administration-commands.md) | ADM-7.1, ADM-7.2, ADM-7.3, ADM-7.4, ADM-7.5, ADM-7.6, ADM-7.7, ADM-7.8, ADM-7.9, ADM-7.10, ADM-7.11, ADM-7.12, ADM-7.13, ADM-7.14 |
 | ADM-8 | Deployment | [`behavior/administration.md`](behavior/administration.md) | ADM-8.1, ADM-8.2, ADM-8.3, ADM-8.4, ADM-8.5, ADM-8.6, ADM-8.7, ADM-8.8, ADM-8.9, ADM-8.10, ADM-8.11, ADM-8.12, ADM-8.13 |
@@ -181,7 +181,7 @@ Where every chapter and every rule lives.
 | DSG-7 | Motion | [`interface/design-system.md`](interface/design-system.md) | DSG-7.1, DSG-7.2, DSG-7.3, DSG-7.4, DSG-7.5 |
 | DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1, DSG-8.2 |
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
-| DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5 |
+| DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5, DSG-10.6, DSG-10.7 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
 | DSH-2 | Filters | [`interface/dashboard.md`](interface/dashboard.md) | DSH-2.1, DSH-2.2, DSH-2.3, DSH-2.4, DSH-2.5, DSH-2.6, DSH-2.7, DSH-2.8, DSH-2.9, DSH-2.10, DSH-2.11, DSH-2.12, DSH-2.13, DSH-2.14, DSH-2.15, DSH-2.16, DSH-2.17, DSH-2.18, DSH-2.19, DSH-2.20, DSH-2.21, DSH-2.22, DSH-2.23, DSH-2.24, DSH-2.25, DSH-2.26, DSH-2.27, DSH-2.28, DSH-2.29, DSH-2.30, DSH-2.31, DSH-2.32, DSH-2.33, DSH-2.34, DSH-2.35 |
 | DSH-3 | The reach of a filter, in view | [`interface/dashboard.md`](interface/dashboard.md) | DSH-3.1, DSH-3.2, DSH-3.3, DSH-3.4, DSH-3.5, DSH-3.6 |

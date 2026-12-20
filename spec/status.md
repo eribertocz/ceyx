@@ -123,6 +123,10 @@ and the release notes say so first.
 
 ### Issues
 
+The rows below are cut finer than FLU-4.3 asks. When their issues are created, the rows of one
+area and one wave are one issue (rows 5a and 5b are #628), and each issue lists every file its
+work touches.
+
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
 | 1 | C1 | `full-matrix` on every push of a pull request that is not text, in its own workflow, blocking the merge | CIN-3.12 (a check; not a 0.3.0 rule) | `.github/workflows/full-matrix.yml`, `scripts/ci/tests/test_workflows.py` | — |
@@ -132,9 +136,9 @@ and the release notes say so first.
 | 2 | 4 | Crypto: signing with `EdDSA` and `ES256`, the key set with a `kid` per key | SGN-11.1 | `crates/crypto/src/` | 1, S20 |
 | 2 | 5a | Storage: name claims, the folder tree, the sequence that decides each rule over several items, the order of an act and its abandonment | STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 | `crates/storage/src/claim/`, `crates/storage/src/tree/`, `crates/storage/src/act/` | 1, S2 |
 | 2 | 5b | Storage: work that one server does at a time, condemned content never named, the removal of a whole sequence, the last step of a forgotten person | STO-7.4, STO-9.6, STO-9.8 | `crates/storage/src/work/`, `crates/storage/src/removal/`, `crates/storage/src/person/forgotten.rs` | 1, S2 |
-| 2 | 6 | Telemetry: the metrics of 0.3.0 | ADM-6.4 (not a 0.3.0 rule) | `crates/telemetry/src/` | 1, S16 |
+| 2 | 6 | Telemetry: the metrics of 0.3.0 (ADM-6.11, rows "From" 0.3.0) | ADM-6.4 (not a 0.3.0 rule) | `crates/telemetry/src/` | 1, S16 |
 | 2 | B0 | Texts: one catalog file per screen of 0.3.0 in English and Spanish; the catalog passes `texts` (issue #373) | ENG-3.14, ENG-3.17 (not 0.3.0 rules) | `browser/src/texts/` | 1, S5, S6, S11 |
-| 2 | B2 | Base components and icons of 0.3.0; the segmented control no longer crowds its labels on the phone | DSG-8, DSG-10.3 (not 0.3.0 rules) | `browser/src/base_components/`, `browser/src/icons/`, `browser/tests/end-to-end/page/` | 1, S7 |
+| 2 | B2 | Base components and icons of 0.3.0; the segmented control no longer crowds its labels on the phone | DSG-10.6, DSG-10.7; DSG-8, DSG-10.3 (not 0.3.0 rules) | `browser/src/base_components/`, `browser/src/icons/`, `browser/tests/end-to-end/page/` | 1, S7 |
 | 2 | B3 | Server client: the calls of 0.3.0; the version of the server that answers; the test server answers folders, entries, search, activity, Administration and writes | CON-13.6 (not a 0.3.0 rule) | `browser/src/server_client/` | 1, S3, S4, S6, S8, S13, S14, S17 |
 | 2 | C2 | Issue #286: lint of the browser code and the component checker, when the checker reads the stable compiler; otherwise it moves to 0.4.0 (RDM-8.2) | ENG-3.11 (not a 0.3.0 rule) | As issue #286 lists | — |
 | 3 | 7 | Index: entries, folders and grants from the feeds, the texts for search and its trigrams, what the index may answer and what reads storage | STO-5.2, STO-5.4, STO-5.12 | `crates/index/src/library/` | 3, 5a |
@@ -145,7 +149,7 @@ and the release notes say so first.
 | 3 | 17 | Two versions at once: each document written in the oldest version every server alive reads; the browser files of every version alive stored and served; the component that offers a reload (the step of `ceyx check` of ADM-4.4 comes with 23) | STO-11.7, ADM-8.13, ADM-4.4 | `crates/storage/src/bundle/`, `crates/web_door/src/application.rs`, its lines of `crates/ceyx/src/server/handlers.rs`, `browser/src/shell/reload/` | 5b, B0, B2, B3, S17 |
 | 3 | B1 | Router: addresses and the History API, navigation without loading the page, "Not found" and "no permission" as one screen | NAV-1.3 | `browser/src/router/`, `browser/src/shell/Root.svelte`, `browser/src/shell/start.ts`, `browser/src/shell/properties.ts`, `browser/src/shell/notices/` | B0, B2, S5 |
 | 3 | B5 | Preferences on the phone: the icons of the sessions are drawn | NAV-14 (0.2.0 rules; a defect) | `browser/src/shell/preferences/` | B2 |
-| 3 | 11 | Limits: requests per person and the share of each server; the coverage floor of the crate | ADM-5.1, ADM-5.3 | `crates/limits/src/`, `coverage-floors.toml` | 2, 6, S21 |
+| 3 | 11 | Limits: requests per person, which requests count, the wait, and the share of each server; the coverage floor of the crate | ADM-5.1, ADM-5.3, ADM-5.6, ADM-5.7 | `crates/limits/src/`, `coverage-floors.toml` | 2, 6, S21 |
 | 4 | 8 | Index: snapshots, and the start without one | STO-5.5, STO-5.16 | `crates/index/src/snapshot/` | 5b, 7 |
 | 4 | 9b | Activity log: chains closed, days joined, the day close with its signed digest, what proves the chain, removal by whole days | CON-15.11, CON-15.12, CON-15.13, STO-8.2, STO-8.3, STO-8.4, STO-8.5 | `crates/activity_log/src/day/`, `crates/activity_log/src/verify/` | 4, 5b, 9a, S9, S20 |
 | 4 | 9c | Sign-in, sign-out and ended sessions are recorded; refusals without a session are counted | ROL-7.1 | `crates/sign_in/src/`, `crates/web_door/src/sign_in/`, `crates/web_door/src/sign_out/`, `crates/web_door/src/me/ending.rs`, its lines of `crates/ceyx/src/server/handlers.rs` | 6, 9a |

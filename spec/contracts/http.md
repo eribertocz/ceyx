@@ -47,7 +47,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   4. under `/api` and `/program`: the contract version (CON-29.4);
   5. the version of the route (CON-26.7);
   6. the check of the route: the session (SGN-4), the link (CON-27.2), the token (CON-28) or
-     the check of CON-29.2; then the role, then the body (CON-26.3).
+     the check of CON-29.2; then the limit of requests of the person (ADM-5.6); then the role,
+     then the body (CON-26.3).
 
 ## CON-27 Routes of the web door
 
