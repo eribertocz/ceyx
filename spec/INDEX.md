@@ -242,7 +242,7 @@ Where every chapter and every rule lives.
 | EXP-4 | Excel | [`behavior/export.md`](behavior/export.md) | EXP-4.1, EXP-4.2, EXP-4.3, EXP-4.4, EXP-4.5, EXP-4.6 |
 | EXP-5 | Parquet | [`behavior/export.md`](behavior/export.md) | EXP-5.1, EXP-5.2, EXP-5.3, EXP-5.4 |
 | EXP-6 | Running an export | [`behavior/export.md`](behavior/export.md) | EXP-6.1, EXP-6.2, EXP-6.3, EXP-6.4, EXP-6.5, EXP-6.6, EXP-6.7, EXP-6.8, EXP-6.9, EXP-6.10 |
-| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, EXP-7.6 |
+| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, EXP-7.6, EXP-7.7, EXP-7.8, EXP-7.9, EXP-7.10 |
 | FLU-1 | Roles | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2 |
 | FLU-2 | Who does what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-2.1 |
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
