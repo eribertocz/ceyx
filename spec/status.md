@@ -128,9 +128,28 @@ and the release notes say so first.
 
 ### Issues
 
-The rows below are cut finer than FLU-4.3 asks. When their issues are created, the rows of one
-area and one wave are one issue (rows 5a and 5b are #628), and each issue lists every file its
-work touches.
+The rows below are the work, not the issues: they are cut finer than FLU-4.3 asks. The issues
+are cut by area, as this table says: one issue for each line, its rows together, one pull
+request and one run of CI. A line starts when the rows it needs are merged. No other issue is
+opened for 0.3.0; a fix, a text, a check or a tool found later joins the open issue of its area.
+
+| Area | Rows | Issue |
+|---|---|---|
+| CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
+| CI and tools, the rest | C2 (#286), C3, C4, C6, C7, R1 | One issue, with the work of #286 |
+| Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
+| Configuration | 2 | #610 |
+| Text, signing keys and metrics | 3, 4, 6 | #636 grows to rows 4 and 6 before it is approved |
+| Storage | 5a, 5b | #628 |
+| Index and maintenance | 7, 8, 16 | One issue |
+| Activity log | 9a, 9b, 9c | One issue |
+| Roles and folders | 10, 10b, 13 | One issue |
+| Entries, the person and import | 14, 15, 18 | One issue |
+| Web door and limits | 11, 11b, 12, 12c, 19 | One issue, with the work of #620; #625 is in review |
+| Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
+| Commands, composition and measurements | 22, 23, M1 | One issue |
+| Browser foundations | B0, B1, B2, B3, B5 | One issue |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|

@@ -22,7 +22,8 @@ module of the platform, is named anywhere (FLU-10.2).
   version is one issue, one pull request and one run of CI. A small issue of its own is never
   opened for a fix, a text, a check or a tool: it joins the open issue of its area, or the
   next one. Only what several issues need first has an issue of its own (FLU-4.4). An area
-  is split only when it would not fit in one review.
+  is split only when it would not fit in one review. Before an issue is opened, every file,
+  rule and dependency it needs is checked, so that it is never closed and opened again.
 - Never merge, approve, tag, release or change repository settings. These commands are denied
   by `.claude/settings.json`. If any command or tool is denied, stop: never reach the same
   result through another command, another tool (including MCP tools) or a program of your own
