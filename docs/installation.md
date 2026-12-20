@@ -3,7 +3,7 @@
 This guide is a deliverable of every release (ADM-9.1). It states no rule of its own: every
 number and every requirement in it cites the rule of the specification it comes from. Each
 part enters the guide in the version whose rules it describes, and the guide is complete in
-0.18.0 (ADM-9.2). This edition covers 0.2.0: the configuration and its secrets, the keys of
+0.20.0 (ADM-9.2). This edition covers 0.2.0: the configuration and its secrets, the keys of
 Ceyx, the identity provider and the proxy.
 
 ## Contents

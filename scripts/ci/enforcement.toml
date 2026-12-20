@@ -94,10 +94,10 @@ version = "0.3.0"
 version = "0.3.0"
 
 [receipt]
-version = "0.4.0"
+version = "0.5.0"
 
 [parity]
-version = "0.9.0"
+version = "0.10.0"
 
 [image]
 workflow = ".github/workflows/end-to-end.yml"
@@ -189,7 +189,7 @@ job = "garbage"
 test = "scripts/ci/tests/test_workflows.py::FuzzTest::test_tst_2_5_cin_2_1_a_planted_panic_fails_garbage"
 
 [failures]
-version = "0.4.0"
+version = "0.5.0"
 
 [storage-load]
 workflow = ".github/workflows/storage-load.yml"
@@ -200,7 +200,7 @@ test = "crates/activity_log/examples/storage_load/tests/verdict.rs::sto_12_3_an_
 issue = 386
 
 [soak]
-version = "0.6.0"
+version = "0.7.0"
 
 [upgrade]
 version = "0.3.0"

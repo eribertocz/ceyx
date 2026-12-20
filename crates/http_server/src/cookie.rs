@@ -1,6 +1,6 @@
 //! The cookies Ceyx sets, and no other (ADM-8.5): the session cookie (8.2, SGN-4.1) and the
 //! cookie of a sign-in attempt (SGN-3.2). The password cookie of a public link (CON-18.9)
-//! comes with 0.15.0. Each holds 256 random bits and nothing else.
+//! comes with 0.16.0. Each holds 256 random bits and nothing else.
 
 use std::fmt;
 
