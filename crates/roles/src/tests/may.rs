@@ -140,6 +140,8 @@ fn rol_9_6_case_6_an_administrator_on_another_persons_personal_folder() {
         ["library_admin"]
     );
     assert!(may(&session, Item::Entry, Place::Personal(&owner)).is_empty());
+    assert!(may(&session, Item::Folder, Place::InsidePersonal(&owner)).is_empty());
+    assert!(may(&session, Item::Entry, Place::InsidePersonal(&owner)).is_empty());
     let (author, author_groups) = (person("rui"), groups(&["bi-authors"]));
     let other = asker(&author, Role::Author, &author_groups);
     assert!(may(&other, Item::Folder, Place::Personal(&owner)).is_empty());
@@ -156,6 +158,10 @@ fn rol_9_1_the_owner_holds_manage_without_grant_and_endorse_in_their_personal_fo
     assert_eq!(
         names(&may(&session, Item::Entry, Place::Personal(&author))),
         ["view", "favorites", "create", "organize", "delete"]
+    );
+    assert_eq!(
+        names(&may(&session, Item::Folder, Place::InsidePersonal(&author))),
+        ["view", "create", "organize", "delete", "folders"]
     );
     let reader_groups = groups(&["bi-readers"]);
     let as_reader = asker(&author, Role::Reader, &reader_groups);

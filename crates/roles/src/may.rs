@@ -31,8 +31,11 @@ pub enum Left<'a> {
 pub enum Place<'a> {
     /// In a shared folder, or the shared folder itself, with the folder's access (CON-17.8).
     Shared(&'a Effective),
-    /// In a personal folder, or the personal folder itself, with its owner (ROL-10).
+    /// A personal folder itself, with its owner (ROL-10).
     Personal(&'a Person),
+    /// A folder or an entry inside a personal folder, with the folder's owner: only the owner
+    /// ever sees it (ROL-9.6).
+    InsidePersonal(&'a Person),
     /// In the trash bin, with the folder it left and who deleted it (ROL-9.5).
     Trash {
         /// The folder it left.
@@ -85,9 +88,10 @@ fn at_level(asker: &Asker<'_>, item: Item, level: Level) -> Actions {
 /// - In a shared folder, the actions of ROL-9.2 that the level of the session's groups in its
 ///   `effective` allows; the role is the ceiling (ROL-3.4). An administrator holds every action
 ///   of the version (ROL-9.6).
-/// - In the person's own personal folder, Manage without `grant` and `endorse` (ROL-10.3), and
-///   only while the role has `personal_folder` (ROL-10.1). In another person's, only
-///   `library_admin`, on the folder itself and for whoever has it (ROL-9.6).
+/// - In the person's own personal folder and inside it, Manage without `grant` and `endorse`
+///   (ROL-10.3), and only while the role has `personal_folder` (ROL-10.1). On another
+///   person's, only `library_admin`, on the folder itself and for whoever has it; nothing
+///   inside it (ROL-9.6).
 /// - In the trash bin, only `delete`, for whoever holds Manage on the folder it left, its owner
 ///   when it left a personal folder, whoever deleted it when that folder is gone, and an
 ///   administrator; never a reader or a program (ROL-9.5, ROL-2.3).
@@ -103,7 +107,7 @@ pub fn may(asker: &Asker<'_>, item: Item, place: Place<'_>) -> Actions {
             .level_of(asker.groups)
             .map(|level| at_level(asker, item, level))
             .unwrap_or_default(),
-        Place::Personal(owner) if owner == asker.person => {
+        Place::Personal(owner) | Place::InsidePersonal(owner) if owner == asker.person => {
             if !asker.may_ever(Action::PersonalFolder) {
                 return Actions::default();
             }
@@ -119,6 +123,7 @@ pub fn may(asker: &Asker<'_>, item: Item, place: Place<'_>) -> Actions {
             }
             Item::Folder | Item::Entry => Actions::default(),
         },
+        Place::InsidePersonal(_) => Actions::default(),
         Place::Trash { left, deleted_by } => {
             let holds = asker.role() == Role::Administrator
                 || match left {
