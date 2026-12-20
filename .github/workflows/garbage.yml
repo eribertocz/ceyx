@@ -3,8 +3,15 @@
 # version, on the toolchain of `rust-toolchain.toml`. It runs nightly against `main` and on
 # demand. A crash prints its input, to be added to the corpus with a unit test that fails first.
 #
-# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret is used
-# (CIN-3.4). Nothing is retried (TST-1.3) and nothing is cancelled (CIN-3.8).
+# The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
+# it reports that result and `garbage` does not run (CIN-3.16). The job `runners` watches for a
+# job whose runner does not come within 60 minutes. The Cargo cache is keyed by the lock file,
+# the toolchain, the platform and the week, so that the run starts from an empty cache once a
+# week (CIN-3.14).
+#
+# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
+# automatic token is used (CIN-3.4). Nothing is retried (TST-1.3), and nothing is cancelled but
+# a run in an outage of the runners (CIN-3.8, CIN-3.16).
 name: garbage
 
 on:
@@ -15,9 +22,61 @@ on:
 permissions:
   contents: read
 
+# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
+# in progress is never cancelled; while it runs only the newest waiting run is kept.
+concurrency:
+  group: ${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
+  previous:
+    name: previous
+    # CIN-3.16: a scheduled run whose commit of `main` passed in full the night before reports
+    # that result and runs no job; `week` empties the caches once a week (CIN-3.14).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.previous.outputs.passed }}
+      week: ${{ steps.previous.outputs.week }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: previous
+        run: python3 scripts/ci/nightly.py --previous
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  runners:
+    name: runners
+    needs: previous
+    if: ${{ github.event_name == 'schedule' && needs.previous.outputs.passed != 'true' }}
+    # CIN-3.16: a job of this run whose runner does not come within 60 minutes is an outage; the
+    # run is cancelled, and `outage.yml` runs that job again once.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/nightly.py --watch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   garbage:
     name: garbage
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
     # TST-2.5 kind 15
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -30,6 +89,15 @@ jobs:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            fuzz/target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-garbage-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'fuzz/Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

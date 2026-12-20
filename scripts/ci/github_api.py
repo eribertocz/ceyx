@@ -1,7 +1,8 @@
 """A minimal client of the GitHub REST and GraphQL APIs, with the token of the run.
 
-It only reads. Nothing is retried (CIN-3.3): a failed request fails the check.
+Nothing is retried (CIN-3.3): a failed request fails the check.
 """
+import email.utils
 import json
 import os
 import urllib.request
@@ -23,14 +24,27 @@ class GitHubClient:
         self.graphql_url = graphql_url
         self.opener = opener
 
-    def send(self, url, document=None):
-        """Send one request, a POST of `document` when given, and return the decoded answer."""
-        data = None if document is None else json.dumps(document).encode("utf-8")
+    def request(self, url, data):
+        """Return the request of `url` with the token: a POST of `data` when given."""
         request = urllib.request.Request(url, data=data, method="GET" if data is None else "POST")
         request.add_header("Authorization", f"Bearer {self.token}")
         request.add_header("Accept", "application/vnd.github+json")
+        return request
+
+    def send(self, url, document=None):
+        """Send one request, a POST of `document` when given, and return the decoded answer."""
+        data = None if document is None else json.dumps(document).encode("utf-8")
+        request = self.request(url, data)
         with self.opener(request, timeout=TIMEOUT_SECONDS) as response:
-            return json.loads(response.read().decode("utf-8"))
+            body = response.read().decode("utf-8")
+        return json.loads(body) if body else {}
+
+    def now(self):
+        """Return the time of GitHub, from the `Date` of its answer to a request of the API
+        root; never the clock of the machine."""
+        request = self.request(f"{self.api_url}/", None)
+        with self.opener(request, timeout=TIMEOUT_SECONDS) as response:
+            return email.utils.parsedate_to_datetime(response.headers["Date"])
 
     def rest(self, path):
         """Return the answer of `GET <api>/<path>`."""

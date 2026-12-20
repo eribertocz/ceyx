@@ -1,5 +1,6 @@
 """Tests of the workflow files and the `justfile` (CIN-1.3, CIN-1.4, CIN-1.5, CIN-3.4, CIN-3.6,
-CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, TST-2.5, TST-2.7, TST-1.9, ENG-5.8), of the fuzz
+CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.12 to CIN-3.17, TST-2.5, TST-2.7, TST-1.9,
+ENG-5.8; testing-and-ci.md test cases 29 to 32), of the fuzz
 targets and their runner `fuzz/run.py` (TST-2.5 kind 15; the checks `fuzz` and `garbage`), and
 of the limit of booleans of `lint` (ENG-3.8; standards.md test case 15).
 
@@ -25,6 +26,7 @@ import unittest
 from scripts.ci.tests.support import SCRIPTS
 
 import changed_paths
+import nightly
 
 ROOT = SCRIPTS.parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -80,39 +82,64 @@ GUARDS = {
     "rule-coverage-issue": "python3 scripts/ci/check_rule_coverage.py --pull-request",
 }
 MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
-PULL_REQUEST_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml",
-                          "end-to-end.yml", "preview.yml", "security.yml")
-PATH_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "end-to-end.yml", "preview.yml",
-                  "security.yml")
-LINTED_WORKFLOWS = ("ci.yml", "conformance.yml", "contracts.yml", "guards.yml", "red-main.yml",
-                    "release.yml", "ci-time.yml", "end-to-end.yml", "full-matrix.yml",
-                    "advisories.yml", "preview.yml", "preview-publish.yml", "garbage.yml",
-                    "security.yml")
+LINTED_WORKFLOWS = tuple(sorted(path.name for path in WORKFLOWS.glob("*.yml")))
+# CIN-3.17: the checks of CIN-1.4 that were each in a workflow of their own, now jobs of `ci`.
+FORMER_WORKFLOWS = ("conformance.yml", "contracts.yml", "end-to-end.yml", "guards.yml",
+                    "preview.yml", "security.yml")
 PREVIEW_SECRETS = {"preview-publish.yml": {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"}}
 NO_PREVIEW_SECRET = '[ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]'
-CONCURRENCY = (
-    "\nconcurrency:\n"
-    "  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}\n"
-    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"
-)
-ONE_AT_A_TIME = "\nconcurrency:\n  group: ${{ github.workflow }}\n"
-ONE_AT_A_TIME_WORKFLOWS = ("advisories.yml",)
-# CIN-3.12: `full-matrix` runs on a pull request beside CI, outside the budgets of CIN-1.2 and
-# CIN-3.10, so it has no job `timing`; it reads the kind of change and cancels as CI does.
-BESIDE_CI_WORKFLOWS = ("full-matrix.yml",)
+# CIN-3.17: one group for the whole repository; a run in progress is never cancelled.
+ONE_GROUP = "concurrency:\n  group: ${{ github.repository }}\n  cancel-in-progress: false\n"
+CONCURRENCY = "\n" + ONE_GROUP
+JOB_CONCURRENCY = "".join(f"    {line}\n" for line in ONE_GROUP.splitlines())
+# These run on the end of another run or on the closing of a pull request: each is in the group
+# through its job, so that a run whose job does not run takes no place in the wait.
+JOB_CONCURRENCY_WORKFLOWS = {"red-main.yml": ["red-main"],
+                             "preview-publish.yml": ["publish", "remove"],
+                             "outage.yml": ["outage"]}
 FULL_MATRIX_TRIGGERS = (
     "\non:\n"
     "  schedule:\n"
     '    - cron: "41 2 * * *"\n'
     "  workflow_dispatch:\n"
-    "  pull_request:\n"
-    "    types: [opened, synchronize, reopened]\n"
     "\npermissions:\n"
 )
-FULL_MATRIX_NAMES = {"changes": "changes",
-                     "end-to-end-part": "full-matrix end-to-end part ${{ matrix.part }} of 4",
-                     "end-to-end": "full-matrix end-to-end",
-                     "conformance": "full-matrix conformance"}
+# CIN-3.13: the jobs of `ci` that wait for every other check; CIN-3.18: the end-to-end leg runs in
+# four parts, and one last job keeps the name of the check.
+FULL_MATRIX_LEGS = {"full-matrix-end-to-end-part":
+                    "full-matrix end-to-end part ${{ matrix.part }} of 4",
+                    "full-matrix-conformance": "full-matrix conformance"}
+FULL_MATRIX_JOBS = ["full-matrix-end-to-end-part", "full-matrix-end-to-end",
+                    "full-matrix-conformance"]
+CI_TRIGGERS = ("\non:\n  pull_request:\n    types: [opened, edited, synchronize, reopened]\n"
+               "  push:\n    branches: [main]\n\npermissions:\n")
+OTHER_CHECKS = ["contracts", "conformance", "security", "image", "interaction", "accessibility"]
+GUARD_IF = "    if: ${{ github.event_name == 'pull_request' }}\n"
+GUARD_PERMISSIONS = ("    permissions:\n      contents: read\n      issues: read\n"
+                     "      pull-requests: read\n")
+PREVIEW_IF = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && "
+              "github.event_name == 'pull_request' }}\n")
+FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_request' && "
+                  "needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && "
+                  "!contains(needs.*.result, 'cancelled') }}\n")
+NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
+                     "garbage.yml": ["garbage"],
+                     "storage-load.yml": ["storage-load", "session-load"]}
+AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
+WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
+            "needs.previous.outputs.passed != 'true' }}\n")
+CARGO_PATHS = ("          path: |\n            ~/.cargo/registry/index\n"
+               "            ~/.cargo/registry/cache\n            ~/.cargo/git/db\n")
+NPM_CACHE = ("          path: ~/.npm\n          key: ${{ runner.os }}-${{ runner.arch }}-npm-"
+             "${{ hashFiles('browser/package-lock.json') }}\n")
+# CIN-3.14: the jobs of `ci` that build with Cargo or install with npm, by the cache they restore.
+CARGO_JOBS = {"lint": "Cargo.lock", "test": "Cargo.lock", "dependencies": "Cargo.lock",
+              "coverage": "Cargo.lock", "dependency-graph": "Cargo.lock",
+              "error-registry": "Cargo.lock", "ci-scripts": "Cargo.lock', 'fuzz/Cargo.lock",
+              "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock", "conformance": "Cargo.lock",
+              "security": "Cargo.lock"}
+NPM_JOBS = ("format", "test", "coverage", "types", "size-budget", "image", "interaction",
+            "accessibility", "preview", "full-matrix-end-to-end-part")
 # CIN-3.18: the end-to-end cases run in four parallel parts; the last job, which keeps the name
 # of the check, passes only when the four passed.
 FULL_MATRIX_PARTS = (
@@ -126,8 +153,13 @@ FULL_MATRIX_PART_COMMANDS = [
     'npm --prefix browser run full-matrix -- "--shard=${PART}/4"',
 ]
 FULL_MATRIX_GATE = (
-    "    needs: [changes, end-to-end-part]\n"
-    "    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}\n"
+    "    needs: [previous, end-to-end-part]\n"
+    "    if: ${{ !cancelled() && needs.previous.outputs.passed != 'true' }}\n"
+)
+CI_FULL_MATRIX_GATE = (
+    "    needs: [changes, full-matrix-end-to-end-part]\n"
+    "    if: ${{ !cancelled() && github.event_name == 'pull_request' && "
+    "needs.changes.outputs.kind != 'text' }}\n"
 )
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
@@ -301,9 +333,13 @@ class WorkflowsTest(unittest.TestCase):
     def test_cin_1_3_least_permissions_and_no_persisted_credentials(self):
         for name in ("ci.yml", "release.yml"):
             self.assertIn("\npermissions:\n  contents: read\n", workflow(name))
-        guards = workflow("guards.yml")
-        self.assertIn("\npermissions:\n  contents: read\n  issues: read\n"
-                      "  pull-requests: read\n", guards)
+        found = jobs(workflow("ci.yml"))
+        for job in ("scope", "issue-label", "rule-coverage-issue"):
+            with self.subTest(job=job):
+                self.assertIn(GUARD_PERMISSIONS, found[job])
+        for job in ("co-author", "language"):
+            with self.subTest(job=job):
+                self.assertFalse(job_key(found[job], "permissions"))
         for name in LINTED_WORKFLOWS:
             text = workflow(name)
             self.assertEqual(text.count("uses: actions/checkout@"),
@@ -327,7 +363,9 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_1_4_ci_has_one_job_per_check_running_its_recipe(self):
         found = jobs(workflow("ci.yml"))
-        self.assertEqual(list(found), ["changes"] + list(CHECKS) + ["fuzz", "platforms", "timing"])
+        self.assertEqual(list(found), ["changes"] + list(CHECKS) + ["fuzz", "platforms"]
+                         + OTHER_CHECKS + ["preview"] + list(GUARDS) + ["timing"]
+                         + FULL_MATRIX_JOBS)
         for check in CHECKS:
             with self.subTest(check=check):
                 self.assertIn(f"    name: {check}\n", found[check])
@@ -359,21 +397,21 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertNotIn(folder, ignored)
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
-        found = jobs(workflow("guards.yml"))
-        self.assertEqual(list(found), list(GUARDS) + ["timing"])
+        found = jobs(workflow("ci.yml"))
         for check, command in GUARDS.items():
             with self.subTest(check=check):
+                self.assertIn(f"    name: {check}\n", found[check])
                 self.assertIn(command, run_blocks(found[check]))
 
     def test_cin_1_4_rule_coverage_issue_reads_the_whole_history_with_the_token(self):
-        body = jobs(workflow("guards.yml"))["rule-coverage-issue"]
+        body = jobs(workflow("ci.yml"))["rule-coverage-issue"]
         self.assertIn("          fetch-depth: 0\n", body)
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
     def test_cin_2_1_two_runs_of_advisories_never_overlap(self):
         text = workflow("advisories.yml")
-        self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
-        self.assertNotIn("cancel-in-progress", text)
+        self.assertIn(CONCURRENCY + "\njobs:\n", text)
+        self.assertEqual(text.count("cancel-in-progress"), 1)
 
     def test_tst_1_1_the_release_gate_recipe_checks_a_version(self):
         found = recipes()
@@ -396,6 +434,7 @@ class WorkflowsTest(unittest.TestCase):
                           "github.event.workflow_run.conclusion == 'failure'"):
             self.assertIn(condition, text)
         self.assertIn("    permissions:\n      issues: write\n      actions: read\n", text)
+        self.assertIn(JOB_CONCURRENCY, jobs(text)["red-main"])
         self.assertNotIn("actions/checkout", text)
         self.assertIn("main is red", text)
         self.assertIn("name: ci\n", workflow("ci.yml"))
@@ -416,73 +455,93 @@ class WorkflowsTest(unittest.TestCase):
         upload = publish[positions[2]:].split("\n", 1)[0]
         self.assertNotIn("--clobber", upload)
 
-    def test_cin_3_8_pull_requests_cancel_superseded_runs_and_nothing_else_does(self):
+    def test_cin_3_17_cin_3_8_every_workflow_is_in_one_group_and_nothing_is_cancelled(self):
+        """Test case 32: with a run in progress a second run waits and a third replaces it; the
+        run in progress is never cancelled, and every workflow is in the same group."""
         for path in sorted(WORKFLOWS.glob("*.yml")):
             text = path.read_text(encoding="utf-8")
             with self.subTest(workflow=path.name):
-                if path.name in PULL_REQUEST_WORKFLOWS + BESIDE_CI_WORKFLOWS:
+                self.assertNotIn("cancel-in-progress: true", text)
+                self.assertNotIn("github.event_name == 'pull_request' }}\n\njobs:", text)
+                if path.name in JOB_CONCURRENCY_WORKFLOWS:
+                    found = jobs(text)
+                    self.assertEqual(text.count("concurrency:"), len(found))
+                    self.assertEqual(list(found), JOB_CONCURRENCY_WORKFLOWS[path.name])
+                    for job, body in found.items():
+                        self.assertIn(JOB_CONCURRENCY, body, job)
+                else:
                     self.assertEqual(text.count("concurrency:"), 1)
                     self.assertIn(CONCURRENCY + "\njobs:\n", text)
-                elif path.name in ONE_AT_A_TIME_WORKFLOWS:
-                    self.assertEqual(text.count("concurrency:"), 1)
-                    self.assertIn(ONE_AT_A_TIME + "\njobs:\n", text)
-                    self.assertNotIn("cancel-in-progress", text)
-                else:
-                    self.assertNotIn("concurrency:", text)
-                    self.assertNotIn("cancel-in-progress", text)
+
+    def test_cin_3_17_the_checks_of_a_commit_run_in_one_workflow(self):
+        for name in FORMER_WORKFLOWS:
+            with self.subTest(workflow=name):
+                self.assertFalse((WORKFLOWS / name).exists())
+        self.assertIn(CI_TRIGGERS, workflow("ci.yml"))
+        others = []
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            triggers = path.read_text(encoding="utf-8").split("\non:\n", 1)[1].split(
+                "\npermissions:", 1)[0]
+            if path.name != "ci.yml" and re.search(r"\n  (pull_request|push):", triggers):
+                others.append(path.name)
+                with self.subTest(workflow=path.name):
+                    self.assertRegex(triggers, r"\n    (paths|tags):")
+        self.assertEqual(others, ["release.yml", "storage-load.yml"])
+        names = [re.search(r"    name: (.+)\n", body).group(1)
+                 for body in jobs(workflow("ci.yml")).values()]
+        self.assertEqual(len(names), len(set(names)))
+        for check in list(CHECKS) + OTHER_CHECKS + list(GUARDS) + ["fuzz", "platforms"]:
+            with self.subTest(check=check):
+                self.assertIn(check, names)
 
     def test_cin_3_9_the_first_job_reads_the_changed_paths(self):
-        for name in PATH_WORKFLOWS + BESIDE_CI_WORKFLOWS:
-            with self.subTest(workflow=name):
-                found = jobs(workflow(name))
-                self.assertEqual(list(found)[0], "changes")
-                changes = found["changes"]
-                self.assertIn(CHANGES, run_blocks(changes))
-                self.assertIn("          fetch-depth: 0\n", changes)
-                self.assertIn("    outputs:\n      kind: ${{ steps.kind.outputs.kind }}\n",
-                              changes)
-                self.assertFalse(job_key(changes, "needs"))
-                self.assertFalse(job_key(changes, "if"))
+        found = jobs(workflow("ci.yml"))
+        self.assertEqual(list(found)[0], "changes")
+        changes = found["changes"]
+        self.assertIn(CHANGES, run_blocks(changes))
+        self.assertIn("          fetch-depth: 0\n", changes)
+        self.assertIn("    outputs:\n      kind: ${{ steps.kind.outputs.kind }}\n", changes)
+        self.assertFalse(job_key(changes, "needs"))
+        self.assertFalse(job_key(changes, "if"))
 
     def test_cin_3_9_every_check_outside_the_list_needs_changes_and_skips_on_text(self):
-        for name in PATH_WORKFLOWS + BESIDE_CI_WORKFLOWS:
-            for job, body in jobs(workflow(name)).items():
-                if job in ("changes", "timing"):
-                    continue
-                with self.subTest(workflow=name, job=job):
-                    if job in ALWAYS_RUN:
-                        self.assertFalse(job_key(body, "needs"))
+        for job, body in jobs(workflow("ci.yml")).items():
+            if job in ("changes", "timing", *FULL_MATRIX_JOBS):
+                continue
+            with self.subTest(job=job):
+                if job in ALWAYS_RUN:
+                    self.assertFalse(job_key(body, "needs"))
+                    if job in GUARDS:
+                        self.assertIn(GUARD_IF, body)
+                    else:
                         self.assertFalse(job_key(body, "if"))
-                        continue
-                    self.assertRegex(body, r"\n    needs: (changes|\[changes, [a-z-]+\])\n")
-                    self.assertIn(ONLY_FULL if job == "platforms" else UNLESS_TEXT, body)
+                    continue
+                self.assertIn("    needs: changes\n", body)
+                expected = {"platforms": ONLY_FULL, "preview": PREVIEW_IF}.get(job, UNLESS_TEXT)
+                self.assertIn(expected, body)
 
     def test_cin_3_9_guards_always_run_in_full(self):
-        found = jobs(workflow("guards.yml"))
-        self.assertNotIn("changes", found)
-        for job, body in found.items():
-            if job != "timing":
-                with self.subTest(job=job):
-                    self.assertFalse(job_key(body, "needs"))
-                    self.assertFalse(job_key(body, "if"))
+        found = jobs(workflow("ci.yml"))
+        for job in GUARDS:
+            with self.subTest(job=job):
+                body = found[job]
+                self.assertFalse(job_key(body, "needs"))
+                self.assertEqual(len(re.findall(r"(^|\n)    if:", body)), 1)
+                self.assertIn(GUARD_IF, body)
 
     def test_cin_3_9_no_pull_request_workflow_filters_paths(self):
-        for name in PULL_REQUEST_WORKFLOWS + BESIDE_CI_WORKFLOWS:
-            with self.subTest(workflow=name):
-                triggers = workflow(name).split("\non:\n", 1)[1].split("\njobs:\n", 1)[0]
-                self.assertNotRegex(triggers, r"\n\s+paths(-ignore)?:")
+        triggers = workflow("ci.yml").split("\non:\n", 1)[1].split("\njobs:\n", 1)[0]
+        self.assertNotRegex(triggers, r"\n\s+paths(-ignore)?:")
 
-    def test_cin_3_10_every_pull_request_workflow_ends_with_its_timing(self):
-        for name in PULL_REQUEST_WORKFLOWS:
-            with self.subTest(workflow=name):
-                found = jobs(workflow(name))
-                self.assertEqual(list(found)[-1], "timing")
-                timing = found["timing"]
-                others = ", ".join(job for job in found if job != "timing")
-                self.assertIn(f"    needs: [{others}]\n    if: always()\n", timing)
-                self.assertIn(TIMING_PERMISSIONS, timing)
-                self.assertIn(RUN_SUMMARY, run_blocks(timing))
-                self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", timing)
+    def test_cin_3_10_ci_times_every_check_before_the_full_matrix(self):
+        found = jobs(workflow("ci.yml"))
+        self.assertEqual(list(found)[-4:], ["timing", *FULL_MATRIX_JOBS])
+        timing = found["timing"]
+        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_JOBS))
+        self.assertIn(f"    needs: [{others}]\n    if: always()\n", timing)
+        self.assertIn(TIMING_PERMISSIONS, timing)
+        self.assertIn(RUN_SUMMARY, run_blocks(timing))
+        self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", timing)
 
     def test_cin_3_10_the_nightly_job_compares_the_medians_with_the_budgets(self):
         text = workflow("ci-time.yml")
@@ -496,9 +555,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", nightly)
 
     def test_tst_2_5_cin_1_4_end_to_end_runs_each_check_in_the_pinned_container(self):
-        found = jobs(workflow("end-to-end.yml"))
-        self.assertEqual(list(found), ["changes", "image", "interaction", "accessibility",
-                                       "timing"])
+        found = jobs(workflow("ci.yml"))
         found_recipes = recipes()
         for check in ("image", "interaction", "accessibility"):
             with self.subTest(check=check):
@@ -539,7 +596,7 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIn(name, matrix)
 
     def test_tst_2_7_image_uploads_what_it_drew_only_when_it_fails(self):
-        image = jobs(workflow("end-to-end.yml"))["image"]
+        image = jobs(workflow("ci.yml"))["image"]
         self.assertTrue(image.endswith(UPLOAD_IMAGES), image)
         self.assertEqual(image.count("upload-artifact"), 1)
         self.assertIn(UPLOAD_ARTIFACT, APPROVED_ACTIONS)
@@ -552,9 +609,12 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("outputDir: resultsFolder", configuration)
 
     def test_tst_2_7_no_other_job_uploads_anything(self):
-        for name in ("end-to-end.yml", "full-matrix.yml"):
+        for name in ("ci.yml", "full-matrix.yml"):
             for job, body in jobs(workflow(name)).items():
-                uploads = {("end-to-end.yml", "image"): UPLOAD_IMAGES,
+                if (name, job) == ("ci.yml", "preview"):
+                    continue
+                uploads = {("ci.yml", "image"): UPLOAD_IMAGES,
+                           ("ci.yml", "full-matrix-end-to-end-part"): UPLOAD_PART_IMAGES,
                            ("full-matrix.yml", "end-to-end-part"): UPLOAD_PART_IMAGES}
                 if (name, job) in uploads:
                     with self.subTest(workflow=name, job=job):
@@ -570,80 +630,99 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("\n  workflow_dispatch:\n", text)
         self.assertIn("\npermissions:\n  contents: read\n", text)
         found = jobs(text)
-        self.assertEqual(list(found), ["changes", "end-to-end-part", "end-to-end", "conformance"])
+        self.assertEqual(list(found), ["previous", "runners", "end-to-end-part", "end-to-end",
+                                       "conformance"])
         self.assertIn(IN_CONTAINER, found["end-to-end-part"])
         self.assertEqual(recipes()["full-matrix"], END_TO_END["full-matrix"])
         self.assertEqual(run_blocks(found["end-to-end-part"]), FULL_MATRIX_PART_COMMANDS)
         self.assertIn("conformance/run --check", run_blocks(found["conformance"]))
         self.assertIn('conformance/run "${case}"', "\n".join(run_blocks(found["conformance"])))
 
-    def test_cin_3_12_full_matrix_also_runs_on_every_push_to_a_pull_request(self):
+    def test_cin_3_12_full_matrix_runs_nightly_and_on_every_push_to_a_pull_request(self):
         text = workflow("full-matrix.yml")
         self.assertIn(FULL_MATRIX_TRIGGERS, text)
         triggers = text.split("\non:\n", 1)[1].split("\npermissions:\n", 1)[0]
         self.assertNotRegex(triggers, r"\n\s+(branches|paths)(-ignore)?:")
+        self.assertNotIn("pull_request", triggers)
         self.assertNotIn("\n  push:", triggers)
+        found = jobs(workflow("ci.yml"))
+        nightly = jobs(text)
+        for job, leg in (("full-matrix-end-to-end-part", "end-to-end-part"),
+                         ("full-matrix-end-to-end", "end-to-end"),
+                         ("full-matrix-conformance", "conformance")):
+            with self.subTest(job=job):
+                self.assertEqual(run_blocks(found[job]), run_blocks(nightly[leg]))
 
-    def test_cin_3_12_the_matrix_skips_on_text_and_runs_in_full_otherwise(self):
-        found = jobs(workflow("full-matrix.yml"))
-        self.assertEqual(list(found)[0], "changes")
-        self.assertIn(CHANGES, run_blocks(found["changes"]))
-        self.assertFalse(job_key(found["changes"], "if"))
-        for job in ("end-to-end-part", "end-to-end", "conformance"):
+    def test_cin_3_12_the_matrix_skips_on_text_and_on_main(self):
+        found = jobs(workflow("ci.yml"))
+        for job in FULL_MATRIX_LEGS:
             with self.subTest(job=job):
                 body = found[job]
-                needs = FULL_MATRIX_GATE if job == "end-to-end" else "    needs: changes\n" + UNLESS_TEXT
-                self.assertIn(needs, body)
+                self.assertIn(FULL_MATRIX_IF, body)
                 self.assertEqual(len(re.findall(r"(^|\n)\s+(- )?if:", body)),
-                                 2 if job == "end-to-end-part" else 1)
-                self.assertNotIn("event_name", body)
+                                 2 if job == "full-matrix-end-to-end-part" else 1)
+        self.assertIn(CI_FULL_MATRIX_GATE, found["full-matrix-end-to-end"])
         for event in ("schedule", "workflow_dispatch"):
             with self.subTest(event=event):
                 self.assertEqual(changed_paths.kind_of_change(event, ["spec/02-principles.md"]),
                                  changed_paths.FULL)
 
-    def test_cin_3_18_the_end_to_end_matrix_runs_in_four_parts_and_one_last_job(self):
-        found = jobs(workflow("full-matrix.yml"))
-        part = found["end-to-end-part"]
-        self.assertIn(FULL_MATRIX_PARTS, part)
-        self.assertEqual(part.count("--shard="), 1)
-        self.assertIn('"--shard=${PART}/4"', run_blocks(part)[1])
-        self.assertIn("          PART: ${{ matrix.part }}\n", part)
-        self.assertIn("    timeout-minutes: 60\n", part)
-        self.assertNotIn("--grep", part)
-        self.assertNotIn("--project", part)
-        last = found["end-to-end"]
-        self.assertIn("    name: full-matrix end-to-end\n" + FULL_MATRIX_GATE, last)
-        self.assertEqual(run_blocks(last), ['test "${PARTS}" = success'])
-        self.assertIn("          PARTS: ${{ needs.end-to-end-part.result }}\n", last)
-        self.assertNotIn("container:", last)
+    def test_cin_3_13_the_full_matrix_starts_only_after_every_other_check_passed(self):
+        """Test case 29: a pull request whose `lint` fails does not start `full-matrix`."""
+        found = jobs(workflow("ci.yml"))
+        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_JOBS))
+        for job in FULL_MATRIX_LEGS:
+            with self.subTest(job=job):
+                self.assertIn(f"    needs: [{others}]\n" + FULL_MATRIX_IF, found[job])
+        self.assertIn("lint", others.split(", "))
+        self.assertNotIn("always()", FULL_MATRIX_IF)
 
-    def test_cin_3_12_cin_3_8_a_push_cancels_the_run_of_the_earlier_commit_only_on_a_pull_request(
-            self):
-        text = workflow("full-matrix.yml")
-        self.assertEqual(text.count("concurrency:"), 1)
-        self.assertEqual(text.count("cancel-in-progress:"), 1)
-        self.assertIn(CONCURRENCY + "\njobs:\n", text)
+    def test_cin_3_18_the_end_to_end_matrix_runs_in_four_parts_and_one_last_job(self):
+        """Test case 34: the check passes only when the four parts passed."""
+        for name, prefix, gate in (("full-matrix.yml", "", FULL_MATRIX_GATE),
+                                   ("ci.yml", "full-matrix-", CI_FULL_MATRIX_GATE)):
+            found = jobs(workflow(name))
+            with self.subTest(workflow=name):
+                part = found[prefix + "end-to-end-part"]
+                self.assertIn(FULL_MATRIX_PARTS, part)
+                self.assertIn("    name: full-matrix end-to-end part ${{ matrix.part }} of 4\n",
+                              part)
+                self.assertEqual(part.count("--shard="), 1)
+                self.assertEqual(run_blocks(part)[-2:], FULL_MATRIX_PART_COMMANDS)
+                self.assertIn("          PART: ${{ matrix.part }}\n", part)
+                self.assertIn("    timeout-minutes: 60\n", part)
+                self.assertNotIn("--grep", part)
+                self.assertNotIn("--project", part)
+                last = found[prefix + "end-to-end"]
+                self.assertIn("    name: full-matrix end-to-end\n" + gate, last)
+                self.assertEqual(run_blocks(last), ['test "${PARTS}" = success'])
+                self.assertIn(f"          PARTS: ${{{{ needs.{prefix}end-to-end-part.result }}}}\n",
+                              last)
+                self.assertIn("    timeout-minutes: 5\n", last)
+                self.assertNotIn("container:", last)
 
     def test_cin_3_12_the_checks_a_person_sees_differ_from_those_of_ci(self):
-        found = jobs(workflow("full-matrix.yml"))
-        self.assertEqual(list(found), list(FULL_MATRIX_NAMES))
+        found = jobs(workflow("ci.yml"))
+        nightly = jobs(workflow("full-matrix.yml"))
         others = set()
-        for name in PULL_REQUEST_WORKFLOWS:
-            for body in jobs(workflow(name)).values():
+        for job, body in found.items():
+            if job not in FULL_MATRIX_JOBS:
                 others.update(re.findall(r"(?:^|\n)    name: (.+)\n", body))
-        for job, name in FULL_MATRIX_NAMES.items():
+        legs = {**FULL_MATRIX_LEGS, "full-matrix-end-to-end": "full-matrix end-to-end"}
+        for (job, name), leg in zip(legs.items(), ("end-to-end-part", "conformance", "end-to-end")):
             with self.subTest(job=job):
                 self.assertIn(f"    name: {name}\n", found[job])
-                if job != "changes":
-                    self.assertNotIn(name, others)
+                self.assertIn(f"    name: {name}\n", nightly[leg])
+                self.assertNotIn(name, others)
 
     def test_cin_3_12_cin_3_7_a_failure_on_a_pull_request_opens_no_red_main_issue(self):
         text = workflow("red-main.yml")
-        condition = text.split("    if: >-\n", 1)[1].split("\n    runs-on:", 1)[0]
+        condition = text.split("    if: >-\n", 1)[1].split("\n    # CIN-3.17", 1)[0]
         self.assertEqual(condition.count("'full-matrix'"), 1)
         self.assertIn("(github.event.workflow_run.name == 'full-matrix' && "
                       "github.event.workflow_run.event == 'schedule')", condition)
+        self.assertIn("(github.event.workflow_run.name == 'ci' && "
+                      "github.event.workflow_run.event == 'push')", condition)
         self.assertIn("github.event.workflow_run.head_branch == 'main'", condition)
         self.assertNotIn("pull_request", condition)
         self.assertNotIn("||\n      github.event.workflow_run.head_branch", condition)
@@ -651,12 +730,111 @@ class WorkflowsTest(unittest.TestCase):
     def test_cin_3_12_cin_1_3_least_permissions_pinned_actions_and_no_secret(self):
         text = workflow("full-matrix.yml")
         self.assertIn("\npermissions:\n  contents: read\n\n", text)
-        self.assertEqual(text.count("permissions:"), 1)
-        self.assertNotIn("secrets.", text)
+        found = jobs(text)
+        self.assertIn("    permissions:\n      contents: read\n      actions: read\n",
+                      found["previous"])
+        self.assertIn("    permissions:\n      contents: read\n      actions: write\n",
+                      found["runners"])
+        for leg in ("end-to-end-part", "end-to-end", "conformance"):
+            with self.subTest(leg=leg):
+                self.assertFalse(job_key(found[leg], "permissions"))
+                self.assertNotIn("secrets.", found[leg])
         for action in re.findall(r"uses: (.+)", text):
             with self.subTest(action=action):
                 self.assertIn(action, APPROVED_ACTIONS)
         self.assertEqual(text.count("persist-credentials: false"), text.count("actions/checkout@"))
+
+    def test_cin_3_14_every_build_restores_its_caches_keyed_by_lock_toolchain_and_platform(self):
+        found = jobs(workflow("ci.yml"))
+        for job, lock in CARGO_JOBS.items():
+            with self.subTest(job=job):
+                body = found[job]
+                self.assertIn(CARGO_PATHS, body)
+                key = ("${{ runner.os }}-${{ runner.arch }}-cargo-" + job + "-${{ hashFiles("
+                       f"'rust-toolchain.toml', '{lock}') }}}}")
+                self.assertIn(f"          key: {key}\n", body)
+        for job in NPM_JOBS:
+            with self.subTest(job=job):
+                self.assertIn(NPM_CACHE, found[job])
+        for job, body in found.items():
+            uses_cargo = re.search(r"cargo (build|test)|just (lint|test|coverage|dependencies|"
+                                   r"dependency-graph|error-registry|ci-scripts|fuzz)", body)
+            uses_npm = re.search(r"npm --prefix browser (ci|run)|"
+                                 r"just (format|types|size-budget|test|coverage)", body)
+            with self.subTest(job=job):
+                self.assertEqual(job in CARGO_JOBS, bool(uses_cargo))
+                self.assertEqual(job in NPM_JOBS, bool(uses_npm))
+        self.assertNotIn("restore-keys", workflow("ci.yml"))
+
+    def test_cin_3_14_the_nightly_runs_start_from_empty_caches_once_a_week(self):
+        for name, legs in NIGHTLY_WORKFLOWS.items():
+            text = workflow(name)
+            self.assertNotIn("restore-keys", text)
+            for job, body in jobs(text).items():
+                for key in re.findall(r"\n          key: (.+)\n", body):
+                    if "hashFiles" in key:
+                        with self.subTest(workflow=name, job=job, key=key):
+                            self.assertIn("-${{ needs.previous.outputs.week }}-", key)
+            self.assertIn("      week: ${{ steps.previous.outputs.week }}\n",
+                          jobs(text)["previous"])
+        self.assertEqual(nightly.week_of({"created_at": "2026-12-20T02:41:00Z"}), "2026-W51")
+        self.assertEqual(nightly.week_of({"created_at": "2026-12-21T02:41:00Z"}), "2026-W52")
+        self.assertEqual(nightly.week_of({"created_at": "2027-01-01T02:41:00Z"}), "2026-W53")
+
+    def test_cin_3_15_every_check_has_its_time_limit(self):
+        """Test case 30: a job that runs past its limit fails and its runner is freed."""
+        found = jobs(workflow("ci.yml"))
+        for job, body in found.items():
+            limit = {"changes": 5, "timing": 5, "full-matrix-end-to-end": 5}.get(
+                job, 60 if job in FULL_MATRIX_LEGS else 40)
+            with self.subTest(job=job):
+                self.assertIn(f"\n    timeout-minutes: {limit}\n", body)
+                self.assertNotIn("continue-on-error", body)
+        for leg in ("end-to-end-part", "conformance"):
+            with self.subTest(leg=leg):
+                self.assertIn("\n    timeout-minutes: 60\n", jobs(workflow("full-matrix.yml"))[leg])
+
+    def test_cin_3_16_a_nightly_run_whose_commit_passed_the_night_before_runs_no_job(self):
+        """Test case 31: it reports that result and runs no job."""
+        for name, checks in NIGHTLY_WORKFLOWS.items():
+            found = jobs(workflow(name))
+            with self.subTest(workflow=name):
+                self.assertEqual(list(found)[:2], ["previous", "runners"])
+                self.assertIn("python3 scripts/ci/nightly.py --previous",
+                              run_blocks(found["previous"]))
+                self.assertFalse(job_key(found["previous"], "needs"))
+                self.assertFalse(job_key(found["previous"], "if"))
+                self.assertIn(WATCH_IF, found["runners"])
+                self.assertIn("python3 scripts/ci/nightly.py --watch", run_blocks(found["runners"]))
+                self.assertIn("\n    timeout-minutes: 75\n", found["runners"])
+                self.assertEqual(list(found)[2:], checks)
+                for check in checks:
+                    gate = (name, check) == ("full-matrix.yml", "end-to-end")
+                    self.assertIn(FULL_MATRIX_GATE if gate else AFTER_PREVIOUS, found[check])
+        run = {"id": 9, "event": "schedule", "head_sha": "abc",
+               "created_at": "2026-12-20T02:41:00Z"}
+        night_before = {"id": 8, "head_sha": "abc", "conclusion": "success",
+                        "created_at": "2026-12-19T02:41:00Z", "html_url": "run-8"}
+        self.assertEqual(nightly.previous_result(run, [run, night_before]), night_before)
+        self.assertIsNone(nightly.previous_result(dict(run, head_sha="def"), [night_before]))
+        self.assertIsNone(nightly.previous_result(
+            run, [dict(night_before, conclusion="failure")]))
+        self.assertIsNone(nightly.previous_result(dict(run, event="workflow_dispatch"),
+                                                  [night_before]))
+        self.assertIsNone(nightly.previous_result(run, []))
+
+    def test_cin_3_16_a_job_without_a_runner_in_60_minutes_runs_again_once(self):
+        text = workflow("outage.yml")
+        self.assertIn("\non:\n  workflow_run:\n"
+                      "    workflows: [full-matrix, garbage, storage-load]\n"
+                      "    types: [completed]\n", text)
+        body = jobs(text)["outage"]
+        for condition in ("github.event.workflow_run.event == 'schedule'",
+                          "github.event.workflow_run.conclusion == 'cancelled'",
+                          "github.event.workflow_run.run_attempt == 1"):
+            self.assertIn(condition, body)
+        self.assertIn("python3 scripts/ci/nightly.py --outage", run_blocks(body))
+        self.assertIn("    permissions:\n      contents: read\n      actions: write\n", body)
 
     def test_cin_1_4_dependencies_audits_the_npm_lock_file_on_every_pull_request(self):
         commands = recipes()["dependencies"]
@@ -684,18 +862,16 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
     def test_cin_3_4_cin_3_6_the_pull_request_builds_the_preview_without_any_secret(self):
-        found = jobs(workflow("preview.yml"))
-        self.assertEqual(list(found), ["changes", "preview", "timing"])
-        body = found["preview"]
+        body = jobs(workflow("ci.yml"))["preview"]
         self.assertNotIn("secrets.", body)
-        self.assertIn(UNLESS_TEXT, body)
+        self.assertIn(PREVIEW_IF, body)
         self.assertEqual(run_blocks(body)[-1], "npx vite build --config preview/vite.config.ts")
         self.assertIn(f"      - uses: {UPLOAD_ARTIFACT}\n        with:\n          name: preview\n"
                       "          path: target/preview/\n", body)
 
     def test_cin_3_6_main_publishes_the_artifact_as_pr_n_and_runs_nothing_of_the_pull_request(self):
         text = workflow("preview-publish.yml")
-        self.assertIn("\non:\n  workflow_run:\n    workflows: [preview]\n    types: [completed]\n"
+        self.assertIn("\non:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n"
                       "  pull_request_target:\n    types: [closed]\n\npermissions: {}\n", text)
         for absent in ("actions/checkout", "npm ", "pull_request.head", "head_ref", "cache"):
             self.assertNotIn(absent, text)
@@ -931,7 +1107,7 @@ class FuzzTest(unittest.TestCase):
         self.assertIn("\npermissions:\n  contents: read\n", text)
         self.assertNotIn("pull_request", text)
         found = jobs(text)
-        self.assertEqual(list(found), ["garbage"])
+        self.assertEqual(list(found), ["previous", "runners", "garbage"])
         self.assertIn(FUZZ_CACHE, found["garbage"])
         self.assertEqual(run_blocks(found["garbage"])[-2:], [FUZZ_INSTALL, "just garbage"])
         self.assertEqual(recipes()["garbage"], ["python3 fuzz/run.py all 1800"])
