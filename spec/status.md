@@ -28,7 +28,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Issue #577 (`red-main`) is closed: every red run of 2026-12-18 was repaired.
 - The neighbors were read on 2026-12-19 (RDM-9.1): Accipiter 0.4.0, Menura 1.5.0, Mergus 0.7.0.
   Ceyx talks to Accipiter alone (platform 6.3). Ceyx 0.3.0 calls no Accipiter. Ceyx 0.5.0 needs
-  Accipiter 0.8.0, which is not released and has no date: Accipiter sets none after its 0.4.0.
+  Accipiter 0.7.0, "Discover", on 2027-01-02 by the board of the platform (ornis#28, read on
+  2026-12-20).
 - Ceyx 0.4.0 "Delivery" was approved by the maintainer on 2026-12-19, at the request of `ornis`
   (#614, the red row DEP-8 of the board eribertocz/ornis#28): releases under C6 1.0, target
   2027-01-22. Every later version moved up by one: the first figure is 0.5.0. Its chapter is
@@ -223,8 +224,8 @@ and the release notes say so first.
 - The measurements of row M1 confirm bounds that were designed and never measured (STO-12.6,
   STO-12.7). M1 is in wave 8 so that a miss is known before the freeze; a miss is a defect
   that the specification author brings to the maintainer with options (RDM-8.2).
-- Ceyx 0.5.0 needs Accipiter 0.8.0, which has no date. Before the plan of 0.5.0 the neighbors
-  are read again (RDM-9.2); if Accipiter 0.8.0 is still not near, the specification author
+- Ceyx 0.5.0 needs Accipiter 0.7.0, on 2027-01-02. Before the plan of 0.5.0 the neighbors
+  are read again (RDM-9.2); if Accipiter 0.7.0 is late, the specification author
   brings the maintainer the options, with a recommendation.
 - Request P-6 to Accipiter (the model editor, 0.19.0) is written and not sent. It is not
   urgent: nothing before 0.19.0 waits for it.
