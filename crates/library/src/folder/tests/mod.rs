@@ -37,9 +37,9 @@ const ISSUER: &str = "https://id.example.test";
 /// The depth of folders of the tests, the default of `limits.folder_depth` (CON-17.8).
 const LEVELS: usize = 8;
 
-/// The configuration of the tests: `bi-admins` administrators, `bi-authors` and `sales`
-/// authors, `bi-readers` readers; `sales`, `finance` and `bi-readers` declared.
-const CONFIGURATION: &str = "[storage]\nfolder = '/srv/ceyx'\n\n\
+/// The configuration of the tests, its absolute folder of storage at `{FOLDER}`: `bi-admins`
+/// administrators, `bi-authors` and `sales` authors, `bi-readers` readers; `sales`, `finance` and `bi-readers` declared.
+const CONFIGURATION: &str = "[storage]\nfolder = {FOLDER}\n\n\
      [server]\naddress = \"https://ceyx.example.com\"\n\
      tls_certificate = { file = \"/run/ceyx/certificate.pem\" }\n\
      tls_key = { file = \"/run/ceyx/key.pem\" }\n\n\
@@ -201,7 +201,13 @@ impl World {
 
 /// The configuration of the tests.
 fn configuration() -> Configuration {
-    read(CONFIGURATION, &Registry::installation_0_3_0()).unwrap()
+    let folder = if cfg!(windows) {
+        "'C:\\srv\\ceyx'"
+    } else {
+        "'/srv/ceyx'"
+    };
+    let text = CONFIGURATION.replace("{FOLDER}", folder);
+    read(&text, &Registry::installation_0_3_0()).unwrap()
 }
 
 /// A person of the tests: who they are, their role, groups and name.
