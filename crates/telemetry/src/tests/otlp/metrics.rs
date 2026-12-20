@@ -23,8 +23,8 @@ const NAMES_OF_0_1_0: [&str; 11] = [
 /// The names of the metrics of 0.2.0 (ADM-6.11).
 const NAMES_OF_0_2_0: [&str; 2] = ["ceyx_sign_ins_total", "ceyx_sessions_open"];
 
-/// The names of the metrics whose "From" is after 0.2.0 (ADM-6.11).
-const LATER_NAMES: [&str; 9] = [
+/// The names of the metrics whose "From" is after 0.3.0 (ADM-6.11).
+const LATER_NAMES: [&str; 8] = [
     "ceyx_requests_refused_total",
     "ceyx_event_streams_open",
     "ceyx_person_queue_length",
@@ -33,7 +33,6 @@ const LATER_NAMES: [&str; 9] = [
     "ceyx_accipiter_retries_total",
     "ceyx_receipts_refused_total",
     "ceyx_exports_running",
-    "ceyx_refusals_without_session_total",
 ];
 
 /// The upper bounds of a histogram in seconds (ADM-6.14).
@@ -225,11 +224,15 @@ fn label_keys(source: &str) -> Vec<&str> {
 #[test]
 fn adm_6_4_no_label_holds_a_name() {
     let source = include_str!("../../metrics.rs");
-    let keys = label_keys(source);
+    let of_0_3_0 = include_str!("../../metrics/of_0_3_0.rs");
+    let keys: Vec<&str> = label_keys(source)
+        .into_iter()
+        .chain(label_keys(of_0_3_0))
+        .collect();
     assert!(!keys.is_empty());
     for key in keys {
         assert!(
-            ["door", "route", "outcome", "operation", "signal"].contains(&key),
+            ["door", "route", "outcome", "operation", "signal", "work"].contains(&key),
             "{key}"
         );
     }

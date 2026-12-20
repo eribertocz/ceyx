@@ -3,8 +3,9 @@
 What an attacker of Ceyx wants, where they can reach it, and which rule and which attack case
 defend each entry point. This chapter describes; what it requires is enforced by the rules it
 names (CNV-1.4), and its completeness by ENG-5.9: every route of CON-26 of a version has a row
-here before that version is released. It covers 0.2.0: sign-in, the frame and the published
-files. Each later version adds the rows of its routes.
+here before that version is released. It covers 0.2.0 (sign-in, the frame and the published
+files) and 0.3.0 (the library, the activity log and Administration). Each later version adds
+the rows of its routes.
 
 ## Assets
 
@@ -16,6 +17,8 @@ files. Each later version adds the rows of its routes.
 | Person records and preferences | Personal data (SGN-3.7, CON-19) | Storage |
 | Results | Figures that must be exact and seen only by those allowed (PRI-4, PRI-14) | Never stored; from 0.5.0 |
 | The activity log | Proof of who did what (ROL-8) | Storage |
+| Folders, their grants and the entries of the library | Who may see what; the work of authors (ROL-3, CON-16, CON-17) | Storage, and the index of each server (STO-5) |
+| Personal folders | What one author keeps for themselves (CON-17.5) | Storage |
 
 ## Trust boundaries and attackers
 
@@ -24,6 +27,7 @@ files. Each later version adds the rows of its routes.
 | Browser to Ceyx | A person on the internet; a page of another site in the same browser | Every byte of a request, cookies they hold, the `Origin` a page can send |
 | Ceyx to the identity provider | A provider that is down, slow or answers wrongly; a network attacker without the TLS keys | The discovery document, key sets and token answers |
 | Ceyx to storage | An operator error; a store that loses or reorders writes | Objects and their order |
+| A person to another person | A signed-in person with fewer rights: a reader, an author on another folder | Their own session, every `id` and cursor they have seen, the files they import |
 | The machine | Anyone who opens many connections or slow ones | Connections, time, descriptors |
 | The configuration | The administrator, trusted, who can still make mistakes | The file and secrets, checked by `ceyx check` (ADM-2.3) |
 
@@ -49,6 +53,23 @@ Each case below fails first against a server without the defense.
 | `GET /healthz`, `GET /readyz` | Disclosure of the state of the installation | ADM-6.1 | The status code only; no body |
 | Any answer | A token, a ticket or a secret in a log, a trace, an error or an address | PRI-15 | A sign-in traced end to end: none of them appears |
 | A preflight from another origin | Another site allowed to call the API | 8.2 | Never allowed, for every route |
+
+## Routes of 0.3.0
+
+Every route of 0.3.0 passes, after the order of CON-26.8, the session, the role and the level
+the person holds on the item (ROL-9), read from storage and never from the index before an act
+is written (CON-16.21). Its own limits of use (ADM-5.1) apply to every request with a session.
+
+| Route | Threats | Defended by | Attack case |
+|---|---|---|---|
+| `GET /folders`, `GET /folders/{folder}`, `GET /entries`, `GET /entries/{entry}` and its versions and draft | Reading a folder or an entry without access; telling "not allowed" from "does not exist"; reading another person's personal folder; reading the grants without `grant` | ROL-9.1, PRI-8, CON-17.5, CON-17.6, ROL-9.6 | A reader asks for an `id` of a folder with no grant, one in the trash bin and one that does not exist: the same answer, byte for byte; an administrator asks for another person's personal folder: only its existence and its last use; an author with `edit` receives no `grants` and no `effective` |
+| A cursor of a list | A cursor forged or altered to skip the check, or taken from another person or another list | CON-31.2 | A cursor with one byte changed, and one of another person's list: refused as invalid, nothing listed |
+| `POST /search` | Finding by search what one may not see, by a name of a field, a metric or a text of a draft | CON-16.15, PRI-8 | A text that matches only an entry the person may not view, and only the draft of an entry they may view but not edit: no result, and the same answer as a text that matches nothing |
+| `POST /folders`, `POST /folders/{folder}/acts`, `POST /entries/{entry}/acts` | Acting without the level; a change based on an old state; a cycle or a depth beyond the limit; a name taken twice from two servers; a move into a folder whose grants widen access unseen; a program acting where it may not | ROL-9.2 to ROL-9.5, CON-16.9, CON-17.9, CON-16.14, CON-17.4, CON-16.20 | An act with `edit` where `manage` is needed: refused before anything is read of the item; an act on an `on` that is not the last: `CYX_STO_CONFLICT`; two moves that would make a cycle together: the second `CYX_LIB_FOLDER_CYCLE`; two renames to one name on two servers: one succeeds; `try` changes nothing and writes no record; a program's `delete`: `CYX_LIB_PROGRAM_NOT_ALLOWED` |
+| `POST /entries` with `import` | A file built to exhaust memory or disk (a ZIP bomb, too many files, huge images); names outside the format; a document that names what the person may not see | EXP-7.4, EXP-7.8 | A file of 20 MB + 1 byte: refused before the body is read further; a ZIP that expands past 24 MB: reading stops at the limit; a member named `../x` is not read; nothing is created by a refused import (CON-16.13) |
+| `GET /activity` | Reading another person's records without `activity`; inferring business data from a record | ROL-2.5, CON-15.2 | A reader asks with `person` of another person: only their own records are read; a record holds no value, filter or member |
+| `GET /admin/…`, `POST /admin/…` | A person without the capability reaching an area; forgetting or ending the sessions of a person from another site; telling which areas exist | ROL-2.5, CON-29.1, CON-29.3 | Without `people`: refused before anything is read; a `POST` with a cookie and the `Origin` of another site: refused before it acts |
+| Every refusal of 0.3.0 | Filling the activity log with refusals to hide an act | CON-15.9 | 11 refusals of one person in a minute: 10 records and one `refusals_summed` with the count |
 
 ## Outside this model
 

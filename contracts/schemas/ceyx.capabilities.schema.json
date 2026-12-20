@@ -38,6 +38,7 @@
       "properties": {
         "contract": {
           "enum": [
+            "ceyx.access_preview",
             "ceyx.activity_day",
             "ceyx.activity_group",
             "ceyx.activity_joined",
@@ -65,8 +66,10 @@
             "ceyx.installation",
             "ceyx.intent",
             "ceyx.layout",
+            "ceyx.library_request",
             "ceyx.name_claim",
             "ceyx.opening",
+            "ceyx.page",
             "ceyx.panel",
             "ceyx.panel_request",
             "ceyx.panel_result",

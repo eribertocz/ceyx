@@ -93,3 +93,25 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `locale.es_us` | Spanish (United States) | Español (Estados Unidos) | DSG-4.12 |
 | `locale.en_us` | English (United States) | Inglés (Estados Unidos) | DSG-4.12 |
 | `locale.en_gb` | English (United Kingdom) | Inglés (Reino Unido) | DSG-4.12 |
+
+## The texts of the base components of 0.3.0
+
+The texts the components of 0.3.0 of DSG-10.3 draw themselves, in the subset of ICU MessageFormat
+of ENG-3.17. The label of each component comes from the screen that uses it. A size (`{size}`)
+is written in decimal units, `kB`, `MB` or `GB`, the largest that keeps the number at 1 or more,
+with at most one decimal, in the person's formats (`Intl.NumberFormat` with `style: "unit"`). The
+two errors of the File chooser are drawn in `negative` with its icon and `common.error`
+(DSG-6.4), under the chooser, and the file is not chosen.
+
+| Key | English | Spanish | Rule |
+|---|---|---|---|
+| `component.text_field.limit` | {count} of {limit} characters | {count} de {limit} caracteres | DSG-10.3 |
+| `component.load_more` | Load {count} more | Cargar {count} más | DSG-10.3 |
+| `component.load_more.done` | {count, plural, one {# more loaded} other {# more loaded}} | {count, plural, one {# más cargado} other {# más cargados}} | DSG-10.3 |
+| `component.breadcrumb` | Folder path | Ruta de la carpeta | DSG-10.3 |
+| `component.file.choose` | Choose a file | Elegir un archivo | DSG-10.3 |
+| `component.file.drop` | or drop it here | o suéltelo aquí | DSG-10.3 |
+| `component.file.accepts` | {kinds}, up to {size} | {kinds}, hasta {size} | DSG-10.3 |
+| `component.file.remove` | Remove {name} | Quitar {name} | DSG-10.3 |
+| `component.file.wrong_kind` | This kind of file cannot be used. Use {kinds}, up to {size}. | Este tipo de archivo no se puede usar. Use {kinds}, hasta {size}. | DSG-10.3 |
+| `component.file.too_large` | This file is larger than {size}. | Este archivo supera {size}. | DSG-10.3 |

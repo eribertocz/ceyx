@@ -63,17 +63,17 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /me` | — | `ceyx.person` | — | 0.2.0 |
 | `PATCH /me` | `on` and the preferences, favorites or pinned items changed | `ceyx.person` | — | 0.2.0 |
 | `GET /me/sessions`; `DELETE /me/sessions/{session}` | — | `ceyx.sessions` (CON-44); 204 | `own_activity` | 0.2.0 |
-| `GET /folders`; `GET /folders/{folder}` | — | List of `ceyx.folder` (CON-31); `ceyx.folder` | `view` | 0.3.0 |
-| `POST /folders` | `create_folder` (CON-17.10) | `ceyx.folder`, 201 | `folders` | 0.3.0 |
-| `POST /folders/{folder}/acts` | An act of CON-17.10, `on`, `try` | `ceyx.folder`, or the `try` answer | Per act | 0.3.0 |
-| `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`) | — | List of `ceyx.entry` | `view` | 0.3.0 |
-| `POST /search` | `text`, `kind`, `after` | List of `ceyx.entry` and of `ceyx.search_entry` (CON-16.5, CON-24) | `view` | 0.3.0 |
-| `POST /entries` | A way of CON-16.11 and its input; for `import`, the file (EXP-7.8) | `ceyx.entry`, 201 | Per way | 0.3.0 |
+| `GET /folders` (`parent`, `trash`, `after`, `limit`); `GET /folders/{folder}` | — | `ceyx.page` of `ceyx.folder` (CON-64); `ceyx.folder` | `view` | 0.3.0 |
+| `POST /folders` | `ceyx.library_request` `create_folder` (CON-62) | `ceyx.folder`, 201 | `folders` | 0.3.0 |
+| `POST /folders/{folder}/acts` | `ceyx.library_request`: an act of CON-17.10 (CON-62) | `ceyx.folder`, or `ceyx.access_preview` (CON-63) | Per act | 0.3.0 |
+| `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`, `limit`) | — | `ceyx.page` of `ceyx.entry` (CON-64) | `view` | 0.3.0 |
+| `POST /search` | `ceyx.library_request` `search` (CON-65) | `ceyx.page` of `ceyx.entry`, and of `ceyx.search_entry` from 0.17.0 (CON-24) | `view` | 0.3.0 |
+| `POST /entries` | A way of CON-16.11: `ceyx.library_request` (CON-62), or the file of `import` (EXP-7.2) | `ceyx.entry`, 201 | Per way | 0.3.0 |
 | `GET /entries/{entry}` | — | `ceyx.entry` | `view` | 0.3.0 |
-| `POST /entries/{entry}/acts` | An act of CON-16.12, `on`, `try` | `ceyx.entry`, or the `try` answer | Per act | 0.3.0 |
-| `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` | 0.3.0 |
-| `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` | 0.3.0 |
-| `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` | 0.3.0 |
+| `POST /entries/{entry}/acts` | `ceyx.library_request`: an act of CON-16.12 (CON-62) | `ceyx.entry`, or `ceyx.access_preview` (CON-63) | Per act | 0.3.0 |
+| `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` | 0.5.0 |
+| `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` | 0.5.0 |
+| `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` | 0.5.0 |
 | `POST /entries/{entry}/edits` | `ceyx.edit` | The answer of CON-5 | `edit` | 0.10.0 |
 | `POST /entries/{entry}/images` | The bytes of one image (PNG, JPEG or WebP), within the limits of CON-3.13 | `{ "id": … }`, the `id` that `add_image` names (CON-5); checked by the door `images/` | `edit` | 0.10.0 |
 | `POST /entries/{entry}/check` | The identity to check | `ceyx.check_report` | `edit` | 0.10.0 |
@@ -119,7 +119,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /installation` | `ceyx.installation` (CON-43) | 0.2.0 |
 | `GET /brand/{identity}` | A logo or typeface file of the brand (CON-43.3) | 0.2.0 |
 | `GET /.well-known/oauth-protected-resource` | The resource metadata of RFC 9728 for the program door (SGN-8) | 0.15.0 |
-| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set: each key of `keys.signing` as the JWK of its public key only, with `kid`, `alg` (`EdDSA` or `ES256`) and `use` `sig`, in the order of the configuration | 0.8.0 |
+| `GET /.well-known/ceyx-keys` | The key set of SGN-11, as a JWK Set: each key of `keys.signing` as the JWK of its public key only, with `kid`, `alg` (`EdDSA` or `ES256`) and `use` `sig`, in the order of the configuration | 0.3.0 |
 | `GET /contracts/{version}/…`, `GET /tokens/{version}/…` | The schemas, examples and test kit (CON-1.20); the design tokens (CON-23) | 0.3.0 |
 | `GET /pieces/{mount}/…` | Piece files under a mount address (CON-20.11) | 0.17.0 |
 | `GET /downloads/{download}` | A one-use download (CON-34.2) | 0.8.0 |

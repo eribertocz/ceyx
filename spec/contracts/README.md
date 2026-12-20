@@ -310,6 +310,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Service | `ceyx.activity_record` | One record of the activity log | Server | Administration | Yes |
 | Library | `ceyx.entry` | What a list shows of a dashboard or a library panel: name, folder, owner, versions, state (draft, published, in the Trash bin) | Server | Browser, programs | Yes |
 | Library | `ceyx.folder` | A folder and who may view or edit it | Whoever holds the action `folders` or `grant` (ROL-2.5) | Server | Yes |
+| Library | `ceyx.library_request` (CON-62) | A request of the library: an act on a folder or an entry, a creation, a search | Browser, programs | Server | No |
+| Library | `ceyx.access_preview` (CON-63) | The answer of an act in `try` mode: who gains and who loses access to what | Server | Browser | No |
+| Library | `ceyx.page` (CON-64) | One page of a list: its items and the cursor of the next | Server | Browser, programs | No |
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
 | Library | `ceyx.sessions` (CON-44) | The sessions of the person who asks, as they see them | Server | Browser | No |
@@ -405,7 +408,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 7 | A panel and a filter with the same `id`; an `id` "P 1" | `CYX_CON_ID_REPEATED`; `CYX_CON_ID_INVALID` | CON-1.6 |
 | 8 | A document of 2 MB plus one byte; a name of 201 code points | `CYX_CON_LIMIT` naming the limit and its value, before the rest is read | CON-1.13 |
 | 9 | A placement naming a panel that is not in `panels` | `CYX_CON_REFERENCE_UNRESOLVED` | CON-1.14 |
-| 10 | A panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |
+| 10 | An import of a file whose panel names a metric the model does not have | Accepted and stored as a draft | CON-1.14 |
 | 11 | A document with three defects | Three findings, ordered by place and then code | CON-1.19 |
 | 12 | A stored document of the previous contract version | Read through the step function; the stored bytes unchanged | CON-1.4 |
 | 13 | A schema change that rejects an example of the last release, without a major version | CI fails | CON-1.15 |
@@ -440,3 +443,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 42 | In a `timestamp` column of precision `ms` with time zone: `"2026-06-30T16:00:00.123Z"`; `"2026-06-30T16:00:00Z"`, `"2026-02-30T16:00:00.123Z"`, `"2026-06-30T16:00:00.123"` | The first accepted; each of the others `CYX_CON_VALUE_INVALID` at that value | CON-1.27 |
 | 43 | In a `list` column of `text`: `["a", null]`; `["a", 1]` | The first accepted; the second `CYX_CON_VALUE_INVALID` at `1` of that value | CON-1.27 |
 | 44 | A `members` answer with two `columns`; a `then.rows` row of 3 values for 4 columns | `CYX_CON_VALUE_INVALID` at `/members`; at that row | CON-1.27 |
+| 45 | From 0.5.0: a panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |

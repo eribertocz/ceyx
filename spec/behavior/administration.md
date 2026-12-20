@@ -369,7 +369,6 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-8.13.** Any server serves the hashed files of any version alive as STO-11.7 says, so a
   browser with an older or newer application than the server it reaches keeps working through
   an upgrade (CON-1.4) and is offered a reload.
-
 ## ADM-9 The installation guide
 
 - **ADM-9.1.** The installation guide is a deliverable of every release: the file

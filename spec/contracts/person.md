@@ -149,7 +149,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | `CYX_PERSON_PREFERENCE_INVALID` | A preference has a value outside its list or range | `invalid_document` | This preference value is not accepted. | CON-19.6 |
 | `CYX_PERSON_STATE_CHANGED` | The person's record changed since the state the change names | `conflict` | Your settings changed in another window. | CON-19.9 |
 | `CYX_PERSON_TOO_MANY` | More favorites or pinned items than the limit | `limit` | The limit of items was reached. | CON-19.10 |
-| `CYX_PERSON_NOT_FOUND` | A person asked by someone with `people` does not exist | `not_found` | Person not found. | CON-19.3 |
+| `CYX_PERSON_NOT_FOUND` | A person asked by someone with `people` does not exist, or the record of a forgotten person is changed (CON-61.3) | `not_found` | Person not found. | CON-19.3 |
 
 ## Test cases
 

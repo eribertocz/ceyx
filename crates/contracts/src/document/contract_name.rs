@@ -15,7 +15,7 @@ macro_rules! contract_names {
 
         impl ContractName {
             /// Every contract, in the order of the table.
-            pub const ALL: [Self; 48] = [$(Self::$variant,)*];
+            pub const ALL: [Self; 51] = [$(Self::$variant,)*];
 
             /// The exact name of the contract, such as `ceyx.dashboard`.
             ///
@@ -54,6 +54,9 @@ contract_names! {
     ActivityRecord => "ceyx.activity_record",
     Entry => "ceyx.entry",
     Folder => "ceyx.folder",
+    LibraryRequest => "ceyx.library_request",
+    AccessPreview => "ceyx.access_preview",
+    Page => "ceyx.page",
     PublicLink => "ceyx.public_link",
     Person => "ceyx.person",
     Sessions => "ceyx.sessions",

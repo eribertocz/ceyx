@@ -420,7 +420,7 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 
 | # | Case | Expected | Rule |
 |---|---|---|---|
-| 1 | A reader opens the address of the editor of a dashboard they may only view; of one that does not exist | The same notice screen and text in both | NAV-1.3 |
+| 1 | A person opens the address of a folder they may not see; of one that does not exist | The same notice screen and text in both | NAV-1.3 |
 | 2 | Paste into the public-link password field | Accepted | NAV-1.4 |
 | 3 | Tree of 14 tabs in the editor; of 8 tabs | Side bar suggested; not suggested | NAV-3.5 |
 | 4 | A tab with `visible_when` false; a tab group whose tabs are all hidden | Both absent from the four layouts and the palette | NAV-3.4, NAV-3.10 |
@@ -464,6 +464,7 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 42 | `/` and `/preferences` opened directly; Home clicked from Preferences; `/nothing-here` | Home; Preferences; Home without reloading the page, the address `/`; the "Not found" notice screen | NAV-1.7 |
 | 43 | `GET /installation` held for 5 s; then unreachable; then an unreadable answer | Nothing drawn while it waits; the "Offline" notice screen; the notice screen with its code's text | NAV-1.8 |
 | 44 | "Sign out" with a provider address in the answer; without one; with the server unreachable | The browser goes to the address; to `/`; the person stays under the notice of ERR-5.4 | NAV-1.9 |
+| 45 | From 0.10.0: a reader opens the address of the editor of a dashboard they may only view; of one that does not exist | The same notice screen and text in both | NAV-1.3 |
 
 ## To verify
 

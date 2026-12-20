@@ -8,25 +8,26 @@ use super::{file, read_0_2_0};
 use crate::{ConfigurationRefusal, KeyPath, SecretSource, Secrets, read_secrets};
 
 /// The identifier `rsaEncryption`.
-const RSA: &[u8] = &[0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01];
+pub(in crate::tests) const RSA: &[u8] = &[0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01];
 /// The identifier `id-ecPublicKey`.
-const ELLIPTIC_CURVE: &[u8] = &[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01];
+pub(in crate::tests) const ELLIPTIC_CURVE: &[u8] = &[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01];
 /// The identifier of the curve P-256.
-const P256: &[u8] = &[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07];
+pub(in crate::tests) const P256: &[u8] = &[0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07];
 /// The identifier of the curve P-384.
-const P384: &[u8] = &[0x2B, 0x81, 0x04, 0x00, 0x22];
+pub(in crate::tests) const P384: &[u8] = &[0x2B, 0x81, 0x04, 0x00, 0x22];
 /// The identifier `id-Ed25519`.
-const ED25519: &[u8] = &[0x2B, 0x65, 0x70];
+pub(in crate::tests) const ED25519: &[u8] = &[0x2B, 0x65, 0x70];
 /// The key of SGN-4.12 test case 46: the bytes 0x20 to 0x3f.
-const SESSION_KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
+pub(in crate::tests) const SESSION_KEY: &str =
+    "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
 
 /// A source of secrets held in memory.
 #[derive(Default)]
-struct MemorySource {
+pub(in crate::tests) struct MemorySource {
     /// The files, by path.
-    files: BTreeMap<PathBuf, Vec<u8>>,
+    pub(in crate::tests) files: BTreeMap<PathBuf, Vec<u8>>,
     /// The variables, by name.
-    variables: BTreeMap<String, String>,
+    pub(in crate::tests) variables: BTreeMap<String, String>,
 }
 
 impl SecretSource for MemorySource {
@@ -40,7 +41,7 @@ impl SecretSource for MemorySource {
 }
 
 /// The DER element of `tag` and `content`.
-fn der(tag: u8, content: &[u8]) -> Vec<u8> {
+pub(in crate::tests) fn der(tag: u8, content: &[u8]) -> Vec<u8> {
     let mut element = vec![tag];
     let length = content.len();
     if length < 0x80 {
@@ -59,7 +60,7 @@ fn der(tag: u8, content: &[u8]) -> Vec<u8> {
 }
 
 /// The PKCS #8 document of the algorithm `algorithm` and the private key `private_key`.
-fn pkcs8(algorithm: &[u8], private_key: &[u8]) -> Vec<u8> {
+pub(in crate::tests) fn pkcs8(algorithm: &[u8], private_key: &[u8]) -> Vec<u8> {
     let content = [
         der(0x02, &[0]),
         der(0x30, algorithm),
@@ -70,7 +71,7 @@ fn pkcs8(algorithm: &[u8], private_key: &[u8]) -> Vec<u8> {
 }
 
 /// An invented RSA key whose modulus has `bits` bits.
-fn rsa_key(bits: usize) -> Vec<u8> {
+pub(in crate::tests) fn rsa_key(bits: usize) -> Vec<u8> {
     let mut modulus = vec![0x00, 0x80];
     modulus.extend(vec![0x01; bits / 8 - 1]);
     let key = [der(0x02, &[0]), der(0x02, &modulus), der(0x02, &[1, 0, 1])].concat();
@@ -78,7 +79,7 @@ fn rsa_key(bits: usize) -> Vec<u8> {
 }
 
 /// An invented ECDSA key on the curve `curve`, of `length` bytes.
-fn elliptic_curve_key(curve: &[u8], length: usize) -> Vec<u8> {
+pub(in crate::tests) fn elliptic_curve_key(curve: &[u8], length: usize) -> Vec<u8> {
     let key = [der(0x02, &[1]), der(0x04, &vec![0x11; length])].concat();
     pkcs8(
         &[der(0x06, ELLIPTIC_CURVE), der(0x06, curve)].concat(),
@@ -117,7 +118,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// The PEM block of `label` holding `bytes`, in lines of 64 characters.
-fn pem(label: &str, bytes: &[u8]) -> String {
+pub(in crate::tests) fn pem(label: &str, bytes: &[u8]) -> String {
     let encoded = base64(bytes);
     let lines: Vec<&str> = encoded
         .as_bytes()
@@ -131,7 +132,7 @@ fn pem(label: &str, bytes: &[u8]) -> String {
 }
 
 /// A valid certificate file of one certificate.
-fn certificate_file() -> String {
+pub(in crate::tests) fn certificate_file() -> String {
     pem("CERTIFICATE", &certificate(300))
 }
 

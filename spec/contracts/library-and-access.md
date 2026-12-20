@@ -52,7 +52,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `dashboard`, `owner` | id; person | Only `view`, and there required | The dashboard the view is of, and the person who owns it |
 | `published` | object | No | The published version: `identity`, `at` (instant), `by` (person), `note` (at most 500 characters). Absent when never published |
 | `draft` | object | No | The current draft: `identity`, `changed_at` (instant), `by` (person). Absent when equal to the published version. Delivered only with `edit` on the folder |
-| `trash` | object | No | When in the trash bin: `since` and `until` (instants), and `from`, the `id` of the folder it came from |
+| `trash` | object | No | When in the trash bin: `since` and `until` (instants), `from`, the `id` of the folder it came from, and `with`, the `id` of the folder whose deletion sent it there (CON-66.1) |
 | `endorsed` | object | No | The mark "reviewed": `by` and `at`. Removed by itself when a new version is published |
 | `public` | boolean | No | Whether a public link pins it; delivered only with `edit` on the folder or `public_links` |
 | `uses`, `used_in` | array; integer | No | For a dashboard, the library panels it links and their versions, each `id` and `version` (identity), at most 1 000 (the panels of a dashboard, CON-2); for a library panel, how many dashboards the person may view use it |
@@ -154,7 +154,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 - **CON-17.6.** `grants` and `effective` are delivered only to someone with `grant` on the
   folder. Others receive the folder's name and their own `may`.
 - **CON-17.7.** A folder is deleted only when empty; deleting with content sends the content
-  to the trash bin first, as one act that is recovered as one.
+  to the trash bin first, as one act that is recovered as one (CON-66).
 - **CON-17.8.** The fields of `ceyx.folder`:
 
 | Field | Type | Required | Detail |
@@ -166,6 +166,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `owner` | person (CON-16.23) | Only `personal`, and there required | The person whose folder it is |
 | `grants` | array | No | What this folder adds: each a `group` (1 to 256 characters) and a `level` (`view`, `edit`, `manage`); at most 100. Never on a personal folder (CON-17.5) |
 | `effective` | array | Computed | Every group with access, its `level` and `from`, the `id` of the folder it comes from; at most 10 000 (CFG-3.8). Never on a personal folder |
+| `trash` | object | No | When in the trash bin (CON-66): `since` and `until` (instants), and, when present, `from`, its parent before, and `with`, the folder whose deletion sent it there |
 | `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do here (ROL-9) |
 | `identity` | identity | Yes | The state acts name as `on` |
 
@@ -184,6 +185,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `rename_folder` | `folders` on the parent (ROL-9.3) | `name` |
 | `move_folder` | `folders` on the parent and on the new parent (ROL-9.3) | `parent`; `try` mode (CON-17.4) |
 | `delete_folder` | `folders` on the parent (ROL-9.3) | — (CON-17.7) |
+| `recover_folder` | `folders` on the parent (ROL-9.3) | — (CON-66.3) |
 | `set_grants` | `grant` | The whole list of `grants`; `try` mode. Never by a program |
 | `reassign_personal_folder` | `library_admin` | The new owner (ROL-8, ROL-10.5) |
 
@@ -315,12 +317,12 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 3 | A reader searches the name of a metric that is not in their catalog | No dashboard is found by it; an author who has the metric finds them | CON-16.15 |
 | 4 | A list for a reader of a folder with one item in another folder they may not view | Not listed, not counted, also in "used in" | CON-16.4 |
 | 5 | `model_state` of one dashboard for two people with different catalogs | Each counts only what they may see; nothing stored | CON-16.16 |
-| 6 | Each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
+| 6 | An import through the browser; an import whose file is refused | A draft, whose answer holds `draft.identity`; no entry left by the refused one | CON-16.11, CON-16.13 |
 | 7 | A program asks `publish`; a program asks `set_grants` | `CYX_LIB_PROGRAM_NOT_ALLOWED` | CON-16.20 |
 | 8 | Publish of a draft whose check is not `publishable`, or was made for another identity | `CYX_LIB_NOT_PUBLISHABLE` | CON-16.7 |
 | 9 | Delete of a library panel used by 3 dashboards, one the person may not view | `CYX_LIB_PANEL_IN_USE`; 2 entries listed | CON-16.12 |
-| 10 | A dashboard goes to the trash bin | Readers get `not_found`; its public link stops within 5 seconds on every server | CON-16.8 |
-| 11 | A group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
+| 10 | A dashboard goes to the trash bin | Readers get `not_found` on every server | CON-16.8 |
+| 11 | A group loses "Edit" and one second later a member renames the entry | Refused: the grants were read from storage | CON-16.21 |
 | 12 | The 51st unnamed restore point | The oldest unnamed is dropped; named ones stay | CON-5.18 |
 | 13 | Two folder moves at once that would form a cycle | One succeeds; the other `CYX_LIB_FOLDER_CYCLE` | CON-17.9 |
 | 14 | A grant to a group that is not declared; a folder at level 9 | `CYX_LIB_GROUP_UNKNOWN`; `CYX_LIB_DEPTH` | CON-17.1, CON-17.9 |
@@ -341,6 +343,9 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 29 | A delivered link with `password_hash`; one without `has_password`; a stored link with `has_password` | `CYX_CON_VALUE_INVALID` at `/password_hash`; `CYX_CON_FIELD_MISSING` at `/has_password`; `CYX_CON_VALUE_INVALID` at `/has_password` | CON-18.10, CON-18.16 |
 | 30 | A `password_hash` of 100 000 iterations; `limits` without `queries_per_minute`; `queries_per_minute` 0 | `CYX_CON_VALUE_INVALID` at `/password_hash/iterations`; `CYX_CON_FIELD_MISSING` at `/limits/queries_per_minute`; `CYX_CON_VALUE_INVALID` there | CON-18.10, CON-18.12 |
 | 31 | `recover` of an entry not in the trash bin; `rename` of one in it by its folder's manager; `endorse` twice; `set_tags` with 21 tags; two crossed moves of folders A into B and B into A at once | `CYX_LIB_WRONG_STATE` three times; `CYX_CON_LIMIT` at `/tags`; one move done, the other `CYX_LIB_FOLDER_CYCLE` | CON-16.24, CON-17.9 |
+| 32 | From 0.15.0: each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
+| 33 | From 0.16.0: a dashboard with a public link goes to the trash bin | Its public link stops within 5 seconds on every server | CON-16.8 |
+| 34 | From 0.5.0: a group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
 
 ## Verification
 

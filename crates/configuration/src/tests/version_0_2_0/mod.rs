@@ -5,7 +5,7 @@ mod brand;
 mod forms;
 mod keys;
 mod rules;
-mod secrets;
+pub(super) mod secrets;
 
 use super::installation::absolute;
 use crate::{Configuration, ConfigurationRefusal, Registry, read};
@@ -48,7 +48,7 @@ fn minimal_tables() -> Vec<(&'static str, Vec<String>)> {
 /// The minimal file of 0.2.0 with `changes`, each a table and a line: `key = value` writes
 /// the key in place of the line of the same key, `-key` takes the key away, `-` takes the
 /// whole table away. A table not in the minimal file is added.
-fn file(changes: &[(&'static str, &str)]) -> String {
+pub(super) fn file(changes: &[(&'static str, &str)]) -> String {
     let mut tables = minimal_tables();
     for (table, change) in changes {
         if *change == "-" {

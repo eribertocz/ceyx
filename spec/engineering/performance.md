@@ -126,7 +126,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-3.21 | Editor | 250 KB |
 | PRF-3.22 | Pivot table | 90 KB |
 | PRF-3.23 | Arrow reader | 60 KB |
-| PRF-3.24 | Administration; host frame | One chunk each; budget [to measure before 0.3.0] and [to measure before 0.17.0] |
+| PRF-3.24 | Administration (with one's own activity, NAV-15.10); host frame | One chunk each; 100 KB, and [to measure before 0.17.0] |
 
 - **PRF-3.25.** A chunk other than the entry is loaded only when a visible panel or the screen
   the person opened needs it. A test reads the network log of opening Dashboard A and fails when

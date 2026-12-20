@@ -1,8 +1,9 @@
 //! The tests of the person record as a sequence (CON-19.9, CON-19.10), with the fake store of
-//! the sequences, one file per part: reading, changing, the limits, and the `open_groups` kept
-//! from 0.1.0 (CON-1.15).
+//! the sequences, one file per part: reading, changing, forgetting (CON-61), the limits, and the
+//! `open_groups` kept from 0.1.0 (CON-1.15).
 
 mod change;
+mod forgotten;
 mod limits;
 mod open_groups;
 mod read;

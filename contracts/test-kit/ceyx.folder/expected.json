@@ -26,5 +26,9 @@
   "parent_not_an_id.json": {
     "code": "CYX_CON_ID_INVALID",
     "pointer": "/parent"
+  },
+  "trash_without_until.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/trash/until"
   }
 }
