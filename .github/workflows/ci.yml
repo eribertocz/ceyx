@@ -1,38 +1,52 @@
-# CI of every pull request and every push to `main` (CIN-1.4): one job per blocking check,
-# each named as its check and running the `just` recipe of the same name, so that the check
-# runs here exactly as `just check` runs it in a session. The job `platforms` builds and tests
-# the server on macOS (Intel and Apple silicon) and Windows; the job `test` is the fourth
-# platform, Linux (ENG-4.1). On a pull request `platforms` runs on Windows only; its two macOS
-# targets run on `main`, where a failure makes `main` red (CIN-3.9, CIN-3.7).
+# CI of every pull request and every push to `main`, in one workflow (CIN-1.4, CIN-3.17): one
+# job per check, each named as its check, so that what a pull request must pass is reported
+# under the same names as before. The checks of the code run the `just` recipe of the same
+# name, so that a check runs here exactly as `just check` runs it in a session. The job
+# `platforms` builds and tests the server on macOS (Intel and Apple silicon) and Windows; the
+# job `test` is the fourth platform, Linux (ENG-4.1). On a pull request `platforms` runs on
+# Windows only; its two macOS targets run on `main`, where a failure makes `main` red (CIN-3.9,
+# CIN-3.7). `contracts`, `conformance` and `security` run against the server built from the
+# commit; `image`, `interaction` and `accessibility` run Playwright inside its pinned container
+# (TST-2.1, TST-3.4, CIN-1.1); `preview` builds the preview of the pull request, published by
+# `preview-publish.yml` (CIN-3.6); `scope`, `co-author`, `issue-label`, `language` and
+# `rule-coverage-issue` are the guards of the pull request (CIN-3.5), which run on a pull request
+# only and always in full.
 #
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
-# automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain comes
-# from `rust-toolchain.toml`; `just`, `cargo-deny`, `cargo-llvm-cov` and `cargo-fuzz` are pinned
-# and cached by version, and `target/` is never cached. The job `fuzz` runs, on a pull request
-# only, the fuzz targets whose functions it changes (TST-2.5 kind 15). A failure of this workflow
-# on `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7).
+# automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain comes from
+# `rust-toolchain.toml`; `just`, `cargo-deny`, `cargo-llvm-cov` and `cargo-fuzz` are pinned and
+# cached by version. Every job restores its build caches, the Cargo registry and target
+# directory and the npm cache, each keyed by its lock files, the toolchain and the platform
+# (CIN-3.14); the browsers of the end-to-end checks come with their pinned container. Every
+# check has a time limit of 40 minutes (CIN-3.15). A failure of this workflow on `main` opens
+# the `red-main` issue (`red-main.yml`, CIN-3.7).
 #
 # The first job, `changes`, reads the paths a pull request changes (CIN-3.9): when they are all
-# text paths only `rule-coverage`, `error-registry` and `spec-structure` run, and when the rest are
-# only of the browser every check runs but `platforms`; a check that does not run reports as
-# skipped. `changes` also gives the targets `platforms` skips: both macOS targets on a pull
-# request, none in any other run. On `main` every check runs. The last job, `timing`, writes the
-# wait and the run time of each job to the summary of the run (CIN-3.10).
+# text paths only the guards, `rule-coverage`, `error-registry` and `spec-structure` run, and
+# when the rest are only of the browser every check runs but `platforms`; a check that does not
+# run reports as skipped. `changes` also gives the targets `platforms` skips: both macOS targets
+# on a pull request, none in any other run. On `main` every check runs. The job `timing` writes
+# the wait and the run time of each check to the summary of the run (CIN-3.10). The last jobs,
+# `full-matrix end-to-end` and `full-matrix conformance`, run the whole matrix on a pull request
+# of a kind other than `text`, only once every other check of the run has passed (CIN-3.12,
+# CIN-3.13); on `main` and at night it runs from `full-matrix.yml`.
 name: ci
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-# CIN-3.8: a push to the branch of a pull request cancels the runs of its earlier commits. Every
-# other run is alone in its group, so nothing is cancelled or queued on `main`.
+# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
+# in progress is never cancelled; while it runs only the newest waiting run is kept, and the one
+# it replaces reports as cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   changes:
@@ -61,13 +75,18 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.3
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -84,7 +103,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.3, ENG-3.5, ENG-3.8; TST-1.3
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,6 +113,15 @@ jobs:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-lint-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -110,7 +138,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.1
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,7 +164,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.5
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,13 +190,27 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # CIN-1.4
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-test-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -185,13 +227,21 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-7.1, ENG-7.3; CIN-1.4: `cargo deny` and `npm audit`, on every pull request
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-dependencies-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -229,6 +279,20 @@ jobs:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml, with the LLVM tools
         run: rustup toolchain install && rustup component add llvm-tools-preview
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-coverage-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -254,7 +318,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-2.1
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -264,6 +328,14 @@ jobs:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-dependency-graph-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -280,7 +352,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-1.2
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -306,7 +378,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-4.2, ENG-3.12; DSG-1.3, DSG-1.4, DSG-2.4, ENG-3.15
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -330,7 +402,7 @@ jobs:
     name: rule-coverage
     # TST-1.1, CFS-1.3
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -354,13 +426,22 @@ jobs:
     name: error-registry
     # ERR-1.2
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-error-registry-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -377,13 +458,18 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-3.11
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -398,7 +484,7 @@ jobs:
     name: spec-structure
     # CIN-1.5
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -424,7 +510,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # TST-1.7; the planted panic the fuzz check finds needs cargo-fuzz (TST-2.5 kind 15).
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -434,6 +520,14 @@ jobs:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ci-scripts-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'fuzz/Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -459,13 +553,18 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
     # ENG-7.4, PRF-3.16
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -483,7 +582,7 @@ jobs:
     # TST-2.5 kind 15, CIN-1.4: each fuzz target whose function the pull request changes, against
     # its base branch read from the whole history, 5 minutes each; nothing on `main`.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -494,6 +593,15 @@ jobs:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            fuzz/target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-fuzz-${{ hashFiles('rust-toolchain.toml', 'fuzz/Cargo.lock') }}
       - name: Cache just 1.59.0
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -520,7 +628,7 @@ jobs:
     # ENG-4.1: the server on the other three platforms; on a pull request on Windows only, the
     # two macOS targets on `main` (CIN-3.9).
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -536,12 +644,352 @@ jobs:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - run: cargo build --locked
       - run: cargo test --locked --all-targets
+  contracts:
+    name: contracts
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # CON-1.1, CON-1.9, CON-1.11, CON-1.15, CON-1.16: the tests of the check, then the check on
+    # contracts/: schemas, examples, test kit and the field tables compared with the schemas; then
+    # the comparison with the last release, read from its tag with git, which is why this job
+    # fetches the whole history and its tags.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the check's packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Tests of the check
+        run: python -m unittest discover -s scripts/contracts/tests -t .
+      - name: Check the contracts
+        run: python scripts/contracts/check_contracts.py
+      - name: Compare with the last release
+        run: python scripts/contracts/compatibility.py
+  conformance:
+    name: conformance
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # CFS-1, CIN-1.2: the tests of the runner, the validation of every case and the fixed smoke
+    # list conformance/smoke.txt. The selection of the cases of the rules an issue names comes
+    # with the check rule-coverage. From 0.2.0 the check also runs against the real identity
+    # providers of TST-3.2: Keycloak and Ory Hydra at pinned versions, in containers
+    # (conformance/identity/), with the server built from the commit (CIN-1.1).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-conformance-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Pull the identity providers of TST-3.2
+        run: python3 -c 'from conformance.identity.providers import pull; pull()'
+      - name: Build the server
+        run: cargo build --locked -p ceyx
+      - name: Install the runner's packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Tests of the runner
+        run: python -m unittest discover -s conformance/tests -t .
+      - name: Validate every case
+        run: conformance/run --check
+      - name: Smoke list
+        run: conformance/run --smoke
+      - name: Against Keycloak and Ory Hydra
+        run: python -m unittest discover -s conformance/identity -t .
+  security:
+    name: security
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # TST-2.5 kind 3, on Linux x86-64 (CIN-1.1): the attack cases of `conformance/security/`
+    # against the real server `ceyx serve`, built from the commit, signing in at a stand-in
+    # OpenID Connect provider that the cases script. From 0.2.0 it holds sign-in test case 18
+    # (SGN-1.3): every failure the cases drive leaves no token in a log, a trace, an error, an
+    # address or a stored file. The cases make an invented certificate authority with `openssl`
+    # for the TLS of the server and of the provider.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-security-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Build the server
+        run: cargo build --locked -p ceyx
+      - name: Attack cases against the server
+        env:
+          CEYX_BINARY: ${{ github.workspace }}/target/debug/ceyx
+        run: python -m unittest discover -s conformance/security -t .
+  image:
+    name: image
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # TST-2.5 kind 9, TST-2.1: in Chromium and in English, in the four appearances (CIN-1.2), inside the container
+    # of Playwright 1.66.0 pinned by its digest, as an unprivileged user; the container has no
+    # `just`, so the job runs the commands of the recipe of the same name itself.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run image
+      # TST-2.7: only when `image` fails, one artifact kept 7 days with the images the run drew,
+      # the references they were compared with and the differences, which Playwright writes
+      # to its output folder; a reference image is taken from it. A run that passes uploads
+      # nothing, and no other job uploads anything.
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: target/end-to-end/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+  interaction:
+    name: interaction
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # TST-2.5 kind 10: in Chromium and in English, in the four appearances (CIN-1.2), inside the container
+    # of Playwright 1.66.0 pinned by its digest, as an unprivileged user; the container has no
+    # `just`, so the job runs the commands of the recipe of the same name itself.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run interaction
+  accessibility:
+    name: accessibility
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # TST-2.5 kind 11: in Chromium and in English, in the four appearances (CIN-1.2), inside the container
+    # of Playwright 1.66.0 pinned by its digest, as an unprivileged user; the container has no
+    # `just`, so the job runs the commands of the recipe of the same name itself.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run accessibility
+  preview:
+    name: preview
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && github.event_name == 'pull_request' }}
+    # CIN-3.6, FLU-6.4: the browser application, composed with the test implementation of the
+    # Server client and its invented data (`browser/preview/`), built from the head of the pull
+    # request as static files without any secret and uploaded as the artifact `preview`, kept 7
+    # days. This job publishes nothing: `preview-publish.yml`, whose code is that of `main` and
+    # which runs nothing from the pull request, publishes the artifact when this run ends. A pull
+    # request of kind `text` builds no preview and uploads no artifact; nor does a push to `main`.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run generate
+      - run: npx vite build --config preview/vite.config.ts
+        working-directory: browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview
+          path: target/preview/
+          retention-days: 7
+          if-no-files-found: error
+  # The guards of the pull request (CIN-1.4, CIN-3.5): the branch, its issue, the files it
+  # changes, the commits and the language, each one script of `scripts/ci/`. Text of the pull
+  # request reaches the scripts only through the event file. They run on a pull request only,
+  # always in full, whatever the paths (CIN-3.9), with read permissions only.
+  #
+  # `scope` (FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9): the branch name; one issue named with
+  # `Closes #<number>`; a spec/ branch changes only the specification scope and an issue- branch
+  # none of it; an issue- branch changes only the paths of its issue's "Files", read from the
+  # revision approved last; a path of the specification scope only on an issue- branch paired in
+  # `.github/paired-branches.txt` of `main`, with the content of the head of that spec/ branch
+  # (CIN-3.11). `co-author` (FLU-3.4): every commit names the AI. `issue-label` (FLU-4.1): the
+  # issue has exactly one of `spec` and `impl`, matching the branch. `language` (FLU-10.1): warns
+  # about text not in English and never fails. `rule-coverage-issue` (CIN-1.4): every rule the
+  # issue names has a test or a case, and no rule loses its last test.
+  scope:
+    name: scope
+    if: ${{ github.event_name == 'pull_request' }}
+    # FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9, CIN-3.11
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      # The whole history of every branch: `main` for its lists, and the head of a paired
+      # spec/ branch, read as origin/spec/<topic> (CIN-3.11).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_scope.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  co-author:
+    name: co-author
+    if: ${{ github.event_name == 'pull_request' }}
+    # FLU-3.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_co_author.py
+  issue-label:
+    name: issue-label
+    if: ${{ github.event_name == 'pull_request' }}
+    # FLU-4.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_issue_label.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  language:
+    name: language
+    if: ${{ github.event_name == 'pull_request' }}
+    # FLU-10.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_language.py
+  rule-coverage-issue:
+    name: rule-coverage-issue
+    if: ${{ github.event_name == 'pull_request' }}
+    # CIN-1.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/check_rule_coverage.py --pull-request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   timing:
     name: timing
-    # CIN-3.10: the wait in the queue and the run time of each job, in the summary of the run.
-    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms]
+    # CIN-3.10: the wait in the queue and the run time of each check, in the summary of the run;
+    # `full-matrix` is outside the budget (CIN-3.12) and comes after it.
+    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -558,3 +1006,69 @@ jobs:
       - run: python3 scripts/ci/ci_time.py --summary
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # CIN-3.12, CIN-3.13: the whole matrix of `full-matrix.yml` on a pull request of a kind other
+  # than `text`, outside the budgets of CIN-1.2 and CIN-3.10. Each leg starts only when every
+  # other check of the run has passed or was skipped by its kind (CIN-3.9); when one fails, the
+  # legs do not start and the pull request cannot be merged. On a push to `main` they report as
+  # skipped: there `full-matrix` runs nightly. A failure here opens no `red-main` issue (CIN-3.7).
+  full-matrix-end-to-end:
+    name: full-matrix end-to-end
+    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # TST-2.5 kinds 9 to 11, TST-2.3: every case in Chromium, Firefox and WebKit, every language
+    # and the four appearances, inside the pinned container of Playwright.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - run: npm --prefix browser run full-matrix
+      # TST-2.7: only when the run fails, one artifact kept 7 days with the images it drew, the
+      # references they were compared with and the differences; a reference image is taken from
+      # it. A run that passes uploads nothing.
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: target/end-to-end/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+  full-matrix-conformance:
+    name: full-matrix conformance
+    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # CFS-1: every case of the suite, not only the smoke list.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the runner's packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Validate every case
+        run: conformance/run --check
+      - name: Every case
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for path in conformance/cases/*/*.json; do
+            case="$(basename "${path}" .json)"
+            conformance/run "${case}"
+          done

@@ -3,59 +3,83 @@
 # (TST-2.3, TST-2.5 kinds 9 to 11), inside the container of Playwright 1.66.0 pinned by its
 # digest, as an unprivileged user (TST-2.1, TST-3.4, CIN-1.1); and every case of the
 # conformance suite. Image tests run in Chromium alone, the one pinned browser of TST-2.1. It
-# runs nightly against `main`, on demand, and on every push to the branch of a pull request,
-# beside CI and outside its budgets (CIN-3.12).
+# runs nightly against `main` and on demand; on a pull request its two legs are the last jobs of
+# `ci.yml`, after every other check (CIN-3.12, CIN-3.13, CIN-3.17).
 #
-# The first job, `changes`, reads the kind of change (CIN-3.9): on a pull request of kind `text`
-# both jobs of the matrix report as skipped; in every other run, nightly and on demand included,
-# the kind is `full` and both run in full. The checks a person sees are `full-matrix end-to-end`
-# and `full-matrix conformance`, apart from the jobs of `end-to-end.yml` and `conformance.yml`.
+# The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
+# it reports that result and the legs do not run (CIN-3.16). The job `runners` watches for a leg
+# whose runner does not come within 60 minutes. The legs restore the npm cache, keyed by the
+# lock file, the platform and the week, so that they start from an empty cache once a week
+# (CIN-3.14); each has a time limit of 60 minutes (CIN-3.15).
 #
-# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret is used
-# (CIN-3.4). Nothing is retried (TST-1.3). A push to the branch of a pull request cancels the run
-# of its earlier commit; nothing else is cancelled (CIN-3.8). A failure of a scheduled run on
-# `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7); a failure on a pull request does not.
+# Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
+# automatic token is used (CIN-3.4). Nothing is retried (TST-1.3). A failure of a scheduled run
+# on `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7).
 name: full-matrix
 
 on:
   schedule:
     - cron: "41 2 * * *"
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
-# CIN-3.8: a push to the branch of a pull request cancels the run of its earlier commit. Every
-# other run is alone in its group, so a scheduled or manual run is never cancelled.
+# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
+# in progress is never cancelled; while it runs only the newest waiting run is kept.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
-  changes:
-    name: changes
-    # CIN-3.9: the kind of change of a pull request (`text`, `browser` or `full`), read from
-    # the paths it changes; `full` for every other event.
+  previous:
+    name: previous
+    # CIN-3.16: a scheduled run whose commit of `main` passed in full the night before reports
+    # that result and runs no job; `week` empties the caches once a week (CIN-3.14).
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      kind: ${{ steps.kind.outputs.kind }}
+      passed: ${{ steps.previous.outputs.passed }}
+      week: ${{ steps.previous.outputs.week }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - id: kind
-        run: python3 scripts/ci/changed_paths.py
+      - id: previous
+        run: python3 scripts/ci/nightly.py --previous
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  runners:
+    name: runners
+    needs: previous
+    if: ${{ github.event_name == 'schedule' && needs.previous.outputs.passed != 'true' }}
+    # CIN-3.16: a job of this run whose runner does not come within 60 minutes is an outage; the
+    # run is cancelled, and `outage.yml` runs that job again once.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/nightly.py --watch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   end-to-end:
     name: full-matrix end-to-end
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
     # TST-2.5 kinds 9 to 11, TST-2.3
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -66,6 +90,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
       - run: npm --prefix browser ci --no-audit --no-fund
       - run: npm --prefix browser run full-matrix
       # TST-2.7: only when the run fails, one artifact kept 7 days with the images it drew, the
@@ -80,11 +109,11 @@ jobs:
           if-no-files-found: ignore
   conformance:
     name: full-matrix conformance
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
     # CFS-1: every case of the suite, not only the smoke list.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

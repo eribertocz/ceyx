@@ -1,0 +1,47 @@
+# An outage of the shared runners (CIN-3.16): when a scheduled run of `full-matrix`, `garbage`
+# or `storage-load` ends cancelled because a job did not get a runner within 60 minutes (its job
+# `runners` cancels it), and no job of it failed, this workflow runs the jobs without a runner
+# again, once: a second attempt is never run again, and a failure is never retried (CIN-3.3).
+#
+# It runs no code of a pull request: it reads the run and asks GitHub to run its cancelled jobs
+# again, with the automatic token, allowed to read the code and to write runs, nothing else
+# (CIN-1.3, CIN-3.4).
+name: outage
+
+on:
+  workflow_run:
+    workflows: [full-matrix, garbage, storage-load]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  outage:
+    name: outage
+    if: >-
+      github.event.workflow_run.event == 'schedule' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'cancelled' &&
+      github.event.workflow_run.run_attempt == 1
+    # CIN-3.17: in the one group of the repository, through this job, so that a run whose job
+    # does not run takes no place in the wait.
+    concurrency:
+      group: ${{ github.repository }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python3 scripts/ci/nightly.py --outage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OUTAGE_RUN_ID: ${{ github.event.workflow_run.id }}
