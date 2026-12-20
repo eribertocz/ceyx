@@ -20,7 +20,8 @@ every other run (`main`, a release, the night), whose failure makes `main` red (
 
 The list of text paths is here and only here. Code or a check that starts reading a text path
 takes it out of this list in the same pull request, and changing the list is changing a check
-(CIN-3.1).
+(CIN-3.1). The lists of approved issues and of paired branches are text paths: only `scope`,
+`issue-label` and `rule-coverage-issue` read them, and those run in every kind.
 
 Usage: python3 scripts/ci/changed_paths.py (in a run of GitHub Actions; a pull request run
 needs a checkout with the whole history)
@@ -45,6 +46,8 @@ TEXT_FILES = {
     "LICENSE",
     ".github/CODEOWNERS",
     ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/approved-issues.txt",
+    ".github/paired-branches.txt",
 }
 WINDOWS_TARGET = "windows-2025"
 MACOS_TARGETS = ("macos-15-intel", "macos-15")
