@@ -8,7 +8,11 @@
 //! [`Registry::installation`] is the registry of 0.1.0: the tables `observability` (CFG-2.9)
 //! and `storage` (CFG-5), in the forms of CFG-1.7, with the rules over several keys of
 //! CFG-1.8. The other tables of CFG-2 to CFG-9 are added with the version of Ceyx that uses
-//! them. [`schema_text`] writes the schema of the configuration of a registry (ADM-7.8).
+//! them: [`Registry::installation_0_2_0`] is the registry of 0.2.0 and
+//! [`Registry::installation_0_3_0`] that of 0.3.0, which adds the shareable groups
+//! ([`ShareableGroup`], CFG-3.8), the keys that sign (CFG-3.23), and the keeping times and
+//! limits of the library. [`schema_text`] writes the schema of the configuration of a
+//! registry (ADM-7.8).
 //!
 //! A finding never holds a value that was written in the file, so it never holds a secret
 //! (CFG-1.2). Secrets are references (CFG-1.4), read only by [`read_secrets`]; a
@@ -39,7 +43,7 @@ pub use configuration::Configuration;
 pub use duration::Duration;
 pub use effective::effective_text;
 pub use finding::{ConfigurationCode, ConfigurationRefusal, Finding};
-pub use forms::{Credentials, Destination};
+pub use forms::{Credentials, Destination, ShareableGroup};
 pub use key::KeyPath;
 pub use kind::{KeyDefault, KeySpec, Value, ValueKind};
 pub use read::{read, read_file};
