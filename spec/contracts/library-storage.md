@@ -127,6 +127,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `kind` | enum | Yes | `shared` or `personal` |
 | `owner` | object | Only `personal`, and there required | The person whose folder it is |
 | `last_used_on` | date | Only `personal`, and there required | CON-49.4 |
+| `trash` | object | No | When the folder is in the trash bin, as in `ceyx.folder` (CON-17.8, CON-66): `since` and `until` (instants), required; `from` and `with` (ids), when present |
 
 - **CON-50.4.** The reader of the tree reads every part the body names. The tree is damaged
   when a part's `bucket` differs from the one the body gives it or from the bucket of one of
