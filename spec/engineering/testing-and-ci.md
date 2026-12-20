@@ -289,8 +289,11 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `spec-structure`, `rule-coverage` and `error-registry` run; otherwise every check of CIN-1.4
   runs. The text paths are `spec/` and `drafts/` except `spec/reference/error-codes.md`,
   `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
-  `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
-  `.github/PULL_REQUEST_TEMPLATE.md`. `platforms` builds only the server, so it also does not
+  `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/`,
+  `.github/PULL_REQUEST_TEMPLATE.md`, `.github/approved-issues.txt` and
+  `.github/paired-branches.txt`: only `scope`, `issue-label` and `rule-coverage-issue` read
+  those two lists, and they run on every pull request, so approving an issue or pairing a
+  branch costs no build. `platforms` builds only the server, so it also does not
   run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`;
   on a pull request it runs on Windows only. Its two macOS targets, whose runners are few and
   slow to come, run on `main`, in a release and at night, and a failure there makes `main` red
@@ -323,6 +326,42 @@ what a product with an interface adds: image tests, real browsers, accessibility
   issue (CIN-3.7); a pull request of kind `text` reports `full-matrix` as skipped. The reason:
   in 0.2.0, cases that only the whole matrix runs passed every check of their pull requests
   and failed afterwards in the nightly run, which gates the release (CIN-4.2).
+
+- **CIN-3.13.** **The full matrix after CI.** On a pull request, `full-matrix` starts only when
+  every check of CIN-1.4 has passed on the same commit; when one fails, it does not start and
+  the pull request cannot be merged (CIN-3.12). So the half hour of the whole matrix, and its
+  macOS and Windows runners, are never spent on a commit that a quicker check already refuses.
+- **CIN-3.14.** **Caches.** Every job restores its build caches: the Cargo registry and target
+  directory, the npm cache and the browsers of the end-to-end tests. Each cache is keyed by the
+  lock files, the toolchain and the platform. A cache only saves time: a run with an empty
+  cache gives the same result, and the nightly runs of CIN-2.1 start from empty caches once a
+  week.
+- **CIN-3.15.** **Time limits.** Every job has a time limit: 40 minutes for a check of CIN-1.4
+  and 60 for a leg of `full-matrix`. A job past its limit fails and frees its runner; it is
+  repaired as any failure (TST-1.3), never retried in place.
+- **CIN-3.16.** **Shared runners.** The modules of the platform share one pool of hosted
+  runners, about 20 jobs at a time, 5 of them on macOS. The times of the nightly runs of CIN-2.1
+  are told to `ornis` on #614, so that no two modules start their heaviest runs in the same
+  hour, and a nightly run whose
+  commit of `main` already passed in full the night before reports that result instead of
+  running again. A job whose runner does not come within 60 minutes is an outage, not a
+  failure: it is run again once.
+
+- **CIN-3.17.** **One run at a time.** A commit of a pull request or of `main` runs its checks
+  in one workflow, `ci`, whose jobs are the checks of CIN-1.4 and, after them, `full-matrix`
+  (CIN-3.13). Every workflow of the repository, the nightly ones of CIN-2.1 included, is in one
+  `concurrency` group for the whole repository, without cancelling the run in progress: one
+  run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
+  from the wait in this way reports as cancelled, never as failed. Each check-in, the
+  specification author re-runs the dropped runs of the heads of open pull requests and of the
+  last commit of `main`, one at a time, `main` first. The release workflow (CIN-4) waits in
+  the same group.
+- **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
+  its cases in four parallel parts of the test runner (`--shard=1/4` to `4/4`), each on its own
+  runner, and one last job named `full-matrix end-to-end` passes only when all four passed, so
+  the check a person and the merge rule see keeps its name. Every case still runs once, in the
+  same browsers, languages and appearances (TST-2.3): only the wall time falls, from about half
+  an hour to about a quarter of it. A part that fails names its cases in the summary.
 
 ## CIN-4 Releasing a version
 
@@ -432,3 +471,9 @@ This chapter defines no error code.
 | 26 | An issue not paired whose branch changes a path of the specification scope | `scope` fails (FLU-5.1) | CIN-3.11, FLU-5.1 |
 | 27 | A pull request that changes `crates/` | `platforms` runs on Windows only; on macOS after the merge, on `main` | CIN-3.9 |
 | 28 | A pull request of kind `text`; one that changes `browser/src/` while the Shell mounts nothing | No preview, no artifact, no comment; a preview that is an empty document, published as `pr-N` | CIN-3.6 |
+| 29 | A pull request whose `lint` fails | `full-matrix` does not start; the pull request cannot be merged | CIN-3.13 |
+| 30 | A job that runs past its limit | It fails and its runner is freed | CIN-3.15 |
+| 31 | The nightly run on a commit of `main` that passed in full the night before | It reports that result and runs no job | CIN-3.16 |
+| 32 | Two pull requests pushed while a run is in progress | The first waits and is dropped when the second arrives; one run at a time; the dropped one reports as cancelled | CIN-3.17 |
+| 33 | A pull request that changes only `spec/status.md` and `.github/approved-issues.txt` | Kind `text`: only the checks of CIN-3.9 run, `full-matrix` is skipped | CIN-3.9 |
+| 34 | The end-to-end matrix of a pull request of kind `full` | Four parts run at once; the check `full-matrix end-to-end` passes only when the four passed, and fails when one fails | CIN-3.18 |

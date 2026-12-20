@@ -1,0 +1,18 @@
+{
+  "without_on.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/on"
+  },
+  "on_negative.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/on"
+  },
+  "favorites_501.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/person/favorites"
+  },
+  "pinned_21.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/person/pinned"
+  }
+}

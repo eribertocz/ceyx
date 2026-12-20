@@ -28,7 +28,8 @@ this file fixes what a record is, when it is written and how the log proves it i
   object, act, outcome and time; a person with `own_activity` reads their own records;
   anything else is `CYX_ACT_NOT_ALLOWED`. Lists are paged by cursor (CON-31), newest first.
   Keeping time is set by the administrator, 400 days [Default], never under 30; older records
-  are removed as whole chains, and the removal is itself recorded (`records_removed`).
+  are removed by whole days (STO-8.5): every chain of a day with its `day_closed`, never a part of
+  a chain, and the removal is itself recorded (`records_removed`).
 - **CON-15.6.** Accipiter keeps its own audit log of every query and every piece of data
   delivered; Ceyx's activity log does not repeat it. The two are joined by the receipt
   identifier and by the person.
@@ -84,11 +85,14 @@ this file fixes what a record is, when it is written and how the log proves it i
   closes with `chain_closed`, which carries the `count` of its records: those before it in the
   chain, `chain_opened` included, so a chain holds `count` + 1 records. A server that stops
   in order closes its chain; a chain left open by a server that stopped is closed by
-  Maintenance, which says so in the record.
+  Maintenance, which says so in the record: that `chain_closed` has `actor.kind` `system`
+  with the `server` of whoever closed it, and `object` of kind `log` naming the chain's
+  sequence. A server that closes its own chain gives no `object`.
 - **CON-15.12.** Day close. After each day ends, one `day_closed` record lists that day's
   chains with their head identities (the identity of each `chain_closed`) and counts (the
   `count` of each `chain_closed`) and is signed as a JWS with the key of
-  SGN-11; the same digest is written to the technical log (ADM-6). The JWS is in compact form:
+  SGN-11; the technical log (ADM-6.9) gets a line with the event `activity_day_closed`, so a
+  day close shows outside the store too. The JWS is in compact form:
   its header holds `alg` and `kid` of the first key of `keys.signing` and `typ`
   `ceyx-day-digest+jws`; its payload is the canonical form (CON-1) of the record without its
   `signature`. It verifies when a key of the key set with that `kid` verifies it and the payload
@@ -102,6 +106,34 @@ this file fixes what a record is, when it is written and how the log proves it i
   prefix, or an object lock on it.
 - **CON-15.14.** Limits (constants): a record is at most 16 KiB; `before` and `after` at most
   4 KiB each; a page of a list has at most 200 records.
+- **CON-15.15.** **Reading the log** (`GET /activity`). Its parameters, each at most once
+  (CON-31.5): `person`, the person whose records are read, as `<issuer> <subject>` encoded as an
+  address (for `own_activity`, only the person's own, or none); `object`, as `<kind>:<id>`;
+  `act`, one name of CON-15.8; `outcome`, one delivered outcome (CON-15.7); `from` and `to`,
+  instants of RFC 3339 in UTC, `from` included and `to` excluded; `after` and `limit`
+  (CON-31). Without `from`, the list starts with the newest record; without `to`, it reaches
+  the oldest kept. A person with `own_activity` and without `activity` who names another
+  person answers `CYX_ACT_NOT_ALLOWED`.
+- **CON-15.16.** **What `before` and `after` hold**, per act of 0.3.0; an act not listed has
+  neither:
+
+| Act | `before` | `after` |
+|---|---|---|
+| `rename`, `rename_folder` | `name`, and `description` for an entry | The same |
+| `set_tags` | `tags` | `tags` |
+| `move`, `delete`, `recover` | `folder` | `folder` (absent for `delete`) |
+| `move_folder` | `parent` | `parent` |
+| `create_folder`, `import` | — | `parent` and `name`; `folder` and `name` |
+| `delete_folder` | `parent` and `name` | — |
+| `set_grants` | `grants` | `grants` |
+| `reassign_personal_folder` | `owner` | `owner` |
+
+- **CON-15.17.** **The acts of 0.3.0** are `sign_in`, `sign_out`, `sessions_ended`,
+  `forget_person`, `import`, `rename`, `set_tags`, `move`, `delete`, `recover`, `endorse`,
+  `remove_endorsement`, the acts on folders, `set_grants`, `reassign_personal_folder`,
+  `refusals_summed` and the four acts of the log. The others enter with their function
+  (RDM-4.1); the schema holds every name. The act `delete` of CON-16.12 on a library panel is
+  recorded as `delete_library_panel`.
 
 ## Errors
 
@@ -115,11 +147,11 @@ this file fixes what a record is, when it is written and how the log proves it i
 
 | # | Case | Expected | Rule |
 |---|---|---|---|
-| 1 | Each act of CON-15.8, done through the browser and through the program door | One record each, with `door`, and `program` for the program | CON-15.1, CON-15.8 |
-| 2 | 1 000 openings of a public link | No activity record; the daily count of the link rises | CON-15.1 |
-| 3 | An export | The record names person, panel, version and receipt identifiers; no value, filter value or member | CON-15.2 |
-| 4 | Storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
-| 5 | Two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
+| 1 | Each act of CON-15.8 that 0.3.0 has, done through the browser | One record each, with `door` `browser` | CON-15.1, CON-15.8 |
+| 2 | From 0.15.0: 1 000 openings of a public link | No activity record; the daily count of the link rises | CON-15.1 |
+| 3 | From 0.7.0: an export | The record names person, panel, version and receipt identifiers; no value, filter value or member | CON-15.2 |
+| 4 | Storage refuses the record of a `create_folder` | No folder is created; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
+| 5 | Two servers rename the same entry at once, each to another name | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
 | 6 | The server stops between the record and the item step | The record reads `not_done`; the item is unchanged | CON-15.4 |
 | 7 | A reader asks for the records of another person | `CYX_ACT_NOT_ALLOWED`; their own are delivered | CON-15.5 |
 | 8 | A person is refused 50 acts in one minute | 10 `refused` records and one `refusals_summed` with `count` 40 | CON-15.9 |
@@ -129,8 +161,20 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 12 | One record is altered | `verify` fails on `previous` | CON-15.3 |
 | 13 | Two servers close the same day | One valid `day_closed` is read; `verify` passes | CON-15.12 |
 | 14 | Records older than the keeping time | Removed as whole chains; a `records_removed` record with the count | CON-15.5 |
-| 15 | `ceyx install` adds a map resource | A record with `actor.kind` `operator` and `door` `command` | CON-15.7 |
+| 15 | `ceyx storage clean` removes an item past its time in the trash bin | A record with `actor.kind` `operator`, `command` `storage clean` and `door` `command` | CON-15.7 |
 | 16 | A record with `actor.kind` `public`; a person actor without `person`; an operator actor with `person` | `CYX_CON_VALUE_INVALID` at `/actor/kind`; `CYX_CON_FIELD_MISSING` at `/actor/person`; `CYX_CON_VALUE_INVALID` at `/actor/person` | CON-15.7 |
 | 17 | `door` `program` without `program`; `door` `browser` with `program`; `refused` without `error`; `done` with `error` | `CYX_CON_FIELD_MISSING` at `/program`; `CYX_CON_VALUE_INVALID` at `/program`; `CYX_CON_FIELD_MISSING` at `/error`; `CYX_CON_VALUE_INVALID` at `/error` | CON-15.7 |
 | 18 | `export_asked` without `receipts`; `publish` with `count`; `day_closed` without `signature`; `publish` without `previous` | `CYX_CON_FIELD_MISSING` at `/receipts`; `CYX_CON_VALUE_INVALID` at `/count`; `CYX_CON_FIELD_MISSING` at `/signature`, at `/previous` | CON-15.7, CON-15.12 |
 | 19 | The act `read_dashboard`; a `person` object with `id`; a `record_id` that is not a uuid | `CYX_CON_VALUE_INVALID` at `/act`, `/object/id`, `/record_id` | CON-15.1, CON-15.7 |
+| 20 | `GET /activity?act=import&act=move`; `?from=yesterday`; a reader with `?person=` someone else | `CYX_HTTP_PARAMETER_INVALID` at `/act`, at `/from`; `CYX_ACT_NOT_ALLOWED` | CON-15.15 |
+| 21 | Records of 3 days; `from` the start of the second day, `to` the start of the third | Only the records of the second day, newest first | CON-15.15 |
+| 22 | A rename, a move of a folder, a `set_grants` and a `create_folder` | `before` and `after` as CON-15.16 gives them; a `sign_in` has neither | CON-15.16 |
+| 23 | A `delete` of a library panel; a `publish` asked of a 0.3.0 server | One record `delete_library_panel`; no record, `CYX_NOT_YET_AVAILABLE` | CON-15.17 |
+| 24 | A server stops with its chain open; Maintenance of another server closes it | `chain_closed` with the closer's `server` and `object` `log` naming the chain; `verify` passes | CON-15.11 |
+| 25 | Someone who can write to the store but has no signing key replaces a day's chains and its `day_closed` | `verify` fails on the signature | CON-15.13 |
+| 26 | The day close | One line of the technical log with the event `activity_day_closed` | CON-15.12 |
+| 27 | From 0.14.0: each act of CON-15.8 done through the program door | One record each, with `door` `program` and `program` | CON-15.1, CON-15.8 |
+| 28 | A `create_folder`, a `rename` and an `import` | No field of the record holds a value of a dashboard, a filter value or a member; the import names the draft, never the content of the file | CON-15.2 |
+| 29 | From 0.4.0: storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
+| 30 | From 0.4.0: two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
+| 31 | From 0.13.0: `ceyx install` adds a map resource | A record with `actor.kind` `operator`, `command` `install` and `door` `command` | CON-15.7 |

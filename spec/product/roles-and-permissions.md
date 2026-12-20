@@ -118,3 +118,79 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 - **ROL-8.4.** Of each person, Ceyx keeps the minimum the contract `ceyx.person` lists (CON-19): identifier,
   name, email, last sign-in, preferences, favorites and recent dashboards with the moments of
   the visits that "What changed" needs.
+
+## ROL-9 How `may` is decided
+- **ROL-9.1.** The `may` of a folder or an entry (CON-16.10, CON-17.8) holds the names of
+  ROL-2.5 that the person may do on it: those their role allows, whose function exists in the
+  version (RDM-4.1), and that the level they hold there allows, narrowed for a program by its
+  scopes (ROL-2.3). The level a person holds on a folder is the highest level of the groups of
+  their session in its `effective` (CON-17.3); an entry has the level of its folder.
+- **ROL-9.2.** Which actions are of the item and which of the folder:
+
+| Of | Actions | Level needed (ROL-3.2) |
+|---|---|---|
+| An entry | `view`, `interact`, `receipt`, `explore`, `what_changed`, `personal_views`, `favorites`, `export` | View |
+| An entry | `edit`, `publish`, `organize`, `download_definition`; `create` (to duplicate it) | Edit |
+| An entry | `delete`, `endorse` | Manage |
+| A folder | `view` (to list what it holds) | View |
+| A folder | `create`, `library`, `organize` (to rename and move what it holds) | Edit |
+| A folder | `delete`, `folders` (to create folders in it, and to rename, move or delete the folders it holds), `grant` | Manage |
+
+- **ROL-9.3.** Renaming, moving or deleting a folder needs `folders` on its parent; moving it
+  also needs `folders` on the new parent; creating one needs `folders` on the folder it is
+  created in (CON-17.10).
+- **ROL-9.4.** **The top level** has no grants and no `may` of its own. Only an administrator
+  creates, renames, moves or deletes a folder at the top level. A personal folder is at the top
+  level and is changed only as ROL-10 says.
+- **ROL-9.5.** **In the trash bin** an item has in its `may` only `delete` (to recover it, ROL-5.4),
+  for whoever holds Manage on the folder it left, its owner when it left a personal folder, and
+  an administrator; when that folder no longer exists, for whoever deleted it and an
+  administrator. Nothing else is done to it, and a reader never sees it (CON-16.8).
+- **ROL-9.6.** **The administrator** holds every action of ROL-2.5 that exists in the version on
+  every shared folder and on every item in one (ROL-3.6). On the personal folder of another
+  person, the administrator's `may` holds only `library_admin`: they see that it exists and when
+  it was last used, and reassign it (CON-17.5); they never list or open what it holds.
+
+## ROL-10 The personal folder
+- **ROL-10.1.** Every person whose role has `personal_folder` (ROL-2.5) has one personal folder.
+  It is stored by the first act that places something in it (an import, a duplicate, a recovery,
+  a folder created in it), as a step of that act in the folder tree (STO-3.13); until then it is
+  read as an empty folder. A person whose role loses `personal_folder` keeps it, and sees it
+  only when the role has it again.
+- **ROL-10.2.** It is at the top level (ROL-9.4). Its `name` is the person's name in
+  `ceyx.person` when it is stored, cut to 200 characters; its owner sees it under the text of
+  the catalog for "My folder", others under that name. Names must be unique among the shared
+  folders of a parent (CON-17.8); a personal folder takes part in no such comparison.
+- **ROL-10.3.** It counts toward the depth (CON-17.8): it is the first level of what it holds.
+  In it, its owner holds Manage, without `grant` and `endorse`: it has no grants (CON-17.5) and
+  nothing in it is marked reviewed.
+- **ROL-10.4.** **Last used** is the owner's last sign-in (CON-19). A personal folder is
+  **unused** when that sign-in is older than 90 days [Default] (ROL-8.3), or when there is none.
+- **ROL-10.5.** **Reassigning** (`reassign_personal_folder`, CON-17.10) moves what the folder
+  holds, as one act, into the personal folder of the new owner, as one folder named after the
+  old owner (ROL-10.2), and removes the old personal folder. The new owner's personal folder is
+  stored by that act if it was not (ROL-10.1). The new owner must have `personal_folder`;
+  otherwise the act is refused with `CYX_LIB_NOT_ALLOWED`. A name already taken there is
+  refused with `CYX_LIB_NAME_TAKEN`, and a depth over the limit with `CYX_LIB_DEPTH`.
+- **ROL-10.6.** **When the owner is forgotten** (CON-19.3) and the folder was not reassigned,
+  the folder and what it holds go to the trash bin as one act (CON-17.7), recorded. An
+  administrator may recover it within the time of the trash bin; it returns as one folder in
+  the administrator's own personal folder (CON-16.8).
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | An author whose group has View on folder A and Edit on its subfolder B | `may` of an entry of A: `favorites` and no `organize`; of an entry of B: also `organize` and `create`; of B: `create`, no `folders` | ROL-9.1, ROL-9.2 |
+| 2 | A reader whose group has Manage on a folder | `may` of its entries holds no action above View | ROL-9.1, ROL-3.4 |
+| 3 | An author with Manage on folder B, not on its parent A, renames B | Refused; with Manage on A, accepted | ROL-9.3 |
+| 4 | An author with Manage everywhere creates a folder at the top level | Refused; an administrator is accepted | ROL-9.4 |
+| 5 | An entry in the trash bin read by an author with Manage on the folder it left, by a reader with View there, and after the folder is deleted by whoever deleted the entry | `may` is `delete`; not found; `may` is `delete` | ROL-9.5 |
+| 6 | An administrator lists the personal folder of another person | Its existence and last sign-in; `may` is `library_admin`; nothing it holds | ROL-9.6 |
+| 7 | An author who has never imported lists Folders; then imports a file | An empty personal folder that is not stored; after the import, stored by the same act | ROL-10.1 |
+| 8 | Two authors with the same name; a shared folder at the top level with that name | Three folders accepted | ROL-10.2 |
+| 9 | An author creates 8 levels in their personal folder | The eighth level under the personal folder is refused with `CYX_LIB_DEPTH` | ROL-10.3 |
+| 10 | An author signed in 91 days ago; one who never signed in since the folder was stored | Both listed as unused | ROL-10.4 |
+| 11 | Reassign to an author with a personal folder holding a folder of the old owner's name; to a reader | `CYX_LIB_NAME_TAKEN`; `CYX_LIB_NOT_ALLOWED` | ROL-10.5 |
+| 12 | Reassign to an author with no stored personal folder | Its personal folder stored and holding one folder named after the old owner; the old one gone; one act recorded | ROL-10.5 |
+| 13 | Forget a person whose personal folder holds 3 dashboards; the administrator recovers it | One act to the trash bin; recovered as one folder in the administrator's personal folder | ROL-10.6 |

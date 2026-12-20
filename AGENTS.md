@@ -17,6 +17,13 @@ module of the platform, is named anywhere (FLU-10.2).
 - **Specification session:** edit only the specification scope
   (`.github/specification-scope.txt`), on `spec/<topic>` branches; create issues; review every
   implementation pull request; follow the repository without being asked (FLU-12).
+- **Issues by area, never small (FLU-4.3).** The specification author cuts every issue by
+  area (signatures, storage, the folder tree, a screen, CI): all the work of one area in a
+  version is one issue, one pull request and one run of CI. A small issue of its own is never
+  opened for a fix, a text, a check or a tool: it joins the open issue of its area, or the
+  next one. Only what several issues need first has an issue of its own (FLU-4.4). An area
+  is split only when it would not fit in one review. Before an issue is opened, every file,
+  rule and dependency it needs is checked, so that it is never closed and opened again.
 - Never merge, approve, tag, release or change repository settings. These commands are denied
   by `.claude/settings.json`. If any command or tool is denied, stop: never reach the same
   result through another command, another tool (including MCP tools) or a program of your own
@@ -148,4 +155,23 @@ The full rules are in `spec/engineering/standards.md`; CI enforces most of them 
    request (FLU-3.5).
 5. Respond to review with new commits, stating what changed and in which commit. Never
    rebase, amend or force-push a pushed branch (FLU-3.6).
+   Push once per round: the commits of one round of work or of review go in one push, never
+   one push per commit and never a push only to see what CI says. Every run takes runners
+   that all modules of the platform share (CIN-3.16).
+   Read the output of a failed job once, fix every failure it shows, and push once.
 6. Stop. Only the maintainer merges, tags and releases.
+
+## 8. CI time (every session)
+
+CI runs one pull request at a time (CIN-3.17), so a wasted run delays every session.
+
+- **Green before the push.** Run locally every check the change can break before pushing. A
+  specification change that touches `contracts/`, an error code or a text runs
+  `cargo test --workspace`, `npm --prefix browser test` and
+  `python3 scripts/contracts/check_contracts.py` too, not only `build_index.py --check`.
+- **One push per pull request.** Gather every change of the round and push once. Never push
+  again while its run goes on, unless it failed.
+- **Cancel what a push makes stale.** A push cancels the unfinished runs of the commit before
+  it, in the same step.
+- **Times are measured, never guessed.** Report a run with the start time GitHub shows and the
+  duration the same check took last time; nothing else.
