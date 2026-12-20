@@ -160,7 +160,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.folder` |
-| `id`, `name` | id; string | Yes | Name of 1 to 200 characters, unique among the shared folders of its parent (CNV-4); a personal folder takes part in no such comparison (ROL-10.2). The `id` of a personal folder is `p_` and the first 62 lowercase hexadecimal digits of the SHA-256 of the canonical form of its `owner` (CON-16.23), the same before and after it is stored (ROL-10.1); the `id` of a shared folder is `f_` and 32 lowercase hexadecimal digits of a new identifier of the randomness port (ENG-4.2) |
+| `id`, `name` | id; string | Yes | Name of 1 to 200 characters, unique among the shared folders of its parent (CNV-4); a personal folder takes part in no such comparison (ROL-10.2). The `id` of a personal folder is `p_` and the first 62 lowercase hexadecimal digits of the SHA-256 of the canonical form of its `owner` (CON-16.23), the same before and after it is stored (ROL-10.1); a folder reassigned (ROL-10.5) keeps its `id`, so when that `id` is already held by a folder that is not the owner's personal folder, the owner's personal folder is `p_`, the first 58 of those digits, `_` and the first of 1 to 999 that gives an `id` not held in the tree; the `id` of a shared folder is `f_` and 32 lowercase hexadecimal digits of a new identifier of the randomness port (ENG-4.2) |
 | `parent` | id | No | Absent at the top. At most 8 levels [Default] |
 | `kind` | enum | Yes | `shared`, or `personal` with `owner` |
 | `owner` | person (CON-16.23) | Only `personal`, and there required | The person whose folder it is |
