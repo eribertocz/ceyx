@@ -160,12 +160,12 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.folder` |
-| `id`, `name` | id; string | Yes | Name of 1 to 200 characters, unique among the folders of its parent (CNV-4) |
+| `id`, `name` | id; string | Yes | Name of 1 to 200 characters, unique among the shared folders of its parent (CNV-4); a personal folder takes part in no such comparison (ROL-10.2). The `id` of a personal folder is `p_` and the first 62 lowercase hexadecimal digits of the SHA-256 of the canonical form of its `owner` (CON-16.23), the same before and after it is stored (ROL-10.1); the `id` of a shared folder is `f_` and 32 lowercase hexadecimal digits of a new identifier of the randomness port (ENG-4.2) |
 | `parent` | id | No | Absent at the top. At most 8 levels [Default] |
 | `kind` | enum | Yes | `shared`, or `personal` with `owner` |
 | `owner` | person (CON-16.23) | Only `personal`, and there required | The person whose folder it is |
 | `grants` | array | No | What this folder adds: each a `group` (1 to 256 characters) and a `level` (`view`, `edit`, `manage`); at most 100. Never on a personal folder (CON-17.5) |
-| `effective` | array | Computed | Every group with access, its `level` and `from`, the `id` of the folder it comes from; at most 10 000 (CFG-3.8). Never on a personal folder |
+| `effective` | array | Computed | Every group with access, its `level` and `from`, the `id` of the folder it comes from, in increasing byte order of `group`; at most 10 000 (CFG-3.8). Never on a personal folder |
 | `trash` | object | No | When in the trash bin (CON-66): `since` and `until` (instants), and, when present, `from`, its parent before, and `with`, the folder whose deletion sent it there |
 | `may` | array of enum | Yes | The actions of ROL-2.5 the person who asks may do here (ROL-9) |
 | `identity` | identity | Yes | The state acts name as `on` |
