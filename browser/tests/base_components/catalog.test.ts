@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe("the catalog only grows (DSG-10.1)", () => {
-  test("dsg_10_1_the_components_of_0_2_0_are_those_of_their_rows", () => {
+  test("dsg_10_1_dsg_10_3_the_components_of_0_2_0_and_0_3_0_are_those_of_their_rows", () => {
     expect(COMPONENTS).toEqual({
       button: "0.2.0",
       "icon-button": "0.2.0",
@@ -33,6 +33,16 @@ describe("the catalog only grows (DSG-10.1)", () => {
       dialog: "0.2.0",
       tooltip: "0.2.0",
       notice: "0.2.0",
+      checkbox: "0.3.0",
+      "radio-group": "0.3.0",
+      "text-field": "0.3.0",
+      "search-field": "0.3.0",
+      tree: "0.3.0",
+      "list-with-columns": "0.3.0",
+      card: "0.3.0",
+      breadcrumb: "0.3.0",
+      "load-more": "0.3.0",
+      "file-chooser": "0.3.0",
     });
   });
 

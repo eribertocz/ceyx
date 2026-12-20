@@ -18,6 +18,18 @@ export interface TextWithArguments {
 /** A text given to a component: a key of the catalog, alone or with its arguments. */
 export type Text = TextKey | TextWithArguments;
 
+/**
+ * A text that is not of the catalog: a name an author wrote or the server delivered (a folder, a
+ * dashboard, a file). It is always drawn as text, never read as markup (PRI-16, ENG-3.12).
+ */
+export interface Content {
+  /** The text, as it was written. */
+  readonly content: string;
+}
+
+/** What a component shows as a name: a text of the catalog, or content. */
+export type Shown = Text | Content;
+
 const CATALOG = Symbol("catalog");
 
 /** Make `catalog` the catalog of the components drawn inside the calling component. */
@@ -42,4 +54,9 @@ export function textIn(catalog: Catalog, text: Text): string {
     typeof text === "string" ? [text, {}] : [text.key, text.arguments];
   const outcome = formatText(catalog, key, messageArguments);
   return outcome.ok ? outcome.text : key;
+}
+
+/** `shown` in `catalog`: a text of the catalog formatted, or content as it was written. */
+export function shownIn(catalog: Catalog, shown: Shown): string {
+  return typeof shown === "object" && "content" in shown ? shown.content : textIn(catalog, shown);
 }
