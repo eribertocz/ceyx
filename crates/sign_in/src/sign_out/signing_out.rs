@@ -2,6 +2,7 @@
 
 use ceyx_contracts::error::{ErrorClass, Failure};
 use ceyx_http_server::RequestHead;
+use ceyx_index::session::SessionPerson;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::HeldSessions;
 
@@ -16,6 +17,8 @@ pub enum SignedOut {
     Ended {
         /// The provider's own session identifier.
         sid: Option<String>,
+        /// The person whose session it was, for the activity log (ROL-7.1).
+        person: SessionPerson,
     },
 }
 
@@ -50,7 +53,8 @@ impl Sessions<'_> {
             Err(failure) => return Err(failure),
         };
         let sid = session.record().entry.sid.clone();
+        let person = session.record().entry.person.clone();
         self.end(feed, memory, &session).await?;
-        Ok(SignedOut::Ended { sid })
+        Ok(SignedOut::Ended { sid, person })
     }
 }

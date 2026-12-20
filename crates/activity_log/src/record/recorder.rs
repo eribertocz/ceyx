@@ -319,3 +319,35 @@ fn stored_outcome(record: &ActivityRecordDocument) -> ActivityOutcome {
         ActivityRecordOutcome::Done | ActivityRecordOutcome::NotDone => ActivityOutcome::Done,
     }
 }
+
+/// The future of a record.
+pub type RecordFuture<'a> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), Failure>> + Send + 'a>>;
+
+/// What a door needs of the recorder of its server: the acts without an item step and the
+/// refusals, as [`Recorder::ended`] and [`Recorder::refused`] record them.
+pub trait Recording: Send + Sync {
+    /// Records `act` once with its final outcome (CON-15.4).
+    ///
+    /// # Errors
+    ///
+    /// As [`Recorder::ended`].
+    fn ended<'a>(&'a self, act: &'a Act, ended: Ended<'a>) -> RecordFuture<'a>;
+
+    /// Records that `act` was refused with `refusal` (CON-15.9).
+    ///
+    /// # Errors
+    ///
+    /// As [`Recorder::refused`].
+    fn refused<'a>(&'a self, act: &'a Act, refusal: &'a Failure) -> RecordFuture<'a>;
+}
+
+impl Recording for Recorder<'_> {
+    fn ended<'a>(&'a self, act: &'a Act, ended: Ended<'a>) -> RecordFuture<'a> {
+        Box::pin(Recorder::ended(self, act, ended))
+    }
+
+    fn refused<'a>(&'a self, act: &'a Act, refusal: &'a Failure) -> RecordFuture<'a> {
+        Box::pin(Recorder::refused(self, act, refusal))
+    }
+}

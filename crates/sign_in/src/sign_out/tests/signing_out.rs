@@ -20,7 +20,8 @@ async fn sgn_7_1_signing_out_ends_the_session_on_every_server() {
     assert_eq!(
         signed_out.unwrap(),
         SignedOut::Ended {
-            sid: Some("provider-session-1".to_owned())
+            sid: Some("provider-session-1".to_owned()),
+            person: created.session.record().entry.person.clone(),
         }
     );
     assert_eq!(setup.index.entry(&sequence).unwrap(), None);
@@ -78,6 +79,10 @@ async fn sgn_7_1_a_failure_of_storage_is_answered_unchanged() {
 fn sgn_1_3_signing_out_shows_no_sid_when_printed() {
     let ended = SignedOut::Ended {
         sid: Some("provider-session-1".to_owned()),
+        person: ceyx_index::session::SessionPerson::new(
+            "https://id.example.test".to_owned(),
+            "person-1".to_owned(),
+        ),
     };
     assert_eq!(format!("{ended:?}"), "Ended(..)");
     assert_eq!(format!("{:?}", SignedOut::NoSession), "NoSession");

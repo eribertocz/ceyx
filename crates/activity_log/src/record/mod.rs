@@ -17,7 +17,7 @@ mod recorder;
 mod refusals;
 
 pub use act::{Act, ActedOn, Actor, Change, Door, ProgramName, RecordedAct};
-pub use recorder::{Ended, Recorder};
+pub use recorder::{Ended, RecordFuture, Recorder, Recording};
 
 #[cfg(test)]
 pub(crate) mod tests;

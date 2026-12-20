@@ -51,3 +51,37 @@ async fn sgn_3_18_the_session_cookie_is_the_session_cookie_never_the_attempt_coo
     assert!(format!("{reply:?}").contains("Set(Session, "));
     assert!(!format!("{reply:?}").contains("Set(SignInAttempt, "));
 }
+
+#[tokio::test]
+async fn rol_7_1_con_15_4_a_sign_in_is_recorded_once_through_the_browser_before_it_is_answered() {
+    let server = Server::new(ID_TOKEN);
+    let feed = server.feed().await;
+    let routes = server.routes(&feed);
+    let _ = get(&routes, "/signin", &[]).await;
+    assert!(server.recording.acts.lock().unwrap().is_empty());
+    let cookie = attempt_cookie();
+    let _ = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
+    let acts = server.recording.acts.lock().unwrap();
+    assert_eq!(acts.len(), 1);
+    assert_eq!(acts[0].act, ceyx_activity_log::record::RecordedAct::SignIn);
+    assert_eq!(acts[0].door, ceyx_activity_log::record::Door::Browser);
+    assert_eq!(acts[0].object, None);
+    assert_eq!(acts[0].change, ceyx_activity_log::record::Change::default());
+}
+
+#[tokio::test]
+async fn con_15_4_a_sign_in_whose_record_cannot_be_written_ends_its_session() {
+    let server = Server::new(ID_TOKEN);
+    server
+        .recording
+        .failing
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let feed = server.feed().await;
+    let routes = server.routes(&feed);
+    let _ = get(&routes, "/signin", &[]).await;
+    let cookie = attempt_cookie();
+    let reply = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
+    let expected = super::failure_page_of("CYX_ACT_UNAVAILABLE").with_cookie(attempt_cleared());
+    assert_eq!(reply, expected);
+    assert_eq!(server.index.of_sid("provider-session-1").unwrap().len(), 0);
+}

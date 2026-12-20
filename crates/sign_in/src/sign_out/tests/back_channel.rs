@@ -23,7 +23,13 @@ async fn sgn_7_2_a_logout_token_for_a_sid_ends_its_sessions_on_every_server() {
         .back_channel()
         .sign_out(&mut feed, &mut memory, &secret(VALID))
         .await;
-    assert_eq!(outcome, Ok(BackChannelOutcome::Ended { sessions: 2 }));
+    assert!(matches!(
+        outcome,
+        Ok(BackChannelOutcome::Ended {
+            sessions: 2,
+            person: Some(_)
+        })
+    ));
     let sessions = setup.sessions();
     for created in [&first, &second] {
         assert_eq!(
@@ -54,7 +60,13 @@ async fn sgn_7_2_a_logout_token_without_sid_ends_the_sessions_of_the_person() {
         .back_channel()
         .sign_out(&mut feed, &mut memory, &secret(OF_PERSON))
         .await;
-    assert_eq!(outcome, Ok(BackChannelOutcome::Ended { sessions: 1 }));
+    assert!(matches!(
+        outcome,
+        Ok(BackChannelOutcome::Ended {
+            sessions: 1,
+            person: Some(_)
+        })
+    ));
     let head = sign_out_request(&created);
     let refused = setup
         .sessions()
@@ -75,7 +87,13 @@ async fn con_45_7_a_token_with_no_session_or_a_refused_token_ends_nothing() {
     let none = back_channel
         .sign_out(&mut feed, &mut memory, &secret(OTHER_SID))
         .await;
-    assert_eq!(none, Ok(BackChannelOutcome::Ended { sessions: 0 }));
+    assert_eq!(
+        none,
+        Ok(BackChannelOutcome::Ended {
+            sessions: 0,
+            person: None
+        })
+    );
     let refused = back_channel
         .sign_out(&mut feed, &mut memory, &secret(OTHER_AUDIENCE))
         .await;
@@ -115,7 +133,7 @@ async fn con_45_7_con_45_8_the_same_jti_again_answers_200_and_ends_nothing() {
             .is_some()
     );
     assert_eq!(
-        back_channel_reply(again),
+        back_channel_reply(&again),
         Reply::new(Status::Ok, ReplyBody::Empty)
     );
 }
@@ -147,12 +165,15 @@ async fn con_45_8_a_jti_is_kept_by_iss_and_jti_for_10_minutes() {
 #[test]
 fn con_45_7_the_answers_of_the_back_channel() {
     assert_eq!(
-        back_channel_reply(Ok(BackChannelOutcome::Ended { sessions: 0 })),
+        back_channel_reply(&Ok(BackChannelOutcome::Ended {
+            sessions: 0,
+            person: None
+        })),
         Reply::new(Status::Ok, ReplyBody::Empty)
     );
     let invalid = Failure::new(ErrorCode::SIGN_TOKEN_INVALID);
     assert_eq!(
-        back_channel_reply(Err(invalid)),
+        back_channel_reply(&Err(invalid)),
         Reply::back_channel_failure(invalid)
     );
     assert_ne!(

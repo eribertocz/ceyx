@@ -268,3 +268,34 @@ pub struct Act {
     /// The request, to find its technical detail (ERR-6.1).
     pub request_id: Uuid,
 }
+
+impl Act {
+    /// The act `act` of the person of `issuer` and `subject` through `door`, on nothing, with
+    /// nothing changed, in the request `request`.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when `request` is not written as a uuid of the contracts, which its
+    /// form excludes.
+    pub fn of_person(
+        act: RecordedAct,
+        issuer: &str,
+        subject: &str,
+        door: Door,
+        request: uuid::Uuid,
+    ) -> Result<Self, ceyx_contracts::error::Failure> {
+        let request_id = Uuid::parse(&request.hyphenated().to_string())
+            .ok_or_else(ceyx_contracts::error::Failure::internal)?;
+        Ok(Self {
+            act,
+            actor: Actor::Person(ActivityRecordPersonIdentity {
+                issuer: issuer.to_owned(),
+                subject: subject.to_owned(),
+            }),
+            door,
+            object: None,
+            change: Change::default(),
+            request_id,
+        })
+    }
+}

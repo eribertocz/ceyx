@@ -2,6 +2,7 @@
 
 use std::sync::Mutex;
 
+use ceyx_activity_log::record::Recording;
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid;
@@ -74,6 +75,8 @@ pub struct SignInRoutes<'a, 'feed> {
     pub memory: &'a tokio::sync::Mutex<HeldSessions>,
     /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
     pub session_limits: SessionLimits,
+    /// The recorder of the activity log of the server (ROL-7.1).
+    pub recorder: &'a dyn Recording,
 }
 
 impl SignInRoutes<'_, '_> {

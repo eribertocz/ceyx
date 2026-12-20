@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::SessionsSessionKind;
 use ceyx_http_server::{CookieName, InboundRequest, Reply, SetCookie, request_cookie};
@@ -72,7 +73,8 @@ impl SignInRoutes<'_, '_> {
     }
 
     /// Signs in the person of the provider's answer to `request`: the kept place and the
-    /// session cookie. The provider unreachable at the return fails the exchange of the code:
+    /// session cookie, once `sign_in` is recorded (ROL-7.1, CON-15.4); when it cannot be, the
+    /// new session is ended again and the return answers `CYX_ACT_UNAVAILABLE`. The provider unreachable at the return fails the exchange of the code:
     /// the refusal `exchange_failed`, `CYX_SIGN_FAILED` (SGN-3.5).
     async fn signed_in(
         &self,
@@ -107,6 +109,22 @@ impl SignInRoutes<'_, '_> {
             .create(&mut feed, &mut memory, new)
             .await
             .map_err(ReturnRefusal::answered)?;
+        let person = &created.session.record().entry.person;
+        let act = Act::of_person(
+            RecordedAct::SignIn,
+            person.issuer(),
+            person.subject(),
+            Door::Browser,
+            request.request_id,
+        )
+        .map_err(ReturnRefusal::answered)?;
+        if let Err(failure) = self.recorder.ended(&act, Ended::Done).await {
+            let _ = self
+                .sessions()
+                .end(&mut feed, &mut memory, &created.session)
+                .await;
+            return Err(ReturnRefusal::answered(failure));
+        }
         Ok((accepted.place, created.cookie))
     }
 

@@ -25,6 +25,7 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_commands::{ServerDoor, ServingFuture, StartedServer};
 use ceyx_contracts::error::Failure;
@@ -34,6 +35,7 @@ use ceyx_index::session::SessionIndex;
 use ceyx_roles::RoleGrants;
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_sign_in::sign_out::SeenLogoutTokens;
+use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::HeldSessions;
 use ceyx_telemetry::Metrics;
 use ceyx_web_door::route_table;
@@ -94,7 +96,7 @@ impl ServerDoor for WebServer {
                 handler: Arc::new(door),
                 clock: Arc::clone(&self.clock),
                 randomness: Arc::clone(&self.randomness),
-                metrics: Metrics::disabled(),
+                metrics: shared.metrics.clone(),
             },
         );
         Ok(Box::pin(serve(shared, server, listener, (self.signal)())))
@@ -114,13 +116,22 @@ struct Lasting {
 }
 
 /// What the server shares, for the life of its process: `lasting`, the settings `values` and
-/// the role grants `grants`, with the ports of `door` shared.
+/// the role grants `grants`, with the ports of `door` shared, the recorder of the activity log
+/// and the metrics the server is built with.
 fn shared_state(
     lasting: Lasting,
     values: ServerValues,
     grants: RoleGrants,
     door: &WebServer,
 ) -> &'static Shared {
+    let metrics = Metrics::disabled();
+    let server = lasting.feed.identity().clone();
+    let steps = StepWriter {
+        store: lasting.store,
+        clock: lasting.clock,
+        randomness: lasting.randomness,
+        server: server.clone(),
+    };
     let clock = Arc::clone(&door.clock);
     let streams = EventStreams::new(Arc::clone(&clock), values.lifetimes);
     let shared = Shared {
@@ -128,7 +139,7 @@ fn shared_state(
         clock: lasting.clock,
         clock_port: Arc::clone(&clock),
         randomness: lasting.randomness,
-        server: lasting.feed.identity().clone(),
+        server,
         grants,
         calls: Arc::clone(&door.calls),
         provider: ProviderHolder::new(),
@@ -140,6 +151,8 @@ fn shared_state(
         seen: SeenLogoutTokens::new(),
         streams: Arc::new(streams),
         complete_round: Mutex::new(None),
+        recorder: Recorder::new(steps, metrics.clone()),
+        metrics,
         stopping: AtomicBool::new(false),
         in_course: AtomicUsize::new(0),
         values,

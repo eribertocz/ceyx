@@ -149,6 +149,46 @@ struct Server {
     index: SessionIndex,
     /// The sessions held in memory.
     memory: tokio::sync::Mutex<HeldSessions>,
+    /// What the activity log records.
+    recording: FakeRecording,
+}
+
+/// A recorder of the activity log in memory, which fails when told to.
+#[derive(Default)]
+pub(super) struct FakeRecording {
+    /// The acts recorded.
+    pub(super) acts: Mutex<Vec<ceyx_activity_log::record::Act>>,
+    /// Whether the next records fail with `CYX_ACT_UNAVAILABLE`.
+    pub(super) failing: std::sync::atomic::AtomicBool,
+}
+
+impl ceyx_activity_log::record::Recording for FakeRecording {
+    fn ended<'a>(
+        &'a self,
+        act: &'a ceyx_activity_log::record::Act,
+        _: ceyx_activity_log::record::Ended<'a>,
+    ) -> ceyx_activity_log::record::RecordFuture<'a> {
+        let outcome = if self.failing.load(std::sync::atomic::Ordering::SeqCst) {
+            let wait = ceyx_contracts::error::RetryAfterSeconds::new(5).unwrap();
+            Err(ceyx_contracts::error::Failure::retry_after(
+                ceyx_contracts::error::RetryAfterErrorCode::ACT_UNAVAILABLE,
+                wait,
+            ))
+        } else {
+            self.acts.lock().unwrap().push(act.clone());
+            Ok(())
+        };
+        Box::pin(std::future::ready(outcome))
+    }
+
+    fn refused<'a>(
+        &'a self,
+        act: &'a ceyx_activity_log::record::Act,
+        _: &'a ceyx_contracts::error::Failure,
+    ) -> ceyx_activity_log::record::RecordFuture<'a> {
+        self.acts.lock().unwrap().push(act.clone());
+        Box::pin(std::future::ready(Ok(())))
+    }
 }
 
 impl Server {
@@ -190,6 +230,7 @@ impl Server {
             grants: grants(),
             index: SessionIndex::new(),
             memory: tokio::sync::Mutex::new(HeldSessions::new()),
+            recording: FakeRecording::default(),
         }
     }
 
@@ -226,6 +267,7 @@ impl Server {
                 longest: std::time::Duration::from_hours(12),
                 screen_longest: None,
             },
+            recorder: &self.recording,
         }
     }
 
