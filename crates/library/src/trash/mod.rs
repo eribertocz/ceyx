@@ -7,7 +7,8 @@ use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{EntryStateTrash, Instant};
-use ceyx_storage::tree::{Folder, TrashTime};
+use ceyx_roles::Person;
+use ceyx_storage::tree::{Folder, FolderOwner, TrashTime};
 
 /// The instant `now` as Ceyx writes it (CON-1.12).
 ///
@@ -20,13 +21,13 @@ pub fn instant_of(now: WallTime) -> Result<Instant, Failure> {
         .ok_or_else(Failure::internal)
 }
 
-/// When an item sent to the trash bin at `now` goes there and is removed: `now`, and `now` plus
-/// `keep`, `keep.trash` (CFG-6.2, CON-16.8).
+/// When an item sent to the trash bin by `by` at `now` goes there and is removed: `now`, and
+/// `now` plus `keep`, `keep.trash` (CFG-6.2, CON-16.8, ROL-9.5).
 ///
 /// # Errors
 ///
 /// [`Failure::internal`] when an instant is outside the years Ceyx writes.
-pub fn trash_time(now: WallTime, keep: Duration) -> Result<TrashTime, Failure> {
+pub fn trash_time(now: WallTime, keep: Duration, by: FolderOwner) -> Result<TrashTime, Failure> {
     let kept = i128::try_from(keep.as_nanos()).map_err(|_| Failure::internal())?;
     let until = now
         .unix_nanoseconds()
@@ -35,6 +36,7 @@ pub fn trash_time(now: WallTime, keep: Duration) -> Result<TrashTime, Failure> {
     Ok(TrashTime {
         since: instant_of(now)?,
         until: instant_of(WallTime::from_unix_nanoseconds(until))?,
+        by,
     })
 }
 
@@ -49,6 +51,8 @@ pub struct EntryTrash {
     pub from: Identifier,
     /// The folder whose deletion sent it there, when it went with its folder.
     pub with: Option<Identifier>,
+    /// Who deleted it, or the folder it went with (ROL-9.5): stored only, never delivered.
+    pub by: Person,
 }
 
 /// Where an entry is in the trash bin, from its own `trash` and its folder `folder`, whose
@@ -68,6 +72,10 @@ pub fn trash_of<'a>(
             until: trash.until.clone(),
             from: trash.from.clone(),
             with: trash.with.clone(),
+            by: Person {
+                issuer: trash.by.issuer.clone(),
+                subject: trash.by.subject.clone(),
+            },
         });
     }
     let held = folder_of(folder)?;
@@ -77,5 +85,9 @@ pub fn trash_of<'a>(
         until: trash.until.clone(),
         from: folder.clone(),
         with: Some(trash.with.clone().unwrap_or_else(|| held.id.clone())),
+        by: Person {
+            issuer: trash.by.issuer.clone(),
+            subject: trash.by.subject.clone(),
+        },
     })
 }

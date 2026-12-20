@@ -144,7 +144,7 @@ pub async fn run_tree_act(
     let new_id = new_shared_folder_id(writer.clock, writer.randomness)?;
     let now = writer.clock.wall_time();
     let day = day_of(now)?;
-    let time = trash_time(now, acts.keep_trash)?;
+    let time = trash_time(now, acts.keep_trash, requester.viewer.owner())?;
     let input = ActInput {
         reading: acts.reading,
         viewer: &requester.viewer,
@@ -194,7 +194,7 @@ pub(super) async fn check_move(
     let new_id = new_shared_folder_id(writer.clock, writer.randomness)?;
     let now = writer.clock.wall_time();
     let day = day_of(now)?;
-    let time = trash_time(now, acts.keep_trash)?;
+    let time = trash_time(now, acts.keep_trash, requester.viewer.owner())?;
     let input = ActInput {
         reading: acts.reading,
         viewer: &requester.viewer,

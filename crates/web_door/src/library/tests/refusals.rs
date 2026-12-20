@@ -1,6 +1,8 @@
 //! What the routes refuse before any item is read, and what comes in a later version
 //! (CON-62.1, CON-62.2, CON-62.5, CON-64.3; test cases 1, 2, 5 and 10 of library-requests).
 
+use ceyx_http_server::{ReleaseVersion, Reply};
+
 use super::{Server, administrator, asked, code_of, create_folder, import};
 
 #[tokio::test]
@@ -70,34 +72,42 @@ async fn con_62_5_case_5_a_request_of_a_later_version_is_not_yet_available() {
     let target = format!("/api/v1/entries/{entry}/acts");
     let publish = asked("publish", &format!(",\"on\":\"{identity}\""));
     let records = server.store.count("activity/");
-    for reply in [
-        server
-            .json(administrator(), "POST", &target, &publish)
-            .await,
-        server
-            .json(
-                administrator(),
-                "POST",
-                "/api/v1/entries",
-                &asked("create_dashboard", ",\"way\":\"empty\""),
-            )
-            .await,
-        server
-            .json(
-                administrator(),
-                "POST",
-                "/api/v1/entries",
-                &asked("save_library_panel", ""),
-            )
-            .await,
-        server
-            .get(administrator(), "/api/v1/entries?broken=true")
-            .await,
-        server
-            .get(administrator(), "/api/v1/entries?order=opened")
-            .await,
+    let create = asked("create_dashboard", ",\"way\":\"empty\"");
+    let save = asked("save_library_panel", "");
+    for (reply, version) in [
+        (
+            server
+                .json(administrator(), "POST", &target, &publish)
+                .await,
+            (0, 5),
+        ),
+        (
+            server
+                .json(administrator(), "POST", "/api/v1/entries", &create)
+                .await,
+            (0, 10),
+        ),
+        (
+            server
+                .json(administrator(), "POST", "/api/v1/entries", &save)
+                .await,
+            (0, 15),
+        ),
+        (
+            server
+                .get(administrator(), "/api/v1/entries?broken=true")
+                .await,
+            (0, 10),
+        ),
+        (
+            server
+                .get(administrator(), "/api/v1/entries?order=opened")
+                .await,
+            (0, 5),
+        ),
     ] {
-        assert_eq!(code_of(&reply).as_deref(), Some("CYX_NOT_YET_AVAILABLE"));
+        let expected = Reply::not_yet_available(ReleaseVersion::new(version.0, version.1, 0));
+        assert_eq!(reply, expected);
     }
     assert_eq!(server.store.count("activity/"), records);
 }

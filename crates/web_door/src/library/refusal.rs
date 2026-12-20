@@ -7,7 +7,7 @@ use ceyx_contracts::document::{
     MaxDepth, MaxDocumentBytes, Rejection, read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_http_server::Reply;
+use ceyx_http_server::{ReleaseVersion, Reply};
 use ceyx_library::import::ImportFailure;
 
 /// The empty page the place of a finding is set in: one finding has no other to be ordered
@@ -64,14 +64,31 @@ pub(super) fn import_refused(refusal: ImportFailure) -> Reply {
 pub(super) fn panel_in_use(entries: &[ceyx_contracts::document::Identifier]) -> Reply {
     let accepted = entries
         .iter()
-        .map(|entry| AcceptedValue::Text(entry.as_str().to_owned()))
+        .map(|entry| entry.as_str().to_owned())
         .collect();
-    reply_at(ErrorCode::LIB_PANEL_IN_USE, JsonPointer::root(), accepted)
+    Reply::failure_accepting(Failure::new(ErrorCode::LIB_PANEL_IN_USE), accepted)
 }
 
-/// `CYX_NOT_YET_AVAILABLE` for a request of a later version (CON-62.5, CON-26.7).
-pub(super) const fn not_yet_available() -> Reply {
-    Reply::failure(Failure::new(ErrorCode::NOT_YET_AVAILABLE))
+/// A request of a later version, by the version that brings it (CON-62.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Later {
+    /// `publish`, `restore`, `download_definition` and the order `opened`: 0.5.0.
+    Publishing,
+    /// `create_dashboard` and the parameter `broken`: 0.10.0.
+    Editing,
+    /// `save_library_panel`: 0.15.0.
+    LibraryPanels,
+}
+
+/// `CYX_NOT_YET_AVAILABLE` for a request of a later version, with that version in
+/// `available_in` (CON-62.5, CON-26.7).
+pub(super) fn not_yet_available(later: Later) -> Reply {
+    let version = match later {
+        Later::Publishing => ReleaseVersion::new(0, 5, 0),
+        Later::Editing => ReleaseVersion::new(0, 10, 0),
+        Later::LibraryPanels => ReleaseVersion::new(0, 15, 0),
+    };
+    Reply::not_yet_available(version)
 }
 
 /// `CYX_HTTP_BODY_INVALID`: a body of a request the route does not take (CON-62.1).

@@ -19,6 +19,10 @@ fn time() -> TrashTime {
     TrashTime {
         since: Instant::parse("2026-12-20T10:00:00Z").unwrap(),
         until: Instant::parse("2027-01-19T10:00:00Z").unwrap(),
+        by: crate::tree::FolderOwner {
+            issuer: "https://id.example.test".to_owned(),
+            subject: "ada".to_owned(),
+        },
     }
 }
 
@@ -66,6 +70,7 @@ async fn con_66_1_a_folder_goes_to_the_trash_bin_with_the_folders_under_it_in_on
             until: time().until,
             from: Some(id("f_company")),
             with: None,
+            by: time().by,
         })
     );
     let east = after.folder(&id("f_east")).unwrap();

@@ -22,7 +22,7 @@ use super::folders::{language_name, preview_reply};
 use super::page::{Cut, PageEntry, page_reply};
 use super::parameters::{InvalidParameter, Query};
 use super::person::LibraryPerson;
-use super::refusal::{not_yet_available, panel_in_use, parameter_invalid};
+use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
 
 /// The items a page of search holds by default (CON-64.3).
@@ -162,8 +162,11 @@ impl LibraryRoutes<'_> {
             Ok(read) => read,
             Err(invalid) => return parameter_invalid(&invalid.0),
         };
-        let Some(order) = asked.order.filter(|_| !asked.broken) else {
-            return not_yet_available();
+        if asked.broken {
+            return not_yet_available(Later::Editing);
+        }
+        let Some(order) = asked.order else {
+            return not_yet_available(Later::Publishing);
         };
         let answer = async {
             if let Some(folder) = &asked.filter.folder
@@ -281,7 +284,7 @@ impl LibraryRoutes<'_> {
             Err(reply) => return reply,
         };
         let Some(change) = change_of(&asked) else {
-            return not_yet_available();
+            return not_yet_available(Later::Publishing);
         };
         let entry_request = match asked.on() {
             Ok(on) => EntryRequest { entry, on, change },

@@ -143,6 +143,7 @@ pub(super) async fn changed_state(
         EntryChange::Move { folder } => moved(input, tree, old, state, folder).await,
         EntryChange::Delete => {
             state.trash = Some(EntryStateTrash {
+                by: person_of(input),
                 from: old.folder.clone(),
                 since: input.time.since.clone(),
                 until: input.time.until.clone(),

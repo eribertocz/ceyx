@@ -33,6 +33,7 @@ async fn three_entries() -> (MemoryStore, LibraryIndex) {
         since: dashboard().created.at,
         until: dashboard().created.at,
         with: Some(identifier("f_sales")),
+        by: dashboard().created.by,
     });
     ports
         .state(&store, "entries/d_trashed", None, entry_body(&trashed))

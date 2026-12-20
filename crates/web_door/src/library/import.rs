@@ -11,7 +11,7 @@ use super::body::read_request;
 use super::entries::{IndexUses, entry_reply};
 use super::parameters::Query;
 use super::person::LibraryPerson;
-use super::refusal::{import_refused, not_yet_available, parameter_invalid};
+use super::refusal::{Later, import_refused, not_yet_available, parameter_invalid};
 use super::routes::{LibraryRoutes, request_id_of};
 
 impl LibraryRoutes<'_> {
@@ -42,7 +42,10 @@ impl LibraryRoutes<'_> {
             return match read_request(request, &[Asked::CreateDashboard, Asked::SaveLibraryPanel])
                 .await
             {
-                Ok(_) => not_yet_available(),
+                Ok(asked) if asked.request == Asked::SaveLibraryPanel => {
+                    not_yet_available(Later::LibraryPanels)
+                }
+                Ok(_) => not_yet_available(Later::Editing),
                 Err(reply) => reply,
             };
         }

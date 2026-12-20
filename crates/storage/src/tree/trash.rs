@@ -13,16 +13,19 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Instant;
 
 use super::change::TreeChange;
-use super::folder::{Folder, FolderKind, FolderTrash};
+use super::folder::{Folder, FolderKind, FolderOwner, FolderTrash};
 use super::held::HeldTree;
 
-/// When a folder goes to the trash bin and when it is removed (CON-66.1).
+/// When an item goes to the trash bin, when it is removed, and who sends it there (CON-66.1,
+/// ROL-9.5).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrashTime {
     /// `trash.since`: the instant of the act.
     pub since: Instant,
     /// `trash.until`: `since` plus `keep.trash` (CFG-6.2).
     pub until: Instant,
+    /// `trash.by`: the person who deletes, stored only.
+    pub by: FolderOwner,
 }
 
 /// The folders under `id` in `on`, out of the trash bin, each after its parent.
@@ -73,6 +76,7 @@ pub fn trash_changes(
                 until: time.until.clone(),
                 from: folder.parent.clone(),
                 with: with.cloned(),
+                by: time.by.clone(),
             }),
             ..folder.clone()
         })

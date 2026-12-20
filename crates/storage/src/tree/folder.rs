@@ -39,6 +39,8 @@ pub struct FolderTrash {
     pub from: Option<Identifier>,
     /// The folder whose deletion sent it there, absent for that folder itself.
     pub with: Option<Identifier>,
+    /// Who deleted it, stored only (ROL-9.5).
+    pub by: FolderOwner,
 }
 
 /// A folder of the tree (CON-50.3).

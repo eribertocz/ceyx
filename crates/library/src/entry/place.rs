@@ -37,24 +37,13 @@ pub enum EntryPlace {
     Nowhere,
 }
 
-/// Who deleted an item in the trash bin, which no stored document holds yet: a person no
-/// session has, so that only an administrator holds `delete` there when the folder it left is
-/// gone (ROL-9.5).
-fn unknown_deleter() -> Person {
-    Person {
-        issuer: String::new(),
-        subject: String::new(),
-    }
-}
-
 impl EntryPlace {
     /// The `may` of the entry here for `asker` (ROL-9): empty when the entry is not seen.
     #[must_use]
     pub fn may(&self, asker: &Asker<'_>, roles: &RoleGrants) -> Actions {
         match self {
             Self::Folder(place) => place.may(asker, Item::Entry, roles),
-            Self::Trash { left, .. } => {
-                let deleted_by = unknown_deleter();
+            Self::Trash { left, trash } => {
                 let left = match left {
                     LeftFolder::Shared(effective) => Left::Shared(effective),
                     LeftFolder::Personal(owner) => Left::Personal(owner),
@@ -65,7 +54,7 @@ impl EntryPlace {
                     Item::Entry,
                     Place::Trash {
                         left,
-                        deleted_by: &deleted_by,
+                        deleted_by: &trash.by,
                     },
                 )
             }

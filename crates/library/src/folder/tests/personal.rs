@@ -235,8 +235,12 @@ async fn rol_10_6_case_13_the_folder_of_a_forgotten_owner_is_recovered_into_the_
     let author = Someone::author("ana", &["bi-authors"]);
     let own = personal_folder_id(&author.owner()).unwrap();
     let inside = world.create(&author, Some(&own), "Drafts").await;
-    let time =
-        crate::trash::trash_time(world.writer.clock.wall_time(), Duration::from_hours(24)).unwrap();
+    let time = crate::trash::trash_time(
+        world.writer.clock.wall_time(),
+        Duration::from_hours(24),
+        Someone::administrator().owner(),
+    )
+    .unwrap();
     let folder = ceyx_storage::person::ForgottenFolder {
         forms: &super::Lowercase,
         condemned: &super::NoneCondemned,

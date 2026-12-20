@@ -133,6 +133,7 @@ async fn forget(world: &World, who: &Someone) -> Option<ceyx_contracts::document
     let time = crate::trash::trash_time(
         world.writer.clock.wall_time(),
         std::time::Duration::from_hours(24),
+        Someone::administrator().owner(),
     )
     .unwrap();
     let forgotten = ceyx_storage::person::ForgottenFolder {

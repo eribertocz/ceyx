@@ -153,7 +153,7 @@ pub async fn run_entry_act(
     let wall = writer.clock.wall_time();
     let (now, time, day) = (
         instant_of(wall)?,
-        trash_time(wall, acts.keep_trash)?,
+        trash_time(wall, acts.keep_trash, requester.viewer.owner())?,
         crate::folder::day_of(wall)?,
     );
     let input = EntryInput {

@@ -107,6 +107,10 @@ fn folder_of(written: FolderTreePartFolder) -> Result<Folder, Failure> {
             until: trash.until,
             from: trash.from,
             with: trash.with,
+            by: FolderOwner {
+                issuer: trash.by.issuer,
+                subject: trash.by.subject,
+            },
         }),
     })
 }
@@ -135,6 +139,10 @@ fn written_folder(folder: &Folder) -> FolderTreePartFolder {
         owner,
         parent: folder.parent.clone(),
         trash: folder.trash.as_ref().map(|trash| FolderTreePartTrashState {
+            by: FolderTreePartPerson {
+                issuer: trash.by.issuer.clone(),
+                subject: trash.by.subject.clone(),
+            },
             from: trash.from.clone(),
             since: trash.since.clone(),
             until: trash.until.clone(),
