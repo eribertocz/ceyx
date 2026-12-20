@@ -12,7 +12,7 @@ use crate::sequence::tests::fake_store::FakeStore;
 /// The act that moves the folder `folder` named `name` under `parent`.
 fn moving<'a>(folder: &str, name: &str, parent: &str, condemned: &'a Condemned) -> TreeAct<'a> {
     TreeAct {
-        change: TreeChange::Update(shared(folder, name, Some(parent))),
+        changes: vec![TreeChange::Update(shared(folder, name, Some(parent)))],
         forms: &Lowercase,
         condemned,
         levels: LEVELS,
