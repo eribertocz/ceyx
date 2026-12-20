@@ -58,11 +58,11 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 
 | Asked | Version |
 |---|---|
-| `publish`, `restore`, `download_definition` (CON-16.7, CON-16.6, EXP-7.1) | 0.4.0 |
-| The `order` `opened` of `GET /entries` (CON-64.5) | 0.4.0 |
-| `create_dashboard` with any `way` (EDT-3.1 to EDT-3.4, EDT-20.4) | 0.9.0 |
-| The parameter `broken` of `GET /entries` (CON-16.17) | 0.9.0 |
-| `save_library_panel` (EDT-6.1) | 0.14.0 |
+| `publish`, `restore`, `download_definition` (CON-16.7, CON-16.6, EXP-7.1) | 0.5.0 |
+| The `order` `opened` of `GET /entries` (CON-64.5) | 0.5.0 |
+| `create_dashboard` with any `way` (EDT-3.1 to EDT-3.4, EDT-20.4) | 0.10.0 |
+| The parameter `broken` of `GET /entries` (CON-16.17) | 0.10.0 |
+| `save_library_panel` (EDT-6.1) | 0.15.0 |
 
   The input of each is specified, and checked, with the rule that brings it; until then the
   schema accepts any field beside `request` and `way`.
@@ -78,7 +78,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
   group that gains access has only `after` and one that loses it only `before`. A change is
   listed only on a folder where the person who asks has `grant`, and for `move` only when they
   have `grant` on both folders (CON-17.6). Public links affected are listed with the links
-  themselves (CON-18, 0.15.0).
+  themselves (CON-18, 0.16.0).
 - **CON-63.2.** **The fields of `ceyx.access_preview`:**
 
 | Field | Type | Required | Detail |
@@ -102,7 +102,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | Route | Items |
 |---|---|
 | `GET /folders` | `ceyx.folder` |
-| `GET /entries`, `POST /search` | `ceyx.entry`; also `ceyx.search_entry` in search, from 0.16.0 (CON-24) |
+| `GET /entries`, `POST /search` | `ceyx.entry`; also `ceyx.search_entry` in search, from 0.17.0 (CON-24) |
 | `GET /activity` | `ceyx.activity_record` |
 
 - **CON-64.2.** **The fields of `ceyx.page`:**
@@ -138,7 +138,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 - **CON-65.2.** **What is read.** Search finds an entry the person may view, out of the trash
   bin, whose name, description or tags match `text` (CNV-4). The names of tabs and the titles
   of panels of a draft count only for a person who receives the draft (`edit` on the folder,
-  CON-16.10). The names of metrics and fields count with CON-16.15 (0.4.0).
+  CON-16.10). The names of metrics and fields count with CON-16.15 (0.5.0).
 
 ## CON-66 A folder deleted with its content
 
@@ -168,7 +168,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | 2 | A `rename` with `try` `true`; a `set_tags` with 21 tags | `CYX_CON_UNKNOWN_FIELD` at `/try`; `CYX_CON_LIMIT` at `/tags` | CON-62.2, CON-62.3 |
 | 3 | `move` of an entry in `try` mode from a personal folder to a folder where `finance` has `view` | 200 `ceyx.access_preview`: `finance` on the entry with `after` `view` only; the entry unchanged; no activity record | CON-62.3, CON-63.1 |
 | 4 | `rename` done; `create_folder` done | 200 `ceyx.entry` with its new `identity` as `ETag`; 201 `ceyx.folder` | CON-62.4 |
-| 5 | In 0.3.0: `publish`; `create_dashboard` `empty`; `GET /entries?broken=true`; `save_library_panel`; `publish` by a person without `publish` | `CYX_NOT_YET_AVAILABLE` with `available_in` 0.4.0; 0.9.0; 0.9.0; 0.14.0; 0.4.0, no record in any | CON-62.5 |
+| 5 | In 0.3.0: `publish`; `create_dashboard` `empty`; `GET /entries?broken=true`; `save_library_panel`; `publish` by a person without `publish` | `CYX_NOT_YET_AVAILABLE` with `available_in` 0.5.0; 0.10.0; 0.10.0; 0.15.0; 0.5.0, no record in any | CON-62.5 |
 | 6 | `set_grants` in `try` mode by someone with `grant` on the folder but not on a folder under it | Changes listed on the folder only | CON-63.1 |
 | 7 | The same tree and `set_grants` tried twice | The same bytes; changes ordered by `id`, then `group` | CON-63.3 |
 | 8 | A `set_grants` tried that changes 1 200 levels | 1 000 changes and `changes_omitted` 200 | CON-63.2, CON-63.4 |

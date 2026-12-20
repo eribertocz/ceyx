@@ -1,9 +1,10 @@
-# Lessons of the work
+# The recipe
 
-How the specification author works, and what each milestone taught. Read with `status.md` when a
-session resumes (FLU-14.3). Every defect of an issue or of a follow-up that cost a stop, a question
-or a second round is written here the day it is found, as a rule for the next issues. A rule
-here never weakens the specification; it says how to apply it.
+How the specification author of Ceyx works, and what each version taught (FLU-14.8). Read with
+`AGENTS.md` and `.claude/handoff.md` when a session starts (FLU-14.3). It grows and is never
+rewritten whole. Every mistake that cost a stop, a question or a second round is written here
+the day it is found, as a rule. A rule here never weakens the specification; it says how to
+apply it.
 
 ## Before an issue is published
 
@@ -82,6 +83,30 @@ here never weakens the specification; it says how to apply it.
 3. A defect of the plan found during a wave is fixed by an issue in that same wave when it can
    run alongside, and written in the log the same day.
 
+## Where the time goes (from 2026-12-20)
+
+The specification author is the one who answers for the date. It measures where the time goes for
+the whole project, never only when asked, and changes the strategy when a cause repeats.
+
+1. **Every check-in, at most 5 minutes apart, the queue of CI never idles.** Read the run in
+   progress and the one waiting. When nothing waits and a head of an open pull request or of
+   `main` has no run, re-run it in the same check-in (until `requeue`, CIN-3.19, does it).
+2. **Every two hours, one line in the time log below.** The window, the code pull requests
+   merged, the minutes the queue stood idle, the rounds that failed and why, the minutes a link
+   waited for the maintainer, the cause that cost most, and the strategy applied to it.
+3. **A cause that appears twice gets a rule or a tool**, in the next specification pull
+   request, never later: a lesson below, a line of the implementation prompt, or a check.
+4. **The longest chain of dependencies goes first.** Its next issue starts the minute its
+   dependency merges; the prompt of each next session is written beforehand.
+5. **Every open pull request is subscribed to**, mine and the implementers', the minute it
+   opens; the list of open pull requests is read at every check-in.
+
+### Time log
+
+| Window | Code merged | Queue idle | Failed rounds | Cost most | Strategy |
+|---|---|---|---|---|---|
+| 2026-12-20 08:00–13:45 | none | about 90 minutes: dropped runs of #690 and #702 re-run late | #690 (references missing, then 88 references of 1 px), #702 (coverage under its floor), #695 (pair moved twice) | Dropped runs seen late, and rounds that CI found, not the implementer | `requeue` (CIN-3.19); check-ins every 5 minutes; the prompt asks every check the change can break to run locally first (lesson 7) |
+
 ## Authorization
 
 1. **Nothing outside the approved plan.** No issue, pull request or branch is created for work
@@ -130,10 +155,10 @@ here never weakens the specification; it says how to apply it.
 ## Milestones
 
 1. **A clean session per milestone.** When a milestone starts, the specification author first
-   writes in `status.md` and here everything needed to resume (FLU-14.3), opens the spec pull
-   request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
-   merged. The new session starts by reading `status.md` and this file; nothing lives only in
-   the chat.
+   writes in `.claude/handoff.md` and here everything needed to resume (FLU-14.3), opens the spec
+   pull request that holds it, and asks the maintainer to clear the session (`/clear`) once it is
+   merged. The new session starts by reading `AGENTS.md`, the hand-over and this file; nothing
+   lives only in the chat.
 2. **The plan of a milestone is reviewed before it is presented.** Rule of the maintainer
    (2026-12-12). Before the plan goes to the maintainer:
    - a fresh agent, without the author's context, reviews it against the specification for
@@ -167,6 +192,98 @@ here never weakens the specification; it says how to apply it.
 2. Read only the lines needed (grep, ranges); never a whole file read twice.
 3. Do not open a pull request the maintainer did not expect: a question in the chat is answered
    in the chat; a defect found in follow-up is fixed and said in one line.
+
+
+## Lessons of 0.3.0 (2026-12-20)
+
+1. **A blocked session never wakes on a comment.** Answer the blocker, then start a new session
+   on the replacement issue or the same branch; when the blocked one has unpushed work, ask the
+   maintainer to write to it.
+2. **Every check-in reads the blockers first.** `list_sessions` with `children` and the new
+   `spec-defect` issues, before any other work; a blocker read late cost #655, #669 and #678
+   from 20 to 90 minutes each.
+3. **"Files" is parsed by its first word.** Write "`path` (detail)", never "path: detail" and
+   never "its lines of `path`".
+4. **A paired specification branch merges `main` after every merge.** Its CI alone fails, so
+   cancel its runs and let the paired implementation pull request run CI for both.
+5. **Count the rules by hand.** The count in `spec/status.md` and in `coverage/<version>.md`
+   is not checked by the script; set it after every merge of `main`.
+6. **Generated files are never edited.** `spec/INDEX.md`, `spec/coverage/*` (except
+   `sections.md`) and `spec/reference/error-codes.md` come from their sources; edit the source.
+7. **The prompt of an implementation session names the checks to run locally before each push:**
+   `just check`, `just coverage` when it changes a crate with a floor, and the image check with
+   the drawn images opened when it changes a screen or a component. A reference image is never a
+   placeholder. #690 and #702 each lost a full run of CI to a check that ran only in CI.
+8. **A paired branch merges `main` only when its pull request does not run.** Moving the pair
+   while the implementation runs makes `scope` fail; #695 lost a run that way.
+9. **Check every path an issue needs, the closed lists of names included, before it is
+   approved.** #697 was replaced by #703 for the four paths of the list of contract names.
+
+## How the maintainer works
+
+- The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
+  and plain, the answer first, one question or step at a time (FLU-1.2).
+- Only the maintainer merges, tags, releases and changes repository settings. If a command is denied,
+  stop and say so; never look for another way (FLU-5.3).
+- Technical decisions are the specification author's. The maintainer is asked only about product, scope,
+  risk and cost, always with options and a recommendation (FLU-11).
+- No pull request unless the maintainer asks. Requests to other modules are files the
+  maintainer sends.
+- The maintainer approves by merging the specification and each milestone's plan; issues are then
+  created, approved and followed by the specification author without asking again (D-37). Quality is
+  never traded for speed (D-7); every part is always complete.
+
+## How a version is closed (from the release of 0.2.0)
+
+1. Every pull request of the version merged with every check of its head green, `full-matrix`
+   included.
+2. The release notes `spec/releases/X.Y.Z.md` merged on `main`.
+3. `full-matrix` run on `main` at that commit, and every check of `main` green.
+4. Nothing else merged; the maintainer publishes the release `vX.Y.Z` on `main` from the page
+   `releases/new?tag=vX.Y.Z&target=main&title=Ceyx%20X.Y.Z`, with no description: the job
+   `publish` writes the title and the notes.
+5. The specification author follows the release workflow until `publish` passes.
+
+## How the specification author works
+
+- Subscribe at once to every open pull request, the implementers' included; every round lists the
+  open pull requests first.
+- Give the maintainer a link to merge only when every check of the head is green (success or
+  skipped), none queued or in progress, and read its state again right before.
+- After each merge: archive the session of the merged pull request, launch the sessions it
+  unblocks, merge `main` into the specification branches that conflict, check the CI of `main`.
+- Before asking the maintainer for any action, verify everything it needs, so it works the first
+  time; give a direct link, prefilled where the page allows it.
+- An outage gets one re-run of the failed jobs; a second failure is a defect.
+- Run `python3 scripts/build_index.py --check` and read its exit code, never through a pipe.
+- An implementation session starts with `create_session`: source
+  `https://github.com/eribertocz/ceyx`, title `Ceyx #N`, the issue's branch as revision when it
+  exists, and this first message: "Implement issue #N of eribertocz/ceyx with the implement-issue
+  skill. Do it now. Check CI yourself after each push and do not stop until every check is green or
+  you post a blocker on the issue. An outage of a runner is not a blocker: re-run the failed jobs
+  once. If you need `full-matrix`, post one comment on #N with the branch name. Write no text in
+  this chat, only tool calls and the final line."
+
+## How a specification session starts
+
+The maintainer opens a session on this repository with one message: "You are the specification
+author of Ceyx. Read AGENTS.md, .claude/handoff.md and .claude/lessons.md, and continue."
+Before any other work, the session reads the last release, the release notes and the roadmap of
+Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
+(RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads
+the dependency board eribertocz/ornis#28 and acts on every yellow or red row in which others wait
+for Ceyx, keeps RDM-5 up to date, and says on #614 the same day when a promised version or date
+changes (RDM-9.3).
+
+The specification author keeps every session moving:
+- Before an issue is approved, it checks its "Files" against everything the change must touch:
+  the code, the generator of any generated code, the tests that mirror it, the closed lists of
+  names on both sides, the coverage floors and the manifests. A path that is missing stops the
+  session and costs a replacement issue (FLU-4.9).
+- It approves in one pull request every issue that is ready, and it pushes to an open pull
+  request of its own only to fix it, never while that pull request's checks run.
+- It answers every blocker at the check-in in which it reads it, every 10 minutes at most, and
+  starts the replacement session at once.
 
 ## Log
 
@@ -242,3 +359,6 @@ here never weakens the specification; it says how to apply it.
 | 2026-12-13 | Pull requests #279 and #280 | The plan split a change whose specification and code each fail CI without the other into two pull requests; neither can be merged, since `main` refuses a red pull request | CIN-3.11: such a change is one paired pull request. A plan checks, for every row, that its specification part passes CI on `main` alone |
 | 2026-12-18 | Release of 0.2.0, issue #587 | Cases that only the whole matrix runs passed the CI of their pull requests and failed afterwards in the nightly `full-matrix`, which gates the release; the specification author read only the CI of `main` | CIN-3.12: `full-matrix` on every pull request that is not text, before it merges; FLU-12.2: a red nightly `full-matrix` stops new work, and every round reads `full-matrix` |
 | 2026-12-19 | Plan of 0.3.0 | I asked the maintainer how to split 0.3.0 without reading what Accipiter 0.4.0, Menura 1.5.0 and Mergus 0.7.0 had released, took a date from a stale roadmap table of Mergus, and changed my recommendation three times as I read | RDM-9.2 and Milestones 5: the neighbors are read first, from their tags and release notes; one recommendation, given once the reading is complete |
+| 2026-12-20 | Pull requests #690, #702 | Each lost a run of CI to a check (image, coverage) run only in CI, and their dropped runs were re-run late | Where the time goes 1; lesson 7; CIN-3.19 |
+| 2026-12-20 | Pull request #695 | The paired branch merged `main` while the implementation ran; `scope` failed | Lesson 8 |
+| 2026-12-20 | Issue #697 | Approved without the paths of the closed list of contract names; replaced by #703 | Lesson 9 |
