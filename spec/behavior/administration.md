@@ -161,9 +161,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   this limit itself; the files of the application, the screens and the health checks, which
   have no session check; public links, which have their own limits (CON-18.12). The event
   stream counts once, when it is opened; what it carries afterwards is not a request.
-- **ADM-5.7.** **The wait.** `retry_after_seconds` (ERR-2.2) is the whole seconds, rounded up,
-  until the oldest request counted in the window of this server is 60 seconds old: at least 1
-  and at most 60, as SGN-3.19 computes it. Each server counts against its share (ADM-5.3).
+- **ADM-5.7.** **The wait.** `retry_after_seconds` (ERR-2.2) is computed as SGN-3.19 does, on the
+  window of this server against its share (ADM-5.3): at least 1 and at most 60.
 
 ## ADM-6 Watching the installation
 
