@@ -108,6 +108,8 @@ export const ENGLISH_ERRORS_DSG_TO_LIB = {
   "error.http_not_acceptable.action": "Ask for it in parts.",
   "error.http_origin.title": "This request came from another site.",
   "error.http_origin.action": "Open Ceyx from its own address.",
+  "error.http_parameter_invalid.title": "A parameter of this request is not valid.",
+  "error.http_parameter_invalid.action": "Open the list again.",
   "error.http_route_not_found.title": "Not found.",
   "error.http_route_not_found.action": "Go back to the start.",
   "error.http_version_unsupported.title": "This contract version is not supported.",
@@ -139,4 +141,6 @@ export const ENGLISH_ERRORS_DSG_TO_LIB = {
   "error.lib_state_changed.action": "Load it again.",
   "error.lib_too_many.title": "The limit of items was reached.",
   "error.lib_too_many.action": "Remove one you no longer need.",
+  "error.lib_wrong_state.title": "This cannot be done to this item now.",
+  "error.lib_wrong_state.action": "Load the item again to see its state.",
 } as const;

@@ -153,3 +153,18 @@ The full rules are in `spec/engineering/standards.md`; CI enforces most of them 
    that all modules of the platform share (CIN-3.16).
    Read the output of a failed job once, fix every failure it shows, and push once.
 6. Stop. Only the maintainer merges, tags and releases.
+
+## 8. CI time (every session)
+
+CI runs one pull request at a time (CIN-3.17), so a wasted run delays every session.
+
+- **Green before the push.** Run locally every check the change can break before pushing. A
+  specification change that touches `contracts/`, an error code or a text runs
+  `cargo test --workspace`, `npm --prefix browser test` and
+  `python3 scripts/contracts/check_contracts.py` too, not only `build_index.py --check`.
+- **One push per pull request.** Gather every change of the round and push once. Never push
+  again while its run goes on, unless it failed.
+- **Cancel what a push makes stale.** A push cancels the unfinished runs of the commit before
+  it, in the same step.
+- **Times are measured, never guessed.** Report a run with the start time GitHub shows and the
+  duration the same check took last time; nothing else.
