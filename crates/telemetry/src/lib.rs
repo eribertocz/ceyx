@@ -19,8 +19,13 @@
 //! `ceyx_requests_in_progress`, `ceyx_storage_requests_total`,
 //! `ceyx_storage_request_duration_seconds`, `ceyx_storage_conflicts_total`,
 //! `ceyx_storage_void_steps_total`, `ceyx_feeds_round_age_seconds`, `ceyx_index_entries` and
-//! `ceyx_servers_alive`, and the export itself counts `ceyx_telemetry_dropped_total`. Their only
-//! labels are `door`, `route`, `outcome`, `operation` and `signal`, and no label holds a name
+//! `ceyx_servers_alive`, those of 0.2.0, `ceyx_sign_ins_total` and `ceyx_sessions_open`, and
+//! those of 0.3.0, `ceyx_refusals_without_session_total`, `ceyx_requests_over_limit_total`,
+//! `ceyx_activity_records_total`, `ceyx_activity_days_closed_total`,
+//! `ceyx_maintenance_turns_total`, `ceyx_maintenance_turn_duration_seconds`,
+//! `ceyx_index_memory_bytes` and `ceyx_imports_total`; the export itself counts
+//! `ceyx_telemetry_dropped_total`. Their only labels are `door`, `route`, `outcome`,
+//! `operation`, `work` and `signal`, each value closed, and no label holds a name
 //! (ADM-6.4). Each histogram in seconds has the buckets of ADM-6.14. Every 60 s on the clock
 //! port, and once more at stop after logs and traces, all of them leave in one call, as
 //! cumulative values (ADM-6.12). Each later metric of ADM-6.11 enters with the version in its
@@ -48,7 +53,7 @@ mod trace_names;
 mod trace_pipeline;
 
 pub use export::{OtlpDestinations, OtlpExport, Signal};
-pub use metrics::{Metrics, StorageOperation};
+pub use metrics::{ActivityOutcome, MaintenanceWork, Metrics, StorageOperation};
 pub use request_tracer::{CallSpan, RequestSpan, RequestTracer};
 pub use sender::{OtlpSendFailure, OtlpSendFuture, OtlpSender};
 pub use sink::{LineSink, StandardOutput};
