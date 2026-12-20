@@ -147,6 +147,61 @@ offers the acts 0.3.0 records.
 | `activity.door.browser` | Browser | Navegador | CON-15.7 |
 | `activity.door.command` | Command | Comando | CON-15.7 |
 | `activity.door.server` | Server | Servidor | CON-15.7 |
+| `activity.act.sign_in` | Signed in | Inicio de sesión | CON-15.8 |
+| `activity.act.sign_out` | Signed out | Cierre de sesión | CON-15.8 |
+| `activity.act.sessions_ended` | Sessions ended | Sesiones terminadas | CON-15.8 |
+| `activity.act.forget_person` | Person forgotten | Persona olvidada | CON-15.8 |
+| `activity.act.export_asked` | Export asked | Exportación pedida | CON-15.8 |
+| `activity.act.receipt_failed` | Receipt not verified | Recibo no verificado | CON-15.8 |
+| `activity.act.download_definition` | Definition downloaded | Definición descargada | CON-15.8 |
+| `activity.act.create_folder` | Folder created | Carpeta creada | CON-15.8 |
+| `activity.act.rename_folder` | Folder renamed | Carpeta renombrada | CON-15.8 |
+| `activity.act.move_folder` | Folder moved | Carpeta movida | CON-15.8 |
+| `activity.act.delete_folder` | Folder moved to the trash bin | Carpeta movida a la papelera | CON-15.8 |
+| `activity.act.recover_folder` | Folder recovered | Carpeta recuperada | CON-15.8 |
+| `activity.act.set_grants` | Access changed | Acceso cambiado | CON-15.8 |
+| `activity.act.reassign_personal_folder` | Personal folder reassigned | Carpeta personal reasignada | CON-15.8 |
+| `activity.act.resource_changed` | Resource changed | Recurso cambiado | CON-15.8 |
+| `activity.act.refusals_summed` | Refusals counted together | Rechazos contados juntos | CON-15.8 |
+| `activity.act.create_dashboard` | Dashboard created | Tablero creado | CON-15.8 |
+| `activity.act.import` | Dashboard imported | Tablero importado | CON-15.8 |
+| `activity.act.save_library_panel` | Library panel saved | Panel de biblioteca guardado | CON-15.8 |
+| `activity.act.delete_library_panel` | Library panel deleted | Panel de biblioteca eliminado | CON-15.8 |
+| `activity.act.rename` | Renamed | Renombrado | CON-15.8 |
+| `activity.act.set_tags` | Tags changed | Etiquetas cambiadas | CON-15.8 |
+| `activity.act.move` | Moved | Movido | CON-15.8 |
+| `activity.act.publish` | Published | Publicado | CON-15.8 |
+| `activity.act.restore` | Version restored | Versión restaurada | CON-15.8 |
+| `activity.act.delete` | Moved to the trash bin | Movido a la papelera | CON-15.8 |
+| `activity.act.recover` | Recovered | Recuperado | CON-15.8 |
+| `activity.act.endorse` | Marked reviewed | Marcado como revisado | CON-15.8 |
+| `activity.act.remove_endorsement` | Review mark removed | Marca de revisión quitada | CON-15.8 |
+| `activity.act.restore_point_named` | Restore point named | Punto de restauración nombrado | CON-15.8 |
+| `activity.act.restore_point_returned` | Returned to a restore point | Vuelta a un punto de restauración | CON-15.8 |
+| `activity.act.create_link` | Public link created | Enlace público creado | CON-15.8 |
+| `activity.act.change_link` | Public link changed | Enlace público cambiado | CON-15.8 |
+| `activity.act.renew_link` | Public link renewed | Enlace público renovado | CON-15.8 |
+| `activity.act.revoke_link` | Public link revoked | Enlace público revocado | CON-15.8 |
+| `activity.act.move_link_version` | Public link moved to another version | Enlace público movido a otra versión | CON-15.8 |
+| `activity.act.module_changed` | Module changed | Módulo cambiado | CON-15.8 |
+| `activity.act.chain_opened` | Log chain opened | Cadena del registro abierta | CON-15.8 |
+| `activity.act.chain_closed` | Log chain closed | Cadena del registro cerrada | CON-15.8 |
+| `activity.act.day_closed` | Log day closed | Día del registro cerrado | CON-15.8 |
+| `activity.act.records_removed` | Old records removed | Registros antiguos eliminados | CON-15.8 |
+| `activity.object.dashboard` | Dashboard {id} | Tablero {id} | NAV-15.6 |
+| `activity.object.pattern` | Pattern {id} | Patrón {id} | NAV-15.6 |
+| `activity.object.library_panel` | Library panel {id} | Panel de biblioteca {id} | NAV-15.6 |
+| `activity.object.folder` | Folder {id} | Carpeta {id} | NAV-15.6 |
+| `activity.object.public_link` | Public link {id} | Enlace público {id} | NAV-15.6 |
+| `activity.object.person` | Person | Persona | NAV-15.6 |
+| `activity.object.session` | Session {id} | Sesión {id} | NAV-15.6 |
+| `activity.object.resource` | Resource {id} | Recurso {id} | NAV-15.6 |
+| `activity.object.module` | Module {id} | Módulo {id} | NAV-15.6 |
+| `activity.object.log` | Log {id} | Registro {id} | NAV-15.6 |
+| `activity.actor.operator` | Command {command} | Comando {command} | NAV-15.6 |
+| `activity.actor.system` | Server | Servidor | NAV-15.6 |
+| `activity.door.program` | Program | Programa | CON-15.7 |
+| `activity.door.mcp` | Assistant | Asistente | CON-15.7 |
 | `activity.person` | Activity of {name} | Actividad de {name} | NAV-15.6 |
 | `activity.person.clear` | Show everyone | Mostrar a todos | NAV-15.6 |
 | `activity.former_member` | Former member | Antiguo miembro | CON-19.3 |
