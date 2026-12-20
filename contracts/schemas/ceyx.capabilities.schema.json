@@ -200,19 +200,6 @@
         ]
       }
     },
-    "administration": {
-      "type": "array",
-      "maxItems": 5,
-      "items": {
-        "enum": [
-          "folders",
-          "people",
-          "library",
-          "activity",
-          "health"
-        ]
-      }
-    },
     "panel_types": {
       "type": "array",
       "maxItems": 0,
