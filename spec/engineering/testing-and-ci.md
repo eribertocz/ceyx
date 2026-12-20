@@ -352,9 +352,9 @@ what a product with an interface adds: image tests, real browsers, accessibility
   (CIN-3.13). Every workflow of the repository, the nightly ones of CIN-2.1 included, is in one
   `concurrency` group for the whole repository, without cancelling the run in progress: one
   run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
-  from the wait in this way reports as cancelled, never as failed. Each check-in, the
-  specification author re-runs the dropped runs of the heads of open pull requests and of the
-  last commit of `main`, one at a time, `main` first. The release workflow (CIN-4) waits in
+  from the wait in this way reports as cancelled, never as failed. The workflow `requeue`
+  re-runs the dropped runs (CIN-3.19); until it is merged, the specification author re-runs
+  them at each check-in, one at a time, `main` first. The release workflow (CIN-4) waits in
   the same group.
 - **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
   its cases in four parallel parts of the test runner (`--shard=1/4` to `4/4`), each on its own
@@ -362,6 +362,17 @@ what a product with an interface adds: image tests, real browsers, accessibility
   the check a person and the merge rule see keeps its name. Every case still runs once, in the
   same browsers, languages and appearances (TST-2.3): only the wall time falls, from about half
   an hour to about a quarter of it. A part that fails names its cases in the summary.
+
+- **CIN-3.19.** **Dropped runs are queued again.** The workflow `requeue` is the one workflow
+  outside the group of CIN-3.17, with a group of its own that cancels its older run. It starts
+  when a run of `ci` ends, with the token of the workflow and only the permission
+  `actions: write`, and does nothing while a run of `ci` waits. Otherwise it re-runs one
+  dropped run (a run of `ci` that reports cancelled and whose jobs never started): that of the
+  last commit of `main` when it has no run that passed or that is in progress, else that of the
+  head of the open pull request whose head was pushed first, among the heads with no other
+  run. A head that is no longer the head of its pull request is never re-run. It writes one
+  line in its summary: the run re-run, or `none`. It runs in under a minute and never on a
+  fork.
 
 ## CIN-4 Releasing a version
 
@@ -477,3 +488,6 @@ This chapter defines no error code.
 | 32 | Two pull requests pushed while a run is in progress | The first waits and is dropped when the second arrives; one run at a time; the dropped one reports as cancelled | CIN-3.17 |
 | 33 | A pull request that changes only `spec/status.md` and `.github/approved-issues.txt` | Kind `text`: only the checks of CIN-3.9 run, `full-matrix` is skipped | CIN-3.9 |
 | 34 | The end-to-end matrix of a pull request of kind `full` | Four parts run at once; the check `full-matrix end-to-end` passes only when the four passed, and fails when one fails | CIN-3.18 |
+| 35 | A run of `ci` ends; the head of pull request A was dropped, then B was dropped; nothing waits | `requeue` re-runs the run of A only; when that one ends, the run of B | CIN-3.19 |
+| 36 | A run of `ci` ends while another waits; a dropped head that was pushed over since | `requeue` re-runs nothing; the old head is never re-run | CIN-3.19 |
+| 37 | The last commit of `main` was dropped and a pull request head too | The run of `main` first | CIN-3.19 |
