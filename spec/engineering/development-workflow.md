@@ -217,23 +217,46 @@ them are listed in TST-1.7.
   It uses no subagents and no web searches unless the issue says so. Decisions go in the pull
   request, questions in the issue.
 
-## FLU-14 Each milestone starts from a clean session
+## FLU-14 Each version starts from a clean session, and is handed over
 
 - **FLU-14.1.** The specification author starts every milestone in a cleared session: it
   knows nothing but what the repository holds. Nothing that matters may live only in a
   conversation or outside the repository.
-- **FLU-14.2.** [`spec/status.md`](../status.md) is the handover. The specification author
-  keeps it current and updates it before a milestone closes: the milestone in course and
-  the next one, each issue with its wave and state, the decisions waiting for the
-  maintainer, the requests to other modules and their answers, and the points "to verify"
-  the next milestone must close.
-- **FLU-14.3.** To resume, the specification author reads `AGENTS.md`, `spec/README.md`,
-  `spec/status.md`, `spec/lessons.md`, the roadmap, the coverage file of the milestone and the files that file
+- **FLU-14.2.** [`.claude/handoff.md`](../../.claude/handoff.md) is the hand-over, in at most
+  one page, rewritten whole when a version is released. It holds:
+  - what was released, with its tag and date;
+  - the next version, with its dates of implementation, freeze and tag (moved earlier when the
+    work ends early), and its issues in order;
+  - the neighbors read that day, and the link of the dependency board, eribertocz/ornis#28;
+  - the open items;
+  - the requests to other modules and their answers;
+  - the maintainer's decisions since the last hand-over;
+  - the decisions pending;
+  - the points to verify.
+  The plan of the version in course, row by row, is [`spec/status.md`](../status.md).
+- **FLU-14.3.** To resume, the specification author reads `AGENTS.md`, the hand-over and the
+  recipe (FLU-14.4), then the roadmap, the coverage file of the version and the files that file
   names. It reads the decisions log only for a reason it cannot find in the rules.
-
-- **FLU-14.4.** [`spec/lessons.md`](../lessons.md) holds how the specification author works
-  and every lesson of the work: a defect of an issue or of the follow-up is written there the day
-  it is found, as a rule for the next issues.
+- **FLU-14.4.** [`.claude/lessons.md`](../../.claude/lessons.md) is the recipe. It grows and is
+  never rewritten whole. It holds, each as one rule:
+  - what made the work faster, and the good practices applied;
+  - every mistake, with how to avoid it, written the day it is found;
+  - how to work with implementation sessions and with the maintainer;
+  - the economy of tokens;
+  - and what is particular to this repository.
+- **FLU-14.5.** When a version is released, its specification author, before leaving:
+  - leaves the next version ready: its rules written and its issues created by area and type of
+    work, medium or large, never small, each with every file checked (FLU-4.3), so that the
+    version has few pull requests and few waits for CI;
+  - rewrites the hand-over (FLU-14.2);
+  - adds to the recipe (FLU-14.4);
+  - closes everything: no session working, no pull request open without a written reason, no
+    old scheduled task.
+- **FLU-14.6.** The next specification author knows the version is already specified: it
+  reviews it, fixes the gaps and starts. It never redoes what is done.
+- **FLU-14.7.** One place: the hand-over lives only in `.claude/handoff.md` and the recipe only
+  in `.claude/lessons.md`, with the same names in every repository of the platform. Any file or
+  rule that says the same elsewhere is moved into them and removed.
 
 ## FLU-15 Files delivered before 0.1.0
 
