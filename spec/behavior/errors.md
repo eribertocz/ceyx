@@ -293,6 +293,7 @@ The values of ERR-5.10. The English title of each code is its message in the reg
 | `CYX_HTTP_HEADER_MISSING` | A esta solicitud le falta un encabezado obligatorio. | Reload the page. | Vuelva a cargar la página. |
 | `CYX_HTTP_NOT_ACCEPTABLE` | Este resultado es demasiado grande para una sola respuesta JSON. | Ask for it in parts. | Pídalo por partes. |
 | `CYX_HTTP_ORIGIN` | Esta solicitud vino de otro sitio. | Open Ceyx from its own address. | Abra Ceyx desde su propia dirección. |
+| `CYX_HTTP_PARAMETER_INVALID` | Un parámetro de esta solicitud no es válido. | Open the list again. | Abra la lista de nuevo. |
 | `CYX_HTTP_ROUTE_NOT_FOUND` | No encontrado. | Go back to the start. | Vuelva al inicio. |
 | `CYX_HTTP_VERSION_UNSUPPORTED` | Esta versión del contrato no es compatible. | Reload the page to get the current version. | Vuelva a cargar la página para obtener la versión actual. |
 | `CYX_INTERNAL` | Algo falló. | Try again. If it happens again, give your administrator the request identifier. | Vuelva a intentarlo. Si vuelve a pasar, dé a su administrador el identificador de la solicitud. |
@@ -308,6 +309,7 @@ The values of ERR-5.10. The English title of each code is its message in the reg
 | `CYX_LIB_PROGRAM_NOT_ALLOWED` | Un programa no puede hacer esto. | Do it in Ceyx yourself. | Hágalo usted en Ceyx. |
 | `CYX_LIB_STATE_CHANGED` | Este elemento cambió. Cárguelo de nuevo. | Load it again. | Cárguelo de nuevo. |
 | `CYX_LIB_TOO_MANY` | Se alcanzó el límite de elementos. | Remove one you no longer need. | Quite uno que ya no necesite. |
+| `CYX_LIB_WRONG_STATE` | Esto no se puede hacer con este elemento ahora. | Load the item again to see its state. | Cargue el elemento de nuevo para ver su estado. |
 | `CYX_LINK_BUSY` | Este enlace está ocupado. Vuelva a intentarlo en breve. | Try again shortly. | Vuelva a intentarlo en breve. |
 | `CYX_LINK_LIMITS_EXCEED_LANE` | Los límites de los enlaces públicos superan lo que Accipiter permite. | Lower the limits of the links. | Baje los límites de los enlaces. |
 | `CYX_LINK_NOT_AVAILABLE` | Este enlace no está disponible. | Ask whoever shared it for a new one. | Pida uno nuevo a quien lo compartió. |

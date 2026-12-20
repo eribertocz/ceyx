@@ -154,6 +154,15 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-5.5.** Ceyx keeps a person inside Accipiter's own limits by the queue of PRF-6.15,
   sized from that person's capabilities, and the public by the queue of PRF-6.16. The limits
   an installation must give in Accipiter are in the installation guide (ADM-9.1).
+- **ADM-5.6.** **Which requests count** toward the requests per sliding 60 seconds (ADM-5.1):
+  each request under `/api` or `/program` whose session or token was accepted at step 6 of
+  CON-26.8, counted at that step, whether it is accepted or refused afterwards (by the role,
+  the body or the act). Not counted: a request refused before that step; a request refused by
+  this limit itself; the files of the application, the screens and the health checks, which
+  have no session check; public links, which have their own limits (CON-18.12). The event
+  stream counts once, when it is opened; what it carries afterwards is not a request.
+- **ADM-5.7.** **The wait.** `retry_after_seconds` (ERR-2.2) is computed as SGN-3.19 does, on the
+  window of this server against its share (ADM-5.3): at least 1 and at most 60.
 
 ## ADM-6 Watching the installation
 
@@ -174,7 +183,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   Accipiter, their time and outcome class; receipts refused; sign-ins and failures;
   sessions open; storage requests by operation, conflicts, void steps and time; the age of the
   last complete round of the feeds (STO-5.10); the size of the index; servers alive; exports
-  running; refusals without a session (CON-15.9); and the metrics of PRF-6.14. No label of a
+  running; refusals without a session (CON-15.9); requests over the limit (ADM-5.2); activity
+  records and days closed (CON-15); each maintenance turn (STO-7.4); the memory of the index
+  (STO-5); imports (EXP-7); and the metrics of PRF-6.14. No label of a
   metric holds a name of a person, a dashboard or a field.
 - **ADM-6.5.** No usage analytics leave the installation (6.3). What Ceyx counts stays in
   the installation's own metrics.
@@ -248,6 +259,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `ceyx_servers_alive` | gauge | none | 0.1.0 |
 | `ceyx_exports_running` | gauge | none | 0.8.0 |
 | `ceyx_refusals_without_session_total` | counter | none | 0.3.0 |
+| `ceyx_requests_over_limit_total` | counter | `door` (the requests per sliding 60 seconds of ADM-5.1 refused with `CYX_ADM_TOO_MANY_REQUESTS`) | 0.3.0 |
+| `ceyx_activity_records_total` | counter | `outcome` (as stored: `attempted`, `done`, `refused`, `failed`; CON-15) | 0.3.0 |
+| `ceyx_activity_days_closed_total` | counter | none | 0.3.0 |
+| `ceyx_maintenance_turns_total` | counter | `work` (`snapshots`, `day_close`, `cleaning`, `verification`; CON-53.1), `outcome` | 0.3.0 |
+| `ceyx_maintenance_turn_duration_seconds` | histogram | `work` | 0.3.0 |
+| `ceyx_index_memory_bytes` | gauge | none | 0.3.0 |
+| `ceyx_imports_total` | counter | `outcome` | 0.3.0 |
 | `ceyx_telemetry_dropped_total` | counter | `signal` (`logs`, `traces`, `metrics`) | 0.1.0 |
 
 - **ADM-6.12.** **How OTLP is sent.** Each signal has its own queue (ADM-6.10) and sends one call
@@ -466,6 +484,9 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 38 | `ceyx check` with an issuer answering 302; a document listing `RS256 ES256 RS256` and an Ed25519 key | `FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer`; `FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted RS256 ES256` | ADM-2.3, SGN-2.12 |
 | 39 | `ceyx check` with an unreadable secret and a document without `private_key_jwt` | `secrets` fails; `identity.discovery` fails on the method only | ADM-2.3 |
 | 40 | The document served over `http/1.1`; over `h2`; with an empty `nextHopProtocol` | The notice in the content of the screen inside the frame, no dashboard opened; no notice; no notice | ADM-8.11 |
+| 41 | One person sends 300 requests under `/api` at 0 s, 0.2 s … 59.8 s on the only server alive, one of them refused by its body, then a 301st at 59.9 s | The 301st: `CYX_ADM_TOO_MANY_REQUESTS` with `retry_after_seconds` 1; the refused one was counted | ADM-5.6, ADM-5.7 |
+| 42 | A request without a session, a request refused by the limit, a file of the application and an open event stream that carries 50 events | None counted but the opening of the stream, once | ADM-5.6 |
+| 43 | Over the limit, a request whose body is too large | `CYX_ADM_TOO_MANY_REQUESTS`, not the error of the body (CON-26.8) | ADM-5.6 |
 
 ## To verify
 
