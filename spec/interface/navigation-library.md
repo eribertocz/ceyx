@@ -26,6 +26,10 @@ of an item, its dialogs and the Trash bin are in
   whose capabilities do not hold `delete` (ROL-2.5). Opening a folder, a place or a search adds
   a step to the history; sorting a list, choosing list or cards and "Load more" do not
   (NAV-8.2).
+  `<area>` is one of `folders`, `people`, `library`, `activity` and `health` (NAV-15.3 to
+  NAV-15.8); any other is "Not found". A `search` that is empty, starts or ends with a space or
+  is longer than 200 characters opens Home without a search. A parameter that a screen does not
+  read is left aside. A place whose entry is not in the folder of its address is "Not found".
 - **NAV-16.2.** **The bars of 0.3.0.** At 640 px or more the left bar holds, in this order, Home
   (`screen.home`, a Link to `/`), Folders (`screen.folders`, icon `folder`, a Link to
   `/folders`), Favorites (`home.favorites`, icon `star`, a Link to `/#favorites`, the section
