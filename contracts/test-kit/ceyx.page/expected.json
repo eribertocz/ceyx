@@ -1,0 +1,26 @@
+{
+  "items_201.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/items"
+  },
+  "item_of_another_contract.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/items/0/contract"
+  },
+  "entry_without_may.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/items/0/may"
+  },
+  "after_empty.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/after"
+  },
+  "after_of_513.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/after"
+  },
+  "without_items.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/items"
+  }
+}

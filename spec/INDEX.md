@@ -42,6 +42,7 @@ Where every chapter and every rule lives.
 | 11.5 | Service (continued): activity record | [`contracts/activity.md`](contracts/activity.md) |
 | 11.5 | Service: capabilities, error, event | [`contracts/service.md`](contracts/service.md) |
 | 11.6 | Library and access: entry, folder, public link | [`contracts/library-and-access.md`](contracts/library-and-access.md) |
+| 11.6 | Library and access (continued): requests and answers | [`contracts/library-requests.md`](contracts/library-requests.md) |
 | 11.6 | Library and access (continued): person | [`contracts/person.md`](contracts/person.md) |
 | 11.7 | Host: pieces of other modules | [`contracts/host.md`](contracts/host.md) |
 | 11.8 | The HTTP binding of the web door and the program door | [`contracts/http.md`](contracts/http.md) |
@@ -172,6 +173,11 @@ Where every chapter and every rule lives.
 | CON-59 | `ceyx.bundles` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-59.1, CON-59.2, CON-59.3 |
 | CON-60 | `ceyx.bundle_files` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-60.1, CON-60.2, CON-60.3 |
 | CON-61 | `ceyx.end` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-61.1, CON-61.2, CON-61.3 |
+| CON-62 | `ceyx.library_request` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-62.1, CON-62.2, CON-62.3, CON-62.4, CON-62.5, CON-62.6 |
+| CON-63 | `ceyx.access_preview` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-63.1, CON-63.2, CON-63.3, CON-63.4 |
+| CON-64 | `ceyx.page` and the parameters of a list | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-64.1, CON-64.2, CON-64.3, CON-64.4, CON-64.5, CON-64.6 |
+| CON-65 | Search in 0.3.0 | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-65.1, CON-65.2 |
+| CON-66 | A folder deleted with its content | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-66.1, CON-66.2, CON-66.3, CON-66.4 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |

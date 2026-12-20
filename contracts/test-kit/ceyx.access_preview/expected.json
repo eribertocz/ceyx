@@ -1,0 +1,30 @@
+{
+  "change_without_folder_or_entry.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/changes/0/entry"
+  },
+  "change_with_folder_and_entry.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/0/entry"
+  },
+  "change_without_before_or_after.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/changes/0/after"
+  },
+  "level_remove.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes/0/after"
+  },
+  "changes_1001.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/changes"
+  },
+  "act_rename.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/act"
+  },
+  "changes_omitted_0.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/changes_omitted"
+  }
+}

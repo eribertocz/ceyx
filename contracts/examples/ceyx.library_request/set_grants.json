@@ -1,0 +1,16 @@
+{
+  "contract": "ceyx.library_request",
+  "contract_version": "1.0.0",
+  "request": "set_grants",
+  "on": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "grants": [
+    {
+      "group": "sales-team",
+      "level": "view"
+    },
+    {
+      "group": "sales-analysts",
+      "level": "edit"
+    }
+  ]
+}
