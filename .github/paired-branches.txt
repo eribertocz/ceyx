@@ -31,3 +31,4 @@
 582 spec/forced-colors-actions
 625 spec/library-requests
 620 spec/version-delivery
+640 spec/batch-0-3-0-a

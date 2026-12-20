@@ -33,7 +33,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 |---|---|---|---|---|---|---|
 | 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 11.8, 13, 19 (part), 22 to 24, 26 (deterministic budgets), 27 (part) | — | Validate contracts and a configuration; storage proven under load | Released 2026-12-12 |
 | 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | — | Sign in and move around an empty Ceyx | Released 2026-12-18 |
-| 0.3.0 | Library | Folders and grants, personal folders, entries and their drafts, the import of a dashboard file as a draft, the trash bin, search by name and text, favorites and pinned items, the activity log with its signed daily digest, the Administration screen for them, the limit of requests, maintenance | 2, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize folders, share them with groups, import dashboards as drafts and find them | 2027-01-08 |
+| 0.3.0 | Library | Folders and grants, personal folders, entries and their drafts, the import of a dashboard file as a draft, the trash bin, search by name and text, favorites and pinned items, the activity log with its signed daily digest, the Administration screen for them, the limit of requests, maintenance | 2, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize folders, share them with groups, import dashboards as drafts and find them | 2026-12-24 |
 | 0.4.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words; Delivery, the first stages of the check, publish, history and restore, the definition as a file, thumbnails, recents | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt), 2 (part) | 0.8.0 | Publish an imported dashboard of KPI cards and open it with verified receipts | — |
 | 0.5.0 | Chart engine | Own engine; bar, line, area, pie, table view; every quality rule and motion rule with image tests | 14 (part), 10.6 | 0.8.0 | Read dashboards with the core charts at full quality | — |
 | 0.6.0 | The dashboard | Layout and sizes, the four navigation layouts, groups, the single-page rules, sessions and "new data", "see as of", view state in the address, command palette, screen mode, print | 10.2, 10.4, 11.4 (view state) | 0.8.0 | Use a complete dashboard as a reader | — |
@@ -183,15 +183,16 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   (RDM-1.6).
 - **RDM-8.2.** **Target date.** Each minor version has a target date in the roadmap (the last
   column of RDM-2), set when the maintainer approves its plan (RDM-2.2), before work starts;
-  "—" means not planned yet. On that date the version ships with what is complete; any
-  unfinished item moves to the next version (RDM-8.11). The date moves only for a defect that
+  "—" means not planned yet. The target date is at most five days after the approval, every day counted: at
+  most four days of work, then the freeze of one day (RDM-8.5). On that date the version
+  ships with what is complete; any unfinished item moves to the next version (RDM-8.11). The date moves only for a defect that
   would make the release unsafe. When every item planned for the version is complete and
   tested before the date, the version may ship earlier.
 - **RDM-8.3.** **Release only complete items.** An item ships only when it is merged, tested
   and documented. A single feature never justifies a release by itself.
 - **RDM-8.4.** **Accumulate on main.** Between releases, finished work stays on `main`
   unreleased. Unfinished items are never shipped half-done (RDM-1.3, RDM-4.2).
-- **RDM-8.5.** **Freeze.** From one week before the target date, only fixes are merged: no new
+- **RDM-8.5.** **Freeze.** On the last day, the target date, only fixes are merged: no new
   feature, contract field or rule, in code or in the specification.
 - **RDM-8.6.** **Patches are for fixes only.** A patch version (X.Y.Z) corrects a bug, a
   security issue, or an engine or dependency pin that another project needs. It never adds a

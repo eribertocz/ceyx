@@ -28,7 +28,8 @@ this file fixes what a record is, when it is written and how the log proves it i
   object, act, outcome and time; a person with `own_activity` reads their own records;
   anything else is `CYX_ACT_NOT_ALLOWED`. Lists are paged by cursor (CON-31), newest first.
   Keeping time is set by the administrator, 400 days [Default], never under 30; older records
-  are removed as whole chains, and the removal is itself recorded (`records_removed`).
+  are removed by whole days (STO-8.5): every chain of a day with its `day_closed`, never a part of
+  a chain, and the removal is itself recorded (`records_removed`).
 - **CON-15.6.** Accipiter keeps its own audit log of every query and every piece of data
   delivered; Ceyx's activity log does not repeat it. The two are joined by the receipt
   identifier and by the person.
@@ -84,11 +85,14 @@ this file fixes what a record is, when it is written and how the log proves it i
   closes with `chain_closed`, which carries the `count` of its records: those before it in the
   chain, `chain_opened` included, so a chain holds `count` + 1 records. A server that stops
   in order closes its chain; a chain left open by a server that stopped is closed by
-  Maintenance, which says so in the record.
+  Maintenance, which says so in the record: that `chain_closed` has `actor.kind` `system`
+  with the `server` of whoever closed it, and `object` of kind `log` naming the chain's
+  sequence. A server that closes its own chain gives no `object`.
 - **CON-15.12.** Day close. After each day ends, one `day_closed` record lists that day's
   chains with their head identities (the identity of each `chain_closed`) and counts (the
   `count` of each `chain_closed`) and is signed as a JWS with the key of
-  SGN-11; the same digest is written to the technical log (ADM-6). The JWS is in compact form:
+  SGN-11; the technical log (ADM-6.9) gets a line with the event `activity_day_closed`, so a
+  day close shows outside the store too. The JWS is in compact form:
   its header holds `alg` and `kid` of the first key of `keys.signing` and `typ`
   `ceyx-day-digest+jws`; its payload is the canonical form (CON-1) of the record without its
   `signature`. It verifies when a key of the key set with that `kid` verifies it and the payload
@@ -102,6 +106,34 @@ this file fixes what a record is, when it is written and how the log proves it i
   prefix, or an object lock on it.
 - **CON-15.14.** Limits (constants): a record is at most 16 KiB; `before` and `after` at most
   4 KiB each; a page of a list has at most 200 records.
+- **CON-15.15.** **Reading the log** (`GET /activity`). Its parameters, each at most once
+  (CON-31.5): `person`, the person whose records are read, as `<issuer> <subject>` encoded as an
+  address (for `own_activity`, only the person's own, or none); `object`, as `<kind>:<id>`;
+  `act`, one name of CON-15.8; `outcome`, one delivered outcome (CON-15.7); `from` and `to`,
+  instants of RFC 3339 in UTC, `from` included and `to` excluded; `after` and `limit`
+  (CON-31). Without `from`, the list starts with the newest record; without `to`, it reaches
+  the oldest kept. A person with `own_activity` and without `activity` who names another
+  person answers `CYX_ACT_NOT_ALLOWED`.
+- **CON-15.16.** **What `before` and `after` hold**, per act of 0.3.0; an act not listed has
+  neither:
+
+| Act | `before` | `after` |
+|---|---|---|
+| `rename`, `rename_folder` | `name`, and `description` for an entry | The same |
+| `set_tags` | `tags` | `tags` |
+| `move`, `delete`, `recover` | `folder` | `folder` (absent for `delete`) |
+| `move_folder` | `parent` | `parent` |
+| `create_folder`, `import` | — | `parent` and `name`; `folder` and `name` |
+| `delete_folder` | `parent` and `name` | — |
+| `set_grants` | `grants` | `grants` |
+| `reassign_personal_folder` | `owner` | `owner` |
+
+- **CON-15.17.** **The acts of 0.3.0** are `sign_in`, `sign_out`, `sessions_ended`,
+  `forget_person`, `import`, `rename`, `set_tags`, `move`, `delete`, `recover`, `endorse`,
+  `remove_endorsement`, the acts on folders, `set_grants`, `reassign_personal_folder`,
+  `refusals_summed` and the four acts of the log. The others enter with their function
+  (RDM-4.1); the schema holds every name. The act `delete` of CON-16.12 on a library panel is
+  recorded as `delete_library_panel`.
 
 ## Errors
 
@@ -134,3 +166,10 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 17 | `door` `program` without `program`; `door` `browser` with `program`; `refused` without `error`; `done` with `error` | `CYX_CON_FIELD_MISSING` at `/program`; `CYX_CON_VALUE_INVALID` at `/program`; `CYX_CON_FIELD_MISSING` at `/error`; `CYX_CON_VALUE_INVALID` at `/error` | CON-15.7 |
 | 18 | `export_asked` without `receipts`; `publish` with `count`; `day_closed` without `signature`; `publish` without `previous` | `CYX_CON_FIELD_MISSING` at `/receipts`; `CYX_CON_VALUE_INVALID` at `/count`; `CYX_CON_FIELD_MISSING` at `/signature`, at `/previous` | CON-15.7, CON-15.12 |
 | 19 | The act `read_dashboard`; a `person` object with `id`; a `record_id` that is not a uuid | `CYX_CON_VALUE_INVALID` at `/act`, `/object/id`, `/record_id` | CON-15.1, CON-15.7 |
+| 20 | `GET /activity?act=import&act=move`; `?from=yesterday`; a reader with `?person=` someone else | `CYX_HTTP_PARAMETER_INVALID` at `/act`, at `/from`; `CYX_ACT_NOT_ALLOWED` | CON-15.15 |
+| 21 | Records of 3 days; `from` the start of the second day, `to` the start of the third | Only the records of the second day, newest first | CON-15.15 |
+| 22 | A rename, a move of a folder, a `set_grants` and a `create_folder` | `before` and `after` as CON-15.16 gives them; a `sign_in` has neither | CON-15.16 |
+| 23 | A `delete` of a library panel; a `publish` asked of a 0.3.0 server | One record `delete_library_panel`; no record, `CYX_NOT_YET_AVAILABLE` | CON-15.17 |
+| 24 | A server stops with its chain open; Maintenance of another server closes it | `chain_closed` with the closer's `server` and `object` `log` naming the chain; `verify` passes | CON-15.11 |
+| 25 | Someone who can write to the store but has no signing key replaces a day's chains and its `day_closed` | `verify` fails on the signature | CON-15.13 |
+| 26 | The day close | One line of the technical log with the event `activity_day_closed` | CON-15.12 |
