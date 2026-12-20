@@ -10,6 +10,7 @@ use ceyx_contracts::error::{ErrorClass, Failure};
 use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
 };
+use ceyx_index::library::TextNameForm;
 use ceyx_limits::{PersonKey, Requester};
 use ceyx_sign_in::attempt::{ProviderMetadata, SecretText};
 use ceyx_sign_in::id_token::LogoutTokenExpectations;
@@ -74,27 +75,39 @@ impl FeedRoutes {
                 };
                 routes.handle(request).await
             }
-            FeedRoutesKind::Person => {
-                let routes = MeRoutes {
-                    store: shared.store,
-                    keys: &shared.values.keys,
-                    clock: shared.clock,
-                    randomness: shared.randomness,
-                    server: shared.server.clone(),
-                    index: &shared.index,
-                    feed,
-                    memory: &shared.memory,
-                    session_limits: shared.values.session_limits,
-                };
-                if is_session_ending(&request) {
-                    return routes
-                        .end_session_recorded(&request.head, request.request_id, &shared.recorder)
-                        .await;
-                }
-                routes.handle(request).await
-            }
+            FeedRoutesKind::Person => person_reply(shared, feed, request).await,
         }
     }
+}
+
+/// The reply of the routes of the person to `request`, over the feed `feed` (CON-27.1).
+async fn person_reply(
+    shared: &'static Shared,
+    feed: &tokio::sync::Mutex<ceyx_storage::feed::FeedWriter<'static>>,
+    request: InboundRequest,
+) -> Reply {
+    let Ok(forms) = TextNameForm::new() else {
+        return Reply::failure(Failure::internal());
+    };
+    let routes = MeRoutes {
+        store: shared.store,
+        keys: &shared.values.keys,
+        clock: shared.clock,
+        randomness: shared.randomness,
+        server: shared.server.clone(),
+        index: &shared.index,
+        feed,
+        memory: &shared.memory,
+        session_limits: shared.values.session_limits,
+        forms: &forms,
+        roles: &shared.grants,
+    };
+    if is_session_ending(&request) {
+        return routes
+            .end_session_recorded(&request.head, request.request_id, &shared.recorder)
+            .await;
+    }
+    routes.handle(request).await
 }
 
 /// Whether `request` is `DELETE /me/sessions/{session}`, whose act is recorded (ROL-7.1).
