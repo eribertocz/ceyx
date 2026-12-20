@@ -37,6 +37,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
+- Row 3 is issue #627. Rows 5a and 5b are one issue, #628: fewer and larger issues, because CI
+  runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
   answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
   (CIN-3.11), which replaces #616 and #613 and carries it; its own pull request #606 is closed once #625 is merged, and the
@@ -52,8 +54,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 ## Plan of 0.3.0 (presented 2026-12-19)
 
-Theme: the library (RDM-2). Target date: 2027-01-08, with the freeze from 2027-01-01 (RDM-8.2,
-RDM-8.5). 206 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
+Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
+RDM-8.5). 215 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
 wave delivers. The files of a row include the tests that mirror them (`crates/*/tests/`,
@@ -168,7 +170,7 @@ work touches.
 | 6 | 18 | Library: the import of a dashboard file as a draft: the file checked whole before anything is written, the limits, new identifiers, text as text, own references checked, creation all or nothing (of CON-16.11, the way `import`; the check report of EXP-7.2 comes with CON-6) | EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, CON-1.7, CON-1.14, CON-16.13, EXP-7.7, EXP-7.8, EXP-7.9, EXP-7.10 | `crates/library/src/import/`, `fuzz/` (the target of the archive reader, its corpus, and the manifests of `fuzz/`, which are outside the workspace) | 2, 15, S13 |
 | 6 | 20a | Web door: the routes of the activity log and of Administration: people, sessions of another person, personal folders unused, forgetting a person, the library and the Trash bin of everyone | ADM-1.2, ADM-3.1, ADM-3.7, ADM-3.8, ADM-3.11, ROL-8.3, CON-19.3, STO-9.4 | `crates/web_door/src/activity/`, `crates/web_door/src/admin/` (but `health/`) | 5b, 9b, 9c, 10, 12, 12c, 13, 15, 21, S4, S6, S9 |
 | 6 | B7b | Administration module: the dialogs of folders and entries: new folder, rename, tags, move and grants with see before doing, who can view, edit and manage, delete, recover, import | ROL-3.7 | `browser/src/administration/folders/dialogs/` | B7a, S5, S13 |
-| 7 | 10b | Capabilities of 0.3.0: `may`, the areas of Administration (`administration`), the contracts served, `design_defaults` moved to 0.6.0 | CON-12.9, CON-12.12 (not 0.3.0 rules) | `crates/web_door/src/capabilities/`, its lines of `crates/ceyx/src/server/handlers.rs` | 10, S4 |
+| 7 | 10b | Capabilities of 0.3.0: `may`, the areas of Administration (`administration`), the contracts served, `design_defaults` moved to 0.6.0 | CON-12.9, CON-12.12 (not 0.3.0 rules) | `crates/web_door/src/capabilities/`, its lines of `crates/ceyx/src/server/handlers.rs`; the names of `may` and the property `administration` of `contracts/schemas/ceyx.capabilities.schema.json` come on a paired specification branch (CIN-3.11), since the generated types cannot change without the code that fills them | 10, S4 |
 | 7 | 19 | Web door: the routes of folders, entries, lists and search: `on` and `try` in the body, the same answer for what does not exist and what belongs to someone else (search by the names of the model comes with CON-16.15) | CON-26.6, CON-13.4, ERR-1.5, CON-16.5 | `crates/web_door/src/library/`, the body limit of `crates/http_server/src/` if S13 needs it | 11b, 12c, 13, 15, 18, S3, S13, S18 |
 | 7 | 20b | Web door: Health: the servers alive and their configurations, the size of the index, damage found | ADM-2.4, ADM-3.12, CFG-1.5, STO-5.7 | `crates/web_door/src/admin/health/` | 8, 12, 16, S6, S8 |
 | 7 | 23 | Commands: `ceyx activity verify`, `ceyx storage clean`, what `ceyx storage check` adds, the step of `ceyx check` of ADM-4.4 | ADM-7.1 (not a 0.3.0 rule) | `crates/commands/src/` (but `serve.rs` and `serve/`) | 9b, 16, S12 |

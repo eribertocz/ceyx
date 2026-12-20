@@ -289,8 +289,11 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `spec-structure`, `rule-coverage` and `error-registry` run; otherwise every check of CIN-1.4
   runs. The text paths are `spec/` and `drafts/` except `spec/reference/error-codes.md`,
   `spec/contracts/` and `spec/architecture/`, which code or checks read; and `AGENTS.md`,
-  `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/` and
-  `.github/PULL_REQUEST_TEMPLATE.md`. `platforms` builds only the server, so it also does not
+  `CLAUDE.md`, `LICENSE`, `.claude/`, `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/`,
+  `.github/PULL_REQUEST_TEMPLATE.md`, `.github/approved-issues.txt` and
+  `.github/paired-branches.txt`: only `scope`, `issue-label` and `rule-coverage-issue` read
+  those two lists, and they run on every pull request, so approving an issue or pairing a
+  branch costs no build. `platforms` builds only the server, so it also does not
   run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`;
   on a pull request it runs on Windows only. Its two macOS targets, whose runners are few and
   slow to come, run on `main`, in a release and at night, and a failure there makes `main` red
@@ -466,3 +469,4 @@ This chapter defines no error code.
 | 30 | A job that runs past its limit | It fails and its runner is freed | CIN-3.15 |
 | 31 | The nightly run on a commit of `main` that passed in full the night before | It reports that result and runs no job | CIN-3.16 |
 | 32 | Two pull requests pushed while a run is in progress | The first waits and is dropped when the second arrives; one run at a time; the dropped one reports as cancelled | CIN-3.17 |
+| 33 | A pull request that changes only `spec/status.md` and `.github/approved-issues.txt` | Kind `text`: only the checks of CIN-3.9 run, `full-matrix` is skipped | CIN-3.9 |
