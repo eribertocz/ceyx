@@ -153,5 +153,10 @@
     .ceyx-choice[data-disabled] {
       color: GrayText;
     }
+
+    /* The mark of mixed keeps the color of the text, which forced colors would take away. */
+    .bar {
+      forced-color-adjust: none;
+    }
   }
 </style>
