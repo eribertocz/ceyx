@@ -43,6 +43,8 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 - Row C1 is issue #595; its implementation session `Ceyx #595` started on 2026-12-19. Row 1 is
   issue #607 (merged, #609), which replaced #603. Rows 2 and 4 are #610 and #611; row 2 also
   takes CFG-5.15, which S8 added after the plan.
+- Row 3 is issue #627. Rows 5a and 5b are one issue, #628: fewer and larger issues, because CI
+  runs one pull request at a time.
 - S2 is merged (#605, issue #599). S3 is the branch `spec/library-requests`: the requests and
   answers of the library (`spec/contracts/library-requests.md`), paired with issue #625
   (CIN-3.11), which replaces #616 and #613 and carries it; its own pull request #606 is closed once #625 is merged, and the
@@ -58,7 +60,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 
 ## Plan of 0.3.0 (presented 2026-12-19)
 
-Theme: the library (RDM-2). Target date: 2027-01-08, with the freeze from 2027-01-01 (RDM-8.2,
+Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
 RDM-8.5). 140 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
