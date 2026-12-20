@@ -23,8 +23,7 @@ use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex;
 
 use super::{
-    FolderActs, FolderReading, Requester, TreeOutcome, TreeRequest, Viewer, Witnesses, read_folder,
-    run_tree_act,
+    FolderActs, FolderReading, Requester, TreeRequest, Viewer, Witnesses, read_folder, run_tree_act,
 };
 use store::MemoryStore;
 
@@ -155,6 +154,7 @@ impl World {
             },
             condemned: &NoneCondemned,
             levels: LEVELS,
+            keep_trash: std::time::Duration::from_hours(30 * 24),
         }
     }
 
@@ -169,7 +169,7 @@ impl World {
     }
 
     /// Runs `request` for `who`.
-    async fn act(&self, who: &Someone, request: TreeRequest) -> Result<TreeOutcome, Failure> {
+    async fn act(&self, who: &Someone, request: TreeRequest) -> Result<Identifier, Failure> {
         run_tree_act(self.acts(), &who.requester(), &request).await
     }
 
@@ -179,10 +179,7 @@ impl World {
             parent: parent.cloned(),
             name: name.to_owned(),
         };
-        match self.act(who, request).await.unwrap() {
-            TreeOutcome::Done(id) => id,
-            TreeOutcome::HoldsContent => panic!("not a deletion"),
-        }
+        self.act(who, request).await.unwrap()
     }
 
     /// The folder `id` as `who` reads it.

@@ -2,7 +2,7 @@
 //! library-and-access, 3 and 4 of roles-and-permissions).
 
 use super::{LEVELS, Someone, World, code};
-use crate::folder::{HeldEntries, TreeOutcome, TreeRequest};
+use crate::folder::TreeRequest;
 
 #[tokio::test]
 async fn con_17_10_each_act_is_one_step_of_the_tree_recorded_first() {
@@ -18,10 +18,7 @@ async fn con_17_10_each_act_is_one_step_of_the_tree_recorded_first() {
         on,
         name: "Revenue".to_owned(),
     };
-    assert_eq!(
-        world.act(&admin, renamed).await.unwrap(),
-        TreeOutcome::Done(sales.clone())
-    );
+    assert_eq!(world.act(&admin, renamed).await.unwrap(), sales.clone());
     assert_eq!(world.tree().await.folder(&sales).unwrap().name, "Revenue");
     assert_eq!(world.steps("folders"), 2);
     assert!(sales.as_str().starts_with("f_") && sales.as_str().len() == 34);
@@ -84,13 +81,9 @@ async fn rol_9_3_rol_9_4_who_may_create_rename_and_delete_folders() {
     let delete = TreeRequest::Delete {
         folder: sales.clone(),
         on,
-        entries: HeldEntries::None,
     };
-    assert_eq!(
-        world.act(&author, delete).await.unwrap(),
-        TreeOutcome::Done(sales.clone())
-    );
-    assert!(world.tree().await.folder(&sales).is_none());
+    assert_eq!(world.act(&author, delete).await.unwrap(), sales.clone());
+    assert!(world.tree().await.folder(&sales).unwrap().in_trash());
     let on = world.on(&top).await;
     let top_rename = TreeRequest::Rename {
         folder: top,
@@ -104,34 +97,128 @@ async fn rol_9_3_rol_9_4_who_may_create_rename_and_delete_folders() {
 }
 
 #[tokio::test]
-async fn con_17_7_a_folder_with_content_is_handed_back_and_nothing_is_written() {
+async fn con_17_7_a_folder_with_content_goes_to_the_trash_bin_in_one_act() {
     let world = World::new().await;
     let admin = Someone::administrator();
     let top = world.create(&admin, None, "Company").await;
-    world.create(&admin, Some(&top), "Sales").await;
+    let sales = world.create(&admin, Some(&top), "Sales").await;
     let steps = world.steps("folders");
     let on = world.on(&top).await;
-    let with_folder = TreeRequest::Delete {
+    let delete = TreeRequest::Delete {
         folder: top.clone(),
         on,
-        entries: HeldEntries::None,
     };
-    assert_eq!(
-        world.act(&admin, with_folder).await.unwrap(),
-        TreeOutcome::HoldsContent
-    );
-    let leaf = world.create(&admin, None, "Leaf").await;
-    let on = world.on(&leaf).await;
-    let with_entries = TreeRequest::Delete {
-        folder: leaf,
-        on,
-        entries: HeldEntries::Some,
-    };
-    assert_eq!(
-        world.act(&admin, with_entries).await.unwrap(),
-        TreeOutcome::HoldsContent
-    );
+    assert_eq!(world.act(&admin, delete).await.unwrap(), top);
     assert_eq!(world.steps("folders"), steps + 1);
+    let deleted = world.read(&admin, &top).await.unwrap();
+    let trash = deleted.trash.unwrap();
+    assert_eq!((trash.from, trash.with), (None, None));
+    assert_eq!(deleted.may.len(), 1);
+    assert_eq!(code(world.read(&admin, &sales).await), "CYX_LIB_NOT_FOUND");
+    let inner = world
+        .tree()
+        .await
+        .folder(&sales)
+        .unwrap()
+        .trash
+        .clone()
+        .unwrap();
+    assert_eq!(inner.with, Some(top.clone()));
+    assert_eq!(inner.from, Some(top));
+}
+
+#[tokio::test]
+async fn con_66_2_a_folder_in_the_trash_bin_takes_no_act_but_its_recovery() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let top = world.create(&admin, None, "Company").await;
+    let sales = world.create(&admin, Some(&top), "Sales").await;
+    let on = world.on(&sales).await;
+    world
+        .act(
+            &admin,
+            TreeRequest::Delete {
+                folder: sales.clone(),
+                on,
+            },
+        )
+        .await
+        .unwrap();
+    let on = world.on(&sales).await;
+    let rename = TreeRequest::Rename {
+        folder: sales.clone(),
+        on: on.clone(),
+        name: "Other".to_owned(),
+    };
+    assert_eq!(code(world.act(&admin, rename).await), "CYX_LIB_WRONG_STATE");
+    let inside = TreeRequest::Create {
+        parent: Some(sales.clone()),
+        name: "Inside".to_owned(),
+    };
+    assert_eq!(code(world.act(&admin, inside).await), "CYX_LIB_NOT_FOUND");
+    let reader = Someone::reader("reader", &["sales"]);
+    assert_eq!(code(world.read(&reader, &sales).await), "CYX_LIB_NOT_FOUND");
+    let recover = TreeRequest::Recover {
+        folder: sales.clone(),
+        on,
+    };
+    assert_eq!(world.act(&admin, recover).await.unwrap(), sales);
+    let back = world.read(&admin, &sales).await.unwrap();
+    assert_eq!((back.trash, back.parent), (None, Some(top)));
+}
+
+#[tokio::test]
+async fn con_66_3_a_folder_recovered_returns_with_its_folders_or_not_at_all() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let top = world.create(&admin, None, "Company").await;
+    let sales = world.create(&admin, Some(&top), "Sales").await;
+    let east = world.create(&admin, Some(&sales), "East").await;
+    let on = world.on(&sales).await;
+    world
+        .act(
+            &admin,
+            TreeRequest::Delete {
+                folder: sales.clone(),
+                on,
+            },
+        )
+        .await
+        .unwrap();
+    let alone = TreeRequest::Recover {
+        folder: east.clone(),
+        on: world.on(&top).await,
+    };
+    assert_eq!(code(world.act(&admin, alone).await), "CYX_LIB_NOT_FOUND");
+    let taken = world.create(&admin, Some(&top), "SALES").await;
+    let steps = world.steps("folders");
+    let on = world.on(&sales).await;
+    let recover = TreeRequest::Recover {
+        folder: sales.clone(),
+        on: on.clone(),
+    };
+    assert_eq!(code(world.act(&admin, recover).await), "CYX_LIB_NAME_TAKEN");
+    assert_eq!(world.steps("folders"), steps);
+    let on_taken = world.on(&taken).await;
+    world
+        .act(
+            &admin,
+            TreeRequest::Rename {
+                folder: taken,
+                on: on_taken,
+                name: "North".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+    let recover = TreeRequest::Recover {
+        folder: sales.clone(),
+        on,
+    };
+    world.act(&admin, recover).await.unwrap();
+    let tree = world.tree().await;
+    assert_eq!(tree.folder(&east).unwrap().parent, Some(sales));
+    assert!(!tree.folder(&east).unwrap().in_trash());
 }
 
 #[tokio::test]

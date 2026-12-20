@@ -5,13 +5,16 @@ use ceyx_contracts::document::{Identifier, Node};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Date;
 use ceyx_roles::{Action, Actions, FolderAct, Item, Parent, may_act};
-use ceyx_storage::tree::{Folder, FolderKind, HeldTree, TreeChange, last_used};
+use ceyx_storage::tree::{
+    Folder, FolderKind, HeldTree, TrashTime, TreeChange, last_used, trash_changes,
+};
 
 use super::document::folder_identity;
 use super::id::personal_folder_id_in;
 use super::personal::{new_personal_folder, personal_folder_name};
 use super::place::{chain_of, read_place};
 use super::read::{FolderReading, Viewer};
+use super::recover::{recover, trashed_may};
 use super::request::{NewOwner, TreeRequest};
 
 /// What a checked act writes and records.
@@ -37,15 +40,17 @@ pub(super) struct ActInput<'a> {
     pub(super) new_id: &'a Identifier,
     /// The UTC day of the act.
     pub(super) day: &'a Date,
+    /// When a folder the act sends to the trash bin goes there and is removed (CON-66.1).
+    pub(super) time: &'a TrashTime,
 }
 
 /// `code` as a failure.
-const fn refused(code: ErrorCode) -> Failure {
+pub(super) const fn refused(code: ErrorCode) -> Failure {
     Failure::new(code)
 }
 
 /// An object of one member.
-fn object(members: Vec<(&str, Node)>) -> Node {
+pub(super) fn object(members: Vec<(&str, Node)>) -> Node {
     Node::Object(
         members
             .into_iter()
@@ -55,7 +60,7 @@ fn object(members: Vec<(&str, Node)>) -> Node {
 }
 
 /// `parent` as members of a record: none at the top.
-fn parent_members(parent: Option<&Identifier>) -> Vec<(&'static str, Node)> {
+pub(super) fn parent_members(parent: Option<&Identifier>) -> Vec<(&'static str, Node)> {
     parent
         .map(|parent| ("parent", Node::Text(parent.as_str().to_owned())))
         .into_iter()
@@ -63,7 +68,7 @@ fn parent_members(parent: Option<&Identifier>) -> Vec<(&'static str, Node)> {
 }
 
 /// The session's `may` on the folder `id` of `tree`.
-async fn may_on(
+pub(super) async fn may_on(
     input: &ActInput<'_>,
     tree: &HeldTree,
     id: &Identifier,
@@ -105,7 +110,9 @@ async fn target(
     Ok((Some(may), Some(TreeChange::Create(stored))))
 }
 
-/// The folder `id` an act is made on, checked: seen by the session, in the state `on`.
+/// The folder `id` an act is made on, checked: seen by the session, in the state `on`, and out
+/// of the trash bin. A folder in the trash bin answers `CYX_LIB_WRONG_STATE` to whoever may
+/// recover it, and is not found by anyone else (CON-66.2).
 async fn acted<'a>(
     input: &ActInput<'_>,
     tree: &'a HeldTree,
@@ -115,6 +122,19 @@ async fn acted<'a>(
     let folder = tree
         .folder(id)
         .ok_or_else(|| refused(ErrorCode::LIB_NOT_FOUND))?;
+    if folder.in_trash() {
+        if trashed_may(input.reading, input.viewer, tree, folder)
+            .await?
+            .is_empty()
+        {
+            return Err(refused(ErrorCode::LIB_NOT_FOUND));
+        }
+        let place = read_place(input.reading.store, tree, id).await?;
+        if folder_identity(folder, place.own_grants())? != *on {
+            return Err(refused(ErrorCode::LIB_STATE_CHANGED));
+        }
+        return Err(refused(ErrorCode::LIB_WRONG_STATE));
+    }
     let place = read_place(input.reading.store, tree, id).await?;
     let may = place.may(&input.viewer.asker, Item::Folder, input.reading.roles);
     if may.is_empty() {
@@ -144,7 +164,7 @@ fn as_parent(may: Option<&Actions>) -> Parent<'_> {
 }
 
 /// Refuses an act the session may not do (CON-17.10).
-fn allowed(input: &ActInput<'_>, act: FolderAct<'_>) -> Result<(), Failure> {
+pub(super) fn allowed(input: &ActInput<'_>, act: FolderAct<'_>) -> Result<(), Failure> {
     if may_act(&input.viewer.asker, act) {
         Ok(())
     } else {
@@ -154,7 +174,11 @@ fn allowed(input: &ActInput<'_>, act: FolderAct<'_>) -> Result<(), Failure> {
 
 /// The changes that record the day of the act in each personal folder that holds a folder
 /// it changes, and that is not changed by the act itself (CON-49.4).
-fn touched(tree: &HeldTree, places: &[Option<&Identifier>], day: &Date) -> Vec<TreeChange> {
+pub(super) fn touched(
+    tree: &HeldTree,
+    places: &[Option<&Identifier>],
+    day: &Date,
+) -> Vec<TreeChange> {
     let mut roots: Vec<Identifier> = places
         .iter()
         .flatten()
@@ -206,7 +230,7 @@ pub(super) async fn check(
         TreeRequest::Move { folder, on, parent } => {
             move_folder(input, tree, folder, on, parent.as_ref()).await
         }
-        TreeRequest::Delete { folder, on, .. } => {
+        TreeRequest::Delete { folder, on } => {
             let (folder, _) = acted(input, tree, folder, on).await?;
             let parent = shared_parent(input, tree, folder).await?;
             allowed(
@@ -215,7 +239,7 @@ pub(super) async fn check(
                     parent: as_parent(parent.as_ref()),
                 },
             )?;
-            let mut changes = vec![TreeChange::Delete(folder.id.clone())];
+            let mut changes = trash_changes(tree, &folder.id, input.time)?;
             changes.extend(touched(tree, &[folder.parent.as_ref()], input.day));
             let mut before = parent_members(folder.parent.as_ref());
             before.push(("name", Node::Text(folder.name.clone())));
@@ -225,6 +249,7 @@ pub(super) async fn check(
                 after: None,
             })
         }
+        TreeRequest::Recover { folder, on } => recover(input, tree, folder, on).await,
         TreeRequest::Reassign { folder, on, to } => reassign(input, tree, folder, on, to).await,
     }
 }

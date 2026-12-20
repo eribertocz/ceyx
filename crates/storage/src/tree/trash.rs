@@ -133,7 +133,7 @@ pub fn recover_changes(
             ..folder.clone()
         },
     };
-    let mut inner: Vec<Folder> = on
+    let inner: Vec<Folder> = on
         .folders()
         .filter(|other| {
             other
@@ -147,13 +147,28 @@ pub fn recover_changes(
             ..other.clone()
         })
         .collect();
-    let mut placed = vec![root.id.clone()];
-    let mut changes = vec![TreeChange::Update(root)];
+    let mut changes = vec![TreeChange::Update(root.clone())];
+    changes.extend(parents_first(&root.id, inner)?);
+    Ok(changes)
+}
+
+/// The changes that place `inner` after `root`, each folder after its parent.
+///
+/// # Errors
+///
+/// [`Failure::internal`] when a folder of `inner` has a parent that is neither `root` nor
+/// another of them, which the tree excludes.
+fn parents_first(root: &Identifier, mut inner: Vec<Folder>) -> Result<Vec<TreeChange>, Failure> {
+    let mut placed = vec![root.clone()];
+    let mut changes = Vec::with_capacity(inner.len());
     while !inner.is_empty() {
         let before = inner.len();
-        let (ready, waiting): (Vec<Folder>, Vec<Folder>) = inner
-            .into_iter()
-            .partition(|other| other.parent.as_ref().is_some_and(|p| placed.contains(p)));
+        let (ready, waiting): (Vec<Folder>, Vec<Folder>) = inner.into_iter().partition(|other| {
+            other
+                .parent
+                .as_ref()
+                .is_some_and(|parent| placed.contains(parent))
+        });
         for folder in ready {
             placed.push(folder.id.clone());
             changes.push(TreeChange::Update(folder));

@@ -12,6 +12,7 @@ use super::document::deliver;
 use super::id::personal_folder_id_in;
 use super::personal::{new_personal_folder, personal_folder_name};
 use super::place::read_place;
+use super::recover::trashed_may;
 
 /// The day an unstored personal folder is read with: `last_used_on` is no field of
 /// `ceyx.folder` and takes no part in its identity (CON-50.1).
@@ -58,6 +59,8 @@ fn not_found() -> Failure {
 /// only by its owner while their role has `personal_folder`, and by someone with
 /// `library_admin` as its existence (CON-17.5, ROL-9.6). The owner's personal folder that is
 /// not stored yet is read as an empty folder, under the `id` it will be stored with (ROL-10.1).
+/// A folder deleted, in the trash bin, is read with its `trash` by whoever may recover it, its
+/// `may` only `folders`; a folder sent there with another one is not found (CON-66.2).
 ///
 /// # Errors
 ///
@@ -87,6 +90,13 @@ pub async fn read_folder(
         return deliver(&folder, &[], None, &may);
     };
     let place = read_place(reading.store, &tree, id).await?;
+    if folder.in_trash() {
+        let may = trashed_may(reading, viewer, &tree, folder).await?;
+        if may.is_empty() {
+            return Err(not_found());
+        }
+        return deliver(folder, place.own_grants(), None, &may);
+    }
     let may = place.may(&viewer.asker, Item::Folder, reading.roles);
     if may.is_empty() {
         return Err(not_found());

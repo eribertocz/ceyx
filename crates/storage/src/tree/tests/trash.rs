@@ -24,14 +24,14 @@ fn time() -> TrashTime {
 
 /// Applies `changes` to `on` and writes them as the next step.
 async fn write_all(store: &dyn ObjectStore, on: &HeldTree, changes: Vec<TreeChange>) -> HeldTree {
-    let changed = apply_all(on, changes, &Lowercase, LEVELS).unwrap();
-    let content = write_parts(store, &changed, &Condemned::default())
+    let tree = apply_all(on, changes, &Lowercase, LEVELS).unwrap();
+    let content = write_parts(store, &tree, &Condemned::default())
         .await
         .unwrap();
     put(
         store,
         &folders_sequence().unwrap(),
-        changed.after(),
+        tree.after(),
         content.holding,
     )
     .await;

@@ -208,3 +208,69 @@ async fn rol_10_5_case_12_reassigning_stores_the_new_personal_folder_in_one_act(
     ));
     assert_eq!(personal_folder_id_in(&tree, &old.owner()).unwrap(), again);
 }
+
+/// A witness that records nothing, for an act a test runs on storage alone.
+struct Unrecorded;
+
+impl ceyx_storage::act::ActWitness for Unrecorded {
+    fn announce<'a>(
+        &'a self,
+        _: &'a ceyx_storage::sequence::StepPlace,
+    ) -> ceyx_storage::store::StoreFuture<'a, String> {
+        Box::pin(async { Ok("0190a5b2-0000-7000-8000-000000000001".to_owned()) })
+    }
+
+    fn done<'a>(
+        &'a self,
+        _: &'a ceyx_storage::sequence::StepPlace,
+        _: ceyx_storage::feed::Outcome,
+    ) -> ceyx_storage::store::StoreFuture<'a, ()> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+#[tokio::test]
+async fn rol_10_6_case_13_the_folder_of_a_forgotten_owner_is_recovered_into_the_administrators() {
+    let world = World::new().await;
+    let author = Someone::author("ana", &["bi-authors"]);
+    let own = personal_folder_id(&author.owner()).unwrap();
+    let inside = world.create(&author, Some(&own), "Drafts").await;
+    let time =
+        crate::trash::trash_time(world.writer.clock.wall_time(), Duration::from_hours(24)).unwrap();
+    let folder = ceyx_storage::person::ForgottenFolder {
+        forms: &super::Lowercase,
+        condemned: &super::NoneCondemned,
+        levels: LEVELS,
+        time: &time,
+    };
+    let sent = ceyx_storage::person::trash_personal_folder(
+        world.writer,
+        &author.owner(),
+        folder,
+        &Unrecorded,
+    )
+    .await
+    .unwrap();
+    assert_eq!(sent, Some(own.clone()));
+    assert_eq!(code(world.read(&author, &own).await), "CYX_LIB_NOT_FOUND");
+    let admin = Someone::administrator();
+    let read = world.read(&admin, &own).await.unwrap();
+    assert!(read.trash.is_some());
+    let other = Someone::author("eva", &["bi-authors"]);
+    let refused = TreeRequest::Recover {
+        folder: own.clone(),
+        on: read.identity.clone(),
+    };
+    assert_eq!(code(world.act(&other, refused).await), "CYX_LIB_NOT_FOUND");
+    let recover = TreeRequest::Recover {
+        folder: own.clone(),
+        on: read.identity,
+    };
+    world.act(&admin, recover).await.unwrap();
+    let tree = world.tree().await;
+    let admins = personal_folder_id_in(&tree, &admin.owner()).unwrap();
+    let recovered = tree.folder(&own).unwrap();
+    assert_eq!(recovered.parent.as_ref(), Some(&admins));
+    assert_eq!(recovered.kind, FolderKind::Shared);
+    assert_eq!(tree.folder(&inside).unwrap().parent.as_ref(), Some(&own));
+}
