@@ -145,7 +145,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Activity log | 9a, 9b, 9c | One issue |
 | Roles and folders | 10, 10b, 13 | One issue |
 | Entries, the person and import | 14, 15, 18 | One issue |
-| Web door and limits | 11, 11b, 12, 12c, 19 | One issue, with the work of #620; #625 is in review |
+| Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
 | Browser foundations | B0, B1, B2, B3, B5 | One issue |
