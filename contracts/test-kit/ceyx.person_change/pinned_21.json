@@ -1,0 +1,40 @@
+{
+  "contract": "ceyx.person_change",
+  "contract_version": "1.0.0",
+  "on": 0,
+  "person": {
+    "contract": "ceyx.person",
+    "contract_version": "1.0.0",
+    "id": {
+      "issuer": "https://login.example.invalid/tenant",
+      "subject": "a1b2c3d4-person-0002"
+    },
+    "last_sign_in": "2026-07-01",
+    "preferences": {
+      "theme": "dark"
+    },
+    "pinned": [
+      "e_entry_0000",
+      "e_entry_0001",
+      "e_entry_0002",
+      "e_entry_0003",
+      "e_entry_0004",
+      "e_entry_0005",
+      "e_entry_0006",
+      "e_entry_0007",
+      "e_entry_0008",
+      "e_entry_0009",
+      "e_entry_0010",
+      "e_entry_0011",
+      "e_entry_0012",
+      "e_entry_0013",
+      "e_entry_0014",
+      "e_entry_0015",
+      "e_entry_0016",
+      "e_entry_0017",
+      "e_entry_0018",
+      "e_entry_0019",
+      "e_entry_0020"
+    ]
+  }
+}

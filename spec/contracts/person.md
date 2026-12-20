@@ -131,6 +131,17 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 - **CON-46.5.** **A person with no record** (CON-46.1) reads with `GET /me` the record sign-in
   would write (SGN-3.20): `id` of the session, `last_sign_in` the UTC day the session started,
   empty `preferences`, and nothing else (a session keeps no name or e-mail, SGN-4.2).
+- **CON-46.6.** **What the person cannot see is kept.** The `favorites` and `pinned` of a change
+  replace only those the person received (CON-19.4). The server keeps, after them, the stored
+  ones it left out, in their stored order; a limit of CON-19.5 counts both. So a change never
+  erases a favorite or a pin the person can no longer see.
+- **CON-46.7.** **An `id` of `favorites` or `pinned`** names a folder or an entry: no `id` is
+  both (CON-16.10, CON-17.8). The server reads it against the tree of folders, then the
+  entries; one that names nothing the person may see, existing or not, is kept and left out as
+  CON-19.4 says, so a change never tells what exists (PRI-8).
+- **CON-46.8.** **`recent` in 0.3.0** is always empty: a recent is written by opening a dashboard
+  (CON-19.7), which enters in 0.4.0.
+
 ## Errors
 
 | Code | When | Class | Message | Rule |
@@ -173,3 +184,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | 27 | A change with `patterns` `false`, `shortcuts.single_key` `true`, an empty `navigation` and a `language` | The stored record has no `patterns`, `shortcuts` or `navigation`, and keeps the `language` | CON-46.3 |
 | 28 | `GET /me` for a person with no record | 200 with `id` of the session and no `name` or `email`, `last_sign_in` the day the session started, empty `preferences`; `ETag: "0"` | CON-46.5, CON-46.1 |
 | 29 | `DELETE /me/sessions/{handle}` of the current session | 204 that clears the session cookie; no redirection | CON-44.3 |
+| 30 | A person with favorites A, B, C loses access to B and sends favorites C, A, D | Stored C, A, D, B; received C, A, D; B shows again when access returns | CON-46.6, CON-19.4 |
+| 31 | 499 favorites received and 2 kept unseen; a change that adds one | `CYX_PERSON_TOO_MANY` | CON-46.6 |
+| 32 | A favorite naming a folder, one naming an entry, one naming nothing, one naming an entry of someone else | The first two received; the last two kept and left out, alike | CON-46.7 |
+| 33 | `GET /me` on a server of 0.3.0 after any use | No `recent` | CON-46.8 |

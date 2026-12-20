@@ -104,8 +104,13 @@ FULL_MATRIX_TRIGGERS = (
     "  workflow_dispatch:\n"
     "\npermissions:\n"
 )
-FULL_MATRIX_LEGS = {"full-matrix-end-to-end": "full-matrix end-to-end",
+# CIN-3.13: the jobs of `ci` that wait for every other check; CIN-3.18: the end-to-end leg runs in
+# four parts, and one last job keeps the name of the check.
+FULL_MATRIX_LEGS = {"full-matrix-end-to-end-part":
+                    "full-matrix end-to-end part ${{ matrix.part }} of 4",
                     "full-matrix-conformance": "full-matrix conformance"}
+FULL_MATRIX_JOBS = ["full-matrix-end-to-end-part", "full-matrix-end-to-end",
+                    "full-matrix-conformance"]
 CI_TRIGGERS = ("\non:\n  pull_request:\n    types: [opened, edited, synchronize, reopened]\n"
                "  push:\n    branches: [main]\n\npermissions:\n")
 OTHER_CHECKS = ["contracts", "conformance", "security", "image", "interaction", "accessibility"]
@@ -117,7 +122,8 @@ PREVIEW_IF = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' 
 FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_request' && "
                   "needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && "
                   "!contains(needs.*.result, 'cancelled') }}\n")
-NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end", "conformance"], "garbage.yml": ["garbage"],
+NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
+                     "garbage.yml": ["garbage"],
                      "storage-load.yml": ["storage-load", "session-load"]}
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
@@ -133,7 +139,28 @@ CARGO_JOBS = {"lint": "Cargo.lock", "test": "Cargo.lock", "dependencies": "Cargo
               "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock", "conformance": "Cargo.lock",
               "security": "Cargo.lock"}
 NPM_JOBS = ("format", "test", "coverage", "types", "size-budget", "image", "interaction",
-            "accessibility", "preview", "full-matrix-end-to-end")
+            "accessibility", "preview", "full-matrix-end-to-end-part")
+# CIN-3.18: the end-to-end cases run in four parallel parts; the last job, which keeps the name
+# of the check, passes only when the four passed.
+FULL_MATRIX_PARTS = (
+    "    strategy:\n"
+    "      fail-fast: false\n"
+    "      matrix:\n"
+    "        part: [1, 2, 3, 4]\n"
+)
+FULL_MATRIX_PART_COMMANDS = [
+    "npm --prefix browser ci --no-audit --no-fund",
+    'npm --prefix browser run full-matrix -- "--shard=${PART}/4"',
+]
+FULL_MATRIX_GATE = (
+    "    needs: [previous, end-to-end-part]\n"
+    "    if: ${{ !cancelled() && needs.previous.outputs.passed != 'true' }}\n"
+)
+CI_FULL_MATRIX_GATE = (
+    "    needs: [changes, full-matrix-end-to-end-part]\n"
+    "    if: ${{ !cancelled() && github.event_name == 'pull_request' && "
+    "needs.changes.outputs.kind != 'text' }}\n"
+)
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
 CHANGES = "python3 scripts/ci/changed_paths.py"
@@ -164,6 +191,8 @@ UPLOAD_IMAGES = (
     "          retention-days: 7\n"
     "          if-no-files-found: ignore\n"
 )
+UPLOAD_PART_IMAGES = UPLOAD_IMAGES.replace("name: image\n",
+                                           "name: image-part-${{ matrix.part }}\n")
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
 }
@@ -336,7 +365,7 @@ class WorkflowsTest(unittest.TestCase):
         found = jobs(workflow("ci.yml"))
         self.assertEqual(list(found), ["changes"] + list(CHECKS) + ["fuzz", "platforms"]
                          + OTHER_CHECKS + ["preview"] + list(GUARDS) + ["timing"]
-                         + list(FULL_MATRIX_LEGS))
+                         + FULL_MATRIX_JOBS)
         for check in CHECKS:
             with self.subTest(check=check):
                 self.assertIn(f"    name: {check}\n", found[check])
@@ -477,7 +506,7 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_3_9_every_check_outside_the_list_needs_changes_and_skips_on_text(self):
         for job, body in jobs(workflow("ci.yml")).items():
-            if job in ("changes", "timing", *FULL_MATRIX_LEGS):
+            if job in ("changes", "timing", *FULL_MATRIX_JOBS):
                 continue
             with self.subTest(job=job):
                 if job in ALWAYS_RUN:
@@ -506,9 +535,9 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_3_10_ci_times_every_check_before_the_full_matrix(self):
         found = jobs(workflow("ci.yml"))
-        self.assertEqual(list(found)[-3:], ["timing", *FULL_MATRIX_LEGS])
+        self.assertEqual(list(found)[-4:], ["timing", *FULL_MATRIX_JOBS])
         timing = found["timing"]
-        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_LEGS))
+        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_JOBS))
         self.assertIn(f"    needs: [{others}]\n    if: always()\n", timing)
         self.assertIn(TIMING_PERMISSIONS, timing)
         self.assertIn(RUN_SUMMARY, run_blocks(timing))
@@ -584,10 +613,12 @@ class WorkflowsTest(unittest.TestCase):
             for job, body in jobs(workflow(name)).items():
                 if (name, job) == ("ci.yml", "preview"):
                     continue
-                if (name, job) in (("ci.yml", "image"), ("ci.yml", "full-matrix-end-to-end"),
-                                   ("full-matrix.yml", "end-to-end")):
+                uploads = {("ci.yml", "image"): UPLOAD_IMAGES,
+                           ("ci.yml", "full-matrix-end-to-end-part"): UPLOAD_PART_IMAGES,
+                           ("full-matrix.yml", "end-to-end-part"): UPLOAD_PART_IMAGES}
+                if (name, job) in uploads:
                     with self.subTest(workflow=name, job=job):
-                        self.assertTrue(body.endswith(UPLOAD_IMAGES), body)
+                        self.assertTrue(body.endswith(uploads[(name, job)]), body)
                         self.assertEqual(body.count("upload-artifact"), 1)
                     continue
                 with self.subTest(workflow=name, job=job):
@@ -599,10 +630,11 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("\n  workflow_dispatch:\n", text)
         self.assertIn("\npermissions:\n  contents: read\n", text)
         found = jobs(text)
-        self.assertEqual(list(found), ["previous", "runners", "end-to-end", "conformance"])
-        self.assertIn(IN_CONTAINER, found["end-to-end"])
+        self.assertEqual(list(found), ["previous", "runners", "end-to-end-part", "end-to-end",
+                                       "conformance"])
+        self.assertIn(IN_CONTAINER, found["end-to-end-part"])
         self.assertEqual(recipes()["full-matrix"], END_TO_END["full-matrix"])
-        self.assertEqual(run_blocks(found["end-to-end"]), END_TO_END["full-matrix"])
+        self.assertEqual(run_blocks(found["end-to-end-part"]), FULL_MATRIX_PART_COMMANDS)
         self.assertIn("conformance/run --check", run_blocks(found["conformance"]))
         self.assertIn('conformance/run "${case}"', "\n".join(run_blocks(found["conformance"])))
 
@@ -615,7 +647,8 @@ class WorkflowsTest(unittest.TestCase):
         self.assertNotIn("\n  push:", triggers)
         found = jobs(workflow("ci.yml"))
         nightly = jobs(text)
-        for job, leg in (("full-matrix-end-to-end", "end-to-end"),
+        for job, leg in (("full-matrix-end-to-end-part", "end-to-end-part"),
+                         ("full-matrix-end-to-end", "end-to-end"),
                          ("full-matrix-conformance", "conformance")):
             with self.subTest(job=job):
                 self.assertEqual(run_blocks(found[job]), run_blocks(nightly[leg]))
@@ -627,7 +660,8 @@ class WorkflowsTest(unittest.TestCase):
                 body = found[job]
                 self.assertIn(FULL_MATRIX_IF, body)
                 self.assertEqual(len(re.findall(r"(^|\n)\s+(- )?if:", body)),
-                                 2 if job == "full-matrix-end-to-end" else 1)
+                                 2 if job == "full-matrix-end-to-end-part" else 1)
+        self.assertIn(CI_FULL_MATRIX_GATE, found["full-matrix-end-to-end"])
         for event in ("schedule", "workflow_dispatch"):
             with self.subTest(event=event):
                 self.assertEqual(changed_paths.kind_of_change(event, ["spec/02-principles.md"]),
@@ -636,21 +670,46 @@ class WorkflowsTest(unittest.TestCase):
     def test_cin_3_13_the_full_matrix_starts_only_after_every_other_check_passed(self):
         """Test case 29: a pull request whose `lint` fails does not start `full-matrix`."""
         found = jobs(workflow("ci.yml"))
-        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_LEGS))
+        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_JOBS))
         for job in FULL_MATRIX_LEGS:
             with self.subTest(job=job):
                 self.assertIn(f"    needs: [{others}]\n" + FULL_MATRIX_IF, found[job])
         self.assertIn("lint", others.split(", "))
         self.assertNotIn("always()", FULL_MATRIX_IF)
 
+    def test_cin_3_18_the_end_to_end_matrix_runs_in_four_parts_and_one_last_job(self):
+        """Test case 34: the check passes only when the four parts passed."""
+        for name, prefix, gate in (("full-matrix.yml", "", FULL_MATRIX_GATE),
+                                   ("ci.yml", "full-matrix-", CI_FULL_MATRIX_GATE)):
+            found = jobs(workflow(name))
+            with self.subTest(workflow=name):
+                part = found[prefix + "end-to-end-part"]
+                self.assertIn(FULL_MATRIX_PARTS, part)
+                self.assertIn("    name: full-matrix end-to-end part ${{ matrix.part }} of 4\n",
+                              part)
+                self.assertEqual(part.count("--shard="), 1)
+                self.assertEqual(run_blocks(part)[-2:], FULL_MATRIX_PART_COMMANDS)
+                self.assertIn("          PART: ${{ matrix.part }}\n", part)
+                self.assertIn("    timeout-minutes: 60\n", part)
+                self.assertNotIn("--grep", part)
+                self.assertNotIn("--project", part)
+                last = found[prefix + "end-to-end"]
+                self.assertIn("    name: full-matrix end-to-end\n" + gate, last)
+                self.assertEqual(run_blocks(last), ['test "${PARTS}" = success'])
+                self.assertIn(f"          PARTS: ${{{{ needs.{prefix}end-to-end-part.result }}}}\n",
+                              last)
+                self.assertIn("    timeout-minutes: 5\n", last)
+                self.assertNotIn("container:", last)
+
     def test_cin_3_12_the_checks_a_person_sees_differ_from_those_of_ci(self):
         found = jobs(workflow("ci.yml"))
         nightly = jobs(workflow("full-matrix.yml"))
         others = set()
         for job, body in found.items():
-            if job not in FULL_MATRIX_LEGS:
+            if job not in FULL_MATRIX_JOBS:
                 others.update(re.findall(r"(?:^|\n)    name: (.+)\n", body))
-        for (job, name), leg in zip(FULL_MATRIX_LEGS.items(), ("end-to-end", "conformance")):
+        legs = {**FULL_MATRIX_LEGS, "full-matrix-end-to-end": "full-matrix end-to-end"}
+        for (job, name), leg in zip(legs.items(), ("end-to-end-part", "conformance", "end-to-end")):
             with self.subTest(job=job):
                 self.assertIn(f"    name: {name}\n", found[job])
                 self.assertIn(f"    name: {name}\n", nightly[leg])
@@ -676,7 +735,7 @@ class WorkflowsTest(unittest.TestCase):
                       found["previous"])
         self.assertIn("    permissions:\n      contents: read\n      actions: write\n",
                       found["runners"])
-        for leg in ("end-to-end", "conformance"):
+        for leg in ("end-to-end-part", "end-to-end", "conformance"):
             with self.subTest(leg=leg):
                 self.assertFalse(job_key(found[leg], "permissions"))
                 self.assertNotIn("secrets.", found[leg])
@@ -726,11 +785,12 @@ class WorkflowsTest(unittest.TestCase):
         """Test case 30: a job that runs past its limit fails and its runner is freed."""
         found = jobs(workflow("ci.yml"))
         for job, body in found.items():
-            limit = {"changes": 5, "timing": 5}.get(job, 60 if job in FULL_MATRIX_LEGS else 40)
+            limit = {"changes": 5, "timing": 5, "full-matrix-end-to-end": 5}.get(
+                job, 60 if job in FULL_MATRIX_LEGS else 40)
             with self.subTest(job=job):
                 self.assertIn(f"\n    timeout-minutes: {limit}\n", body)
                 self.assertNotIn("continue-on-error", body)
-        for leg in ("end-to-end", "conformance"):
+        for leg in ("end-to-end-part", "conformance"):
             with self.subTest(leg=leg):
                 self.assertIn("\n    timeout-minutes: 60\n", jobs(workflow("full-matrix.yml"))[leg])
 
@@ -749,7 +809,8 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIn("\n    timeout-minutes: 75\n", found["runners"])
                 self.assertEqual(list(found)[2:], checks)
                 for check in checks:
-                    self.assertIn(AFTER_PREVIOUS, found[check])
+                    gate = (name, check) == ("full-matrix.yml", "end-to-end")
+                    self.assertIn(FULL_MATRIX_GATE if gate else AFTER_PREVIOUS, found[check])
         run = {"id": 9, "event": "schedule", "head_sha": "abc",
                "created_at": "2026-12-20T02:41:00Z"}
         night_before = {"id": 8, "head_sha": "abc", "conclusion": "success",

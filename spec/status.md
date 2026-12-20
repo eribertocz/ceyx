@@ -128,9 +128,28 @@ and the release notes say so first.
 
 ### Issues
 
-The rows below are cut finer than FLU-4.3 asks. When their issues are created, the rows of one
-area and one wave are one issue (rows 5a and 5b are #628), and each issue lists every file its
-work touches.
+The rows below are the work, not the issues: they are cut finer than FLU-4.3 asks. The issues
+are cut by area, as this table says: one issue for each line, its rows together, one pull
+request and one run of CI. A line starts when the rows it needs are merged. No other issue is
+opened for 0.3.0; a fix, a text, a check or a tool found later joins the open issue of its area.
+
+| Area | Rows | Issue |
+|---|---|---|
+| CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
+| CI and tools, the rest | C2 (#286), C3, C4, C6, C7, R1 | One issue, with the work of #286 |
+| Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
+| Configuration | 2 | #610 |
+| Text, signing keys and metrics | 3, 4, 6 | #636 grows to rows 4 and 6 before it is approved |
+| Storage | 5a, 5b | #628 |
+| Index and maintenance | 7, 8, 16 | One issue |
+| Activity log | 9a, 9b, 9c | One issue |
+| Roles and folders | 10, 10b, 13 | One issue |
+| Entries, the person and import | 14, 15, 18 | One issue |
+| Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
+| Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
+| Commands, composition and measurements | 22, 23, M1 | One issue |
+| Browser foundations | B0, B1, B2, B3, B5 | One issue |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
@@ -162,12 +181,12 @@ work touches.
 | 4 | 13 | Library: folders: the document and what each person receives of it, the acts, `try`, personal folders (the move of an item in `try` mode and the deletion with content come with 15) | CON-17.4, CON-17.5, CON-17.6, CON-17.8, CON-17.9, CON-17.10, CON-17.11, ROL-10.1, ROL-10.2, ROL-10.3, ROL-10.4, ROL-10.5, ROL-10.6, CON-51.1, CON-51.2, CON-51.3 | `crates/library/src/folder/`, `coverage-floors.toml` | 5a, 7, 9a, 10, S3, S4, S11, S18 |
 | 4 | B4 | Shell: the bars of 0.3.0: the search field of the top bar, the list of pinned items (the list of NAV-2.6; counted in B7a), More, the notice that a read was tried again after the limit (the browser part of ADM-5.2) | NAV-2.1 (a 0.2.0 rule) | `browser/src/shell/frame/` (but `screens.ts`) | B1, B3, S5, S14 |
 | 5 | 15 | Library: entries: the document, addresses by `id`, names in a folder and between servers, the acts made on a state, lists, the trash bin, a folder deleted with its content, moving between folders, the limits (of CON-16.12, the acts `publish`, `restore` and `download_definition` come with their rules in 0.4.0) | CON-16.1, CON-16.2, CON-16.3, CON-16.4, CON-16.8, CON-16.9, CON-16.10, CON-16.12, CON-16.14, CON-16.21, CON-16.22, CON-16.23, CON-17.7, ROL-3.5, ROL-5.4, ROL-8.1, CON-48.1, CON-48.2, CON-48.3, CON-48.4, CON-48.5, CON-16.24 | `crates/library/src/entry/`, `crates/library/src/trash/`, the acts of `crates/library/src/folder/` that move or delete entries | 13, S3, S4, S11, S18 |
-| 5 | 21 | Events: an event born in one server reaches the streams of the others; `capabilities_changed` after a change of grants or of the tree; the streams of a session ended by an administrator are closed | CON-14.4, CON-14.6 | `crates/events/src/`, `crates/web_door/src/events.rs`, its lines of `crates/ceyx/src/server/handlers.rs` | 13, S10 |
+| 5 | 21 | Events: an event born in one server reaches the streams of the others; `capabilities_changed` after a change of grants or of the tree; the streams of a session ended by an administrator are closed | CON-14.4, CON-14.6, CON-14.13 | `crates/events/src/`, `crates/web_door/src/events.rs`, its lines of `crates/ceyx/src/server/handlers.rs`; the event `library_changed` and its `about` in `contracts/schemas/ceyx.event.schema.json`, its example and its test kit come on a paired specification branch (CIN-3.11), since the generated types cannot change without the code that fills them | 13, S10 |
 | 5 | B6 | Home: the search field and its results, Favorites, each section with its empty line ("Recent", "Shared with me" and "To repair" come with their rules) | NAV-12.1, NAV-12.2, NAV-12.6 | `browser/src/shell/Home.svelte`, `browser/src/shell/home/` | B4, S5, S10, S14 |
 | 5 | B7a | Administration module: the view of folders: the tree, the list of the open folder in pages, the menu of an item with its pin and its favorite, the Trash bin | NAV-2.6, NAV-12.3 | `browser/src/administration/folders/` (but `dialogs/`), `coverage-floors.toml` | B0, B2, B3, S5, S10, S14 |
-| 6 | 14 | The person: favorites and pinned items; those the person can no longer see are kept and left out (of CON-19.5, the fields `favorites` and `pinned`) | CON-19.2, CON-19.4, CON-19.11 | `crates/storage/src/person/` (but `forgotten.rs`), `crates/web_door/src/me/`, its lines of `crates/ceyx/src/server/handlers.rs` | 7, 9c, 10, S14 |
+| 6 | 14 | The person: favorites and pinned items; those the person can no longer see are kept and left out (of CON-19.5, the fields `favorites` and `pinned`) | CON-19.2, CON-19.4, CON-19.11, CON-46.6, CON-46.7, CON-46.8 | `crates/storage/src/person/` (but `forgotten.rs`), `crates/web_door/src/me/`, its lines of `crates/ceyx/src/server/handlers.rs` | 7, 9c, 10, S14 |
 | 6 | 16 | Maintenance: the turns of snapshots, day close, cleaning in its two phases and the monthly verification; what cleaning removes in 0.3.0 | STO-9.3, STO-9.5, STO-9.7, STO-9.9, STO-11.6, CON-56.1, CON-56.2, CON-56.3 | `crates/maintenance/src/`, `coverage-floors.toml` | 5b, 8, 9b, 15, 17, S22 |
-| 6 | 18 | Library: the import of a dashboard file as a draft: the file checked whole before anything is written, the limits, new identifiers, text as text, own references checked, creation all or nothing (of CON-16.11, the way `import`; the check report of EXP-7.2 comes with CON-6) | EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, CON-1.7, CON-1.14, CON-16.13 | `crates/library/src/import/`, `fuzz/` (the target of the archive reader, its corpus, and the manifests of `fuzz/`, which are outside the workspace) | 2, 15, S13 |
+| 6 | 18 | Library: the import of a dashboard file as a draft: the file checked whole before anything is written, the limits, new identifiers, text as text, own references checked, creation all or nothing (of CON-16.11, the way `import`; the check report of EXP-7.2 comes with CON-6) | EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, CON-1.7, CON-1.14, CON-16.13, EXP-7.7, EXP-7.8, EXP-7.9, EXP-7.10 | `crates/library/src/import/`, `fuzz/` (the target of the archive reader, its corpus, and the manifests of `fuzz/`, which are outside the workspace) | 2, 15, S13 |
 | 6 | 20a | Web door: the routes of the activity log and of Administration: people, sessions of another person, personal folders unused, forgetting a person, the library and the Trash bin of everyone | ADM-1.2, ADM-3.1, ADM-3.7, ADM-3.8, ADM-3.11, ROL-8.3, CON-19.3, STO-9.4 | `crates/web_door/src/activity/`, `crates/web_door/src/admin/` (but `health/`) | 5b, 9b, 9c, 10, 12, 12c, 13, 15, 21, S4, S6, S9 |
 | 6 | B7b | Administration module: the dialogs of folders and entries: new folder, rename, tags, move and grants with see before doing, who can view, edit and manage, delete, recover, import | ROL-3.7 | `browser/src/administration/folders/dialogs/` | B7a, S5, S13 |
 | 7 | 10b | Capabilities of 0.3.0: `may`, the areas of Administration (`administration`), the contracts served, `design_defaults` moved to 0.6.0 | CON-12.9, CON-12.12 (not 0.3.0 rules) | `crates/web_door/src/capabilities/`, its lines of `crates/ceyx/src/server/handlers.rs`; the names of `may` and the property `administration` of `contracts/schemas/ceyx.capabilities.schema.json` come on a paired specification branch (CIN-3.11), since the generated types cannot change without the code that fills them | 10, S4 |

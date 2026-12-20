@@ -1011,14 +1011,19 @@ jobs:
   # other check of the run has passed or was skipped by its kind (CIN-3.9); when one fails, the
   # legs do not start and the pull request cannot be merged. On a push to `main` they report as
   # skipped: there `full-matrix` runs nightly. A failure here opens no `red-main` issue (CIN-3.7).
-  full-matrix-end-to-end:
-    name: full-matrix end-to-end
+  full-matrix-end-to-end-part:
+    name: full-matrix end-to-end part ${{ matrix.part }} of 4
     needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     # TST-2.5 kinds 9 to 11, TST-2.3: every case in Chromium, Firefox and WebKit, every language
-    # and the four appearances, inside the pinned container of Playwright.
+    # and the four appearances, inside the pinned container of Playwright, in four parallel parts
+    # (CIN-3.18).
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -1032,17 +1037,30 @@ jobs:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - run: npm --prefix browser ci --no-audit --no-fund
-      - run: npm --prefix browser run full-matrix
-      # TST-2.7: only when the run fails, one artifact kept 7 days with the images it drew, the
-      # references they were compared with and the differences; a reference image is taken from
-      # it. A run that passes uploads nothing.
+      - env:
+          PART: ${{ matrix.part }}
+        run: npm --prefix browser run full-matrix -- "--shard=${PART}/4"
+      # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
+      # drew, the references they were compared with and the differences; a reference image is
+      # taken from it. A part that passes uploads nothing.
       - if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: image
+          name: image-part-${{ matrix.part }}
           path: target/end-to-end/**/*.png
           retention-days: 7
           if-no-files-found: ignore
+  full-matrix-end-to-end:
+    name: full-matrix end-to-end
+    needs: [changes, full-matrix-end-to-end-part]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.kind != 'text' }}
+    # CIN-3.18: passes only when the four parts passed, so the check keeps its name.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          PARTS: ${{ needs.full-matrix-end-to-end-part.result }}
+        run: test "${PARTS}" = success
   full-matrix-conformance:
     name: full-matrix conformance
     needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
