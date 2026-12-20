@@ -49,6 +49,11 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   answers (CON-67, `contracts/administration-routes.md`), the screens of its five areas and of
   one's own activity with their texts (NAV-15, `interface/navigation-administration.md`), and the
   budget of its chunk (PRF-3.24). The schemas of CON-67 come with row 20a on a paired branch.
+- S18 is the branch `spec/test-cases-0-3-0`: each test case of a rule of 0.3.0 that needed a
+  later version (the program door, public links, exports, publishing, the editor, the catalog,
+  `ceyx install`) is split: the part of 0.3.0 with an act of 0.3.0, and the rest as a row that
+  starts with the version that brings it. The two rows numbered 34 and 35 of `storage-upkeep.md`
+  are now 39 and 40.
 - CI runs one pull request or commit at a time, at the maintainer's request of 2026-12-19: the
   specification author pauses and re-runs runs by hand until #622 builds CIN-3.13 to CIN-3.17;
   #622 goes first in the queue.
@@ -152,7 +157,8 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Web door and limits | 11, 11b, 12, 12c, 19 | One issue; #625 is in review, and #620 is the pair of #621 (CIN-3.11) |
 | Administration routes, events and two versions | 17, 20a, 20b, 21 | One issue |
 | Commands, composition and measurements | 22, 23, M1 | One issue |
-| Browser foundations | B0, B1, B2, B3, B5 | One issue |
+| Browser components | B2, B5 | #653, which every screen needs first (FLU-4.4) |
+| Browser foundations | B0, B1, B3 | One issue |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B9 | One issue, split in two only if it does not fit one review |
 
 | Wave | # | Issue | Rules | Files | Depends on |
