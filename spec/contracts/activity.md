@@ -22,8 +22,24 @@ this file fixes what a record is, when it is written and how the log proves it i
   (STO-4.16). The outcome a reader of the log receives is derived: `done`
   when the item's sequence holds a step that names the record, `not_done` otherwise (the
   step lost a race or the server stopped). An act with no item step (`sign_in`, `sign_out`,
-  `export_asked`, `receipt_failed`) is written once with its final outcome, before it is
-  answered.
+  `sessions_ended`, `export_asked`, `receipt_failed`) is written once with its final outcome,
+  before it is answered. The step that names the record is in the sequence of STO-2.3 that the
+  act changes, found from the record alone; the reader looks at the step after the one
+  `object.version` names when the record has `object.version`, and at every step of the
+  sequence otherwise:
+
+  | Acts of 0.3.0 | Sequence of the step |
+  |---|---|
+  | `import`, `rename`, `set_tags`, `move`, `delete`, `recover`, `endorse`, `remove_endorsement` | `entries/<id>`, `<id>` the `object.id` |
+  | The acts on folders, `reassign_personal_folder` | `folders` |
+  | `set_grants` | `grants/<id>`, `<id>` the `object.id` |
+  | `forget_person` | The record of the person `object.person` names (`people/<name>`), its step `forgotten` |
+
+  `sessions_ended` has `object` of kind `person` naming the person whose sessions ended, one
+  record for every session ended by one act; ending one session by its handle gives `object`
+  of kind `session` with the handle as `id`. A sign-out the identity provider asks (SGN-7.2)
+  is `sign_out` with `actor` the person and `door` `server`. A session that ends by its own
+  time (SGN-4) is not an act and is not recorded.
 - **CON-15.5.** Reading. Someone with `activity` (ROL-2.5) reads and filters by person,
   object, act, outcome and time; a person with `own_activity` reads their own records;
   anything else is `CYX_ACT_NOT_ALLOWED`. Lists are paged by cursor (CON-31), newest first.
