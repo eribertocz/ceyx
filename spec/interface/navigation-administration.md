@@ -21,8 +21,8 @@ the library a person uses every day are in their own chapter.
 - **NAV-15.3.** **Folders** (ADM-3.5). The Tree of every folder at the start side (under
   1 024 px above the list), the open folder's items as a List with columns (name, kind, last
   published), and the menu of an item and its dialogs as in the Folders screen, with the rights
-  of an administrator. A change of grants opens "see before doing" first (ADM-1.3): the dialog
-  lists who gains and who loses access, with the counts, before `admin.folders.apply`.
+  of an administrator. A change of grants shows "see before doing" first (ADM-1.3), with the
+  dialog and the texts of the Folders screen.
 - **NAV-15.4.** **People** (ADM-3.7). A List with columns of `GET /admin/people`: name with the
   e-mail under it, role, groups, last sign-in, sessions alive; sorted by name (the default) or by
   last sign-in from its header; "Load more" (DSG-10.3) for the next page. The menu of a row
@@ -85,9 +85,6 @@ issue of the screens builds them, in this table.
 | `admin.area.library` | Library | Biblioteca | NAV-15.5 |
 | `admin.area.activity` | Activity | Actividad | NAV-15.6 |
 | `admin.area.health` | Health | Estado | NAV-15.8 |
-| `admin.folders.apply` | Apply the change | Aplicar el cambio | NAV-15.3 |
-| `admin.folders.gain` | {count, plural, one {# group gains access} other {# groups gain access}} | {count, plural, one {# grupo obtiene acceso} other {# grupos obtienen acceso}} | ADM-1.3 |
-| `admin.folders.lose` | {count, plural, one {# group loses access} other {# groups lose access}} | {count, plural, one {# grupo pierde el acceso} other {# grupos pierden el acceso}} | ADM-1.3 |
 | `admin.people.name` | Name | Nombre | NAV-15.4 |
 | `admin.people.role` | Role | Rol | NAV-15.4 |
 | `admin.people.role.reader` | Reader | Lector | NAV-15.4 |
