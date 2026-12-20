@@ -139,7 +139,8 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | CI and tools, the rest | C2 (#286), C3, C4, C6, C7, R1 | One issue, with the work of #286 |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
-| Text, signing keys and metrics | 3, 4, 6 | #636 grows to rows 4 and 6 before it is approved |
+| Text | 3 | #636: rows 7 and 12c need it first (FLU-4.4) |
+| Signing keys and metrics | 4, 6 | One issue |
 | Storage | 5a, 5b | #628 |
 | Index and maintenance | 7, 8, 16 | One issue |
 | Activity log | 9a, 9b, 9c | One issue |
