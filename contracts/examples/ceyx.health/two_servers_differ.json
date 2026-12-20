@@ -1,0 +1,45 @@
+{
+  "contract": "ceyx.health",
+  "contract_version": "1.0.0",
+  "identity_provider": {
+    "state": "reachable",
+    "checked_at": "2026-12-20T09:59:30Z"
+  },
+  "storage": {
+    "state": "writable",
+    "last_proof_at": "2026-12-20T09:59:50Z",
+    "clock_offset_seconds": 0
+  },
+  "read_only": false,
+  "servers": [
+    {
+      "name": "ceyx-a",
+      "version": "0.3.0",
+      "configuration": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+      "last_sign_of_life": "2026-12-20T09:59:58Z"
+    },
+    {
+      "name": "ceyx-b",
+      "version": "0.3.0",
+      "configuration": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+      "last_sign_of_life": "2026-12-20T09:59:57Z"
+    }
+  ],
+  "configurations_differ": true,
+  "feeds_lag_seconds": 2,
+  "index": {
+    "entries": 1250,
+    "memory_bytes": 18874368
+  },
+  "damage": [
+    {
+      "found_at": "2026-12-20T03:10:00Z",
+      "sequence": "entries/e_q4_sales",
+      "finding": "CYX_STO_CORRUPT"
+    }
+  ],
+  "limits": {
+    "requests_per_minute": 600,
+    "servers_alive": 2
+  }
+}

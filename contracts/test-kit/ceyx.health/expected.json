@@ -1,0 +1,18 @@
+{
+  "no_server.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/servers"
+  },
+  "storage_full.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/storage/state"
+  },
+  "without_index.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/index"
+  },
+  "damage_101.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/damage"
+  }
+}

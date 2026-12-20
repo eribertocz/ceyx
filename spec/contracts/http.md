@@ -96,7 +96,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `POST /downloads` | The route and body of a file route | A one-use address (CON-34.2) | As the file route | 0.7.0 |
 | `GET /maps/{resource}/…` | — | Map resources (MAP-3, CON-34.6) | `view` | 0.13.0 |
 | `POST /host/{module}/relay`; `POST /host/{module}/mount` | CON-22.8; the piece | The module's answer; a mount address (CON-20.11) | The module's permission (ROL-2.4) | 0.16.0 |
-| `GET /admin/…`, `POST /admin/…` | The areas of ADM-3: people, resources, modules, health | As ADM-3 | `people`, `resources`, `operate`, `library_admin` | 0.3.0 |
+| `GET /admin/…`, `POST /admin/…`, `DELETE /admin/…` | The areas of ADM-3: the routes of CON-67.1 in 0.3.0; resources and modules from their versions | As CON-67.1 | `people`, `resources`, `operate`, `library_admin`, `activity` | 0.3.0 |
 
 - **CON-27.2.** A public link uses the routes of this table marked here, under
   `/api/v1/public` instead of `/api/v1`: `GET /capabilities`; `POST /opens` (without

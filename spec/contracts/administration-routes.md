@@ -56,11 +56,11 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|
 | `contract`, `contract_version` | string | `ceyx.health` |
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
-| `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (number, STO-4.5) |
+| `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
 | `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name` |
 | `configurations_differ` | boolean | True when two servers alive have different hashes (ADM-2.4) |
-| `feeds_lag_seconds` | number | The age of the oldest feed round of the servers alive (`ceyx_feeds_round_age_seconds`, ADM-6.11) |
+| `feeds_lag_seconds` | integer | The age of the oldest feed round of the servers alive (`ceyx_feeds_round_age_seconds`, ADM-6.11) |
 | `index` | object | `entries` (integer) and `memory_bytes` (integer), of the server that answers (STO-5.7) |
 | `damage` | array of 0 to 100 objects | What a check found (STO-11.6): `found_at` (instant), `sequence` (its name) and `finding` (a code of the registry), newest first |
 | `limits` | object | `requests_per_minute` (ADM-5.1) and `servers_alive` (the count that shares it, ADM-5.6) |

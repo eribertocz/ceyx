@@ -43,6 +43,9 @@
             "ceyx.activity_group",
             "ceyx.activity_joined",
             "ceyx.activity_record",
+            "ceyx.activity_verification",
+            "ceyx.admin_person",
+            "ceyx.admin_personal_folder",
             "ceyx.bundle_files",
             "ceyx.bundles",
             "ceyx.capabilities",
@@ -63,6 +66,7 @@
             "ceyx.folder_tree",
             "ceyx.folder_tree_part",
             "ceyx.grants",
+            "ceyx.health",
             "ceyx.installation",
             "ceyx.intent",
             "ceyx.layout",
@@ -183,10 +187,39 @@
     },
     "may": {
       "type": "array",
-      "maxItems": 1,
+      "maxItems": 14,
+      "uniqueItems": true,
       "items": {
         "enum": [
-          "own_activity"
+          "own_activity",
+          "view",
+          "favorites",
+          "create",
+          "organize",
+          "delete",
+          "endorse",
+          "folders",
+          "grant",
+          "personal_folder",
+          "library_admin",
+          "activity",
+          "people",
+          "operate"
+        ]
+      }
+    },
+    "administration": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "folders",
+          "people",
+          "library",
+          "activity",
+          "health"
         ]
       }
     },
@@ -349,5 +382,28 @@
         "maxLength": 1
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "role": {
+            "not": {
+              "const": "administrator"
+            }
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "administration"
+          ]
+        }
+      }
+    }
+  ]
 }

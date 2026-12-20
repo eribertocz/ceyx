@@ -1,0 +1,18 @@
+{
+  "broken_without_problem.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/first_problem"
+  },
+  "days_32.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/days"
+  },
+  "what_unknown.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/first_problem/what"
+  },
+  "whole_with_problem.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/first_problem"
+  }
+}

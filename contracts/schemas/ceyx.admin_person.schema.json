@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.admin_person.schema.json",
+  "title": "`ceyx.admin_person` (CON-67.3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "person",
+    "last_sign_in",
+    "sessions_alive"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ceyx.admin_person"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "person": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "email": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320
+    },
+    "last_sign_in": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "role": {
+      "enum": [
+        "reader",
+        "author",
+        "administrator"
+      ]
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "sessions_alive": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "personal_folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "folder",
+        "last_used"
+      ],
+      "properties": {
+        "folder": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "last_used": {
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "not": {
+          "required": [
+            "role"
+          ]
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "groups"
+          ]
+        }
+      }
+    }
+  ]
+}
