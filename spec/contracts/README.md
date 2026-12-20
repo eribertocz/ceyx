@@ -443,4 +443,4 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 42 | In a `timestamp` column of precision `ms` with time zone: `"2026-06-30T16:00:00.123Z"`; `"2026-06-30T16:00:00Z"`, `"2026-02-30T16:00:00.123Z"`, `"2026-06-30T16:00:00.123"` | The first accepted; each of the others `CYX_CON_VALUE_INVALID` at that value | CON-1.27 |
 | 43 | In a `list` column of `text`: `["a", null]`; `["a", 1]` | The first accepted; the second `CYX_CON_VALUE_INVALID` at `1` of that value | CON-1.27 |
 | 44 | A `members` answer with two `columns`; a `then.rows` row of 3 values for 4 columns | `CYX_CON_VALUE_INVALID` at `/members`; at that row | CON-1.27 |
-| 45 | From 0.4.0: a panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |
+| 45 | From 0.5.0: a panel naming a metric that left the catalog | Accepted and stored; broken reference in the panel and in the check | CON-1.14 |
