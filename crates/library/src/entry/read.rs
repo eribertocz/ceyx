@@ -19,7 +19,7 @@ use crate::trash::trash_of;
 ///
 /// `CYX_LIB_NOT_FOUND` when the person may not see it; the failures of the store and of
 /// `uses`.
-pub(super) async fn received(
+pub(crate) async fn received(
     reading: FolderReading<'_>,
     viewer: &Viewer<'_>,
     tree: &HeldTree,

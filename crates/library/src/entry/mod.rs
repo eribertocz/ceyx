@@ -37,5 +37,11 @@ pub use read::read_entry_for;
 pub use request::{EntryChange, EntryRequest};
 pub use state::{StoredEntry, entry_body, entry_sequence, identity_of, read_entry, state_of_body};
 
+pub(crate) use change::destination;
+pub(crate) use claim::EntryHolders;
+pub(crate) use folders::{store_personal_folder, touch_personal_folders};
+pub(crate) use read::received;
+pub(crate) use state::ENTRY_STATE_VERSION;
+
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

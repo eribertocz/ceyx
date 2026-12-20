@@ -82,7 +82,7 @@ async fn write_tree_step(
 ///
 /// `CYX_STO_CONFLICT` when the step is lost three times; the failures of the tree and of the
 /// store.
-pub(super) async fn store_personal_folder(
+pub(crate) async fn store_personal_folder(
     acts: &FolderActs<'_>,
     stored: &TreeChange,
 ) -> Result<(), Failure> {
@@ -121,7 +121,7 @@ fn personal_root(tree: &HeldTree, id: &Identifier) -> Option<Identifier> {
 /// (CON-49.4): one step of the tree after the act's commit point, unless the tree holds that
 /// day or a later one. It is not part of the act: when storage fails, it is left, and the next
 /// act writes it.
-pub(super) async fn touch_personal_folders(
+pub(crate) async fn touch_personal_folders(
     acts: &FolderActs<'_>,
     folders: &[Identifier],
     day: &Date,

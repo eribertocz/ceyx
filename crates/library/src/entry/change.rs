@@ -4,7 +4,7 @@
 use ceyx_contracts::document::{Identifier, Node};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
-    EntryStateDocument, EntryStateEndorsed, EntryStatePerson, EntryStateTrash,
+    Date, EntryStateDocument, EntryStateEndorsed, EntryStatePerson, EntryStateTrash,
 };
 use ceyx_roles::{Action, Actions, Item, Place, may};
 use ceyx_storage::tree::{HeldTree, TreeChange};
@@ -14,7 +14,8 @@ use super::place::EntryPlace;
 use super::request::EntryChange;
 use super::state::StoredEntry;
 use crate::folder::{
-    FolderPlace, new_personal_folder, personal_folder_id_in, personal_folder_name, read_place,
+    FolderPlace, FolderReading, Viewer, new_personal_folder, personal_folder_id_in,
+    personal_folder_name, read_place,
 };
 
 /// An object of members.
@@ -32,16 +33,16 @@ fn folder_member(folder: &Identifier) -> Node {
     object(vec![("folder", Node::Text(folder.as_str().to_owned()))])
 }
 
-/// A folder an act places the entry in: the session's `may` there and whether it is shared,
+/// A folder an act places an entry in: the session's `may` there and whether it is shared,
 /// and the change that stores the person's own personal folder when it is not stored yet
 /// (ROL-10.1).
-struct Destination {
+pub(crate) struct Destination {
     /// The `may` of the session on the folder.
-    may: Actions,
+    pub(crate) may: Actions,
     /// Whether the folder is a shared one (CON-16.20).
-    shared: bool,
+    pub(crate) shared: bool,
     /// The change that stores the personal folder.
-    stored: Option<TreeChange>,
+    pub(crate) stored: Option<TreeChange>,
 }
 
 /// The folder `id` of `tree` as a place for the entry, read from storage.
@@ -50,15 +51,17 @@ struct Destination {
 ///
 /// `CYX_LIB_NOT_FOUND` when it is not a folder out of the trash bin the session sees, nor the
 /// person's own personal folder not stored yet; the failures of the store.
-async fn destination(
-    input: &EntryInput<'_>,
+pub(crate) async fn destination(
+    reading: FolderReading<'_>,
+    viewer: &Viewer<'_>,
+    day: &Date,
     tree: &HeldTree,
     id: &Identifier,
 ) -> Result<Destination, Failure> {
-    let asker = &input.viewer.asker;
+    let asker = &viewer.asker;
     if tree.folder(id).is_some_and(|folder| !folder.in_trash()) {
-        let place = read_place(input.reading.store, tree, id).await?;
-        let may = place.may(asker, Item::Folder, input.reading.roles);
+        let place = read_place(reading.store, tree, id).await?;
+        let may = place.may(asker, Item::Folder, reading.roles);
         if may.is_empty() {
             return Err(refused(ErrorCode::LIB_NOT_FOUND));
         }
@@ -69,15 +72,15 @@ async fn destination(
             stored: None,
         });
     }
-    let owner = input.viewer.owner();
+    let owner = viewer.owner();
     if tree.folder(id).is_some()
         || *id != personal_folder_id_in(tree, &owner)?
         || !asker.may_ever(Action::PersonalFolder)
     {
         return Err(refused(ErrorCode::LIB_NOT_FOUND));
     }
-    let name = personal_folder_name(input.viewer.name, &owner);
-    let stored = new_personal_folder(id.clone(), &owner, name, input.day.clone());
+    let name = personal_folder_name(viewer.name, &owner);
+    let stored = new_personal_folder(id.clone(), &owner, name, day.clone());
     Ok(Destination {
         may: may(asker, Item::Folder, Place::Personal(asker.person)),
         shared: false,
@@ -211,7 +214,7 @@ async fn moved(
     mut state: EntryStateDocument,
     folder: &Identifier,
 ) -> Result<Planned, Failure> {
-    let reached = destination(input, tree, folder).await?;
+    let reached = destination(input.reading, input.viewer, input.day, tree, folder).await?;
     if input.viewer.asker.is_program() && reached.shared {
         return Err(refused(ErrorCode::LIB_PROGRAM_NOT_ALLOWED));
     }
@@ -240,7 +243,7 @@ async fn recovered(
         (trash.from.clone(), None)
     } else {
         let own = personal_folder_id_in(tree, &input.viewer.owner())?;
-        let reached = destination(input, tree, &own)
+        let reached = destination(input.reading, input.viewer, input.day, tree, &own)
             .await
             .map_err(|_| refused(ErrorCode::LIB_NOT_ALLOWED))?;
         (own, reached.stored)
