@@ -32,6 +32,8 @@ enum KeyPairOfType {
 pub struct ClientKey {
     /// The key pair.
     pair: KeyPairOfType,
+    /// The public key of the pair.
+    public: PublicKey,
     /// The JWK thumbprint of the public key (RFC 7638), in base64url.
     thumbprint: String,
 }
@@ -58,8 +60,13 @@ impl ClientKey {
                 Ed25519KeyPair::from_pkcs8_maybe_unchecked(document).map(KeyPairOfType::Ed25519)
             })
             .map_err(|_| KeyNotAccepted)?;
-        let thumbprint = thumbprint_of(&public_key_of(&pair).ok_or(KeyNotAccepted)?);
-        Ok(Self { pair, thumbprint })
+        let public = public_key_of(&pair).ok_or(KeyNotAccepted)?;
+        let thumbprint = thumbprint_of(&public);
+        Ok(Self {
+            pair,
+            public,
+            thumbprint,
+        })
     }
 
     /// The algorithm the key signs with: `RS256`, `ES256` or `EdDSA` (SGN-2.12).
@@ -76,6 +83,11 @@ impl ClientKey {
     #[must_use]
     pub fn thumbprint(&self) -> &str {
         &self.thumbprint
+    }
+
+    /// The public key of the pair.
+    pub(crate) const fn public_key(&self) -> &PublicKey {
+        &self.public
     }
 
     /// The signature of `message` with the key, under [`ClientKey::algorithm`]; for `ES256`,
@@ -139,7 +151,7 @@ fn public_key_of(pair: &KeyPairOfType) -> Option<PublicKey> {
 /// members, in the lexicographic order of their names and without white space, in base64url.
 /// That object is the canonical form of RFC 8785 (CON-1.5), whose order and escaping are
 /// those of RFC 7638 for these names and values.
-fn thumbprint_of(key: &PublicKey) -> String {
+pub(crate) fn thumbprint_of(key: &PublicKey) -> String {
     let members = key
         .required_members()
         .into_iter()
