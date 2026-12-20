@@ -59,6 +59,9 @@ The handover of the specification author (FLU-14). Kept current; read first in a
   `ceyx install`) is split: the part of 0.3.0 with an act of 0.3.0, and the rest as a row that
   starts with the version that brings it. The two rows numbered 34 and 35 of `storage-upkeep.md`
   are now 39 and 40.
+- S15 is the branch `spec/measurements-0-3-0`: the program and job of the measurements of 0.3.0,
+  the reference item, the data of 100 000 entries in 10 000 folders, how memory is measured and
+  the stop points of STO-12.10 (STO-12.19 to STO-12.23).
 - S12 and S22 are the branch `spec/cleaning-commands-0-3-0`: the steps, options and lines of
   `ceyx activity verify`, `ceyx storage clean`, `ceyx storage check` in 0.3.0 and the layout
   line of `ceyx check` (ADM-7.15 to ADM-7.18), and what cleaning removes in 0.3.0 (STO-9.10).
@@ -75,7 +78,7 @@ The handover of the specification author (FLU-14). Kept current; read first in a
 ## Plan of 0.3.0 (presented 2026-12-19)
 
 Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
-RDM-8.5). 278 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
+RDM-8.5). 283 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
 wave delivers. The files of a row include the tests that mirror them (`crates/*/tests/`,
@@ -216,7 +219,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | 7 | 20b | Web door: Health: the servers alive and their configurations, the size of the index, damage found | ADM-2.4, ADM-3.12, CFG-1.5, STO-5.7, CON-67.5 | `crates/web_door/src/admin/health/` | 8, 12, 16, S6, S8 |
 | 7 | 23 | Commands: `ceyx activity verify`, `ceyx storage clean`, what `ceyx storage check` adds, the step of `ceyx check` of ADM-4.4 | ADM-7.1 (not a 0.3.0 rule), ADM-7.15 to ADM-7.18 | `crates/commands/src/` (but `serve.rs` and `serve/`) | 9b, 16, S12 |
 | 7 | B8a | Administration module: the areas Folders and People; see before doing | ADM-1.3, ADM-1.4, ADM-3.5, NAV-15.1, NAV-15.2, NAV-15.3, NAV-15.4, NAV-15.9, NAV-15.10 | `browser/src/administration/areas/`, `browser/src/administration/people/` | B7b, S6 |
-| 8 | M1 | The measurements of the library and of the index | STO-12.5, STO-12.6, STO-12.7, STO-12.9, STO-12.10, STO-12.15, STO-12.16 | The measuring programs under `crates/*/examples/`, `.github/workflows/storage-load.yml`, `scripts/ci/tests/test_workflows.py`, `justfile` | 8, 15, 16, 23, S15 |
+| 8 | M1 | The measurements of the library and of the index | STO-12.5, STO-12.6, STO-12.7, STO-12.9, STO-12.10, STO-12.15, STO-12.16, STO-12.19 to STO-12.23 | The measuring programs under `crates/*/examples/`, `.github/workflows/storage-load.yml`, `scripts/ci/tests/test_workflows.py`, `justfile` | 8, 15, 16, 23, S15 |
 | 8 | 22 | The composition root and the version: the library, the limits, the maintenance turns, the bundles and every route of 0.3.0 wired into `ceyx serve`; in the same pull request the version becomes 0.3.0, with the tests that pin "not yet available in 0.3.0" | CON-26.7 (not a 0.3.0 rule) | `crates/ceyx/src/`, `crates/commands/src/serve.rs`, `crates/commands/src/serve/`, `crates/http_server/src/version.rs`, manifests, lock files, the tests that name the version | 9c, 10b, 11b, 12, 14, 17, 19, 20a, 20b, 21, 23 |
 | 8 | B8b | Administration module: the areas Library, Activity and Health; the view of a person's own activity | NAV-15.5, NAV-15.6, NAV-15.7, NAV-15.8 (the screens of rules counted in 20a and 20b) | `browser/src/administration/activity/`, `browser/src/administration/health/`, `browser/src/administration/library/` | B8a, S6 |
 | 9 | C3 | The checks `isolation` and `silence` (TST-2.5 kinds 4 and 5) and the attack cases of the routes of 0.3.0 (kind 3), on the server of 22 | TST-2.5, ENG-5.9 (checks; not 0.3.0 rules) | `.github/workflows/security.yml`, `conformance/security/`, `scripts/ci/tests/test_workflows.py` | 22, S19 |
