@@ -10,12 +10,14 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
 use ceyx_configuration::{Configuration, Registry, read};
+use ceyx_contracts::document::SafeInteger;
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, canonical_bytes,
     read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
+    CapabilitiesAdministrationItem, CapabilitiesContractEntry, CapabilitiesContractEntryContract,
     CapabilitiesDocument, CapabilitiesMayItem, CapabilitiesRole, read_capabilities,
     write_capabilities,
 };
@@ -162,8 +164,75 @@ fn read_strictly(bytes: &[u8]) -> CapabilitiesDocument {
     read_capabilities(&document).unwrap()
 }
 
+/// The names of `may` of `role` in 0.3.0 (CON-12.12, ROL-2.5).
+fn may_of_0_3_0(role: Role) -> Vec<&'static str> {
+    let reader = ["own_activity", "view", "favorites"];
+    let author = [
+        "create",
+        "organize",
+        "delete",
+        "endorse",
+        "folders",
+        "grant",
+        "personal_folder",
+    ];
+    let administrator = ["library_admin", "activity", "people", "operate"];
+    match role {
+        Role::Reader => reader.to_vec(),
+        Role::Author => [reader.as_slice(), &author].concat(),
+        Role::Administrator => [reader.as_slice(), &author, &administrator].concat(),
+    }
+}
+
+/// The contracts the door of 0.3.0 sends or receives (CON-12.12, CON-27).
+const CONTRACTS_OF_0_3_0: [&str; 19] = [
+    "ceyx.access_preview",
+    "ceyx.activity_record",
+    "ceyx.activity_verification",
+    "ceyx.admin_person",
+    "ceyx.admin_personal_folder",
+    "ceyx.capabilities",
+    "ceyx.design_tokens",
+    "ceyx.entry",
+    "ceyx.error",
+    "ceyx.event",
+    "ceyx.folder",
+    "ceyx.health",
+    "ceyx.installation",
+    "ceyx.library_request",
+    "ceyx.page",
+    "ceyx.person",
+    "ceyx.person_change",
+    "ceyx.sessions",
+    "ceyx.sign_out",
+];
+
+/// `example` with the fields of 0.3.0 for `role`: `may`, `administration` and `contracts`
+/// (CON-12.12).
+fn as_of_0_3_0(mut example: CapabilitiesDocument, role: Role) -> CapabilitiesDocument {
+    example.may = may_of_0_3_0(role)
+        .into_iter()
+        .map(|name| CapabilitiesMayItem::from_text(name).unwrap())
+        .collect();
+    example.administration = (role == Role::Administrator).then(|| {
+        ["folders", "people", "library", "activity", "health"]
+            .into_iter()
+            .map(|name| CapabilitiesAdministrationItem::from_text(name).unwrap())
+            .collect()
+    });
+    example.contracts = CONTRACTS_OF_0_3_0
+        .into_iter()
+        .map(|name| CapabilitiesContractEntry {
+            contract: CapabilitiesContractEntryContract::from_text(name).unwrap(),
+            major: SafeInteger::new(1).unwrap(),
+            stops: None,
+        })
+        .collect();
+    example
+}
+
 #[test]
-fn con_12_5_con_12_1_the_document_of_an_author_in_0_2_0_is_the_published_example() {
+fn con_12_5_con_12_1_the_document_of_an_author_is_the_published_example_in_0_3_0() {
     let clock = example_clock();
     let now = clock.wall_time();
     let held = expected(EXAMPLE_LANGUAGE, Role::Author, now);
@@ -174,11 +243,11 @@ fn con_12_5_con_12_1_the_document_of_an_author_in_0_2_0_is_the_published_example
     assert_eq!(reply, served(&held));
     let ours = read_strictly(&held.bytes);
     assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
-    let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
+    let mut example = as_of_0_3_0(read_strictly(AUTHOR_EXAMPLE.as_bytes()), Role::Author);
     example.keep_until = ours.keep_until.clone();
     example.ceyx_version = ours.ceyx_version.clone();
     assert_eq!(canonical_bytes(&write_capabilities(&example)), held.bytes);
-    assert_eq!(ours.may, [CapabilitiesMayItem::OwnActivity]);
+    assert!(ours.administration.is_none());
     let text = String::from_utf8(held.bytes).unwrap();
     for absent in ["\"operations\"", "\"in_matrix\"", "\"scopes\"", "\"host\""] {
         assert!(!text.contains(absent), "{absent}");
@@ -270,11 +339,16 @@ fn con_12_3_the_document_holds_no_address_of_another_system_and_no_person() {
 }
 
 #[test]
-fn con_12_4_what_the_document_lists_is_exactly_what_the_server_of_0_2_0_accepts() {
+fn con_12_4_what_the_document_lists_is_exactly_what_the_server_of_0_3_0_accepts() {
     let now = example_clock().wall_time();
     for role in Role::ALL {
         let document = read_strictly(&expected("", role, now).bytes);
-        assert_eq!(document.may, CapabilitiesMayItem::ALL);
+        let names: Vec<&str> = document.may.iter().map(|item| item.as_str()).collect();
+        assert_eq!(names, may_of_0_3_0(role), "{role:?}");
+        for name in names {
+            let action = ceyx_roles::Action::from_name(name).unwrap();
+            assert!(action.exists() && action.allowed_to(role), "{name}");
+        }
         assert!(document.panel_types.is_empty());
         assert!(document.operators.is_empty());
         assert!(document.commands.is_empty());
@@ -369,7 +443,7 @@ fn con_29_6_capabilities_asked_again_with_its_etag_answer_304_with_no_body() {
 }
 
 #[test]
-fn con_12_12_the_document_of_0_2_0_holds_the_fields_of_0_2_0_and_accipiter_0_0_0() {
+fn con_12_12_the_document_of_0_3_0_holds_may_administration_and_contracts_of_each_role() {
     let now = example_clock().wall_time();
     let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
     assert_eq!(example.ceyx_version, "0.2.0");
@@ -384,6 +458,7 @@ fn con_12_12_the_document_of_0_2_0_holds_the_fields_of_0_2_0_and_accipiter_0_0_0
         assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
         example.role = written;
         example.keep_until = ours.keep_until.clone();
-        assert_eq!(canonical_bytes(&write_capabilities(&example)), held.bytes);
+        let wanted = as_of_0_3_0(example.clone(), role);
+        assert_eq!(canonical_bytes(&write_capabilities(&wanted)), held.bytes);
     }
 }

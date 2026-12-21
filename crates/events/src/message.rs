@@ -2,10 +2,10 @@
 //! of Server-Sent Events, and the comment that keeps an idle stream open.
 
 use ceyx_clock_and_randomness::WallTime;
-use ceyx_contracts::document::canonical_bytes;
+use ceyx_contracts::document::{Identifier, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    EventContract, EventDetail, EventDocument, EventEvent, Instant, write_event,
+    EventAbout, EventContract, EventDetail, EventDocument, EventEvent, Instant, write_event,
 };
 
 use crate::cursor::EventCursor;
@@ -29,6 +29,8 @@ pub struct Event {
     pub cursor: EventCursor,
     /// Only for `session_ending`: the time left and the end (SGN-4.7).
     pub detail: Option<EventDetail>,
+    /// Only for `library_changed`: the folder it names (CON-14.13).
+    pub folder: Option<Identifier>,
 }
 
 impl Event {
@@ -39,6 +41,18 @@ impl Event {
             event,
             cursor,
             detail: None,
+            folder: None,
+        }
+    }
+
+    /// `library_changed` of `folder` at `cursor` (CON-14.13).
+    #[must_use]
+    pub const fn library_changed(folder: Identifier, cursor: EventCursor) -> Self {
+        Self {
+            event: EventEvent::LibraryChanged,
+            cursor,
+            detail: None,
+            folder: Some(folder),
         }
     }
 
@@ -54,7 +68,10 @@ impl Event {
             .and_then(|text| Instant::parse(&text))
             .ok_or_else(Failure::internal)?;
         Ok(EventDocument {
-            about: None,
+            about: self
+                .folder
+                .clone()
+                .map(|folder| EventAbout { folder }),
             at,
             contract: EventContract::CeyxEvent,
             contract_version: EVENT_VERSION.to_owned(),

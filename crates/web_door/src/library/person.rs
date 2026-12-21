@@ -74,6 +74,18 @@ pub type PersonFuture<'request> =
 pub type OwnerFuture<'request> =
     Pin<Box<dyn Future<Output = Result<Option<NewOwner>, Failure>> + Send + 'request>>;
 
+/// What an act of the library that was done acted on, as the server that made it tells its
+/// own event streams at once (CON-14.13).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ActedOn {
+    /// An entry: an act of CON-16.12 or an import (CON-16.11).
+    Entry(ceyx_contracts::document::Identifier),
+    /// The tree of folders: an act of CON-17.10.
+    Folders,
+    /// The grants of a folder: `set_grants`.
+    Grants(ceyx_contracts::document::Identifier),
+}
+
 /// What the routes of the library need of the server, which the composition root gives.
 pub trait LibrarySessions: Send + Sync {
     /// The person of the valid session of `head` (SGN-4.5).
@@ -90,4 +102,10 @@ pub trait LibrarySessions: Send + Sync {
     ///
     /// The failure of storage.
     fn new_owner<'request>(&'request self, owner: &'request FolderOwner) -> OwnerFuture<'request>;
+
+    /// An act on `on` was done by this server: its event streams are told at once, without
+    /// waiting for its feed (CON-14.13). By default nothing is told.
+    fn acted(&self, on: ActedOn) {
+        let _ = on;
+    }
 }

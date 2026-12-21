@@ -2,6 +2,7 @@
 //! sealed steps, one file per part: the messages, replay, what a step of a session sends, and
 //! what time sends.
 
+mod library;
 mod live;
 mod messages;
 mod replay;

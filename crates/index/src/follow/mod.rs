@@ -21,7 +21,7 @@ mod settle;
 
 use std::time::Duration;
 
-use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness, WallTime};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Identity, Uuid};
 use ceyx_storage::feed::{FeedRecord, Version, read_registry_step};
@@ -60,6 +60,8 @@ pub struct AliveServer {
     pub version: Version,
     /// The hash of its configuration of roles and keys.
     pub configuration: Identity,
+    /// When this server last read a sign of life from it, on its wall clock (CON-67.5).
+    pub last_sign_of_life: WallTime,
 }
 
 /// The follower of the registry and of every feed of one server (STO-5.3).
@@ -165,6 +167,7 @@ impl<'a> Follower<'a> {
                     identity: feed.identity.clone(),
                     version: sign.version.clone(),
                     configuration: sign.configuration.clone(),
+                    last_sign_of_life: sign.read_at,
                 })
             })
             .collect();

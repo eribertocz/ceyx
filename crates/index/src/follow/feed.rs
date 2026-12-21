@@ -1,6 +1,6 @@
 //! A feed followed, and reading its steps in order (STO-5.3, STO-3.7, STO-3.9, STO-7.5).
 
-use ceyx_clock_and_randomness::MonotonicInstant;
+use ceyx_clock_and_randomness::{MonotonicInstant, WallTime};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Identity, Uuid};
 use ceyx_storage::feed::{FeedRecord, Outcome, Version, read_feed_step};
@@ -18,6 +18,8 @@ const FEED_PREFIX: &str = "feeds/";
 pub(super) struct SignOfLife {
     /// This server's monotonic instant of reading it.
     pub(super) at: MonotonicInstant,
+    /// This server's wall time of reading it: the instant Health shows (CON-67.5).
+    pub(super) read_at: WallTime,
     /// The Ceyx version it gave.
     pub(super) version: Version,
     /// The hash of its configuration of roles and keys it gave.
@@ -170,6 +172,7 @@ impl Reading<'_, '_> {
             } => {
                 feed.sign = Some(SignOfLife {
                     at: now,
+                    read_at: self.ports.clock.wall_time(),
                     version: version.clone(),
                     configuration: configuration.clone(),
                 });

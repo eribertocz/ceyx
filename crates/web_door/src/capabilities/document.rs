@@ -1,19 +1,21 @@
-//! The document `ceyx.capabilities` of 0.2.0 for a role (CON-12.5, CON-12.12), in canonical
-//! form within the limits of the document (CON-12.9).
+//! The document `ceyx.capabilities` of 0.3.0 for a role (CON-12.5, CON-12.12), in canonical
+//! form within the limits of the document (CON-12.9): `may` holds the actions of this version
+//! the role allows, an administrator receives the areas of Administration of 0.3.0, and
+//! `contracts` names every contract the HTTP door sends or receives.
 
 use std::collections::BTreeMap;
 
 use ceyx_contracts::document::{SafeInteger, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    CapabilitiesAccipiter, CapabilitiesContract, CapabilitiesContractEntry,
-    CapabilitiesContractEntryContract, CapabilitiesDesignDefaults, CapabilitiesDocument,
-    CapabilitiesLanguages, CapabilitiesLanguagesInterfaceItem, CapabilitiesLimits,
-    CapabilitiesMayItem, CapabilitiesRole, CapabilitiesThemesItem, Instant, Language,
-    write_capabilities,
+    CapabilitiesAccipiter, CapabilitiesAdministrationItem, CapabilitiesContract,
+    CapabilitiesContractEntry, CapabilitiesContractEntryContract, CapabilitiesDesignDefaults,
+    CapabilitiesDocument, CapabilitiesLanguages, CapabilitiesLanguagesInterfaceItem,
+    CapabilitiesLimits, CapabilitiesMayItem, CapabilitiesRole, CapabilitiesThemesItem, Instant,
+    Language, write_capabilities,
 };
 use ceyx_http_server::{CURRENT_VERSION, ContractMajor};
-use ceyx_roles::Role;
+use ceyx_roles::{Action, Role};
 
 use super::values::CapabilitiesValues;
 use crate::contract_version::document_version;
@@ -25,14 +27,28 @@ pub(super) const MOST_COMMANDS: usize = 200;
 /// The most panel types of the document (CON-12.9).
 pub(super) const MOST_PANEL_TYPES: usize = 100;
 
-/// The contracts this Ceyx serves in 0.2.0, of the table "Contracts Ceyx owns" (CON-12.12).
-const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 6] = [
+/// The contracts the HTTP door of 0.3.0 sends or receives (CON-27), in the order of their
+/// names; never a stored form (CON-48 to CON-61, CON-12.12).
+pub(super) const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 19] = [
+    CapabilitiesContractEntryContract::CeyxAccessPreview,
+    CapabilitiesContractEntryContract::CeyxActivityRecord,
+    CapabilitiesContractEntryContract::CeyxActivityVerification,
+    CapabilitiesContractEntryContract::CeyxAdminPerson,
+    CapabilitiesContractEntryContract::CeyxAdminPersonalFolder,
     CapabilitiesContractEntryContract::CeyxCapabilities,
+    CapabilitiesContractEntryContract::CeyxDesignTokens,
+    CapabilitiesContractEntryContract::CeyxEntry,
     CapabilitiesContractEntryContract::CeyxError,
     CapabilitiesContractEntryContract::CeyxEvent,
+    CapabilitiesContractEntryContract::CeyxFolder,
+    CapabilitiesContractEntryContract::CeyxHealth,
     CapabilitiesContractEntryContract::CeyxInstallation,
+    CapabilitiesContractEntryContract::CeyxLibraryRequest,
+    CapabilitiesContractEntryContract::CeyxPage,
     CapabilitiesContractEntryContract::CeyxPerson,
+    CapabilitiesContractEntryContract::CeyxPersonChange,
     CapabilitiesContractEntryContract::CeyxSessions,
+    CapabilitiesContractEntryContract::CeyxSignOut,
 ];
 
 /// The closed list of `formats` locales, in its order (DSG-4.12).
@@ -40,7 +56,7 @@ const LOCALES: [&str; 10] = [
     "es-ES", "es-MX", "es-AR", "es-BO", "es-CL", "es-CO", "es-PE", "es-US", "en-US", "en-GB",
 ];
 
-/// The document of 0.2.0 for `role`, in the version of `major`, that may be kept until
+/// The document of 0.3.0 for `role`, in the version of `major`, that may be kept until
 /// `keep_until` (CON-12.12).
 ///
 /// # Errors
@@ -59,7 +75,7 @@ pub(super) fn capabilities_document(
         .collect::<Option<Vec<_>>>()
         .ok_or_else(Failure::internal)?;
     Ok(CapabilitiesDocument {
-        administration: None,
+        administration: administration_of(role),
         contract: CapabilitiesContract::CeyxCapabilities,
         contract_version: document_version(major).to_owned(),
         ceyx_version: CURRENT_VERSION.to_string(),
@@ -71,7 +87,7 @@ pub(super) fn capabilities_document(
             functions: Vec::new(),
         },
         role: role_of(role),
-        may: CapabilitiesMayItem::ALL.to_vec(),
+        may: may_of(role),
         panel_types: Vec::new(),
         size_classes: Vec::new(),
         operators: Vec::new(),
@@ -112,6 +128,23 @@ fn served_contracts() -> Result<Vec<CapabilitiesContractEntry>, Failure> {
         }
     }
     Ok(entries)
+}
+
+/// The names of `may` for `role`: each action of this version the role allows (ROL-2.5,
+/// CON-12.12), in the order of the schema.
+pub(super) fn may_of(role: Role) -> Vec<CapabilitiesMayItem> {
+    CapabilitiesMayItem::ALL
+        .into_iter()
+        .filter(|item| {
+            Action::from_name(item.as_str())
+                .is_some_and(|action| action.exists() && action.allowed_to(role))
+        })
+        .collect()
+}
+
+/// The areas of Administration of 0.3.0 (ADM-3.4), only for an administrator (ADM-3.1).
+pub(super) fn administration_of(role: Role) -> Option<Vec<CapabilitiesAdministrationItem>> {
+    (role == Role::Administrator).then(|| CapabilitiesAdministrationItem::ALL.to_vec())
 }
 
 /// The role of the contract for `role`.

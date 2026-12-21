@@ -1,7 +1,7 @@
 //! The handler of `/capabilities`: the document for the identity that asks (CON-12).
 //!
 //! [`CapabilitiesHandler`] answers `GET /api/v1/capabilities` with `ceyx.capabilities` for the
-//! role of the session that asks (CON-12.1, CON-12.2), with the fields of 0.2.0 (CON-12.5):
+//! role of the session that asks (CON-12.1, CON-12.2), with the fields of 0.3.0 (CON-12.5):
 //! every field the contract requires, with the values the version that brings its function
 //! gives it, so nothing it lists is refused by the server and nothing the server accepts is
 //! missing from it (CON-12.4). It holds nothing of the model or of the business, no address of

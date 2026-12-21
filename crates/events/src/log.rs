@@ -5,7 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use ceyx_contracts::error::Failure;
-use ceyx_index::session::SessionState;
+use ceyx_index::session::{SessionPerson, SessionState};
 use ceyx_roles::{Groups, Role};
 use ceyx_sign_in::session::SessionRecord;
 use ceyx_storage::sequence::{SequenceName, StepNumber};
@@ -50,6 +50,8 @@ impl SessionLog for SealedSteps<'_> {
 pub struct HeldSession {
     /// The step of its sequence reached.
     pub number: StepNumber,
+    /// The person of the session: the owner of a personal folder sees its events (CON-14.13).
+    pub person: SessionPerson,
     /// The role.
     pub role: Role,
     /// The groups the role was worked out from.
@@ -95,6 +97,7 @@ impl SessionAt {
         };
         Self::Live(HeldSession {
             number: step.number(),
+            person: entry.person.clone(),
             role: record.role,
             groups: record.groups,
             times: SessionTimes {
