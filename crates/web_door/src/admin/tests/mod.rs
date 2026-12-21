@@ -411,7 +411,7 @@ fn reader() -> AdminAsker {
 }
 
 /// The request `method target`.
-fn request(method: &str, target: &str) -> InboundRequest {
+pub(crate) fn request(method: &str, target: &str) -> InboundRequest {
     let table = route_table().unwrap();
     let path = target.split('?').next().unwrap();
     let route = match table.find(method, path) {

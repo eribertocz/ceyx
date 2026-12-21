@@ -330,4 +330,65 @@ mod tests {
         assert!(!served(&application, &store, "index-old.js").await);
         assert!(served(&application, &store, "index-new.js").await);
     }
+
+    /// The values of an installation with a public address.
+    fn values() -> crate::InstallationValues {
+        let folder = if cfg!(windows) {
+            "'C:\\srv\\ceyx'"
+        } else {
+            "'/srv/ceyx'"
+        };
+        let text = format!(
+            "[storage]\nfolder = {folder}\n\n[identity]\nissuer = \"https://id.example.com\"\n\
+             client_id = \"ceyx\"\nclient_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
+             [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
+             [accipiter]\nresource = \"https://accipiter.example.com\"\n\n\
+             [server]\naddress = \"https://ceyx.example.com\"\n\
+             tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
+             tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n"
+        );
+        let configuration =
+            ceyx_configuration::read(&text, &ceyx_configuration::Registry::installation_0_2_0())
+                .unwrap();
+        crate::InstallationValues::read(&configuration).unwrap()
+    }
+
+    #[tokio::test]
+    async fn adm_11_1_the_door_serves_a_stored_file_of_another_version_and_not_an_unknown_one() {
+        use ceyx_contracts::error::ErrorCode;
+        use ceyx_http_server::{Handler, Reply};
+
+        use crate::admin::tests::request;
+        use crate::{Brand, WebDoor};
+
+        let store: &'static MemoryStore = Box::leak(Box::default());
+        let clock = ManualClock::new(WallTime::from_unix_nanoseconds(1_797_584_400_000_000_000));
+        let bytes = (0..40_000_u32).map(|index| u8::try_from(index % 251).unwrap());
+        let randomness = ScriptedRandomness::new(bytes.collect());
+        let writer = writer(store, &clock, &randomness);
+        let older = vec![("assets/index-old.js".to_owned(), b"old".to_vec())];
+        store_application(
+            &writer,
+            &NoneCondemned,
+            parse_version("0.2.0").unwrap(),
+            &older,
+        )
+        .await
+        .unwrap();
+        let application =
+            Application::new(file(b"<html>"), [("index-own.js".to_owned(), file(b"own"))]);
+        application.refresh(store).await.unwrap();
+        let door = WebDoor::new(application, Brand::none(), &values()).with_bundles(store);
+        let old = door.handle(request("GET", "/assets/index-old.js")).await;
+        assert!(format!("{old:?}").contains("Immutable"), "{old:?}");
+        let unknown = door
+            .handle(request("GET", "/assets/index-00000000.js"))
+            .await;
+        assert_eq!(
+            unknown,
+            Reply::failure(Failure::new(ErrorCode::HTTP_ROUTE_NOT_FOUND))
+        );
+        let own = door.handle(request("GET", "/assets/index-own.js")).await;
+        assert!(format!("{own:?}").contains("File("), "{own:?}");
+    }
 }
