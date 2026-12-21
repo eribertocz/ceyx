@@ -59,6 +59,7 @@ pub(super) fn capabilities_document(
         .collect::<Option<Vec<_>>>()
         .ok_or_else(Failure::internal)?;
     Ok(CapabilitiesDocument {
+        administration: None,
         contract: CapabilitiesContract::CeyxCapabilities,
         contract_version: document_version(major).to_owned(),
         ceyx_version: CURRENT_VERSION.to_string(),

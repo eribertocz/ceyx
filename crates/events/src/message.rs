@@ -54,6 +54,7 @@ impl Event {
             .and_then(|text| Instant::parse(&text))
             .ok_or_else(Failure::internal)?;
         Ok(EventDocument {
+            about: None,
             at,
             contract: EventContract::CeyxEvent,
             contract_version: EVENT_VERSION.to_owned(),
