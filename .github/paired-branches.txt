@@ -34,3 +34,4 @@
 746 spec/administration-schemas
 737 spec/library-trash
 747 spec/admin-texts
+749 spec/admin-health
