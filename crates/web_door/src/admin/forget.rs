@@ -38,7 +38,7 @@ impl AdminRoutes<'_, '_> {
         request_id: uuid::Uuid,
     ) -> Result<Reply, Failure> {
         let (sequence, record) = self.person_named(person.as_ref()).await?;
-        let act = forget_act(asker, &record, request_id)?;
+        let act = forget_act(asker, Some(&record), request_id)?;
         let record_id = self.recorder.attempted(&act).await?;
         let writer = self.step_writer();
         forget_person(&writer, &sequence).await.map_err(|failure| {
@@ -79,14 +79,15 @@ impl AdminRoutes<'_, '_> {
     }
 }
 
-/// The act `forget_person` of `asker` on the person of `record` (CON-15.4).
+/// The act `forget_person` of `asker` on the person of `record`, or with no `object` for a
+/// refusal (CON-15.4, CON-67.8).
 ///
 /// # Errors
 ///
 /// [`Failure::internal`] when `request_id` is not a version 7 uuid.
 pub(super) fn forget_act(
     asker: &AdminAsker,
-    record: &PersonDocument,
+    record: Option<&PersonDocument>,
     request_id: uuid::Uuid,
 ) -> Result<Act, Failure> {
     let mut act = Act::of_person(
@@ -96,10 +97,12 @@ pub(super) fn forget_act(
         Door::Browser,
         request_id,
     )?;
-    act.object = Some(ActedOn::Person(ActivityRecordPersonIdentity {
-        issuer: record.id.issuer.clone(),
-        subject: record.id.subject.clone(),
-    }));
+    act.object = record.map(|record| {
+        ActedOn::Person(ActivityRecordPersonIdentity {
+            issuer: record.id.issuer.clone(),
+            subject: record.id.subject.clone(),
+        })
+    });
     Ok(act)
 }
 

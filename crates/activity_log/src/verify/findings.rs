@@ -31,6 +31,9 @@ pub struct Finding {
     pub server: Option<Uuid>,
     /// What is wrong.
     pub kind: FindingKind,
+    /// The record it names, when it names one: the record whose identity the next one does
+    /// not name, or the closing record whose count or identity is wrong (CON-67.6).
+    pub record_id: Option<Uuid>,
 }
 
 impl Finding {
@@ -40,6 +43,15 @@ impl Finding {
             day: day.to_owned(),
             server: server.cloned(),
             kind,
+            record_id: None,
+        }
+    }
+
+    /// The same finding, naming the record `record_id`.
+    pub(crate) fn naming(self, record_id: Option<&Uuid>) -> Self {
+        Self {
+            record_id: record_id.cloned(),
+            ..self
         }
     }
 }

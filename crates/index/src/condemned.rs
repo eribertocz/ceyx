@@ -82,7 +82,10 @@ impl CondemnedNames {
     /// How many names are held.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.names.read().unwrap_or_else(PoisonError::into_inner).len()
+        self.names
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .len()
     }
 
     /// Whether no name is held.

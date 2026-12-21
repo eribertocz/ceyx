@@ -12,7 +12,9 @@ impl FeedSink for EventStreams {
     fn record(&self, _: &Uuid, _: &StepPlace, records: &[FeedRecord]) {
         for record in records {
             match record {
-                FeedRecord::Notice(Notice::SessionStep { sequence, .. }) => self.note_step(sequence),
+                FeedRecord::Notice(Notice::SessionStep { sequence, .. }) => {
+                    self.note_step(sequence)
+                }
                 FeedRecord::Done {
                     sequence,
                     number,

@@ -27,8 +27,8 @@ use ceyx_index::follow::FeedSink;
 use crate::cursor::EventCursor;
 use crate::log::HeldSession;
 use crate::message::Event;
-use crate::streams::EventStreams;
 use crate::stream::StreamNote;
+use crate::streams::EventStreams;
 
 /// The time within which a stream receives each event of the library at most once per folder
 /// (CON-14.13).
@@ -60,8 +60,13 @@ pub trait LibraryViews: Send + Sync {
 }
 
 /// The future of [`LibraryActs::act_of`].
-pub type ActFuture<'a> =
-    Pin<Box<dyn Future<Output = Result<Option<(LibraryAct, Box<dyn LibraryViews>)>, Failure>> + Send + 'a>>;
+pub type ActFuture<'a> = Pin<
+    Box<
+        dyn Future<Output = Result<Option<(LibraryAct, Box<dyn LibraryViews>)>, Failure>>
+            + Send
+            + 'a,
+    >,
+>;
 
 /// What an act whose "done" a feed carried changed, as the composition root reads it.
 pub trait LibraryActs: Send + Sync {
@@ -101,7 +106,8 @@ impl EventStreams {
             for folder in &act.folders {
                 let key = (sequence.clone(), folder.as_str().to_owned());
                 let joined = held.library_sent.get(&key).is_some_and(|sent| {
-                    now.duration_since(*sent).is_some_and(|since| since < JOINED_WITHIN)
+                    now.duration_since(*sent)
+                        .is_some_and(|since| since < JOINED_WITHIN)
                 });
                 if views.may_view(session, folder) && !joined {
                     held.library_sent.insert(key, now);
@@ -115,7 +121,8 @@ impl EventStreams {
             }
         }
         held.library_sent.retain(|_, sent| {
-            now.duration_since(*sent).is_none_or(|since| since < JOINED_WITHIN)
+            now.duration_since(*sent)
+                .is_none_or(|since| since < JOINED_WITHIN)
         });
         Ok(())
     }

@@ -99,7 +99,10 @@ async fn received_events(
     settle().await;
     while let Ok(message) = received.try_recv() {
         let (document, _, name) = event_of(&message);
-        events.push((name, document.about.map(|about| about.folder.as_str().to_owned())));
+        events.push((
+            name,
+            document.about.map(|about| about.folder.as_str().to_owned()),
+        ));
         settle().await;
     }
     events
@@ -109,7 +112,8 @@ async fn received_events(
 async fn con_14_4_con_14_13_case_32_a_rename_on_server_1_reaches_a_reader_on_server_2() {
     let setup = Setup::new();
     let server_two = setup.streams();
-    let (_reader, mut received) = streaming(&setup, &server_two, 31, Role::Reader, &["sales"]).await;
+    let (_reader, mut received) =
+        streaming(&setup, &server_two, 31, Role::Reader, &["sales"]).await;
     let views = Views {
         viewers: BTreeMap::from([("f_a".to_owned(), vec!["sales"])]),
         changed: Vec::new(),

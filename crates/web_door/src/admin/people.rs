@@ -10,7 +10,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
-use ceyx_contracts::document::{SafeInteger, canonical_bytes};
+use ceyx_contracts::document::SafeInteger;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     AdminPersonContract, AdminPersonDocument, AdminPersonPersonIdentity, AdminPersonPersonalFolder,

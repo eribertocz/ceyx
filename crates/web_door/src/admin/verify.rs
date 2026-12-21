@@ -1,4 +1,5 @@
-//! `POST /admin/activity/verify`: the chains of the days from `from` to `to`, at most 31,
+//! `POST /admin/activity/verify` (`from`, `to`, as parameters; no body): the chains of the days
+//! from `from` to `to`, at most 31,
 //! checked as `ceyx activity verify` checks them, on the server that answers, as
 //! `ceyx.activity_verification` (CON-67.6, CON-15.12). It writes nothing and is not an act.
 
@@ -103,7 +104,7 @@ fn problem_of(finding: &Finding) -> Result<ActivityVerificationFirstProblem, Fai
     Ok(ActivityVerificationFirstProblem {
         chain,
         day: Date::parse(&finding.day).ok_or_else(Failure::internal)?,
-        record_id: None,
+        record_id: finding.record_id.clone(),
         what,
     })
 }

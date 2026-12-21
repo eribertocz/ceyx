@@ -1,7 +1,7 @@
 //! The refusal of a route of Administration to a person without its action:
 //! `CYX_ADM_NOT_ADMINISTRATOR` (ADM-3.1, CON-67.8), recorded for the two acts of CON-67.1
-//! (ADM-1.2, CON-15.9): `sessions_ended` on the session named, and `forget_person` on the
-//! person named. A read is refused and not recorded: it is no act.
+//! (ADM-1.2, CON-15.9): `sessions_ended` with `object` of kind `session` naming the handle,
+//! and `forget_person` with no `object`. A read is refused and not recorded: it is no act.
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_http_server::Reply;
@@ -26,10 +26,7 @@ impl AdminRoutes<'_, '_> {
             AdminRoute::EndSession(_, handle) => {
                 sessions_ended(asker, Digits::parse(handle).as_ref(), request_id).map(Some)
             }
-            AdminRoute::Forget(person) => match self.person_named(person.as_ref()).await {
-                Ok((_, record)) => forget_act(asker, &record, request_id).map(Some),
-                Err(_) => Ok(None),
-            },
+            AdminRoute::Forget(_) => forget_act(asker, None, request_id).map(Some),
             _ => Ok(None),
         };
         match act {

@@ -121,7 +121,8 @@ async fn sto_7_8_a_feed_read_to_leaving_is_not_alive_and_is_dropped_once_nothing
 }
 
 #[tokio::test]
-async fn sto_7_5_con_67_5_each_server_alive_gives_its_hash_and_when_its_last_sign_of_life_was_read() {
+async fn sto_7_5_con_67_5_each_server_alive_gives_its_hash_and_when_its_last_sign_of_life_was_read()
+{
     let store = MemoryStore::default();
     let ports = Ports::new();
     let mut first = ports.server(&store, 0).await;
