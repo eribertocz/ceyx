@@ -82,18 +82,14 @@
   "allOf": [
     {
       "if": {
-        "not": {
-          "required": [
-            "role"
-          ]
-        }
+        "required": [
+          "groups"
+        ]
       },
       "then": {
-        "not": {
-          "required": [
-            "groups"
-          ]
-        }
+        "required": [
+          "role"
+        ]
       }
     }
   ],

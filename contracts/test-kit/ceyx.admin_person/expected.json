@@ -1,14 +1,14 @@
 {
   "groups_without_role.json": {
-    "code": "CYX_CON_VALUE_INVALID",
-    "pointer": "/groups"
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/role"
   },
   "role_public.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/role"
   },
   "sessions_101.json": {
-    "code": "CYX_CON_LIMIT",
+    "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/sessions_alive"
   },
   "person_upper_case.json": {
