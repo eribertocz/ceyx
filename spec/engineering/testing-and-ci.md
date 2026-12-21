@@ -327,10 +327,15 @@ what a product with an interface adds: image tests, real browsers, accessibility
   in 0.2.0, cases that only the whole matrix runs passed every check of their pull requests
   and failed afterwards in the nightly run, which gates the release (CIN-4.2).
 
-- **CIN-3.13.** **The full matrix after CI.** On a pull request, `full-matrix` starts only when
-  every check of CIN-1.4 has passed on the same commit; when one fails, it does not start and
-  the pull request cannot be merged (CIN-3.12). So the half hour of the whole matrix, and its
-  macOS and Windows runners, are never spent on a commit that a quicker check already refuses.
+- **CIN-3.13.** **The full matrix after the browser checks.** On a pull request, `full-matrix`
+  starts only when every check of CIN-1.4 has passed on the same commit, except the five that
+  take longest and test nothing the matrix runs: `security`, `coverage`, `fuzz`, `test` and
+  `platforms`, which run beside it. When a check it waits for fails, it does not start; when
+  any check fails, the pull request cannot be merged (CIN-3.12). So the whole matrix is never
+  spent on a commit that a browser check (`conformance`, `image`, `interaction`,
+  `accessibility`) or a quick check already refuses, and it does not wait for the slowest check:
+  on 2026-12-21 the matrix of pull request #751 waited 8 min 38 s for `security`, then ran
+  12 min 27 s, while the slowest check it now waits for, `interaction`, took 3 min 19 s.
 - **CIN-3.14.** **Caches.** Every job restores its build caches: the Cargo registry and target
   directory, the npm cache and the browsers of the end-to-end tests. Each cache is keyed by the
   lock files, the toolchain and the platform. A cache only saves time: a run with an empty
