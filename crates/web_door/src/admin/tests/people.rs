@@ -54,7 +54,11 @@ async fn con_67_1_con_67_8_adm_3_1_adm_1_2_case_1_a_reader_is_refused_every_rout
     assert_eq!(
         recorded,
         [
-            (ActivityRecordAct::ForgetPerson, refused.0, refused.1.clone()),
+            (
+                ActivityRecordAct::ForgetPerson,
+                refused.0,
+                refused.1.clone()
+            ),
             (ActivityRecordAct::SessionsEnded, refused.0, refused.1),
         ]
     );
@@ -69,7 +73,11 @@ async fn con_67_8_a_route_under_admin_of_no_row_answers_route_not_found() {
         ("DELETE", "/api/v1/admin/health"),
     ] {
         let reply = server.ask(method, target).await;
-        assert_eq!(code_of(&reply).as_deref(), Some("CYX_HTTP_ROUTE_NOT_FOUND"), "{target}");
+        assert_eq!(
+            code_of(&reply).as_deref(),
+            Some("CYX_HTTP_ROUTE_NOT_FOUND"),
+            "{target}"
+        );
     }
 }
 
@@ -79,7 +87,11 @@ async fn con_67_3_case_2_people_by_last_sign_in_come_in_pages_of_50_a_forgotten_
     for index in 0..120_u32 {
         let day = format!("2026-{:02}-{:02}", 1 + index % 12, 1 + index % 28);
         server
-            .person(&format!("p{index:03}"), Some(&format!("P {index:03}")), &day)
+            .person(
+                &format!("p{index:03}"),
+                Some(&format!("P {index:03}")),
+                &day,
+            )
             .await;
     }
     let forgotten = server.person("gone", Some("Gone"), "2026-12-28").await;
@@ -119,16 +131,25 @@ async fn con_67_3_by_name_a_person_without_a_name_comes_after_every_named_one() 
     assert_eq!(members(&body, "name"), ["Ana", "Beto"]);
     assert_eq!(members(&body, "person").last(), Some(&nameless));
     let invalid = server.ask("GET", "/api/v1/admin/people?order=age").await;
-    assert_eq!(code_of(&invalid).as_deref(), Some("CYX_HTTP_PARAMETER_INVALID"));
+    assert_eq!(
+        code_of(&invalid).as_deref(),
+        Some("CYX_HTTP_PARAMETER_INVALID")
+    );
 }
 
 #[tokio::test]
-async fn con_67_3_cases_3_and_4_role_and_groups_of_the_newest_session_only_named_groups() {
+async fn con_67_3_adm_3_7_cases_3_and_4_role_and_groups_of_the_newest_session_only_named_groups() {
     let server = Server::new(administrator()).await;
     server.person("ana", Some("Ana"), "2026-12-17").await;
     server.person("rui", Some("Rui"), "2026-12-17").await;
     server.session("ana", 0x21, Role::Reader, &["bi-readers"], 0);
-    server.session("ana", 0x22, Role::Author, &["sales", "unknown", "bi-readers"], 60);
+    server.session(
+        "ana",
+        0x22,
+        Role::Author,
+        &["sales", "unknown", "bi-readers"],
+        60,
+    );
     let body = body_of(&server.ask("GET", "/api/v1/admin/people").await);
     let ana = &body[..body.find("\"name\":\"Rui\"").unwrap()];
     assert!(ana.contains("\"role\":\"author\""));

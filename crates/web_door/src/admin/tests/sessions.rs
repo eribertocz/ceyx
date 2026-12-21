@@ -13,7 +13,11 @@ async fn con_67_1_case_5_an_administrator_ends_the_phone_session_of_another_pers
     let server = Server::new(administrator()).await;
     let ana = server.person("ana", Some("Ana"), "2026-12-17").await;
     server.session("ana", 0x31, Role::Author, &["sales"], 0);
-    let listed = body_of(&server.ask("GET", &format!("/api/v1/admin/people/{ana}/sessions")).await);
+    let listed = body_of(
+        &server
+            .ask("GET", &format!("/api/v1/admin/people/{ana}/sessions"))
+            .await,
+    );
     assert_eq!(members(&listed, "handle"), [hex(0x31)]);
     assert_eq!(members(&listed, "device"), ["phone"]);
     assert!(listed.contains("\"current\":false"));
@@ -38,7 +42,10 @@ async fn con_67_8_case_7_a_person_that_does_not_exist_and_a_session_of_someone_e
     let nobody = "ab".repeat(32);
     for (method, target) in [
         ("GET", format!("/api/v1/admin/people/{nobody}/sessions")),
-        ("GET", "/api/v1/admin/people/NOT-A-PERSON/sessions".to_owned()),
+        (
+            "GET",
+            "/api/v1/admin/people/NOT-A-PERSON/sessions".to_owned(),
+        ),
         ("POST", format!("/api/v1/admin/people/{nobody}/forget")),
         (
             "DELETE",
@@ -47,7 +54,11 @@ async fn con_67_8_case_7_a_person_that_does_not_exist_and_a_session_of_someone_e
         ("DELETE", format!("/api/v1/admin/people/{ana}/sessions/abc")),
     ] {
         let reply = server.ask(method, &target).await;
-        assert_eq!(code_of(&reply).as_deref(), Some("CYX_HTTP_ROUTE_NOT_FOUND"), "{target}");
+        assert_eq!(
+            code_of(&reply).as_deref(),
+            Some("CYX_HTTP_ROUTE_NOT_FOUND"),
+            "{target}"
+        );
     }
     assert!(server.sessions.ended.lock().unwrap().is_empty());
 }
@@ -61,7 +72,12 @@ async fn con_67_1_con_19_3_sto_9_4_case_6_forgetting_a_person_ends_their_session
     let target = format!("/api/v1/admin/people/{ana}/forget");
     assert!(is_no_content(&server.ask("POST", &target).await));
     let sequence = SequenceName::new(&format!("people/{ana}")).unwrap();
-    assert!(read_person(server.store, &sequence).await.unwrap().is_gone());
+    assert!(
+        read_person(server.store, &sequence)
+            .await
+            .unwrap()
+            .is_gone()
+    );
     assert_eq!(server.sessions.ended.lock().unwrap().len(), 2);
     let recorded = server.recorded().await;
     assert!(

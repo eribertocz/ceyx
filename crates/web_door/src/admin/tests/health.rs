@@ -68,9 +68,18 @@ fn con_67_5_adm_2_4_case_9_two_servers_of_one_version_with_two_hashes_differ() {
     seen.servers = vec![alive("ceyx-b", "0.3.0", 'e'), alive("ceyx-a", "0.3.0", 'd')];
     let document = health_document(seen, (3, 1_024), Some(2)).unwrap();
     assert!(document.configurations_differ);
-    let names: Vec<&str> = document.servers.iter().map(|server| server.name.as_str()).collect();
+    let names: Vec<&str> = document
+        .servers
+        .iter()
+        .map(|server| server.name.as_str())
+        .collect();
     assert_eq!(names, ["ceyx-a", "ceyx-b"]);
-    assert_eq!(document.damaged.map(|damaged| damaged.get()), Some(2));
+    assert_eq!(
+        document
+            .damaged
+            .map(ceyx_contracts::document::SafeInteger::get),
+        Some(2)
+    );
 }
 
 #[test]
@@ -86,7 +95,11 @@ fn adm_11_3_cfg_1_5_two_versions_during_an_upgrade_differ_without_a_fault() {
         None,
     )
     .unwrap();
-    let versions: Vec<&str> = document.servers.iter().map(|server| server.version.as_str()).collect();
+    let versions: Vec<&str> = document
+        .servers
+        .iter()
+        .map(|server| server.version.as_str())
+        .collect();
     assert_eq!(versions, ["0.3.0", "0.2.0"]);
     assert!(!document.configurations_differ);
 }
@@ -96,7 +109,11 @@ fn con_67_5_damage_is_listed_newest_first_at_most_100() {
     let mut seen = observed();
     seen.damage = (0..105)
         .map(|second| DamageFound {
-            found_at: instant(&format!("2026-12-18T08:{:02}:{:02}Z", second / 60, second % 60)),
+            found_at: instant(&format!(
+                "2026-12-18T08:{:02}:{:02}Z",
+                second / 60,
+                second % 60
+            )),
             sequence: "entries/e_a".to_owned(),
             finding: "CYX_STO_CORRUPT".to_owned(),
         })
@@ -123,17 +140,29 @@ fn con_67_6_case_10_a_whole_range_and_an_altered_record_with_its_record_id() {
     let broken = verification_document(7, Some(&finding)).unwrap();
     assert_eq!(broken.outcome, ActivityVerificationOutcome::Broken);
     let problem = broken.first_problem.unwrap();
-    assert_eq!(problem.what, ActivityVerificationFirstProblemWhat::AlteredRecord);
+    assert_eq!(
+        problem.what,
+        ActivityVerificationFirstProblemWhat::AlteredRecord
+    );
     assert_eq!(problem.record_id, Some(record));
-    assert_eq!(problem.chain, format!("activity/2026-12-15/{}", server.as_str()));
+    assert_eq!(
+        problem.chain,
+        format!("activity/2026-12-15/{}", server.as_str())
+    );
     let missing = Finding {
         day: "2026-12-16".to_owned(),
         server: None,
         kind: FindingKind::MissingDay,
         record_id: None,
     };
-    let problem = verification_document(7, Some(&missing)).unwrap().first_problem.unwrap();
-    assert_eq!(problem.what, ActivityVerificationFirstProblemWhat::MissingDay);
+    let problem = verification_document(7, Some(&missing))
+        .unwrap()
+        .first_problem
+        .unwrap();
+    assert_eq!(
+        problem.what,
+        ActivityVerificationFirstProblemWhat::MissingDay
+    );
     assert_eq!(problem.chain, "activity/digests");
 }
 
@@ -141,14 +170,28 @@ fn con_67_6_case_10_a_whole_range_and_an_altered_record_with_its_record_id() {
 async fn con_67_6_con_67_7_case_11_a_range_of_32_days_or_backwards_is_invalid_at_to() {
     let server = Server::new(administrator()).await;
     for (method, route) in [("POST", "verify"), ("GET", "download")] {
-        for range in ["from=2026-12-01&to=2027-01-01", "from=2026-12-07&to=2026-12-06"] {
+        for range in [
+            "from=2026-12-01&to=2027-01-01",
+            "from=2026-12-07&to=2026-12-06",
+        ] {
             let target = format!("/api/v1/admin/activity/{route}?{range}");
             let reply = server.ask(method, &target).await;
-            assert_eq!(code_of(&reply).as_deref(), Some("CYX_HTTP_PARAMETER_INVALID"), "{target}");
+            assert_eq!(
+                code_of(&reply).as_deref(),
+                Some("CYX_HTTP_PARAMETER_INVALID"),
+                "{target}"
+            );
             assert!(format!("{reply:?}").contains("\"/to\""), "{target}");
         }
     }
-    let empty = body_of(&server.ask("POST", "/api/v1/admin/activity/verify?from=2026-12-01&to=2026-12-07").await);
+    let empty = body_of(
+        &server
+            .ask(
+                "POST",
+                "/api/v1/admin/activity/verify?from=2026-12-01&to=2026-12-07",
+            )
+            .await,
+    );
     assert!(empty.contains("\"outcome\":\"broken\""));
     assert!(empty.contains("\"days\":7"));
 }
@@ -208,7 +251,9 @@ async fn personal_folder(server: &Server, subject: &str, days: i64) {
         levels: 8,
     };
     let sequence = SequenceName::new("folders").unwrap();
-    run_act(server.writer, &sequence, &act, kept(Unrecorded)).await.unwrap();
+    run_act(server.writer, &sequence, &act, kept(Unrecorded))
+        .await
+        .unwrap();
 }
 
 /// A witness that records nothing.

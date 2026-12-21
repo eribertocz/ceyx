@@ -221,3 +221,113 @@ fn media_type_of(path: &str) -> &'static str {
         .find(|(end, _)| path.ends_with(end))
         .map_or(BYTES_MEDIA_TYPE, |(_, media_type)| media_type)
 }
+
+#[cfg(test)]
+mod tests {
+    use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+    use ceyx_contracts::error::Failure;
+    use ceyx_contracts::generated::Uuid;
+    use ceyx_http_server::{ContentPolicy, StaticFile};
+    use ceyx_storage::bundle::{parse_version, store_application, write_bundles};
+    use ceyx_storage::removal::CondemnedContent;
+    use ceyx_storage::sequence::{ContentName, StepWriter};
+
+    use super::Application;
+    use crate::admin::tests::store::MemoryStore;
+
+    /// Nothing is condemned.
+    struct NoneCondemned;
+
+    impl CondemnedContent for NoneCondemned {
+        fn is_condemned(&self, _: &ContentName) -> Result<bool, Failure> {
+            Ok(false)
+        }
+    }
+
+    /// A file of the executable.
+    fn file(bytes: &[u8]) -> StaticFile {
+        StaticFile {
+            media_type: "text/javascript; charset=utf-8".to_owned(),
+            policy: ContentPolicy::File,
+            bytes: bytes.to_vec(),
+            compressed: Vec::new(),
+        }
+    }
+
+    /// The writer of a test on `store`, with `clock` and `randomness`.
+    fn writer<'a>(
+        store: &'a MemoryStore,
+        clock: &'a ManualClock,
+        randomness: &'a ScriptedRandomness,
+    ) -> StepWriter<'a> {
+        StepWriter {
+            store,
+            clock,
+            randomness,
+            server: Uuid::parse("01938f2a-0000-7000-8000-000000000001").unwrap(),
+        }
+    }
+
+    /// Whether `application` serves the hashed file `name` of another version from `store`.
+    async fn served(application: &Application, store: &MemoryStore, name: &str) -> bool {
+        application
+            .other_asset(store, name)
+            .await
+            .unwrap()
+            .is_some()
+    }
+
+    #[tokio::test]
+    async fn adm_11_1_sto_11_7_case_1_a_file_of_another_version_is_served_while_it_is_stored() {
+        let store = MemoryStore::default();
+        let clock = ManualClock::new(WallTime::from_unix_nanoseconds(1_797_584_400_000_000_000));
+        let bytes = (0..40_000_u32).map(|index| u8::try_from(index % 251).unwrap());
+        let randomness = ScriptedRandomness::new(bytes.collect());
+        let writer = writer(&store, &clock, &randomness);
+        let older = vec![
+            ("assets/index-old.js".to_owned(), b"old".to_vec()),
+            (
+                "assets/index-old.js.br".to_owned(),
+                b"old in brotli".to_vec(),
+            ),
+            ("assets/index-own.js".to_owned(), b"stored own".to_vec()),
+        ];
+        store_application(
+            &writer,
+            &NoneCondemned,
+            parse_version("0.2.0").unwrap(),
+            &older,
+        )
+        .await
+        .unwrap();
+        let application =
+            Application::new(file(b"<html>"), [("index-own.js".to_owned(), file(b"own"))]);
+        application.refresh(&store).await.unwrap();
+        let reply = application
+            .other_asset(&store, "index-old.js")
+            .await
+            .unwrap()
+            .unwrap();
+        let text = format!("{reply:?}");
+        assert!(
+            text.contains("Immutable") && text.contains("Brotli"),
+            "{text}"
+        );
+        assert!(!served(&application, &store, "index-own.js").await);
+        assert!(!served(&application, &store, "index-old.js.br").await);
+        let empty = vec![("assets/index-new.js".to_owned(), b"new".to_vec())];
+        let held = store_application(
+            &writer,
+            &NoneCondemned,
+            parse_version("0.4.0").unwrap(),
+            &empty,
+        )
+        .await
+        .unwrap();
+        let kept = [held.versions()[1].clone()];
+        write_bundles(&writer, &held, &kept).await.unwrap().unwrap();
+        application.refresh(&store).await.unwrap();
+        assert!(!served(&application, &store, "index-old.js").await);
+        assert!(served(&application, &store, "index-new.js").await);
+    }
+}

@@ -82,7 +82,7 @@ impl AdminRoutes<'_, '_> {
     pub(super) async fn people(&self, asker: &AdminAsker, target: &str) -> Result<Reply, Failure> {
         let query = match Query::read(target, &["order", "after"]) {
             Ok(query) => query,
-            Err(reply) => return Ok(reply),
+            Err(name) => return Ok(parameter_invalid(&name)),
         };
         let order = match query.get("order").map(PeopleOrder::named) {
             None => PeopleOrder::Name,

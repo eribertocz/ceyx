@@ -158,3 +158,90 @@ fn content_of(name: &str) -> Option<([u8; 32], u32)> {
     }
     Some((digest, generation.parse().ok()?))
 }
+
+#[cfg(test)]
+mod tests {
+    use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+    use ceyx_contracts::generated::Uuid;
+    use ceyx_storage::feed::{FeedRecord, Notice};
+    use ceyx_storage::removal::{CondemnedContent, save_content};
+    use ceyx_storage::sequence::{ContentName, SequenceName, StepNumber, StepPlace, StepWriter};
+    use ceyx_storage::work::{CleaningPhase, Work, WorkStep, read_work, take_work};
+
+    use super::CondemnedNames;
+    use crate::follow::FeedSink;
+    use crate::library::tests::MemoryStore;
+
+    /// The content of digest `byte`, generation `generation`.
+    fn content(byte: u8, generation: u32) -> ContentName {
+        ContentName::new([byte; 32], generation).unwrap()
+    }
+
+    /// The object name of `name`.
+    fn object(name: &ContentName) -> String {
+        name.object_name().unwrap().as_str().to_owned()
+    }
+
+    /// Writes a list condemning two contents and the `condemn` step that names it.
+    async fn condemn(
+        writer: &StepWriter<'_>,
+        names: &CondemnedNames,
+    ) -> ceyx_storage::sequence::Step {
+        let store = writer.store;
+        let list = format!(
+            "{{\"contract\":\"ceyx.condemned\",\"contract_version\":\"1.0.0\",\"names\":[\"{}\",\"{}\"]}}",
+            object(&content(1, 0)),
+            object(&content(2, 3))
+        );
+        let written = save_content(store, list.into_bytes(), names).await.unwrap();
+        let held = read_work(store, Work::Cleaning).await.unwrap();
+        let step = WorkStep::Cleaning {
+            phase: CleaningPhase::Condemn,
+            condemned: written,
+        };
+        take_work(writer, &held, &step).await.unwrap().unwrap()
+    }
+
+    #[tokio::test]
+    async fn sto_9_5_sto_9_6_every_server_holds_the_names_the_last_condemn_step_lists() {
+        let store = MemoryStore::default();
+        let clock = ManualClock::new(WallTime::from_unix_nanoseconds(1_797_584_400_000_000_000));
+        let randomness = ScriptedRandomness::new(
+            (0..4_096_u32)
+                .map(|index| u8::try_from(index % 251).unwrap())
+                .collect(),
+        );
+        let writer = StepWriter {
+            store: &store,
+            clock: &clock,
+            randomness: &randomness,
+            server: Uuid::parse("01938f2a-0000-7000-8000-000000000001").unwrap(),
+        };
+        let names = CondemnedNames::new();
+        names.read(&store).await.unwrap();
+        assert!(names.is_empty());
+        let taken = condemn(&writer, &names).await;
+        let place = StepPlace {
+            sequence: SequenceName::new("feeds/01938f2a-0000-7000-8000-000000000002").unwrap(),
+            number: StepNumber::FIRST,
+        };
+        let notice = FeedRecord::Notice(Notice::WorkStep {
+            sequence: taken.sequence().clone(),
+            number: taken.number(),
+        });
+        names.record(
+            &Uuid::parse("01938f2a-0000-7000-8000-000000000002").unwrap(),
+            &place,
+            &[notice],
+        );
+        names.read_if_noticed(&store).await.unwrap();
+        assert_eq!(names.len(), 2);
+        assert!(names.is_condemned(&content(1, 0)).unwrap());
+        assert!(names.is_condemned(&content(2, 3)).unwrap());
+        assert!(!names.is_condemned(&content(1, 1)).unwrap());
+        let saved = save_content(&store, b"bytes".to_vec(), &names)
+            .await
+            .unwrap();
+        assert!(!names.is_condemned(&saved).unwrap());
+    }
+}

@@ -7,7 +7,7 @@ use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, S
 
 /// A store in memory.
 #[derive(Default)]
-pub(super) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
+pub(crate) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>);
 
 impl ObjectStore for MemoryStore {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {

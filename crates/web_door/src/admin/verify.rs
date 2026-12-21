@@ -34,7 +34,7 @@ impl AdminRoutes<'_, '_> {
     pub(super) async fn verify(&self, request: InboundRequest) -> Result<Reply, Failure> {
         let query = match Query::read(&request.head.target, &["from", "to"]) {
             Ok(query) => query,
-            Err(reply) => return Ok(reply),
+            Err(name) => return Ok(parameter_invalid(&name)),
         };
         let range = match DayRange::of(query.get("from"), query.get("to")) {
             Ok(range) => range,

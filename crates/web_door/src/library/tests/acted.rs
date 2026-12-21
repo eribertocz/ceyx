@@ -35,14 +35,19 @@ async fn con_14_13_each_act_done_tells_the_streams_of_its_server_what_it_acted_o
 }
 
 #[tokio::test]
-async fn con_67_2_case_13_an_administrator_lists_the_trash_bin_that_a_reader_does_not_see() {
+async fn con_67_2_adm_3_8_case_13_an_administrator_lists_the_trash_bin_that_a_reader_does_not_see()
+{
     let server = Server::new().await;
     let (folder, _) = create_folder(&server, "Sales").await;
     let (entry, identity) = import(&server, &folder).await;
     let body = asked("delete", &format!(",\"on\":\"{identity}\""));
     let target = format!("/api/v1/entries/{entry}/acts");
     server.json(administrator(), "POST", &target, &body).await;
-    let listed = body_of(&server.get(administrator(), "/api/v1/entries?trash=true").await);
+    let listed = body_of(
+        &server
+            .get(administrator(), "/api/v1/entries?trash=true")
+            .await,
+    );
     assert_eq!(member(&listed, "id").as_deref(), Some(entry.as_str()));
     let seen = body_of(&server.get(reader(), "/api/v1/entries?trash=true").await);
     assert!(!seen.contains(&entry));

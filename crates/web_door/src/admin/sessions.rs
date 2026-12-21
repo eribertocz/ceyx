@@ -66,9 +66,9 @@ impl AdminRoutes<'_, '_> {
     pub(super) async fn person_sessions(
         &self,
         asker: &AdminAsker,
-        person: &Option<Digits>,
+        person: Option<&Digits>,
     ) -> Result<Reply, Failure> {
-        let (_, record) = self.person_named(person.as_ref()).await?;
+        let (_, record) = self.person_named(person).await?;
         let live = self
             .sessions
             .live_sessions(&session_person(&record))
@@ -89,11 +89,11 @@ impl AdminRoutes<'_, '_> {
     pub(super) async fn end_person_session(
         &self,
         asker: &AdminAsker,
-        person: &Option<Digits>,
+        person: Option<&Digits>,
         handle: &str,
         request_id: uuid::Uuid,
     ) -> Result<Reply, Failure> {
-        let (_, record) = self.person_named(person.as_ref()).await?;
+        let (_, record) = self.person_named(person).await?;
         let act = sessions_ended(asker, Digits::parse(handle).as_ref(), request_id)?;
         let sequence = Digits::parse(handle)
             .and_then(|digits| {

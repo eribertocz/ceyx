@@ -4,7 +4,7 @@
 mod health;
 mod people;
 mod sessions;
-mod store;
+pub(crate) mod store;
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr};
@@ -272,7 +272,9 @@ impl Server {
             preferences: preferences(),
             recent: None,
         };
-        change_person(self.writer, &sequence, &on, &record).await.unwrap();
+        change_person(self.writer, &sequence, &on, &record)
+            .await
+            .unwrap();
         digits
     }
 
@@ -293,7 +295,9 @@ impl Server {
 
     /// The acts recorded, as `(act, outcome, error)`, newest first.
     async fn recorded(&self) -> Vec<(ActivityRecordAct, ActivityRecordOutcome, Option<String>)> {
-        let page = read_page(self.store, &Filters::default(), 200).await.unwrap();
+        let page = read_page(self.store, &Filters::default(), 200)
+            .await
+            .unwrap();
         page.records
             .into_iter()
             .map(|record| (record.act, record.outcome, record.error))

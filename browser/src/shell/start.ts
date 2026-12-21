@@ -21,7 +21,7 @@ import {
   routedHref,
   shownAt,
 } from "../router";
-import { browserPorts, type Ports } from "../server_client";
+import { browserPorts, type Ports, versionHeardPorts } from "../server_client";
 import {
   type CapabilitiesDocument,
   type Called,
@@ -39,6 +39,7 @@ import {
   type LiveRootProperties,
 } from "./preferences/live.svelte";
 import type { PreferencesSource } from "./preferences/source";
+import { APPLICATION_VERSION, ReloadOffer } from "./reload";
 import { Session } from "./session";
 import { signInValuesOf, type SignInValues } from "./signin";
 
@@ -202,6 +203,8 @@ interface PersonStart {
   readonly person: ReturnType<typeof personPreferences>;
   readonly catalog: LiveCatalog;
   readonly root: RootHolder;
+  /** The reload offer (ADM-11.2). */
+  readonly reload: ReloadOffer;
 }
 
 /** The properties of the root once drawn, which a change of preference reaches. */
@@ -310,7 +313,7 @@ function startSignedIn(
   installation: InstallationDocument,
   start: PersonStart,
 ): StopShell {
-  const { person, catalog, root } = start;
+  const { person, catalog, root, reload } = start;
   const preferences = person.source.editor.view.preferences;
   const session = new Session({
     ports: environment.ports,
@@ -329,6 +332,7 @@ function startSignedIn(
     catalog,
     onSignOut: signOutOf(calls, environment),
     session,
+    reload,
     ...(person.record.state === undefined ? {} : { preferences: person.source }),
   });
   root.properties = properties;
@@ -343,14 +347,24 @@ function startSignedIn(
 
 /**
  * Starts the Shell in `target`, inside `page`, with `environment`, and returns what removes it.
- * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Signed in, the session
+ * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Every call hears the
+ * version of the server that answers, for the reload offer (ADM-11.2). Signed in, the session
  * part reads the event stream and draws the session warning (SGN-4.7).
  */
 export async function startShell(
   page: Document,
   target: HTMLElement,
-  environment: ShellEnvironment,
+  given: ShellEnvironment,
 ): Promise<StopShell> {
+  const reload = new ReloadOffer(APPLICATION_VERSION, () => {
+    given.leave(location.pathname + location.search + location.hash);
+  });
+  const environment: ShellEnvironment = {
+    ...given,
+    ports: versionHeardPorts(given.ports, (version) => {
+      reload.heard(version);
+    }),
+  };
   const calls = new ServerCalls(environment.ports);
   const read = await calls.installation();
   if (read.kind !== "document") {
@@ -370,5 +384,10 @@ export async function startShell(
   if (signIn !== undefined) {
     return startSignIn(page, target, environment, calls, installation, signIn);
   }
-  return startSignedIn(target, environment, calls, installation, { person, catalog, root });
+  return startSignedIn(target, environment, calls, installation, {
+    person,
+    catalog,
+    root,
+    reload,
+  });
 }

@@ -26,10 +26,10 @@ impl AdminRoutes<'_, '_> {
     /// # Errors
     ///
     /// [`Failure::internal`] should the file name not be plain, which its form excludes.
-    pub(super) async fn download(&self, target: &str) -> Result<Reply, Failure> {
+    pub(super) fn download(&self, target: &str) -> Result<Reply, Failure> {
         let query = match Query::read(target, &["from", "to"]) {
             Ok(query) => query,
-            Err(reply) => return Ok(reply),
+            Err(name) => return Ok(parameter_invalid(&name)),
         };
         let range = match DayRange::of(query.get("from"), query.get("to")) {
             Ok(range) => range,

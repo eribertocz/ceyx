@@ -34,10 +34,10 @@ impl AdminRoutes<'_, '_> {
     pub(super) async fn forget(
         &self,
         asker: &AdminAsker,
-        person: &Option<Digits>,
+        person: Option<&Digits>,
         request_id: uuid::Uuid,
     ) -> Result<Reply, Failure> {
-        let (sequence, record) = self.person_named(person.as_ref()).await?;
+        let (sequence, record) = self.person_named(person).await?;
         let act = forget_act(asker, Some(&record), request_id)?;
         let record_id = self.recorder.attempted(&act).await?;
         let writer = self.step_writer();

@@ -21,6 +21,7 @@ use super::page::{Cut, Listed, page_reply};
 use super::query::Query;
 use super::routes::AdminRoutes;
 use super::sessions::PEOPLE_PREFIX;
+use crate::activity::refusal::parameter_invalid;
 
 /// The version of `ceyx.admin_personal_folder` written (CON-67.4).
 const PERSONAL_FOLDER_VERSION: &str = "1.0.0";
@@ -47,7 +48,7 @@ impl AdminRoutes<'_, '_> {
     pub(super) async fn personal_folders(&self, target: &str) -> Result<Reply, Failure> {
         let query = match Query::read(target, &["after"]) {
             Ok(query) => query,
-            Err(reply) => return Ok(reply),
+            Err(name) => return Ok(parameter_invalid(&name)),
         };
         let now = self.clock.wall_time();
         let since = unused_before(now, self.keep_unused)?;
@@ -61,25 +62,10 @@ impl AdminRoutes<'_, '_> {
             else {
                 continue;
             };
-            let person = person_digits(&owner.issuer, &owner.subject);
-            let sequence = SequenceName::new(&format!("{PEOPLE_PREFIX}{person}"))?;
-            let held = read_person(self.store, &sequence).await?;
             let unused = last_used_on.as_str() < since.as_str();
-            let document = AdminPersonalFolderDocument {
-                contract: AdminPersonalFolderContract::CeyxAdminPersonalFolder,
-                contract_version: PERSONAL_FOLDER_VERSION.to_owned(),
-                folder: folder.id.clone(),
-                last_used: last_used_on.clone(),
-                owner: AdminPersonalFolderOwner {
-                    id: AdminPersonalFolderPersonIdentity {
-                        issuer: owner.issuer.clone(),
-                        subject: owner.subject.clone(),
-                    },
-                    name: held.record().and_then(|record| record.name.clone()),
-                    person,
-                },
-                unused,
-            };
+            let document = self
+                .personal_folder(&folder.id, owner, last_used_on, unused)
+                .await?;
             let mark = if unused { UNUSED } else { USED };
             listed.push(Listed {
                 key: format!("{mark}{}", last_used_on.as_str()),
@@ -104,6 +90,40 @@ impl AdminRoutes<'_, '_> {
             &cut,
             &order,
         )
+    }
+}
+
+impl AdminRoutes<'_, '_> {
+    /// `ceyx.admin_personal_folder` of the folder `id` of `owner`, last used on `last_used_on`.
+    ///
+    /// # Errors
+    ///
+    /// The failure of storage.
+    async fn personal_folder(
+        &self,
+        id: &ceyx_contracts::document::Identifier,
+        owner: &ceyx_storage::tree::FolderOwner,
+        last_used_on: &ceyx_contracts::generated::Date,
+        unused: bool,
+    ) -> Result<AdminPersonalFolderDocument, Failure> {
+        let person = person_digits(&owner.issuer, &owner.subject);
+        let sequence = SequenceName::new(&format!("{PEOPLE_PREFIX}{person}"))?;
+        let held = read_person(self.store, &sequence).await?;
+        Ok(AdminPersonalFolderDocument {
+            contract: AdminPersonalFolderContract::CeyxAdminPersonalFolder,
+            contract_version: PERSONAL_FOLDER_VERSION.to_owned(),
+            folder: id.clone(),
+            last_used: last_used_on.clone(),
+            owner: AdminPersonalFolderOwner {
+                id: AdminPersonalFolderPersonIdentity {
+                    issuer: owner.issuer.clone(),
+                    subject: owner.subject.clone(),
+                },
+                name: held.record().and_then(|record| record.name.clone()),
+                person,
+            },
+            unused,
+        })
     }
 }
 

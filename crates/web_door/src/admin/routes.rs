@@ -97,16 +97,19 @@ impl AdminRoutes<'_, '_> {
         let target = request.head.target.clone();
         let answer = match admin {
             AdminRoute::People => self.people(asker, &target).await,
-            AdminRoute::Sessions(person) => self.person_sessions(asker, &person).await,
+            AdminRoute::Sessions(person) => self.person_sessions(asker, person.as_ref()).await,
             AdminRoute::EndSession(person, handle) => {
-                self.end_person_session(asker, &person, &handle, request.request_id)
+                self.end_person_session(asker, person.as_ref(), &handle, request.request_id)
                     .await
             }
-            AdminRoute::Forget(person) => self.forget(asker, &person, request.request_id).await,
+            AdminRoute::Forget(person) => {
+                self.forget(asker, person.as_ref(), request.request_id)
+                    .await
+            }
             AdminRoute::PersonalFolders => self.personal_folders(&target).await,
             AdminRoute::Health => self.health_reply().await,
             AdminRoute::Verify => self.verify(request).await,
-            AdminRoute::Download => self.download(&target).await,
+            AdminRoute::Download => self.download(&target),
         };
         answer.unwrap_or_else(Reply::failure)
     }

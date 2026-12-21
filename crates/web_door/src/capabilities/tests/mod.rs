@@ -38,7 +38,7 @@ use crate::route_table;
 
 /// The example of the author in 0.2.0, as the specification publishes it.
 const AUTHOR_EXAMPLE: &str =
-    include_str!("../../../../contracts/examples/ceyx.capabilities/author_0_2_0.json");
+    include_str!("../../../../../contracts/examples/ceyx.capabilities/author_0_2_0.json");
 
 /// 2026-12-14T10:00:00Z, the moment of the example.
 const EXAMPLE_MOMENT: i128 = 1_797_242_400_000_000_000;
@@ -164,73 +164,6 @@ fn read_strictly(bytes: &[u8]) -> CapabilitiesDocument {
     read_capabilities(&document).unwrap()
 }
 
-/// The names of `may` of `role` in 0.3.0 (CON-12.12, ROL-2.5).
-fn may_of_0_3_0(role: Role) -> Vec<&'static str> {
-    let reader = ["own_activity", "view", "favorites"];
-    let author = [
-        "create",
-        "organize",
-        "delete",
-        "endorse",
-        "folders",
-        "grant",
-        "personal_folder",
-    ];
-    let administrator = ["library_admin", "activity", "people", "operate"];
-    match role {
-        Role::Reader => reader.to_vec(),
-        Role::Author => [reader.as_slice(), &author].concat(),
-        Role::Administrator => [reader.as_slice(), &author, &administrator].concat(),
-    }
-}
-
-/// The contracts the door of 0.3.0 sends or receives (CON-12.12, CON-27).
-const CONTRACTS_OF_0_3_0: [&str; 19] = [
-    "ceyx.access_preview",
-    "ceyx.activity_record",
-    "ceyx.activity_verification",
-    "ceyx.admin_person",
-    "ceyx.admin_personal_folder",
-    "ceyx.capabilities",
-    "ceyx.design_tokens",
-    "ceyx.entry",
-    "ceyx.error",
-    "ceyx.event",
-    "ceyx.folder",
-    "ceyx.health",
-    "ceyx.installation",
-    "ceyx.library_request",
-    "ceyx.page",
-    "ceyx.person",
-    "ceyx.person_change",
-    "ceyx.sessions",
-    "ceyx.sign_out",
-];
-
-/// `example` with the fields of 0.3.0 for `role`: `may`, `administration` and `contracts`
-/// (CON-12.12).
-fn as_of_0_3_0(mut example: CapabilitiesDocument, role: Role) -> CapabilitiesDocument {
-    example.may = may_of_0_3_0(role)
-        .into_iter()
-        .map(|name| CapabilitiesMayItem::from_text(name).unwrap())
-        .collect();
-    example.administration = (role == Role::Administrator).then(|| {
-        ["folders", "people", "library", "activity", "health"]
-            .into_iter()
-            .map(|name| CapabilitiesAdministrationItem::from_text(name).unwrap())
-            .collect()
-    });
-    example.contracts = CONTRACTS_OF_0_3_0
-        .into_iter()
-        .map(|name| CapabilitiesContractEntry {
-            contract: CapabilitiesContractEntryContract::from_text(name).unwrap(),
-            major: SafeInteger::new(1).unwrap(),
-            stops: None,
-        })
-        .collect();
-    example
-}
-
 #[test]
 fn con_12_5_con_12_1_the_document_of_an_author_is_the_published_example_in_0_3_0() {
     let clock = example_clock();
@@ -339,61 +272,6 @@ fn con_12_3_the_document_holds_no_address_of_another_system_and_no_person() {
 }
 
 #[test]
-fn con_12_4_what_the_document_lists_is_exactly_what_the_server_of_0_3_0_accepts() {
-    let now = example_clock().wall_time();
-    for role in Role::ALL {
-        let document = read_strictly(&expected("", role, now).bytes);
-        let names: Vec<&str> = document.may.iter().map(|item| item.as_str()).collect();
-        assert_eq!(names, may_of_0_3_0(role), "{role:?}");
-        for name in names {
-            let action = ceyx_roles::Action::from_name(name).unwrap();
-            assert!(action.exists() && action.allowed_to(role), "{name}");
-        }
-        assert!(document.panel_types.is_empty());
-        assert!(document.operators.is_empty());
-        assert!(document.commands.is_empty());
-        assert!(document.export_formats.is_empty());
-        assert!(document.link_hosts.is_empty());
-        assert!(document.limits.contracts.is_empty());
-        assert!(document.limits.r#use.is_empty());
-        assert!(document.limits.accipiter.is_empty());
-        assert!(document.accipiter.functions.is_empty());
-    }
-}
-
-#[test]
-fn con_12_9_a_document_over_its_limits_is_never_written() {
-    assert_eq!(
-        (MOST_BYTES, MOST_COMMANDS, MOST_PANEL_TYPES),
-        (1_048_576, 200, 100)
-    );
-    let instant = ceyx_contracts::generated::Instant::parse("2026-12-14T10:05:00.000Z").unwrap();
-    let document =
-        capabilities_document(&values(""), Role::Author, ContractMajor::One, instant).unwrap();
-    let with = |change: &dyn Fn(&mut CapabilitiesDocument)| {
-        let mut changed = document.clone();
-        change(&mut changed);
-        capabilities_bytes(&changed)
-    };
-    assert!(with(&|document| document.commands = vec!["c".to_owned(); 200]).is_ok());
-    assert!(with(&|document| document.panel_types = vec!["t".to_owned(); 100]).is_ok());
-    let internal = Err(Failure::internal());
-    assert_eq!(
-        with(&|document| document.commands = vec!["c".to_owned(); 201]),
-        internal
-    );
-    assert_eq!(
-        with(&|document| document.panel_types = vec!["t".to_owned(); 101]),
-        internal
-    );
-    let large = "a".repeat(MOST_BYTES);
-    assert_eq!(
-        with(&|document| document.typefaces = vec![large.clone()]),
-        internal
-    );
-}
-
-#[test]
 fn con_12_5_a_version_of_a_neighbor_not_in_the_form_of_the_contract_is_refused() {
     for accipiter in ["08.0.0", "0.8", "0.8.0.1", "v0.8.0", ""] {
         let versions = NeighborVersions {
@@ -442,23 +320,6 @@ fn con_29_6_capabilities_asked_again_with_its_etag_answer_304_with_no_body() {
     assert_eq!(reply_of(&door, request(&headers, None)), served(&renewed));
 }
 
-#[test]
-fn con_12_12_the_document_of_0_3_0_holds_may_administration_and_contracts_of_each_role() {
-    let now = example_clock().wall_time();
-    let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
-    assert_eq!(example.ceyx_version, "0.2.0");
-    assert_eq!(example.accipiter.version, "0.0.0");
-    for (role, written) in [
-        (Role::Reader, CapabilitiesRole::Reader),
-        (Role::Author, CapabilitiesRole::Author),
-        (Role::Administrator, CapabilitiesRole::Administrator),
-    ] {
-        let held = expected(EXAMPLE_LANGUAGE, role, now);
-        let ours = read_strictly(&held.bytes);
-        assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
-        example.role = written;
-        example.keep_until = ours.keep_until.clone();
-        let wanted = as_of_0_3_0(example.clone(), role);
-        assert_eq!(canonical_bytes(&write_capabilities(&wanted)), held.bytes);
-    }
-}
+mod fields;
+
+use fields::as_of_0_3_0;

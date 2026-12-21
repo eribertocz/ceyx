@@ -7,6 +7,7 @@
  */
 import { ACTIVITY_PATH } from "../calls/activity";
 import { ADMINISTRATION_PATH, RECORDS_MEDIA_TYPE } from "../calls/administration";
+import { HEALTH, PEOPLE, PERSONAL_FOLDERS, VERIFICATION } from "./administration_data";
 import { ENTRIES_PATH, FOLDERS_PATH, SEARCH_PATH } from "../calls/library";
 import { CREATED, NO_CONTENT, OK } from "../calls/statuses";
 import { API_BASE } from "../headers";
@@ -109,6 +110,10 @@ function libraryAnswer(
 /** The answer of the calls of Administration, or none for another route. */
 function administrationAnswer(request: TestRequest): Response | undefined {
   const parts = request.path.slice(ADMINISTRATION_PATH.length).split("/");
+  const read = readAnswer(request.method, parts);
+  if (read !== undefined) {
+    return read;
+  }
   if (request.method === "GET" && parts[1] === "people" && parts[3] === "sessions") {
     return json(PERSON_SESSIONS);
   }
@@ -118,6 +123,24 @@ function administrationAnswer(request: TestRequest): Response | undefined {
   if (request.method === "GET" && parts[2] === "download") {
     const lines = RECORDS.map((record) => `${JSON.stringify(record)}\n`).join("");
     return new Response(lines, { status: OK, headers: { "Content-Type": RECORDS_MEDIA_TYPE } });
+  }
+  return undefined;
+}
+
+/** The answer of the reads of Administration of `method` and the parts of their path. */
+function readAnswer(method: string, parts: readonly string[]): Response | undefined {
+  const only = parts.length === 2 ? parts[1] : undefined;
+  if (method === "GET" && only === "people") {
+    return page(PEOPLE);
+  }
+  if (method === "GET" && only === "personal_folders") {
+    return page(PERSONAL_FOLDERS);
+  }
+  if (method === "GET" && only === "health") {
+    return json(HEALTH);
+  }
+  if (method === "POST" && parts[1] === "activity" && parts[2] === "verify") {
+    return json(VERIFICATION);
   }
   return undefined;
 }

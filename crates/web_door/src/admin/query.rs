@@ -3,9 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use ceyx_http_server::Reply;
-
-use crate::activity::refusal::parameter_invalid;
 use crate::sign_in::query::percent_decoded;
 
 /// The parameters of a request, by name.
@@ -17,9 +14,9 @@ impl Query {
     ///
     /// # Errors
     ///
-    /// `CYX_HTTP_PARAMETER_INVALID` at the first parameter that is unknown, given twice or not
-    /// decodable.
-    pub(super) fn read(target: &str, names: &[&str]) -> Result<Self, Reply> {
+    /// The name of the first parameter that is unknown, given twice or not decodable: the one
+    /// `CYX_HTTP_PARAMETER_INVALID` names (CON-31.5).
+    pub(super) fn read(target: &str, names: &[&str]) -> Result<Self, String> {
         let mut read = BTreeMap::new();
         let query = target.split_once('?').map_or("", |(_, query)| query);
         for pair in query.split('&').filter(|pair| !pair.is_empty()) {
@@ -29,7 +26,7 @@ impl Query {
                 Some(value) if names.contains(&name) && !read.contains_key(name) => {
                     read.insert(name.to_owned(), value);
                 }
-                _ => return Err(parameter_invalid(name)),
+                _ => return Err(name.to_owned()),
             }
         }
         Ok(Self(read))

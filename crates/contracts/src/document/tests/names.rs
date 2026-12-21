@@ -8,7 +8,7 @@ use crate::document::{
 use crate::error::ErrorCode;
 
 #[test]
-fn con_1_21_the_closed_list_has_the_55_contracts_of_the_table() {
+fn con_1_21_con_67_10_the_closed_list_has_the_55_contracts_of_the_table() {
     let expected = [
         (0, "ceyx.dashboard"),
         (13, "ceyx.event"),

@@ -44,13 +44,15 @@ impl LibraryViews for Views {
     }
 }
 
+/// What [`LibraryActs::act_of`] gives.
+type Found = Result<Option<(LibraryAct, Box<dyn LibraryViews>)>, Failure>;
+
 /// The acts a feed carries: one act for every step.
 struct Acts(LibraryAct, Views);
 
 impl LibraryActs for Acts {
     fn act_of<'a>(&'a self, _place: &'a StepPlace) -> ActFuture<'a> {
-        let found: Result<Option<(LibraryAct, Box<dyn LibraryViews>)>, Failure> =
-            Ok(Some((self.0.clone(), Box::new(self.1.clone()))));
+        let found: Found = Ok(Some((self.0.clone(), Box::new(self.1.clone()))));
         Box::pin(std::future::ready(found))
     }
 }

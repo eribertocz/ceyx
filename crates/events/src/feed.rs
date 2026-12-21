@@ -13,7 +13,7 @@ impl FeedSink for EventStreams {
         for record in records {
             match record {
                 FeedRecord::Notice(Notice::SessionStep { sequence, .. }) => {
-                    self.note_step(sequence)
+                    self.note_step(sequence);
                 }
                 FeedRecord::Done {
                     sequence,

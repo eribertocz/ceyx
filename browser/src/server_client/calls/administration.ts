@@ -9,7 +9,7 @@ import type { TypedContract } from "../../contracts/index";
 import type { Cause } from "../headers";
 import type { RequestClient } from "../request";
 import { type Called, type Expected, calledOf } from "./answer";
-import { documentBytes, queryOf } from "./body";
+import { queryOf } from "./body";
 import { type Page, type PageItems, pageOf } from "./page";
 import { SESSIONS, type SessionsDocument } from "./sessions";
 import { NO_CONTENT, OK } from "./statuses";
@@ -156,8 +156,8 @@ export class AdministrationCalls {
   }
 
   /**
-   * Verifies the chains of the days from `from` to `to`, dates of at most 31 days
-   * (`POST /admin/activity/verify`, CON-67.6); it writes nothing.
+   * Verifies the chains of the days from `from` to `to`, dates of at most 31 days, as parameters
+   * of `POST /admin/activity/verify` with no body (CON-67.6); it writes nothing.
    */
   async verify(
     from: string,
@@ -165,13 +165,11 @@ export class AdministrationCalls {
     cause: Cause,
     signal?: AbortSignal,
   ): Promise<Called<ActivityVerificationDocument>> {
-    const body = documentBytes("ceyx.library_request", { request: "verify", from, to });
-    const outcome = await this.#requests.query(
-      `${ADMINISTRATION_PATH}/activity/verify`,
-      body,
-      cause,
-      signal,
-    );
+    const path = `${ADMINISTRATION_PATH}/activity/verify${queryOf([
+      ["from", from],
+      ["to", to],
+    ])}`;
+    const outcome = await this.#requests.act("POST", path, cause, signal);
     return calledOf(outcome, VERIFICATION, OK);
   }
 

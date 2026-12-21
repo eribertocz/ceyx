@@ -36,4 +36,4 @@ pub use health::{DamageFound, HealthFuture, HealthPorts, Observed, ServerAlive};
 pub use routes::AdminRoutes;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
