@@ -9,7 +9,11 @@ test("adm_11_2_case_2_the_offer_is_shown_once_and_reload_opens_the_same_address"
   t,
 }) => {
   const loads: string[] = [];
-  page.on("load", () => loads.push(page.url()));
+  page.on("load", () => {
+    if (page.url() !== "about:blank") {
+      loads.push(page.url());
+    }
+  });
   await openOffer(page, languageOf(locale));
   const offer = page.locator("[data-component='reload']");
   await expect(offer.getByText(t("reload.offer"))).toBeVisible();
