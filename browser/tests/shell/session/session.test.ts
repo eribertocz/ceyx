@@ -82,6 +82,7 @@ class Double {
         }),
       );
     },
+    now: () => 0,
     random: () => 0,
     wait: (milliseconds) =>
       new Promise((resolve) => {

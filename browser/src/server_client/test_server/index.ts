@@ -3,7 +3,7 @@
  * request runs the application on it, with no Ceyx server, no network and no secret. Each read of
  * 0.2.0 is answered with its invented document ([`data`](./data.ts)), and each call of 0.3.0 from
  * the invented library ([`library`](./library.ts)); any other request fails as the network would,
- * so nothing leaves the page. Its randomness is one fixed value and its waits
+ * so nothing leaves the page. Its randomness and its clock are each one fixed value and its waits
  * end at once, so the same requests give the same answers (ENG-4.1, ENG-4.2).
  */
 import { CAPABILITIES_PATH } from "../calls/capabilities";
@@ -33,12 +33,19 @@ const ANSWERS: ReadonlyMap<string, string> = new Map([
   [API_BASE + SESSIONS_PATH, JSON.stringify(SESSIONS)],
 ]);
 
-/** The ports of the preview: the invented data, a fixed randomness and waits that end at once. */
+/** The one instant of the clock of the test implementation: 2026-12-18 at 10:00 UTC. */
+const FIXED_NOW = Date.UTC(2026, 11, 18, 10);
+
+/**
+ * The ports of the preview: the invented data, a fixed randomness, waits that end at once and a
+ * clock that always gives the same instant.
+ */
 export function testServerPorts(): Ports {
   return {
     fetch: (url, init) => answerOf(url, init.method ?? READ_METHOD, bodyOf(init.body)),
     random: () => FIXED_RANDOM,
     wait: () => Promise.resolve(),
+    now: () => FIXED_NOW,
   };
 }
 

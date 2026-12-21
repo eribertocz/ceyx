@@ -98,15 +98,26 @@ export function retryWait(outcome: Outcome, random: () => number): number | unde
   return Math.round(stated + random() * RANDOM_SHARE * stated);
 }
 
+/**
+ * Told, before the browser waits to retry a read, the `retry_after_seconds` the error states
+ * (NAV-16.5): the interface says once that it tries again.
+ */
+export type RetryListener = (seconds: number) => void;
+
 /** The client of the API of the browser application. */
 export class RequestClient {
   readonly #ports: Ports;
   readonly #base: string;
+  readonly #retrying: RetryListener | undefined;
 
-  /** A client that sends through `ports` to the routes under `base`. */
-  constructor(ports: Ports, base: string) {
+  /**
+   * A client that sends through `ports` to the routes under `base`, telling `retrying` of each
+   * read it waits to retry.
+   */
+  constructor(ports: Ports, base: string, retrying?: RetryListener) {
     this.#ports = ports;
     this.#base = base;
+    this.#retrying = retrying;
   }
 
   /**
@@ -139,9 +150,10 @@ export class RequestClient {
     const { signal } = request;
     const first = await send(this.#ports, request, cause);
     const wait = retryWait(first, this.#ports.random);
-    if (wait === undefined) {
+    if (wait === undefined || first.kind !== "error") {
       return first;
     }
+    this.#retrying?.(first.error.error.retry_after_seconds ?? 0);
     await this.#ports.wait(wait, signal);
     if (signal?.aborted === true) {
       return { kind: "stopped" };

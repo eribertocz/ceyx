@@ -382,6 +382,7 @@ function ports(answers: Readonly<Record<string, () => Response>>): Ports {
         ? Promise.reject(new TypeError("offline"))
         : Promise.resolve(reply());
     },
+    now: () => 0,
     random: () => 0,
     wait: () => Promise.resolve(),
   };
@@ -470,6 +471,7 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
               : url === "/api/v1/me"
                 ? Promise.reject(new TypeError("offline"))
                 : (signOuts.shift() ?? (() => Promise.reject(new TypeError("none"))))(),
+        now: () => 0,
         random: () => 0,
         wait: () => Promise.resolve(),
       },
