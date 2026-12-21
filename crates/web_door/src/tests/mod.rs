@@ -8,6 +8,8 @@ mod development;
 mod exempt;
 mod files;
 mod installation;
+mod limits;
+mod published;
 mod support;
 mod table;
 mod versions;

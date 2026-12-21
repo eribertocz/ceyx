@@ -444,6 +444,10 @@ dependencies = [
 [[package]]
 name = "ceyx-limits"
 version = "0.2.0"
+dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-contracts",
+]
 
 [[package]]
 name = "ceyx-maintenance"
