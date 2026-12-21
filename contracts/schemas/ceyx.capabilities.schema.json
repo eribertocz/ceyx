@@ -380,29 +380,5 @@
         "maxLength": 1
       }
     }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "role": {
-            "enum": [
-              "reader",
-              "author"
-            ]
-          }
-        },
-        "required": [
-          "role"
-        ]
-      },
-      "then": {
-        "not": {
-          "required": [
-            "administration"
-          ]
-        }
-      }
-    }
-  ]
+  }
 }
