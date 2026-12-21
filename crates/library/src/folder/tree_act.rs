@@ -6,18 +6,18 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{ActivityRecordActedOnKind, ActivityRecordPersonIdentity};
 use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
-use ceyx_storage::removal::{CondemnedContent, remove_sequence};
+use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::{SequenceName, StepWriter};
 use ceyx_storage::store::{ObjectStore, StoreFuture};
 use ceyx_storage::tree::{ChangedTree, apply_all, read_tree, write_parts};
 
 use super::check::{ActInput, Checked, check};
-use super::grants::{StoredGrants, grants_sequence, read_folder_grants};
 use super::id::new_shared_folder_id;
 use super::personal::day_of;
 use super::read::FolderReading;
-use super::request::{HeldEntries, Requester, TreeRequest};
+use super::request::{Requester, TreeRequest};
 use super::witness::{ActRecords, Witnesses};
+use crate::trash::trash_time;
 
 /// The times an act that lost its step to another act is checked again on the new tree
 /// (CON-17.9).
@@ -36,17 +36,8 @@ pub struct FolderActs<'a> {
     pub condemned: &'a dyn CondemnedContent,
     /// The depth of folders, `limits.folder_depth` (CON-17.8).
     pub levels: usize,
-}
-
-/// How an act on the structure of folders ended.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TreeOutcome {
-    /// It was done on the folder of this `id`.
-    Done(Identifier),
-    /// `delete_folder` of a folder that holds folders or entries: nothing was done or
-    /// recorded; deleting with content sends it to the trash bin first (CON-17.7), which is not
-    /// done here.
-    HoldsContent,
+    /// How long the trash bin keeps an item, `keep.trash` (CFG-6.2, CON-16.8).
+    pub keep_trash: std::time::Duration,
 }
 
 /// The plan of one turn of an act, for [`run_act`] on the sequence `folders`.
@@ -95,6 +86,7 @@ const fn recorded(request: &TreeRequest) -> RecordedAct {
         TreeRequest::Rename { .. } => RecordedAct::RenameFolder,
         TreeRequest::Move { .. } => RecordedAct::MoveFolder,
         TreeRequest::Delete { .. } => RecordedAct::DeleteFolder,
+        TreeRequest::Recover { .. } => RecordedAct::RecoverFolder,
         TreeRequest::Reassign { .. } => RecordedAct::ReassignPersonalFolder,
     }
 }
@@ -132,36 +124,38 @@ fn act_of(
 /// do it, the state `on`, names, depth and cycles), recorded `attempted` and announced, then
 /// written as one step of the folder tree, the commit point (STO-3.15). An act that loses the
 /// step to another one is checked again on the tree that one left, so two moves that make a
-/// cycle only together answer `CYX_LIB_FOLDER_CYCLE` (CON-17.9).
+/// cycle only together answer `CYX_LIB_FOLDER_CYCLE` (CON-17.9). `delete_folder` sends the
+/// folder, every folder under it and what they hold to the trash bin in that one step, and
+/// `recover_folder` brings them back in one (CON-17.7, CON-66). It answers the `id` of the
+/// folder.
 ///
 /// # Errors
 ///
-/// `CYX_LIB_NOT_FOUND`, `CYX_LIB_STATE_CHANGED`, `CYX_LIB_NOT_ALLOWED`, `CYX_LIB_NAME_TAKEN`,
-/// `CYX_LIB_FOLDER_CYCLE`, `CYX_LIB_DEPTH` and `CYX_LIB_TOO_MANY` as the check finds;
-/// `CYX_ACT_UNAVAILABLE` when the record cannot be written (CON-15.4); `CYX_STO_CONFLICT` when
-/// the step is lost three times; the failures of storage.
+/// `CYX_LIB_NOT_FOUND`, `CYX_LIB_STATE_CHANGED`, `CYX_LIB_WRONG_STATE`, `CYX_LIB_NOT_ALLOWED`,
+/// `CYX_LIB_NAME_TAKEN`, `CYX_LIB_FOLDER_CYCLE`, `CYX_LIB_DEPTH` and `CYX_LIB_TOO_MANY` as the
+/// check finds; `CYX_ACT_UNAVAILABLE` when the record cannot be written (CON-15.4);
+/// `CYX_STO_CONFLICT` when the step is lost three times; the failures of storage.
 pub async fn run_tree_act(
     acts: FolderActs<'_>,
     requester: &Requester<'_>,
     request: &TreeRequest,
-) -> Result<TreeOutcome, Failure> {
+) -> Result<Identifier, Failure> {
     let writer = acts.writer;
     let new_id = new_shared_folder_id(writer.clock, writer.randomness)?;
-    let day = day_of(writer.clock.wall_time())?;
+    let now = writer.clock.wall_time();
+    let day = day_of(now)?;
+    let time = trash_time(now, acts.keep_trash, requester.viewer.owner())?;
     let input = ActInput {
         reading: acts.reading,
         viewer: &requester.viewer,
         new_id: &new_id,
         day: &day,
+        time: &time,
     };
     let id = request.folder().cloned().unwrap_or_else(|| new_id.clone());
     let sequence = SequenceName::new("folders")?;
     for _ in 0..MOST_TURNS {
         let tree = read_tree(acts.reading.store, acts.reading.forms).await?;
-        if holds_content(&tree, request) {
-            check(&input, &tree, request).await?;
-            return Ok(TreeOutcome::HoldsContent);
-        }
         let checked = check(&input, &tree, request).await?;
         let records = ActRecords {
             witnesses: acts.witnesses,
@@ -174,47 +168,12 @@ pub async fn run_tree_act(
             condemned: acts.condemned,
         };
         match run_act(writer, &sequence, &plan, &records).await? {
-            ActOutcome::Written(_) => {
-                if matches!(request, TreeRequest::Delete { .. }) {
-                    end_grants(writer, &id).await?;
-                }
-                return Ok(TreeOutcome::Done(id));
-            }
+            ActOutcome::Written(_) => return Ok(id),
             ActOutcome::Taken(_) => {}
             ActOutcome::Gone => return Err(Failure::new(ErrorCode::LIB_NOT_FOUND)),
         }
     }
     Err(Failure::new(ErrorCode::STO_CONFLICT))
-}
-
-/// Whether `request` deletes a folder that holds a folder of `tree` or an entry.
-fn holds_content(tree: &ceyx_storage::tree::HeldTree, request: &TreeRequest) -> bool {
-    let TreeRequest::Delete {
-        folder, entries, ..
-    } = request
-    else {
-        return false;
-    };
-    *entries == HeldEntries::Some
-        || tree
-            .folders()
-            .any(|other| other.parent.as_ref() == Some(folder))
-}
-
-/// Ends the grants sequence of the deleted folder `id` with `removed`, when it has a step
-/// (CON-51.1, CON-61).
-///
-/// # Errors
-///
-/// The failures of storage.
-async fn end_grants(writer: &StepWriter<'_>, id: &Identifier) -> Result<(), Failure> {
-    if let StoredGrants::Open {
-        last: Some(last), ..
-    } = read_folder_grants(writer.store, id).await?
-    {
-        remove_sequence(writer, &grants_sequence(id)?, Some(&last)).await?;
-    }
-    Ok(())
 }
 
 /// Checks `move_folder` of `folder`, made on `on`, into `parent`, on `tree`, as the act would:
@@ -233,12 +192,15 @@ pub(super) async fn check_move(
 ) -> Result<(), Failure> {
     let writer = acts.writer;
     let new_id = new_shared_folder_id(writer.clock, writer.randomness)?;
-    let day = day_of(writer.clock.wall_time())?;
+    let now = writer.clock.wall_time();
+    let day = day_of(now)?;
+    let time = trash_time(now, acts.keep_trash, requester.viewer.owner())?;
     let input = ActInput {
         reading: acts.reading,
         viewer: &requester.viewer,
         new_id: &new_id,
         day: &day,
+        time: &time,
     };
     let request = TreeRequest::Move {
         folder: folder.clone(),

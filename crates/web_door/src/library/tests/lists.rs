@@ -1,0 +1,102 @@
+//! The lists and search through their routes: pages by a cursor, only what the person may view,
+//! and the same answer for what does not exist and what may not be seen (CON-13.4, ERR-1.5,
+//! CON-16.5, CON-64, CON-65; test cases 9 and 11 of library-requests).
+
+use super::{
+    Server, administrator, asked, body_of, code_of, create_folder, import, member, reader,
+};
+
+#[tokio::test]
+async fn con_64_2_case_9_a_list_of_3_entries_by_pages_of_2() {
+    let server = Server::new().await;
+    let (folder, _) = create_folder(&server, "Sales").await;
+    for _ in 0..3 {
+        import(&server, &folder).await;
+    }
+    let first = body_of(
+        &server
+            .get(
+                administrator(),
+                &format!("/api/v1/entries?folder={folder}&limit=2"),
+            )
+            .await,
+    );
+    assert_eq!(first.matches("\"contract\":\"ceyx.entry\"").count(), 2);
+    let after = member(&first, "after").unwrap();
+    let target = format!("/api/v1/entries?folder={folder}&limit=2&after={after}");
+    let second = body_of(&server.get(administrator(), &target).await);
+    assert_eq!(second.matches("\"contract\":\"ceyx.entry\"").count(), 1);
+    assert!(!second.contains("\"after\""));
+    let other = format!("/api/v1/entries?folder={folder}&limit=3&after={after}");
+    let reply = server.get(administrator(), &other).await;
+    assert_eq!(code_of(&reply).as_deref(), Some("CYX_HTTP_CURSOR_INVALID"));
+}
+
+#[tokio::test]
+async fn con_13_4_err_1_5_what_does_not_exist_and_what_may_not_be_seen_answer_the_same() {
+    let server = Server::new().await;
+    let (folder, _) = create_folder(&server, "Board").await;
+    let (entry, _) = import(&server, &folder).await;
+    let hidden = server
+        .get(reader(), &format!("/api/v1/entries/{entry}"))
+        .await;
+    let absent = server.get(reader(), "/api/v1/entries/d_nothing").await;
+    assert_eq!(hidden, absent);
+    assert_eq!(code_of(&hidden).as_deref(), Some("CYX_LIB_NOT_FOUND"));
+    let hidden = server
+        .get(reader(), &format!("/api/v1/folders/{folder}"))
+        .await;
+    let absent = server.get(reader(), "/api/v1/folders/f_nothing").await;
+    assert_eq!(hidden, absent);
+    let listed = server
+        .get(reader(), &format!("/api/v1/entries?folder={folder}"))
+        .await;
+    assert_eq!(code_of(&listed).as_deref(), Some("CYX_LIB_NOT_FOUND"));
+    let all = body_of(&server.get(reader(), "/api/v1/entries").await);
+    assert!(!all.contains(&entry));
+}
+
+#[tokio::test]
+async fn con_64_4_case_11_the_folders_directly_in_a_folder_by_name() {
+    let server = Server::new().await;
+    let (top, _) = create_folder(&server, "Company").await;
+    for name in ["West", "east"] {
+        let body = asked(
+            "create_folder",
+            &format!(",\"name\":\"{name}\",\"parent\":\"{top}\""),
+        );
+        server
+            .json(administrator(), "POST", "/api/v1/folders", &body)
+            .await;
+    }
+    let listed = body_of(
+        &server
+            .get(administrator(), &format!("/api/v1/folders?parent={top}"))
+            .await,
+    );
+    let east = listed.find("\"name\":\"east\"").unwrap();
+    let west = listed.find("\"name\":\"West\"").unwrap();
+    assert!(east < west);
+    assert!(!listed.contains("\"name\":\"Company\""));
+}
+
+#[tokio::test]
+async fn con_16_5_con_65_1_search_finds_by_name_in_the_order_name() {
+    let server = Server::new().await;
+    let (folder, _) = create_folder(&server, "Sales").await;
+    let (entry, _) = import(&server, &folder).await;
+    let body = asked("search", ",\"text\":\"sales 2026\"");
+    let found = body_of(
+        &server
+            .json(administrator(), "POST", "/api/v1/search", &body)
+            .await,
+    );
+    assert!(found.contains(&entry));
+    let body = asked("search", ",\"text\":\"nothing like it\"");
+    let none = body_of(
+        &server
+            .json(administrator(), "POST", "/api/v1/search", &body)
+            .await,
+    );
+    assert!(none.contains("\"items\":[]"));
+}

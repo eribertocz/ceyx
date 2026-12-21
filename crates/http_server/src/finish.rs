@@ -11,7 +11,7 @@ use crate::answer::{
     REQUEST_ID_HEADER, error_answer, error_answer_with_status,
 };
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
-use crate::reply::{Caching, EntityTag, EventStream, Reply, ReplyBody, Status};
+use crate::reply::{Caching, EntityTag, EventStream, FailureDetail, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
 
@@ -100,10 +100,12 @@ fn leading_lines(frame: AnswerFrame, caching: Caching) -> Vec<(&'static str, Str
 /// the findings of a refused document (CON-1.19), with the status of its failure (CON-30.1).
 fn failed(reply: &Reply, failure: Failure, frame: AnswerFrame) -> (Answer, Outcome) {
     let status = reply.failure_status.code(failure);
-    let detail = reply
-        .rejection
-        .as_ref()
-        .map_or(ErrorDetail::Nothing, ErrorDetail::Findings);
+    let detail = match (&reply.rejection, &reply.detail) {
+        (Some(rejection), _) => ErrorDetail::Findings(rejection),
+        (None, FailureDetail::AvailableIn(version)) => ErrorDetail::AvailableIn(*version),
+        (None, FailureDetail::Accepted(values)) => ErrorDetail::Accepted(values),
+        (None, FailureDetail::Nothing) => ErrorDetail::Nothing,
+    };
     let mut answer = error_answer_with_status(frame, failure, detail, status);
     answer.headers.extend(
         reply

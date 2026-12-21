@@ -1,7 +1,7 @@
 //! A folder of the tree as storage holds it (CON-50.3), and its bucket (CON-49.1).
 
 use ceyx_contracts::document::Identifier;
-use ceyx_contracts::generated::Date;
+use ceyx_contracts::generated::{Date, Instant};
 
 use crate::claim::FoldedName;
 
@@ -28,6 +28,21 @@ pub enum FolderKind {
     },
 }
 
+/// Where a folder is in the trash bin (CON-50.3, CON-66.1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FolderTrash {
+    /// When it was sent there.
+    pub since: Instant,
+    /// When it is removed (CON-66.4).
+    pub until: Instant,
+    /// Its parent before, absent when it was at the top.
+    pub from: Option<Identifier>,
+    /// The folder whose deletion sent it there, absent for that folder itself.
+    pub with: Option<Identifier>,
+    /// Who deleted it, stored only (ROL-9.5).
+    pub by: FolderOwner,
+}
+
 /// A folder of the tree (CON-50.3).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Folder {
@@ -39,6 +54,17 @@ pub struct Folder {
     pub parent: Option<Identifier>,
     /// Its kind.
     pub kind: FolderKind,
+    /// Where it is in the trash bin, `None` out of it. A folder in the trash bin is at the top
+    /// and takes part in no comparison of names (CON-66.3).
+    pub trash: Option<FolderTrash>,
+}
+
+impl Folder {
+    /// Whether the folder is in the trash bin.
+    #[must_use]
+    pub const fn in_trash(&self) -> bool {
+        self.trash.is_some()
+    }
 }
 
 /// The form of CNV-4.2 of the names of folders, which the caller builds: storage never folds a

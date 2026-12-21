@@ -204,6 +204,7 @@ impl Ports {
             name: folder_name.to_owned(),
             parent: None,
             kind: FolderKind::Shared,
+            trash: None,
         });
         let changed = apply(&on, change, &forms, 10).unwrap();
         let content = write_parts(store, &changed, &NoneCondemned).await.unwrap();

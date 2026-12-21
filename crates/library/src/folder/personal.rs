@@ -36,6 +36,7 @@ pub fn new_personal_folder(id: Identifier, owner: &FolderOwner, name: String, da
             owner: owner.clone(),
             last_used_on: day,
         },
+        trash: None,
     }
 }
 

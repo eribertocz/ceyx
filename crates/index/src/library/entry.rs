@@ -4,7 +4,7 @@
 use ceyx_contracts::document::{ContractName, Identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    EntryStateContentName, EntryStateKind, StepBody, read_entry_state,
+    EntryStateContentName, EntryStateKind, EntryStateTrash, Instant, StepBody, read_entry_state,
 };
 use ceyx_storage::sequence::{ContentName, StepNumber};
 
@@ -44,6 +44,12 @@ pub struct IndexedEntry {
     pub catalog: Vec<String>,
     /// The library panels it uses, in their order (`uses`).
     pub uses: Vec<Identifier>,
+    /// The instant of the last act that changed its state (`changed`), for the order `changed`
+    /// of CON-16.4.
+    pub changed: Instant,
+    /// Where it is in the trash bin, as its state holds it: `since`, `until`, `from` and `with`
+    /// (CON-48.2, CON-66.1).
+    pub trash: Option<EntryStateTrash>,
     /// Its texts for search, in the search form.
     pub(super) texts: SearchTexts,
 }
@@ -98,6 +104,8 @@ impl IndexedEntry {
                 .into_iter()
                 .map(|item| item.id)
                 .collect(),
+            changed: document.changed,
+            trash: document.trash,
             texts,
         })
     }
@@ -108,6 +116,10 @@ impl IndexedEntry {
             + self.id.as_str().len()
             + self.name.len()
             + self.folder.as_str().len()
+            + self.trash.as_ref().map_or(0, |trash| {
+                trash.from.as_str().len()
+                    + trash.with.as_ref().map_or(0, |with| with.as_str().len())
+            })
             + self.tags.iter().map(String::len).sum::<usize>()
             + self.catalog.iter().map(String::len).sum::<usize>()
             + self.uses.iter().map(|id| id.as_str().len()).sum::<usize>()

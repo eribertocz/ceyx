@@ -35,6 +35,9 @@ paths = [
 [targets.check_typeface_file]
 paths = ["crates/images/src/typeface.rs", "crates/images/src/typeface/"]
 
+[targets.read_import]
+paths = ["crates/archive/src/import.rs", "crates/archive/src/read.rs", "crates/archive/src/error.rs"]
+
 [targets.clean_logo]
 paths = ["crates/images/src/logo.rs"]
 
