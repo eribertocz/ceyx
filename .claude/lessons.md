@@ -235,6 +235,11 @@ the whole project, never only when asked, and changes the strategy when a cause 
 13. **An image that differs between CI runs is the runner, not the screen.** Ask first whether
     Chromium draws it the same way twice (partial raster, focus painted late), before moving
     the screen by a pixel.
+14. **Measure every run and propose the remedy unasked.** The specification author owns the
+    time of the project: at each round, read the start, the queue and the slowest jobs of the
+    last runs, find where time goes, and bring the maintainer the change with its numbers, in
+    the next issue of its area. The maintainer should never have to ask for an improvement
+    (2026-12-21: the matrix waited 8 min 38 s for `security`; #757 and CIN-3.13).
 
 ## How the maintainer works
 
