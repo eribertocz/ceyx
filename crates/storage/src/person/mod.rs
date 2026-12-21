@@ -15,7 +15,7 @@ mod held;
 mod limits;
 mod record;
 
-pub use forgotten::forget_person;
+pub use forgotten::{ForgottenFolder, forget_person, trash_personal_folder};
 pub use held::HeldPerson;
 pub use record::{change_person, read_person};
 

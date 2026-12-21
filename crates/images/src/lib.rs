@@ -7,12 +7,16 @@
 //!
 //! - [`clean_logo`] checks the logo of the brand and writes it again without metadata
 //!   (ADM-10.2);
+//! - [`clean_dashboard_image`] checks an image of a dashboard and writes it again
+//!   (CON-3.13, CON-2.24), one image at a time;
 //! - [`check_typeface_file`] checks one file of the company typeface and gives its
 //!   `size-adjust` (ADM-10.5, DSG-4.11).
 
+mod dashboard_image;
 mod logo;
 mod typeface;
 
+pub use dashboard_image::{DashboardImage, ImageMediaType, clean_dashboard_image};
 pub use logo::{Logo, LogoFormat, clean_logo};
 pub use typeface::{AcceptedTypefaceFile, SizeAdjust, check_typeface_file};
 

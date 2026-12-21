@@ -14,8 +14,8 @@ use crate::answer::AnswerFrame;
 use crate::encoding::AcceptedCodings;
 use crate::finish::finish;
 use crate::{
-    BodyLimit, RedirectAddress, Reply, ReplyBody, RequestBody, RequestHead, Status, TlsVersions,
-    TrustedProxies,
+    BodyLimit, RedirectAddress, ReleaseVersion, Reply, ReplyBody, RequestBody, RequestHead, Status,
+    TlsVersions, TrustedProxies,
 };
 
 /// The header lines of a JSON request of the browser application.
@@ -403,4 +403,22 @@ fn con_46_2_the_accepted_texts_and_booleans_of_a_finding_are_answered() {
     let rejection = Rejection::new(Findings::new([finding])).unwrap();
     let body = String::from_utf8(finished(Reply::rejection(rejection)).body).unwrap();
     assert!(body.contains("\"accepted\":[\"folder\",true]"), "{body}");
+}
+
+#[test]
+fn con_62_5_a_handler_answers_not_yet_available_with_the_version_that_brings_it() {
+    let reply = Reply::not_yet_available(ReleaseVersion::new(0, 5, 0));
+    let body = String::from_utf8(finished(reply).body).unwrap();
+    assert_eq!(code_in(body.as_bytes()), "CYX_NOT_YET_AVAILABLE");
+    assert!(body.contains("\"available_in\":\"0.5.0\""), "{body}");
+}
+
+#[test]
+fn con_16_12_a_handler_answers_a_failure_with_the_values_accepted() {
+    let failure = Failure::new(ErrorCode::LIB_PANEL_IN_USE);
+    let reply = Reply::failure_accepting(failure, vec!["d_a".to_owned(), "d_b".to_owned()]);
+    let body = String::from_utf8(finished(reply).body).unwrap();
+    assert_eq!(code_in(body.as_bytes()), "CYX_LIB_PANEL_IN_USE");
+    assert!(body.contains("\"accepted\":[\"d_a\",\"d_b\"]"), "{body}");
+    assert!(!body.contains("location"), "{body}");
 }

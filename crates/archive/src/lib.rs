@@ -5,14 +5,17 @@
 //! bytes depend only on the entries (STO-11.16, ENG-4.1): every entry stored without
 //! compression, dated 1980-01-01 00:00:00, without extra field or comment; no archive comment
 //! and no entry for a directory. [`read_archive`] reads one back whole under the limits its
-//! caller gives, and refuses with an [`ArchiveError`] what a restore refuses (STO-11.18). No
-//! other module of Ceyx uses `zip`.
+//! caller gives, and refuses with an [`ArchiveError`] what a restore refuses (STO-11.18).
+//! [`read_import`] reads an imported dashboard file, stored or deflated, under the limits of
+//! EXP-7.4, and refuses what an import refuses. No other module of Ceyx uses `zip`.
 
 mod error;
+mod import;
 mod read;
 mod write;
 
 pub use error::{ArchiveError, Refusal};
+pub use import::{ImportLimits, read_import};
 pub use read::read_archive;
 pub use write::write_archive;
 

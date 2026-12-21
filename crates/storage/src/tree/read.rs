@@ -32,7 +32,8 @@ pub(super) enum Fault {
 }
 
 /// The first fault of `folders`, or `None` when they form a tree. Names are compared among the
-/// shared folders of a parent only (CON-50.4).
+/// shared folders of a parent only (CON-50.4), out of the trash bin: a folder in it holds no
+/// name, so a sibling may take its name before it is recovered (CON-66.3).
 pub(super) fn fault_of(folders: &BTreeMap<String, Folder>, forms: &dyn NameForm) -> Option<Fault> {
     let mut names: BTreeSet<(Option<&str>, FoldedName)> = BTreeSet::new();
     for folder in folders.values() {
@@ -40,7 +41,10 @@ pub(super) fn fault_of(folders: &BTreeMap<String, Folder>, forms: &dyn NameForm)
         if parent.is_some_and(|parent| !folders.contains_key(parent)) {
             return Some(Fault::MissingParent);
         }
-        if folder.kind == FolderKind::Shared && !names.insert((parent, forms.form(&folder.name))) {
+        if folder.kind == FolderKind::Shared
+            && !folder.in_trash()
+            && !names.insert((parent, forms.form(&folder.name)))
+        {
             return Some(Fault::SameName);
         }
     }

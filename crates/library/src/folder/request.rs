@@ -31,15 +31,6 @@ pub struct NewOwner {
     pub role: Role,
 }
 
-/// Whether a folder to delete holds entries, as the caller's index says (CON-17.7).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HeldEntries {
-    /// It holds no entry.
-    None,
-    /// It holds at least one entry.
-    Some,
-}
-
 /// An act on the structure of folders (CON-17.10). Every act but `create_folder` names the
 /// state of the folder it is made on (`on`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,14 +60,21 @@ pub enum TreeRequest {
         /// The new parent.
         parent: Option<Identifier>,
     },
-    /// `delete_folder` of an empty folder (CON-17.7).
+    /// `delete_folder`: the folder, every folder under it and what they hold, to the trash bin
+    /// as one act (CON-17.7, CON-66.1).
     Delete {
         /// The folder.
         folder: Identifier,
         /// The state it is made on.
         on: Identity,
-        /// Whether it holds entries.
-        entries: HeldEntries,
+    },
+    /// `recover_folder`: the folder deleted, out of the trash bin with what was sent with it
+    /// (CON-66.3).
+    Recover {
+        /// The folder deleted.
+        folder: Identifier,
+        /// The state it is made on.
+        on: Identity,
     },
     /// `reassign_personal_folder` (ROL-10.5).
     Reassign {
@@ -98,6 +96,7 @@ impl TreeRequest {
             Self::Rename { folder, .. }
             | Self::Move { folder, .. }
             | Self::Delete { folder, .. }
+            | Self::Recover { folder, .. }
             | Self::Reassign { folder, .. } => Some(folder),
         }
     }
@@ -110,6 +109,7 @@ impl TreeRequest {
             Self::Rename { on, .. }
             | Self::Move { on, .. }
             | Self::Delete { on, .. }
+            | Self::Recover { on, .. }
             | Self::Reassign { on, .. } => Some(on),
         }
     }

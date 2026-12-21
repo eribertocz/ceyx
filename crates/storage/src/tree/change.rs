@@ -83,9 +83,10 @@ fn descends_from(folders: &BTreeMap<String, Folder>, folder: &Folder, ancestor: 
     false
 }
 
-/// Checks that the parent of `folder` exists, that it is not inside `folder`, that no shared
-/// sibling of a shared folder has its name in the form of `forms` (a personal folder takes part
-/// in no such comparison, CON-50.3), and that neither it nor a folder inside it passes `levels`.
+/// Checks that the parent of `folder` exists out of the trash bin, that it is not inside
+/// `folder`, that no shared sibling of a shared folder has its name in the form of `forms` (a
+/// personal folder, and a folder in the trash bin, take part in no such comparison, CON-50.3,
+/// CON-66.3), and that neither it nor a folder inside it passes `levels`.
 fn check_placed(
     folders: &BTreeMap<String, Folder>,
     folder: &Folder,
@@ -95,6 +96,7 @@ fn check_placed(
     if let Some(parent) = &folder.parent {
         let parent = folders
             .get(parent.as_str())
+            .filter(|parent| !parent.in_trash())
             .ok_or_else(|| Failure::new(ErrorCode::LIB_NOT_FOUND))?;
         if descends_from(folders, parent, folder.id.as_str()) {
             return Err(Failure::new(ErrorCode::LIB_FOLDER_CYCLE));
@@ -102,9 +104,11 @@ fn check_placed(
     }
     let form = forms.form(&folder.name);
     let taken = folder.kind == FolderKind::Shared
+        && !folder.in_trash()
         && folders.values().any(|other| {
             other.id != folder.id
                 && other.kind == FolderKind::Shared
+                && !other.in_trash()
                 && other.parent == folder.parent
                 && forms.form(&other.name) == form
         });

@@ -3,6 +3,7 @@
 
 mod act;
 mod read;
+mod trash;
 
 use std::collections::BTreeMap;
 
@@ -45,6 +46,7 @@ fn shared(folder: &str, name: &str, parent: Option<&str>) -> Folder {
         name: name.to_owned(),
         parent: parent.map(id),
         kind: FolderKind::Shared,
+        trash: None,
     }
 }
 
@@ -62,6 +64,7 @@ fn personal(folder: &str, day: &str, issuer: usize) -> Folder {
             },
             last_used_on: Date::parse(day).unwrap(),
         },
+        trash: None,
     }
 }
 
@@ -202,6 +205,7 @@ fn con_50_4_a_folder_whose_part_would_pass_64_mb_is_refused_with_too_many() {
             },
             last_used_on: Date::parse("2026-12-18").unwrap(),
         },
+        trash: None,
     };
     let mut ids = (0_u64..)
         .map(|index| format!("f_{index}"))

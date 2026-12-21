@@ -19,6 +19,12 @@ const CONTENT_TYPE_HEADER: &str = "Content-Type";
 /// The media type of a JSON body (CON-26.3).
 const JSON_MEDIA_TYPE: &[u8] = b"application/json";
 
+/// The media type of the file of an import (EXP-7.8).
+const ZIP_MEDIA_TYPE: &[u8] = b"application/zip";
+
+/// The largest file of an import: 20 MB, not the 4 MiB of other bodies (EXP-7.4, EXP-7.8).
+const LARGEST_IMPORT: u64 = 20_000_000;
+
 /// The one parameter a JSON media type may carry (RFC 8259, 11: it has no other).
 const UTF_8_PARAMETER: &[u8] = b"charset=utf-8";
 
@@ -127,6 +133,34 @@ impl RequestBody {
         } else {
             Err(invalid())
         }
+    }
+}
+
+impl RequestBody {
+    /// The bytes of the file of an import, the body of `POST /entries` with `way=import`
+    /// (EXP-7.8): its media type is `application/zip`, and it is at most 20 MB.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_HTTP_BODY_INVALID` when the request has another media type, or the connection ends
+    /// before the body does; `CYX_EXP_IMPORT_TOO_LARGE` when the body declares or brings more
+    /// than 20 MB, before it is read further (EXP-7.8).
+    pub async fn read_import_file(self, head: &RequestHead) -> Result<Vec<u8>, Failure> {
+        let is_zip = head
+            .only_value(CONTENT_TYPE_HEADER)
+            .is_some_and(|value| value.trim_ascii().eq_ignore_ascii_case(ZIP_MEDIA_TYPE));
+        if !is_zip {
+            return Err(Failure::new(ErrorCode::HTTP_BODY_INVALID));
+        }
+        self.read(BodyLimit(LARGEST_IMPORT))
+            .await
+            .map_err(|failure| {
+                if failure.code_text() == ErrorCode::HTTP_BODY_TOO_LARGE.as_str() {
+                    Failure::new(ErrorCode::EXP_IMPORT_TOO_LARGE)
+                } else {
+                    failure
+                }
+            })
     }
 }
 
