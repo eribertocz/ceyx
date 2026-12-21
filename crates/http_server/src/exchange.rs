@@ -19,6 +19,7 @@ use crate::handler::{FoundRoute, Handler, InboundRequest};
 use crate::request::{AcceptedRoute, Answer, RequestHead};
 use crate::security::ContentPolicy;
 use crate::table::{RouteTable, path_of};
+use crate::version::CURRENT_VERSION;
 
 /// The `route` of the metrics of a screen path: the first path of its row of CON-27.3.
 const SCREEN_ROUTE: &str = "GET /";
@@ -30,6 +31,12 @@ const OTHER_METHOD_ROUTE: &str = "other";
 const KNOWN_METHODS: [&str; 9] = [
     "GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH",
 ];
+
+/// The header of the version of the server that answered (ADM-11.2).
+const VERSION_HEADER: &str = "Ceyx-Version";
+
+/// The path every answer of which carries the version of the server (ADM-11.2).
+const API_PATH: &str = "/api";
 
 /// The status of the answer when no request identifier can be made.
 const INTERNAL_STATUS: u16 = 500;
@@ -94,7 +101,13 @@ impl Exchange {
     ) -> Answer {
         let _in_progress = InProgress::start(self);
         let started = self.clock.monotonic();
-        let (answer, counted) = self.respond(head, body, peer).await;
+        let under_api = is_api_path(path_of(&head.target));
+        let (mut answer, counted) = self.respond(head, body, peer).await;
+        if under_api || counted.route == SCREEN_ROUTE {
+            answer
+                .headers
+                .push((VERSION_HEADER.to_owned(), CURRENT_VERSION.to_string()));
+        }
         let seconds = self
             .clock
             .monotonic()
@@ -193,4 +206,11 @@ pub(crate) fn internal_answer() -> Answer {
         stream: None,
     };
     secured(answer, ContentPolicy::Application)
+}
+
+/// Whether `path` is `/api` or under it: its answers carry the version of the server, also when
+/// they fail (ADM-11.2).
+fn is_api_path(path: &str) -> bool {
+    path.strip_prefix(API_PATH)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }

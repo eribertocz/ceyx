@@ -47,8 +47,8 @@ pub use cookie::{CookieName, CookieValue, SetCookie, request_cookie};
 pub use encoding::{AcceptedCodings, ContentCoding};
 pub use handler::{FoundRoute, Handler, InboundRequest, ReplyFuture};
 pub use reply::{
-    Caching, Delivery, EventSender, EventStream, RedirectAddress, Reply, ReplyBody, StaticFile,
-    Status,
+    Caching, Delivery, Download, EventSender, EventStream, RedirectAddress, Reply, ReplyBody,
+    StaticFile, Status,
 };
 pub use request::{Accepted, AcceptedRoute, Answer, ContractMajor, RequestHead};
 pub use route::{HttpMethod, PathPattern, Route};

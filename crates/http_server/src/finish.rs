@@ -30,6 +30,9 @@ const SET_COOKIE_HEADER: &str = "Set-Cookie";
 /// The media type of a JSON answer (CON-26.3).
 const JSON_MEDIA_TYPE: &str = "application/json";
 
+/// The header that names the file a download is saved as (CON-67.7).
+const CONTENT_DISPOSITION_HEADER: &str = "Content-Disposition";
+
 /// The media type of an event stream (CON-33.6).
 const EVENT_STREAM_MEDIA_TYPE: &str = "text/event-stream";
 
@@ -63,9 +66,11 @@ pub(crate) fn finish(
         coding,
         policy,
         stream,
+        attachment,
         ..
     } = encoded;
     headers.extend(media_type.map(|media_type| (CONTENT_TYPE_HEADER, media_type)));
+    headers.extend(attachment.map(|value| (CONTENT_DISPOSITION_HEADER, value)));
     headers.extend(coding.map(|coding| (CONTENT_ENCODING_HEADER, coding.as_str().to_owned())));
     headers.extend(status_lines(&status, reply.entity_tag));
     let mut headers: Vec<(String, String)> = headers
@@ -147,6 +152,8 @@ struct Encoded {
     caching: Option<Caching>,
     /// The event stream whose messages follow the bytes.
     stream: Option<EventStream>,
+    /// The name a download is saved as.
+    attachment: Option<String>,
 }
 
 impl Encoded {
@@ -165,13 +172,15 @@ impl Encoded {
             policy,
             caching: None,
             stream: None,
+            attachment: None,
         }
     }
 }
 
 /// The body `body` as it is sent to a caller that accepts `accepted`. An event stream is
 /// `text/event-stream`, `no-store`, never compressed, with the policy of the application
-/// (CON-33.6, ADM-8.9).
+/// (CON-33.6, ADM-8.9); so is a download, of its own media type, with the name it is saved as
+/// (CON-67.7).
 ///
 /// # Errors
 ///
@@ -213,14 +222,28 @@ fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failur
                 file.policy,
             ))
         }
-        ReplyBody::EventStream(stream) => Ok(Encoded {
-            bytes: Vec::new(),
-            media_type: Some(EVENT_STREAM_MEDIA_TYPE.to_owned()),
-            coding: None,
-            policy: ContentPolicy::Application,
-            caching: Some(Caching::NoStore),
-            stream: Some(stream),
-        }),
+        ReplyBody::EventStream(stream) => {
+            Ok(streamed(EVENT_STREAM_MEDIA_TYPE.to_owned(), stream, None))
+        }
+        ReplyBody::Download(download) => Ok(streamed(
+            download.media_type,
+            download.stream,
+            Some(format!("attachment; filename=\"{}\"", download.file_name)),
+        )),
+    }
+}
+
+/// A body streamed as it comes, of `media_type`, never compressed nor stored, with the policy
+/// of the application, saved under `attachment` when it is a download (CON-33.6, CON-67.7).
+fn streamed(media_type: String, stream: EventStream, attachment: Option<String>) -> Encoded {
+    Encoded {
+        bytes: Vec::new(),
+        media_type: Some(media_type),
+        coding: None,
+        policy: ContentPolicy::Application,
+        caching: Some(Caching::NoStore),
+        stream: Some(stream),
+        attachment,
     }
 }
 
