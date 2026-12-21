@@ -7,8 +7,7 @@ use ceyx_roles::{Acting, Action, Actions, Grant, Level};
 
 use super::{Someone, World, code};
 use crate::folder::{
-    GrantsRequest, HeldEntries, TreeRequest, grants_body, set_grants, try_move_folder,
-    try_set_grants,
+    GrantsRequest, TreeRequest, grants_body, set_grants, try_move_folder, try_set_grants,
 };
 
 /// The grants of `pairs`.
@@ -23,7 +22,7 @@ fn grants_of(pairs: &[(&str, Level)]) -> Vec<Grant> {
 }
 
 /// Sets the grants `pairs` on `folder` as the administrator.
-pub(super) async fn grant(world: &World, folder: &Identifier, pairs: &[(&str, Level)]) {
+pub(crate) async fn grant(world: &World, folder: &Identifier, pairs: &[(&str, Level)]) {
     let request = GrantsRequest {
         folder: folder.clone(),
         on: world.on(folder).await,
@@ -245,7 +244,7 @@ async fn con_17_4_move_folder_tried_lists_the_access_it_would_change() {
 }
 
 #[tokio::test]
-async fn con_51_1_a_deleted_folder_ends_its_grants_and_takes_no_more() {
+async fn con_51_1_a_folder_in_the_trash_bin_keeps_its_grants_and_takes_no_more() {
     let world = World::new().await;
     let admin = Someone::administrator();
     let folder = world.create(&admin, None, "Sales").await;
@@ -254,17 +253,50 @@ async fn con_51_1_a_deleted_folder_ends_its_grants_and_takes_no_more() {
     let delete = TreeRequest::Delete {
         folder: folder.clone(),
         on: on.clone(),
-        entries: HeldEntries::None,
     };
     world.act(&admin, delete).await.unwrap();
-    assert_eq!(world.steps(&format!("grants/{}", folder.as_str())), 2);
+    assert_eq!(world.steps(&format!("grants/{}", folder.as_str())), 1);
     let request = GrantsRequest {
         folder,
         on,
         grants: Vec::new(),
     };
     let after = set_grants(world.acts(), &admin.requester(), &world.declared, &request).await;
-    assert_eq!(code(after), "CYX_LIB_NOT_FOUND");
+    assert_eq!(code(after), "CYX_LIB_WRONG_STATE");
+    let stranger = Someone::author("ana", &["finance"]);
+    let hidden = set_grants(
+        world.acts(),
+        &stranger.requester(),
+        &world.declared,
+        &request,
+    )
+    .await;
+    assert_eq!(code(hidden), "CYX_LIB_NOT_FOUND");
+}
+
+#[tokio::test]
+async fn con_17_10_grants_on_a_folder_not_seen_or_on_a_state_gone_are_refused() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let folder = world.create(&admin, None, "Sales").await;
+    let on = world.on(&folder).await;
+    grant(&world, &folder, &[("sales", Level::View)]).await;
+    let request = GrantsRequest {
+        folder,
+        on,
+        grants: Vec::new(),
+    };
+    let stale = set_grants(world.acts(), &admin.requester(), &world.declared, &request).await;
+    assert_eq!(code(stale), "CYX_LIB_STATE_CHANGED");
+    let stranger = Someone::author("ana", &["finance"]);
+    let hidden = set_grants(
+        world.acts(),
+        &stranger.requester(),
+        &world.declared,
+        &request,
+    )
+    .await;
+    assert_eq!(code(hidden), "CYX_LIB_NOT_FOUND");
 }
 
 #[test]

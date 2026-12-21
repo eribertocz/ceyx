@@ -112,7 +112,7 @@ async fn eng_4_1_the_same_index_gives_a_snapshot_of_the_same_bytes() {
 }
 
 /// The SHA-256 of the snapshot of the tests, the same on every platform (ENG-4.1).
-const SNAPSHOT_DIGEST: &str = "b4d3225139be426d78ed295540828ce2f17a3a57433b61f4dc6782d5ab7afaa2";
+const SNAPSHOT_DIGEST: &str = "43c14bddcb38d6995c9a6fc507c56b9e43465224943cd57d2fa793aee958bee9";
 
 #[tokio::test]
 async fn con_54_4_con_54_5_a_snapshot_that_would_pass_a_limit_is_not_taken() {

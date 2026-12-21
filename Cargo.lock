@@ -430,10 +430,13 @@ name = "ceyx-library"
 version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
+ "ceyx-archive",
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-images",
+ "ceyx-index",
  "ceyx-roles",
  "ceyx-storage",
  "ceyx-telemetry",
@@ -2453,6 +2456,7 @@ checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
  "constant_time_eq",
  "crc32fast",
+ "flate2",
  "getrandom 0.4.4",
  "indexmap",
  "libc",

@@ -2,10 +2,10 @@
 //! recorder and feed of a server, one file per part.
 
 mod acts;
-mod grants;
-mod personal;
+pub(crate) mod grants;
+pub(crate) mod personal;
 mod reading;
-mod store;
+pub(crate) mod store;
 
 use ceyx_activity_log::record::{Door, Recorder};
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
@@ -23,19 +23,18 @@ use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex;
 
 use super::{
-    FolderActs, FolderReading, Requester, TreeOutcome, TreeRequest, Viewer, Witnesses, read_folder,
-    run_tree_act,
+    FolderActs, FolderReading, Requester, TreeRequest, Viewer, Witnesses, read_folder, run_tree_act,
 };
-use store::MemoryStore;
+pub(crate) use store::MemoryStore;
 
 /// The first instant of the tests: 2026-12-18T09:00:00Z.
-const START_NANOSECONDS: i128 = 1_797_584_400_000_000_000;
+pub(crate) const START_NANOSECONDS: i128 = 1_797_584_400_000_000_000;
 
 /// The issuer of the people of the tests, invented.
-const ISSUER: &str = "https://id.example.test";
+pub(crate) const ISSUER: &str = "https://id.example.test";
 
 /// The depth of folders of the tests, the default of `limits.folder_depth` (CON-17.8).
-const LEVELS: usize = 8;
+pub(crate) const LEVELS: usize = 8;
 
 /// The configuration of the tests, its absolute folder of storage at `{FOLDER}`: `bi-admins`
 /// administrators, `bi-authors` and `sales` authors, `bi-readers` readers; `sales`, `finance` and `bi-readers` declared.
@@ -54,7 +53,7 @@ const CONFIGURATION: &str = "[storage]\nfolder = {FOLDER}\n\n\
      { group = \"finance\", name = \"Finance\" }, { group = \"bi-readers\", name = \"Readers\" }]\n";
 
 /// The form of names of the tests: lowercase.
-struct Lowercase;
+pub(crate) struct Lowercase;
 
 impl NameForm for Lowercase {
     fn form(&self, name: &str) -> FoldedName {
@@ -63,7 +62,7 @@ impl NameForm for Lowercase {
 }
 
 /// No content is condemned.
-struct NoneCondemned;
+pub(crate) struct NoneCondemned;
 
 impl CondemnedContent for NoneCondemned {
     fn is_condemned(&self, _: &ContentName) -> Result<bool, Failure> {
@@ -72,31 +71,31 @@ impl CondemnedContent for NoneCondemned {
 }
 
 /// A server of the tests over its store in memory.
-struct World {
+pub(crate) struct World {
     /// The store.
-    store: &'static MemoryStore,
+    pub(crate) store: &'static MemoryStore,
     /// The clock.
-    clock: &'static ManualClock,
+    pub(crate) clock: &'static ManualClock,
     /// The writer of steps.
-    writer: &'static StepWriter<'static>,
+    pub(crate) writer: &'static StepWriter<'static>,
     /// The recorder.
-    recorder: &'static Recorder<'static>,
+    pub(crate) recorder: &'static Recorder<'static>,
     /// The feed.
-    feed: &'static Mutex<FeedWriter<'static>>,
+    pub(crate) feed: &'static Mutex<FeedWriter<'static>>,
     /// The roles of groups.
-    roles: &'static RoleGrants,
+    pub(crate) roles: &'static RoleGrants,
     /// The declared groups.
-    declared: DeclaredGroups,
+    pub(crate) declared: DeclaredGroups,
 }
 
 /// `value`, kept for the whole test.
-fn kept<T>(value: T) -> &'static T {
+pub(crate) fn kept<T>(value: T) -> &'static T {
     Box::leak(Box::new(value))
 }
 
 impl World {
     /// A server with an empty store.
-    async fn new() -> Self {
+    pub(crate) async fn new() -> Self {
         let store: &'static MemoryStore = kept(MemoryStore::default());
         let clock = kept(ManualClock::new(WallTime::from_unix_nanoseconds(
             START_NANOSECONDS,
@@ -136,7 +135,7 @@ impl World {
     }
 
     /// How folders are read.
-    fn reading(&self) -> FolderReading<'static> {
+    pub(crate) fn reading(&self) -> FolderReading<'static> {
         FolderReading {
             store: self.store,
             forms: &Lowercase,
@@ -145,7 +144,7 @@ impl World {
     }
 
     /// What the acts need.
-    fn acts(&self) -> FolderActs<'static> {
+    pub(crate) fn acts(&self) -> FolderActs<'static> {
         FolderActs {
             reading: self.reading(),
             writer: self.writer,
@@ -155,43 +154,54 @@ impl World {
             },
             condemned: &NoneCondemned,
             levels: LEVELS,
+            keep_trash: std::time::Duration::from_hours(30 * 24),
         }
     }
 
     /// The tree in storage.
-    async fn tree(&self) -> HeldTree {
+    pub(crate) async fn tree(&self) -> HeldTree {
         read_tree(self.store, &Lowercase).await.unwrap()
     }
 
     /// How many steps the sequence `prefix` has.
-    fn steps(&self, sequence: &str) -> usize {
+    pub(crate) fn steps(&self, sequence: &str) -> usize {
         self.store.count(&format!("{sequence}/"))
     }
 
     /// Runs `request` for `who`.
-    async fn act(&self, who: &Someone, request: TreeRequest) -> Result<TreeOutcome, Failure> {
+    pub(crate) async fn act(
+        &self,
+        who: &Someone,
+        request: TreeRequest,
+    ) -> Result<Identifier, Failure> {
         run_tree_act(self.acts(), &who.requester(), &request).await
     }
 
     /// Creates the folder `name` in `parent` as `who`, and answers its `id`.
-    async fn create(&self, who: &Someone, parent: Option<&Identifier>, name: &str) -> Identifier {
+    pub(crate) async fn create(
+        &self,
+        who: &Someone,
+        parent: Option<&Identifier>,
+        name: &str,
+    ) -> Identifier {
         let request = TreeRequest::Create {
             parent: parent.cloned(),
             name: name.to_owned(),
         };
-        match self.act(who, request).await.unwrap() {
-            TreeOutcome::Done(id) => id,
-            TreeOutcome::HoldsContent => panic!("not a deletion"),
-        }
+        self.act(who, request).await.unwrap()
     }
 
     /// The folder `id` as `who` reads it.
-    async fn read(&self, who: &Someone, id: &Identifier) -> Result<FolderDocument, Failure> {
+    pub(crate) async fn read(
+        &self,
+        who: &Someone,
+        id: &Identifier,
+    ) -> Result<FolderDocument, Failure> {
         read_folder(self.reading(), &who.viewer(), id).await
     }
 
     /// The state of the folder `id` as an administrator reads it.
-    async fn on(&self, id: &Identifier) -> Identity {
+    pub(crate) async fn on(&self, id: &Identifier) -> Identity {
         self.read(&Someone::administrator(), id)
             .await
             .unwrap()
@@ -200,7 +210,7 @@ impl World {
 }
 
 /// The configuration of the tests.
-fn configuration() -> Configuration {
+pub(crate) fn configuration() -> Configuration {
     let folder = if cfg!(windows) {
         "'C:\\srv\\ceyx'"
     } else {
@@ -211,22 +221,22 @@ fn configuration() -> Configuration {
 }
 
 /// A person of the tests: who they are, their role, groups and name.
-struct Someone {
+pub(crate) struct Someone {
     /// The person.
-    person: Person,
+    pub(crate) person: Person,
     /// Their role.
-    role: Role,
+    pub(crate) role: Role,
     /// Their groups.
-    groups: Groups,
+    pub(crate) groups: Groups,
     /// Their name in `ceyx.person`.
-    name: Option<String>,
+    pub(crate) name: Option<String>,
     /// How they act.
-    acting: Acting<'static>,
+    pub(crate) acting: Acting<'static>,
 }
 
 impl Someone {
     /// The person `subject` of `role` in `groups`, named `name`.
-    fn new(subject: &str, role: Role, groups: &[&str], name: Option<&str>) -> Self {
+    pub(crate) fn new(subject: &str, role: Role, groups: &[&str], name: Option<&str>) -> Self {
         let claim = ceyx_contracts::document::Node::List(
             groups
                 .iter()
@@ -246,22 +256,22 @@ impl Someone {
     }
 
     /// The administrator of the tests.
-    fn administrator() -> Self {
+    pub(crate) fn administrator() -> Self {
         Self::new("ada", Role::Administrator, &["bi-admins"], Some("Ada"))
     }
 
     /// An author in `groups`.
-    fn author(subject: &str, groups: &[&str]) -> Self {
+    pub(crate) fn author(subject: &str, groups: &[&str]) -> Self {
         Self::new(subject, Role::Author, groups, Some("Ana"))
     }
 
     /// A reader in `groups`.
-    fn reader(subject: &str, groups: &[&str]) -> Self {
+    pub(crate) fn reader(subject: &str, groups: &[&str]) -> Self {
         Self::new(subject, Role::Reader, groups, Some("Rui"))
     }
 
     /// Their session.
-    fn asker(&self) -> Asker<'_> {
+    pub(crate) fn asker(&self) -> Asker<'_> {
         Asker {
             person: &self.person,
             role: self.role,
@@ -271,7 +281,7 @@ impl Someone {
     }
 
     /// Them as a viewer.
-    fn viewer(&self) -> Viewer<'_> {
+    pub(crate) fn viewer(&self) -> Viewer<'_> {
         Viewer {
             asker: self.asker(),
             name: self.name.as_deref(),
@@ -279,7 +289,7 @@ impl Someone {
     }
 
     /// Them asking through the browser.
-    fn requester(&self) -> Requester<'_> {
+    pub(crate) fn requester(&self) -> Requester<'_> {
         Requester {
             viewer: self.viewer(),
             door: Door::Browser,
@@ -288,7 +298,7 @@ impl Someone {
     }
 
     /// Their personal folder's owner.
-    fn owner(&self) -> ceyx_storage::tree::FolderOwner {
+    pub(crate) fn owner(&self) -> ceyx_storage::tree::FolderOwner {
         ceyx_storage::tree::FolderOwner {
             issuer: self.person.issuer.clone(),
             subject: self.person.subject.clone(),
@@ -297,6 +307,6 @@ impl Someone {
 }
 
 /// The code of `result`'s failure.
-fn code<T: std::fmt::Debug>(result: Result<T, Failure>) -> &'static str {
+pub(crate) fn code<T: std::fmt::Debug>(result: Result<T, Failure>) -> &'static str {
     result.unwrap_err().code_text()
 }

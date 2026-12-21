@@ -7,12 +7,15 @@
 //!
 //! `GET /me` answers the person's own record (`ceyx.person`), with the step of its sequence as
 //! its strong `ETag`, `"0"` before the first step; a person with no record reads the record
-//! sign-in would write (CON-46.1, CON-46.5). The preferences follow the person, not the device:
+//! sign-in would write (CON-46.1, CON-46.5). A favorite or a pinned item that names nothing the
+//! person may see is left out, and kept (CON-19.4, CON-46.7); `recent` is never answered in
+//! 0.3.0 (CON-46.8). The preferences follow the person, not the device:
 //! every session of the person reads the same record (CON-19.8).
 //!
 //! `PATCH /me` reads `ceyx.person_change` strictly and answers its findings in the order of
 //! CON-46.2. It takes only `preferences`, without what equals its default (CON-46.3),
-//! `favorites` and `pinned`, each whole, and stores the record on the state `on` names,
+//! `favorites` and `pinned`, each whole, followed by the stored ones the person may no longer
+//! see (CON-46.6), and stores the record on the state `on` names,
 //! without an activity record: a stale `on` answers `CYX_PERSON_STATE_CHANGED` and stores
 //! nothing (CON-19.9, CON-46.4). It answers 200 with the record stored and its new `ETag`.
 //!
@@ -31,6 +34,7 @@ mod findings;
 mod list;
 mod record;
 mod routes;
+mod seen;
 
 pub use routes::MeRoutes;
 

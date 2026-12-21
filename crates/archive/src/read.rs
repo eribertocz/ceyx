@@ -95,7 +95,7 @@ fn with_entry(error: ArchiveError, name: &str) -> ArchiveError {
 
 /// The failure of the error `error` of `zip`: a failure of the reader itself is
 /// [`ArchiveError::InputOutput`]; anything else is a file that is not a ZIP file or is damaged.
-fn failure_of(error: ZipError) -> ArchiveError {
+pub(crate) fn failure_of(error: ZipError) -> ArchiveError {
     match error {
         ZipError::Io(error)
             if !matches!(

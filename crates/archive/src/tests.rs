@@ -214,3 +214,155 @@ fn sto_11_18_an_entry_over_the_limit_of_its_name_is_refused_before_it_is_read() 
     });
     assert_eq!(exact.unwrap(), three());
 }
+
+/// The limits of an import (EXP-7.4).
+const IMPORT: super::ImportLimits = super::ImportLimits {
+    expanded: 24_000_000,
+    members: 2_000,
+};
+
+/// An archive of `members`, each deflated, as another tool writes a dashboard file.
+fn deflated(members: &[(&str, &[u8])]) -> Vec<u8> {
+    use std::io::Write;
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    for (name, bytes) in members {
+        writer.start_file(*name, options).unwrap();
+        writer.write_all(bytes).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}
+
+/// The refusal of an import of `bytes`.
+fn import_refusal(bytes: &[u8]) -> (Refusal, Option<String>) {
+    refusal(super::read_import(bytes, IMPORT))
+}
+
+#[test]
+fn exp_7_4_a_deflated_file_is_read_with_its_directories_left_out() {
+    let mut bytes = deflated(&[("dashboard.json", b"{}"), ("images/a.png", b"bytes")]);
+    let read = super::read_import(&bytes, IMPORT).unwrap();
+    assert_eq!(
+        read,
+        vec![
+            entry("dashboard.json", b"{}"),
+            entry("images/a.png", b"bytes")
+        ]
+    );
+    bytes = archive(&[entry("dashboard.json", b"{}")]);
+    assert_eq!(super::read_import(&bytes, IMPORT).unwrap().len(), 1);
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    writer
+        .add_directory("images/", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    let only_directory = writer.finish().unwrap().into_inner();
+    assert!(
+        super::read_import(&only_directory, IMPORT)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn exp_7_4_case_31_over_the_bytes_expanded_reading_stops_at_the_limit() {
+    let large = vec![b'a'; 25_000_000];
+    let bytes = deflated(&[("dashboard.json", &large)]);
+    assert!(bytes.len() < 1_000_000);
+    assert_eq!(import_refusal(&bytes), (Refusal::TooLarge, None));
+    let small = super::ImportLimits {
+        expanded: 10,
+        members: 2_000,
+    };
+    let two = deflated(&[("a", b"123456"), ("b", b"123456")]);
+    assert_eq!(
+        refusal(super::read_import(&two, small)).0,
+        Refusal::TooLarge
+    );
+}
+
+#[test]
+fn exp_7_4_more_than_2_000_members_are_too_large() {
+    let names: Vec<String> = (0..2_001)
+        .map(|index| format!("notes/{index:04}"))
+        .collect();
+    let entries: Vec<Entry> = names.iter().map(|name| entry(name, b"")).collect();
+    assert_eq!(import_refusal(&archive(&entries)).0, Refusal::TooLarge);
+}
+
+#[test]
+fn exp_7_4_case_31_a_declared_size_that_lies_is_refused() {
+    let mut bytes = archive(&[entry("dashboard.json", b"abcdef")]);
+    let central = headers(&bytes, CENTRAL)[0];
+    bytes[central + 24..central + 28].copy_from_slice(&5_u32.to_le_bytes());
+    let local = headers(&bytes, LOCAL)[0];
+    bytes[local + 22..local + 26].copy_from_slice(&5_u32.to_le_bytes());
+    // The stored bytes no longer match their CRC-32 at the size declared: refused as damaged,
+    // which an import answers as a file that is not valid, as a size that differs.
+    assert_eq!(import_refusal(&bytes), (Refusal::NotZip, None));
+}
+
+#[test]
+fn exp_7_4_case_31_two_members_of_one_name_are_refused() {
+    let mut bytes = archive(&[entry("panels/a", b"one"), entry("panels/b", b"two")]);
+    rename(&mut bytes, 1, "panels/a");
+    assert_eq!(import_refusal(&bytes).0, Refusal::DuplicateName);
+}
+
+#[test]
+fn exp_7_4_case_31_a_nested_archive_is_refused_with_its_name() {
+    let inner = archive(&[entry("x", b"y")]);
+    let bytes = deflated(&[("dashboard.json", b"{}"), ("images/a.png", &inner)]);
+    assert_eq!(
+        import_refusal(&bytes),
+        (Refusal::Nested, Some("images/a.png".to_owned()))
+    );
+}
+
+#[test]
+fn exp_7_4_case_31_a_path_outside_the_archive_is_refused() {
+    for name in [
+        "../a.json",
+        "/etc/a.json",
+        "images/../../a",
+        "c:/a",
+        "a\\..\\b",
+    ] {
+        let bytes = deflated(&[(name, b"{}")]);
+        assert_eq!(
+            import_refusal(&bytes),
+            (Refusal::Outside, Some(name.to_owned()))
+        );
+    }
+}
+
+#[test]
+fn exp_7_4_a_link_and_an_encrypted_member_are_refused() {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    writer
+        .add_symlink(
+            "images/a.png",
+            "/etc/passwd",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+    let link = writer.finish().unwrap().into_inner();
+    assert_eq!(import_refusal(&link).0, Refusal::Link);
+    let mut bytes = archive(&[entry("dashboard.json", b"{}")]);
+    set_field(&mut bytes, 0, 6, 8, 1);
+    assert_eq!(import_refusal(&bytes).0, Refusal::Encrypted);
+    assert_eq!(import_refusal(b"not a zip").0, Refusal::NotZip);
+}
+
+#[test]
+fn exp_7_4_a_deflated_member_shorter_than_it_declares_is_refused() {
+    let mut bytes = deflated(&[("dashboard.json", b"abcdef")]);
+    let central = headers(&bytes, CENTRAL)[0];
+    bytes[central + 24..central + 28].copy_from_slice(&7_u32.to_le_bytes());
+    let local = headers(&bytes, LOCAL)[0];
+    bytes[local + 22..local + 26].copy_from_slice(&7_u32.to_le_bytes());
+    assert_eq!(
+        import_refusal(&bytes),
+        (Refusal::SizeDiffers, Some("dashboard.json".to_owned()))
+    );
+}

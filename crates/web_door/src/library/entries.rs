@@ -1,0 +1,345 @@
+//! The routes of entries: `GET /entries`, `POST /search`, `GET /entries/{entry}` and
+//! `POST /entries/{entry}/acts` (CON-27.1, CON-62, CON-64.5, CON-65).
+
+use ceyx_contracts::document::{Identifier, canonical_bytes};
+use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::generated::{
+    EntryDocument, EntryStateKind, GrantsGrantsItem, LibraryRequestRequest as Asked,
+    PageItemContract, write_entry,
+};
+use ceyx_http_server::{InboundRequest, Reply, ReplyBody, RequestHead, Status};
+use ceyx_index::library::SearchQuery;
+use ceyx_library::entry::{
+    EntryChange, EntryOutcome, EntryRequest, ListFilter, ListOrder, ListViewer, Listed, PanelUses,
+    list_entries, order_of, read_entry_for, run_entry_act, search_entries, try_move_entry,
+};
+use ceyx_library::folder::read_folder;
+use ceyx_roles::{Grant, Level};
+use ceyx_text::collation::Collation;
+
+use super::body::{LibraryRequest, read_request};
+use super::folders::{language_name, preview_reply};
+use super::page::{Cut, PageEntry, page_reply};
+use super::parameters::{InvalidParameter, Query};
+use super::person::LibraryPerson;
+use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
+use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
+
+/// The items a page of search holds by default (CON-64.3).
+const DEFAULT_LIMIT: usize = 50;
+
+/// The grants of `items` as Roles takes them.
+pub(super) fn grants_of(items: &[GrantsGrantsItem]) -> Vec<Grant> {
+    items
+        .iter()
+        .filter_map(|item| {
+            Some(Grant {
+                group: item.group.clone(),
+                level: Level::from_name(item.level.as_str())?,
+            })
+        })
+        .collect()
+}
+
+/// The answer `status` with `entry` and its identity as `ETag` (CON-62.4, CON-29.6).
+pub(super) fn entry_reply(status: Status, entry: &EntryDocument) -> Reply {
+    let reply = Reply::new(
+        status,
+        ReplyBody::Json(canonical_bytes(&write_entry(entry))),
+    );
+    match entity_tag_of(&entry.identity) {
+        Some(tag) => reply.with_identity(tag),
+        None => Reply::failure(Failure::internal()),
+    }
+}
+
+/// The kind of the parameter or member `kind`: `dashboard`, `pattern` or `library_panel`.
+fn kind_of(kind: &str) -> Option<EntryStateKind> {
+    match kind {
+        "dashboard" => Some(EntryStateKind::Dashboard),
+        "pattern" => Some(EntryStateKind::Pattern),
+        "library_panel" => Some(EntryStateKind::LibraryPanel),
+        _ => None,
+    }
+}
+
+/// The entries the person may view that use a library panel, from the index (CON-16.4).
+pub(super) struct IndexUses<'a> {
+    /// The library in the index.
+    pub(super) index: &'a ceyx_index::library::LibraryIndex,
+    /// How fresh it is.
+    pub(super) freshness: &'a (dyn ceyx_index::library::Freshness + Sync),
+    /// The viewer.
+    pub(super) viewer: ListViewer<'a>,
+}
+
+impl PanelUses for IndexUses<'_> {
+    fn used_in(&self, panel: &Identifier) -> Result<Vec<Identifier>, Failure> {
+        Ok(self
+            .index
+            .used_in(self.freshness, &self.viewer, panel)?
+            .into_iter()
+            .map(|entry| entry.id)
+            .collect())
+    }
+}
+
+/// What `GET /entries` asks, read from its parameters (CON-64.3, CON-64.5).
+struct EntriesAsked {
+    /// The filter.
+    filter: ListFilter,
+    /// The order; `opened` comes in 0.5.0.
+    order: Option<ListOrder>,
+    /// Whether `broken` is asked, which comes in 0.10.0.
+    broken: bool,
+    /// The limit of the page.
+    limit: usize,
+}
+
+/// The parameters of `GET /entries`, read before any item is read (CON-64.3).
+fn entries_asked(query: &Query) -> Result<EntriesAsked, InvalidParameter> {
+    let kinds = ["dashboard", "pattern", "library_panel"];
+    let order = match query.one_of("order", &["name", "changed", "opened"])? {
+        None | Some("name") => Some(ListOrder::Name),
+        Some("changed") => Some(ListOrder::Changed),
+        Some(_) => None,
+    };
+    Ok(EntriesAsked {
+        filter: ListFilter {
+            folder: query.id("folder")?,
+            kind: query.one_of("kind", &kinds)?.and_then(kind_of),
+            trash: query.flag("trash")?,
+        },
+        order,
+        broken: query.flag("broken")?,
+        limit: query.limit()?,
+    })
+}
+
+impl LibraryRoutes<'_> {
+    /// The page of `listed` the request asks, in `order`.
+    fn listed_page(
+        &self,
+        person: &LibraryPerson,
+        listed: Vec<Listed>,
+        order: ListOrder,
+        checked: &[u8],
+        after: Option<&str>,
+        limit: usize,
+    ) -> Result<Reply, Failure> {
+        let collation = Collation::of(person.language)?;
+        let entries = listed
+            .into_iter()
+            .map(|item| PageEntry {
+                key: item.key,
+                id: item.document.id.as_str().to_owned(),
+                document: write_entry(&item.document),
+            })
+            .collect();
+        let cut = Cut {
+            keys: self.cursors,
+            after,
+            checked,
+            limit,
+            now: self.writer.clock.wall_time(),
+        };
+        let compare =
+            |left: (&str, &str), right: (&str, &str)| order_of(order, &collation, left, right);
+        page_reply(entries, PageItemContract::CeyxEntry, &cut, &compare)
+    }
+
+    /// `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`, `limit`): a page
+    /// of the entries the person may view (CON-16.4, CON-64.5); `order=opened` and `broken`
+    /// come in later versions (CON-62.5). A folder that does not exist or may not be seen is
+    /// `CYX_LIB_NOT_FOUND` (CON-31.5).
+    pub(super) async fn list_entries(&self, person: &LibraryPerson, head: &RequestHead) -> Reply {
+        let known = [
+            "folder", "kind", "order", "trash", "broken", "after", "limit",
+        ];
+        let read =
+            Query::read(&head.target, &known).and_then(|query| Ok((entries_asked(&query)?, query)));
+        let (asked, query) = match read {
+            Ok(read) => read,
+            Err(invalid) => return parameter_invalid(&invalid.0),
+        };
+        if asked.broken {
+            return not_yet_available(Later::Editing);
+        }
+        let Some(order) = asked.order else {
+            return not_yet_available(Later::Publishing);
+        };
+        let answer = async {
+            if let Some(folder) = &asked.filter.folder
+                && !asked.filter.trash
+            {
+                read_folder(self.reading(), &person.viewer(), folder).await?;
+            }
+            let viewer = ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?;
+            let collation = Collation::of(person.language)?;
+            let listed = list_entries(
+                self.index,
+                self.freshness,
+                &viewer,
+                &asked.filter,
+                order,
+                &collation,
+            )?;
+            let checked = query.checked_form(language_name(person));
+            self.listed_page(
+                person,
+                listed,
+                order,
+                &checked,
+                query.value("after"),
+                asked.limit,
+            )
+        };
+        answer.await.unwrap_or_else(Reply::failure)
+    }
+
+    /// `POST /search`: a page of the entries out of the trash bin the person may view that
+    /// match `text`, in the order `name` (CON-65).
+    pub(super) async fn search(&self, person: &LibraryPerson, request: InboundRequest) -> Reply {
+        let asked = match read_request(request, &[Asked::Search]).await {
+            Ok(asked) => asked,
+            Err(reply) => return reply,
+        };
+        let answer = async {
+            let text = asked.text("text").unwrap_or_default();
+            let query = SearchQuery::new(&text)
+                .ok_or_else(|| Failure::new(ErrorCode::HTTP_BODY_INVALID))?;
+            let kind = asked.text("kind").as_deref().and_then(kind_of);
+            let limit = asked.integer("limit").unwrap_or(DEFAULT_LIMIT);
+            let viewer = ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?;
+            let collation = Collation::of(person.language)?;
+            let found = search_entries(
+                self.index,
+                self.freshness,
+                &viewer,
+                &query,
+                kind,
+                &collation,
+            )?;
+            let kind_text = asked.text("kind").unwrap_or_default();
+            let checked = format!(
+                "language={}\nkind={kind_text}\nlimit={limit}\ntext={text}",
+                language_name(person)
+            );
+            let after = asked.text("after");
+            self.listed_page(
+                person,
+                found,
+                ListOrder::Name,
+                checked.as_bytes(),
+                after.as_deref(),
+                limit,
+            )
+        };
+        answer.await.unwrap_or_else(Reply::failure)
+    }
+
+    /// `GET /entries/{entry}`: the entry as the person receives it (CON-16.10, CON-13.4).
+    pub(super) async fn read_entry(&self, person: &LibraryPerson, head: &RequestHead) -> Reply {
+        let Some(id) = path_id(&head.target, 0) else {
+            return Reply::failure(Failure::new(ErrorCode::LIB_NOT_FOUND));
+        };
+        let answer = async {
+            let uses = IndexUses {
+                index: self.index,
+                freshness: self.freshness,
+                viewer: ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?,
+            };
+            read_entry_for(self.reading(), &person.viewer(), &id, &uses).await
+        };
+        match answer.await {
+            Ok(entry) => entry_reply(Status::Ok, &entry),
+            Err(failure) => Reply::failure(failure),
+        }
+    }
+
+    /// `POST /entries/{entry}/acts`: an act of CON-16.12, done or, for `move`, tried; those of
+    /// later versions answer `CYX_NOT_YET_AVAILABLE` (CON-62.5).
+    pub(super) async fn entry_act(&self, person: &LibraryPerson, request: InboundRequest) -> Reply {
+        let Some(entry) = path_id(&request.head.target, 1) else {
+            return Reply::failure(Failure::new(ErrorCode::LIB_NOT_FOUND));
+        };
+        let request_id = match request_id_of(&request) {
+            Ok(id) => id,
+            Err(failure) => return Reply::failure(failure),
+        };
+        let accepted = [
+            Asked::Rename,
+            Asked::SetTags,
+            Asked::Move,
+            Asked::Publish,
+            Asked::Restore,
+            Asked::Delete,
+            Asked::Recover,
+            Asked::Endorse,
+            Asked::RemoveEndorsement,
+            Asked::DownloadDefinition,
+        ];
+        let asked = match read_request(request, &accepted).await {
+            Ok(asked) => asked,
+            Err(reply) => return reply,
+        };
+        let Some(change) = change_of(&asked) else {
+            return not_yet_available(Later::Publishing);
+        };
+        let entry_request = match asked.on() {
+            Ok(on) => EntryRequest { entry, on, change },
+            Err(failure) => return Reply::failure(failure),
+        };
+        self.entry_act_of(person, &entry_request, asked.tried(), request_id)
+            .await
+            .unwrap_or_else(Reply::failure)
+    }
+
+    /// The act `entry_request` by `person`, done, or tried when `tried` (CON-62.3).
+    async fn entry_act_of(
+        &self,
+        person: &LibraryPerson,
+        entry_request: &EntryRequest,
+        tried: bool,
+        request_id: ceyx_contracts::generated::Uuid,
+    ) -> Result<Reply, Failure> {
+        let acts = self.acts();
+        let requester = person.requester(request_id);
+        if tried {
+            let preview = try_move_entry(acts, &requester, entry_request).await?;
+            return Ok(preview_reply(&preview));
+        }
+        let uses = IndexUses {
+            index: self.index,
+            freshness: self.freshness,
+            viewer: ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?,
+        };
+        Ok(
+            match run_entry_act(acts, &requester, entry_request, &uses).await? {
+                EntryOutcome::Done(after) => entry_reply(Status::Ok, &after),
+                EntryOutcome::PanelInUse(entries) => panel_in_use(&entries),
+            },
+        )
+    }
+}
+
+/// The act of `asked`, or `None` for an act of a later version (CON-62.5).
+fn change_of(asked: &LibraryRequest) -> Option<EntryChange> {
+    Some(match asked.request {
+        Asked::Rename => EntryChange::Rename {
+            name: asked.text("name").unwrap_or_default(),
+            description: asked.text("description"),
+        },
+        Asked::SetTags => EntryChange::SetTags {
+            tags: asked.texts("tags"),
+        },
+        Asked::Move => EntryChange::Move {
+            folder: asked.id("folder")?,
+        },
+        Asked::Delete => EntryChange::Delete,
+        Asked::Recover => EntryChange::Recover,
+        Asked::Endorse => EntryChange::Endorse,
+        Asked::RemoveEndorsement => EntryChange::RemoveEndorsement,
+        _ => return None,
+    })
+}

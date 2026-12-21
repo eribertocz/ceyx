@@ -28,6 +28,7 @@ panic = "deny"
 [dependencies]
 libfuzzer-sys = "=0.4.13"
 tokio = { version = "1.54.1", features = ["full"] }
+ceyx-archive = { path = "../crates/archive" }
 ceyx-clock-and-randomness = { path = "../crates/clock_and_randomness" }
 ceyx-configuration = { path = "../crates/configuration" }
 ceyx-contracts = { path = "../crates/contracts" }
@@ -76,6 +77,13 @@ bench = false
 [[bin]]
 name = "check_typeface_file"
 path = "targets/check_typeface_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read_import"
+path = "targets/read_import.rs"
 test = false
 doc = false
 bench = false

@@ -5,8 +5,8 @@ use ceyx_contracts::document::{DocumentIdentity, Node, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     FolderAction, FolderContract, FolderDocument, FolderEffectiveGrant, FolderEffectiveGrantLevel,
-    FolderGrant, FolderGrantLevel, FolderKind as DocumentKind, FolderPersonIdentity, Identity,
-    write_folder,
+    FolderGrant, FolderGrantLevel, FolderKind as DocumentKind, FolderPersonIdentity,
+    FolderTrashState, Identity, write_folder,
 };
 use ceyx_roles::{Action, Actions, Effective, Grant};
 use ceyx_storage::tree::{Folder, FolderKind};
@@ -57,7 +57,12 @@ fn base_of(folder: &Folder, grants: &[Grant]) -> Result<FolderDocument, Failure>
         name: folder.name.clone(),
         owner,
         parent: folder.parent.clone(),
-        trash: None,
+        trash: folder.trash.as_ref().map(|trash| FolderTrashState {
+            from: trash.from.clone(),
+            since: trash.since.clone(),
+            until: trash.until.clone(),
+            with: trash.with.clone(),
+        }),
     })
 }
 

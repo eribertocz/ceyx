@@ -16,7 +16,7 @@ use super::entry::{EntryState, IndexedEntry};
 use super::folders::FolderView;
 use super::index::{Held, LibraryIndex};
 use super::search::{SearchQuery, TextPlace};
-use super::sequences::ENTRIES_PREFIX;
+use super::sequences::{ENTRIES_PREFIX, IndexedState};
 use crate::follow::Follower;
 
 /// The most entries of a page of search (STO-5.12, CON-16.4).
@@ -168,6 +168,30 @@ impl LibraryIndex {
         let entries: Vec<IndexedEntry> = found.by_ref().take(SEARCH_PAGE).cloned().collect();
         let more = found.next().is_some();
         Ok(SearchPage { entries, more })
+    }
+
+    /// The state of the entry `id` as the index holds it, its last step and its body, from
+    /// which a list delivers the whole `ceyx.entry` (CON-64.1, CON-48.3); `None` when the index
+    /// holds no such entry. The caller has the entry from [`LibraryIndex::list`], so the person
+    /// may view it.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the lock is broken.
+    pub fn entry_state(&self, id: &Identifier) -> Result<Option<IndexedState>, Failure> {
+        let sequence = SequenceName::new(&format!("{ENTRIES_PREFIX}{}", id.as_str()))?;
+        Ok(self.lock()?.states.get(&sequence).cloned())
+    }
+
+    /// The folder tree and the grants of each folder as the index holds them, for the filters
+    /// of a list (CON-16.4).
+    ///
+    /// # Errors
+    ///
+    /// As [`LibraryIndex::list`].
+    pub fn folder_view(&self, freshness: &dyn Freshness) -> Result<FolderView, Failure> {
+        freshness.behind()?;
+        Ok(self.lock()?.folders.clone())
     }
 
     /// Whether the person may open the published version of the entry `id` (STO-5.4).
