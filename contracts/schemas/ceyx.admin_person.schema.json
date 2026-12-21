@@ -39,7 +39,7 @@
       "maxLength": 320
     },
     "last_sign_in": {
-      "$ref": "common.schema.json#/$defs/instant"
+      "$ref": "common.schema.json#/$defs/date"
     },
     "role": {
       "enum": [

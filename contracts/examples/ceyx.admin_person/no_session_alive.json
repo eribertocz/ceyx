@@ -6,6 +6,6 @@
     "issuer": "https://login.example.invalid",
     "subject": "a1b2c3d4"
   },
-  "last_sign_in": "2026-11-02T17:40:00Z",
+  "last_sign_in": "2026-11-02",
   "sessions_alive": 0
 }
