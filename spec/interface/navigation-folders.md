@@ -249,7 +249,7 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | 2 | Opening a folder three levels down; then Arrow right on a closed folder of the tree | Its ancestors expanded and it selected; the level opens without a request | NAV-18.1 |
 | 3 | The same folder at 900 px | No tree; its folders first in the list; the Breadcrumb | NAV-18.1, NAV-18.2 |
 | 4 | A folder whose `may` holds `view` only | No "New folder", no "Import"; the menu of its entries holds only the favorite and the pin | NAV-18.2, NAV-18.4 |
-| 5 | 60 entries in a folder | 50 rows and "Load 10 more"; after it, 60; no new history step | NAV-18.3, NAV-16.1 |
+| 5 | 60 entries in a folder | 50 rows and "Load 50 more"; after it, 60; no new history step | NAV-18.3, NAV-16.1 |
 | 6 | Sorting by "Last published" | `order=changed`; the folder rows stay first, by name | NAV-18.3 |
 | 7 | An entry with `endorsed` | The mark "Reviewed" with its icon and its text | NAV-18.3 |
 | 8 | 20 items pinned; the menu of a 21st | "Pin to the side bar" disabled with its tooltip | NAV-18.4 |
