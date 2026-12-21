@@ -28,6 +28,7 @@
     position: fixed;
     inset-block-end: var(--space-16);
     inset-inline: var(--space-16);
+    z-index: var(--layer-1);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
