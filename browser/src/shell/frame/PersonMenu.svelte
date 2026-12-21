@@ -1,10 +1,11 @@
 <!--
   The person's menu of the frame (NAV-1.5): Preferences, "Help" when a help address is configured,
-  "Keyboard shortcuts", which opens its dialog, and "Sign out".
+  "Keyboard shortcuts", which opens its dialog, and "Sign out"; or the items given, such as those
+  of 0.3.0 (NAV-16.2).
 -->
 <script lang="ts">
   import { MenuButton } from "../../base_components";
-  import { personMenuOf } from "./menu";
+  import { personMenuOf, type PersonMenuItem } from "./menu";
   import ShortcutsDialog from "./ShortcutsDialog.svelte";
 
   /** The properties of the person's menu. */
@@ -13,6 +14,8 @@
     help: string | undefined;
     /** What "Sign out" does. */
     onSignOut: () => void;
+    /** The items of the menu; those of 0.2.0 when none are given. */
+    items?: readonly PersonMenuItem[] | undefined;
   }
 
   const properties: Properties = $props();
@@ -29,5 +32,9 @@
   }
 </script>
 
-<MenuButton text="frame.menu.label" acts={personMenuOf(properties.help)} onAct={act} />
+<MenuButton
+  text="frame.menu.label"
+  acts={properties.items ?? personMenuOf(properties.help)}
+  onAct={act}
+/>
 <ShortcutsDialog open={shortcutsOpen} onClose={() => (shortcutsOpen = false)} />
