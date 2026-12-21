@@ -90,10 +90,22 @@ pub fn trash_changes(
     Ok(changes)
 }
 
+/// The parent the folder deleted `folder` of `on` returns into when it is recovered (CON-66.3):
+/// its `trash.from`, or the top when it has none or when that folder is itself in the trash bin.
+#[must_use]
+pub fn returns_into(on: &HeldTree, folder: &Folder) -> Option<Identifier> {
+    folder
+        .trash
+        .as_ref()
+        .and_then(|trash| trash.from.clone())
+        .filter(|from| !on.folder(from).is_some_and(Folder::in_trash))
+}
+
 /// Where a folder recovered from the trash bin goes (CON-66.3, ROL-10.6).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RecoveredInto {
-    /// Into its `trash.from`, or to the top when it has none.
+    /// Into its `trash.from`, or to the top when it has none or when that folder is in the
+    /// trash bin.
     Before,
     /// Into this folder, as a shared folder: the personal folder of a forgotten owner,
     /// recovered into the personal folder of an administrator (ROL-10.6).
@@ -123,10 +135,9 @@ pub fn recover_changes(
                 .is_some_and(|trash| trash.with.is_none())
         })
         .ok_or_else(|| Failure::new(ErrorCode::LIB_NOT_FOUND))?;
-    let from = folder.trash.as_ref().and_then(|trash| trash.from.clone());
     let root = match into {
         RecoveredInto::Before => Folder {
-            parent: from,
+            parent: returns_into(on, folder),
             trash: None,
             ..folder.clone()
         },

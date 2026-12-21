@@ -28,7 +28,7 @@ pub use change::{ChangedTree, TreeChange, apply, apply_all, last_used, write_par
 pub use folder::{Folder, FolderKind, FolderOwner, FolderTrash, NameForm, bucket_of};
 pub use held::HeldTree;
 pub use read::read_tree;
-pub use trash::{RecoveredInto, TrashTime, recover_changes, trash_changes};
+pub use trash::{RecoveredInto, TrashTime, recover_changes, returns_into, trash_changes};
 
 #[cfg(test)]
 mod tests;

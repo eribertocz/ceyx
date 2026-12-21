@@ -7,6 +7,7 @@ use ceyx_contracts::generated::Identity;
 use ceyx_roles::{Action, Actions, FolderAct, Item, Parent, Role};
 use ceyx_storage::tree::{
     Folder, FolderKind, HeldTree, RecoveredInto, TreeChange, last_used, recover_changes,
+    returns_into,
 };
 
 use super::check::{ActInput, Checked, allowed, may_on, refused, touched};
@@ -89,7 +90,7 @@ pub(super) async fn recover(
     if folder_identity(folder, place.own_grants())? != *on {
         return Err(refused(ErrorCode::LIB_STATE_CHANGED));
     }
-    let from: Option<Identifier> = folder.trash.as_ref().and_then(|trash| trash.from.clone());
+    let from = returns_into(tree, folder);
     let mut changes = Vec::new();
     let into = if matches!(folder.kind, FolderKind::Personal { .. }) {
         into_own_personal(input, tree, &mut changes)?

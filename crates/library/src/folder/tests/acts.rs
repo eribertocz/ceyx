@@ -342,7 +342,7 @@ async fn con_66_2_con_17_10_acts_refused_on_a_folder_in_the_trash_bin_and_on_a_k
 }
 
 #[tokio::test]
-async fn con_66_3_a_folder_is_recovered_only_on_its_state_and_by_whoever_may() {
+async fn con_66_3_a_folder_whose_former_parent_is_in_the_trash_bin_is_recovered_at_the_top() {
     let world = World::new().await;
     let admin = Someone::administrator();
     let company = world.create(&admin, None, "Company").await;
@@ -366,6 +366,13 @@ async fn con_66_3_a_folder_is_recovered_only_on_its_state_and_by_whoever_may() {
         code(world.act(&admin, stale).await),
         "CYX_LIB_STATE_CHANGED"
     );
+    let recover = TreeRequest::Recover {
+        folder: sales.clone(),
+        on: world.on(&sales).await,
+    };
+    world.act(&admin, recover).await.unwrap();
+    let recovered = world.read(&admin, &sales).await.unwrap();
+    assert!(recovered.parent.is_none() && recovered.trash.is_none());
     let stranger = Someone::author("ana", &["finance"]);
     let hidden = TreeRequest::Recover {
         folder: company.clone(),

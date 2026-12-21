@@ -149,6 +149,34 @@ async fn con_66_3_a_folder_recovered_returns_with_every_folder_sent_with_it() {
 }
 
 #[tokio::test]
+async fn con_66_3_a_folder_whose_former_parent_is_in_the_trash_bin_returns_at_the_top() {
+    let store = FakeStore::default();
+    let on = company(&store).await;
+    let on = write_all(
+        &store,
+        &on,
+        trash_changes(&on, &id("f_sales"), &time()).unwrap(),
+    )
+    .await;
+    let on = write_all(
+        &store,
+        &on,
+        trash_changes(&on, &id("f_company"), &time()).unwrap(),
+    )
+    .await;
+    let changes = recover_changes(&on, &id("f_sales"), &RecoveredInto::Before).unwrap();
+    let after = write_all(&store, &on, changes).await;
+    assert_eq!(
+        *after.folder(&id("f_sales")).unwrap(),
+        shared("f_sales", "Sales", None)
+    );
+    assert_eq!(
+        *after.folder(&id("f_east")).unwrap(),
+        shared("f_east", "East", Some("f_sales"))
+    );
+}
+
+#[tokio::test]
 async fn con_66_3_a_sibling_that_took_the_name_meanwhile_recovers_nothing() {
     let store = FakeStore::default();
     let on = company(&store).await;
