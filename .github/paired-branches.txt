@@ -31,6 +31,6 @@
 582 spec/forced-colors-actions
 689 spec/version-delivery
 640 spec/batch-0-3-0-a
-744 spec/administration-schemas
+746 spec/administration-schemas
 737 spec/library-trash
 738 spec/admin-texts
