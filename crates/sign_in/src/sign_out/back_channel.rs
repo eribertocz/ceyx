@@ -3,6 +3,7 @@
 
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::{Reply, ReplyBody, Status};
+use ceyx_index::session::SessionPerson;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::HeldSessions;
 
@@ -14,13 +15,16 @@ use crate::id_token::LogoutTokenExpectations;
 use crate::session::Sessions;
 
 /// What a back-channel sign-out did.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BackChannelOutcome {
     /// The token was accepted: the sessions it named that this call ended, none when no session
     /// matched.
     Ended {
         /// How many sessions this call ended.
         sessions: usize,
+        /// The person of the sessions ended, for the activity log (ROL-7.1); none when none
+        /// was ended.
+        person: Option<SessionPerson>,
     },
     /// The pair (`iss`, `jti`) of the token was already seen within 10 minutes: nothing was
     /// done (CON-45.8).
@@ -64,16 +68,23 @@ impl BackChannel<'_> {
             LogoutTarget::Person(person) => self.sessions.index.of_person(person),
         };
         let mut sessions = 0;
+        let mut person = None;
         for sequence in named? {
+            let entry = self.sessions.index.entry(&sequence)?;
             match end_named(&self.sessions, feed, memory, &sequence).await {
-                Ok(ended) => sessions += usize::from(ended),
+                Ok(ended) => {
+                    sessions += usize::from(ended);
+                    if ended && person.is_none() {
+                        person = entry.map(|entry| entry.person);
+                    }
+                }
                 Err(failure) => {
                     self.seen.forget(&token.issuer, &token.jti)?;
                     return Err(failure);
                 }
             }
         }
-        Ok(BackChannelOutcome::Ended { sessions })
+        Ok(BackChannelOutcome::Ended { sessions, person })
     }
 }
 
@@ -82,9 +93,9 @@ impl BackChannel<'_> {
 /// `CYX_SIGN_TOKEN_INVALID` with 400 and `Cache-Control: no-store` for a refused token; any
 /// other failure with the status of its class.
 #[must_use]
-pub fn back_channel_reply(outcome: Result<BackChannelOutcome, Failure>) -> Reply {
+pub fn back_channel_reply(outcome: &Result<BackChannelOutcome, Failure>) -> Reply {
     match outcome {
         Ok(_) => Reply::new(Status::Ok, ReplyBody::Empty),
-        Err(failure) => Reply::back_channel_failure(failure),
+        Err(failure) => Reply::back_channel_failure(*failure),
     }
 }

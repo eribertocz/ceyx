@@ -18,7 +18,9 @@ http_client = { lines = 94.89, regions = 94.96 }
 http_server = { lines = 96.94, regions = 95.86 }
 images = { lines = 95.84, regions = 92.07 }
 index = { lines = 94.89, regions = 91.89 }
-roles = { lines = 98.3, regions = 98.57 }
+library = { lines = 97.04, regions = 92.75 }
+limits = { lines = 96.63, regions = 95.38 }
+roles = { lines = 99.29, regions = 99.49 }
 sign_in = { lines = 100.0, regions = 96.88 }
 storage = { lines = 96.11, regions = 91.59 }
 telemetry = { lines = 93.95, regions = 92.17 }
@@ -27,10 +29,10 @@ web_door = { lines = 95.27, regions = 92.44 }
 
 [browser]
 administration = { lines = 100.0, branches = 100.0 }
-base_components = { lines = 73.08, branches = 69.39 }
+base_components = { lines = 90.09, branches = 77.65 }
 contracts = { lines = 96.41, branches = 92.21 }
 design_layer = { lines = 99.27, branches = 91.56 }
-icons = { lines = 85.71, branches = 0.0 }
+icons = { lines = 87.5, branches = 0.0 }
 "main.ts" = { lines = 100.0, branches = 100.0 }
 router = { lines = 100.0, branches = 100.0 }
 server_client = { lines = 96.01, branches = 87.93 }

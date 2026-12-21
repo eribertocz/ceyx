@@ -51,6 +51,16 @@ the library a person uses every day are in their own chapter.
   `admin.activity.download`, which downloads the range (CON-67.7). A filter by person (from
   People) shows as a line `activity.person` with a Button `activity.person.clear`. A person
   forgotten is shown as `activity.former_member` (CON-19.3).
+  "Who" is, for a person, the `name` of `ceyx.admin_person` (CON-67.3) when the pages of People
+  read hold them, else `activity.former_member`; for an operator `activity.actor.operator` with
+  its `command`; for the system `activity.actor.system`. "On" is `activity.object.<kind>` with
+  the `id`, and no read per row (PRI-19). The range counts days in the device's time zone, as
+  NAV-14.5 does: `from` is the start of today, or of the day 6 or 30 days before, and `to` the
+  start of tomorrow; verify and download send the same days. The filter by person is held in
+  the memory of Administration and the address stays `/admin/activity` (NAV-16.1), so a reload
+  shows everyone. Moments are written as NAV-14.5 writes them; the groups of a person in People
+  are joined as a list of the person's language, with the whole text as the accessible name of
+  the cell when it is shortened (DSG-6.1).
 - **NAV-15.7.** **One's own activity.** The screen `/activity`, `screen.activity`, from the item
   of the same name in the person's menu, after Preferences: the list and the filters of
   NAV-15.6 without "who", the person filter, verify and download, on the person's own records
@@ -71,9 +81,9 @@ the library a person uses every day are in their own chapter.
 ## The texts of Administration and of one's own activity
 
 In the subset of ICU MessageFormat of ENG-3.17. The texts of the acts and of the kinds of an
-object are those of the activity log, one key per act: `activity.act.<act>` with the name of
-CON-15.8 (`activity.act.create_folder` "Folder created", "Carpeta creada"), written when the
-issue of the screens builds them, in this table.
+object are those of the activity log: one key per act of CON-15.8, `activity.act.<act>`, and
+one per kind of object, `activity.object.<kind>`, in this table. The Select `activity.act`
+offers the acts 0.3.0 records.
 
 | Key | English | Spanish | Rule |
 |---|---|---|---|

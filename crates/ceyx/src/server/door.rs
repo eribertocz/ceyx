@@ -1,23 +1,31 @@
 //! The web door of the server with a handler for every route of 0.2.0 that another module
-//! serves (CON-27, CON-26.7), and the count of the requests in course around it (ADM-8.6).
+//! serves (CON-27, CON-26.7), the limit of the requests of each person (ADM-5.1, ADM-5.6), the
+//! key set of `keys.signing` (SGN-11.1), and the count of the requests in course around it
+//! (ADM-8.6).
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ceyx_configuration::brand::BrandColor;
-use ceyx_configuration::{Configuration, KeyPath};
+use ceyx_configuration::{Configuration, KeyPath, Secrets};
 use ceyx_contracts::error::Failure;
-use ceyx_http_server::{Handler, HttpMethod, InboundRequest, ReplyFuture};
+use ceyx_crypto::SigningKey;
+use ceyx_http_server::{Handler, HttpMethod, InboundRequest, ReplyFuture, RequestHead};
 use ceyx_images::{Logo, clean_logo};
+use ceyx_limits::{RequestLimiter, RequestLimits};
+use ceyx_web_door::activity::{ActivityHandler, ActivityReaders, Reader, ReaderFuture};
 use ceyx_web_door::capabilities::{CapabilitiesHandler, CapabilitiesValues, NeighborVersions};
+use ceyx_web_door::cursor::CursorKeys;
 use ceyx_web_door::events::EventsHandler;
 use ceyx_web_door::health::{HealthHandler, Readiness};
+use ceyx_web_door::published::KeySet;
 use ceyx_web_door::sign_out::{BackChannelHandler, SignOutHandler};
-use ceyx_web_door::{Brand, InstallationValues, WebDoor};
+use ceyx_web_door::{Brand, DoorLimit, InstallationValues, WebDoor};
 
 use super::application::application;
-use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts};
+use super::client_key::private_key_document;
+use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts, valid_session};
 use super::shared::Shared;
 
 use HttpMethod::{Delete, Get, Patch, Post};
@@ -39,6 +47,10 @@ const PERSON_ROUTES: [(HttpMethod, &str); 4] = [
 
 /// The routes of sign-in (SGN-3).
 const SIGN_IN_ROUTES: [(HttpMethod, &str); 2] = [(Get, "/signin"), (Get, "/signin/return")];
+
+/// The default of `limits.requests_per_minute` and of `limits.program_requests_per_minute`
+/// (CFG-7.1, CFG-7.2), for a configuration that does not hold the key.
+const DEFAULT_REQUESTS_PER_MINUTE: u32 = 300;
 
 /// The routes of the health checks (ADM-6.1).
 const HEALTH_ROUTES: [(HttpMethod, &str); 2] = [(Get, "/healthz"), (Get, "/readyz")];
@@ -125,7 +137,9 @@ pub(crate) fn web_door(
         kind: FeedRoutesKind::SignIn,
     });
     let installation = InstallationValues::read(configuration)?;
+    let limit = door_limit(shared, configuration, Arc::clone(&ports))?;
     let mut door = WebDoor::new(application(), brand(configuration)?, &installation)
+        .with_limit(limit)
         .with_handler(Get, "/api/v1/capabilities", Arc::new(capabilities))?
         .with_handler(Get, "/api/v1/events", Arc::new(events))?
         .with_handler(
@@ -151,6 +165,97 @@ pub(crate) fn web_door(
         }
     }
     Ok(CountedDoor { door, shared })
+}
+
+impl CountedDoor {
+    /// The same door with the handler of `GET /api/v1/activity` (CON-15.15): who reads from the
+    /// session, the log from the store, its cursors under the keys of `keys.sessions` of
+    /// `secrets` (CON-31.2).
+    ///
+    /// # Errors
+    ///
+    /// `CYX_INTERNAL` when `keys.sessions` has no value or one is not of its form, which the
+    /// configuration refuses before a server starts (CFG-3.24).
+    pub(crate) fn with_activity(self, secrets: &Secrets) -> Result<Self, Failure> {
+        let Self { door, shared } = self;
+        let readers = Arc::new(ServerPorts(shared));
+        let keys = CursorKeys::from_secrets(secrets)?;
+        let handler =
+            ActivityHandler::new(readers, shared.store, keys, Arc::clone(&shared.clock_port));
+        let door = door.with_handler(Get, "/api/v1/activity", Arc::new(handler))?;
+        Ok(Self { door, shared })
+    }
+
+    /// The same door, publishing the key set of `keys.signing` of `secrets`, in its order
+    /// (SGN-11.1, SGN-11.2); an empty set when the configuration names no key.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_INTERNAL` when an item is not a signing key, which the configuration refuses before
+    /// a server starts (CFG-3.23).
+    pub(crate) fn with_key_set(self, secrets: &Secrets) -> Result<Self, Failure> {
+        let Self { door, shared } = self;
+        let path = KeyPath::from_parts("keys", "signing").ok_or_else(Failure::internal)?;
+        let keys = secrets
+            .list(&path)
+            .unwrap_or_default()
+            .iter()
+            .map(|value| {
+                let document =
+                    private_key_document(value.expose()).ok_or_else(Failure::internal)?;
+                SigningKey::from_pkcs8(&document).map_err(|_| Failure::internal())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let door = door.with_key_set(KeySet::new(&keys));
+        Ok(Self { door, shared })
+    }
+}
+
+/// The limit of the requests of each person of `configuration` (ADM-5.1, CFG-7.1, CFG-7.2), the
+/// session checked by `ports` and the servers alive of `shared` (ADM-5.3, ADM-5.6).
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when a limit is outside the numbers of its bounds, which the configuration
+/// refuses before a server starts (CFG-7.1).
+fn door_limit(
+    shared: &'static Shared,
+    configuration: &Configuration,
+    ports: Arc<ServerPorts>,
+) -> Result<DoorLimit, Failure> {
+    let per_minute = |name: &str| -> Result<u32, Failure> {
+        let key = KeyPath::from_parts("limits", name).ok_or_else(Failure::internal)?;
+        configuration
+            .integer(&key)
+            .map_or(Ok(DEFAULT_REQUESTS_PER_MINUTE), |value| {
+                u32::try_from(value).map_err(|_| Failure::internal())
+            })
+    };
+    let limits = RequestLimits {
+        person: per_minute("requests_per_minute")?,
+        program: per_minute("program_requests_per_minute")?,
+    };
+    Ok(DoorLimit {
+        gate: ports,
+        limiter: Arc::new(RequestLimiter::new(limits)),
+        alive: Arc::clone(&shared.alive),
+        clock: Arc::clone(&shared.clock_port),
+        metrics: shared.metrics.clone(),
+    })
+}
+
+impl ActivityReaders for ServerPorts {
+    fn reader_of<'request>(&'request self, head: &'request RequestHead) -> ReaderFuture<'request> {
+        Box::pin(async move {
+            let session = valid_session(self.0, head).await?;
+            let record = session.record();
+            Ok(Reader::of(
+                &record.entry.person,
+                record.role,
+                record.entry.kind,
+            ))
+        })
+    }
 }
 
 /// The handler of `GET /api/v1/capabilities` (CON-12), its role from `ports`.

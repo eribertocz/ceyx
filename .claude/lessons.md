@@ -83,6 +83,31 @@ apply it.
 3. A defect of the plan found during a wave is fixed by an issue in that same wave when it can
    run alongside, and written in the log the same day.
 
+## Where the time goes (from 2026-12-20)
+
+The specification author is the one who answers for the date. It measures where the time goes for
+the whole project, never only when asked, and changes the strategy when a cause repeats.
+
+1. **Every check-in, at most 5 minutes apart, the queue of CI never idles.** Read the run in
+   progress and the one waiting. When nothing waits and a head of an open pull request or of
+   `main` has no run, re-run it in the same check-in (until `requeue`, CIN-3.19, does it).
+2. **Every two hours, one line in the time log below.** The window, the code pull requests
+   merged, the minutes the queue stood idle, the rounds that failed and why, the minutes a link
+   waited for the maintainer, the cause that cost most, and the strategy applied to it.
+3. **A cause that appears twice gets a rule or a tool**, in the next specification pull
+   request, never later: a lesson below, a line of the implementation prompt, or a check.
+4. **The longest chain of dependencies goes first.** Its next issue starts the minute its
+   dependency merges; the prompt of each next session is written beforehand.
+5. **Every open pull request is subscribed to**, mine and the implementers', the minute it
+   opens; the list of open pull requests is read at every check-in.
+
+### Time log
+
+| Window | Code merged | Queue idle | Failed rounds | Cost most | Strategy |
+|---|---|---|---|---|---|
+| 2026-12-20 08:00–13:45 | none | about 90 minutes: dropped runs of #690 and #702 re-run late | #690 (references missing, then 88 references of 1 px), #702 (coverage under its floor), #695 (pair moved twice) | Dropped runs seen late, and rounds that CI found, not the implementer | `requeue` (CIN-3.19); check-ins every 5 minutes; the prompt asks every check the change can break to run locally first (lesson 7) |
+| 2026-12-20 13:45–16:30 | #695, #707 (spec), #710 | about 40 minutes: `preview-publish` of `main` dropped pending runs five times; three links waited 30 to 50 minutes for a merge | #690 (1 px references, then every `-es` reference a copy of `-en`), #709 (re-run kept the old base) | Issues whose "Files" missed paths (#692, #711, #713: four rounds of additions) and a merge of #710 seen late | The check-in reads merged pull requests and every new comment first; before opening an issue, the author compiles the change of "Files" in thought: every struct literal, re-export and test that reaches the new code |
+
 ## Authorization
 
 1. **Nothing outside the approved plan.** No issue, pull request or branch is created for work
@@ -186,6 +211,14 @@ apply it.
    is not checked by the script; set it after every merge of `main`.
 6. **Generated files are never edited.** `spec/INDEX.md`, `spec/coverage/*` (except
    `sections.md`) and `spec/reference/error-codes.md` come from their sources; edit the source.
+7. **The prompt of an implementation session names the checks to run locally before each push:**
+   `just check`, `just coverage` when it changes a crate with a floor, and the image check with
+   the drawn images opened when it changes a screen or a component. A reference image is never a
+   placeholder. #690 and #702 each lost a full run of CI to a check that ran only in CI.
+8. **A paired branch merges `main` only when its pull request does not run.** Moving the pair
+   while the implementation runs makes `scope` fail; #695 lost a run that way.
+9. **Check every path an issue needs, the closed lists of names included, before it is
+   approved.** #697 was replaced by #703 for the four paths of the list of contract names.
 
 ## How the maintainer works
 
@@ -327,3 +360,6 @@ The specification author keeps every session moving:
 | 2026-12-13 | Pull requests #279 and #280 | The plan split a change whose specification and code each fail CI without the other into two pull requests; neither can be merged, since `main` refuses a red pull request | CIN-3.11: such a change is one paired pull request. A plan checks, for every row, that its specification part passes CI on `main` alone |
 | 2026-12-18 | Release of 0.2.0, issue #587 | Cases that only the whole matrix runs passed the CI of their pull requests and failed afterwards in the nightly `full-matrix`, which gates the release; the specification author read only the CI of `main` | CIN-3.12: `full-matrix` on every pull request that is not text, before it merges; FLU-12.2: a red nightly `full-matrix` stops new work, and every round reads `full-matrix` |
 | 2026-12-19 | Plan of 0.3.0 | I asked the maintainer how to split 0.3.0 without reading what Accipiter 0.4.0, Menura 1.5.0 and Mergus 0.7.0 had released, took a date from a stale roadmap table of Mergus, and changed my recommendation three times as I read | RDM-9.2 and Milestones 5: the neighbors are read first, from their tags and release notes; one recommendation, given once the reading is complete |
+| 2026-12-20 | Pull requests #690, #702 | Each lost a run of CI to a check (image, coverage) run only in CI, and their dropped runs were re-run late | Where the time goes 1; lesson 7; CIN-3.19 |
+| 2026-12-20 | Pull request #695 | The paired branch merged `main` while the implementation ran; `scope` failed | Lesson 8 |
+| 2026-12-20 | Issue #697 | Approved without the paths of the closed list of contract names; replaced by #703 | Lesson 9 |

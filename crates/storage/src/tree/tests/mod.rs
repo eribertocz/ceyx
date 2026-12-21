@@ -10,7 +10,7 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::Date;
 
 use super::body::{part_bytes, tree_body};
-use super::change::{ChangedTree, TreeChange, apply, write_parts};
+use super::change::{ChangedTree, TreeChange, apply, apply_all, write_parts};
 use super::folder::{Folder, FolderKind, FolderOwner, NameForm, bucket_of};
 use super::held::HeldTree;
 use super::read::{folders_sequence, read_tree};
@@ -393,4 +393,64 @@ async fn sto_3_13_moving_a_folder_checks_the_depth_of_what_it_holds() {
             .folders()
             .any(|folder| bucket_of(&folder.id) == bucket_of(&id("f_b")))
     );
+}
+
+/// The personal folder `folder` named `name`, at the top.
+fn personal_named(folder: &str, name: &str) -> Folder {
+    Folder {
+        name: name.to_owned(),
+        ..personal(folder, "2026-12-18", 20)
+    }
+}
+
+#[tokio::test]
+async fn con_50_3_con_50_4_personal_folders_take_part_in_no_name_comparison() {
+    let on = three_levels();
+    let ana = TreeChange::Create(personal_named("p_ana", "Top"));
+    let other_ana = TreeChange::Create(personal_named("p_other", "top"));
+    let changed = apply_all(&on, vec![ana, other_ana], &Lowercase, LEVELS).unwrap();
+    assert_eq!(changed.folders.len(), 5);
+    let store = FakeStore::default();
+    let tree = seed(
+        &store,
+        vec![
+            shared("f_ana", "Ana", None),
+            personal_named("p_ana", "Ana"),
+            personal_named("p_eva", "ana"),
+        ],
+    )
+    .await;
+    assert_eq!(tree.folders().count(), 3);
+    let taken = apply(&tree, create("f_new", "ANA", None), &Lowercase, LEVELS);
+    assert_eq!(taken.unwrap_err().code_text(), "CYX_LIB_NAME_TAKEN");
+    let personal = TreeChange::Create(personal_named("p_new", "ANA"));
+    assert!(apply(&tree, personal, &Lowercase, LEVELS).is_ok());
+}
+
+#[tokio::test]
+async fn sto_3_13_several_changes_are_checked_in_order_and_written_as_one_step() {
+    let store = FakeStore::default();
+    let tree = seed(&store, vec![shared("f_top", "Top", None)]).await;
+    let both = vec![
+        TreeChange::Create(personal_named("p_ana", "Ana")),
+        create("f_inside", "Inside", Some("p_ana")),
+    ];
+    let changed = apply_all(&tree, both, &Lowercase, LEVELS).unwrap();
+    let mut touched: Vec<u8> = vec![bucket_of(&id("p_ana")), bucket_of(&id("f_inside"))];
+    touched.dedup();
+    touched.sort_unstable();
+    assert_eq!(
+        changed.written.keys().copied().collect::<Vec<u8>>(),
+        touched
+    );
+    let inside_first = vec![
+        create("f_inside", "Inside", Some("p_ana")),
+        TreeChange::Create(personal_named("p_ana", "Ana")),
+    ];
+    let refused = apply_all(&tree, inside_first, &Lowercase, LEVELS);
+    assert_eq!(refused.unwrap_err().code_text(), "CYX_LIB_NOT_FOUND");
+    assert!(apply_all(&tree, Vec::new(), &Lowercase, LEVELS).is_err());
+    let one_wrong = vec![create("f_new", "New", None), create("f_other", "new", None)];
+    let taken = apply_all(&tree, one_wrong, &Lowercase, LEVELS);
+    assert_eq!(taken.unwrap_err().code_text(), "CYX_LIB_NAME_TAKEN");
 }

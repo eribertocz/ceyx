@@ -128,3 +128,25 @@ async fn con_45_5_the_line_names_the_failed_check_of_the_id_token() {
         .collect();
     assert_eq!(names, ["sign_in_refused.size_and_form"]);
 }
+
+#[tokio::test]
+async fn con_15_9_every_refused_return_is_counted_without_a_session_and_never_recorded() {
+    for (id_token, cookie) in [
+        (ID_TOKEN, None),
+        (ID_TOKEN_WITHOUT_ROLE, Some(attempt_cookie())),
+    ] {
+        let server = Server::new(id_token);
+        let feed = server.feed().await;
+        let routes = server.routes(&feed);
+        let _ = get(&routes, "/signin", &[]).await;
+        let headers: Vec<(&str, &str)> = cookie
+            .iter()
+            .map(|cookie| ("Cookie", cookie.as_str()))
+            .collect();
+
+        let _ = get(&routes, &valid_return(), &headers).await;
+
+        assert_eq!(server.refusals.count(), 1);
+        assert!(server.recording.acts.lock().unwrap().is_empty());
+    }
+}

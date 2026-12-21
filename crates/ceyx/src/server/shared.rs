@@ -1,15 +1,18 @@
 //! What every request and every round of one server share, for the life of its process: the
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
-//! held in memory and those kept renewed, the issuer and the event streams.
+//! held in memory and those kept renewed, the issuer, the event streams, the recorder of the
+//! activity log, the metrics and the servers alive.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::Uuid;
 use ceyx_events::EventStreams;
 use ceyx_index::session::SessionIndex;
+use ceyx_limits::ServersAlive;
 use ceyx_roles::RoleGrants;
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_sign_in::session::Sessions;
@@ -17,6 +20,7 @@ use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps};
 use ceyx_storage::store::ObjectStore;
+use ceyx_telemetry::Metrics;
 use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
@@ -67,6 +71,14 @@ pub(crate) struct Shared {
     pub(crate) streams: Arc<EventStreams>,
     /// The start of the last complete round of the feeds, `None` before the first (STO-5.10).
     pub(crate) complete_round: Mutex<Option<MonotonicInstant>>,
+    /// The one writer of the server's chain of the activity log, for the life of the process,
+    /// which the stop closes (STO-8.1, STO-8.3).
+    pub(crate) recorder: Recorder<'static>,
+    /// The metrics the server is built with (ADM-6.4, CON-15.9).
+    pub(crate) metrics: Metrics,
+    /// The servers alive for this one, which the rounds of the feeds keep and whose number
+    /// gives this server's share of the limits of requests (STO-7.5, ADM-5.3).
+    pub(crate) alive: Arc<ServersAlive<Uuid>>,
     /// Whether the server is stopping (ADM-8.6).
     pub(crate) stopping: AtomicBool,
     /// The requests in course (ADM-8.6).

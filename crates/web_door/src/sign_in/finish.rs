@@ -4,7 +4,8 @@
 
 use std::sync::Arc;
 
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
+use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure};
 use ceyx_contracts::generated::SessionsSessionKind;
 use ceyx_http_server::{CookieName, InboundRequest, Reply, SetCookie, request_cookie};
 use ceyx_roles::Groups;
@@ -62,6 +63,9 @@ impl SignInRoutes<'_, '_> {
                 navigation_page(place.as_str()).with_cookie(session_cookie)
             }
             Err(refusal) => {
+                if is_refusal(refusal.failure) {
+                    self.refusals.refused();
+                }
                 if let Some(name) = refusal.refusal {
                     refused(name, refusal.failure.code_text(), request.request_id);
                 }
@@ -72,7 +76,8 @@ impl SignInRoutes<'_, '_> {
     }
 
     /// Signs in the person of the provider's answer to `request`: the kept place and the
-    /// session cookie. The provider unreachable at the return fails the exchange of the code:
+    /// session cookie, once `sign_in` is recorded (ROL-7.1, CON-15.4); when it cannot be, the
+    /// new session is ended again and the return answers `CYX_ACT_UNAVAILABLE`. The provider unreachable at the return fails the exchange of the code:
     /// the refusal `exchange_failed`, `CYX_SIGN_FAILED` (SGN-3.5).
     async fn signed_in(
         &self,
@@ -107,6 +112,22 @@ impl SignInRoutes<'_, '_> {
             .create(&mut feed, &mut memory, new)
             .await
             .map_err(ReturnRefusal::answered)?;
+        let person = &created.session.record().entry.person;
+        let act = Act::of_person(
+            RecordedAct::SignIn,
+            person.issuer(),
+            person.subject(),
+            Door::Browser,
+            request.request_id,
+        )
+        .map_err(ReturnRefusal::answered)?;
+        if let Err(failure) = self.recorder.ended(&act, Ended::Done).await {
+            let _ = self
+                .sessions()
+                .end(&mut feed, &mut memory, &created.session)
+                .await;
+            return Err(ReturnRefusal::answered(failure));
+        }
         Ok((accepted.place, created.cookie))
     }
 
@@ -178,6 +199,16 @@ fn provider_answer(target: &str) -> ProviderAnswer {
         iss: parameter(target, "iss"),
         error: parameter(target, "error"),
     }
+}
+
+/// Whether the return that answered `failure` was refused, and so counted in
+/// `ceyx_refusals_without_session_total` (CON-15.9): every failure but one of storage, of the
+/// activity log or of the server itself.
+fn is_refusal(failure: Failure) -> bool {
+    !matches!(
+        failure.class(),
+        ErrorClass::Unavailable | ErrorClass::Internal
+    )
 }
 
 /// The refusal of an answer that `failure` ended (SGN-3.5).

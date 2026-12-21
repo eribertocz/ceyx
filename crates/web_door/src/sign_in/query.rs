@@ -20,7 +20,7 @@ pub(super) fn parameter(target: &str, name: &str) -> Option<String> {
 
 /// `text` with every `%` followed by two hexadecimal digits replaced by the byte they write,
 /// once; `None` when a `%` is not followed by two hexadecimal digits or the bytes are not UTF-8.
-fn percent_decoded(text: &str) -> Option<String> {
+pub(crate) fn percent_decoded(text: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;

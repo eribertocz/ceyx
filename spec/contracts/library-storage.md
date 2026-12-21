@@ -122,7 +122,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `id` | id | Yes | The folder's `id` (CON-17.8) |
-| `name` | text(200) | Yes | 1 to 200 code points; unique among the folders of its parent, compared as CNV-4.2 says (STO-3.13) |
+| `name` | text(200) | Yes | 1 to 200 code points; unique among the shared folders of its parent, compared as CNV-4.2 says (STO-3.13); a personal folder takes part in no such comparison (ROL-10.2) |
 | `parent` | id | No | Absent at the top |
 | `kind` | enum | Yes | `shared` or `personal` |
 | `owner` | object | Only `personal`, and there required | The person whose folder it is |
@@ -132,7 +132,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
   when a part's `bucket` differs from the one the body gives it or from the bucket of one of
   its folders; when the folders of a part are not in increasing byte order of `id`; or, over
   the whole tree, when an `id` appears twice, a `parent` names no folder, the parents form a
-  cycle, or two folders of one parent have the same name (CNV-4.2). The depth (CON-17.8) is a
+  cycle, or two shared folders of one parent have the same name (CNV-4.2). The depth (CON-17.8) is a
   [Default] and is checked by the acts, never on reading. Limits (constants): a part is at
   most 64 MB; depth 4. An act that creates, moves or renames a folder and would make its part
   pass 64 MB is refused with `CYX_LIB_TOO_MANY` (CON-17.11).

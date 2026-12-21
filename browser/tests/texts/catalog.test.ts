@@ -11,7 +11,13 @@ import {
   isTextKey,
   textKeys,
 } from "../../src/texts/index";
-import { codeTexts, screenTexts } from "./specification";
+import {
+  SCREEN_TABLES_OF_0_3_0,
+  codeTexts,
+  componentTexts,
+  screenTexts,
+  tableTexts,
+} from "./specification";
 
 /** The text of `key` in `catalog`, which the test expects to format. */
 function shown(catalog: Catalog, key: TextKey, arguments_ = {}): string {
@@ -47,9 +53,13 @@ describe("the catalogs of es and en", () => {
 
   test("nav_1_6_err_5_10_the_test_case_38_keys_are_exactly_those_of_the_specification", async () => {
     const screens = await screenTexts();
+    const components = await componentTexts();
     const codes = await codeTexts();
+    const tables = await Promise.all(SCREEN_TABLES_OF_0_3_0.map(tableTexts));
     const expected = [
       ...screens.map((row) => row.key),
+      ...components.map((row) => row.key),
+      ...tables.flat().map((row) => row.key),
       ...codes.flatMap((row) => {
         const keys = errorTextKeys(row.code);
         return keys === undefined ? [row.code] : [keys.title, keys.action];
@@ -66,6 +76,40 @@ describe("the catalogs of es and en", () => {
       expect([key, english[key]]).toEqual([key, row.english]);
       expect([key, spanish[key]]).toEqual([key, row.spanish]);
     }
+  });
+
+  test("dsg_10_3_the_texts_of_the_base_components_of_0_3_0_have_the_values_of_the_table", async () => {
+    const english = catalogOf("en").texts;
+    const spanish = catalogOf("es").texts;
+    const rows = await componentTexts();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const key = keyOf(row.key);
+      expect([key, english[key]]).toEqual([key, row.english]);
+      expect([key, spanish[key]]).toEqual([key, row.spanish]);
+    }
+  });
+
+  test("eng_3_17_con_13_6_the_texts_of_the_screens_of_0_3_0_have_the_values_of_their_tables", async () => {
+    const english = catalogOf("en").texts;
+    const spanish = catalogOf("es").texts;
+    for (const table of SCREEN_TABLES_OF_0_3_0) {
+      const rows = await tableTexts(table);
+      expect([table.heading, rows.length > 0]).toEqual([table.heading, true]);
+      for (const row of rows) {
+        const key = keyOf(row.key);
+        expect([key, english[key]]).toEqual([key, row.english]);
+        expect([key, spanish[key]]).toEqual([key, row.spanish]);
+      }
+    }
+  });
+
+  test("eng_3_17_a_key_is_in_one_table_only", async () => {
+    const tables = await Promise.all(SCREEN_TABLES_OF_0_3_0.map(tableTexts));
+    const keys = [...(await screenTexts()), ...(await componentTexts()), ...tables.flat()].map(
+      (row) => row.key,
+    );
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   test("nav_1_6_err_5_7_the_test_case_39_home_is_one_key_inicio", () => {
@@ -118,6 +162,21 @@ describe("the texts of the codes", () => {
         row.code,
         row.actionSpanish,
       ]);
+    }
+  });
+
+  test("con_13_6_every_code_has_a_text_and_what_to_do_in_each_language", async () => {
+    for (const row of await codeTexts()) {
+      const keys = errorTextKeys(row.code);
+      for (const language of LANGUAGES) {
+        const texts = catalogOf(language).texts;
+        const shownTexts = keys === undefined ? [] : [texts[keys.title], texts[keys.action]];
+        expect([
+          row.code,
+          language,
+          shownTexts.filter((text) => text.trim() !== "").length,
+        ]).toEqual([row.code, language, 2]);
+      }
     }
   });
 

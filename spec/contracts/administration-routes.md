@@ -15,7 +15,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | Route | Body | Answer | Action | From |
 |---|---|---|---|---|
 | `GET /admin/people` (`order`, `after`) | — | A page (`library-requests.md`) of `ceyx.admin_person` (CON-67.3) | `people` | 0.3.0 |
-| `GET /admin/people/{person}/sessions` | — | `ceyx.sessions` (CON-44.2), without `current` | `people` | 0.3.0 |
+| `GET /admin/people/{person}/sessions` | — | `ceyx.sessions` (CON-44.2); `current` is `true` only for the session of the request itself, as in CON-44.2 | `people` | 0.3.0 |
 | `DELETE /admin/people/{person}/sessions/{session}` | — | 204; the act `sessions_ended` | `people` | 0.3.0 |
 | `POST /admin/people/{person}/forget` | — | 204; the act `forget_person` (CON-19.3, STO-9.4) | `people` | 0.3.0 |
 | `GET /admin/personal_folders` (`after`) | — | A page of `ceyx.admin_personal_folder` (CON-67.4), unused first | `library_admin` | 0.3.0 |

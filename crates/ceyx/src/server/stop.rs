@@ -5,9 +5,6 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use ceyx_activity_log::chain::ChainWriter;
-use ceyx_storage::sequence::StepWriter;
-
 use super::shared::Shared;
 
 /// How often the requests in course are counted while they finish.
@@ -55,7 +52,7 @@ pub(crate) async fn signal_to_stop() {
 /// Stops the server of `shared`, which already answers "not ready" and accepts no connection:
 /// the requests in course finish for up to `server.drain`; then the feed, once no request holds
 /// it, ends with "leaving", after which no request writes it; then the chain of the activity
-/// log is closed. What cannot be done within the drain is left: the other servers close a
+/// log is closed by its one writer, the recorder. What cannot be done within the drain is left: the other servers close a
 /// silent feed (STO-5.9), and the day-close work a chain left open (STO-8.3).
 pub(crate) async fn stop(shared: &'static Shared) {
     let drain = shared.values.drain;
@@ -78,11 +75,5 @@ pub(crate) async fn stop(shared: &'static Shared) {
     if let Some(feed) = feed {
         let _ = feed.into_inner().leave().await;
     }
-    let mut chain = ChainWriter::new(StepWriter {
-        store: shared.store,
-        clock: shared.clock,
-        randomness: shared.randomness,
-        server: shared.server.clone(),
-    });
-    let _ = chain.close().await;
+    let _ = shared.recorder.close().await;
 }

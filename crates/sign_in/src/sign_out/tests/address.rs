@@ -116,6 +116,10 @@ fn sgn_7_1_logout_hint_only_when_the_provider_accepts_it() {
 fn con_45_6_con_45_9_a_valid_session_answers_200_with_an_address_that_has_logout_hint() {
     let ended = SignedOut::Ended {
         sid: Some("provider-session-1".to_owned()),
+        person: ceyx_index::session::SessionPerson::new(
+            "https://id.example.test".to_owned(),
+            "person-1".to_owned(),
+        ),
     };
     assert_eq!(
         reply(Ok(ended), Some(&with_end_session())),
@@ -144,6 +148,10 @@ fn con_45_6_con_45_9_without_end_session_endpoint_or_discovery_it_answers_200_wi
     let ended = || {
         Ok(SignedOut::Ended {
             sid: Some("provider-session-1".to_owned()),
+            person: ceyx_index::session::SessionPerson::new(
+                "https://id.example.test".to_owned(),
+                "person-1".to_owned(),
+            ),
         })
     };
     assert_eq!(reply(ended(), Some(&without)), answered(None));

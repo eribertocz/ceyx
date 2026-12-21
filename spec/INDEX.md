@@ -111,7 +111,7 @@ Where every chapter and every rule lives.
 | CHT-7 | The same in every chart | [`behavior/charts.md`](behavior/charts.md) | CHT-7.1, CHT-7.2, CHT-7.3, CHT-7.4 |
 | CIN-1 | On every pull request and every push to `main` | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-1.1, CIN-1.2, CIN-1.3, CIN-1.4, CIN-1.5 |
 | CIN-2 | Scheduled | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-2.1 |
-| CIN-3 | Rules of CI | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16, CIN-3.17, CIN-3.18 |
+| CIN-3 | Rules of CI | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16, CIN-3.17, CIN-3.18, CIN-3.19 |
 | CIN-4 | Releasing a version | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-4.1, CIN-4.2, CIN-4.3, CIN-4.4, CIN-4.5, CIN-4.6, CIN-4.7 |
 | CIN-5 | Compatibility matrix | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | CIN-5.1 |
 | CNV-1 | Rules and their identifiers | [`README.md`](README.md) | CNV-1.1, CNV-1.2, CNV-1.3, CNV-1.4, CNV-1.5 |

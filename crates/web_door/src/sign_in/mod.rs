@@ -23,12 +23,12 @@ mod finish;
 mod log;
 mod page;
 mod provider;
-mod query;
+pub(crate) mod query;
 mod routes;
 mod start;
 
 pub use provider::{KnownProvider, ProviderHolder};
-pub use routes::{IdentitySettings, SignInRoutes};
+pub use routes::{IdentitySettings, RefusalCount, SignInRoutes};
 
 #[cfg(test)]
 mod tests;

@@ -76,13 +76,17 @@ test("nav_14_3_nav_14_6_at_390_px_each_control_under_its_label_at_full_width_and
   await page.setViewportSize({ width: 390, height: 844 });
   await openPreferences(page);
   await expect(page.getByRole("navigation", { name: t("preferences.sections") })).toHaveCount(0);
-  for (const name of ["preferences.high_contrast", "preferences.density"] as const) {
-    const group = page.getByRole("radiogroup", { name: t(name) });
-    const label = await group.getByText(t(name), { exact: true }).boundingBox();
-    const control = await group.locator(".segments").boundingBox();
-    const row = await page.locator(".row").filter({ has: group }).boundingBox();
-    expect((control?.y ?? 0) > (label?.y ?? 0)).toBe(true);
-    expect(control?.width).toBe(row?.width);
+  // DSG-10.6 draws each one as a Segmented control or, when its options do not fit (Density in
+  // English, both in Spanish), as a Select.
+  for (const name of ["preferences.density", "preferences.high_contrast"] as const) {
+    const select = page.getByRole("combobox", { name: t(name) });
+    const segmented = page.getByRole("radiogroup", { name: t(name) });
+    const control = select.or(segmented.locator(".segments"));
+    const row = page.locator(".row").filter({ has: select.or(segmented) });
+    const label = await row.getByText(t(name), { exact: true }).boundingBox();
+    const box = await control.boundingBox();
+    expect((box?.y ?? 0) > (label?.y ?? 0)).toBe(true);
+    expect(box?.width).toBe((await row.boundingBox())?.width);
   }
 });
 

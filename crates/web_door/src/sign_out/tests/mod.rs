@@ -1,17 +1,24 @@
 //! The tests of the handlers of `POST /signout` and `POST /backchannel-logout` (SGN-7.1,
 //! SGN-7.2, CON-45.6, CON-45.7), over ports in memory.
 
+mod records;
+mod refusals;
+
 use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_activity_log::record::Act;
+use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
+use ceyx_contracts::generated::ActivityRecordAct;
 use ceyx_http_server::{
     CookieName, FoundRoute, Handler, InboundRequest, Reply, ReplyBody, RequestBody, RequestHead,
     RouteFound, SetCookie, Status,
 };
+use ceyx_index::session::SessionPerson;
 use ceyx_sign_in::attempt::{GroupsSource, ProviderMetadata, SecretText};
 use ceyx_sign_in::id_token::MOST_TOKEN_BYTES;
 use ceyx_sign_in::sign_out::{BackChannelOutcome, SignOutSettings, SignedOut};
@@ -32,6 +39,10 @@ struct SignOutFakes {
     signed_out: Result<SignedOut, Failure>,
     /// The provider, or `None` when discovery fails.
     provider: Option<ProviderMetadata>,
+    /// The acts recorded.
+    recorded: Mutex<Vec<Act>>,
+    /// Whether recording fails.
+    failing: bool,
 }
 
 impl SignOutPorts for SignOutFakes {
@@ -45,6 +56,11 @@ impl SignOutPorts for SignOutFakes {
     fn provider(&self) -> SignOutFuture<'_, Option<ProviderMetadata>> {
         Box::pin(std::future::ready(self.provider.clone()))
     }
+
+    fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
+        self.recorded.lock().unwrap().push(act.clone());
+        Box::pin(std::future::ready(recorded(self.failing)))
+    }
 }
 
 /// The port of `POST /backchannel-logout`: what it answers, and the tokens it received.
@@ -53,6 +69,12 @@ struct BackChannelFakes {
     answer: Result<BackChannelOutcome, Failure>,
     /// The tokens it received.
     received: Mutex<Vec<String>>,
+    /// The acts recorded.
+    recorded: Mutex<Vec<Act>>,
+    /// Whether recording fails.
+    failing: bool,
+    /// The refusals counted without a session (CON-15.9).
+    refusals: AtomicUsize,
 }
 
 impl BackChannelPorts for BackChannelFakes {
@@ -64,8 +86,34 @@ impl BackChannelPorts for BackChannelFakes {
             .lock()
             .unwrap()
             .push(token.expose().to_owned());
-        Box::pin(std::future::ready(self.answer))
+        Box::pin(std::future::ready(self.answer.clone()))
     }
+
+    fn record<'port>(&'port self, act: &'port Act) -> SignOutFuture<'port, Result<(), Failure>> {
+        self.recorded.lock().unwrap().push(act.clone());
+        Box::pin(std::future::ready(recorded(self.failing)))
+    }
+
+    fn refused(&self) {
+        self.refusals.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+/// What recording answers: `CYX_ACT_UNAVAILABLE` when `failing` (CON-15.4).
+fn recorded(failing: bool) -> Result<(), Failure> {
+    if failing {
+        let wait = RetryAfterSeconds::new(5).unwrap();
+        return Err(Failure::retry_after(
+            RetryAfterErrorCode::ACT_UNAVAILABLE,
+            wait,
+        ));
+    }
+    Ok(())
+}
+
+/// The person of the tests.
+fn person() -> SessionPerson {
+    SessionPerson::new(ISSUER.to_owned(), "person-1".to_owned())
 }
 
 /// A request to `POST pattern` with `headers` and `body`.
@@ -76,7 +124,7 @@ fn request(pattern: &str, headers: &[(&str, &str)], body: Vec<u8>) -> InboundReq
         _ => panic!("no route {pattern}"),
     };
     InboundRequest {
-        request_id: Uuid::from_u128(7),
+        request_id: Uuid::from_u128(0x0193_a1b2_7c3d_7e4f_8a5b_6c7d_8e9f_0a21),
         head: RequestHead {
             method: "POST".to_owned(),
             target: pattern.to_owned(),
@@ -129,6 +177,8 @@ fn signed_out_reply(
         Arc::new(SignOutFakes {
             signed_out,
             provider,
+            recorded: Mutex::new(Vec::new()),
+            failing: false,
         }),
         settings,
     );
@@ -150,6 +200,7 @@ fn con_45_6_con_45_9_post_signout_answers_200_with_the_address_with_or_without_l
 {
     let valid = Ok(SignedOut::Ended {
         sid: Some("provider-session-1".to_owned()),
+        person: person(),
     });
     let return_address =
         "client_id=ceyx-web&post_logout_redirect_uri=https%3A%2F%2Fceyx.example.com%2F";
@@ -177,6 +228,9 @@ fn back_channel(
     let fakes = Arc::new(BackChannelFakes {
         answer,
         received: Mutex::new(Vec::new()),
+        recorded: Mutex::new(Vec::new()),
+        failing: false,
+        refusals: AtomicUsize::new(0),
     });
     (BackChannelHandler::new(fakes.clone()), fakes)
 }
@@ -197,9 +251,15 @@ fn token_invalid() -> Reply {
 #[test]
 fn con_45_7_sgn_7_2_post_backchannel_logout_answers_200_for_an_accepted_or_replayed_token() {
     for outcome in [
-        BackChannelOutcome::Ended { sessions: 1 },
+        BackChannelOutcome::Ended {
+            sessions: 1,
+            person: Some(person()),
+        },
         BackChannelOutcome::AlreadySeen,
-        BackChannelOutcome::Ended { sessions: 0 },
+        BackChannelOutcome::Ended {
+            sessions: 0,
+            person: None,
+        },
     ] {
         let (handler, fakes) = back_channel(Ok(outcome));
         let reply = posted(
@@ -261,7 +321,10 @@ fn con_45_7_a_body_without_one_logout_token_answers_400_and_reads_no_token() {
             over,
         ),
     ] {
-        let (handler, fakes) = back_channel(Ok(BackChannelOutcome::Ended { sessions: 1 }));
+        let (handler, fakes) = back_channel(Ok(BackChannelOutcome::Ended {
+            sessions: 1,
+            person: Some(person()),
+        }));
         assert_eq!(posted(&handler, &headers, &body), token_invalid(), "{name}");
         assert!(fakes.received.lock().unwrap().is_empty(), "{name}");
     }
@@ -269,7 +332,10 @@ fn con_45_7_a_body_without_one_logout_token_answers_400_and_reads_no_token() {
 
 #[test]
 fn con_45_7_the_form_is_decoded_and_may_reach_16_kib_with_its_name() {
-    let (handler, fakes) = back_channel(Ok(BackChannelOutcome::Ended { sessions: 1 }));
+    let (handler, fakes) = back_channel(Ok(BackChannelOutcome::Ended {
+        sessions: 1,
+        person: Some(person()),
+    }));
     let media_type = "Application/X-WWW-Form-URLEncoded; charset=UTF-8";
     let reply = posted(
         &handler,
@@ -284,4 +350,77 @@ fn con_45_7_the_form_is_decoded_and_may_reach_16_kib_with_its_name() {
     let received = fakes.received.lock().unwrap();
     assert_eq!(received[0], "a.b c");
     assert_eq!(received[1].len(), MOST_TOKEN_BYTES);
+}
+
+#[test]
+fn rol_7_1_con_15_4_a_back_channel_sign_out_that_ended_a_session_is_recorded_through_the_server() {
+    for (outcome, recorded) in [
+        (
+            BackChannelOutcome::Ended {
+                sessions: 2,
+                person: Some(person()),
+            },
+            1,
+        ),
+        (
+            BackChannelOutcome::Ended {
+                sessions: 0,
+                person: None,
+            },
+            0,
+        ),
+        (BackChannelOutcome::AlreadySeen, 0),
+    ] {
+        let (handler, fakes) = back_channel(Ok(outcome));
+        let reply = posted(&handler, &[("Content-Type", FORM)], b"logout_token=a.b.c");
+        assert_eq!(reply, Reply::new(Status::Ok, ReplyBody::Empty));
+        let acts = fakes.recorded.lock().unwrap();
+        assert_eq!(acts.len(), recorded);
+        if let Some(act) = acts.first() {
+            assert_eq!(act.act.act(), ActivityRecordAct::SignOut);
+            assert_eq!(act.door, ceyx_activity_log::record::Door::Server);
+            assert_eq!(act.object, None);
+        }
+    }
+}
+
+#[test]
+fn rol_7_1_con_15_4_a_sign_out_that_ended_the_session_is_recorded_through_the_browser() {
+    for (signed_out, recorded) in [
+        (
+            SignedOut::Ended {
+                sid: None,
+                person: person(),
+            },
+            1,
+        ),
+        (SignedOut::NoSession, 0),
+    ] {
+        let fakes = Arc::new(SignOutFakes {
+            signed_out: Ok(signed_out),
+            provider: None,
+            recorded: Mutex::new(Vec::new()),
+            failing: false,
+        });
+        let settings = SignOutSettings {
+            client_id: "ceyx-web".to_owned(),
+            public_address: "https://ceyx.example.com".to_owned(),
+            accepts_logout_hint: true,
+        };
+        let handler = SignOutHandler::new(Arc::clone(&fakes) as _, settings);
+        let reply = reply_of(&handler, request("/signout", &[], Vec::new()));
+        assert_eq!(reply, answered(None));
+        let acts = fakes.recorded.lock().unwrap();
+        assert_eq!(acts.len(), recorded);
+        if let Some(act) = acts.first() {
+            assert_eq!(act.act.act(), ActivityRecordAct::SignOut);
+            assert_eq!(act.door, ceyx_activity_log::record::Door::Browser);
+            assert_eq!(
+                act.request_id.as_str(),
+                Uuid::from_u128(0x0193_a1b2_7c3d_7e4f_8a5b_6c7d_8e9f_0a21)
+                    .hyphenated()
+                    .to_string()
+            );
+        }
+    }
 }

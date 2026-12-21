@@ -19,10 +19,12 @@ async function openGallery(page: Page): Promise<void> {
  * shows after it: the tooltip shown after the image of its icon button had the shaded pixels of
  * its rounded corners one level apart from run to run, and the same on every run once it was
  * the first capture of a freshly opened page. So a test that opens something after an image
- * opens the gallery again first, and what it opens is the first capture of its page.
+ * opens the gallery again first, and what it opens is the first capture of its page. A
+ * difference fails the test without stopping it, so that one run draws every image of the test
+ * (TST-2.7).
  */
 async function looksLike(element: Locator, name: string): Promise<void> {
-  await expect(element).toHaveScreenshot(`${name}.png`);
+  await expect.soft(element).toHaveScreenshot(`${name}.png`);
 }
 
 test.describe("the images of the components (DSG-10.3)", () => {
