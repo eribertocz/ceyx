@@ -3,7 +3,8 @@
  * to `/api` carries `Ceyx-Request` (`act` or `auto`, CON-29.1) and `Ceyx-Contract-Version`
  * (CON-29.4); an error answer is read as `ceyx.error` within its limits, with the keys of the
  * texts of its code (CON-13.6, CON-13.12); a read is retried once by itself (PRF-5.2, PRF-5.5);
- * the event stream is read with `fetch`, with `Last-Event-ID` and its reconnection (CON-33).
+ * the event stream is read with `fetch`, with `Last-Event-ID` and its reconnection (CON-33); the
+ * version of the server that answers is heard from `Ceyx-Version` (ADM-11.2).
  * The network, randomness and waiting come through its [`Ports`] (ENG-4.2).
  */
 export { ServerClient } from "./client";
@@ -34,3 +35,4 @@ export {
 } from "./headers";
 export { type Fetch, type Ports, browserPorts } from "./ports";
 export { type Outcome, type WriteMethod, retryWait } from "./request";
+export { SERVER_VERSION_HEADER, serverVersionOf, versionHeardPorts } from "./version";

@@ -1,7 +1,7 @@
 /**
  * The values the catalogs must hold, read from the specification: the registry of codes
- * (`spec/reference/error-codes.md`), the table "The texts of the codes" (ERR-5.10) and the table
- * "The texts of the screens of 0.2.0" (NAV-1.6).
+ * (`spec/reference/error-codes.md`), the table "The texts of the codes" (ERR-5.10), the table
+ * "The texts of the screens of 0.2.0" (NAV-1.6), and the tables of texts of the screens of 0.3.0.
  */
 import { textOf } from "../contracts/node";
 
@@ -91,9 +91,51 @@ export async function componentTexts(): Promise<readonly ScreenText[]> {
   return navigationTexts("## The texts of the base components of 0.3.0");
 }
 
+/** One table of texts of the screens of 0.3.0: the file of the specification and its heading. */
+export interface TextTable {
+  /** The file of the specification, from the root of the repository. */
+  readonly file: string;
+  /** The heading the table is under. */
+  readonly heading: string;
+}
+
+/**
+ * The tables of texts of the screens of 0.3.0: the addresses, the bars and Home (NAV-16, NAV-17);
+ * Folders, the menu of an item, its dialogs and the Trash bin (NAV-18 to NAV-20); Administration
+ * and one's own activity (NAV-15); the reload offer (ADM-11.2).
+ */
+export const SCREEN_TABLES_OF_0_3_0: readonly TextTable[] = [
+  {
+    file: "spec/interface/navigation-library.md",
+    heading: "## The texts of the addresses, the bars and Home of 0.3.0",
+  },
+  {
+    file: "spec/interface/navigation-folders.md",
+    heading: "## The texts of Folders, the menu of an item, its dialogs and the Trash bin",
+  },
+  {
+    file: "spec/interface/navigation-administration.md",
+    heading: "## The texts of Administration and of one's own activity",
+  },
+  {
+    file: "spec/behavior/administration-upgrade.md",
+    heading: "## The texts of the reload offer",
+  },
+];
+
+/** Every key of `table`, in its order. */
+export async function tableTexts(table: TextTable): Promise<readonly ScreenText[]> {
+  return textsUnder(table.file, table.heading);
+}
+
 /** Every key of the table under `heading` of the texts of the screens, in its order. */
 async function navigationTexts(heading: string): Promise<readonly ScreenText[]> {
-  const text = await textOf("spec/interface/navigation-texts.md");
+  return textsUnder("spec/interface/navigation-texts.md", heading);
+}
+
+/** Every key of the table under `heading` of `file`, in its order. */
+async function textsUnder(file: string, heading: string): Promise<readonly ScreenText[]> {
+  const text = await textOf(file);
   return tableRows(text, heading).map((row) => ({
     key: code(row[0]),
     english: row[1] ?? "",

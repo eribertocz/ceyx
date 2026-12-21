@@ -1,7 +1,8 @@
 /**
  * Requests to the API of the browser application: the headers of every request (CON-29.1,
  * CON-29.4), the reading of an error answer (CON-13), and the one retry of a read (PRF-5.2,
- * PRF-5.5).
+ * PRF-5.5). A read is a `GET`, or a `POST` that changes nothing and answers a list, such as
+ * search (CON-65.1).
  */
 import { ERROR_BODY_BYTES, type ShownError, readBounded, readErrorBody } from "./error";
 import { type Cause, requestHeaders } from "./headers";
@@ -16,7 +17,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 /** The largest random part of a retry's wait, as a share of the wait the answer states (PRF-5.2). */
 const RANDOM_SHARE = 0.5;
 
-/** The media type of a request body. */
+/** The media type of a request body, unless the request names another. */
 const JSON_MEDIA_TYPE = "application/json";
 
 /** The methods of a write. */
@@ -40,12 +41,14 @@ interface Request {
   readonly method: string;
   readonly body: Uint8Array<ArrayBuffer> | undefined;
   readonly signal: AbortSignal | undefined;
+  /** The media type of the body; JSON when absent. */
+  readonly mediaType?: string;
 }
 
 /** Sends `request`, caused by `cause`, and reads its answer. */
 export async function send(ports: Ports, request: Request, cause: Cause): Promise<Outcome> {
   const more: Record<string, string> =
-    request.body === undefined ? {} : { "Content-Type": JSON_MEDIA_TYPE };
+    request.body === undefined ? {} : { "Content-Type": request.mediaType ?? JSON_MEDIA_TYPE };
   let response: Response;
   try {
     response = await ports.fetch(request.url, {
@@ -111,8 +114,29 @@ export class RequestClient {
    * retried once by itself, after that wait, as `auto`; a second failure is the outcome, and the
    * interface then offers "Retry" (PRF-5.2).
    */
-  async read(path: string, cause: Cause, signal?: AbortSignal): Promise<Outcome> {
-    const request = { url: this.#base + path, method: "GET", body: undefined, signal };
+  read(path: string, cause: Cause, signal?: AbortSignal): Promise<Outcome> {
+    return this.#readRetried(
+      { url: this.#base + path, method: "GET", body: undefined, signal },
+      cause,
+    );
+  }
+
+  /**
+   * Reads with a `POST` of the JSON `body` to `path`, for a read that names what it asks in a body
+   * (CON-65.1): retried once by itself as a read is (PRF-5.2).
+   */
+  query(
+    path: string,
+    body: Uint8Array<ArrayBuffer>,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Outcome> {
+    return this.#readRetried({ url: this.#base + path, method: "POST", body, signal }, cause);
+  }
+
+  /** Sends `request`, and once more after the wait its error states (PRF-5.2). */
+  async #readRetried(request: Request, cause: Cause): Promise<Outcome> {
+    const { signal } = request;
     const first = await send(this.#ports, request, cause);
     const wait = retryWait(first, this.#ports.random);
     if (wait === undefined) {
@@ -134,5 +158,28 @@ export class RequestClient {
     signal?: AbortSignal,
   ): Promise<Outcome> {
     return send(this.#ports, { url: this.#base + path, method, body, signal }, cause);
+  }
+
+  /**
+   * Sends `body` of `mediaType` to `path` with `method`, such as a file (EXP-7.8); never retried
+   * by itself (PRF-5.2).
+   */
+  upload(
+    path: string,
+    body: Uint8Array<ArrayBuffer>,
+    mediaType: string,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Outcome> {
+    return send(
+      this.#ports,
+      { url: this.#base + path, method: "POST", body, signal, mediaType },
+      cause,
+    );
+  }
+
+  /** Sends `method` to `path` with no body; never retried by itself (PRF-5.2). */
+  act(method: WriteMethod, path: string, cause: Cause, signal?: AbortSignal): Promise<Outcome> {
+    return send(this.#ports, { url: this.#base + path, method, body: undefined, signal }, cause);
   }
 }

@@ -1,5 +1,6 @@
 /** The properties of the root of the Shell (`Root.svelte`). */
 import type { Theme } from "../design_layer";
+import type { Shown } from "../router";
 import type { InstallationDocument } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
 import type { PreferencesSource } from "./preferences/source";
@@ -16,6 +17,13 @@ export interface RootProperties {
   readonly theme: Theme;
   /** The path of the address. */
   readonly path: string;
+  /** The query of the address, with its `?`; none when it has none. */
+  readonly query?: string;
+  /**
+   * What the router read the address shows, once it was read (NAV-16.1); until then, and when
+   * absent, the screen is the one the address names.
+   */
+  readonly shown?: Shown | undefined;
   /** The catalog of the interface language. */
   readonly catalog: Catalog;
   /** What "Sign out" does. */

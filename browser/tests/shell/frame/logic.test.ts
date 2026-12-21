@@ -21,6 +21,14 @@ describe("the screens of 0.2.0 (NAV-1.1)", () => {
       expect(screenOf(path)).toBe("not-found");
     }
   });
+
+  test("nav_16_1_the_frame_asks_the_router_and_draws_no_screen_of_0_3_0_yet", () => {
+    expect(screenOf("/", "?search=sales")).toBe("home");
+    for (const path of ["/folders", "/folders/f_sales", "/trash", "/admin/people", "/activity"]) {
+      expect([path, screenOf(path)]).toEqual([path, "not-drawn"]);
+    }
+    expect(screenOf("/folders/F")).toBe("not-found");
+  });
 });
 
 describe("the person's menu (NAV-1.5)", () => {

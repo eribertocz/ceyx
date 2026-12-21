@@ -32,3 +32,5 @@
 689 spec/version-delivery
 640 spec/batch-0-3-0-a
 716 spec/administration-schemas
+732 spec/folder-trash
+731 spec/admin-texts
