@@ -103,6 +103,44 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  test("nav_18_5_an_error_with_no_answer_shows_no_request_identifier", () => {
+    const view = render(ErrorState, {
+      props: { cause: "connection.lost", onRetry: () => {} },
+    });
+    const state = view.container.querySelector("[data-state='error']");
+    expect(state?.textContent).toContain("The connection was lost.");
+    expect(state?.textContent).not.toContain("Request identifier");
+    expect(view.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  test("nav_19_8_a_notice_with_a_button_shows_it_after_its_message", async () => {
+    const onPress = vi.fn();
+    const view = render(Notice, {
+      props: {
+        tone: "positive",
+        message: { key: "dialog.deleted", arguments: { name: "Budget review" } },
+        onClose: () => {},
+        action: { kind: "button", text: "dialog.deleted.undo", onPress },
+      },
+    });
+    await fireEvent.click(view.getByRole("button", { name: "Undo" }));
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  test("nav_20_3_a_notice_with_a_link_shows_it_after_its_message", () => {
+    const view = render(Notice, {
+      props: {
+        tone: "positive",
+        message: { key: "trash.recovered", arguments: { name: "Budget review" } },
+        onClose: () => {},
+        action: { kind: "link", text: "trash.recovered.show", href: "/folders/f_1?item=d_1" },
+      },
+    });
+    expect(view.getByRole("link", { name: "Show it" }).getAttribute("href")).toBe(
+      "/folders/f_1?item=d_1",
+    );
+  });
+
   test("dsg_6_4_error_has_its_icon_and_the_word_error_and_empty_has_neither", () => {
     const error = render(ErrorState, {
       props: { cause: "notice.not_found.title", requestId: "req-7", onRetry: () => {} },

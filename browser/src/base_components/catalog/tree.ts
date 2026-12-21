@@ -49,6 +49,17 @@ export function treeRows<Name>(
   });
 }
 
+/**
+ * The items open once `named` are opened too: those already open stay open, so that naming the
+ * ancestors of a folder never closes what the person opened (NAV-18.1).
+ */
+export function withExpanded(
+  expanded: ReadonlySet<string>,
+  named: readonly string[],
+): ReadonlySet<string> {
+  return named.every((id) => expanded.has(id)) ? expanded : new Set([...expanded, ...named]);
+}
+
 /** What a key does in a tree: move the focus, open, close or choose an item; or nothing. */
 export type TreeAct =
   { readonly kind: "focus" | "open" | "close" | "choose"; readonly id: string } | undefined;
