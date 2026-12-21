@@ -96,13 +96,13 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Index and maintenance | 7, 8, 16 | #663 (merged as #682) holds 7 and 8, which rows 13, 14 and 16 need first (FLU-4.4); 16 is in #716 |
 | Activity log | 9a, 9b, 9c | #708 (it replaces #708, #686, #678 and #662) |
 | Roles and folders | 10, 10b, 13 | #712 (replacing #691) holds 10 and 13 (the roles and the folders); 10b is in #716 |
-| Entries, the person and import | 14, 15, 18, 19 | #728 (replacing #714, which replaced #696; with the paired branch `spec/folder-trash`) |
-| Web door and limits | 11, 11b, 12, 12c, 19 | #722 (replacing #713 and #692) holds 11, 11b and 12; 12c is in #708; 19 is in #728 |
-| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #716 (replacing #703, with the browser calls of the paired contracts), once #728 is merged, with the paired branch `spec/administration-schemas` |
-| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #728, #716 and #698 are merged |
+| Entries, the person and import | 14, 15, 18, 19 | #732 (replacing #728, #714 and #696; with the paired branch `spec/folder-trash`) |
+| Web door and limits | 11, 11b, 12, 12c, 19 | #722 (replacing #713 and #692) holds 11, 11b and 12; 12c is in #708; 19 is in #732 |
+| Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #716 (replacing #703, with the browser calls of the paired contracts), once #732 is merged, with the paired branch `spec/administration-schemas` |
+| Commands, composition and measurements | 22, 23, M1, B9 | #699, once #732, #716 and #731 are merged; it also takes People, the personal folders, Activity and Health of Administration from #731 |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #726 (replacing #717, which replaced #671; with the return of the focus of `Dialog`; the calls of the paired contracts are in #716) |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #698, once #726 is merged; B9 is in #699 |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b | #731 (replacing #698); B9 and the areas of Administration that read the contracts of #716 are in #699 |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|

@@ -45,7 +45,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | Field | Type | Required | Detail |
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.entry` |
-| `id`, `kind` | id; enum | Yes | Stable identifier; `dashboard`, `pattern`, `library_panel` or `view` |
+| `id`, `kind` | id; enum | Yes | Stable identifier, which never starts with `f_` or `p_`, the beginnings of the `id` of a folder (CON-17.8): the `id` of a new entry is `e_` and 32 lowercase hexadecimal digits of a new identifier of the randomness port (ENG-4.2); `dashboard`, `pattern`, `library_panel` or `view` |
 | `name` | string | Yes | 1 to 200 characters. Text of the author (CON-1.7) |
 | `description`, `tags` | string; array | No | At most 2 000 characters; at most 20 tags of 1 to 50 characters, compared as CNV-4 |
 | `folder` | id | Yes, except `view` | Where it lives. A view names its `dashboard` and its `owner` instead, and has no `folder` |
