@@ -91,7 +91,13 @@ async fn exp_7_3_con_16_13_con_48_4_case_6_the_draft_is_the_dashboard_with_a_new
     let admin = Someone::administrator();
     let bytes = file(&[("dashboard.json", PLAIN.as_bytes())]);
     let created = import(&world, &admin, &bytes, None).await.unwrap();
-    assert!(created.id.as_str().starts_with("d_"));
+    let id = created.id.as_str();
+    assert!(id.starts_with("e_") && id.len() == 34, "{id}");
+    assert!(
+        id[2..]
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    );
     let stored = read_entry(world.store, &created.id).await.unwrap().unwrap();
     assert_eq!(stored.state.kind.as_str(), "dashboard");
     assert_eq!(world.steps(&format!("entries/{}", created.id.as_str())), 1);

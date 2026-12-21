@@ -9,7 +9,7 @@ async fn con_62_4_case_4_create_folder_is_201_and_a_rename_200_with_the_new_iden
     let server = Server::new().await;
     let (folder, _) = create_folder(&server, "Sales").await;
     let (entry, identity) = import(&server, &folder).await;
-    assert!(entry.starts_with("d_"));
+    assert!(entry.starts_with("e_"));
     let body = asked(
         "rename",
         &format!(",\"on\":\"{identity}\",\"name\":\"Margin\""),

@@ -23,7 +23,7 @@ use ceyx_contracts::generated::EntryDocument;
 use ceyx_roles::Action;
 use ceyx_storage::tree::read_tree;
 
-use act::{NewEntry, create_entry, new_dashboard_id};
+use act::{NewEntry, create_entry, new_entry_id};
 use check::{checked_draft, dashboard_bytes};
 use file::members_of;
 pub use refusal::ImportFailure;
@@ -86,7 +86,7 @@ pub async fn run_import(
         return Err(Failure::new(ErrorCode::LIB_NOT_ALLOWED).into());
     }
     let (mut dashboard, images) = checked_draft(&members_of(request.file)?)?;
-    let id = new_dashboard_id(&acts)?;
+    let id = new_entry_id(&acts)?;
     dashboard.id = id.clone();
     let bytes = dashboard_bytes(&dashboard);
     if bytes.len() > MOST_DASHBOARD_BYTES {

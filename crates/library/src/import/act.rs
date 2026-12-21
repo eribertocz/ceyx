@@ -43,15 +43,15 @@ pub(super) struct NewEntry<'a> {
     pub(super) now: &'a Instant,
 }
 
-/// The `id` of a new dashboard: `d_` and 32 lowercase hexadecimal digits of a new identifier of
-/// the randomness port (ENG-4.2).
+/// The `id` of a new entry: `e_` and 32 lowercase hexadecimal digits of a new identifier of the
+/// randomness port (ENG-4.2), as the `id` of `ceyx.entry` says.
 ///
 /// # Errors
 ///
 /// The failure of [`new_identifier`].
-pub(super) fn new_dashboard_id(acts: &FolderActs<'_>) -> Result<Identifier, Failure> {
+pub(super) fn new_entry_id(acts: &FolderActs<'_>) -> Result<Identifier, Failure> {
     let identifier = new_identifier(acts.writer.clock, acts.writer.randomness)?;
-    Identifier::parse(&format!("d_{}", identifier.simple())).ok_or_else(Failure::internal)
+    Identifier::parse(&format!("e_{}", identifier.simple())).ok_or_else(Failure::internal)
 }
 
 /// The kinds of the entry of `dashboard`: a pattern or a dashboard (CON-2.25).
