@@ -153,7 +153,8 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
   recovered alone; its folder is then gone, so it goes to the personal folder of whoever
   recovers it (CON-16.8).
 - **CON-66.3.** **Recovered as one.** `recover_folder` (`folders`, recorded, CON-15.8) on the
-  folder deleted brings it back into its `trash.from`, or to the top when it has none, with
+  folder deleted brings it back into its `trash.from`, or to the top when it has none or when
+  that folder is itself in the trash bin, with
   every folder and entry still in the trash bin whose `trash.with` names it, each into its own
   `trash.from`, in one act. Its name is claimed among its new siblings first (CON-17.9):
   `CYX_LIB_NAME_TAKEN` recovers nothing.
