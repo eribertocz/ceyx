@@ -263,6 +263,40 @@ async fn con_51_1_a_folder_in_the_trash_bin_keeps_its_grants_and_takes_no_more()
     };
     let after = set_grants(world.acts(), &admin.requester(), &world.declared, &request).await;
     assert_eq!(code(after), "CYX_LIB_WRONG_STATE");
+    let stranger = Someone::author("ana", &["finance"]);
+    let hidden = set_grants(
+        world.acts(),
+        &stranger.requester(),
+        &world.declared,
+        &request,
+    )
+    .await;
+    assert_eq!(code(hidden), "CYX_LIB_NOT_FOUND");
+}
+
+#[tokio::test]
+async fn con_17_10_grants_on_a_folder_not_seen_or_on_a_state_gone_are_refused() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let folder = world.create(&admin, None, "Sales").await;
+    let on = world.on(&folder).await;
+    grant(&world, &folder, &[("sales", Level::View)]).await;
+    let request = GrantsRequest {
+        folder,
+        on,
+        grants: Vec::new(),
+    };
+    let stale = set_grants(world.acts(), &admin.requester(), &world.declared, &request).await;
+    assert_eq!(code(stale), "CYX_LIB_STATE_CHANGED");
+    let stranger = Someone::author("ana", &["finance"]);
+    let hidden = set_grants(
+        world.acts(),
+        &stranger.requester(),
+        &world.declared,
+        &request,
+    )
+    .await;
+    assert_eq!(code(hidden), "CYX_LIB_NOT_FOUND");
 }
 
 #[test]

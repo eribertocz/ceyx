@@ -288,3 +288,91 @@ async fn con_17_9_names_among_siblings_are_decided_by_the_tree() {
         "CYX_LIB_FOLDER_CYCLE"
     );
 }
+
+#[tokio::test]
+async fn con_66_2_con_17_10_acts_refused_on_a_folder_in_the_trash_bin_and_on_a_kind_it_has_not() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let sales = world.create(&admin, None, "Sales").await;
+    let on = world.on(&sales).await;
+    let delete = TreeRequest::Delete {
+        folder: sales.clone(),
+        on: on.clone(),
+    };
+    world.act(&admin, delete).await.unwrap();
+    let stale = TreeRequest::Rename {
+        folder: sales.clone(),
+        on: on.clone(),
+        name: "Revenue".to_owned(),
+    };
+    assert_eq!(
+        code(world.act(&admin, stale).await),
+        "CYX_LIB_STATE_CHANGED"
+    );
+    let stranger = Someone::author("ana", &["finance"]);
+    let hidden = TreeRequest::Rename {
+        folder: sales,
+        on,
+        name: "Revenue".to_owned(),
+    };
+    assert_eq!(
+        code(world.act(&stranger, hidden).await),
+        "CYX_LIB_NOT_FOUND"
+    );
+    let finance = world.create(&admin, None, "Finance").await;
+    let reassign = TreeRequest::Reassign {
+        folder: finance.clone(),
+        on: world.on(&finance).await,
+        to: crate::folder::NewOwner {
+            owner: stranger.owner(),
+            name: None,
+            role: ceyx_roles::Role::Author,
+        },
+    };
+    assert_eq!(
+        code(world.act(&admin, reassign).await),
+        "CYX_LIB_NOT_ALLOWED"
+    );
+    let theirs = crate::folder::personal_folder_id(&stranger.owner()).unwrap();
+    let inside = TreeRequest::Create {
+        parent: Some(theirs),
+        name: "Drafts".to_owned(),
+    };
+    assert_eq!(code(world.act(&admin, inside).await), "CYX_LIB_NOT_FOUND");
+}
+
+#[tokio::test]
+async fn con_66_3_a_folder_is_recovered_only_on_its_state_and_by_whoever_may() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let company = world.create(&admin, None, "Company").await;
+    let sales = world.create(&admin, Some(&company), "Sales").await;
+    let delete_sales = TreeRequest::Delete {
+        folder: sales.clone(),
+        on: world.on(&sales).await,
+    };
+    world.act(&admin, delete_sales).await.unwrap();
+    let in_trash = world.on(&sales).await;
+    let delete_company = TreeRequest::Delete {
+        folder: company.clone(),
+        on: world.on(&company).await,
+    };
+    world.act(&admin, delete_company).await.unwrap();
+    let stale = TreeRequest::Recover {
+        folder: company.clone(),
+        on: in_trash.clone(),
+    };
+    assert_eq!(
+        code(world.act(&admin, stale).await),
+        "CYX_LIB_STATE_CHANGED"
+    );
+    let stranger = Someone::author("ana", &["finance"]);
+    let hidden = TreeRequest::Recover {
+        folder: company.clone(),
+        on: world.on(&company).await,
+    };
+    assert_eq!(
+        code(world.act(&stranger, hidden).await),
+        "CYX_LIB_NOT_FOUND"
+    );
+}

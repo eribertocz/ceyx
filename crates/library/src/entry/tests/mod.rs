@@ -4,6 +4,7 @@ mod acts;
 mod lists;
 mod state;
 mod trash;
+mod unavailable;
 
 use ceyx_contracts::document::{Identifier, SafeInteger};
 use ceyx_contracts::error::Failure;

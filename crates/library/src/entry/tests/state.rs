@@ -88,3 +88,83 @@ async fn con_16_1_con_16_10_con_16_23_the_entry_delivered_reads_with_its_contrac
     assert_eq!(delivered.name, "Margin <b>");
     assert_eq!(delivered.folder, Some(sales));
 }
+
+#[test]
+fn con_48_3_with_edit_the_draft_is_delivered_unless_it_is_the_published_version() {
+    use ceyx_contracts::document::SafeInteger;
+    use ceyx_contracts::generated::{
+        EntryStateContentName, EntryStatePublished, EntryStateUsesItem, Identity,
+    };
+    use ceyx_roles::{Action, Actions};
+
+    use crate::entry::{Received, deliver};
+
+    let mut state = dashboard("d_a", "Margin", &id("f_sales"), &Someone::administrator());
+    state.uses = Some(vec![EntryStateUsesItem {
+        id: id("p_margin"),
+        version: Identity::parse(&format!("sha256:{}", "cd".repeat(32))).unwrap(),
+    }]);
+    let identity = Identity::parse(&format!("sha256:{}", "ef".repeat(32))).unwrap();
+    let may = Actions::of([Action::View, Action::Edit]);
+    let received = Received {
+        identity: &identity,
+        may: &may,
+        trash: None,
+        used_in: None,
+    };
+    let draft = deliver(&state, &received).unwrap();
+    assert_eq!(
+        draft.draft.unwrap().identity.as_str(),
+        format!("sha256:{}", "ab".repeat(32))
+    );
+    assert_eq!(draft.uses.unwrap()[0].id, id("p_margin"));
+    state.published = Some(EntryStatePublished {
+        at: state.created.at.clone(),
+        by: state.created.by.clone(),
+        content: EntryStateContentName {
+            generation: SafeInteger::new(0).unwrap(),
+            sha256: "ab".repeat(32),
+        },
+        note: Some("first".to_owned()),
+    });
+    let published = deliver(&state, &received).unwrap();
+    assert!(published.draft.is_none());
+    assert_eq!(published.published.unwrap().note.as_deref(), Some("first"));
+}
+
+#[tokio::test]
+async fn con_16_14_an_entry_never_stored_holds_no_name() {
+    use ceyx_storage::claim::{ClaimHolders, ClaimName};
+    use ceyx_storage::tree::NameForm;
+
+    use crate::entry::claim::{EntryHolders, kind_of};
+    use crate::folder::tests::Lowercase;
+
+    assert!(kind_of("report").is_none());
+    let world = World::new().await;
+    let sales = folder(&world, "Sales", &[]).await;
+    let holders = EntryHolders {
+        store: world.store,
+        forms: &Lowercase,
+    };
+    let claim = ClaimName::new(
+        &sales,
+        kind_of("dashboard").unwrap(),
+        &Lowercase.form("Margin"),
+    )
+    .unwrap();
+    assert!(!holders.holds(&id("d_ghost"), &claim).await.unwrap());
+    seed(
+        &world,
+        &dashboard("d_a", "Margin", &sales, &Someone::administrator()),
+    )
+    .await;
+    assert!(holders.holds(&id("d_a"), &claim).await.unwrap());
+}
+
+#[test]
+fn con_48_2_a_body_of_another_contract_is_damaged() {
+    let grants = crate::folder::grants_body(&[]).unwrap();
+    let damaged = state_of_body(&grants, &id("d_a")).unwrap_err();
+    assert_eq!(damaged.code_text(), "CYX_STO_CORRUPT");
+}

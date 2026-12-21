@@ -274,3 +274,61 @@ async fn exp_7_10_an_image_named_and_missing_from_the_file_is_refused_at_its_pla
     let refused = import(&world, &admin, &not_image, None).await.unwrap_err();
     assert_eq!(refused.failure.code_text(), "CYX_EXP_IMPORT_INVALID");
 }
+
+#[tokio::test]
+async fn exp_7_10_a_placement_or_an_image_panel_that_names_nothing_is_refused_at_its_place() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let unplaced = PLAIN.replacen("\"panel\": \"p_region\"", "\"panel\": \"p_none\"", 1);
+    let bytes = file(&[("dashboard.json", unplaced.as_bytes())]);
+    let refused = import(&world, &admin, &bytes, None).await.unwrap_err();
+    assert_eq!(
+        refused.pointer.unwrap().as_str(),
+        "/dashboard.json/tabs/0/placements/0/panel"
+    );
+    let image = "\"panels\": [{\"contract\": \"ceyx.panel\", \"contract_version\": \"1.0.0\", \
+                 \"id\": \"p_logo\", \"type\": \"image\", \"image\": \"logo\", \
+                 \"decorative\": true}, ";
+    let unnamed = PLAIN.replacen("\"panels\": [", image, 1);
+    let bytes = file(&[("dashboard.json", unnamed.as_bytes())]);
+    let refused = import(&world, &admin, &bytes, None).await.unwrap_err();
+    assert_eq!(
+        refused.pointer.unwrap().as_str(),
+        "/dashboard.json/panels/0/image"
+    );
+}
+
+#[tokio::test]
+async fn con_2_25_exp_7_9_a_pattern_is_imported_as_a_pattern_and_only_where_one_may_create() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let sales = folder(&world, "Sales", &[]).await;
+    let pattern = PLAIN.replacen("\"name\"", "\"kind\": \"pattern\", \"name\"", 1);
+    let bytes = file(&[("dashboard.json", pattern.as_bytes())]);
+    let created = import(&world, &admin, &bytes, Some(&sales)).await.unwrap();
+    assert_eq!(created.kind, ceyx_contracts::generated::EntryKind::Pattern);
+    let plain = file(&[("dashboard.json", PLAIN.as_bytes())]);
+    let absent = ceyx_contracts::document::Identifier::parse("f_nothing").unwrap();
+    assert_eq!(
+        code(import(&world, &admin, &plain, Some(&absent)).await),
+        "CYX_LIB_NOT_FOUND"
+    );
+    let reader = Someone::reader("rui", &["bi-readers"]);
+    assert_eq!(
+        code(import(&world, &reader, &plain, None).await),
+        "CYX_LIB_NOT_ALLOWED"
+    );
+    let author = Someone::author("ana", &["sales"]);
+    let own = import(&world, &author, &plain, None).await.unwrap();
+    let inside = world.create(&author, own.folder.as_ref(), "Drafts").await;
+    let deeper = import(&world, &author, &plain, Some(&inside))
+        .await
+        .unwrap();
+    assert_eq!(deeper.folder, Some(inside));
+    let deleted =
+        crate::entry::tests::act(&world, &author, &own.id, crate::entry::EntryChange::Delete)
+            .await
+            .unwrap();
+    assert!(deleted.trash.is_some());
+    assert!(!deleted.may.is_empty());
+}

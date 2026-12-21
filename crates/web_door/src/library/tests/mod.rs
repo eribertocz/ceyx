@@ -2,8 +2,12 @@
 //! CON-16.5, CON-62 to CON-66, EXP-7.8), over a store in memory.
 
 mod acts;
+mod entry_acts;
+mod folder_acts;
 mod lists;
+mod panels;
 mod refusals;
+mod routes;
 mod store;
 
 use std::net::{IpAddr, Ipv4Addr};

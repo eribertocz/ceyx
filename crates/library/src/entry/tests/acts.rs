@@ -355,3 +355,39 @@ async fn con_16_12_case_9_a_library_panel_in_use_is_not_deleted() {
     assert_eq!(world.steps("entries/lp_margin"), 1);
     assert_eq!(world.steps("activity"), records);
 }
+
+#[tokio::test]
+async fn con_17_4_a_move_to_a_folder_not_seen_or_to_another_s_personal_folder_finds_none() {
+    let world = World::new().await;
+    let sales = folder(&world, "Sales", &[("sales", Level::Edit)]).await;
+    let board = folder(&world, "Board", &[]).await;
+    let author = Someone::author("ana", &["sales"]);
+    seed(&world, &dashboard("d_a", "Margin", &sales, &author)).await;
+    let hidden = act(
+        &world,
+        &author,
+        &id("d_a"),
+        EntryChange::Move { folder: board },
+    )
+    .await;
+    assert_eq!(code(hidden), "CYX_LIB_NOT_FOUND");
+    let theirs = personal_folder_id(&Someone::author("rui", &["sales"]).owner()).unwrap();
+    let other = act(
+        &world,
+        &author,
+        &id("d_a"),
+        EntryChange::Move { folder: theirs },
+    )
+    .await;
+    assert_eq!(code(other), "CYX_LIB_NOT_FOUND");
+    let own = personal_folder_id(&author.owner()).unwrap();
+    let request = EntryRequest {
+        entry: id("d_a"),
+        on: on(&world, &id("d_a")).await,
+        change: EntryChange::Move { folder: own },
+    };
+    let tried = crate::entry::try_move_entry(world.acts(), &author.requester(), &request)
+        .await
+        .unwrap();
+    assert_eq!(tried.act.as_str(), "move");
+}

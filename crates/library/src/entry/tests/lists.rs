@@ -145,3 +145,30 @@ async fn con_16_15_a_search_by_the_name_of_a_metric_finds_nothing_without_the_ca
         "the catalog of the person enters with CON-16.15 in 0.5.0"
     );
 }
+
+#[tokio::test]
+async fn con_65_1_a_search_reads_every_page_of_the_index_and_texts_need_edit() {
+    let world = World::new().await;
+    let sales = folder(&world, "Sales", &[]).await;
+    let admin = Someone::administrator();
+    for number in 0..=ceyx_index::library::SEARCH_PAGE {
+        let entry = format!("d_{number:03}");
+        let name = format!("Margin {number:03}");
+        seed(&world, &dashboard(&entry, &name, &sales, &admin)).await;
+    }
+    let mut texts = dashboard("d_texts", "Revenue", &sales, &admin);
+    texts.search = Some(ceyx_contracts::generated::EntryStateSearch {
+        catalog: None,
+        texts: Some(vec!["Summary".to_owned()]),
+    });
+    seed(&world, &texts).await;
+    let index = index(&world).await;
+    let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
+    let collation = Collation::of(InterfaceLanguage::English).unwrap();
+    let query = SearchQuery::new("margin").unwrap();
+    let found = search_entries(&index, &Fresh, &viewer, &query, None, &collation).unwrap();
+    assert_eq!(found.len(), ceyx_index::library::SEARCH_PAGE + 1);
+    let query = SearchQuery::new("summary").unwrap();
+    let found = search_entries(&index, &Fresh, &viewer, &query, None, &collation).unwrap();
+    assert!(found.is_empty(), "`edit` comes with 0.10.0 (RDM-4.1)");
+}
