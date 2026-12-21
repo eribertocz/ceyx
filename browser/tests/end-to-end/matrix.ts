@@ -49,6 +49,13 @@ const browserDevices: Record<Browser, (typeof devices)[string]> = {
   webkit: devices["Desktop Safari"],
 };
 
+/**
+ * The launch options of Chromium for the image projects: every tile is rasterized whole, by one
+ * thread, so that a part painted after the first raster, such as a focus ring, is drawn the same
+ * way on every run (TST-2.1).
+ */
+const IMAGE_LAUNCH = { args: ["--disable-partial-raster", "--num-raster-threads=1"] };
+
 /** The browsers a kind runs in: image tests in Chromium alone (TST-2.1), the others in all. */
 function browsersOf(kind: Kind): readonly Browser[] {
   return kind === "image" ? ["chromium"] : browsers;
@@ -94,6 +101,7 @@ function kindProjects(): Project[] {
             ...browserDevices[browser],
             ...appearanceOptions[appearance],
             locale: language,
+            ...(kind === "image" ? { launchOptions: IMAGE_LAUNCH } : {}),
           },
         })),
       ),
