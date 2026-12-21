@@ -33,5 +33,5 @@
 640 spec/batch-0-3-0-a
 746 spec/administration-schemas
 737 spec/library-trash
-747 spec/admin-texts
+752 spec/admin-texts
 749 spec/admin-health
