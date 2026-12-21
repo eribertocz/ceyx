@@ -1,6 +1,7 @@
 //! The tests of the routes of the library, through their handler (CON-26.6, CON-13.4, ERR-1.5,
 //! CON-16.5, CON-62 to CON-66, EXP-7.8), over a store in memory.
 
+mod acted;
 mod acts;
 mod entry_acts;
 mod folder_acts;
@@ -32,7 +33,7 @@ use ceyx_telemetry::Metrics;
 use ceyx_text::collation::InterfaceLanguage;
 use tokio::sync::Mutex;
 
-use super::{LibraryPerson, LibraryRoutes, LibrarySessions, OwnerFuture, PersonFuture};
+use super::{ActedOn, LibraryPerson, LibraryRoutes, LibrarySessions, OwnerFuture, PersonFuture};
 use crate::cursor::CursorKeys;
 use crate::route_table;
 use store::MemoryStore;
@@ -84,10 +85,14 @@ impl Freshness for Fresh {
     }
 }
 
-/// The person every request of a test is asked by.
-struct AskedBy(LibraryPerson);
+/// The person every request of a test is asked by, and what the acts done told the streams.
+struct AskedBy(LibraryPerson, &'static std::sync::Mutex<Vec<ActedOn>>);
 
 impl LibrarySessions for AskedBy {
+    fn acted(&self, on: ActedOn) {
+        self.1.lock().unwrap().push(on);
+    }
+
     fn person_of<'r>(&'r self, _: &'r RequestHead) -> PersonFuture<'r> {
         Box::pin(std::future::ready(Ok(self.0.clone())))
     }
@@ -155,6 +160,8 @@ struct Server {
     slots: &'static ImportSlots,
     /// The keys of the cursors.
     cursors: &'static CursorKeys,
+    /// What the acts done told the streams (CON-14.13).
+    acted: &'static std::sync::Mutex<Vec<ActedOn>>,
 }
 
 impl Server {
@@ -206,6 +213,7 @@ impl Server {
             forms: kept(TextNameForm::new().unwrap()),
             slots: kept(ImportSlots::new(2)),
             cursors: kept(CursorKeys::from_configured(&[SESSION_KEY]).unwrap()),
+            acted: kept(std::sync::Mutex::new(Vec::new())),
         }
     }
 
@@ -225,7 +233,7 @@ impl Server {
             freshness: kept(Fresh),
             slots: self.slots,
             cursors: self.cursors,
-            sessions: kept(AskedBy(person)),
+            sessions: kept(AskedBy(person, self.acted)),
         }
     }
 
