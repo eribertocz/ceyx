@@ -3,6 +3,7 @@
 //! store in memory and sessions written as sign-in writes them.
 
 mod change;
+mod favorites;
 mod person;
 mod sessions;
 mod store;
@@ -68,6 +69,32 @@ struct Server {
     index: SessionIndex,
     /// The sessions held in memory.
     memory: tokio::sync::Mutex<HeldSessions>,
+    /// The form of the names of folders.
+    forms: ceyx_index::library::TextNameForm,
+    /// The roles of the groups: `everyone` readers, `bi-authors` authors.
+    roles: ceyx_roles::RoleGrants,
+}
+
+/// The roles of the groups of the tests: `everyone` readers and `bi-authors` authors.
+fn roles() -> ceyx_roles::RoleGrants {
+    let folder = if cfg!(windows) {
+        "'C:\\srv\\ceyx'"
+    } else {
+        "'/srv/ceyx'"
+    };
+    let text = format!(
+        "[storage]\nfolder = {folder}\n\n\
+         [server]\naddress = \"https://ceyx.example.com\"\n\
+         tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
+         tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n\n\
+         [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
+         client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
+         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
+         [accipiter]\nresource = \"https://accipiter.example.com\"\n\n\
+         [roles]\nauthors = [\"bi-authors\"]\nreaders = [\"everyone\"]\n"
+    );
+    let registry = ceyx_configuration::Registry::installation_0_2_0();
+    ceyx_roles::RoleGrants::from_configuration(&ceyx_configuration::read(&text, &registry).unwrap())
 }
 
 /// What a session is opened with.
@@ -122,6 +149,8 @@ impl Server {
             feed_randomness: ScriptedRandomness::new(vec![0x5a; 4_096]),
             index: SessionIndex::new(),
             memory: tokio::sync::Mutex::new(HeldSessions::new()),
+            forms: ceyx_index::library::TextNameForm::new().unwrap(),
+            roles: roles(),
         }
     }
 
@@ -153,6 +182,8 @@ impl Server {
                 longest: std::time::Duration::from_hours(7 * 24),
                 screen_longest: None,
             },
+            forms: &self.forms,
+            roles: &self.roles,
         }
     }
 

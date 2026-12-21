@@ -1,5 +1,6 @@
 //! `GET /me`: the person's own record with the step of its sequence as its `ETag` (CON-46.1),
-//! or the record sign-in would write for a person with no record (CON-46.5).
+//! or the record sign-in would write for a person with no record (CON-46.5); of its favorites
+//! and pinned items only those the person may see, and no `recent` (CON-19.4, CON-46.8).
 
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;
@@ -13,6 +14,7 @@ use ceyx_storage::person::{HeldPerson, read_person};
 use ceyx_storage::sequence::SequenceName;
 
 use super::routes::MeRoutes;
+use super::seen::Seer;
 
 /// The prefix of the sequence of a person's record (STO-2.3).
 const PEOPLE: &str = "people/";
@@ -39,7 +41,8 @@ impl MeRoutes<'_, '_> {
         let sequence = person_sequence(&session.record().entry.person)?;
         let stored = read_person(self.store, &sequence).await?;
         let record = record_or_first(&stored, session.record())?;
-        Ok(person_reply(&record, state_of(&stored)))
+        let received = self.received(&Seer::of(session.record()), &record).await?;
+        Ok(person_reply(&received, state_of(&stored)))
     }
 }
 

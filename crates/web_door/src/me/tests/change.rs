@@ -135,12 +135,17 @@ async fn con_46_2_test_case_22_only_preferences_favorites_and_pinned_are_taken()
          \"sha256:3333333333333333333333333333333333333333333333333333333333333333\"}}]",
     );
     let patch = request("PATCH", "/api/v1/me", Some(&session.cookie), &body);
-    let mut expected = stored;
+    let mut expected = stored.clone();
     expected.preferences = first_record("2026-12-14").preferences;
     expected.preferences.theme = Some(PersonPreferencesTheme::Light);
-    expected.favorites = Some(vec![Identifier::parse("f_finance").unwrap()]);
-    expected.pinned = None;
-    assert_eq!(reply_of(&routes, patch).await, record_reply(&expected, 2));
+    let sent = Identifier::parse("f_finance").unwrap();
+    let mut favorites = vec![sent.clone()];
+    let unseen = stored.favorites.clone().unwrap_or_default();
+    favorites.extend(unseen.into_iter().filter(|kept| *kept != sent));
+    expected.favorites = Some(favorites);
+    let mut received = expected.clone();
+    (received.favorites, received.pinned, received.recent) = (None, None, None);
+    assert_eq!(reply_of(&routes, patch).await, record_reply(&received, 2));
     assert_eq!(server.stored().await, (Some(expected), 2));
 }
 

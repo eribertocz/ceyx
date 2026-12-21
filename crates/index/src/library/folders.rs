@@ -27,6 +27,12 @@ impl FolderView {
         self.tree.as_ref()?.folder(id)
     }
 
+    /// The folder tree, `None` before it is read.
+    #[must_use]
+    pub const fn tree(&self) -> Option<&HeldTree> {
+        self.tree.as_ref()
+    }
+
     /// Every folder, in increasing byte order of `id`.
     pub fn folders(&self) -> impl Iterator<Item = &Folder> {
         self.tree.iter().flat_map(HeldTree::folders)

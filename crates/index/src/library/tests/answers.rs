@@ -32,6 +32,8 @@ async fn three_entries() -> (MemoryStore, LibraryIndex) {
         from: identifier("f_sales"),
         since: dashboard().created.at,
         until: dashboard().created.at,
+        with: Some(identifier("f_sales")),
+        by: dashboard().created.by,
     });
     ports
         .state(&store, "entries/d_trashed", None, entry_body(&trashed))
@@ -139,4 +141,28 @@ async fn sto_5_4_lists_and_used_in_hold_only_what_the_person_may_view() {
         ["d_sales_overview"]
     );
     assert!(index.used_in(&fresh, &hidden, &panel).unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn con_48_2_an_indexed_entry_holds_its_last_change_and_its_trash() {
+    let (_store, index) = three_entries().await;
+    let listed = index
+        .list(&Fresh::default(), &Person::default(), None)
+        .unwrap();
+    let trashed = listed
+        .iter()
+        .find(|entry| entry.id == identifier("d_trashed"))
+        .unwrap();
+    let trash = trashed.trash.as_ref().unwrap();
+    assert_eq!(trash.from, identifier("f_sales"));
+    assert_eq!(trash.with, Some(identifier("f_sales")));
+    assert_eq!(trashed.changed, dashboard().changed);
+    let state = index
+        .entry_state(&identifier("d_trashed"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(state.body.contract, "ceyx.entry_state");
+    assert!(index.entry_state(&identifier("d_none")).unwrap().is_none());
+    let view = index.folder_view(&Fresh::default()).unwrap();
+    assert_eq!(view.folders().count(), 0);
 }

@@ -18,6 +18,7 @@ use super::document::folder_identity;
 use super::grants::{StoredGrants, grants_body, grants_sequence, read_folder_grants};
 use super::place::read_place;
 use super::preview::{Tried, access_preview, effective_with, read_all_grants, subtree};
+use super::recover::trashed_may;
 use super::request::Requester;
 use super::tree_act::FolderActs;
 use super::witness::ActRecords;
@@ -42,7 +43,7 @@ const fn refused(code: ErrorCode) -> Failure {
 }
 
 /// The shared folder of `tree` `id` checked for `set_grants` by `requester`: seen, in the
-/// state `on`, with `grant` (CON-17.10); never by a program (CON-16.20).
+/// state `on`, with `grant` (CON-17.10), out of the trash bin; never by a program (CON-16.20).
 async fn checked_folder<'a>(
     acts: &FolderActs<'_>,
     requester: &Requester<'_>,
@@ -56,6 +57,14 @@ async fn checked_folder<'a>(
     let folder = tree
         .folder(id)
         .ok_or_else(|| refused(ErrorCode::LIB_NOT_FOUND))?;
+    if folder.in_trash() {
+        let may = trashed_may(acts.reading, &requester.viewer, tree, folder).await?;
+        return Err(refused(if may.is_empty() {
+            ErrorCode::LIB_NOT_FOUND
+        } else {
+            ErrorCode::LIB_WRONG_STATE
+        }));
+    }
     let place = read_place(acts.reading.store, tree, id).await?;
     let may = place.may(&requester.viewer.asker, Item::Folder, acts.reading.roles);
     if may.is_empty() {
@@ -271,7 +280,7 @@ pub async fn try_move_folder(
 /// The grants and the parents of the tree before or after an act tried.
 type Shape<'a> = (
     &'a super::preview::GrantsById,
-    &'a dyn Fn(&Folder) -> Option<Identifier>,
+    &'a (dyn Fn(&Folder) -> Option<Identifier> + Sync),
 );
 
 /// The folder `id` and every folder under it, with their access before and after, listed

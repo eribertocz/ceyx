@@ -5,6 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "changed",
     "contract",
     "contract_version",
     "created",
@@ -86,6 +87,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "by",
         "from",
         "since",
         "until"
@@ -99,6 +101,12 @@
         },
         "from": {
           "$ref": "common.schema.json#/$defs/id"
+        },
+        "with": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "by": {
+          "$ref": "#/$defs/person"
         }
       }
     },
@@ -189,6 +197,9 @@
           "$ref": "#/$defs/person"
         }
       }
+    },
+    "changed": {
+      "$ref": "common.schema.json#/$defs/instant"
     }
   },
   "$defs": {

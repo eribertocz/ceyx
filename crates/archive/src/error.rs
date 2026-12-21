@@ -1,6 +1,6 @@
 //! The failures of writing and reading an archive.
 
-/// Why an archive is refused (STO-11.18).
+/// Why an archive is refused (STO-11.18, EXP-7.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
     /// The file is not a ZIP file, or it is damaged: its structure does not read, or the bytes
@@ -14,8 +14,17 @@ pub enum Refusal {
     Directory,
     /// Two entries have one name.
     DuplicateName,
-    /// An entry is larger than the limit of its name.
+    /// An entry is larger than the limit of its name, or an imported file passes a limit of
+    /// EXP-7.4.
     TooLarge,
+    /// A member of an imported file is a link (EXP-7.4).
+    Link,
+    /// A member of an imported file is named outside the archive (EXP-7.4).
+    Outside,
+    /// A member of an imported file is itself an archive (EXP-7.4).
+    Nested,
+    /// A member of an imported file is of another size than it declares (EXP-7.4).
+    SizeDiffers,
 }
 
 /// A failure of writing or reading an archive.

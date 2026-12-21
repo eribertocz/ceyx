@@ -212,7 +212,9 @@ exports), PVT-7 and RCT-5.3.
   `ceyx.dashboard` (CON-2); `panels/<id>.json`, one `ceyx.panel` for each library panel the
   dashboard links, `<id>` its `id`; and `images/<name>`, each image the documents name, `<name>`
   as they name it. Any other member counts toward the limits of EXP-7.4 and is not read. A file
-  without `dashboard.json` is `CYX_EXP_IMPORT_INVALID`.
+  without `dashboard.json` is `CYX_EXP_IMPORT_INVALID`. In 0.3.0 the import creates no library
+  panel entry: each link of the dashboard to a library panel (CON-2.15) is replaced in the draft
+  by a copy of its `panels/<id>.json`, checked as EXP-7.10 says, with a new `id` (EXP-7.3).
 - **EXP-7.8.** **How the file is sent.** `POST /entries` with the way `import` takes the file
   itself as its body, of type `application/zip`, with `way=import` and, when given, `folder`
   as parameters of the address (CON-31.5). Its limit is the 20 MB of EXP-7.4, not the 4 MiB of

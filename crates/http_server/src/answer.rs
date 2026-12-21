@@ -65,6 +65,8 @@ pub(crate) enum ErrorDetail<'a> {
     AvailableIn(ReleaseVersion),
     /// The findings of a refused document, whose first finding is the failure (CON-1.19).
     Findings(&'a Rejection),
+    /// `accepted`: the values that would have been accepted (CON-13.9).
+    Accepted(&'a [String]),
 }
 
 /// The answer `status` with no body (CON-29.11).
@@ -100,6 +102,32 @@ pub(crate) fn error_answer_with_status(
     }
 }
 
+/// The members of the error body that `detail` adds (CON-13.9).
+fn detail_members(request_id: Uuid, detail: ErrorDetail) -> Vec<(&'static str, Node)> {
+    match detail {
+        ErrorDetail::Nothing => Vec::new(),
+        ErrorDetail::AcceptedMajors => {
+            let majors = ContractMajor::SUPPORTED
+                .iter()
+                .filter_map(|major| SafeInteger::new(i64::from(major.number())))
+                .map(Node::Integer)
+                .collect();
+            vec![("accepted", Node::List(majors))]
+        }
+        ErrorDetail::AvailableIn(version) => {
+            vec![("available_in", Node::Text(version.to_string()))]
+        }
+        ErrorDetail::Findings(rejection) => findings_members(request_id, rejection),
+        ErrorDetail::Accepted(values) => {
+            let values = values
+                .iter()
+                .map(|value| Node::Text(value.clone()))
+                .collect();
+            vec![("accepted", Node::List(values))]
+        }
+    }
+}
+
 /// The body of the error of `failure`: the members of `ceyx.error` and those of RFC 9457.
 fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u16) -> Node {
     let text = |value: &str| Node::Text(value.to_owned());
@@ -121,21 +149,7 @@ fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u
     {
         members.push(("retry_after_seconds", Node::Integer(wait)));
     }
-    match detail {
-        ErrorDetail::Nothing => {}
-        ErrorDetail::AcceptedMajors => {
-            let majors = ContractMajor::SUPPORTED
-                .iter()
-                .filter_map(|major| SafeInteger::new(i64::from(major.number())))
-                .map(Node::Integer)
-                .collect();
-            members.push(("accepted", Node::List(majors)));
-        }
-        ErrorDetail::AvailableIn(version) => {
-            members.push(("available_in", Node::Text(version.to_string())));
-        }
-        ErrorDetail::Findings(rejection) => members.extend(findings_members(request_id, rejection)),
-    }
+    members.extend(detail_members(request_id, detail));
     let error_type = format!("{TYPE_PREFIX}{}", failure.code_text().to_ascii_lowercase());
     members.push(("type", Node::Text(error_type)));
     members.push(("title", text(failure.message())));

@@ -19,11 +19,11 @@ pub struct Witnesses<'a> {
 }
 
 /// The witness of one act: its record, written `attempted` before its step (CON-15.4).
-pub(super) struct ActRecords<'a> {
+pub(crate) struct ActRecords<'a> {
     /// Where the records go.
-    pub(super) witnesses: Witnesses<'a>,
+    pub(crate) witnesses: Witnesses<'a>,
     /// The act.
-    pub(super) act: Act,
+    pub(crate) act: Act,
 }
 
 impl ActRecords<'_> {

@@ -8,11 +8,11 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     FolderTreeContentName, FolderTreeContract, FolderTreeDocument, FolderTreePartContract,
     FolderTreePartDocument, FolderTreePartFolder, FolderTreePartFolderKind, FolderTreePartPerson,
-    FolderTreePartsItem, StepBody, read_folder_tree, read_folder_tree_part, write_folder_tree,
-    write_folder_tree_part,
+    FolderTreePartTrashState, FolderTreePartsItem, StepBody, read_folder_tree,
+    read_folder_tree_part, write_folder_tree, write_folder_tree_part,
 };
 
-use super::folder::{Folder, FolderKind, FolderOwner};
+use super::folder::{Folder, FolderKind, FolderOwner, FolderTrash};
 use crate::removal::strict::{
     BODY_VERSION, ContractLimits, read_strict, state_body, state_document,
 };
@@ -26,10 +26,10 @@ const TREE_LIMITS: ContractLimits = ContractLimits {
     depth: 4,
 };
 
-/// The limits of a `ceyx.folder_tree_part` (CON-50.4): 64 MB, depth 4.
+/// The limits of a `ceyx.folder_tree_part` (CON-50.4): 64 MB, depth 5.
 pub(super) const PART_LIMITS: ContractLimits = ContractLimits {
     bytes: 64_000_000,
-    depth: 4,
+    depth: 5,
 };
 
 /// The content name of the part of each bucket the state step `step` of `folders` names
@@ -102,6 +102,16 @@ fn folder_of(written: FolderTreePartFolder) -> Result<Folder, Failure> {
         name: written.name,
         parent: written.parent,
         kind,
+        trash: written.trash.map(|trash| FolderTrash {
+            since: trash.since,
+            until: trash.until,
+            from: trash.from,
+            with: trash.with,
+            by: FolderOwner {
+                issuer: trash.by.issuer,
+                subject: trash.by.subject,
+            },
+        }),
     })
 }
 
@@ -128,6 +138,16 @@ fn written_folder(folder: &Folder) -> FolderTreePartFolder {
         name: folder.name.clone(),
         owner,
         parent: folder.parent.clone(),
+        trash: folder.trash.as_ref().map(|trash| FolderTreePartTrashState {
+            by: FolderTreePartPerson {
+                issuer: trash.by.issuer.clone(),
+                subject: trash.by.subject.clone(),
+            },
+            from: trash.from.clone(),
+            since: trash.since.clone(),
+            until: trash.until.clone(),
+            with: trash.with.clone(),
+        }),
     }
 }
 

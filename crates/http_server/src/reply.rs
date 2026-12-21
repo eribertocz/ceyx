@@ -15,6 +15,7 @@ use tokio::sync::mpsc;
 use crate::cookie::SetCookie;
 use crate::encoding::ContentCoding;
 use crate::security::ContentPolicy;
+use crate::version::ReleaseVersion;
 
 /// An address an answer redirects to: no control character, no space.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -258,6 +259,19 @@ pub struct Reply {
     pub(crate) entity_tag: Option<EntityTag>,
     /// The findings of a refused document, whose first finding is the failure (CON-1.19).
     pub(crate) rejection: Option<Rejection>,
+    /// The detail of a failure that carries one member besides its code (CON-13.9).
+    pub(crate) detail: FailureDetail,
+}
+
+/// The member a failure answered by a handler carries besides its code (CON-13.9).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum FailureDetail {
+    /// No such member.
+    Nothing,
+    /// `available_in`: the version that brings what was asked (CON-26.7, CON-62.5).
+    AvailableIn(ReleaseVersion),
+    /// `accepted`: the values that would have been accepted (CON-13.9).
+    Accepted(Vec<String>),
 }
 
 impl Reply {
@@ -272,6 +286,7 @@ impl Reply {
             cookies: Vec::new(),
             entity_tag: None,
             rejection: None,
+            detail: FailureDetail::Nothing,
         }
     }
 
@@ -286,7 +301,26 @@ impl Reply {
             cookies: Vec::new(),
             entity_tag: None,
             rejection: None,
+            detail: FailureDetail::Nothing,
         }
+    }
+
+    /// The error answer `CYX_NOT_YET_AVAILABLE` of a request a handler answers in a later
+    /// version, with that version in `available_in` (CON-26.7, CON-62.5).
+    #[must_use]
+    pub fn not_yet_available(version: ReleaseVersion) -> Self {
+        let mut reply = Self::failure(Failure::new(ErrorCode::NOT_YET_AVAILABLE));
+        reply.detail = FailureDetail::AvailableIn(version);
+        reply
+    }
+
+    /// The error answer of `failure` with the values that would have been accepted in
+    /// `accepted` (CON-13.9), such as the entries that use a library panel (CON-16.12).
+    #[must_use]
+    pub fn failure_accepting(failure: Failure, accepted: Vec<String>) -> Self {
+        let mut reply = Self::failure(failure);
+        reply.detail = FailureDetail::Accepted(accepted);
+        reply
     }
 
     /// The error answer of the document refused with `rejection` (CON-1.19, CON-13.9): the code,
