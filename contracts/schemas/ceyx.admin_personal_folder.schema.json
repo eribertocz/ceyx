@@ -28,12 +28,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "person"
+        "person",
+        "id"
       ],
       "properties": {
         "person": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "id": {
+          "$ref": "#/$defs/person_identity"
         },
         "name": {
           "type": "string",
@@ -47,6 +51,26 @@
     },
     "unused": {
       "type": "boolean"
+    }
+  },
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
     }
   }
 }

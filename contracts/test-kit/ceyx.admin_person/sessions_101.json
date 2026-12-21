@@ -2,6 +2,10 @@
   "contract": "ceyx.admin_person",
   "contract_version": "1.0.0",
   "person": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+  "id": {
+    "issuer": "https://login.example.invalid",
+    "subject": "a1b2c3d4"
+  },
   "name": "Ana Ruiz",
   "email": "ana@example.invalid",
   "last_sign_in": "2026-12-19T08:12:00Z",

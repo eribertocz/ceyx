@@ -8,6 +8,7 @@
     "contract",
     "contract_version",
     "person",
+    "id",
     "last_sign_in",
     "sessions_alive"
   ],
@@ -23,6 +24,9 @@
     "person": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "$ref": "#/$defs/person_identity"
     },
     "name": {
       "type": "string",
@@ -92,5 +96,25 @@
         }
       }
     }
-  ]
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    }
+  }
 }

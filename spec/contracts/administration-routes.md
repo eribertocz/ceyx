@@ -36,6 +36,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.admin_person` |
 | `person` | 64 lowercase hexadecimal digits | Yes | The name of their sequence (STO-2.3) |
+| `id` | object | Yes | Their identity, `issuer` and `subject`, as CON-16.23 gives it: what `GET /activity?person=` (CON-15.15) and `reassign_personal_folder` take |
 | `name`, `email` | string | No | As `ceyx.person` holds them (CON-19.5) |
 | `last_sign_in` | date | Yes | As `ceyx.person` holds it |
 | `role` | `reader`, `author` or `administrator` | No | The role of the token of their newest session alive (ROL-1); absent when no session is alive, since roles are never stored (CON-19.1) |
@@ -46,7 +47,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
   `order` is `name` (CNV-4.3, in the language of the administrator; the default) or
   `last_sign_in` (latest first); a page holds 50 people. A forgotten person is not listed.
 - **CON-67.4.** **`ceyx.admin_personal_folder`.** One personal folder (ROL-8.3): `folder`,
-  `owner` (`person`, `name`), `last_used` (date) and `unused` (boolean: true when `last_used`
+  `owner` (`person`, `id` as in CON-67.3, `name`), `last_used` (date) and `unused` (boolean: true when `last_used`
   is older than `keep.unused_personal_folders`, CFG-6.10). The list holds every personal folder;
   the unused ones come first, oldest first, then the others by `last_used`, oldest first.
 - **CON-67.5.** **`ceyx.health`.** What the area Health shows in 0.3.0 (ADM-3.12), each part
