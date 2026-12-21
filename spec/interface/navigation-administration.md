@@ -71,6 +71,13 @@ the library a person uses every day are in their own chapter.
   text, never by color alone (DSG-1.4); a server whose configuration differs is marked
   `admin.health.configuration_differs`. It is read when the area opens and by the Button
   `admin.health.refresh`; nothing is read by itself.
+  Each field of `ceyx.health` (CON-67.5) is a line with its text of the table below; an instant
+  is shown as the moments of NAV-15.6, a number in the person's formats (`Intl.NumberFormat`) and `memory_bytes` as a size of the
+  texts of the base components (`navigation-texts.md`). The icons of a state (DSG-8.1), in the color of the state
+  (DSG-2.6): `circle-check` in `positive` for reachable, writable and no damage found;
+  `triangle-alert` in `warning` for read only and a configuration that differs; `circle-x` in
+  `negative` for unreachable and for damage found. The List of damage has the columns found,
+  where and finding, newest first; `damaged` is a line of its card, absent when Health has none.
 - **NAV-15.9.** **States and the phone.** Each list has the Loading, Empty and Error states of
   DSG-6 (the empty lines are the `.empty` keys below). Under 640 px a List with columns shows the
   first column with the second under it, and the rest in the row's menu; a Dialog opens as a
@@ -228,6 +235,23 @@ offers the acts 0.3.0 records.
 | `admin.health.read_only` | Read only | Solo lectura | ADM-6.6 |
 | `admin.health.configuration_differs` | Its configuration differs | Su configuración es distinta | ADM-2.4 |
 | `admin.health.no_damage` | No damage found. | No se encontraron daños. | NAV-15.9 |
+| `admin.health.checked_at` | Last checked | Última comprobación | NAV-15.8 |
+| `admin.health.last_proof_at` | Last proof of writing | Última prueba de escritura | NAV-15.8 |
+| `admin.health.clock_offset` | Clock offset | Desfase del reloj | NAV-15.8 |
+| `admin.health.seconds` | {seconds, plural, one {# second} other {# seconds}} | {seconds, plural, one {# segundo} other {# segundos}} | NAV-15.8 |
+| `admin.health.server.name` | Name | Nombre | NAV-15.8 |
+| `admin.health.server.version` | Version | Versión | NAV-15.8 |
+| `admin.health.server.configuration` | Configuration | Configuración | NAV-15.8 |
+| `admin.health.server.last_sign_of_life` | Last sign of life | Última señal de vida | NAV-15.8 |
+| `admin.health.feeds_lag` | Age of the last round | Antigüedad de la última ronda | NAV-15.8 |
+| `admin.health.index.entries` | Entries | Entradas | NAV-15.8 |
+| `admin.health.index.memory` | Memory | Memoria | NAV-15.8 |
+| `admin.health.damage.found_at` | Found | Encontrado | NAV-15.8 |
+| `admin.health.damage.sequence` | Where | Dónde | NAV-15.8 |
+| `admin.health.damage.finding` | Finding | Hallazgo | NAV-15.8 |
+| `admin.health.damaged` | {count, plural, one {# damaged object in the last verification} other {# damaged objects in the last verification}} | {count, plural, one {# objeto dañado en la última verificación} other {# objetos dañados en la última verificación}} | NAV-15.8 |
+| `admin.health.limits.requests_per_minute` | Requests per minute | Solicitudes por minuto | NAV-15.8 |
+| `admin.health.limits.servers_alive` | Servers that share it | Servidores que lo comparten | NAV-15.8 |
 
 ## Test cases
 
@@ -242,3 +266,4 @@ offers the acts 0.3.0 records.
 | 7 | A Reader opens `/activity` from their menu | Their own records; no "Who", no verify, no download | NAV-15.7 |
 | 8 | Health with two configurations | That server marked "Its configuration differs", by icon and text | NAV-15.8 |
 | 9 | Opening Home | No file of the chunk of Administration is asked | NAV-15.10 |
+| 10 | Health with storage unreachable and two damaged objects | Storage with `circle-x` and "Unreachable"; damage with `circle-x` and its List of two rows | NAV-15.8 |
