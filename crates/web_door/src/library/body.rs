@@ -33,7 +33,7 @@ pub(super) struct LibraryRequest {
 /// # Errors
 ///
 /// The answer of a body that is not JSON (`CYX_HTTP_BODY_INVALID`), over its limit
-/// (`CYX_HTTP_BODY_TOO_LARGE`), with findings of its contract (`CYX_CON_*`, CON-1.19), or of
+/// (`CYX_HTTP_BODY_TOO_LARGE`), with the findings of its contract (CON-1.19), or of
 /// another `request` (`CYX_HTTP_BODY_INVALID`).
 pub(super) async fn read_request(
     request: InboundRequest,

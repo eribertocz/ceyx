@@ -53,7 +53,7 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 axum = { version = "0.8.9", default-features = false, features = ["http1", "http2", "tokio"] }
 flate2 = "1.1.11"
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 brotli-decompressor = "6.4.2"
 read-fonts = { version = "0.47.0", default-features = false }
