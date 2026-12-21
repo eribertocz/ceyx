@@ -49,6 +49,12 @@ for (const dialog of DIALOGS) {
     }) => {
       await openScene(page, "folders", width);
       await openDialog(page, t, dialog);
+      if (dialog === "new-folder") {
+        // Forced colors draw the caret of an empty field over `caret: "hide"`, on some runs
+        // only; a name typed and selected, as the rename dialog shows it, draws no caret.
+        await page.getByRole("dialog").getByRole("textbox").fill("Third quarter");
+        await page.getByRole("dialog").getByRole("textbox").selectText();
+      }
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot(`dialog-${dialog}-${String(width)}.png`);
     });
