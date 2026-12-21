@@ -44,8 +44,8 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | `sessions_alive` | integer | Yes | 0 to 100 |
 | `personal_folder` | object | No | `folder` (its `id`, CON-17) and `last_used` (date); absent when the person has none (ROL-10.1) |
 
-  `order` is `name` (CNV-4.3, in the language of the administrator; the default) or
-  `last_sign_in` (latest first); a page holds 50 people. A forgotten person is not listed.
+  `order` is `name` (CNV-4.3, in the language of the administrator; the default; a person
+  without `name` comes after every named person, by `person`) or `last_sign_in` (latest first); a page holds 50 people. A forgotten person is not listed.
 - **CON-67.4.** **`ceyx.admin_personal_folder`.** One personal folder (ROL-8.3): `folder`,
   `owner` (`person`, `id` as in CON-67.3, `name`), `last_used` (date) and `unused` (boolean: true when `last_used`
   is older than `keep.unused_personal_folders`, CFG-6.10). The list holds every personal folder;
@@ -59,11 +59,12 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
 | `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
-| `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name` |
-| `configurations_differ` | boolean | True when two servers alive have different hashes (ADM-2.4) |
-| `feeds_lag_seconds` | integer | The age of the oldest feed round of the servers alive (`ceyx_feeds_round_age_seconds`, ADM-6.11) |
+| `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name`. `name` is `server.name` for the server that answers and the feed identity (CFG-2.15) for each other server |
+| `configurations_differ` | boolean | True when two servers alive of the same version have different hashes (ADM-2.4); two versions alive are never a difference (CFG-1.5) |
+| `feeds_lag_seconds` | integer | The age of the last feed round of the server that answers (`ceyx_feeds_round_age_seconds`, ADM-6.11), in whole seconds rounded down |
 | `index` | object | `entries` (integer) and `memory_bytes` (integer), of the server that answers (STO-5.7) |
-| `damage` | array of 0 to 100 objects | What a check found (STO-11.6): `found_at` (instant), `sequence` (its name) and `finding` (a code of the registry), newest first |
+| `damage` | array of 0 to 100 objects | What the reads of the server that answers found damaged since it started (STO-3.1), held in memory: `found_at` (instant), `sequence` (its name) and `finding` (a code of the registry), newest first |
+| `damaged` | integer | The number of damaged objects of the last `done` step of verification (STO-11.6, CON-53.3); absent before the first |
 | `limits` | object | `requests_per_minute` (ADM-5.1) and `servers_alive` (the count that shares it, ADM-5.6) |
 
 - **CON-67.6.** **Verifying the chains from the screen.** `POST /admin/activity/verify` checks

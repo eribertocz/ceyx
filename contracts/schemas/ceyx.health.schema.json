@@ -95,7 +95,7 @@
           },
           "version": {
             "type": "string",
-            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
             "maxLength": 40
           },
           "configuration": {
@@ -125,12 +125,14 @@
       ],
       "properties": {
         "entries": {
-          "$ref": "common.schema.json#/$defs/safe_integer",
-          "minimum": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "memory_bytes": {
-          "$ref": "common.schema.json#/$defs/safe_integer",
-          "minimum": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         }
       }
     },
@@ -156,11 +158,16 @@
           },
           "finding": {
             "type": "string",
-            "pattern": "^CYX_[A-Z]+(_[A-Z0-9]+)+$",
+            "pattern": "^CYX_[A-Z0-9_]*[A-Z0-9]$",
             "maxLength": 64
           }
         }
       }
+    },
+    "damaged": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
     },
     "limits": {
       "type": "object",

@@ -4,7 +4,7 @@
     "pointer": "/first_problem"
   },
   "days_32.json": {
-    "code": "CYX_CON_LIMIT",
+    "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/days"
   },
   "what_unknown.json": {

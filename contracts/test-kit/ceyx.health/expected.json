@@ -1,6 +1,6 @@
 {
   "no_server.json": {
-    "code": "CYX_CON_LIMIT",
+    "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/servers"
   },
   "storage_full.json": {
