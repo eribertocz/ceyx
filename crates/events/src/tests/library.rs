@@ -238,3 +238,38 @@ async fn con_14_6_the_streams_of_a_session_an_administrator_ends_receive_session
     assert_eq!(next(&mut received).await, None);
     assert_eq!(streams.streams_of(&ended.sequence).unwrap(), 0);
 }
+
+/// Acts that the store fails to read.
+struct Unreadable;
+
+impl LibraryActs for Unreadable {
+    fn act_of<'a>(&'a self, _place: &'a StepPlace) -> ActFuture<'a> {
+        let found: Found = Err(Failure::internal());
+        Box::pin(std::future::ready(found))
+    }
+}
+
+#[tokio::test]
+async fn con_14_4_an_act_the_store_fails_to_read_is_read_again_at_the_next_call() {
+    let setup = Setup::new();
+    let server_two = setup.streams();
+    let (_reader, mut received) =
+        streaming(&setup, &server_two, 37, Role::Reader, &["sales"]).await;
+    let (feed, place, record) = done_record();
+    server_two.record(&feed, &place, &[record]);
+    assert!(server_two.read_noted_acts(&Unreadable).await.is_err());
+    assert!(received_events(&mut received).await.is_empty());
+    let views = Views {
+        viewers: BTreeMap::from([("f_a".to_owned(), vec!["sales"])]),
+        changed: Vec::new(),
+    };
+    let act = LibraryAct {
+        folders: vec![folder("f_a")],
+        grants_changed: false,
+    };
+    server_two.read_noted_acts(&Acts(act, views)).await.unwrap();
+    assert_eq!(
+        received_events(&mut received).await,
+        [("library_changed".to_owned(), Some("f_a".to_owned()))]
+    );
+}

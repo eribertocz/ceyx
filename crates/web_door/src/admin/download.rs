@@ -98,7 +98,7 @@ pub(super) async fn records_of_day(
 }
 
 /// The day after `day`, `YYYY-MM-DD`.
-fn following_day(day: &str) -> Option<String> {
+pub(super) fn following_day(day: &str) -> Option<String> {
     let year: i32 = day.get(0..4)?.parse().ok()?;
     let month: u32 = day.get(5..7)?.parse().ok()?;
     let date: u32 = day.get(8..10)?.parse().ok()?;

@@ -4,15 +4,49 @@
 // reloads by itself, and only a third version shows it again.
 import { cleanup, fireEvent, render, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { Ports } from "../../../src/server_client";
 import { versionHeardPorts } from "../../../src/server_client";
+import { startShell } from "../../../src/shell";
 import { APPLICATION_VERSION, ReloadNotice, ReloadOffer } from "../../../src/shell/reload";
 
 afterEach(() => {
   cleanup();
+  document.body.replaceChildren();
 });
+
+/** Ports of a signed-in person whose every answer carries the `Ceyx-Version` `version`. */
+function versionedPorts(version: string): Ports {
+  const documents: Record<string, unknown> = {
+    "/installation": {
+      contract: "ceyx.installation",
+      contract_version: "1.0.0",
+      development: false,
+      language: "en",
+      locale: "en-US",
+    },
+  };
+  return {
+    fetch: (url) => {
+      if (url === "/api/v1/events") {
+        return new Promise<Response>(() => undefined);
+      }
+      const document = documents[url] ?? {
+        contract: "ceyx.capabilities",
+        contract_version: "1.0.0",
+      };
+      return Promise.resolve(
+        new Response(JSON.stringify(document), {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Ceyx-Version": version },
+        }),
+      );
+    },
+    random: () => 0,
+    wait: () => new Promise<void>(() => undefined),
+  };
+}
 
 describe("the reload offer (ADM-11.2)", () => {
   test("adm_11_2_the_application_knows_its_own_version_built_in", () => {
@@ -64,5 +98,22 @@ describe("the reload offer (ADM-11.2)", () => {
     await fireEvent.click(drawn.getByRole("button", { name: "Close" }));
     flushSync();
     expect(view.container.querySelector("[data-component='reload']")).toBeNull();
+  });
+
+  test("adm_11_2_the_shell_offers_to_reload_the_same_address_when_the_server_is_another_version", async () => {
+    const leave = vi.fn();
+    const stop = await startShell(document, document.body, {
+      ports: versionedPorts("99.0.0"),
+      timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
+      system: { prefersDark: false, prefersMoreContrast: false },
+      path: "/",
+      leave,
+    });
+    const reload = await within(document.body).findByRole("button", { name: "Reload" });
+    await fireEvent.click(reload);
+    expect(leave).toHaveBeenCalledExactlyOnceWith(
+      location.pathname + location.search + location.hash,
+    );
+    stop();
   });
 });

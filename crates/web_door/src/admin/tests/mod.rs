@@ -68,7 +68,7 @@ fn kept<T>(value: T) -> &'static T {
 }
 
 /// No content is condemned.
-struct NoneCondemned;
+pub(crate) struct NoneCondemned;
 
 impl CondemnedContent for NoneCondemned {
     fn is_condemned(&self, _: &ContentName) -> Result<bool, Failure> {

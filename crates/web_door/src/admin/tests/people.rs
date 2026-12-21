@@ -3,6 +3,7 @@
 
 use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordOutcome};
 use ceyx_roles::Role;
+use ceyx_text::collation::InterfaceLanguage;
 
 use super::{Server, administrator, body_of, code_of, hex, members, reader};
 
@@ -158,4 +159,28 @@ async fn con_67_3_adm_3_7_cases_3_and_4_role_and_groups_of_the_newest_session_on
     let rui = &body[body.find("\"name\":\"Rui\"").unwrap()..];
     assert!(!rui.contains("\"role\"") && !rui.contains("\"groups\""));
     assert!(rui.contains("\"sessions_alive\":0"));
+}
+
+#[tokio::test]
+async fn con_67_3_rol_10_4_the_personal_folder_and_role_of_a_person_in_spanish() {
+    let mut spanish = administrator();
+    spanish.language = InterfaceLanguage::Spanish;
+    let server = Server::new(spanish).await;
+    server.person("ana", Some("Ana"), "2026-12-17").await;
+    server.person("eva", Some("Eva"), "2026-12-16").await;
+    super::health::personal_folder(&server, "ana", 3).await;
+    server.session("ana", 0x41, Role::Reader, &["bi-readers"], 0);
+    server.session("eva", 0x42, Role::Administrator, &["bi-admins"], 0);
+    let body = body_of(&server.ask("GET", "/api/v1/admin/people").await);
+    let ana = &body[..body.find("\"name\":\"Eva\"").unwrap()];
+    assert!(ana.contains("\"personal_folder\":{"));
+    assert!(ana.contains("\"role\":\"reader\""));
+    let eva = &body[body.find("\"name\":\"Eva\"").unwrap()..];
+    assert!(!eva.contains("\"personal_folder\""));
+    assert!(eva.contains("\"role\":\"administrator\""));
+    let unknown = server.ask("GET", "/api/v1/admin/people?size=3").await;
+    assert_eq!(
+        code_of(&unknown).as_deref(),
+        Some("CYX_HTTP_PARAMETER_INVALID")
+    );
 }

@@ -2,7 +2,10 @@
 //! memory, with the clock moved by hand.
 
 mod cleaning;
+mod days;
+mod others;
 mod store;
+mod trash;
 mod turns;
 
 use std::time::Duration;

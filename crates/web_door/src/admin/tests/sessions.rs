@@ -69,6 +69,13 @@ async fn con_67_1_con_19_3_sto_9_4_case_6_forgetting_a_person_ends_their_session
     let ana = server.person("ana", Some("Ana"), "2026-12-17").await;
     server.session("ana", 0x51, Role::Author, &["sales"], 0);
     server.session("ana", 0x52, Role::Author, &["sales"], 10);
+    super::health::personal_folder(&server, "ana", 3).await;
+    let listed = body_of(
+        &server
+            .ask("GET", &format!("/api/v1/admin/people/{ana}/sessions"))
+            .await,
+    );
+    assert_eq!(members(&listed, "handle"), [hex(0x51), hex(0x52)]);
     let target = format!("/api/v1/admin/people/{ana}/forget");
     assert!(is_no_content(&server.ask("POST", &target).await));
     let sequence = SequenceName::new(&format!("people/{ana}")).unwrap();
@@ -87,6 +94,8 @@ async fn con_67_1_con_19_3_sto_9_4_case_6_forgetting_a_person_ends_their_session
     );
     let listed = body_of(&server.ask("GET", "/api/v1/admin/people").await);
     assert!(!members(&listed, "person").contains(&ana));
+    let folders = body_of(&server.ask("GET", "/api/v1/admin/personal_folders").await);
+    assert!(!folders.contains("\"name\":\"ana\""));
     let again = server.ask("POST", &target).await;
     assert_eq!(code_of(&again).as_deref(), Some("CYX_HTTP_ROUTE_NOT_FOUND"));
 }

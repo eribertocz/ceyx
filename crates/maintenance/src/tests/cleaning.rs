@@ -143,7 +143,7 @@ async fn sto_9_4_sto_9_10_case_46_a_forgotten_person_goes_at_the_next_turn_witho
 }
 
 /// One cleaning turn of `server` with the versions `alive`.
-async fn turn(server: &Server, alive: &'static [&'static str]) -> Cleaned {
+pub(super) async fn turn(server: &Server, alive: &'static [&'static str]) -> Cleaned {
     server
         .turns(settings())
         .cleaning_turn(inputs(server, alive))
@@ -243,4 +243,24 @@ async fn sto_9_7_case_7_what_is_no_longer_removable_at_the_delete_turn_is_spared
         2
     );
     assert!(every_file_reads(&server).await);
+}
+
+/// A witness that records nothing.
+pub(super) struct Unrecorded;
+
+impl ceyx_storage::act::ActWitness for Unrecorded {
+    fn announce<'a>(
+        &'a self,
+        _: &'a ceyx_storage::sequence::StepPlace,
+    ) -> ceyx_storage::store::StoreFuture<'a, String> {
+        Box::pin(async { Ok("0190a5b2-0000-7000-8000-000000000001".to_owned()) })
+    }
+
+    fn done<'a>(
+        &'a self,
+        _: &'a ceyx_storage::sequence::StepPlace,
+        _: ceyx_storage::feed::Outcome,
+    ) -> ceyx_storage::store::StoreFuture<'a, ()> {
+        Box::pin(async { Ok(()) })
+    }
 }

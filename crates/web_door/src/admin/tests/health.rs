@@ -213,10 +213,41 @@ async fn con_67_7_case_12_a_download_streams_the_records_oldest_first_and_record
     let before = server.recorded().await.len();
     let target = "/api/v1/admin/activity/download?from=2026-12-17&to=2026-12-19";
     let reply = server.ask("GET", target).await;
+    for _ in 0..64 {
+        tokio::task::yield_now().await;
+    }
     let text = format!("{reply:?}");
+    drop(reply);
+    for _ in 0..64 {
+        tokio::task::yield_now().await;
+    }
     assert!(text.contains("application/x-ndjson"));
     assert!(text.contains("ceyx-activity-2026-12-17-2026-12-19.ndjson"));
     assert_eq!(server.recorded().await.len(), before);
+    let unknown = server
+        .ask("GET", "/api/v1/admin/activity/download?day=1")
+        .await;
+    assert_eq!(
+        code_of(&unknown).as_deref(),
+        Some("CYX_HTTP_PARAMETER_INVALID")
+    );
+}
+
+#[test]
+fn con_67_7_the_day_after_ends_months_years_and_leap_februaries() {
+    use super::super::download::following_day;
+    for (day, next) in [
+        ("2026-12-18", "2026-12-19"),
+        ("2026-12-31", "2027-01-01"),
+        ("2026-04-30", "2026-05-01"),
+        ("2026-02-28", "2026-03-01"),
+        ("2028-02-28", "2028-02-29"),
+        ("2100-02-28", "2100-03-01"),
+        ("2000-02-28", "2000-02-29"),
+    ] {
+        assert_eq!(following_day(day).as_deref(), Some(next), "{day}");
+    }
+    assert_eq!(following_day("2026-1"), None);
 }
 
 #[tokio::test]
@@ -233,7 +264,7 @@ async fn con_67_4_rol_8_3_case_8_unused_personal_folders_first_oldest_first() {
 }
 
 /// Creates the personal folder of `subject`, last used `days` days before 2026-12-18.
-async fn personal_folder(server: &Server, subject: &str, days: i64) {
+pub(super) async fn personal_folder(server: &Server, subject: &str, days: i64) {
     let owner = FolderOwner {
         issuer: ISSUER.to_owned(),
         subject: subject.to_owned(),
