@@ -87,7 +87,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Area | Rows | Issue |
 |---|---|---|
 | CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
-| CI and tools, the rest | C2, C3, C4, C6, C7, R1 | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #756 is merged |
+| CI and tools, the rest | C2, C3, C4, C6, C7, R1 | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #760 is merged |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
@@ -99,10 +99,10 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Entries, the person and import | 14, 15, 18, 19 | #737 (replacing #732, #728, #714 and #696; with the paired branch `spec/library-trash`) |
 | Web door and limits | 11, 11b, 12, 12c, 19 | #722 (replacing #713 and #692) holds 11, 11b and 12; 12c is in #708; 19 is in #737 |
 | Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #746 (replacing #744 and #716, which replaced #703), once #737 is merged, with the paired branch `spec/administration-schemas` |
-| Commands, composition and measurements | 22, 23, M1, B9 | #756 (replacing #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
+| Commands, composition and measurements | 22, 23, M1, B9 | #760 (replacing #756 and #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #726 (replacing #717, which replaced #671; with the return of the focus of `Dialog`; the calls of the paired contracts are in #716) |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #756, which mounts them (B9) |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #760, which mounts them (B9) |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
