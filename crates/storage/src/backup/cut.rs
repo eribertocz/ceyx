@@ -5,8 +5,10 @@ use std::collections::BTreeMap;
 use super::ArchiveFailure;
 use super::names::{Kept, MOST_CONTENT_BYTES, MOST_STEP_BYTES, kept_of};
 use super::objects::ArchiveObjects;
-use crate::named::{first_gap, named_contents};
-use crate::sequence::{ContentName, SequenceName, StepNumber, StepRead, read_content, read_step};
+use crate::sequence::{
+    ContentName, SequenceName, StepNumber, StepRead, first_gap, named_contents, read_content,
+    read_step,
+};
 use crate::store::{ObjectName, ObjectStore, ReadOutcome, corrupt};
 
 /// The consistent cut of `store` (STO-11.9): the store is listed once and the last step listed

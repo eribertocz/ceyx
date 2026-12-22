@@ -8,7 +8,6 @@ pub mod claim;
 pub mod draft;
 pub mod feed;
 pub mod layout;
-mod named;
 pub mod person;
 pub mod removal;
 pub mod resources;

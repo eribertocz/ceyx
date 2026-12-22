@@ -11,8 +11,10 @@ use super::names::{Kept, MOST_CONTENT_BYTES, kept_of, limit_of};
 use super::objects::ArchiveObjects;
 use super::{ArchiveCounts, ArchiveFailure};
 use crate::layout::read_layout_sequence;
-use crate::named::{first_gap, named_contents};
-use crate::sequence::{ContentName, SequenceName, StepNumber, StepRead, read_content, read_step};
+use crate::sequence::{
+    ContentName, SequenceName, StepNumber, StepRead, first_gap, named_contents, read_content,
+    read_step,
+};
 use crate::store::{ObjectName, unavailable};
 
 /// An archive read whole and verified (STO-11.10): what a restore writes, in its order.

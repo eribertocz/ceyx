@@ -6,9 +6,9 @@ use ceyx_contracts::error::Failure;
 
 use super::names::Listing;
 use super::report::StoreReport;
-use crate::named::{first_gap, named_contents};
 use crate::sequence::{
-    ContentName, SequenceName, Step, StepNumber, StepRead, read_content, read_step,
+    ContentName, SequenceName, Step, StepNumber, StepRead, first_gap, named_contents, read_content,
+    read_step,
 };
 use crate::session::{LONGEST_SEALED_STEP, SHORTEST_SEALED_STEP, is_sealed};
 use crate::store::{ObjectName, ObjectStore, ReadOutcome, corrupt};

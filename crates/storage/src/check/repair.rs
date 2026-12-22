@@ -8,8 +8,7 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use super::alive::server_alive;
 use super::names::Listing;
 use super::report::StoreReport;
-use crate::named::named_contents;
-use crate::sequence::{StepRead, read_step};
+use crate::sequence::{StepRead, named_contents, read_step};
 use crate::store::{ObjectName, ObjectStore, corrupt};
 
 /// Repairs `store` by `report`, the report of its check (STO-11.14). It refuses when a server
