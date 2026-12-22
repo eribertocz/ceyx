@@ -252,7 +252,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 ## CON-31 Cursors and paging
 
 - **CON-31.1.** A list answers `items` and, when more remain, `after`: an opaque text of at
-  most 512 characters. The next page is asked with `after` in the same route, with the same
+  most 2 048 characters. The next page is asked with `after` in the same route, with the same
   other parameters; changed parameters with an old cursor answer `CYX_HTTP_CURSOR_INVALID`.
 - **CON-31.2.** A cursor holds the order key and the `id` of the last item delivered and a
   check value: the HMAC-SHA-256 (RFC 2104) of the cursor under the key that is the HMAC-SHA-256
@@ -479,7 +479,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 37 | `POST /backchannel-logout` with a valid token; the same `jti` again; a token with a wrong `aud`; a body without `logout_token` | 200; 200 and nothing ended; 400 `CYX_SIGN_TOKEN_INVALID`; 400 `CYX_SIGN_TOKEN_INVALID` | CON-45.7 |
 | 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
 | 39 | `GET /entries?order=size`; `?limit=0`; `?trash=yes`; `?folder=a&folder=b`; `?colour=red`; a well-formed `folder` of someone else | `CYX_HTTP_PARAMETER_INVALID` at `/order`, `/limit`, `/trash`, `/folder`, `/colour`; `CYX_LIB_NOT_FOUND` | CON-31.5 |
-| 40 | A cursor of the order `name` made in Spanish, used in English; a cursor checked after the first key of `keys.sessions` moved to second place | `CYX_HTTP_CURSOR_INVALID`; accepted | CON-31.2 |
+| 40 | A cursor of the order `name` made in Spanish, used in English; a cursor checked after the first key of `keys.sessions` moved to second place; a page that ends on a name of 200 characters of 4 bytes | `CYX_HTTP_CURSOR_INVALID`; accepted; 200, and its `after` gives the next page | CON-31.1, CON-31.2 |
 
 ## Verification
 
