@@ -257,6 +257,17 @@ the whole project, never only when asked, and changes the strategy when a cause 
     code that must hold it, not at the end of the version: the index was found at 7 times its
     memory, and the backup without the library, only in the last issue of 0.3.0.
 
+18. **The records, agreed with the maintainer on 2026-12-22, to be specified when 0.3.0 closes.**
+    Bring their cost and the dates they move before anything is committed.
+    - For 0.4.0: open records (data, program and results published, repeated by one command; a
+      record never gets worse, or CI refuses the change); human bounds (every act answers in
+      under 0.1 s with 100 000 items, on an ordinary phone too); nightly chaos (servers
+      stopped, network cut, files damaged; no data lost and no wrong figure).
+    - After #763: 1 000 000 items.
+    - With each new screen and panel: figures anyone can verify with their receipt, tasks timed
+      with real people (the maintainer finds them), and the strictest accessibility viable.
+    - Other tools are measured only where their license allows it, and never named here.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
