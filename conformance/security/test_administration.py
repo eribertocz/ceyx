@@ -142,7 +142,7 @@ class Refusals(LibraryCase):
         answer = self.administrator().get(f"/activity?limit=200&person={asked}", self.second)
         return self.document(answer)["items"]
 
-    def test_con_15_9_the_refused_act_on_a_hidden_item_leaves_the_record_of_one_that_does_not_exist(self):
+    def test_con_15_18_case_33b_the_refused_act_on_a_hidden_item_leaves_the_record_of_one_that_does_not_exist(self):
         records = [record for record in self.records_of("reader-south") if record["act"] == "rename"]
         self.assertEqual([record["object"]["id"] for record in records[::-1]], self.asked)
         for record in records:
@@ -163,7 +163,7 @@ class Refusals(LibraryCase):
     def test_con_15_9_the_refused_acts_of_administration(self):
         self.assert_summed("author-north", "forget_person")
 
-    def test_con_15_9_the_refused_acts_of_the_library(self):
+    def test_con_15_9_con_15_18_case_33a_the_refused_acts_of_the_library(self):
         self.assert_summed("reader-north", "rename_folder")
 
 
