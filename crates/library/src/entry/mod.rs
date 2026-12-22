@@ -27,17 +27,17 @@ mod preview;
 mod read;
 mod request;
 mod state;
+mod viewer;
 
 pub use act::{EntryOutcome, PanelUses, run_entry_act};
 pub use document::{Received, deliver};
-pub use list::{
-    ListFilter, ListOrder, ListPage, ListViewer, Listed, ListedPage, list_entries, search_entries,
-};
+pub use list::{ListFilter, ListOrder, ListPage, Listed, ListedPage, list_entries, search_entries};
 pub use place::{EntryPlace, LeftFolder, left_of, place_in, read_entry_place};
 pub use preview::try_move_entry;
 pub use read::read_entry_for;
 pub use request::{EntryChange, EntryRequest};
 pub use state::{StoredEntry, entry_body, entry_sequence, identity_of, read_entry, state_of_body};
+pub use viewer::ListViewer;
 
 pub(crate) use change::destination;
 pub(crate) use claim::EntryHolders;

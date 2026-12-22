@@ -224,3 +224,67 @@ async fn con_31_3_the_pages_of_a_list_are_the_whole_list_in_its_order() {
         }
     }
 }
+
+/// Writes an entry in a folder with a grant, in one without, in two folders below each and in two
+/// below the personal folder of `author`, and one in a folder that adds a grant of its own.
+async fn entries_at_every_depth(world: &World, author: &Someone) {
+    let admin = Someone::administrator();
+    let top = folder(world, "Top", &[("bi-readers", Level::View)]).await;
+    let closed = folder(world, "Closed", &[]).await;
+    let own = crate::folder::personal_folder_id(&author.owner()).unwrap();
+    let mut every = vec![("d_top", top.clone()), ("d_closed", closed.clone())];
+    for (who, name, above) in [
+        (&admin, "d_below_top", &top),
+        (&admin, "d_below_closed", &closed),
+        (author, "d_below_own", &own),
+    ] {
+        let below = world.create(who, Some(above), "Below").await;
+        every.push((name, world.create(who, Some(&below), "Deep").await));
+    }
+    let granted = world.create(&admin, Some(&closed), "Granted").await;
+    crate::folder::tests::grants::grant(world, &granted, &[("bi-readers", Level::Edit)]).await;
+    every.push(("d_granted", granted));
+    for (entry, place) in &every {
+        seed(world, &dashboard(entry, entry, place, &admin)).await;
+    }
+}
+
+#[tokio::test]
+async fn rol_3_3_an_entry_far_below_a_grant_is_listed_as_the_entries_of_the_folder_that_gives_it() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let author = Someone::author("ana", &["bi-authors"]);
+    entries_at_every_depth(&world, &author).await;
+    let index = index(&world).await;
+    let filter = ListFilter {
+        folder: None,
+        kind: None,
+        trash: false,
+    };
+    let reader = Someone::reader("rui", &["bi-readers"]);
+    for (person, seen) in [
+        (&reader, &["d_below_top", "d_granted", "d_top"][..]),
+        (&author, &["d_below_own"]),
+        (
+            &admin,
+            &[
+                "d_below_closed",
+                "d_below_top",
+                "d_closed",
+                "d_granted",
+                "d_top",
+            ],
+        ),
+    ] {
+        let viewer = ListViewer::new(person.asker(), world.roles, &index, &Fresh).unwrap();
+        let entries = every_listed(&index, &viewer, &filter, ListOrder::Name);
+        assert_eq!(ids(&entries), seen);
+        // The `may` listed is the one the entry is read with from storage.
+        for listed in &entries {
+            let read = super::read(&world, person, &listed.document.id)
+                .await
+                .unwrap();
+            assert_eq!(listed.document.may, read.may);
+        }
+    }
+}
