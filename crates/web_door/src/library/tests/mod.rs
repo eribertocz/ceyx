@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
-use ceyx_configuration::{Registry, read};
+use ceyx_configuration::{Configuration, Registry, read};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid as ContractUuid;
 use ceyx_http_server::{
@@ -166,6 +166,24 @@ struct Server {
     acted: &'static std::sync::Mutex<Vec<ActedOn>>,
 }
 
+/// The configuration of the tests, declaring `groups` too, each named by itself.
+fn configuration_declaring(groups: &[String]) -> Configuration {
+    let folder = if cfg!(windows) {
+        "'C:\\srv\\ceyx'"
+    } else {
+        "'/srv/ceyx'"
+    };
+    let declared: Vec<String> = groups
+        .iter()
+        .map(|group| format!("{{ group = \"{group}\", name = \"{group}\" }}, "))
+        .collect();
+    let listed = format!("shareable_groups = [{}", declared.concat());
+    let text = CONFIGURATION
+        .replace("{FOLDER}", folder)
+        .replace("shareable_groups = [", &listed);
+    read(&text, &Registry::installation_0_3_0()).unwrap()
+}
+
 impl Server {
     /// A server with an empty store.
     async fn new() -> Self {
@@ -174,17 +192,6 @@ impl Server {
 
     /// A server with an empty store, whose configuration declares `groups` too.
     async fn declaring(groups: &[String]) -> Self {
-        let declared: String = groups
-            .iter()
-            .map(|group| {
-                format!(
-                    "{{ group = \"{group}\", name = \"{}\" }}, ",
-                    group[group.len().saturating_sub(8)..].trim()
-                )
-            })
-            .collect();
-        let listed = "shareable_groups = [";
-        let text = CONFIGURATION.replace(listed, &format!("{listed}{declared}"));
         let store: &'static MemoryStore = kept(MemoryStore::default());
         let clock = kept(ManualClock::new(WallTime::from_unix_nanoseconds(
             START_NANOSECONDS,
@@ -210,16 +217,7 @@ impl Server {
         let feed = FeedWriter::start(store, clock, randomness, Version::parse("0.3.0").unwrap())
             .await
             .unwrap();
-        let folder = if cfg!(windows) {
-            "'C:\\srv\\ceyx'"
-        } else {
-            "'/srv/ceyx'"
-        };
-        let configuration = read(
-            &text.replace("{FOLDER}", folder),
-            &Registry::installation_0_3_0(),
-        )
-        .unwrap();
+        let configuration = configuration_declaring(groups);
         Self {
             store,
             writer,
