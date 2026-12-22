@@ -129,7 +129,7 @@ FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_reques
                   "!contains(needs.*.result, 'cancelled') }}\n")
 NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
                      "garbage.yml": ["garbage"],
-                     "storage-load.yml": ["storage-load", "session-load"]}
+                     "storage-load.yml": ["storage-load", "session-load", "library-load"]}
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
             "needs.previous.outputs.passed != 'true' }}\n")

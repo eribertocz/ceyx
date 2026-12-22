@@ -457,6 +457,7 @@ name = "ceyx-maintenance"
 version = "0.2.0"
 dependencies = [
  "ceyx-activity-log",
+ "ceyx-archive",
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
  "ceyx-contracts",
