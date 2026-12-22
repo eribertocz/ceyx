@@ -15,8 +15,8 @@ use ceyx_web_door::admin::HealthPorts;
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
-use super::door::{door_in, get, json_body, signed_in};
-use super::folder;
+use super::door::{door_on, get, json_body, signed_in};
+use super::{ProvedStore, folder};
 use crate::server::door::CountedDoor;
 use crate::server::handlers::ServerPorts;
 use crate::server::rounds::follow_feeds;
@@ -24,7 +24,7 @@ use crate::server::shared::Shared;
 use crate::server::turns::turns_once;
 
 /// The table that makes the person of the tests an administrator.
-const ADMINISTRATORS: &str = "\n[roles]\nadministrators = [\"bi-authors\"]\n";
+pub(super) const ADMINISTRATORS: &str = "\n[roles]\nadministrators = [\"bi-authors\"]\n";
 
 /// A server of the tests: its door, its state and its clock.
 pub(super) struct Running {
@@ -47,7 +47,7 @@ impl Running {
     }
 
     /// The JSON body of the answer to `request`.
-    async fn json(&self, request: InboundRequest) -> String {
+    pub(super) async fn json(&self, request: InboundRequest) -> String {
         let reply = format!("{:?}", self.door.handle(request).await);
         assert!(reply.contains("body: Json("), "{reply}");
         json_body(&reply)
@@ -57,7 +57,17 @@ impl Running {
 /// A server of the store in `folder`, its configuration ending with `tables`, and the session
 /// cookie of a person who signed in when `signs_in`.
 pub(super) fn server(folder: &Path, tables: &str, signs_in: bool) -> (Running, String) {
-    let (door, shared, script, clock) = door_in(folder, tables);
+    server_on(folder, tables, signs_in, |opened, _| opened)
+}
+
+/// The server of [`server`] on the store `faulty` makes of the one in `folder`, with its clock.
+pub(super) fn server_on(
+    folder: &Path,
+    tables: &str,
+    signs_in: bool,
+    faulty: impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
+) -> (Running, String) {
+    let (door, shared, script, clock) = door_on(folder, tables, faulty);
     let cookie = if signs_in {
         signed_in(&door, shared, &script)
     } else {
@@ -120,7 +130,7 @@ pub(super) fn new_folder(cookie: &str, name: &str) -> InboundRequest {
 }
 
 /// The headers of a request that is no act, of the person of `cookie`.
-fn asking(cookie: &str) -> [(&str, &str); 2] {
+pub(super) fn asking(cookie: &str) -> [(&str, &str); 2] {
     [("Cookie", cookie), ("Ceyx-Request", "auto")]
 }
 
@@ -269,4 +279,77 @@ fn rol_7_1_a_person_ends_a_session_of_theirs_through_the_server() {
         let left = server.shared.index.of_sid("provider-session-1").unwrap();
         assert_eq!(left, [], "the session ended");
     });
+}
+
+#[test]
+fn sto_5_2_a_first_import_without_a_folder_is_listed_with_no_round_between() {
+    let (server, cookie) = server(&folder("library-first-import"), ADMINISTRATORS, true);
+    let request = import_request(&cookie, "");
+    block_on(async {
+        tokio::spawn(follow_feeds(server.shared, false));
+        server.round().await;
+        let imported = server.json(request).await;
+        let id = imported.find("\"id\":\"e_").unwrap() + 6;
+        let id = imported[id..].split('"').next().unwrap();
+        let listed = server.json(get("/api/v1/entries", &asking(&cookie))).await;
+        assert!(listed.contains(id), "{listed}");
+    });
+}
+
+/// The request that imports the example dashboard, its address ending with `more`.
+pub(super) fn import_request(cookie: &str, more: &str) -> InboundRequest {
+    let mut request = post("/api/v1/entries", cookie, "");
+    request.head.target = format!("/api/v1/entries?way=import{more}");
+    request.head.headers.pop();
+    let media_type = (String::from("Content-Type"), b"application/zip".to_vec());
+    request.head.headers.push(media_type);
+    let dashboard = include_bytes!(
+        "../../../../../contracts/examples/ceyx.dashboard/sales_2026_shortened.json"
+    );
+    request.body = RequestBody::from_bytes(stored_zip("dashboard.json", dashboard));
+    request
+}
+
+/// The CRC-32 of `bytes` (ISO 3309), as a ZIP file names it.
+fn crc32(bytes: &[u8]) -> u32 {
+    !bytes.iter().fold(0xffff_ffff_u32, |crc, byte| {
+        (0..8).fold(crc ^ u32::from(*byte), |crc, _| {
+            (crc >> 1) ^ (0xedb8_8320 * (crc & 1))
+        })
+    })
+}
+
+/// A ZIP file of the one member `name` holding `bytes`, stored (EXP-7.1).
+fn stored_zip(name: &str, bytes: &[u8]) -> Vec<u8> {
+    let size = u32::try_from(bytes.len()).unwrap().to_le_bytes();
+    let mut common = vec![20, 0, 0, 0, 0, 0, 0, 0, 0x21, 0];
+    common.extend_from_slice(&crc32(bytes).to_le_bytes());
+    common.extend_from_slice(&size);
+    common.extend_from_slice(&size);
+    common.extend_from_slice(&u16::try_from(name.len()).unwrap().to_le_bytes());
+    common.extend_from_slice(&[0, 0]);
+    let mut file = [b"PK\x03\x04", &common[..], name.as_bytes(), bytes].concat();
+    let start = u32::try_from(file.len()).unwrap().to_le_bytes();
+    let mode = (0o100_644_u32 << 16).to_le_bytes();
+    let central = [
+        &b"PK\x01\x02\x14\x03"[..],
+        &common,
+        &[0; 6],
+        &mode,
+        &[0; 4],
+        name.as_bytes(),
+    ]
+    .concat();
+    let length = u32::try_from(central.len()).unwrap().to_le_bytes();
+    file.extend_from_slice(&central);
+    file.extend_from_slice(
+        &[
+            b"PK\x05\x06\0\0\0\0\x01\0\x01\0",
+            &length[..],
+            &start,
+            &[0; 2],
+        ]
+        .concat(),
+    );
+    file
 }

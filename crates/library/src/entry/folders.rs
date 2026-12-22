@@ -2,14 +2,16 @@
 //! personal folder stored before the act places something in it (ROL-10.1), and the day a
 //! personal folder was last used after it (CON-49.4).
 
+use std::sync::Arc;
+
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Date;
 use ceyx_storage::feed::{FeedRecord, Outcome};
 use ceyx_storage::sequence::{NewStep, SequenceName, StepNumber, WriteOutcome};
-use ceyx_storage::tree::{HeldTree, TreeChange, apply_all, last_used, read_tree, write_parts};
+use ceyx_storage::tree::{HeldTree, TreeChange, apply_all, last_used, write_parts};
 
-use crate::folder::FolderActs;
+use crate::folder::{FolderActs, read_tree_again};
 
 /// The times a step of the tree lost to another act is made again on the new tree.
 const MOST_TURNS: usize = 3;
@@ -22,15 +24,16 @@ async fn feed(acts: &FolderActs<'_>, record: FeedRecord) -> Result<(), Failure> 
 
 /// Writes the changes `make` makes on the tree read as the next step of `folders`, announced
 /// and settled in the feed (STO-5.1), made again on the new tree when another act takes the
-/// step first. `make` answers no change when there
-/// is none left to make.
+/// step first. `make` answers no change when there is none left to make. `tree` is the tree the
+/// act read before.
 async fn write_tree_step(
     acts: &FolderActs<'_>,
+    tree: &Arc<HeldTree>,
     make: impl Fn(&HeldTree) -> Result<Vec<TreeChange>, Failure>,
 ) -> Result<(), Failure> {
     let sequence = SequenceName::new("folders")?;
     for _ in 0..MOST_TURNS {
-        let tree = read_tree(acts.reading.store, acts.reading.forms).await?;
+        let tree = read_tree_again(acts.reading, tree).await?;
         let changes = make(&tree)?;
         if changes.is_empty() {
             return Ok(());
@@ -84,12 +87,13 @@ async fn write_tree_step(
 /// store.
 pub(crate) async fn store_personal_folder(
     acts: &FolderActs<'_>,
+    tree: &Arc<HeldTree>,
     stored: &TreeChange,
 ) -> Result<(), Failure> {
     let TreeChange::Create(folder) = stored else {
         return Err(Failure::internal());
     };
-    write_tree_step(acts, |tree| {
+    write_tree_step(acts, tree, |tree| {
         Ok(if tree.folder(&folder.id).is_some() {
             Vec::new()
         } else {
@@ -123,10 +127,11 @@ fn personal_root(tree: &HeldTree, id: &Identifier) -> Option<Identifier> {
 /// act writes it.
 pub(crate) async fn touch_personal_folders(
     acts: &FolderActs<'_>,
+    tree: &Arc<HeldTree>,
     folders: &[Identifier],
     day: &Date,
 ) {
-    write_tree_step(acts, |tree| {
+    write_tree_step(acts, tree, |tree| {
         let mut roots: Vec<Identifier> = folders
             .iter()
             .filter_map(|folder| personal_root(tree, folder))

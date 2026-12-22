@@ -250,3 +250,9 @@ several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-
 only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
 document (`identity.discovery`, SGN-2.2, SGN-2.12). Run it after each change of the
 configuration, then start the server with `ceyx serve` (ADM-7.13).
+
+### Upgrading from 0.2.0
+
+Servers of 0.2.0 and of 0.3.0 may serve one store at once while they are replaced one by one
+(STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair` only after the last server
+of 0.2.0 stopped (ADM-7.16, ADM-7.9).

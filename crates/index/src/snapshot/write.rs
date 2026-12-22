@@ -181,11 +181,14 @@ fn part_sequence(sequence: &SnapshotSequence) -> Result<SnapshotPartSequencesIte
         body: sequence
             .body
             .as_ref()
-            .map(|body| SnapshotPartSequencesItemBody {
-                contract: body.contract.clone(),
-                contract_version: body.contract_version.clone(),
-                as_read: body.as_read.clone(),
-            }),
+            .map(|body| {
+                body.step_body().map(|body| SnapshotPartSequencesItemBody {
+                    contract: body.contract,
+                    contract_version: body.contract_version,
+                    as_read: body.as_read,
+                })
+            })
+            .transpose()?,
         number: position(sequence.number.get())?,
         sequence: sequence.sequence.as_str().to_owned(),
     })

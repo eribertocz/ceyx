@@ -28,3 +28,11 @@ serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+ceyx-archive.workspace = true
+
+[[example]]
+name = "library_load"
+path = "examples/library_load/main.rs"
+test = true

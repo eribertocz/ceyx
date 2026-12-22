@@ -5,17 +5,18 @@
 
 use std::collections::BTreeSet;
 
-use ceyx_clock_and_randomness::new_identifier;
+use ceyx_clock_and_randomness::{WallTime, new_identifier};
 use ceyx_contracts::document::Identifier;
-use ceyx_contracts::error::Failure;
-use ceyx_storage::act::{ActOutcome, ActWitness, run_act};
+use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_storage::act::{ActOutcome, ActPlan, ActState, ActWitness, StepContent, run_act};
 use ceyx_storage::feed::{FeedRecord, Outcome};
 use ceyx_storage::removal::{CondemnedContent, SequenceState, read_sequence};
-use ceyx_storage::sequence::{SequenceName, StepPlace};
-use ceyx_storage::store::StoreFuture;
-use ceyx_storage::tree::{HeldTree, NameForm, TreeAct, TreeChange, read_tree};
+use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace};
+use ceyx_storage::store::{ObjectStore, StoreFuture};
+use ceyx_storage::tree::{ChangedTree, HeldTree, NameForm, TreeAct, TreeChange, read_tree};
 
 use super::ending::Ending;
+use super::kinds::older_than;
 
 /// The sequence of the tree of folders (STO-2.3).
 const FOLDERS: &str = "folders";
@@ -36,20 +37,25 @@ pub(super) struct TreeRemoval<'a, 'f> {
 }
 
 impl TreeRemoval<'_, '_> {
-    /// Removes the folders of `past` the tree still holds, and ends their grants.
+    /// Removes the folders of `past` still past their time at `now` in the tree, and ends their
+    /// grants. What was recovered meanwhile stays; a folder recovered just before the step of the
+    /// tree leaves every one to the next turn.
     ///
     /// # Errors
     ///
     /// The failures of the tree, of the feed and of the writer of steps.
-    pub(super) async fn remove(&self, past: &BTreeSet<Identifier>) -> Result<usize, Failure> {
+    pub(super) async fn remove(
+        &self,
+        past: &BTreeSet<Identifier>,
+        now: WallTime,
+    ) -> Result<usize, Failure> {
         let tree = read_tree(self.ending.writer.store, self.forms).await?;
-        let mut held: Vec<&Identifier> =
-            past.iter().filter(|id| tree.folder(id).is_some()).collect();
+        let mut held: Vec<&Identifier> = past.iter().filter(|id| is_past(&tree, id, now)).collect();
         if held.is_empty() {
             return Ok(0);
         }
         held.sort_by_key(|id| std::cmp::Reverse(depth(&tree, id)));
-        let act = TreeAct {
+        let tree_act = TreeAct {
             changes: held
                 .iter()
                 .map(|id| TreeChange::Delete((*id).clone()))
@@ -58,13 +64,17 @@ impl TreeRemoval<'_, '_> {
             condemned: self.condemned,
             levels: self.levels,
         };
+        let act = StillPast {
+            tree_act,
+            on: tree.last().map(Step::number),
+        };
         let witness = Announced(self);
         let sequence = SequenceName::new(FOLDERS)?;
-        if !matches!(
-            run_act(self.ending.writer, &sequence, &act, &witness).await?,
-            ActOutcome::Written(_)
-        ) {
-            return Ok(0);
+        match run_act(self.ending.writer, &sequence, &act, &witness).await {
+            Ok(ActOutcome::Written(_)) => {}
+            Ok(_) => return Ok(0),
+            Err(failure) if failure == tree_changed() => return Ok(0),
+            Err(failure) => return Err(failure),
         }
         for id in &held {
             let grants = SequenceName::new(&format!("{GRANTS}{}", id.as_str()))?;
@@ -76,6 +86,54 @@ impl TreeRemoval<'_, '_> {
             }
         }
         Ok(held.len())
+    }
+}
+
+/// Whether the folder `id` of `tree` is in the trash bin past its time at `now`.
+fn is_past(tree: &HeldTree, id: &Identifier, now: WallTime) -> bool {
+    tree.folder(id)
+        .and_then(|folder| folder.trash.as_ref())
+        .is_some_and(|trash| older_than(&trash.until, now, std::time::Duration::ZERO))
+}
+
+/// The failure of a removal whose tree another act changed since it was read.
+const fn tree_changed() -> Failure {
+    Failure::new(ErrorCode::LIB_STATE_CHANGED)
+}
+
+/// The removal of the folders found past their time on one step of the tree, made on that step
+/// or not at all: another step may have recovered one of them.
+struct StillPast<'a> {
+    /// The removal.
+    tree_act: TreeAct<'a>,
+    /// The step of the tree the folders were found on.
+    on: Option<StepNumber>,
+}
+
+impl ActPlan for StillPast<'_> {
+    type Checked = ChangedTree;
+
+    fn read_and_check<'a>(
+        &'a self,
+        store: &'a dyn ObjectStore,
+    ) -> StoreFuture<'a, ActState<ChangedTree>> {
+        Box::pin(async move {
+            let state = self.tree_act.read_and_check(store).await?;
+            match &state {
+                ActState::On { after, .. } if after.as_ref().map(Step::number) != self.on => {
+                    Err(tree_changed())
+                }
+                _ => Ok(state),
+            }
+        })
+    }
+
+    fn write_content<'a>(
+        &'a self,
+        store: &'a dyn ObjectStore,
+        checked: &'a ChangedTree,
+    ) -> StoreFuture<'a, StepContent> {
+        self.tree_act.write_content(store, checked)
     }
 }
 

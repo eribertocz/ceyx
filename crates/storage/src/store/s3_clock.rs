@@ -16,16 +16,24 @@ use super::s3_time::parse_imf_fixdate;
 const LARGEST_DIFFERENCE: Duration = Duration::from_secs(5);
 
 impl S3Store {
-    /// The difference between the clock port and the store's (STO-4.5, STO-4.14): it reads the
-    /// name `proof/` + 32 hexadecimal characters of a new identifier + `-absent`, and gives
+    /// The difference of [`S3Store::measure_clock`], when it is within the limit of STO-4.5.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`S3Store::measure_clock`]; `CYX_STO_CLOCK_SKEW` above 5 s.
+    pub async fn check_clock(&self) -> Result<Duration, Failure> {
+        within_limit(self.measure_clock().await?)
+    }
+
+    /// The difference between the clock port and the store's (STO-4.5, STO-4.14), however large:
+    /// it reads the name `proof/` + 32 hexadecimal characters of a new identifier + `-absent`, and gives
     /// `|date − wall time at the end| − (monotonic end − monotonic start)`, floored at zero.
     ///
     /// # Errors
     ///
     /// `CYX_STO_NOT_SUPPORTED` when the answer has no `date` in IMF-fixdate;
-    /// `CYX_STO_CLOCK_SKEW` above 5 s; `CYX_STO_UNAVAILABLE` when the call gives no answer; the
-    /// failure of the identifier.
-    pub async fn check_clock(&self) -> Result<Duration, Failure> {
+    /// `CYX_STO_UNAVAILABLE` when the call gives no answer; the failure of the identifier.
+    pub(super) async fn measure_clock(&self) -> Result<Duration, Failure> {
         let identifier = new_identifier(&*self.clock, &*self.randomness)?;
         let name = ObjectName::new(&format!("proof/{}-absent", identifier.simple()))?;
         let request = self.read_request(&name, SMALL_ANSWER_BYTES);
@@ -42,12 +50,20 @@ impl S3Store {
             .and_then(|(_, value)| parse_imf_fixdate(value))
             .ok_or_else(not_supported)?;
         let call = end.duration_since(start).unwrap_or_default();
-        let difference = difference(date, wall_time, call);
-        if difference > LARGEST_DIFFERENCE {
-            Err(clock_skew())
-        } else {
-            Ok(difference)
-        }
+        Ok(difference(date, wall_time, call))
+    }
+}
+
+/// `difference`, when the clocks may differ by it (STO-4.5).
+///
+/// # Errors
+///
+/// `CYX_STO_CLOCK_SKEW` above 5 s.
+pub(super) fn within_limit(difference: Duration) -> Result<Duration, Failure> {
+    if difference > LARGEST_DIFFERENCE {
+        Err(clock_skew())
+    } else {
+        Ok(difference)
     }
 }
 

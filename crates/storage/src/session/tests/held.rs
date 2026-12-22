@@ -85,3 +85,23 @@ async fn sto_7_7_a_session_whose_step_does_not_open_is_no_longer_held() {
         SealedRead::Absent
     );
 }
+
+#[tokio::test]
+async fn adm_6_6_sto_7_7_a_use_kept_in_memory_outlives_the_reading_of_its_session() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let keys = keys(&[KEY]);
+    let steps = ports.steps(&store, &keys);
+    write_steps(&steps, &session_sequence(), 1).await;
+    let mut held = HeldSessions::new();
+    let used = ceyx_clock_and_randomness::Clock::wall_time(&ports.clock);
+    held.keep_use(&session(), used).unwrap();
+    assert_eq!(held.kept_use(&session()).unwrap(), None, "not held yet");
+    held.session(&steps, &session()).await.unwrap();
+    held.keep_use(&session(), used).unwrap();
+    held.read_again(&session()).unwrap();
+    held.session(&steps, &session()).await.unwrap();
+    assert_eq!(held.kept_use(&session()).unwrap(), Some(used));
+    held.forget(&session()).unwrap();
+    assert_eq!(held.kept_use(&session()).unwrap(), None);
+}

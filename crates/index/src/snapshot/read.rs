@@ -7,11 +7,12 @@ use ceyx_contracts::generated::{
 };
 use ceyx_storage::sequence::{ContentName, SequenceName, StepNumber, StepPlace, read_content};
 use ceyx_storage::store::{ObjectStore, ReadOutcome};
+use ceyx_storage::tree::{ReadFuture, Several};
 
 use super::bucket::Bucket;
 use super::content::{FeedPosition, IndexContent, Positions, SnapshotSequence, is_sealed};
 use super::limits::{Limits, PART_LIMITS, SNAPSHOT_LIMITS};
-use crate::library::{content_name_of, corrupt, read_strict};
+use crate::library::{StoredBody, aside, content_name_of, corrupt, read_strict};
 
 /// Reads the snapshot `name` and every part it names (CON-54.4).
 ///
@@ -29,7 +30,7 @@ pub async fn read_snapshot_content(
     let read = read_document(store, name, ContractName::Snapshot, SNAPSHOT_LIMITS).await?;
     let document = read_snapshot(&read).map_err(|_| corrupt())?;
     let positions = positions_of(&document)?;
-    let mut sequences = Vec::new();
+    let mut parts = Vec::with_capacity(document.parts.len());
     let mut last_bucket = None;
     for part in &document.parts {
         let bucket = u16::try_from(part.bucket.get())
@@ -41,14 +42,46 @@ pub async fn read_snapshot_content(
         }
         last_bucket = Some(bucket);
         let content = content_name_of(&part.content.sha256, part.content.generation.get())?;
-        let read = read_document(store, &content, ContractName::SnapshotPart, PART_LIMITS).await?;
-        let part = read_snapshot_part(&read).map_err(|_| corrupt())?;
-        sequences.extend(part_sequences(&part, bucket)?);
+        parts.push((bucket, content));
+    }
+    let reads = parts.iter().map(|(bucket, content)| -> ReadFuture<'_, _> {
+        Box::pin(read_part(store, content, *bucket))
+    });
+    let mut reads = Several::new(reads);
+    let mut sequences = Vec::new();
+    while let Some(part) = reads.next().await {
+        sequences.extend(part?);
     }
     Ok(IndexContent {
         positions,
         sequences,
     })
+}
+
+/// The sequences of the part `name` of `bucket`, read and checked (CON-55.3).
+///
+/// # Errors
+///
+/// `CYX_STO_CORRUPT` when the part is absent or damaged; otherwise the failure of storage.
+async fn read_part(
+    store: &dyn ObjectStore,
+    name: &ContentName,
+    bucket: Bucket,
+) -> Result<Vec<SnapshotSequence>, Failure> {
+    let ReadOutcome::Found(bytes) = read_content(store, name, PART_LIMITS.bytes).await? else {
+        return Err(corrupt());
+    };
+    aside(move || {
+        let read = read_strict(
+            &bytes,
+            ContractName::SnapshotPart,
+            PART_LIMITS.bytes,
+            PART_LIMITS.depth,
+        )?;
+        let part = read_snapshot_part(&read).map_err(|_| corrupt())?;
+        part_sequences(part, bucket)
+    })
+    .await
 }
 
 /// The document of the content `name`, read strictly as a `contract` within `limits`.
@@ -124,14 +157,14 @@ fn positions_of(document: &SnapshotDocument) -> Result<Positions, Failure> {
 ///
 /// `CYX_STO_CORRUPT` when the part is damaged.
 fn part_sequences(
-    part: &SnapshotPartDocument,
+    part: SnapshotPartDocument,
     bucket: Bucket,
 ) -> Result<Vec<SnapshotSequence>, Failure> {
     if i64::from(bucket.get()) != part.bucket.get() {
         return Err(corrupt());
     }
     let mut sequences: Vec<SnapshotSequence> = Vec::with_capacity(part.sequences.len());
-    for item in &part.sequences {
+    for item in part.sequences {
         let sequence = SequenceName::new(&item.sequence).map_err(|_| corrupt())?;
         let number = u64::try_from(item.number.get())
             .ok()
@@ -146,11 +179,16 @@ fn part_sequences(
         {
             return Err(corrupt());
         }
-        let body = item.body.as_ref().map(|body| StepBody {
-            contract: body.contract.clone(),
-            contract_version: body.contract_version.clone(),
-            as_read: body.as_read.clone(),
-        });
+        let body = item
+            .body
+            .map(|body| {
+                StoredBody::of(StepBody {
+                    contract: body.contract,
+                    contract_version: body.contract_version,
+                    as_read: body.as_read,
+                })
+            })
+            .transpose()?;
         sequences.push(SnapshotSequence {
             sequence,
             number,

@@ -24,8 +24,8 @@ import { CREATED, OK } from "./statuses";
 /** The path of the acts of an item, after its own path (CON-27.1). */
 const ACTS_PATH = "/acts";
 
-/** The greatest size of a `ceyx.access_preview`, in bytes: 1 MiB (CON-63.4). */
-export const ACCESS_PREVIEW_BYTES = 1_048_576;
+/** The greatest size of a `ceyx.access_preview`, in bytes: 2 MiB (CON-63.4). */
+export const ACCESS_PREVIEW_BYTES = 2_097_152;
 
 /** The media type of a dashboard file sent to import (EXP-7.8). */
 export const IMPORT_MEDIA_TYPE = "application/zip";

@@ -15,7 +15,8 @@ use ceyx_storage::tree::{Folder, FolderKind, HeldTree};
 
 use super::grants::{StoredGrants, read_folder_grants};
 
-/// The most changes of an access preview (CON-63.4).
+/// The most changes of an access preview (CON-63.4). They keep it under its 2 MiB: a change holds
+/// a group of at most 256 characters, 1 536 bytes when each is written escaped.
 const MOST_CHANGES: usize = 1_000;
 
 /// The one version of `ceyx.access_preview` this server writes.

@@ -105,6 +105,33 @@ describe("the reads of the library (CON-64, CON-65)", () => {
     expect(sent[0]?.url).toBe("/api/v1/folders?trash=true&after=c%201");
   });
 
+  test("con_31_1_con_64_6_a_page_with_fewer_items_than_its_limit_goes_on_after_its_cursor", async () => {
+    const after = "c".repeat(2_048);
+    const folder = {
+      contract: "ceyx.folder",
+      contract_version: "1.0.0",
+      id: "f_preview_company",
+      name: "Company",
+      kind: "shared",
+      may: ["view"],
+      identity: `sha256:${"a2".repeat(32)}`,
+    };
+    const page = { contract: "ceyx.page", contract_version: "1.0.0" };
+    const sent: Sent[] = [];
+    const answers = scripted([
+      answer({ ...page, items: [folder], after }, 200),
+      answer({ ...page, items: [] }, 200),
+    ]);
+    const library = new ServerCalls(recorded(sent, answers)).library();
+    const first = await library.folders({ limit: 200 }, "act");
+    const next = first.kind === "document" ? first.value.after : undefined;
+    expect(first.kind === "document" ? first.value.items.length : first).toBe(1);
+    expect(next).toBe(after);
+    const last = await library.folders({ limit: 200, after }, "act");
+    expect(last).toEqual({ kind: "document", value: { items: [] } });
+    expect(sent[1]?.url).toBe(`/api/v1/folders?after=${after}&limit=200`);
+  });
+
   test("con_64_1_a_page_whose_item_is_not_of_its_contract_is_unreadable", async () => {
     const page = {
       contract: "ceyx.page",
@@ -209,6 +236,27 @@ describe("the acts of the library (CON-62, CON-63)", () => {
     });
     await acts.onEntry(ACTED, { request: "move", folder: id("f_preview_own") }, "act");
     expect(JSON.parse(sent[1]?.body ?? "")).not.toHaveProperty("try");
+  });
+
+  test("con_63_4_a_preview_of_the_1_000_longest_groups_is_read", async () => {
+    const widest = "\u{1f600}".repeat(252);
+    const changes = Array.from({ length: 1_000 }, (_, index) => ({
+      group: `${widest}${String(index).padStart(4, "0")}`,
+      folder: `f_${String(index).padStart(32, "0")}`,
+      before: "manage",
+      after: "manage",
+    }));
+    const preview = {
+      contract: "ceyx.access_preview",
+      contract_version: "1.0.0",
+      act: "set_grants",
+      changes,
+    };
+    expect(new TextEncoder().encode(JSON.stringify(preview)).length).toBeGreaterThan(1_048_576);
+    const tried = await new ServerCalls(scripted([answer(preview, 200)]))
+      .libraryActs()
+      .tryOnFolder(ACTED, { request: "set_grants", grants: [] }, "act");
+    expect(tried.kind === "document" ? tried.value.changes.length : tried).toBe(1_000);
   });
 
   test("con_62_2_the_acts_on_a_folder_and_their_bodies", async () => {
