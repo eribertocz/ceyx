@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::super::{LibraryIndex, SEARCH_PAGE, SearchQuery};
+use super::super::{FoundEntry, LibraryIndex, SEARCH_PAGE, SearchQuery};
 use super::{
     Fresh, MemoryStore, Person, Ports, dashboard, done, entry, entry_body, hand, identifier, ids,
 };
@@ -231,10 +231,12 @@ async fn con_65_1_a_search_whole_finds_what_its_pages_find() {
         let page = index
             .search(&fresh, &person, &query, &catalog, None)
             .unwrap();
-        let whole = index
-            .search_found(&fresh, &person, &query, &catalog)
+        let mut whole: Vec<FoundEntry> = Vec::new();
+        index
+            .search_found(&fresh, &person, (&query, &catalog), &mut whole)
             .unwrap();
-        let whole: Vec<&str> = whole.iter().map(|entry| entry.head.id.as_str()).collect();
+        let mut whole: Vec<&str> = whole.iter().map(|entry| entry.head().id.as_str()).collect();
+        whole.sort_unstable();
         assert_eq!(whole, ids(&page.entries));
     }
 }

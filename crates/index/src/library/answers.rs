@@ -7,12 +7,13 @@
 //! (STO-5.8).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_storage::sequence::{ContentName, SequenceName};
 
-use super::entries::Entries;
+use super::entries::{Entries, by_id};
 use super::entry::{EntryHead, EntryState, FoundEntry, HeldEntry, IndexedEntry, state_in};
 use super::folders::FolderView;
 use super::index::{Held, LibraryIndex};
@@ -56,6 +57,33 @@ pub trait Viewer {
     /// Whether a match on the text at `place` of `entry` counts for the person: not when
     /// Delivery would remove it for them (CON-16.15).
     fn counts_text(&self, entry: &EntryHead, place: TextPlace) -> bool;
+
+    /// Whether any text of the tabs and panels of `entry` may count for the person: when none
+    /// does, they are not read. [`Viewer::counts_text`] still decides each.
+    fn counts_search_texts(&self, _: &EntryHead) -> bool {
+        true
+    }
+}
+
+/// What takes the entries of a list or of a search, and says first which it wants: an entry it
+/// does not want is not read further.
+pub trait Chooser {
+    /// Whether `entry` would be taken. The person may view it; whether it matches a search is
+    /// not known yet.
+    fn wants(&self, entry: &FoundEntry) -> bool;
+
+    /// Takes `entry`, which it wanted and which is of the list, or matches the search.
+    fn take(&mut self, entry: FoundEntry);
+}
+
+impl Chooser for Vec<FoundEntry> {
+    fn wants(&self, _: &FoundEntry) -> bool {
+        true
+    }
+
+    fn take(&mut self, entry: FoundEntry) {
+        self.push(entry);
+    }
 }
 
 /// A page of search: at most [`SEARCH_PAGE`] entries, in increasing byte order of `id`.
@@ -99,13 +127,13 @@ impl LibraryIndex {
         every_or(&held, in_folder)
             .filter(|entry| folder.is_none_or(|folder| entry.head.folder == *folder))
             .filter(|entry| viewer.may_view(&entry.head, &held.folders))
-            .map(IndexedEntry::of)
+            .map(|entry| IndexedEntry::of(entry))
             .collect()
     }
 
-    /// The entries the person may view that are in the folder `folder`, or in the trash bin
-    /// after they left it, or every one for `None`, in increasing byte order of `id`: what a
-    /// list delivers from (CON-64.5).
+    /// Hands to `chooser` the entries the person may view that are in the folder `folder`, or in
+    /// the trash bin after they left it, or every one for `None`: what a list delivers from
+    /// (CON-64.5).
     ///
     /// # Errors
     ///
@@ -115,13 +143,17 @@ impl LibraryIndex {
         freshness: &dyn Freshness,
         viewer: &dyn Viewer,
         folder: Option<&Identifier>,
-    ) -> Result<Vec<FoundEntry>, Failure> {
+        chooser: &mut dyn Chooser,
+    ) -> Result<(), Failure> {
         freshness.behind()?;
         let held = self.lock()?;
-        every_or(&held, folder.map(|folder| held.entries.of_folder(folder)))
-            .filter(|entry| viewer.may_view(&entry.head, &held.folders))
-            .map(HeldEntry::found)
-            .collect()
+        for entry in every_or(&held, folder.map(|folder| held.entries.of_folder(folder))) {
+            let found = HeldEntry::found(entry);
+            if viewer.may_view(&entry.head, &held.folders) && chooser.wants(&found) {
+                chooser.take(found);
+            }
+        }
+        Ok(())
     }
 
     /// The entries the person may view that use the library panel `id` (STO-5.2, CON-16.4), in
@@ -142,7 +174,7 @@ impl LibraryIndex {
             .using(id)
             .into_iter()
             .filter(|entry| viewer.may_view(&entry.head, &held.folders))
-            .map(IndexedEntry::of)
+            .map(|entry| IndexedEntry::of(entry))
             .collect()
     }
 
@@ -165,11 +197,11 @@ impl LibraryIndex {
         freshness.behind()?;
         let held = self.lock()?;
         let mut page = Vec::with_capacity(SEARCH_PAGE);
-        for entry in every_or(&held, held.entries.candidates(query, catalog))
+        for entry in every_or(&held, held.entries.candidates(query, catalog).map(by_id))
             .filter(|entry| after.is_none_or(|after| entry.head.id.as_str() > after.as_str()))
         {
-            if matches(entry, viewer, query, catalog)?
-                && viewer.may_view(&entry.head, &held.folders)
+            if viewer.may_view(&entry.head, &held.folders)
+                && matches(entry, viewer, query, catalog)?
             {
                 if page.len() == SEARCH_PAGE {
                     return Ok(SearchPage {
@@ -186,8 +218,9 @@ impl LibraryIndex {
         })
     }
 
-    /// Every entry of the pages of [`LibraryIndex::search`], in one reading of the index: what
-    /// a search delivers from (CON-65.1).
+    /// Hands to `chooser` every entry of the pages of [`LibraryIndex::search`] that it wants, in
+    /// one reading of the index and in no order: what a search delivers from (CON-65.1). The
+    /// texts of an entry it does not want are not read.
     ///
     /// # Errors
     ///
@@ -196,20 +229,21 @@ impl LibraryIndex {
         &self,
         freshness: &dyn Freshness,
         viewer: &dyn Viewer,
-        query: &SearchQuery,
-        catalog: &BTreeSet<String>,
-    ) -> Result<Vec<FoundEntry>, Failure> {
+        (query, catalog): (&SearchQuery, &BTreeSet<String>),
+        chooser: &mut dyn Chooser,
+    ) -> Result<(), Failure> {
         freshness.behind()?;
         let held = self.lock()?;
-        let mut found = Vec::new();
         for entry in every_or(&held, held.entries.candidates(query, catalog)) {
-            if matches(entry, viewer, query, catalog)?
-                && viewer.may_view(&entry.head, &held.folders)
+            let found = HeldEntry::found(entry);
+            if viewer.may_view(&entry.head, &held.folders)
+                && chooser.wants(&found)
+                && matches(entry, viewer, query, catalog)?
             {
-                found.push(entry.found()?);
+                chooser.take(found);
             }
         }
-        Ok(found)
+        Ok(())
     }
 
     /// The state of the entry `id` as the index holds it, its last step and its body, from
@@ -222,7 +256,7 @@ impl LibraryIndex {
     /// [`Failure::internal`] when the lock is broken.
     pub fn entry_state(&self, id: &Identifier) -> Result<Option<IndexedState>, Failure> {
         let held = self.lock()?;
-        Ok(held.entries.get(id.as_str()).map(HeldEntry::state))
+        Ok(held.entries.get(id.as_str()).map(|entry| entry.state()))
     }
 
     /// The folder tree and the grants of each folder as the index holds them, for the filters
@@ -257,11 +291,12 @@ impl LibraryIndex {
     }
 }
 
-/// The entries `some`, or every entry `held` holds for `None`, in increasing byte order of `id`.
+/// The entries `some`, in their order, or every entry `held` holds for `None`, in increasing byte
+/// order of `id`.
 fn every_or<'a>(
     held: &'a Held,
-    some: Option<Vec<&'a HeldEntry>>,
-) -> Box<dyn Iterator<Item = &'a HeldEntry> + 'a> {
+    some: Option<Vec<&'a Arc<HeldEntry>>>,
+) -> Box<dyn Iterator<Item = &'a Arc<HeldEntry>> + 'a> {
     match some {
         Some(some) => Box::new(some.into_iter()),
         None => Box::new(held.entries.every()),
@@ -276,10 +311,10 @@ fn matches(
     query: &SearchQuery,
     catalog: &BTreeSet<String>,
 ) -> Result<bool, Failure> {
-    let by_text = entry
-        .texts
-        .matching(query)
-        .any(|place| viewer.counts_text(&entry.head, place));
+    let counts = |place| viewer.counts_text(&entry.head, place);
+    let texts = &entry.texts;
+    let by_text = texts.matching_own(query).any(counts)
+        || (viewer.counts_search_texts(&entry.head) && texts.matching_search(query).any(counts));
     Ok(by_text || Entries::uses_one_of(entry, catalog)?)
 }
 

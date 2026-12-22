@@ -19,6 +19,12 @@ const ABSENT: u32 = u32::MAX;
 /// The number of an object that is present, before its fields.
 const PRESENT: u32 = 0;
 
+/// The place of the name among the texts packed first.
+const NAME: usize = 3;
+
+/// The place of the instant of the last change among them.
+const CHANGED: usize = 5;
+
 /// The state of an entry, packed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct PackedEntry {
@@ -190,23 +196,23 @@ impl PackedEntry {
         packer.person(&document.created.by);
         packer.content(&document.first_version);
         packer.optional(document.description.as_ref(), |packer, text| {
-            packer.text(text)
+            packer.text(text);
         });
         packer.optional(document.tags.as_ref(), |packer, tags| {
-            packer.list(tags, |packer, tag| packer.text(tag))
+            packer.list(tags, |packer, tag| packer.text(tag));
         });
         packer.optional(document.uses.as_ref(), |packer, uses| {
             packer.list(uses, |packer, panel| {
                 packer.text(panel.id.as_str());
-                packer.text(panel.version.as_str())
-            })
+                packer.text(panel.version.as_str());
+            });
         });
         packer.optional(document.published.as_ref(), pack_published);
         packer.optional(document.trash.as_ref(), pack_trash);
         packer.optional(document.endorsed.as_ref(), |packer, endorsed| {
             packer.shape.push(PRESENT);
             packer.text(endorsed.at.as_str());
-            packer.person(&endorsed.by)
+            packer.person(&endorsed.by);
         });
         packer.optional(document.search.as_ref(), pack_search);
         if packer.too_large {
@@ -239,6 +245,28 @@ impl PackedEntry {
         unpack_all_but_search(&mut self.unpacker())
     }
 
+    /// The name of the entry.
+    pub(super) fn name(&self) -> &str {
+        self.text_at(NAME)
+    }
+
+    /// The instant of its last change.
+    pub(super) fn changed(&self) -> &str {
+        self.text_at(CHANGED)
+    }
+
+    /// The text at the place `at` of `shape`, where only texts are packed before it.
+    fn text_at(&self, at: usize) -> &str {
+        let end = |at: usize| {
+            let end = self.shape.get(at).copied();
+            end.and_then(|end| usize::try_from(end).ok())
+        };
+        let start = at.checked_sub(1).and_then(end).unwrap_or_default();
+        end(at)
+            .and_then(|end| self.text.get(start..end))
+            .unwrap_or_default()
+    }
+
     /// The bytes it takes besides itself, counted for the memory of the index.
     pub(super) const fn bytes(&self) -> usize {
         self.text.len() + std::mem::size_of_val(&*self.shape)
@@ -260,7 +288,7 @@ fn pack_published(packer: &mut Packer, published: &EntryStatePublished) {
     packer.text(published.at.as_str());
     packer.person(&published.by);
     packer.content(&published.content);
-    packer.optional(published.note.as_ref(), |packer, note| packer.text(note))
+    packer.optional(published.note.as_ref(), |packer, note| packer.text(note));
 }
 
 /// Packs `trash`.
@@ -271,8 +299,8 @@ fn pack_trash(packer: &mut Packer, trash: &EntryStateTrash) {
     packer.text(trash.since.as_str());
     packer.text(trash.until.as_str());
     packer.optional(trash.with.as_ref(), |packer, with| {
-        packer.text(with.as_str())
-    })
+        packer.text(with.as_str());
+    });
 }
 
 /// Packs `search`.
@@ -281,12 +309,12 @@ fn pack_search(packer: &mut Packer, search: &EntryStateSearch) {
     packer.optional(search.catalog.as_ref(), |packer, catalog| {
         packer.list(catalog, |packer, item| {
             packer.text(&item.reference);
-            packer.optional(item.id.as_ref(), |packer, id| packer.text(id))
-        })
+            packer.optional(item.id.as_ref(), |packer, id| packer.text(id));
+        });
     });
     packer.optional(search.texts.as_ref(), |packer, texts| {
-        packer.list(texts, |packer, text| packer.text(text))
-    })
+        packer.list(texts, |packer, text| packer.text(text));
+    });
 }
 
 /// The document `unpacker` gives, its `search` left packed.

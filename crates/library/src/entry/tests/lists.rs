@@ -1,20 +1,50 @@
 //! The lists and search of entries from the index (CON-16.4, CON-64.5, CON-65; test cases 4,
 //! 12, 13 and 14 of library-and-access and library-requests).
 
-use ceyx_index::library::SearchQuery;
+use ceyx_index::library::{LibraryIndex, SearchQuery};
 use ceyx_roles::Level;
 use ceyx_text::collation::{Collation, InterfaceLanguage};
 
 use super::{Fresh, act, dashboard, folder, id, index, seed};
-use crate::entry::{EntryChange, ListFilter, ListOrder, ListViewer, list_entries, search_entries};
+use crate::entry::{
+    EntryChange, ListFilter, ListOrder, ListPage, ListViewer, Listed, list_entries, search_entries,
+};
 use crate::folder::tests::{Someone, World};
 
 /// The `id`s of `listed`.
-fn ids(listed: &[crate::entry::Listed]) -> Vec<&str> {
+fn ids(listed: &[Listed]) -> Vec<&str> {
     listed
         .iter()
         .map(|item| item.document.id.as_str())
         .collect()
+}
+
+/// More entries than a test has.
+const EVERY: ListPage<'static> = ListPage {
+    after: None,
+    limit: 1_000,
+};
+
+/// The collation of the tests.
+fn english() -> Collation {
+    Collation::of(InterfaceLanguage::English).unwrap()
+}
+
+/// Every entry `viewer` lists with `filter` in `order`.
+fn every_listed(
+    index: &LibraryIndex,
+    viewer: &ListViewer<'_>,
+    filter: &ListFilter,
+    order: ListOrder,
+) -> Vec<Listed> {
+    let page = list_entries((index, &Fresh), viewer, filter, (order, &english()), EVERY);
+    page.unwrap().entries
+}
+
+/// Every entry `viewer` finds with `query`.
+fn searched(index: &LibraryIndex, viewer: &ListViewer<'_>, query: &SearchQuery) -> Vec<Listed> {
+    let page = search_entries((index, &Fresh), viewer, query, None, &english(), EVERY);
+    page.unwrap().entries
 }
 
 #[tokio::test]
@@ -29,35 +59,18 @@ async fn con_16_4_case_4_a_list_holds_only_what_the_person_may_view_by_name() {
     let index = index(&world).await;
     let reader = Someone::reader("rui", &["bi-readers"]);
     let viewer = ListViewer::new(reader.asker(), world.roles, &index, &Fresh).unwrap();
-    let collation = Collation::of(InterfaceLanguage::English).unwrap();
     let filter = ListFilter {
         folder: None,
         kind: None,
         trash: false,
     };
-    let listed = list_entries(
-        &index,
-        &Fresh,
-        &viewer,
-        &filter,
-        ListOrder::Name,
-        &collation,
-    )
-    .unwrap();
+    let listed = every_listed(&index, &viewer, &filter, ListOrder::Name);
     assert_eq!(ids(&listed), ["d_a", "d_b"]);
     let in_sales = ListFilter {
         folder: Some(sales),
         ..filter
     };
-    let listed = list_entries(
-        &index,
-        &Fresh,
-        &viewer,
-        &in_sales,
-        ListOrder::Changed,
-        &collation,
-    )
-    .unwrap();
+    let listed = every_listed(&index, &viewer, &in_sales, ListOrder::Changed);
     assert_eq!(ids(&listed), ["d_a", "d_b"]);
 }
 
@@ -78,21 +91,12 @@ async fn con_64_5_case_12_the_trash_bin_lists_only_what_came_from_the_folder() {
         .unwrap();
     let index = index(&world).await;
     let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
-    let collation = Collation::of(InterfaceLanguage::English).unwrap();
     let filter = ListFilter {
         folder: Some(sales),
         kind: None,
         trash: true,
     };
-    let listed = list_entries(
-        &index,
-        &Fresh,
-        &viewer,
-        &filter,
-        ListOrder::Name,
-        &collation,
-    )
-    .unwrap();
+    let listed = every_listed(&index, &viewer, &filter, ListOrder::Name);
     assert_eq!(ids(&listed), ["d_a"]);
     assert!(listed[0].document.trash.is_some());
 }
@@ -113,9 +117,8 @@ async fn con_65_2_case_14_search_finds_nothing_in_the_trash_bin() {
         .unwrap();
     let index = index(&world).await;
     let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
-    let collation = Collation::of(InterfaceLanguage::English).unwrap();
     let query = SearchQuery::new("margin").unwrap();
-    let found = search_entries(&index, &Fresh, &viewer, &query, None, &collation).unwrap();
+    let found = searched(&index, &viewer, &query);
     assert_eq!(ids(&found), ["d_a"]);
 }
 
@@ -137,9 +140,8 @@ async fn con_16_15_a_search_by_the_name_of_a_metric_finds_nothing_without_the_ca
     seed(&world, &state).await;
     let index = index(&world).await;
     let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
-    let collation = Collation::of(InterfaceLanguage::English).unwrap();
     let query = SearchQuery::new("gross_revenue").unwrap();
-    let found = search_entries(&index, &Fresh, &viewer, &query, None, &collation).unwrap();
+    let found = searched(&index, &viewer, &query);
     assert!(
         found.is_empty(),
         "the catalog of the person enters with CON-16.15 in 0.5.0"
@@ -164,11 +166,61 @@ async fn con_65_1_a_search_reads_every_page_of_the_index_and_texts_need_edit() {
     seed(&world, &texts).await;
     let index = index(&world).await;
     let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
-    let collation = Collation::of(InterfaceLanguage::English).unwrap();
     let query = SearchQuery::new("margin").unwrap();
-    let found = search_entries(&index, &Fresh, &viewer, &query, None, &collation).unwrap();
+    let found = searched(&index, &viewer, &query);
     assert_eq!(found.len(), ceyx_index::library::SEARCH_PAGE + 1);
     let query = SearchQuery::new("summary").unwrap();
-    let found = search_entries(&index, &Fresh, &viewer, &query, None, &collation).unwrap();
+    let found = searched(&index, &viewer, &query);
     assert!(found.is_empty(), "`edit` comes with 0.10.0 (RDM-4.1)");
+}
+
+#[tokio::test]
+async fn con_31_3_the_pages_of_a_list_are_the_whole_list_in_its_order() {
+    let world = World::new().await;
+    let sales = folder(&world, "Sales", &[]).await;
+    let admin = Someone::administrator();
+    let finance = folder(&world, "Finance", &[]).await;
+    // Names in no order, two of them the same in two folders: ties go by `id`.
+    for (number, name) in ["Tau", "beta", "Same", "Same", "alpha", "Eta", "Zeta"]
+        .iter()
+        .enumerate()
+    {
+        let entry = format!("d_{}", 9 - number);
+        let folder = if number % 2 == 0 { &sales } else { &finance };
+        seed(&world, &dashboard(&entry, name, folder, &admin)).await;
+    }
+    let index = index(&world).await;
+    let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
+    let filter = ListFilter {
+        folder: None,
+        kind: None,
+        trash: false,
+    };
+    for order in [ListOrder::Name, ListOrder::Changed] {
+        let whole = every_listed(&index, &viewer, &filter, order);
+        assert_eq!(whole.len(), 7);
+        for limit in 1..=8 {
+            let mut pages: Vec<Listed> = Vec::new();
+            loop {
+                let last = pages.last().cloned();
+                let after = last
+                    .as_ref()
+                    .map(|last| (last.key.as_str(), last.document.id.as_str()));
+                let page = list_entries(
+                    (&index, &Fresh),
+                    &viewer,
+                    &filter,
+                    (order, &english()),
+                    ListPage { after, limit },
+                )
+                .unwrap();
+                assert!(page.entries.len() == limit || !page.more);
+                pages.extend(page.entries);
+                if !page.more {
+                    break;
+                }
+            }
+            assert_eq!(pages, whole, "{order:?}, {limit} by {limit}");
+        }
+    }
 }

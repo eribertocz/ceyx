@@ -105,6 +105,9 @@ fn sto_5_7_con_54_3_a_state_comes_back_byte_for_byte() {
             canonical_bytes(&write_entry_state(&back)),
             canonical_bytes(&write_entry_state(&document))
         );
+        let packed = PackedEntry::pack(&document).unwrap();
+        assert_eq!(packed.name(), document.name);
+        assert_eq!(packed.changed(), document.changed.as_str());
         let mut listed = document;
         listed.search = None;
         let packed = PackedEntry::pack(&listed).unwrap();

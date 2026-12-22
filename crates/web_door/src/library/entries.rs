@@ -8,10 +8,11 @@ use ceyx_contracts::generated::{
     PageItemContract, write_entry,
 };
 use ceyx_http_server::{InboundRequest, Reply, ReplyBody, RequestHead, Status};
-use ceyx_index::library::SearchQuery;
+use ceyx_index::library::{Freshness, SearchQuery};
 use ceyx_library::entry::{
-    EntryChange, EntryOutcome, EntryRequest, ListFilter, ListOrder, ListViewer, Listed, PanelUses,
-    list_entries, order_of, read_entry_for, run_entry_act, search_entries, try_move_entry,
+    EntryChange, EntryOutcome, EntryRequest, ListFilter, ListOrder, ListPage, ListViewer,
+    ListedPage, PanelUses, list_entries, read_entry_for, run_entry_act, search_entries,
+    try_move_entry,
 };
 use ceyx_library::folder::read_folder;
 use ceyx_roles::{Grant, Level};
@@ -19,7 +20,7 @@ use ceyx_text::collation::Collation;
 
 use super::body::{LibraryRequest, read_request};
 use super::folders::{language_name, preview_reply};
-use super::page::{Cut, PageEntry, page_reply};
+use super::page::{Cut, PageEntry};
 use super::parameters::{InvalidParameter, Query};
 use super::person::{ActedOn, LibraryPerson};
 use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
@@ -117,18 +118,21 @@ fn entries_asked(query: &Query) -> Result<EntriesAsked, InvalidParameter> {
 }
 
 impl LibraryRoutes<'_> {
-    /// The page of `listed` the request asks, in `order`.
+    /// The page `cut` asks of a list, that `list` gives once it knows where the page starts and
+    /// how long it is: only the entries of the page are delivered.
     fn listed_page(
-        &self,
-        person: &LibraryPerson,
-        listed: Vec<Listed>,
-        order: ListOrder,
-        checked: &[u8],
-        after: Option<&str>,
-        limit: usize,
+        cut: &Cut<'_>,
+        list: impl FnOnce(ListPage<'_>) -> Result<ListedPage, Failure>,
     ) -> Result<Reply, Failure> {
-        let collation = Collation::of(person.language)?;
-        let entries = listed
+        let start = cut.start()?;
+        let page = list(ListPage {
+            after: start
+                .as_ref()
+                .map(|place| (place.order_key.as_str(), place.id.as_str())),
+            limit: cut.limit,
+        })?;
+        let entries = page
+            .entries
             .into_iter()
             .map(|item| PageEntry {
                 key: item.key,
@@ -136,16 +140,19 @@ impl LibraryRoutes<'_> {
                 document: write_entry(&item.document),
             })
             .collect();
-        let cut = Cut {
+        cut.reply(entries, page.more, PageItemContract::CeyxEntry)
+    }
+
+    /// How the page after the cursor `after` is cut, of at most `limit` entries, with the
+    /// parameters `checked`.
+    fn cut<'a>(&'a self, after: Option<&'a str>, checked: &'a [u8], limit: usize) -> Cut<'a> {
+        Cut {
             keys: self.cursors,
             after,
             checked,
             limit,
             now: self.writer.clock.wall_time(),
-        };
-        let compare =
-            |left: (&str, &str), right: (&str, &str)| order_of(order, &collation, left, right);
-        page_reply(entries, PageItemContract::CeyxEntry, &cut, &compare)
+        }
     }
 
     /// `GET /entries` (`folder`, `kind`, `order`, `trash`, `broken`, `after`, `limit`): a page
@@ -176,23 +183,12 @@ impl LibraryRoutes<'_> {
             }
             let viewer = ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?;
             let collation = Collation::of(person.language)?;
-            let listed = list_entries(
-                self.index,
-                self.freshness,
-                &viewer,
-                &asked.filter,
-                order,
-                &collation,
-            )?;
             let checked = query.checked_form(language_name(person));
-            self.listed_page(
-                person,
-                listed,
-                order,
-                &checked,
-                query.value("after"),
-                asked.limit,
-            )
+            let cut = self.cut(query.value("after"), &checked, asked.limit);
+            Self::listed_page(&cut, |page| {
+                let index = (self.index, self.freshness as &dyn Freshness);
+                list_entries(index, &viewer, &asked.filter, (order, &collation), page)
+            })
         };
         answer.await.unwrap_or_else(Reply::failure)
     }
@@ -212,28 +208,17 @@ impl LibraryRoutes<'_> {
             let limit = asked.integer("limit").unwrap_or(DEFAULT_LIMIT);
             let viewer = ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?;
             let collation = Collation::of(person.language)?;
-            let found = search_entries(
-                self.index,
-                self.freshness,
-                &viewer,
-                &query,
-                kind,
-                &collation,
-            )?;
             let kind_text = asked.text("kind").unwrap_or_default();
             let checked = format!(
                 "language={}\nkind={kind_text}\nlimit={limit}\ntext={text}",
                 language_name(person)
             );
             let after = asked.text("after");
-            self.listed_page(
-                person,
-                found,
-                ListOrder::Name,
-                checked.as_bytes(),
-                after.as_deref(),
-                limit,
-            )
+            let cut = self.cut(after.as_deref(), checked.as_bytes(), limit);
+            Self::listed_page(&cut, |page| {
+                let index = (self.index, self.freshness as &dyn Freshness);
+                search_entries(index, &viewer, &query, kind, &collation, page)
+            })
         };
         answer.await.unwrap_or_else(Reply::failure)
     }

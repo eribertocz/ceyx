@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use ceyx_contracts::generated::EntryStateTrash;
 
-use super::super::{LibraryIndex, PublishedAnswer, SearchQuery};
+use super::super::{FoundEntry, LibraryIndex, PublishedAnswer, SearchQuery};
 use super::{
     Behind, Fresh, MemoryStore, Person, Ports, dashboard, done, entry, entry_body, hand, has_code,
     identifier, ids, name,
@@ -188,11 +188,13 @@ async fn con_64_5_a_list_finds_what_is_in_a_folder_and_what_left_it_for_the_tras
 
     let found = |folder: Option<&str>| -> Vec<String> {
         let folder = folder.map(identifier);
+        let mut found: Vec<FoundEntry> = Vec::new();
         index
-            .list_found(&fresh, &person, folder.as_ref())
-            .unwrap()
+            .list_found(&fresh, &person, folder.as_ref(), &mut found)
+            .unwrap();
+        found
             .iter()
-            .map(|entry| entry.head.id.as_str().to_owned())
+            .map(|entry| entry.head().id.as_str().to_owned())
             .collect()
     };
     assert_eq!(found(Some("f_finance")), ["d_draft", "d_moved"]);

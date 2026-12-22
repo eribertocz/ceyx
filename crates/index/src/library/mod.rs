@@ -29,7 +29,7 @@ mod search;
 mod sequences;
 mod taken;
 
-pub use answers::{Freshness, PublishedAnswer, SEARCH_PAGE, SearchPage, Viewer};
+pub use answers::{Chooser, Freshness, PublishedAnswer, SEARCH_PAGE, SearchPage, Viewer};
 pub(crate) use aside::aside;
 pub use body::StoredBody;
 pub(crate) use body::{BODY_VERSION, corrupt, read_strict};

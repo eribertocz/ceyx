@@ -3,6 +3,7 @@
 //! in" and search read only the entries they may find (STO-12.5).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
@@ -132,7 +133,7 @@ impl HeldBy {
 #[derive(Debug, Default)]
 pub(super) struct Entries {
     /// Each entry, at its number; a number no entry has is taken by the next one.
-    held: Vec<Option<HeldEntry>>,
+    held: Vec<Option<Arc<HeldEntry>>>,
     /// The numbers no entry has.
     free: Vec<u32>,
     /// The number of each entry, by `id`.
@@ -175,7 +176,7 @@ impl Entries {
         self.folders.add(number, links.folders);
         self.uses.add(number, links.uses);
         self.catalog.add(number, links.catalog);
-        *self.place(number)? = Some(entry);
+        *self.place(number)? = Some(Arc::new(entry));
         Ok(())
     }
 
@@ -195,7 +196,7 @@ impl Entries {
     }
 
     /// Takes the entry `number` out, and out of what it is found by besides its trigrams.
-    fn unlink(&mut self, number: u32) -> Result<Option<HeldEntry>, Failure> {
+    fn unlink(&mut self, number: u32) -> Result<Option<Arc<HeldEntry>>, Failure> {
         let Some(before) = self.place(number)?.take() else {
             return Ok(None);
         };
@@ -217,7 +218,7 @@ impl Entries {
     }
 
     /// The place of the entry `number`.
-    fn place(&mut self, number: u32) -> Result<&mut Option<HeldEntry>, Failure> {
+    fn place(&mut self, number: u32) -> Result<&mut Option<Arc<HeldEntry>>, Failure> {
         usize::try_from(number)
             .ok()
             .and_then(|number| self.held.get_mut(number))
@@ -225,49 +226,53 @@ impl Entries {
     }
 
     /// The entry `number`.
-    fn at(&self, number: u32) -> Option<&HeldEntry> {
+    fn at(&self, number: u32) -> Option<&Arc<HeldEntry>> {
         self.held.get(usize::try_from(number).ok()?)?.as_ref()
     }
 
     /// The entry `id`.
-    pub(super) fn get(&self, id: &str) -> Option<&HeldEntry> {
+    pub(super) fn get(&self, id: &str) -> Option<&Arc<HeldEntry>> {
         self.at(*self.numbers.get(id)?)
     }
 
     /// Every entry, in increasing byte order of `id`.
-    pub(super) fn every(&self) -> impl Iterator<Item = &HeldEntry> {
+    pub(super) fn every(&self) -> impl Iterator<Item = &Arc<HeldEntry>> {
         self.numbers.values().filter_map(|number| self.at(*number))
     }
 
-    /// The entries `numbers`, each once, in increasing byte order of `id`.
-    fn sorted(&self, numbers: impl Iterator<Item = u32>) -> Vec<&HeldEntry> {
-        let mut entries: Vec<&HeldEntry> = numbers.filter_map(|number| self.at(number)).collect();
-        entries.sort_unstable_by(|left, right| left.head.id.as_str().cmp(right.head.id.as_str()));
-        entries.dedup_by(|left, right| left.head.id == right.head.id);
-        entries
+    /// The entries `numbers`, each given once, in increasing byte order of `id`.
+    fn sorted(&self, numbers: impl Iterator<Item = u32>) -> Vec<&Arc<HeldEntry>> {
+        by_id(numbers.filter_map(|number| self.at(number)).collect())
     }
 
     /// The entries in the folder `folder`, and those in the trash bin that left it, in
     /// increasing byte order of `id`.
-    pub(super) fn of_folder(&self, folder: &Identifier) -> Vec<&HeldEntry> {
+    pub(super) fn of_folder(&self, folder: &Identifier) -> Vec<&Arc<HeldEntry>> {
         self.sorted(self.folders.of(folder.as_str()))
     }
 
     /// The entries that use the library panel `panel`, in increasing byte order of `id`.
-    pub(super) fn using(&self, panel: &Identifier) -> Vec<&HeldEntry> {
+    pub(super) fn using(&self, panel: &Identifier) -> Vec<&Arc<HeldEntry>> {
         self.sorted(self.uses.of(panel.as_str()))
     }
 
-    /// The entries that `query` may match, or that use an item of `catalog`, in increasing byte
-    /// order of `id`; `None`, meaning every entry, when the query is shorter than a trigram.
+    /// The entries that `query` may match, or that use an item of `catalog`, each once and in no
+    /// order; `None`, meaning every entry, when the query is shorter than a trigram.
     pub(super) fn candidates(
         &self,
         query: &SearchQuery,
         catalog: &BTreeSet<String>,
-    ) -> Option<Vec<&HeldEntry>> {
-        let by_text = self.trigrams.candidates(query)?;
-        let by_catalog = catalog.iter().flat_map(|item| self.catalog.of(item));
-        Some(self.sorted(by_text.into_iter().chain(by_catalog)))
+    ) -> Option<Vec<&Arc<HeldEntry>>> {
+        let mut numbers = self.trigrams.candidates(query)?;
+        numbers.extend(catalog.iter().flat_map(|item| self.catalog.of(item)));
+        numbers.sort_unstable();
+        numbers.dedup();
+        Some(
+            numbers
+                .into_iter()
+                .filter_map(|number| self.at(number))
+                .collect(),
+        )
     }
 
     /// Whether `entry` uses an item of `catalog`.
@@ -289,13 +294,13 @@ impl Entries {
     /// The bytes the entries take, with the room they keep, counted for the memory of the index
     /// (STO-12.22).
     pub(super) fn bytes(&self) -> usize {
-        self.held.capacity() * std::mem::size_of::<Option<HeldEntry>>()
+        self.held.capacity() * std::mem::size_of::<Option<Arc<HeldEntry>>>()
             + self.free.capacity() * std::mem::size_of::<u32>()
             + self
                 .held
                 .iter()
                 .flatten()
-                .map(HeldEntry::bytes)
+                .map(|entry| std::mem::size_of::<HeldEntry>() + entry.bytes())
                 .sum::<usize>()
             + map_bytes::<String, u32>(self.numbers.len())
             + self.numbers.keys().map(String::capacity).sum::<usize>()
@@ -304,4 +309,10 @@ impl Entries {
             + self.catalog.bytes()
             + self.trigrams.bytes()
     }
+}
+
+/// `entries` in increasing byte order of `id`.
+pub(super) fn by_id(mut entries: Vec<&Arc<HeldEntry>>) -> Vec<&Arc<HeldEntry>> {
+    entries.sort_unstable_by(|left, right| left.head.id.as_str().cmp(right.head.id.as_str()));
+    entries
 }

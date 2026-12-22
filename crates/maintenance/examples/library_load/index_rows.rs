@@ -1,12 +1,15 @@
 //! The rows STO-12.5 and STO-12.6: lists of a folder and searches answered from the index, by a
 //! reader and by an administrator in turn, and the memory of the index.
 
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
-use ceyx_index::library::{Freshness, LibraryIndex, SearchQuery};
-use ceyx_library::entry::{ListFilter, ListOrder, ListViewer, list_entries, search_entries};
+use ceyx_index::library::{FoundEntry, Freshness, LibraryIndex, SEARCH_PAGE, SearchQuery};
+use ceyx_library::entry::{
+    ListFilter, ListOrder, ListPage, ListViewer, list_entries, search_entries,
+};
 use ceyx_roles::{Role, RoleGrants};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_text::collation::{Collation, InterfaceLanguage};
@@ -23,6 +26,12 @@ const LIST_BOUND: Duration = Duration::from_millis(100);
 
 /// The bound of a search at the 95th percentile (STO-12.5).
 const SEARCH_BOUND: Duration = Duration::from_millis(200);
+
+/// The page a person receives: the first, with the most entries of a page (CON-16.4).
+const FIRST_PAGE: ListPage<'static> = ListPage {
+    after: None,
+    limit: SEARCH_PAGE,
+};
 
 /// The bytes of a mebibyte.
 const MEBIBYTE: u64 = 1 << 20;
@@ -75,6 +84,7 @@ fn ask(run: &Run, asked: &Asked<'_>) -> Result<Answered, Failure> {
         Someone::administrator(),
     ];
     let collation = Collation::of(InterfaceLanguage::English)?;
+    let index: (&LibraryIndex, &dyn Freshness) = (asked.index, &UpToDate);
     let mut answered = Answered::default();
     for person in people.iter().cycle().take(asked.times) {
         let folder = asked
@@ -89,13 +99,18 @@ fn ask(run: &Run, asked: &Asked<'_>) -> Result<Answered, Failure> {
             trash: false,
         };
         let order = ListOrder::Name;
-        list_entries(asked.index, &UpToDate, &viewer, &filter, order, &collation)?;
+        list_entries(index, &viewer, &filter, (order, &collation), FIRST_PAGE)?;
         answered.lists.push(run.since(start));
         let start = run.clock.monotonic();
         let viewer = ListViewer::new(person.asker(), asked.roles, asked.index, &UpToDate)?;
         let query = query.ok_or_else(Failure::internal)?;
-        let found = search_entries(asked.index, &UpToDate, &viewer, &query, None, &collation)?;
+        search_entries(index, &viewer, &query, None, &collation, FIRST_PAGE)?;
         answered.searches.push(run.since(start));
+        let mut found: Vec<FoundEntry> = Vec::new();
+        let matches = (&query, &BTreeSet::new());
+        asked
+            .index
+            .search_found(&UpToDate, &viewer, matches, &mut found)?;
         answered.found.push(found.len());
     }
     answered.lists.sort_unstable();
@@ -139,7 +154,7 @@ pub(crate) fn list_and_search(
         failures.push("no storage request".to_owned());
     }
     let measured = format!(
-        "{} times: {}; {}, of at most {} entries; {requests} storage requests",
+        "{} times: {}; {}, of a page of at most {} matches; {requests} storage requests",
         asked.times,
         written("a list", &answered.lists),
         written("a search", &answered.searches),

@@ -119,13 +119,37 @@ impl SearchTexts {
         }
     }
 
-    /// The places of the texts that hold `query`, in the order of the texts.
-    pub(super) fn matching<'a>(
+    /// How many texts are the entry's own: its name, description and tags.
+    const fn own(&self) -> usize {
+        self.tags + if self.described { 2 } else { 1 }
+    }
+
+    /// The places of the name, the description and the tags that hold `query`.
+    pub(super) fn matching_own<'a>(
         &'a self,
+        query: &'a SearchQuery,
+    ) -> impl Iterator<Item = TextPlace> + 'a {
+        self.matching(0..self.own(), query)
+    }
+
+    /// The places of the names of tabs and titles of panels that hold `query`.
+    pub(super) fn matching_search<'a>(
+        &'a self,
+        query: &'a SearchQuery,
+    ) -> impl Iterator<Item = TextPlace> + 'a {
+        self.matching(self.own()..self.ends.len(), query)
+    }
+
+    /// The places of the texts at `texts` that hold `query`, in their order.
+    fn matching<'a>(
+        &'a self,
+        texts: std::ops::Range<usize>,
         query: &'a SearchQuery,
     ) -> impl Iterator<Item = TextPlace> + 'a {
         self.forms()
             .enumerate()
+            .take(texts.end)
+            .skip(texts.start)
             .filter(|(_, form)| form.contains(query.as_str()))
             .map(|(at, _)| self.place(at))
     }

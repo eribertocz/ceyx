@@ -40,26 +40,47 @@ pub struct EntryHead {
     pub trash: Option<Box<EntryStateTrash>>,
 }
 
-/// An entry a list or search found, as the index holds it: from it a list delivers the whole
-/// `ceyx.entry` (CON-64.1, CON-48.3).
+/// An entry a list or search found, as the index held it then: from it a list delivers the whole
+/// `ceyx.entry` (CON-64.1, CON-48.3). It is shared, so finding many costs little.
 #[derive(Clone, Debug)]
-pub struct FoundEntry {
-    /// What the filters read of it.
-    pub head: EntryHead,
-    /// The identity of its state (CON-48.3).
-    pub identity: Identity,
-    /// Its state.
-    packed: Arc<PackedEntry>,
-}
+pub struct FoundEntry(Arc<HeldEntry>);
 
 impl FoundEntry {
+    /// What the filters read of it.
+    #[must_use]
+    pub fn head(&self) -> &EntryHead {
+        &self.0.head
+    }
+
+    /// Its name, the key of the order `name` (CON-16.4).
+    #[must_use]
+    pub fn name(&self) -> &str {
+        self.0.packed.name()
+    }
+
+    /// The instant of its last change, the key of the order `changed` (CON-16.4).
+    #[must_use]
+    pub fn changed(&self) -> &str {
+        self.0.packed.changed()
+    }
+
+    /// The identity of its state (CON-48.3).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when it is not one, which it is.
+    pub fn identity(&self) -> Result<Identity, Failure> {
+        let identity = DocumentIdentity::of(&[], &|_: &[u8]| self.0.identity);
+        Identity::parse(identity.as_str()).ok_or_else(Failure::internal)
+    }
+
     /// Its state, without its `search`, which no person receives (CON-48.3).
     ///
     /// # Errors
     ///
     /// [`Failure::internal`] when the state does not unpack, which it does.
     pub fn state(&self) -> Result<EntryStateDocument, Failure> {
-        self.packed.document_without_search()
+        self.0.packed.document_without_search()
     }
 }
 
@@ -130,17 +151,8 @@ impl HeldEntry {
     }
 
     /// The entry as a list finds it.
-    ///
-    /// # Errors
-    ///
-    /// [`Failure::internal`] when its identity is not one, which it is.
-    pub(super) fn found(&self) -> Result<FoundEntry, Failure> {
-        let identity = DocumentIdentity::of(&[], &|_: &[u8]| self.identity);
-        Ok(FoundEntry {
-            head: self.head.clone(),
-            identity: Identity::parse(identity.as_str()).ok_or_else(Failure::internal)?,
-            packed: Arc::clone(&self.packed),
-        })
+    pub(super) fn found(held: &Arc<Self>) -> FoundEntry {
+        FoundEntry(Arc::clone(held))
     }
 
     /// The bytes it takes besides itself, counted for the memory of the index (STO-12.22).
