@@ -38,7 +38,7 @@ pub use entry::{EntryHead, EntryState, FoundEntry, IndexedEntry};
 pub use folders::{FolderView, TextNameForm};
 pub use index::LibraryIndex;
 pub use search::{SearchQuery, TextPlace};
-pub use sequences::IndexedState;
+pub use sequences::{AnsweredState, IndexedState};
 
 #[cfg(test)]
 pub(crate) mod tests;

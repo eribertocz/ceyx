@@ -18,7 +18,7 @@ use super::entry::{EntryHead, EntryState, FoundEntry, HeldEntry, IndexedEntry, s
 use super::folders::FolderView;
 use super::index::{Held, LibraryIndex};
 use super::search::{SearchQuery, TextPlace};
-use super::sequences::{ENTRIES_PREFIX, IndexedState};
+use super::sequences::{AnsweredState, ENTRIES_PREFIX};
 use crate::follow::Follower;
 
 /// The most entries of a page of search (STO-5.12, CON-16.4).
@@ -253,10 +253,20 @@ impl LibraryIndex {
     ///
     /// # Errors
     ///
-    /// [`Failure::internal`] when the lock is broken.
-    pub fn entry_state(&self, id: &Identifier) -> Result<Option<IndexedState>, Failure> {
-        let held = self.lock()?;
-        Ok(held.entries.get(id.as_str()).map(|entry| entry.state()))
+    /// [`Failure::internal`] when the lock is broken or the state does not unpack, which it does.
+    pub fn entry_state(&self, id: &Identifier) -> Result<Option<AnsweredState>, Failure> {
+        let held = self
+            .lock()?
+            .entries
+            .get(id.as_str())
+            .map(|entry| entry.state());
+        held.map(|state| {
+            Ok(AnsweredState {
+                number: state.number,
+                body: state.body.step_body()?,
+            })
+        })
+        .transpose()
     }
 
     /// The folder tree and the grants of each folder as the index holds them, for the filters

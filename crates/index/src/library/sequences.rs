@@ -3,6 +3,7 @@
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
+use ceyx_contracts::generated::StepBody;
 use ceyx_storage::sequence::{SequenceName, StepNumber};
 
 use super::body::StoredBody;
@@ -61,4 +62,13 @@ pub struct IndexedState {
     pub number: StepNumber,
     /// The body of its state (STO-3.2), whole.
     pub body: StoredBody,
+}
+
+/// The state of an entry the index answers with (CON-48.1): its last step and its body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnsweredState {
+    /// The last step of its sequence the index knows.
+    pub number: StepNumber,
+    /// The body of its state (STO-3.2), as the step holds it.
+    pub body: StepBody,
 }
