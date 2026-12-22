@@ -2,7 +2,8 @@
  * The tree of folders (NAV-18.1): built from every page of `GET /folders`, read one after the
  * other when the screen opens, so that a level opens without a read. First the person's own
  * personal folder, then the shared folders at the top, each level in the order of the answer, the
- * order `name` of CON-16.4. A personal folder of another person is not in it (ROL-9.6).
+ * order `name` of CON-16.4. A personal folder of another person is not in it (ROL-9.6), but in the
+ * area Folders of Administration, whose tree holds every folder (NAV-15.3): there they come last.
  */
 import type { TreeNode } from "../../base_components";
 import type { Identifier } from "../../contracts";
@@ -41,9 +42,18 @@ function isOthersPersonal(folder: FolderDocument, self: PersonIdentity): boolean
   );
 }
 
-/** The tree of `folders`, read in the order of the answer, for the person `self`. */
-export function folderTreeOf(folders: readonly FolderDocument[], self: PersonIdentity): FolderTree {
-  const kept = folders.filter((folder) => !isOthersPersonal(folder, self));
+/**
+ * The tree of `folders`, read in the order of the answer, for the person `self`. In Administration
+ * it also holds the personal folders of everyone else, last, in the order of `everyone`, their
+ * `id`s in the order of `GET /admin/personal_folders` (NAV-15.3).
+ */
+export function folderTreeOf(
+  folders: readonly FolderDocument[],
+  self: PersonIdentity,
+  everyone?: readonly string[],
+): FolderTree {
+  const kept =
+    everyone === undefined ? folders.filter((folder) => !isOthersPersonal(folder, self)) : folders;
   const byId = new Map(kept.map((folder) => [folder.id.text, folder]));
   const children = new Map<string, FolderDocument[]>();
   const tops: FolderDocument[] = [];
@@ -55,11 +65,20 @@ export function folderTreeOf(folders: readonly FolderDocument[], self: PersonIde
       children.set(parent, [...(children.get(parent) ?? []), folder]);
     }
   }
+  const others = tops.filter((folder) => isOthersPersonal(folder, self));
+  const place = new Map(everyone?.map((id, index) => [id, index]));
+  others.sort((one, other) => placeIn(place, one) - placeIn(place, other));
   const roots = [
-    ...tops.filter((folder) => folder.kind === "personal"),
+    ...tops.filter((folder) => folder.kind === "personal" && !others.includes(folder)),
     ...tops.filter((folder) => folder.kind !== "personal"),
+    ...others,
   ];
   return { byId, roots, children };
+}
+
+/** The place of `folder` in `places`; after every other when it has none. */
+function placeIn(places: ReadonlyMap<string, number>, folder: FolderDocument): number {
+  return places.get(folder.id.text) ?? places.size;
 }
 
 /** The name of the folder `id` in `tree`, or its `id` when the tree does not hold it. */

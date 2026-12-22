@@ -4,7 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { DIALOGS, openDialog } from "./dialogs";
+import { DIALOGS, PEOPLE_DIALOGS, openDialog, openPeopleDialog } from "./dialogs";
 import { SCENES } from "./scenes";
 import { WIDTHS, expect, openScene, test } from "./screens";
 
@@ -39,6 +39,14 @@ for (const dialog of DIALOGS) {
   test(`nav_19_1_the_dialog_${dialog}_passes_the_checker`, async ({ page, t }) => {
     await openScene(page, "folders", 1440);
     await openDialog(page, t, dialog);
+    expect(await violationsOf(page)).toEqual([]);
+  });
+}
+
+for (const dialog of PEOPLE_DIALOGS) {
+  test(`nav_15_4_the_dialog_${dialog}_passes_the_checker`, async ({ page, t }) => {
+    await openScene(page, "admin-people", 1440);
+    await openPeopleDialog(page, t, dialog);
     expect(await violationsOf(page)).toEqual([]);
   });
 }

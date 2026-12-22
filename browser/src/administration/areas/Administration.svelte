@@ -1,13 +1,19 @@
 <!--
-  The Administration screen at `/admin/<area>` (NAV-15.1 to NAV-15.3, NAV-15.5): the frame of the
-  areas around the open area. The areas of 0.3.0 drawn here are Folders and Library; People,
-  Activity and Health enter with their contracts.
+  The Administration screen at `/admin/<area>` (NAV-15.1 to NAV-15.6, NAV-15.8): the frame of the
+  areas around the open area. It keeps in its memory, while it is open, the names of the people it
+  read and the person whose activity is shown (NAV-15.6), so it stays drawn when the area changes.
 -->
 <script lang="ts">
-  import LibraryArea from "../library/LibraryArea.svelte";
+  import { untrack } from "svelte";
+
+  import ActivityArea from "../activity/ActivityArea.svelte";
   import FoldersArea from "../folders/FoldersArea.svelte";
+  import HealthArea from "../health/HealthArea.svelte";
+  import LibraryArea from "../library/LibraryArea.svelte";
+  import PeopleArea from "../people/PeopleArea.svelte";
   import type { Area } from "./areas";
   import AreasFrame from "./AreasFrame.svelte";
+  import { AdministrationMemory } from "./memory.svelte";
   import type { AdministrationPorts } from "./ports";
 
   /** The properties of the Administration screen. */
@@ -19,14 +25,22 @@
   }
 
   const properties: Properties = $props();
+
+  const memory = new AdministrationMemory(untrack(() => properties.ports.calls));
 </script>
 
 <AreasFrame ports={properties.ports} area={properties.area}>
   {#key properties.area}
     {#if properties.area === "folders"}
       <FoldersArea ports={properties.ports} />
+    {:else if properties.area === "people"}
+      <PeopleArea ports={properties.ports} {memory} />
     {:else if properties.area === "library"}
       <LibraryArea ports={properties.ports} />
+    {:else if properties.area === "activity"}
+      <ActivityArea ports={properties.ports} {memory} />
+    {:else}
+      <HealthArea ports={properties.ports} />
     {/if}
   {/key}
 </AreasFrame>

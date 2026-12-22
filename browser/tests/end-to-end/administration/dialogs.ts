@@ -20,6 +20,46 @@ export const DIALOGS = [
 /** A dialog of the reference images. */
 export type DialogName = (typeof DIALOGS)[number];
 
+/** The dialogs of the area People, with the scene they open on. */
+export const PEOPLE_DIALOGS = ["sessions", "forget", "reassign"] as const;
+
+/** A dialog of the area People. */
+export type PeopleDialogName = (typeof PEOPLE_DIALOGS)[number];
+
+/** Opens the dialog `name` of the area People on its scene, once it is drawn whole. */
+export async function openPeopleDialog(
+  page: Page,
+  t: TextOf,
+  name: PeopleDialogName,
+): Promise<void> {
+  const list = page.getByRole("table", {
+    name: t(name === "reassign" ? "admin.people.personal_folders" : "admin.area.people"),
+  });
+  await list.getByRole("button", { name: t("admin.people.menu", { name: "Ana Ruiz" }) }).click();
+  await page.getByRole("menuitem", { name: t(`admin.people.${name}`), exact: true }).click();
+  const dialog = page.getByRole(name === "forget" ? "alertdialog" : "dialog");
+  await expect(dialog).toBeVisible();
+  if (name === "sessions") {
+    await expect(dialog.getByText(t("preferences.sessions.device.phone"))).toBeVisible();
+  }
+  if (name === "reassign") {
+    await dialog.getByRole("checkbox", { name: "Luis Peña" }).click();
+    await expect(
+      dialog.getByRole("button", {
+        name: t("admin.people.reassign.confirm", { name: "Luis Peña" }),
+      }),
+    ).toBeEnabled();
+  }
+}
+
+/** Shows the activity of Ana Ruiz from the menu of People, as the scene of one person asks. */
+export async function openPersonActivity(page: Page, t: TextOf): Promise<void> {
+  const list = page.getByRole("table", { name: t("admin.area.people") });
+  await list.getByRole("button", { name: t("admin.people.menu", { name: "Ana Ruiz" }) }).click();
+  await page.getByRole("menuitem", { name: t("admin.people.activity"), exact: true }).click();
+  await expect(page.getByText(t("activity.person", { name: "Ana Ruiz" }))).toBeVisible();
+}
+
 /** Chooses `act` in the menu of the row `name`. */
 async function choose(page: Page, t: TextOf, name: string, act: string): Promise<void> {
   await page.getByRole("button", { name: t("item.menu", { name }) }).click();
