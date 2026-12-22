@@ -46,13 +46,18 @@ fn sto_7_5_the_hash_tells_each_source_of_credentials_and_each_kind_of_value_apar
         "\n[storage]\nendpoint = \"https://store.example\"\nbucket = \"ceyx\"\n\
          credentials = \"instance\"\n",
         "\n[storage]\nendpoint = \"https://store.example\"\nbucket = \"ceyx\"\n\
-         credentials = { file = \"/run/ceyx/store\" }\n",
+         credentials = { file = '{FOLDER}' }\n",
     ]
     .iter()
     .map(|storage| {
         let folder = folder("configuration-hash-storage");
         let text = configuration_text(&folder, 8443);
         let server = text.find("[server]").unwrap();
+        // An absolute path on every platform.
+        let storage = storage.replace(
+            "{FOLDER}",
+            &folder.join("credentials").display().to_string(),
+        );
         let text = format!("{storage}\n{}", &text[server..]);
         let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
         let secrets = read_secrets(&configuration, &secrets()).unwrap();

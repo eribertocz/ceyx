@@ -8,6 +8,7 @@ mod brand;
 mod configuration_hash;
 mod door;
 mod feed_left;
+mod folder_access;
 mod issuer;
 mod library;
 mod library_events;

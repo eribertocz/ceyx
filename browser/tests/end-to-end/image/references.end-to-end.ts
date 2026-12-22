@@ -30,6 +30,17 @@ const referenceImages: readonly ReferenceImage[] = [
   { name: "trash", address: "/trash", shown: () => "Second quarter" },
   { name: "admin-folders", address: "/admin/folders", shown: () => "Andina Retail" },
   { name: "admin-library", address: "/admin/library", shown: () => "Weekly report" },
+  { name: "admin-people", address: "/admin/people", shown: () => "Mariana Rojas" },
+  {
+    name: "admin-activity",
+    address: "/admin/activity",
+    shown: (t) => t("activity.act.rename"),
+  },
+  {
+    name: "admin-health",
+    address: "/admin/health",
+    shown: (t) => t("admin.health.no_damage"),
+  },
   { name: "activity", address: "/activity", shown: (t) => t("activity.act.rename") },
   {
     name: "not-found",
