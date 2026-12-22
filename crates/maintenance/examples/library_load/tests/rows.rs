@@ -10,8 +10,7 @@ use crate::items::ItemSize;
 use crate::library_rows::{measure_largest, measure_reference, write_data};
 use crate::races_row::{Races, measure_races};
 use crate::report::Row;
-use crate::stop_kinds::Kind;
-use crate::stop_row::measure_kinds;
+use crate::stop_row::measure_stops;
 
 /// The data of a test.
 const SMALL: DataSize = DataSize {
@@ -61,13 +60,7 @@ async fn sto_12_9_a_server_cut_from_the_store_is_behind_from_second_10_then_catc
 
 #[tokio::test(flavor = "multi_thread")]
 async fn sto_12_10_sto_12_23_a_write_stopped_is_settled_and_finished_by_another_server() {
-    let kinds = [
-        Kind::EntryAct,
-        Kind::FolderAct,
-        Kind::NameClaim,
-        Kind::ActivityStep,
-    ];
-    let row = measure_kinds(&run(), &kinds, 9).await;
+    let row = measure_stops(&run(), 9).await;
     assert!(passes(&[row]));
 }
 

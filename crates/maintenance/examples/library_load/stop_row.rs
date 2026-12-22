@@ -245,12 +245,7 @@ async fn measure(run: &Run, every_kind: &[Kind], every: usize) -> Result<Row, Fa
 
 /// The row STO-12.10, at one point of `every`: 1 for all of them (STO-12.23).
 pub(crate) async fn measure_stops(run: &Run, every: usize) -> Row {
-    measure_kinds(run, &Kind::EVERY, every).await
-}
-
-/// The row STO-12.10 for the kinds of write `kinds`, at one point of `every`.
-pub(crate) async fn measure_kinds(run: &Run, kinds: &[Kind], every: usize) -> Row {
-    measure(run, kinds, every)
+    measure(run, &Kind::EVERY, every)
         .await
         .unwrap_or_else(|failure| Row::unmeasured(ROW, &failure))
 }
