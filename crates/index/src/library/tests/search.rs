@@ -172,3 +172,69 @@ async fn sto_5_12_a_renamed_entry_is_found_only_by_its_new_name() {
     assert!(found(&index, &Person::default(), "forecast").is_empty());
     assert_eq!(found(&index, &Person::default(), "budget"), ["d_a"]);
 }
+
+#[tokio::test]
+async fn sto_5_12_an_entry_that_changes_among_others_is_found_only_by_what_it_holds_now() {
+    let (store, ports, index) = (MemoryStore::default(), Ports::new(), LibraryIndex::new());
+    let mut firsts = Vec::new();
+    for id in ["d_a", "d_b", "d_c"] {
+        let document = entry(id, "Forecast by region", "f_sales", &["Summary"]);
+        let sequence = format!("entries/{id}");
+        let step = ports
+            .state(&store, &sequence, None, entry_body(&document))
+            .await;
+        hand(&index, &store, &[done(&sequence, 1)]).await;
+        firsts.push(step);
+    }
+    let renamed = entry("d_b", "Budget by region", "f_sales", &["Summary"]);
+    ports
+        .state(
+            &store,
+            "entries/d_b",
+            Some(&firsts[1]),
+            entry_body(&renamed),
+        )
+        .await;
+    ports.remove(&store, "entries/d_a", &firsts[0]).await;
+    hand(
+        &index,
+        &store,
+        &[done("entries/d_b", 2), done("entries/d_a", 2)],
+    )
+    .await;
+    // The number d_a left is taken by d_0.
+    let new = entry("d_0", "Budget", "f_sales", &[]);
+    ports
+        .state(&store, "entries/d_0", None, entry_body(&new))
+        .await;
+    hand(&index, &store, &[done("entries/d_0", 1)]).await;
+
+    let person = Person::default();
+    assert_eq!(found(&index, &person, "forecast"), ["d_c"]);
+    assert_eq!(found(&index, &person, "budget"), ["d_0", "d_b"]);
+    assert_eq!(found(&index, &person, "region"), ["d_b", "d_c"]);
+    assert_eq!(found(&index, &person, "summary"), ["d_b", "d_c"]);
+}
+
+#[tokio::test]
+async fn con_65_1_a_search_whole_finds_what_its_pages_find() {
+    let index = the_dashboard().await;
+    let (fresh, person) = (Fresh::default(), Person::default());
+    for (query, catalog) in [
+        ("sales", None),
+        ("forecast", None),
+        ("forecast", Some("sales.region")),
+        ("ov", None),
+    ] {
+        let query = SearchQuery::new(query).unwrap();
+        let catalog: BTreeSet<String> = catalog.into_iter().map(str::to_owned).collect();
+        let page = index
+            .search(&fresh, &person, &query, &catalog, None)
+            .unwrap();
+        let whole = index
+            .search_found(&fresh, &person, &query, &catalog)
+            .unwrap();
+        let whole: Vec<&str> = whole.iter().map(|entry| entry.head.id.as_str()).collect();
+        assert_eq!(whole, ids(&page.entries));
+    }
+}

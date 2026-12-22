@@ -16,18 +16,25 @@
 //! Nothing here logs a step, a body or a text.
 
 mod answers;
+mod aside;
 mod body;
+mod entries;
 mod entry;
 mod folders;
 mod index;
+mod packed;
+mod postings;
 mod rebuild;
 mod search;
 mod sequences;
+mod taken;
 
 pub use answers::{Freshness, PublishedAnswer, SEARCH_PAGE, SearchPage, Viewer};
+pub(crate) use aside::aside;
+pub use body::StoredBody;
 pub(crate) use body::{BODY_VERSION, corrupt, read_strict};
 pub(crate) use entry::content_name_of;
-pub use entry::{EntryState, IndexedEntry};
+pub use entry::{EntryHead, EntryState, FoundEntry, IndexedEntry};
 pub use folders::{FolderView, TextNameForm};
 pub use index::LibraryIndex;
 pub use search::{SearchQuery, TextPlace};

@@ -1,15 +1,20 @@
-//! An entry as the index holds it (STO-5.2): read from the body of its state, a
-//! `ceyx.entry_state`.
+//! An entry as the index holds it (STO-5.2): its state, a `ceyx.entry_state`, packed, with what
+//! the filters of a list and of search read of it at hand.
 
-use ceyx_contracts::document::{ContractName, Identifier};
+use std::sync::Arc;
+
+use ceyx_contracts::document::{DocumentIdentity, Identifier, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    EntryStateContentName, EntryStateKind, EntryStateTrash, Instant, StepBody, read_entry_state,
+    EntryStateContentName, EntryStateDocument, EntryStateKind, EntryStateTrash, Identity, Instant,
+    write_entry_state,
 };
 use ceyx_storage::sequence::{ContentName, StepNumber};
 
-use super::body::{corrupt, read_body};
-use super::search::{SearchTexts, TextPlace};
+use super::body::{StoredBody, corrupt};
+use super::packed::PackedEntry;
+use super::search::SearchTexts;
+use super::sequences::IndexedState;
 
 /// Where an entry is in its life (CON-48).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,8 +27,143 @@ pub enum EntryState {
     Trash(Option<ContentName>),
 }
 
-/// An entry as the index holds it (STO-5.2): its name, folder, tags, state and last step, the
-/// catalog items it uses and its texts for search.
+/// What the filters of a list and of search read of an entry (CON-16.4): what it is and where.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EntryHead {
+    /// Its `id`.
+    pub id: Identifier,
+    /// Its kind.
+    pub kind: EntryStateKind,
+    /// Its folder.
+    pub folder: Identifier,
+    /// Where it is in the trash bin, as its state holds it (CON-48.2, CON-66.1).
+    pub trash: Option<Box<EntryStateTrash>>,
+}
+
+/// An entry a list or search found, as the index holds it: from it a list delivers the whole
+/// `ceyx.entry` (CON-64.1, CON-48.3).
+#[derive(Clone, Debug)]
+pub struct FoundEntry {
+    /// What the filters read of it.
+    pub head: EntryHead,
+    /// The identity of its state (CON-48.3).
+    pub identity: Identity,
+    /// Its state.
+    packed: Arc<PackedEntry>,
+}
+
+impl FoundEntry {
+    /// Its state, without its `search`, which no person receives (CON-48.3).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the state does not unpack, which it does.
+    pub fn state(&self) -> Result<EntryStateDocument, Failure> {
+        self.packed.document_without_search()
+    }
+}
+
+/// An entry as the index keeps it.
+#[derive(Debug)]
+pub(super) struct HeldEntry {
+    /// What the filters read of it.
+    pub(super) head: EntryHead,
+    /// The last step of its sequence the index knows.
+    pub(super) last_step: StepNumber,
+    /// The SHA-256 of the canonical bytes of its state.
+    identity: [u8; 32],
+    /// Its state.
+    packed: Arc<PackedEntry>,
+    /// Its texts for search, in the search form.
+    pub(super) texts: SearchTexts,
+}
+
+impl HeldEntry {
+    /// The entry whose state is `state`, and the document read from it.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_STO_CORRUPT` when the body is not a `ceyx.entry_state`, or names a content badly.
+    pub(super) fn read(state: &IndexedState) -> Result<(Self, EntryStateDocument), Failure> {
+        let packed = state.body.packed().ok_or_else(corrupt)?;
+        let document = packed.document()?;
+        state_in(&document)?;
+        let search = document.search.as_ref();
+        let texts = SearchTexts::of(
+            &document.name,
+            document.description.as_deref(),
+            document.tags.as_deref().unwrap_or_default(),
+            search
+                .and_then(|search| search.texts.as_deref())
+                .unwrap_or_default(),
+        );
+        let entry = Self {
+            head: EntryHead {
+                id: document.id.clone(),
+                kind: document.kind,
+                folder: document.folder.clone(),
+                trash: document.trash.clone().map(Box::new),
+            },
+            last_step: state.number,
+            identity: ceyx_crypto::sha256(&canonical_bytes(&write_entry_state(&document))),
+            packed: Arc::clone(packed),
+            texts,
+        };
+        Ok((entry, document))
+    }
+
+    /// The document of its state, whole.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the state does not unpack, which it does.
+    pub(super) fn document(&self) -> Result<EntryStateDocument, Failure> {
+        self.packed.document()
+    }
+
+    /// Its last step and its state, as a snapshot holds them (CON-54.3).
+    pub(super) fn state(&self) -> IndexedState {
+        IndexedState {
+            number: self.last_step,
+            body: StoredBody::entry(Arc::clone(&self.packed)),
+        }
+    }
+
+    /// The entry as a list finds it.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when its identity is not one, which it is.
+    pub(super) fn found(&self) -> Result<FoundEntry, Failure> {
+        let identity = DocumentIdentity::of(&[], &|_: &[u8]| self.identity);
+        Ok(FoundEntry {
+            head: self.head.clone(),
+            identity: Identity::parse(identity.as_str()).ok_or_else(Failure::internal)?,
+            packed: Arc::clone(&self.packed),
+        })
+    }
+
+    /// The bytes it takes besides itself, counted for the memory of the index (STO-12.22).
+    pub(super) fn bytes(&self) -> usize {
+        self.head.id.as_str().len()
+            + self.head.folder.as_str().len()
+            + self.head.trash.as_ref().map_or(0, |trash| {
+                std::mem::size_of::<EntryStateTrash>()
+                    + trash.from.as_str().len()
+                    + trash.with.as_ref().map_or(0, |with| with.as_str().len())
+                    + trash.since.as_str().len()
+                    + trash.until.as_str().len()
+                    + trash.by.issuer.capacity()
+                    + trash.by.subject.capacity()
+            })
+            + std::mem::size_of::<PackedEntry>()
+            + self.packed.bytes()
+            + self.texts.bytes()
+    }
+}
+
+/// An entry as the index delivers it (STO-5.2): its name, folder, tags, state and last step, and
+/// the catalog items it uses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IndexedEntry {
     /// Its `id`.
@@ -50,54 +190,49 @@ pub struct IndexedEntry {
     /// Where it is in the trash bin, as its state holds it: `since`, `until`, `from` and `with`
     /// (CON-48.2, CON-66.1).
     pub trash: Option<EntryStateTrash>,
-    /// Its texts for search, in the search form.
-    pub(super) texts: SearchTexts,
+}
+
+/// Where the entry of `document` is in its life.
+///
+/// # Errors
+///
+/// `CYX_STO_CORRUPT` when it names a content badly.
+pub(super) fn state_in(document: &EntryStateDocument) -> Result<EntryState, Failure> {
+    let published = document
+        .published
+        .as_ref()
+        .map(|published| content_name(&published.content))
+        .transpose()?;
+    Ok(match (document.trash.is_some(), published) {
+        (true, published) => EntryState::Trash(published),
+        (false, Some(published)) => EntryState::Published(published),
+        (false, None) => EntryState::Unpublished,
+    })
 }
 
 impl IndexedEntry {
-    /// The entry the state `body` of step `last_step` holds.
+    /// The entry `held` as the index delivers it.
     ///
     /// # Errors
     ///
-    /// `CYX_STO_CORRUPT` when the body is not a `ceyx.entry_state`, or names a content badly.
-    pub(super) fn read(body: &StepBody, last_step: StepNumber) -> Result<Self, Failure> {
-        let read = read_body(body, ContractName::EntryState)?;
-        let document = read_entry_state(&read).map_err(|_| corrupt())?;
-        let published = document
-            .published
-            .as_ref()
-            .map(|published| content_name(&published.content))
-            .transpose()?;
-        let state = match (document.trash.is_some(), published) {
-            (true, published) => EntryState::Trash(published),
-            (false, Some(published)) => EntryState::Published(published),
-            (false, None) => EntryState::Unpublished,
-        };
-        let tags = document.tags.unwrap_or_default();
-        let (catalog, search_texts) = document
-            .search
-            .map(|search| {
-                (
-                    search.catalog.unwrap_or_default(),
-                    search.texts.unwrap_or_default(),
-                )
-            })
-            .unwrap_or_default();
-        let texts = texts_of(
-            &document.name,
-            document.description.as_deref(),
-            &tags,
-            &search_texts,
-        );
+    /// [`Failure::internal`] when its state does not unpack, which it does.
+    pub(super) fn of(held: &HeldEntry) -> Result<Self, Failure> {
+        let document = held.document()?;
         Ok(Self {
+            state: state_in(&document)?,
             id: document.id,
             kind: document.kind,
             name: document.name,
             folder: document.folder,
-            tags,
-            state,
-            last_step,
-            catalog: catalog.into_iter().map(|item| item.reference).collect(),
+            tags: document.tags.unwrap_or_default(),
+            last_step: held.last_step,
+            catalog: document
+                .search
+                .and_then(|search| search.catalog)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|item| item.reference)
+                .collect(),
             uses: document
                 .uses
                 .unwrap_or_default()
@@ -106,51 +241,8 @@ impl IndexedEntry {
                 .collect(),
             changed: document.changed,
             trash: document.trash,
-            texts,
         })
     }
-
-    /// The bytes the entry takes, counted for the memory of the index.
-    pub(super) fn bytes(&self) -> usize {
-        std::mem::size_of::<Self>()
-            + self.id.as_str().len()
-            + self.name.len()
-            + self.folder.as_str().len()
-            + self.trash.as_ref().map_or(0, |trash| {
-                trash.from.as_str().len()
-                    + trash.with.as_ref().map_or(0, |with| with.as_str().len())
-            })
-            + self.tags.iter().map(String::len).sum::<usize>()
-            + self.catalog.iter().map(String::len).sum::<usize>()
-            + self.uses.iter().map(|id| id.as_str().len()).sum::<usize>()
-            + self.texts.bytes()
-    }
-}
-
-/// The texts search reads of an entry (CON-16.5): its name, description, tags and the texts
-/// of `search`, each with its place.
-fn texts_of(
-    name: &str,
-    description: Option<&str>,
-    tags: &[String],
-    search: &[String],
-) -> SearchTexts {
-    let mut places = vec![(TextPlace::Name, name)];
-    if let Some(description) = description {
-        places.push((TextPlace::Description, description));
-    }
-    places.extend(
-        tags.iter()
-            .enumerate()
-            .map(|(at, tag)| (TextPlace::Tag(at), tag.as_str())),
-    );
-    places.extend(
-        search
-            .iter()
-            .enumerate()
-            .map(|(at, text)| (TextPlace::Search(at), text.as_str())),
-    );
-    SearchTexts::of(places)
 }
 
 /// The content name `written` holds.

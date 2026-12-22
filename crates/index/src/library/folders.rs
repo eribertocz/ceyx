@@ -1,23 +1,25 @@
 //! The folder tree and the grants of each folder, as the index holds them (STO-5.2).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use ceyx_contracts::document::{ContractName, Identifier};
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::{GrantsGrantsItem, StepBody, read_grants};
+use ceyx_contracts::generated::{GrantsGrantsItem, read_grants};
 use ceyx_storage::claim::FoldedName;
-use ceyx_storage::tree::{Folder, HeldTree, NameForm};
+use ceyx_storage::tree::{Folder, FolderKind, HeldTree, NameForm};
 use ceyx_text::unique_name::UniqueName;
 
-use super::body::{corrupt, read_body};
+use super::body::{StoredBody, corrupt, read_body};
 
-/// The folder tree and the grants of each folder that has some (STO-5.2).
+/// The folder tree and the grants of each folder that has some (STO-5.2). A clone shares them:
+/// it stays as it was when the index changes.
 #[derive(Clone, Debug, Default)]
 pub struct FolderView {
     /// The tree, `None` before it is read.
-    pub(super) tree: Option<HeldTree>,
+    pub(super) tree: Option<Arc<HeldTree>>,
     /// The grants of each folder, by `id`.
-    pub(super) grants: BTreeMap<String, Vec<GrantsGrantsItem>>,
+    pub(super) grants: Arc<BTreeMap<String, Vec<GrantsGrantsItem>>>,
 }
 
 impl FolderView {
@@ -29,13 +31,13 @@ impl FolderView {
 
     /// The folder tree, `None` before it is read.
     #[must_use]
-    pub const fn tree(&self) -> Option<&HeldTree> {
-        self.tree.as_ref()
+    pub fn tree(&self) -> Option<&HeldTree> {
+        self.tree.as_deref()
     }
 
     /// Every folder, in increasing byte order of `id`.
     pub fn folders(&self) -> impl Iterator<Item = &Folder> {
-        self.tree.iter().flat_map(HeldTree::folders)
+        self.tree.iter().flat_map(|tree| tree.folders())
     }
 
     /// The grants of the folder `id`, in their order; none when it has no grants sequence.
@@ -44,28 +46,39 @@ impl FolderView {
         self.grants.get(id.as_str()).map_or(&[], Vec::as_slice)
     }
 
-    /// The bytes the view takes, counted for the memory of the index.
+    /// The bytes the view takes, counted for the memory of the index (STO-12.22).
     pub(super) fn bytes(&self) -> usize {
         let folders: usize = self
             .folders()
             .map(|folder| {
-                std::mem::size_of::<Folder>()
-                    + folder.id.as_str().len()
-                    + folder.name.len()
+                map_bytes::<String, Folder>(1)
+                    + 2 * folder.id.as_str().len()
+                    + folder.name.capacity()
                     + folder
                         .parent
                         .as_ref()
                         .map_or(0, |parent| parent.as_str().len())
+                    + kind_bytes(&folder.kind)
+                    + folder.trash.as_ref().map_or(0, |trash| {
+                        trash.from.as_ref().map_or(0, |from| from.as_str().len())
+                            + trash.with.as_ref().map_or(0, |with| with.as_str().len())
+                            + trash.since.as_str().len()
+                            + trash.until.as_str().len()
+                            + trash.by.issuer.capacity()
+                            + trash.by.subject.capacity()
+                    })
             })
             .sum();
         let grants: usize = self
             .grants
             .iter()
             .map(|(id, grants)| {
-                id.len()
+                map_bytes::<String, Vec<GrantsGrantsItem>>(1)
+                    + id.capacity()
+                    + grants.capacity() * std::mem::size_of::<GrantsGrantsItem>()
                     + grants
                         .iter()
-                        .map(|grant| grant.group.len() + std::mem::size_of::<GrantsGrantsItem>())
+                        .map(|grant| grant.group.capacity())
                         .sum::<usize>()
             })
             .sum();
@@ -73,13 +86,30 @@ impl FolderView {
     }
 }
 
+/// The bytes `kind` takes besides itself.
+fn kind_bytes(kind: &FolderKind) -> usize {
+    match kind {
+        FolderKind::Shared => 0,
+        FolderKind::Personal {
+            owner,
+            last_used_on,
+        } => owner.issuer.capacity() + owner.subject.capacity() + last_used_on.as_str().len(),
+    }
+}
+
+/// The bytes a sorted map of `entries` entries takes, with the room it keeps: a node has room
+/// for 11 entries and is at least near half full, so an entry counts twice (STO-12.22).
+pub(super) const fn map_bytes<K, V>(entries: usize) -> usize {
+    2 * entries * std::mem::size_of::<(K, V)>()
+}
+
 /// The grants the state `body` of a grants sequence holds (CON-51).
 ///
 /// # Errors
 ///
 /// `CYX_STO_CORRUPT` when the body is not a `ceyx.grants`.
-pub(super) fn grants_of(body: &StepBody) -> Result<Vec<GrantsGrantsItem>, Failure> {
-    let read = read_body(body, ContractName::Grants)?;
+pub(super) fn grants_of(body: &StoredBody) -> Result<Vec<GrantsGrantsItem>, Failure> {
+    let read = read_body(&body.step_body()?, ContractName::Grants)?;
     Ok(read_grants(&read).map_err(|_| corrupt())?.grants)
 }
 

@@ -7,6 +7,7 @@ use super::super::{
     Bucket, FeedPosition, Positions, SnapshotTaken, read_snapshot_content, take_snapshot,
 };
 use super::{SESSION, content_of, indexed, names_of, place, positions};
+use crate::library::StoredBody;
 use crate::library::tests::{NoneCondemned, name};
 
 #[test]
@@ -151,15 +152,17 @@ async fn con_55_4_a_part_that_would_pass_its_depth_is_not_taken() {
     for _ in 0..14 {
         deep = Node::Object(vec![("inside".to_owned(), deep)]);
     }
-    let body = content
+    let held = content
         .sequences
         .iter_mut()
         .find_map(|sequence| sequence.body.as_mut())
         .unwrap();
+    let mut body = held.step_body().unwrap();
     let Node::Object(fields) = &mut body.as_read else {
         panic!("a body is an object");
     };
     fields.push(("deep".to_owned(), deep));
+    *held = StoredBody::other(body);
 
     let taken = take_snapshot(&store, &NoneCondemned, &content)
         .await

@@ -12,7 +12,8 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_storage::sequence::{ContentName, SequenceName};
 
-use super::entry::{EntryState, IndexedEntry};
+use super::entries::Entries;
+use super::entry::{EntryHead, EntryState, FoundEntry, HeldEntry, IndexedEntry, state_in};
 use super::folders::FolderView;
 use super::index::{Held, LibraryIndex};
 use super::search::{SearchQuery, TextPlace};
@@ -50,11 +51,11 @@ impl Freshness for Follower<'_> {
 /// the person are the caller's; the index only applies them.
 pub trait Viewer {
     /// Whether the person may view `entry`, given the folders and their grants (CON-16.4).
-    fn may_view(&self, entry: &IndexedEntry, folders: &FolderView) -> bool;
+    fn may_view(&self, entry: &EntryHead, folders: &FolderView) -> bool;
 
     /// Whether a match on the text at `place` of `entry` counts for the person: not when
     /// Delivery would remove it for them (CON-16.15).
-    fn counts_text(&self, entry: &IndexedEntry, place: TextPlace) -> bool;
+    fn counts_text(&self, entry: &EntryHead, place: TextPlace) -> bool;
 }
 
 /// A page of search: at most [`SEARCH_PAGE`] entries, in increasing byte order of `id`.
@@ -94,13 +95,33 @@ impl LibraryIndex {
     ) -> Result<Vec<IndexedEntry>, Failure> {
         freshness.behind()?;
         let held = self.lock()?;
-        Ok(held
-            .entries
-            .values()
-            .filter(|entry| folder.is_none_or(|folder| entry.folder == *folder))
-            .filter(|entry| viewer.may_view(entry, &held.folders))
-            .cloned()
-            .collect())
+        let in_folder = folder.map(|folder| held.entries.of_folder(folder));
+        every_or(&held, in_folder)
+            .filter(|entry| folder.is_none_or(|folder| entry.head.folder == *folder))
+            .filter(|entry| viewer.may_view(&entry.head, &held.folders))
+            .map(IndexedEntry::of)
+            .collect()
+    }
+
+    /// The entries the person may view that are in the folder `folder`, or in the trash bin
+    /// after they left it, or every one for `None`, in increasing byte order of `id`: what a
+    /// list delivers from (CON-64.5).
+    ///
+    /// # Errors
+    ///
+    /// As [`LibraryIndex::list`].
+    pub fn list_found(
+        &self,
+        freshness: &dyn Freshness,
+        viewer: &dyn Viewer,
+        folder: Option<&Identifier>,
+    ) -> Result<Vec<FoundEntry>, Failure> {
+        freshness.behind()?;
+        let held = self.lock()?;
+        every_or(&held, folder.map(|folder| held.entries.of_folder(folder)))
+            .filter(|entry| viewer.may_view(&entry.head, &held.folders))
+            .map(HeldEntry::found)
+            .collect()
     }
 
     /// The entries the person may view that use the library panel `id` (STO-5.2, CON-16.4), in
@@ -117,13 +138,12 @@ impl LibraryIndex {
     ) -> Result<Vec<IndexedEntry>, Failure> {
         freshness.behind()?;
         let held = self.lock()?;
-        Ok(held
-            .entries
-            .values()
-            .filter(|entry| entry.uses.contains(id))
-            .filter(|entry| viewer.may_view(entry, &held.folders))
-            .cloned()
-            .collect())
+        held.entries
+            .using(id)
+            .into_iter()
+            .filter(|entry| viewer.may_view(&entry.head, &held.folders))
+            .map(IndexedEntry::of)
+            .collect()
     }
 
     /// A page of the entries the person may view that match `query` (STO-5.12, CON-16.5,
@@ -144,30 +164,52 @@ impl LibraryIndex {
     ) -> Result<SearchPage, Failure> {
         freshness.behind()?;
         let held = self.lock()?;
-        let candidates = held.trigrams.candidates(query);
-        let mut found = held
-            .entries
-            .iter()
-            .filter(|(id, _)| after.is_none_or(|after| id.as_str() > after.as_str()))
-            .map(|(_, entry)| entry)
-            .filter(|entry| {
-                let by_text = candidates
-                    .as_ref()
-                    .is_none_or(|candidates| candidates.contains(entry.id.as_str()))
-                    && entry
-                        .texts
-                        .matching(query)
-                        .any(|place| viewer.counts_text(entry, place));
-                by_text
-                    || entry
-                        .catalog
-                        .iter()
-                        .any(|reference| catalog.contains(reference))
-            })
-            .filter(|entry| viewer.may_view(entry, &held.folders));
-        let entries: Vec<IndexedEntry> = found.by_ref().take(SEARCH_PAGE).cloned().collect();
-        let more = found.next().is_some();
-        Ok(SearchPage { entries, more })
+        let mut page = Vec::with_capacity(SEARCH_PAGE);
+        for entry in every_or(&held, held.entries.candidates(query, catalog))
+            .filter(|entry| after.is_none_or(|after| entry.head.id.as_str() > after.as_str()))
+        {
+            if matches(entry, viewer, query, catalog)?
+                && viewer.may_view(&entry.head, &held.folders)
+            {
+                if page.len() == SEARCH_PAGE {
+                    return Ok(SearchPage {
+                        entries: page,
+                        more: true,
+                    });
+                }
+                page.push(IndexedEntry::of(entry)?);
+            }
+        }
+        Ok(SearchPage {
+            entries: page,
+            more: false,
+        })
+    }
+
+    /// Every entry of the pages of [`LibraryIndex::search`], in one reading of the index: what
+    /// a search delivers from (CON-65.1).
+    ///
+    /// # Errors
+    ///
+    /// As [`LibraryIndex::list`].
+    pub fn search_found(
+        &self,
+        freshness: &dyn Freshness,
+        viewer: &dyn Viewer,
+        query: &SearchQuery,
+        catalog: &BTreeSet<String>,
+    ) -> Result<Vec<FoundEntry>, Failure> {
+        freshness.behind()?;
+        let held = self.lock()?;
+        let mut found = Vec::new();
+        for entry in every_or(&held, held.entries.candidates(query, catalog)) {
+            if matches(entry, viewer, query, catalog)?
+                && viewer.may_view(&entry.head, &held.folders)
+            {
+                found.push(entry.found()?);
+            }
+        }
+        Ok(found)
     }
 
     /// The state of the entry `id` as the index holds it, its last step and its body, from
@@ -179,8 +221,8 @@ impl LibraryIndex {
     ///
     /// [`Failure::internal`] when the lock is broken.
     pub fn entry_state(&self, id: &Identifier) -> Result<Option<IndexedState>, Failure> {
-        let sequence = SequenceName::new(&format!("{ENTRIES_PREFIX}{}", id.as_str()))?;
-        Ok(self.lock()?.states.get(&sequence).cloned())
+        let held = self.lock()?;
+        Ok(held.entries.get(id.as_str()).map(HeldEntry::state))
     }
 
     /// The folder tree and the grants of each folder as the index holds them, for the filters
@@ -211,17 +253,50 @@ impl LibraryIndex {
             return Ok(PublishedAnswer::ReadStorage);
         }
         let held = self.lock()?;
-        Ok(published_of(&held, viewer, id))
+        published_of(&held, viewer, id)
     }
 }
 
-/// Whether the person may open the published version of the entry `id`, from what `held` holds.
-fn published_of(held: &Held, viewer: &dyn Viewer, id: &Identifier) -> PublishedAnswer {
-    match held.entries.get(id.as_str()) {
-        Some(entry) if viewer.may_view(entry, &held.folders) => match entry.state {
-            EntryState::Published(content) => PublishedAnswer::Published(content),
-            EntryState::Unpublished | EntryState::Trash(_) => PublishedAnswer::NotPublished,
-        },
-        _ => PublishedAnswer::NotPublished,
+/// The entries `some`, or every entry `held` holds for `None`, in increasing byte order of `id`.
+fn every_or<'a>(
+    held: &'a Held,
+    some: Option<Vec<&'a HeldEntry>>,
+) -> Box<dyn Iterator<Item = &'a HeldEntry> + 'a> {
+    match some {
+        Some(some) => Box::new(some.into_iter()),
+        None => Box::new(held.entries.every()),
     }
+}
+
+/// Whether `entry` matches (STO-5.12, CON-16.5, CON-16.15): a text of it that counts for
+/// `viewer` holds `query`, or it uses an item of `catalog`.
+fn matches(
+    entry: &HeldEntry,
+    viewer: &dyn Viewer,
+    query: &SearchQuery,
+    catalog: &BTreeSet<String>,
+) -> Result<bool, Failure> {
+    let by_text = entry
+        .texts
+        .matching(query)
+        .any(|place| viewer.counts_text(&entry.head, place));
+    Ok(by_text || Entries::uses_one_of(entry, catalog)?)
+}
+
+/// Whether the person may open the published version of the entry `id`, from what `held` holds.
+fn published_of(
+    held: &Held,
+    viewer: &dyn Viewer,
+    id: &Identifier,
+) -> Result<PublishedAnswer, Failure> {
+    let Some(entry) = held.entries.get(id.as_str()) else {
+        return Ok(PublishedAnswer::NotPublished);
+    };
+    if !viewer.may_view(&entry.head, &held.folders) {
+        return Ok(PublishedAnswer::NotPublished);
+    }
+    Ok(match state_in(&entry.document()?)? {
+        EntryState::Published(content) => PublishedAnswer::Published(content),
+        EntryState::Unpublished | EntryState::Trash(_) => PublishedAnswer::NotPublished,
+    })
 }

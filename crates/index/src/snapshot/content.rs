@@ -1,8 +1,10 @@
 //! What a snapshot holds (STO-5.5, CON-54.2, CON-54.3): the positions it reflects and the
 //! sequences of the index.
 
-use ceyx_contracts::generated::{StepBody, Uuid};
+use ceyx_contracts::generated::Uuid;
 use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace};
+
+use crate::library::StoredBody;
 
 /// The prefixes of the sealed sequences (STO-7.6), whose body a snapshot never holds
 /// (CON-55.3).
@@ -45,7 +47,7 @@ pub struct SnapshotSequence {
     /// The last step of it the index knows.
     pub number: StepNumber,
     /// The body of its state, present exactly when the sequence is not sealed.
-    pub body: Option<StepBody>,
+    pub body: Option<StoredBody>,
 }
 
 /// The index as a snapshot holds it (CON-54.1).
