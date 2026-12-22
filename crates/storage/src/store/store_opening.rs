@@ -16,18 +16,31 @@ use super::failures::unavailable;
 use super::folder::{FolderUse, LocalFolder};
 use super::instance_role::InstanceRole;
 use super::named_store::{NamedStore, ObjectStorage};
+use super::opened_proof::OpenedProof;
 use super::proof::prove_store;
+use super::read_only::StoreProof;
 use super::s3_store::S3Store;
 use super::static_keys::StaticKeys;
 use super::web_identity::WebIdentity;
 use super::{ObjectStore, StoreFuture};
 
 /// A store opened by a check.
-enum Opened {
+#[derive(Clone)]
+pub(super) enum Opened {
     /// The local folder, opened by the step `storage.folder`.
     Folder(Arc<LocalFolder>),
     /// The S3 store, opened by the step `storage.proof` with its first credentials.
     ObjectStorage(Arc<S3Store>),
+}
+
+impl Opened {
+    /// The store, whichever it is.
+    pub(super) fn store(&self) -> Arc<dyn ObjectStore> {
+        match self {
+            Self::Folder(folder) => Arc::clone(folder) as Arc<dyn ObjectStore>,
+            Self::ObjectStorage(store) => Arc::clone(store) as Arc<dyn ObjectStore>,
+        }
+    }
 }
 
 /// The credentials of object storage before the proof: a source, or the file of static keys
@@ -152,10 +165,21 @@ impl StoreOpening {
     /// credentials are obtained.
     #[must_use]
     pub fn store(&self) -> Option<Arc<dyn ObjectStore>> {
-        match self.opened.as_ref()? {
-            Opened::Folder(folder) => Some(Arc::clone(folder) as Arc<dyn ObjectStore>),
-            Opened::ObjectStorage(store) => Some(Arc::clone(store) as Arc<dyn ObjectStore>),
-        }
+        self.opened.as_ref().map(Opened::store)
+    }
+
+    /// The proof a running server makes again of the store opened so far (STO-4.2, STO-4.5):
+    /// that of [`StoreOpening::prove`] and, on object storage, that of
+    /// [`StoreOpening::check_clock`]. `None` when no store is opened.
+    #[must_use]
+    pub fn running_proof(&self) -> Option<Arc<dyn StoreProof>> {
+        self.opened.as_ref().map(|opened| {
+            Arc::new(OpenedProof {
+                opened: opened.clone(),
+                clock: Arc::clone(&self.clock),
+                randomness: Arc::clone(&self.randomness),
+            }) as Arc<dyn StoreProof>
+        })
     }
 
     /// The source of the credentials of object storage, its variables read through `variable`;
