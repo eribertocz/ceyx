@@ -93,6 +93,11 @@ and the measurement that proves the design.
   7. **Its own work**: work sequences and condemned lists older than 30 days, and proof
      objects older than 24 hours.
 
+  The steps of one sequence are deleted in the order of their numbers, so a turn that stops
+  halfway leaves no gap (STO-11.13). The last step of `registry`, of `bundles` and of each
+  sequence of `work/` is never deleted: the next writer goes on from its number, and a server
+  that follows the sequence never misses a step.
+
   Everything else of STO-2.1 is kept until the version of STO-9.1: old steps, draft history,
   proposals, view states and their marks. A turn writes in its log what it removed, by kind and
   count.
@@ -178,6 +183,12 @@ and the measurement that proves the design.
      damaged (CON-37.3), or when it names a content object that is absent or damaged. The
      first unusable step of a sequence and every step after it are what a restore would drop
      (STO-11.9): each is listed, and what is before it is kept.
+     Cleaning removes the first steps of some sequences (STO-9.10), so their first listed step
+     is their start, and only an absent step after it is a gap: `registry`, `feeds/…`,
+     `work/…` and a sequence whose last step is a `ceyx.end` (CON-61). In `bundles`, whose
+     steps go one by one, an absent step is never a gap. Everywhere else an absent step 1 is a
+     gap. Backup and restore (STO-11.10, STO-11.18) judge gaps by this same rule, and one
+     function gives what a step names to the check, the repair, the backup and the restore.
 
   A step names content only where its contract says so; in 0.1.0 that is `stored.snapshot` of
   a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that
@@ -263,7 +274,7 @@ and the measurement that proves the design.
 | STO-12.7 | A server starting with a snapshot and 5 000 feed records after it; with no snapshot | Ready in under 30 seconds; in under 10 minutes, not ready meanwhile (STO-5.16) |
 | STO-12.8 | 10 000 changes on one server seen on the others | Within 5 seconds at the 99.9th percentile; none honored against STO-5.10 |
 | STO-12.9 | A server cut from the store for 60 seconds | `CYX_STO_INDEX_BEHIND` from second 10 to its next complete round; then the same index as the others |
-| STO-12.10 | A server stopped at every point of every kind of write (STO-3.15, STO-3.12, STO-9) | Nothing half saved; every announcement settled within 60 seconds; every server's index equals one built again from storage; `ceyx storage check` finds no error |
+| STO-12.10 | A server stopped at every point of every kind of write (STO-3.15, STO-3.12, STO-9) | Nothing half saved; every announcement settled within 60 seconds; every server's index equals one built again from storage (the last step it holds of a sequence may be lower when only void steps follow it, STO-3.11); `ceyx storage check` finds no error |
 | STO-12.11 | 200 announced acts per second for 5 minutes over three servers | No feed write fails by competition; every index the same within 5 seconds; an act takes under 500 ms at the 95th percentile; at most 20 feed objects and 20 chain objects per second and server |
 | STO-12.12 | Two servers renewing one session at once, 1 000 times; the claimant stopped, 100 times | One renewal each time; one renewal by another server after 30 seconds |
 | STO-12.13 | One idle hour | Requests within STO-5.13 |
@@ -286,10 +297,14 @@ and the measurement that proves the design.
   characters, a description of 200, 5 tags of 10 characters, `published` and `draft` present,
   and a draft whose indexed texts (CON-16.5) are those of Dashboard A (PRF-2.7): one tab name
   and 12 panel titles of 30 characters. The largest indexed item of STO-5.7 is the same item
-  with every text and list at its limit (CON-16.10, CON-16.22).
+  with its indexed texts at the 4 KiB of STO-5.12: a name of 200 bytes, a description of 2 000,
+  20 tags of 50, then tab names and panel titles up to the limit.
 - **STO-12.21.** **The data.** The program writes, before it measures, 10 000 folders and
-  100 000 entries through the acts of the library (CON-16.11, CON-17.10), never by writing
-  objects directly, then takes a snapshot (STO-5.5). 100 are personal folders of 100 invented
+  100 000 entries, without the added delay, then takes a snapshot (STO-5.5). The folders, their
+  grants and 1 000 of the entries go through the acts of the library (CON-16.11, CON-17.10).
+  Each other entry is the first step of its sequence, written by the step writer of Storage
+  with the state those acts give and with `published`, which no act of 0.3.0 writes; the index
+  reads the same state from both. 100 are personal folders of 100 invented
   people, at the top (ROL-9.4). The other 9 900 are shared: 10 at the top, then each folder of
   a level holds 10 until all are written, breadth first, so the tree is 4 levels deep and its
   last level is not full. Every folder holds 10 entries. Each top folder has grants for 3 groups,
@@ -373,6 +388,9 @@ and the measurement that proves the design.
 | 44 | A session ended 3 days ago; a draft with 500 edits and an old step of a folder | The session and its renewal claims removed; the draft history and the old step kept | STO-9.10 |
 | 45 | The last server of a version stopped 31 days ago | Its bundles step and its files removed; those of a version still alive kept | STO-9.10, STO-11.7 |
 | 46 | A forgotten person | Removed at the next turn, without the 24 hours | STO-9.10, STO-9.4 |
+| 47 | `ceyx storage check` and `ceyx backup` after a cleaning turn removed the first steps of `registry`, of a feed and of `work/snapshots`, and a removed entry has only its last step | No error; the backup restores into an empty store | STO-11.13, STO-9.10 |
+| 48 | An entry whose published content is deleted; an archive of a store with entries | `ceyx storage check` lists the step that names it; the archive holds the content of every entry | STO-11.13, STO-11.16 |
+| 49 | Every step of `registry` covered by a snapshot; a cleaning turn; a new server registers | Its last step kept; the new server at the next number, and every server alive follows its feed | STO-9.10, STO-5.9 |
 
 ## To verify
 

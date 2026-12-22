@@ -44,6 +44,7 @@ function versionedPorts(version: string): Ports {
       );
     },
     random: () => 0,
+    now: () => 0,
     wait: () => new Promise<void>(() => undefined),
   };
 }
@@ -77,6 +78,7 @@ describe("the reload offer (ADM-11.2)", () => {
         Promise.resolve(new Response(null, { status: 404, headers: { "Ceyx-Version": "0.3.0" } })),
       wait: () => Promise.resolve(),
       random: () => 0,
+      now: () => 0,
     };
     await versionHeardPorts(ports, (version) => heard.push(version)).fetch("/api/v1/me", {});
     expect(heard).toEqual(["0.3.0"]);

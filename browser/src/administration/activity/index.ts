@@ -1,2 +1,2 @@
-/** The area Activity of Administration and the view of a person's own activity. */
-export {};
+/** The area Activity of Administration (NAV-15.6): the activity log of everyone. */
+export { default as ActivityArea } from "./ActivityArea.svelte";

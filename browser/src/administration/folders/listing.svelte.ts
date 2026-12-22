@@ -7,6 +7,7 @@
 import type { Identifier } from "../../contracts";
 import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
 import { type ShownFailure, shownFailure } from "./failure";
+import { personalFolderList, readEveryPage } from "../people/listing.svelte";
 import { type LibraryItem, entryItem, folderItem } from "./items";
 import { PAGE_SIZE, PagedList } from "./paged.svelte";
 import type { FolderPorts } from "./ports";
@@ -60,14 +61,33 @@ export class FolderListing {
     ]);
   }
 
-  /** Reads every page of the tree again (NAV-18.1, NAV-19.2). */
-  async readTree(): Promise<void> {
+  /**
+   * Reads every page of the tree again (NAV-18.1, NAV-19.2), with the personal folders of
+   * `everyone` when given, by their `id`s (NAV-15.3).
+   */
+  async readTree(everyone?: readonly string[]): Promise<void> {
     this.tree = { kind: "loading" };
     const reading = await readEveryFolder(this.#ports.calls);
     this.tree =
       reading.kind === "read"
-        ? { kind: "read", tree: folderTreeOf(reading.folders, this.#ports.self) }
+        ? { kind: "read", tree: folderTreeOf(reading.folders, this.#ports.self, everyone) }
         : { kind: "failed", failure: shownFailure(reading.failure) };
+  }
+
+  /**
+   * Reads the tree of Administration again (NAV-15.3): first every page of
+   * `GET /admin/personal_folders`, whose order the personal folders of everyone take.
+   */
+  async readTreeOfEveryone(): Promise<void> {
+    this.tree = { kind: "loading" };
+    const personal = personalFolderList(this.#ports.calls);
+    await personal.load();
+    await readEveryPage(personal);
+    if (personal.failure !== undefined) {
+      this.tree = { kind: "failed", failure: personal.failure };
+      return;
+    }
+    await this.readTree(personal.items.map((each) => each.folder.text));
   }
 
   /** Sorts the entries by `order`, reading their first page again; no step of the history. */
