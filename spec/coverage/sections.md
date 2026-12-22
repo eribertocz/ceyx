@@ -586,6 +586,8 @@ instead of a case.
 | REL | 0.4.0 |
 | STO-5.17 | 0.4.0 |
 | UXQ | 0.4.0 |
+| UXQ-3 | 0.5.0 |
+| UXQ-4 | 0.10.0 |
 | UXQ-2 | exempt | Review of every specification pull request (FLU-6.3) and the release gate Excellence (RDM-3) |
 | REL-1 | exempt | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |
 | PRF-8 | exempt | `speed-budgets` and `storage-load` (CIN-1.4, CIN-2.1) |

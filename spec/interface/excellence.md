@@ -34,7 +34,8 @@ test reads. The maintainer asked for it on 2026-12-22, for all versions.
 - **UXQ-1.9.** **Few presses.** The walk counts the presses of each task from the screen where it
   begins, without those that type a value or choose it from a list: at most 3 by pointer, and
   the same task done with the keyboard alone. The counts are committed; a count that grows fails.
-  A dialog that confirms what cannot be undone counts and is never removed to save a press.
+  A dialog that confirms what cannot be undone counts and is never removed to save a press. In
+  the editor EDT-26.8 counts instead.
 
 ## UXQ-2 Before it is built
 
@@ -47,6 +48,66 @@ test reads. The maintainer asked for it on 2026-12-22, for all versions.
 - **UXQ-2.3.** **No debt.** A screen that misses a rule of this chapter is an open defect of its
   version, and the version is not released with it (RDM-3). A bound is lowered in quality only by
   the maintainer, in a specification pull request that says why.
+- **UXQ-2.4.** **Compared before it is planned.** Before the plan of a version that brings a
+  component or a function of the editor, the specification author compares it with what the best
+  professional tools of the day do, from their public documentation and from published research,
+  and writes in `decisions/`, by function and naming no product (FLU-10.2): what they all do and
+  Ceyx does not, why each such thing is taken or left, and in what Ceyx is better, with the
+  number that shows it. A gap left without a reason stops the plan. Libraries are looked at
+  again in the same document (ENG-7).
+
+## UXQ-3 Every component that shows or asks for data
+
+This section covers each type of CHT-2.5, each map, each control of DSH-2, the detail window and
+every component a later version adds to a dashboard.
+
+- **UXQ-3.1.** **The sheet of a component.** Each has one page of a gallery, built from the
+  application's own code and opened with the previews (CIN-3.6), that draws it in every size
+  class (LAY-1.12), state (DSH-6), appearance (TST-2.3) and option it has. A component without
+  its sheet does not enter `main`. The gallery is never in the release.
+- **UXQ-3.2.** **Hard data.** The sheet draws it too with each of these, where the component takes
+  it: no row; one row; no value among values; all values equal; zero; negative with positive;
+  values a million times apart; names of 200 characters, names without a space, names in Arabic,
+  Chinese and emoji; the "most" of CHT-6.2. Every one is an image test, and none cuts a figure,
+  covers a label with another or needs the author to correct it.
+- **UXQ-3.3.** **Large data is not slow.** With its "most" of CHT-6.2, a component is drawn within
+  500 ms of the last byte of its answer, at the 95th percentile, and answers the pointer, the
+  keyboard and a selection within PRF-1.7, on the reference computer. Movement keeps 60 frames
+  per second (PRF-1.1). [to measure before the version that brings each]
+- **UXQ-3.4.** **The defaults are the finished work.** With its places filled and no option
+  touched, a component passes every rule of chapter 10.6. Each option says what it changes in the
+  words of the author, shows its effect at once, and returns to its default with one press
+  (EDT-8.2).
+- **UXQ-3.5.** **One component, one place.** A type lives in one folder: how it is drawn, its
+  options, its texts, its table view and its sheet. The rest of the application knows it only
+  through the catalog of types; `boundaries` fails when another module names a type. So a type
+  is added, or its engine changed (CHT-2.4), without touching another one.
+- **UXQ-3.6.** **No two that do the same.** What two components share (axes, legend, detail window,
+  list of values, calendar, skeleton) exists once and both use it.
+
+## UXQ-4 The builder of dashboards
+
+- **UXQ-4.1.** **It keeps up with the hand.** With a tab of 50 panels on the reference computer:
+
+| What | Budget |
+|---|---|
+| The editor open and ready, from the press on "Edit", the dashboard already drawn | 1 s, median |
+| Moving or resizing a panel, the others making room | 60 frames per second (PRF-1.1) |
+| An option of Look, from the press to its effect on the canvas | 100 ms, 95th percentile |
+| Undo and redo of any step | 100 ms, 95th percentile |
+| The search of the catalog, of the options and of what exists, from the key | 100 ms, 95th percentile, over 10 000 items |
+
+  An option that asks data shows the panel's own waiting state (DSH-6) within the same 100 ms.
+  [to measure before 0.10.0]
+- **UXQ-4.2.** **Free where it matters.** The author decides the place, the size and the order of
+  every panel, to one column and one row, in each of the three arrangements (LAY-1.5).
+  Others make room only while the author moves or resizes a panel (EDT-7.3); adding one, or a
+  proposal not accepted, moves nothing they placed (CON-5.4). Panels do not overlap (LAY-1.1): that
+  is what keeps a dashboard readable on a phone, on paper and by a screen reader.
+- **UXQ-4.3.** **From nothing to published.** A person who never used Ceyx, with a model of 50
+  metrics and a written guide of one sentence, builds and publishes a dashboard of three charts,
+  one table and one filter in at most 10 minutes. It is one of the tasks of TST-2.6; everybody
+  but one reaches it, or the version waits.
 
 ## Test cases
 
@@ -61,3 +122,8 @@ test reads. The maintainer asked for it on 2026-12-22, for all versions.
 | 7 | A test page that draws "Rename" with another icon; one with a color that is no token | Fails and names both places; fails and names the element | UXQ-1.7 |
 | 8 | Renaming, tagging, moving, sharing, deleting and recovering an item; creating a folder; ending a session; changing the theme | At most 3 presses each, and each by keyboard alone | UXQ-1.9 |
 | 9 | A screen in the list of screens without a walk | The check fails and names it | UXQ-1.1 |
+| 10 | A type whose folder has no sheet; one named in a module outside its folder and the catalog | `boundaries` fails and names it, both | UXQ-3.1, UXQ-3.5 |
+| 11 | The sheet of `bar` with values a million times apart and names of 200 characters | Every bar readable, no label over another, each whole name on focus | UXQ-3.2 |
+| 12 | `scatter` with 50 000 members, `line` with 8 series of 10 000 points | Drawn within 500 ms; the detail window follows the pointer within 100 ms | UXQ-3.3 |
+| 13 | A tab of 50 panels; one dragged across it for 5 s, dropped, undone | 60 frames per second; undone within 100 ms, each panel back in its place | UXQ-4.1 |
+| 14 | Three panels placed by hand; a fourth added by typing; "Arrange" not pressed | The three where they were | UXQ-4.2 |

@@ -71,7 +71,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Security | Sign-in attack cases, requests from other sites, isolation between people, silence ("not found" equals "someone else's"), nothing secret in logs | 0.2.0 |
 | Receipt | No figure reaches a screen or a file without a verified receipt; tested with a wrong signature, a changed value and Accipiter's keys unreachable | 0.5.0 |
 | Quality bar | The reference images of the version approved by the maintainer (FLU-6.5); image tests against them; every rule of 10.x in scope has its test | 0.2.0 |
-| Excellence | Every screen of the version passes its walk (UXQ-1): nothing jumps, every press answers in time, one look, few presses | 0.4.0 |
+| Excellence | Every screen of the version passes its walk (UXQ-1): nothing jumps, every press answers in time, one look, few presses; from 0.5.0 every component passes its sheet (UXQ-3), and from 0.10.0 the editor its budgets (UXQ-4) | 0.4.0 |
 | Accessibility | Automatic checks without findings; keyboard tests of every function; the manual checklist of WCAG 2.2 AA signed for the version | 0.2.0 |
 | Speed | The budgets of PRF-1 that apply, tested in the three kinds of PRF-7 on the reference machines of PRF-2 | 0.5.0 |
 | Parity | Every editor function has a case that builds the same result from the definition alone; browser and program door give the same answers | 0.10.0; doors from 0.15.0 |
