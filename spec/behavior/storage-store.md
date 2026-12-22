@@ -15,7 +15,10 @@ it talks to each kind: the local folder and S3-compatible object storage, with i
 - **STO-4.2.** At start, and every hour, Ceyx proves it: it creates a test object twice (the
   second must answer "exists"), reads it, reads a name never written (must be absent), and
   measures the clock (STO-4.5). If the proof fails at start, Ceyx does not start
-  (`CYX_STO_NOT_SUPPORTED`). If it fails later, the server goes read-only (ADM-6.6).
+  (`CYX_STO_NOT_SUPPORTED`). If it fails later, the server goes read-only (ADM-6.6). A store
+  that gives no clear answer (STO-4.12) or none decides nothing: the proof ends with
+  `CYX_STO_UNAVAILABLE`, which stops a start, and leaves a running server in the mode it is in;
+  it is made again after one minute, until one decides.
 - **STO-4.3.** A local folder serves one `ceyx serve` (8.9). It takes a lock on the folder and a
   second one is refused with `CYX_STO_FOLDER_IN_USE`. The other commands (ADM-7.1) may run
   beside it: they read, and write, as any server does.

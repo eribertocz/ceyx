@@ -407,6 +407,8 @@ the measurement (STO-8 to STO-12).
 | 4b | A sequence whose steps 1 to 3 are void; one whose step 4 holds a state and steps 5 and 6 are void; the same with step 5 deleted | No state; step 4; `CYX_STO_CORRUPT` | STO-3.2 |
 | 5 | A store that lists in any order, and one whose lists are 60 seconds late | Same results | STO-3.6, STO-4.1 |
 | 6 | A store where the second "create" succeeds | Ceyx does not start: `CYX_STO_NOT_SUPPORTED` | STO-4.2 |
+| 6a | A store that answers 503, or nothing, to the "create" of the proof at start | Ceyx does not start: `CYX_STO_UNAVAILABLE` | STO-4.2 |
+| 6b | The same in the hourly proof of a server that writes; in the proof of a server in read-only mode | It stays able to write; it stays read-only; each makes the proof again after one minute | STO-4.2, ADM-6.7 |
 | 7 | A rename on server A | Listed on B within 5 seconds; on A at once | STO-5.3 |
 | 8 | A link revoked on A, opened on B after 5 seconds | Refused | STO-5.3 |
 | 9 | A new server with a snapshot and 5 000 later feed records | Same index as the others | STO-5.5 |
