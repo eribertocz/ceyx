@@ -36,3 +36,4 @@
 752 spec/admin-texts
 758 spec/admin-health
 757 spec/full-matrix-start
+782 spec/list-limits

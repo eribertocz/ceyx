@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { Link, catalogInUse, textIn } from "../../base_components";
-  import { SECTIONS, SECTION_ORDER, sectionInView } from "./sections";
+  import { SECTIONS, SECTION_ORDER, scrolledToEnd, sectionInView } from "./sections";
 
   const catalog = catalogInUse();
 
@@ -18,11 +18,14 @@
       id: heading.id,
       top: heading.getBoundingClientRect().top,
     }));
-    const end = document.documentElement.scrollHeight - globalThis.innerHeight;
     current = sectionInView(
       places,
       globalThis.innerHeight,
-      globalThis.scrollY >= Math.max(end, 1),
+      scrolledToEnd(
+        globalThis.scrollY,
+        document.documentElement.scrollHeight,
+        globalThis.innerHeight,
+      ),
       SECTIONS.language.id,
     );
   }
