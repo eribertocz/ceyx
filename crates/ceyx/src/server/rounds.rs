@@ -16,6 +16,7 @@ use ceyx_index::session::SealedView;
 use ceyx_limits::ServersAlive;
 use ceyx_storage::feed::{FeedRecord, Version};
 use ceyx_storage::sequence::StepPlace;
+use ceyx_storage::store::is_read_only;
 
 use super::handlers::ServerPorts;
 use super::index_start::{begin, store_bundles};
@@ -74,12 +75,13 @@ fn note_alive(alive: &ServersAlive<Uuid>, feed: &Uuid, records: &[FeedRecord], c
 }
 
 /// Whether a round that answered `outcome` completed: it did when every step answered, even
-/// when a step was damaged (`CYX_STO_CORRUPT`).
+/// when a step was damaged (`CYX_STO_CORRUPT`), or when only the read-only mode ended it: a
+/// round writes void steps and closes feeds after it read every feed (STO-5.8, STO-5.9), so
+/// a read-only server follows them and stays ready (ADM-6.6).
 fn completed(outcome: &Result<(), Failure>) -> bool {
-    outcome
-        .as_ref()
-        .err()
-        .is_none_or(|failure| *failure == Failure::new(ErrorCode::STO_CORRUPT))
+    outcome.as_ref().err().is_none_or(|failure| {
+        is_read_only(failure) || *failure == Failure::new(ErrorCode::STO_CORRUPT)
+    })
 }
 
 /// What a server keeps between its rounds.
@@ -256,7 +258,7 @@ mod tests {
     use std::time::Duration;
 
     use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
-    use ceyx_contracts::error::{ErrorCode, Failure};
+    use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
     use ceyx_contracts::generated::{Identity, Uuid};
     use ceyx_limits::ServersAlive;
     use ceyx_storage::feed::{FeedRecord, Layout, Version};
@@ -297,5 +299,8 @@ mod tests {
         assert!(completed(&Ok(())));
         assert!(completed(&Err(Failure::new(ErrorCode::STO_CORRUPT))));
         assert!(!completed(&Err(Failure::internal())));
+        let wait = RetryAfterSeconds::new(60).unwrap();
+        let refused = Failure::retry_after(RetryAfterErrorCode::STO_READ_ONLY, wait);
+        assert!(completed(&Err(refused)), "ADM-6.6");
     }
 }

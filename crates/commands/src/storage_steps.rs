@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use ceyx_contracts::error::Failure;
 use ceyx_http_client::HttpClient;
-use ceyx_storage::store::{FolderUse, NamedStore, ObjectStore, StoreOpening};
+use ceyx_storage::store::{FolderUse, NamedStore, ObjectStore, StoreOpening, StoreProof};
 
 use crate::layout_step::{WRITTEN_LAYOUT, print_layout, read_layout};
 use crate::lines::{Lines, OutputBroken, Step};
@@ -21,6 +21,8 @@ type StepsOutcome = Result<ProvedStore, (Step, Failure)>;
 pub(crate) struct ProvedStore {
     /// The store.
     pub(crate) store: Arc<dyn ObjectStore>,
+    /// What proves the store again while a server runs (STO-4.2).
+    pub(crate) proof: Arc<dyn StoreProof>,
     /// The difference of the clocks (STO-4.5); zero on a local folder.
     pub(crate) clock_offset: Duration,
 }
@@ -134,7 +136,7 @@ async fn store_steps(
         }
         Some(Err(failure)) => return Ok(Err((Step::StorageClock, failure))),
     };
-    let Some(store) = opening.store() else {
+    let (Some(store), Some(proof)) = (opening.store(), opening.running_proof()) else {
         return Ok(Err((Step::StorageLayout, Failure::internal())));
     };
     match read_layout(&*store).await {
@@ -143,6 +145,7 @@ async fn store_steps(
     }
     Ok(Ok(ProvedStore {
         store,
+        proof,
         clock_offset,
     }))
 }

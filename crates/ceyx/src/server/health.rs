@@ -1,5 +1,5 @@
 //! What Health reads of the server (CON-67.5, ADM-3.12), each part when the route is asked: the
-//! last read of the identity provider, the state of storage, the servers alive, the age of the
+//! last read of the identity provider, the state of storage and its last proof, the servers alive, the age of the
 //! last round of the feeds, the damage the reads of this server found and its limits. No figure,
 //! token or value is among them (PRI-14, PRI-15).
 
@@ -25,15 +25,6 @@ const IDENTITY_PREFIX: &str = "sha256:";
 /// The sequence read to see whether storage answers (STO-2.3).
 const REGISTRY: &str = "registry";
 
-/// The proof of storage of the start, the last one made (STO-4.2, STO-4.5).
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct StorageProved {
-    /// When it passed.
-    pub(crate) at: WallTime,
-    /// The difference of the clocks; zero on a local folder, which has no clock of its own.
-    pub(crate) clock_offset: Duration,
-}
-
 impl HealthPorts for ServerPorts {
     fn observed(&self) -> HealthFuture<'_> {
         Box::pin(observed(self.0))
@@ -47,10 +38,8 @@ impl HealthPorts for ServerPorts {
 /// [`Failure::internal`] for an instant outside the years Ceyx writes.
 async fn observed(shared: &Shared) -> Result<Observed, Failure> {
     let now = shared.clock.monotonic();
-    let (reached, checked_at) = shared
-        .issuer
-        .last_read()
-        .unwrap_or((false, shared.proved.at));
+    let proved = shared.proving.last();
+    let (reached, checked_at) = shared.issuer.last_read().unwrap_or((false, proved.at));
     let provider = if reached {
         HealthIdentityProviderState::Reachable
     } else {
@@ -64,10 +53,10 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
         identity_provider: (provider, instant(checked_at)?),
         storage: (
             storage_state(shared).await?,
-            instant(shared.proved.at)?,
-            rounded_seconds(shared.proved.clock_offset),
+            instant(proved.at)?,
+            rounded_seconds(proved.clock_offset),
         ),
-        read_only: false,
+        read_only: shared.proving.is_read_only(),
         servers: servers(shared)?,
         feeds_lag_seconds: age.as_secs(),
         damage: shared.store.damage(),
@@ -78,7 +67,8 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
     })
 }
 
-/// Whether storage answers a read now: a damaged step is an answer.
+/// The state of storage: unreachable when it does not answer a read now, whatever the mode; a
+/// damaged step is an answer. Otherwise what the mode says (ADM-6.6).
 ///
 /// # Errors
 ///
@@ -88,6 +78,7 @@ async fn storage_state(shared: &Shared) -> Result<HealthStorageState, Failure> {
     let read = read_step(shared.store, &registry, StepNumber::FIRST).await;
     Ok(match read {
         Err(failure) if !is_corrupt(&failure) => HealthStorageState::Unreachable,
+        _ if shared.proving.is_read_only() => HealthStorageState::ReadOnly,
         _ => HealthStorageState::Writable,
     })
 }

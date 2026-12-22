@@ -15,8 +15,8 @@ use ceyx_web_door::admin::HealthPorts;
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
-use super::door::{door_in, get, json_body, signed_in};
-use super::folder;
+use super::door::{door_on, get, json_body, signed_in};
+use super::{ProvedStore, folder};
 use crate::server::door::CountedDoor;
 use crate::server::handlers::ServerPorts;
 use crate::server::rounds::follow_feeds;
@@ -24,7 +24,7 @@ use crate::server::shared::Shared;
 use crate::server::turns::turns_once;
 
 /// The table that makes the person of the tests an administrator.
-const ADMINISTRATORS: &str = "\n[roles]\nadministrators = [\"bi-authors\"]\n";
+pub(super) const ADMINISTRATORS: &str = "\n[roles]\nadministrators = [\"bi-authors\"]\n";
 
 /// A server of the tests: its door, its state and its clock.
 pub(super) struct Running {
@@ -47,7 +47,7 @@ impl Running {
     }
 
     /// The JSON body of the answer to `request`.
-    async fn json(&self, request: InboundRequest) -> String {
+    pub(super) async fn json(&self, request: InboundRequest) -> String {
         let reply = format!("{:?}", self.door.handle(request).await);
         assert!(reply.contains("body: Json("), "{reply}");
         json_body(&reply)
@@ -57,7 +57,17 @@ impl Running {
 /// A server of the store in `folder`, its configuration ending with `tables`, and the session
 /// cookie of a person who signed in when `signs_in`.
 pub(super) fn server(folder: &Path, tables: &str, signs_in: bool) -> (Running, String) {
-    let (door, shared, script, clock) = door_in(folder, tables);
+    server_on(folder, tables, signs_in, |opened, _| opened)
+}
+
+/// The server of [`server`] on the store `faulty` makes of the one in `folder`, with its clock.
+pub(super) fn server_on(
+    folder: &Path,
+    tables: &str,
+    signs_in: bool,
+    faulty: impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
+) -> (Running, String) {
+    let (door, shared, script, clock) = door_on(folder, tables, faulty);
     let cookie = if signs_in {
         signed_in(&door, shared, &script)
     } else {
@@ -120,7 +130,7 @@ pub(super) fn new_folder(cookie: &str, name: &str) -> InboundRequest {
 }
 
 /// The headers of a request that is no act, of the person of `cookie`.
-fn asking(cookie: &str) -> [(&str, &str); 2] {
+pub(super) fn asking(cookie: &str) -> [(&str, &str); 2] {
     [("Cookie", cookie), ("Ceyx-Request", "auto")]
 }
 
