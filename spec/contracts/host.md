@@ -411,8 +411,11 @@ are in 8.5 and 8.6.
   statement. It tried CON-20.9 in Chromium only: module scripts and styles load, browser storage
   is blocked. Firefox and WebKit are still to be tried, fonts and copying included.
 - To write before 0.17.0, answered to Mergus on 2026-12-22: signed statements, good and bad, in
-  the test kit, one per refusal of CON-22.11 (if possible for Mergus 1.1); the icons its sections
-  declare, in the set of the application.
+  the test kit, one per refusal of CON-22.11 (if possible for Mergus 1.1). The icons
+  of its sections, in the set of the application: `heart-pulse`, `map`, `play`,
+  `triangle-exclamation-point`, `file-up`, `settings`, `layers`, `badge-check`.
+- To receive from Mergus: its trial in Firefox and WebKit (its 0.10, 2026-12-31), and the
+  measured size of the piece with its map and editor (its 0.11, 2027-01-05), against CON-21.2.
 - To write before 0.19.0: the field of the manifest that names the path giving the entries of a
   module's tree in the explorer (WSP-1.2), which Ceyx draws.
 - To consider after 0.17.0: message kinds to choose a file and to save one.
