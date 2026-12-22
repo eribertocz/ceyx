@@ -257,8 +257,8 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-31.2.** A cursor holds the order key and the `id` of the last item delivered and a
   check value: the HMAC-SHA-256 (RFC 2104) of the cursor under the key that is the HMAC-SHA-256
   of the ASCII bytes `ceyx cursor` under the first key of `keys.sessions` (CFG-3.24), checked
-  with the key made the same way from each key of the list. It holds no value of the business and nothing of another person. A
-  cursor of the order `name` also holds the language of the interface it was made in (CNV-4.3):
+  with the key made the same way from each key of the list. It holds no value of the business and nothing of another person. The check
+  value also covers the route and the person (issuer, `sub`): in another, or with another, it fails. A cursor of the order `name` also holds the language of the interface it was made in (CNV-4.3):
   used in another, it is `CYX_HTTP_CURSOR_INVALID`. A cursor that fails its check, or is older than 24 hours, is
   `CYX_HTTP_CURSOR_INVALID`. Any server reads a cursor any server wrote.
 - **CON-31.3.** A page has `limit` items: 50 by default, 200 at most. Paging is by key, never
@@ -452,7 +452,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 10 | Each error class through each door | The status of ERR-2; body `application/problem+json` with `type`, and `Retry-After` where due | CON-30.1 |
 | 11 | A panel call where 3 of 10 asks fail | 200; 10 answers, 3 with `error`; `end` says 10 | CON-30.4, CON-32.2 |
 | 12 | A list paged while an item is created and another deleted | No item repeated, none hidden | CON-31.3 |
-| 13 | A cursor altered by one character; a cursor used with another `order` | `CYX_HTTP_CURSOR_INVALID` | CON-31.2, CON-31.1 |
+| 13 | A cursor altered by one character; one used with another `order`, in another list, or by another person | `CYX_HTTP_CURSOR_INVALID` | CON-31.2, CON-31.1 |
 | 14 | A cursor made by server 1, used on server 2 | Accepted | CON-31.2 |
 | 15 | A call with a fast JSON ask and a slow Arrow ask | The `result` frame arrives first, though asked second | CON-32.1 |
 | 16 | The connection drops after `head` and two `rows` frames of one ask, with another ask complete | The complete one is shown; the cut one is not drawn and is asked again once | CON-32.4 |

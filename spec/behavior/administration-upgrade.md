@@ -45,7 +45,10 @@ of it, and the checks that prove it. The rest of the chapter is in
   version both read (STO-11.7); the browser application of each, against the server of the
   other, receives its hashed files and the reload offer (ADM-11.1, ADM-11.2); the last release
   stops in order and the version under test goes on alone; `ceyx check` shows the layout line
-  of ADM-4.4; and `ceyx storage check` passes. In 0.3.0 the last release is 0.2.0.
+  of ADM-4.4; and `ceyx storage check` passes. In 0.3.0 the last release is 0.2.0,
+  which stores no browser files, sends no `Ceyx-Version` and offers no reload: against it, that
+  part proves only that the version under test stores its files (ADM-11.1) and sends
+  `Ceyx-Version`. From 0.4.0 it holds whole.
 - **ADM-11.5.** **The comparison of the contracts** (CON-1.15) is a step of the check
   `contracts`: each schema of `contracts/schemas/` is compared with the file of the same name at
   the tag of the last release. A schema new in this version has nothing to compare with. A
