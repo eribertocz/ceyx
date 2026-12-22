@@ -108,7 +108,7 @@ impl AdminRoutes<'_, '_> {
                 self.forget(asker, person.as_ref(), request.request_id)
                     .await
             }
-            AdminRoute::PersonalFolders => self.personal_folders(&target).await,
+            AdminRoute::PersonalFolders => self.personal_folders(asker, &target).await,
             AdminRoute::Health => self.health_reply().await,
             AdminRoute::Verify => self.verify(request).await,
             AdminRoute::Download => self.download(&target),

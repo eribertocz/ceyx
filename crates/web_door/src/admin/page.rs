@@ -13,7 +13,7 @@ use ceyx_contracts::generated::{
 };
 use ceyx_http_server::{Reply, ReplyBody, Status};
 
-use crate::cursor::{CursorKeys, CursorPlace, read_cursor, write_cursor};
+use crate::cursor::{CursorKeys, CursorList, CursorPlace, read_cursor, write_cursor};
 
 /// The version of `ceyx.page` written (CON-64).
 const PAGE_VERSION: &str = "1.0.0";
@@ -37,8 +37,8 @@ pub(super) struct Cut<'a> {
     pub(super) keys: &'a CursorKeys,
     /// The cursor `after`, if given.
     pub(super) after: Option<&'a str>,
-    /// The parameters of the list in their fixed form (CON-31.1).
-    pub(super) checked: &'a [u8],
+    /// The list the cursor serves: its route, its person and its parameters (CON-31.2).
+    pub(super) list: CursorList<'a>,
     /// The most items of a page.
     pub(super) size: usize,
     /// The instant of the request.
@@ -49,7 +49,7 @@ pub(super) struct Cut<'a> {
 ///
 /// # Errors
 ///
-/// `CYX_HTTP_CURSOR_INVALID` for a cursor that is not one of these parameters (CON-31.2);
+/// `CYX_HTTP_CURSOR_INVALID` for a cursor that is not one of this list (CON-31.2);
 /// [`Failure::internal`] when a cursor cannot be written.
 pub(super) fn page_reply(
     listed: Vec<Listed>,
@@ -59,7 +59,7 @@ pub(super) fn page_reply(
 ) -> Result<Reply, Failure> {
     let start = cut
         .after
-        .map(|text| read_cursor(cut.keys, text, cut.checked, cut.now))
+        .map(|text| read_cursor(cut.keys, text, &cut.list, cut.now))
         .transpose()?;
     let mut remaining = listed.into_iter().filter(|item| {
         start.as_ref().is_none_or(|place| {
@@ -73,7 +73,7 @@ pub(super) fn page_reply(
                 order_key: last.key.clone(),
                 id: last.id.clone(),
             };
-            Some(write_cursor(cut.keys, &place, cut.checked, cut.now)?)
+            Some(write_cursor(cut.keys, &place, &cut.list, cut.now)?)
         }
         _ => None,
     };

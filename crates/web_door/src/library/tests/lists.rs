@@ -2,8 +2,10 @@
 //! and the same answer for what does not exist and what may not be seen (CON-13.4, ERR-1.5,
 //! CON-16.5, CON-64, CON-65; test cases 9 and 11 of library-requests).
 
+use ceyx_roles::Role;
+
 use super::{
-    Server, administrator, asked, body_of, code_of, create_folder, import, member, reader,
+    Server, administrator, asked, body_of, code_of, create_folder, import, member, reader, someone,
 };
 
 #[tokio::test]
@@ -99,4 +101,25 @@ async fn con_16_5_con_65_1_search_finds_by_name_in_the_order_name() {
             .await,
     );
     assert!(none.contains("\"items\":[]"));
+}
+
+#[tokio::test]
+async fn con_31_2_test_case_13_a_cursor_of_another_list_or_another_person_is_invalid() {
+    let server = Server::new().await;
+    for name in ["Company", "Finance", "Sales"] {
+        create_folder(&server, name).await;
+    }
+    let first = server.get(administrator(), "/api/v1/folders?limit=2").await;
+    let after = member(&body_of(&first), "after").unwrap();
+    let own = format!("/api/v1/folders?limit=2&after={after}");
+    let second = server.get(administrator(), &own).await;
+    assert_eq!(code_of(&second), None);
+    let elsewhere = format!("/api/v1/entries?limit=2&after={after}");
+    for (person, target) in [
+        (administrator(), elsewhere),
+        (someone("bea", Role::Administrator, &["bi-admins"]), own),
+    ] {
+        let reply = server.get(person, &target).await;
+        assert_eq!(code_of(&reply).as_deref(), Some("CYX_HTTP_CURSOR_INVALID"));
+    }
 }

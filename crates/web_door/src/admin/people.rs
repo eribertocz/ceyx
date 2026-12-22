@@ -116,7 +116,7 @@ impl AdminRoutes<'_, '_> {
         let cut = Cut {
             keys: self.cursors,
             after: query.get("after"),
-            checked: checked.as_bytes(),
+            list: asker.list("GET /admin/people", checked.as_bytes()),
             size: PAGE_SIZE,
             now: self.clock.wall_time(),
         };

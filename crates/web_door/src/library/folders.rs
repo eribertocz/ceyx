@@ -1,6 +1,7 @@
 //! The routes of folders: `GET /folders`, `GET /folders/{folder}`, `POST /folders` and
 //! `POST /folders/{folder}/acts` (CON-27.1, CON-62, CON-63, CON-64.4).
 
+use ceyx_activity_log::record::RecordedAct;
 use ceyx_contracts::document::{Identifier, canonical_bytes};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
@@ -10,8 +11,8 @@ use ceyx_contracts::generated::{
 use ceyx_http_server::{InboundRequest, Reply, ReplyBody, RequestHead, Status};
 use ceyx_library::entry::place_in;
 use ceyx_library::folder::{
-    GrantsRequest, TreeRequest, deliver, personal_folder_id, personal_folder_id_in, read_folder,
-    run_tree_act, set_grants, try_move_folder, try_set_grants,
+    GrantsRequest, Requester, TreeRequest, deliver, personal_folder_id, personal_folder_id_in,
+    read_folder, run_tree_act, set_grants, try_move_folder, try_set_grants,
 };
 use ceyx_roles::{Action, Grant, Item, Level};
 use ceyx_storage::tree::FolderOwner;
@@ -22,6 +23,7 @@ use super::page::{Cut, PageEntry, page_reply};
 use super::parameters::Query;
 use super::person::{ActedOn, LibraryPerson};
 use super::refusal::parameter_invalid;
+use super::refused::folder_act_recorded;
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
 
 /// The answer `status` with `folder` and its identity as `ETag` (CON-62.4, CON-29.6).
@@ -173,7 +175,7 @@ impl LibraryRoutes<'_> {
             let cut = Cut {
                 keys: self.cursors,
                 after: query.value("after"),
-                checked: &checked,
+                list: person.list("GET /folders", &checked),
                 limit,
                 now: self.writer.clock.wall_time(),
             };
@@ -196,17 +198,22 @@ impl LibraryRoutes<'_> {
             Ok(asked) => asked,
             Err(reply) => return reply,
         };
+        let parent = asked.id("parent");
         let tree_request = TreeRequest::Create {
-            parent: asked.id("parent"),
+            parent: parent.clone(),
             name: asked.text("name").unwrap_or_default(),
         };
         let requester = person.requester(request_id);
-        let done = async {
-            let id = run_tree_act(self.acts(), &requester, &tree_request).await?;
-            self.sessions.acted(ActedOn::Folders);
-            read_folder(self.reading(), &person.viewer(), &id).await
+        let id = match run_tree_act(self.acts(), &requester, &tree_request).await {
+            Ok(id) => id,
+            Err(failure) => {
+                let act = RecordedAct::CreateFolder;
+                let answered = self.refused_in_folder(&requester, act, parent.as_ref(), failure);
+                return Reply::failure(answered.await);
+            }
         };
-        match done.await {
+        self.sessions.acted(ActedOn::Folders);
+        match read_folder(self.reading(), &person.viewer(), &id).await {
             Ok(folder) => folder_reply(Status::Created, &folder),
             Err(failure) => Reply::failure(failure),
         }
@@ -237,21 +244,31 @@ impl LibraryRoutes<'_> {
             Ok(asked) => asked,
             Err(reply) => return reply,
         };
-        self.folder_act_of(person, &folder, &asked, request_id)
-            .await
-            .unwrap_or_else(Reply::failure)
+        let requester = person.requester(request_id);
+        match self.folder_act_of(&requester, &folder, &asked).await {
+            Ok(Some(tried)) => tried,
+            Ok(None) => match read_folder(self.reading(), &person.viewer(), &folder).await {
+                Ok(after) => folder_reply(Status::Ok, &after),
+                Err(failure) => Reply::failure(failure),
+            },
+            Err(failure) => match folder_act_recorded(asked.request) {
+                Some(act) if !asked.tried() => {
+                    let answered = self.refused_in_folder(&requester, act, Some(&folder), failure);
+                    Reply::failure(answered.await)
+                }
+                _ => Reply::failure(failure),
+            },
+        }
     }
 
-    /// The act `asked` on `folder` by `person`, done or tried.
+    /// The act `asked` on `folder` by `requester`: done, or tried with its answer.
     async fn folder_act_of(
         &self,
-        person: &LibraryPerson,
+        requester: &Requester<'_>,
         folder: &Identifier,
         asked: &LibraryRequest,
-        request_id: ceyx_contracts::generated::Uuid,
-    ) -> Result<Reply, Failure> {
+    ) -> Result<Option<Reply>, Failure> {
         let acts = self.acts();
-        let requester = person.requester(request_id);
         let on = asked.on()?;
         let tree_request = match asked.request {
             Asked::SetGrants => {
@@ -261,18 +278,17 @@ impl LibraryRoutes<'_> {
                     grants: grants_of(asked),
                 };
                 if asked.tried() {
-                    let tried = try_set_grants(acts, &requester, self.declared, &grants).await?;
-                    return Ok(preview_reply(&tried));
+                    let tried = try_set_grants(acts, requester, self.declared, &grants).await?;
+                    return Ok(Some(preview_reply(&tried)));
                 }
-                set_grants(acts, &requester, self.declared, &grants).await?;
+                set_grants(acts, requester, self.declared, &grants).await?;
                 self.sessions.acted(ActedOn::Grants(folder.clone()));
-                let after = read_folder(self.reading(), &person.viewer(), folder).await?;
-                return Ok(folder_reply(Status::Ok, &after));
+                return Ok(None);
             }
             Asked::MoveFolder if asked.tried() => {
                 let parent = asked.id("parent");
-                let tried = try_move_folder(acts, &requester, folder, &on, parent.as_ref()).await?;
-                return Ok(preview_reply(&tried));
+                let tried = try_move_folder(acts, requester, folder, &on, parent.as_ref()).await?;
+                return Ok(Some(preview_reply(&tried)));
             }
             Asked::RenameFolder => TreeRequest::Rename {
                 folder: folder.clone(),
@@ -294,10 +310,9 @@ impl LibraryRoutes<'_> {
             },
             _ => self.reassigned(asked, folder, on).await?,
         };
-        run_tree_act(acts, &requester, &tree_request).await?;
+        run_tree_act(acts, requester, &tree_request).await?;
         self.sessions.acted(ActedOn::Folders);
-        let after = read_folder(self.reading(), &person.viewer(), folder).await?;
-        Ok(folder_reply(Status::Ok, &after))
+        Ok(None)
     }
 
     /// `reassign_personal_folder` of `folder` to the `owner` asked (ROL-10.5).

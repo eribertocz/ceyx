@@ -280,3 +280,70 @@ fn rol_7_1_a_person_ends_a_session_of_theirs_through_the_server() {
         assert_eq!(left, [], "the session ended");
     });
 }
+
+#[test]
+fn sto_5_2_a_first_import_without_a_folder_is_listed_with_no_round_between() {
+    let (server, cookie) = server(&folder("library-first-import"), ADMINISTRATORS, true);
+    let mut request = post("/api/v1/entries", &cookie, "");
+    request.head.target = "/api/v1/entries?way=import".to_owned();
+    request.head.headers.pop();
+    let media_type = (String::from("Content-Type"), b"application/zip".to_vec());
+    request.head.headers.push(media_type);
+    let dashboard = include_bytes!(
+        "../../../../../contracts/examples/ceyx.dashboard/sales_2026_shortened.json"
+    );
+    request.body = RequestBody::from_bytes(stored_zip("dashboard.json", dashboard));
+    block_on(async {
+        tokio::spawn(follow_feeds(server.shared, false));
+        server.round().await;
+        let imported = server.json(request).await;
+        let id = imported.find("\"id\":\"e_").unwrap() + 6;
+        let id = imported[id..].split('"').next().unwrap();
+        let listed = server.json(get("/api/v1/entries", &asking(&cookie))).await;
+        assert!(listed.contains(id), "{listed}");
+    });
+}
+
+/// The CRC-32 of `bytes` (ISO 3309), as a ZIP file names it.
+fn crc32(bytes: &[u8]) -> u32 {
+    !bytes.iter().fold(0xffff_ffff_u32, |crc, byte| {
+        (0..8).fold(crc ^ u32::from(*byte), |crc, _| {
+            (crc >> 1) ^ (0xedb8_8320 * (crc & 1))
+        })
+    })
+}
+
+/// A ZIP file of the one member `name` holding `bytes`, stored (EXP-7.1).
+fn stored_zip(name: &str, bytes: &[u8]) -> Vec<u8> {
+    let size = u32::try_from(bytes.len()).unwrap().to_le_bytes();
+    let mut common = vec![20, 0, 0, 0, 0, 0, 0, 0, 0x21, 0];
+    common.extend_from_slice(&crc32(bytes).to_le_bytes());
+    common.extend_from_slice(&size);
+    common.extend_from_slice(&size);
+    common.extend_from_slice(&u16::try_from(name.len()).unwrap().to_le_bytes());
+    common.extend_from_slice(&[0, 0]);
+    let mut file = [b"PK\x03\x04", &common[..], name.as_bytes(), bytes].concat();
+    let start = u32::try_from(file.len()).unwrap().to_le_bytes();
+    let mode = (0o100_644_u32 << 16).to_le_bytes();
+    let central = [
+        &b"PK\x01\x02\x14\x03"[..],
+        &common,
+        &[0; 6],
+        &mode,
+        &[0; 4],
+        name.as_bytes(),
+    ]
+    .concat();
+    let length = u32::try_from(central.len()).unwrap().to_le_bytes();
+    file.extend_from_slice(&central);
+    file.extend_from_slice(
+        &[
+            b"PK\x05\x06\0\0\0\0\x01\0\x01\0",
+            &length[..],
+            &start,
+            &[0; 2],
+        ]
+        .concat(),
+    );
+    file
+}

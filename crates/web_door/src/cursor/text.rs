@@ -17,8 +17,7 @@ const CURSOR_LIFE_MILLISECONDS: i128 = 24 * 60 * 60 * 1_000;
 /// The nanoseconds of a millisecond.
 const NANOSECONDS_PER_MILLISECOND: i128 = 1_000_000;
 
-/// The byte that separates the fields of a cursor, and the fields from the parameters in its
-/// check value: never in an order key or an `id`.
+/// The byte that separates the fields of a cursor, and the parts its check value covers: never in an order key or an `id`.
 const SEPARATOR: u8 = b'\n';
 
 /// Where the next page of a list starts: the order key and the `id` of the last item delivered
@@ -31,8 +30,21 @@ pub struct CursorPlace {
     pub id: String,
 }
 
-/// The cursor of `place`, made at `now` for a list asked with `parameters` (every parameter of
-/// the list but `after`, in one fixed form), under the first of `keys` (CON-31.2).
+/// The list a cursor is made for, and serves alone (CON-31.2): a route, the person it answers and
+/// the parameters they asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CursorList<'a> {
+    /// The route: its method and its pattern.
+    pub route: &'a str,
+    /// The issuer of the person.
+    pub issuer: &'a str,
+    /// The `sub` of the person.
+    pub subject: &'a str,
+    /// Every parameter of the list but `after`, in one fixed form.
+    pub parameters: &'a [u8],
+}
+
+/// The cursor of `place`, made at `now` for `list`, under the first of `keys` (CON-31.2).
 ///
 /// # Errors
 ///
@@ -41,7 +53,7 @@ pub struct CursorPlace {
 pub fn write_cursor(
     keys: &CursorKeys,
     place: &CursorPlace,
-    parameters: &[u8],
+    list: &CursorList<'_>,
     now: WallTime,
 ) -> Result<String, Failure> {
     let fields = [place.order_key.as_bytes(), place.id.as_bytes()];
@@ -57,7 +69,7 @@ pub fn write_cursor(
         content.extend_from_slice(field);
     }
     let check = keys
-        .check_value(&checked_message(&content, parameters))
+        .check_value(&checked_message(&content, list))
         .ok_or_else(Failure::internal)?;
     content.extend_from_slice(&check);
     let text = hexadecimal(&content);
@@ -67,8 +79,7 @@ pub fn write_cursor(
     Ok(text)
 }
 
-/// The place `text` holds, when it is a cursor that one of `keys` checks for a list asked with
-/// `parameters`, made at most 24 hours before `now` (CON-31.1, CON-31.2).
+/// The place `text` holds, when it is a cursor that one of `keys` checks for `list`, made at most 24 hours before `now` (CON-31.1, CON-31.2).
 ///
 /// # Errors
 ///
@@ -76,7 +87,7 @@ pub fn write_cursor(
 pub fn read_cursor(
     keys: &CursorKeys,
     text: &str,
-    parameters: &[u8],
+    list: &CursorList<'_>,
     now: WallTime,
 ) -> Result<CursorPlace, Failure> {
     let invalid = || Failure::new(ErrorCode::HTTP_CURSOR_INVALID);
@@ -86,7 +97,7 @@ pub fn read_cursor(
     let bytes = from_hexadecimal(text).ok_or_else(invalid)?;
     let split = bytes.len().checked_sub(CHECK_BYTES).ok_or_else(invalid)?;
     let (content, check) = bytes.split_at(split);
-    if !keys.checks(&checked_message(content, parameters), check) {
+    if !keys.checks(&checked_message(content, list), check) {
         return Err(invalid());
     }
     let mut fields = content.split(|byte| *byte == SEPARATOR);
@@ -113,11 +124,21 @@ pub fn read_cursor(
     })
 }
 
-/// What the check value of a cursor covers: its `content`, the separator, then `parameters`.
-fn checked_message(content: &[u8], parameters: &[u8]) -> Vec<u8> {
+/// What the check value of a cursor covers: its `content`, then the route, the person and the
+/// parameters of `list`, each after its length, so that no two lists give the same bytes.
+fn checked_message(content: &[u8], list: &CursorList<'_>) -> Vec<u8> {
     let mut message = content.to_vec();
-    message.push(SEPARATOR);
-    message.extend_from_slice(parameters);
+    for part in [
+        list.route.as_bytes(),
+        list.issuer.as_bytes(),
+        list.subject.as_bytes(),
+        list.parameters,
+    ] {
+        message.push(SEPARATOR);
+        message.extend_from_slice(part.len().to_string().as_bytes());
+        message.push(SEPARATOR);
+        message.extend_from_slice(part);
+    }
     message
 }
 

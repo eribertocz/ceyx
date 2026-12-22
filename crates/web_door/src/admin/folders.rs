@@ -17,6 +17,7 @@ use ceyx_storage::person::read_person;
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::tree::FolderKind;
 
+use super::asker::AdminAsker;
 use super::page::{Cut, Listed, page_reply};
 use super::query::Query;
 use super::routes::AdminRoutes;
@@ -39,13 +40,17 @@ const UNUSED: char = '0';
 const USED: char = '1';
 
 impl AdminRoutes<'_, '_> {
-    /// The answer of `GET /admin/personal_folders` (`after`).
+    /// The answer of `GET /admin/personal_folders` (`after`) of `asker`.
     ///
     /// # Errors
     ///
     /// `CYX_HTTP_CURSOR_INVALID` for a cursor of another list; the failure of the index and of
     /// storage.
-    pub(super) async fn personal_folders(&self, target: &str) -> Result<Reply, Failure> {
+    pub(super) async fn personal_folders(
+        &self,
+        asker: &AdminAsker,
+        target: &str,
+    ) -> Result<Reply, Failure> {
         let query = match Query::read(target, &["after"]) {
             Ok(query) => query,
             Err(name) => return Ok(parameter_invalid(&name)),
@@ -80,7 +85,7 @@ impl AdminRoutes<'_, '_> {
         let cut = Cut {
             keys: self.cursors,
             after: query.get("after"),
-            checked: b"personal_folders",
+            list: asker.list("GET /admin/personal_folders", b""),
             size: PAGE_SIZE,
             now,
         };

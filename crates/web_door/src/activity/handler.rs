@@ -21,7 +21,7 @@ use ceyx_storage::store::ObjectStore;
 
 use super::parameters::Parameters;
 use super::refusal::parameter_invalid;
-use crate::cursor::{CursorKeys, CursorPlace, read_cursor, write_cursor};
+use crate::cursor::{CursorKeys, CursorList, CursorPlace, read_cursor, write_cursor};
 
 /// The version of `ceyx.page` written (CON-64).
 const PAGE_VERSION: &str = "1.0.0";
@@ -128,11 +128,17 @@ impl ActivityHandler {
             None => Some(reader.person.clone()),
         };
         let checked = parameters.checked_form(person.as_ref());
+        let list = CursorList {
+            route: "GET /activity",
+            issuer: &reader.person.issuer,
+            subject: &reader.person.subject,
+            parameters: &checked,
+        };
         let now = self.clock.wall_time();
         let after = parameters
             .after
             .as_deref()
-            .map(|text| position_of(&read_cursor(&self.keys, text, &checked, now)?))
+            .map(|text| position_of(&read_cursor(&self.keys, text, &list, now)?))
             .transpose()?;
         let filters = Filters {
             person,
@@ -152,7 +158,7 @@ impl ActivityHandler {
                     order_key: next.at.as_str().to_owned(),
                     id: next.record_id.as_str().to_owned(),
                 };
-                write_cursor(&self.keys, &place, &checked, now)
+                write_cursor(&self.keys, &place, &list, now)
             })
             .transpose()?;
         let bytes = canonical_bytes(&write_page(&page_document(&page, after)));
