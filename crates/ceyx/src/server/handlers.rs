@@ -23,6 +23,7 @@ use ceyx_web_door::sign_in::SignInRoutes;
 use ceyx_web_door::sign_out::{BackChannelPorts, SignOutFuture, SignOutPorts};
 use ceyx_web_door::{GateFuture, RequestGate};
 
+use super::library_routes::{admin_reply, library_reply};
 use super::renewing::track;
 use super::shared::{Shared, feed_left};
 
@@ -33,12 +34,18 @@ pub(crate) enum FeedRoutesKind {
     SignIn,
     /// `GET` and `PATCH /me`, `GET /me/sessions` and `DELETE /me/sessions/{session}` (CON-19).
     Person,
+    /// The routes of folders, entries, lists and search (CON-27.1, CON-62 to CON-66).
+    Library,
+    /// The routes under `/admin` (CON-67.1).
+    Administration,
 }
 
 /// The handler of the routes whose handler borrows the feed of the server for one request.
 pub(crate) struct FeedRoutes {
     /// What the server shares.
     pub(crate) shared: &'static Shared,
+    /// The ports the routes ask.
+    pub(crate) ports: &'static ServerPorts,
     /// Which routes it serves.
     pub(crate) kind: FeedRoutesKind,
 }
@@ -49,7 +56,7 @@ impl FeedRoutes {
     async fn reply(&self, request: InboundRequest) -> Reply {
         let shared = self.shared;
         let kept = shared.feed.read().await;
-        let Some(feed) = kept.as_ref() else {
+        let Some(feed) = *kept else {
             return Reply::failure(feed_left());
         };
         match self.kind {
@@ -76,6 +83,8 @@ impl FeedRoutes {
                 routes.handle(request).await
             }
             FeedRoutesKind::Person => person_reply(shared, feed, request).await,
+            FeedRoutesKind::Library => library_reply(self.ports, feed, request).await,
+            FeedRoutesKind::Administration => admin_reply(self.ports, feed, request).await,
         }
     }
 }

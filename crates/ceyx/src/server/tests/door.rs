@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::net::{IpAddr, Ipv4Addr};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use ceyx_clock_and_randomness::{ManualClock, Randomness, ScriptedRandomness, WallTime};
@@ -135,22 +136,27 @@ pub(super) fn get(target: &str, headers: &[(&str, &str)]) -> InboundRequest {
 /// The door of a server whose issuer is [`TOKEN_ISSUER`] and whose `bi-authors` are authors.
 pub(super) fn door(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
     let folder = folder(name);
-    let text = configuration_text(&folder, free_port()).replace(ISSUER, TOKEN_ISSUER)
-        + "\n[roles]\nauthors = [\"bi-authors\"]\n";
+    let (door, shared, script, _) = door_in(&folder, "\n[roles]\nauthors = [\"bi-authors\"]\n");
+    (door, shared, script)
+}
+
+/// The door of a server of the store in `folder`, whose issuer is [`TOKEN_ISSUER`] and whose
+/// configuration ends with `tables`, with its manual clock.
+pub(super) fn door_in(
+    folder: &Path,
+    tables: &str,
+) -> (CountedDoor, &'static Shared, Vec<u8>, Arc<ManualClock>) {
+    let text = configuration_text(folder, free_port()).replace(ISSUER, TOKEN_ISSUER) + tables;
     let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
         NOW_SECONDS * 1_000_000_000,
     )));
     let script = script();
     let randomness: &'static dyn Randomness =
         Box::leak(Box::new(ScriptedRandomness::new(script.clone())));
-    let (shared, configuration) = built(
-        &folder,
-        &text,
-        &clock,
-        randomness,
-        Arc::new(Provider::new()),
-    );
-    (web_door(shared, &configuration).unwrap(), shared, script)
+    let (shared, configuration) =
+        built(folder, &text, &clock, randomness, Arc::new(Provider::new()));
+    let door = web_door(shared, &configuration).unwrap();
+    (door, shared, script, clock)
 }
 
 /// The session cookie the sign-in set: the 32 bytes of the script whose SHA-256 names the one
@@ -274,7 +280,7 @@ fn con_15_15_rol_7_1_a_person_reads_their_own_sign_in_through_get_activity() {
 
 /// Signs in through `door`, whose shared state is `shared` and whose randomness `script`, and
 /// gives the headers of a request of the browser with the session cookie.
-fn signed_in(door: &CountedDoor, shared: &Shared, script: &[u8]) -> String {
+pub(super) fn signed_in(door: &CountedDoor, shared: &Shared, script: &[u8]) -> String {
     let _ = answer(door, get("/signin", &[]));
     let target =
         format!("/signin/return?state={STATE}&code=invented-code&iss=https%3A%2F%2Fid.example.com");
@@ -305,8 +311,8 @@ const SIGNING_KEYS: [&str; 2] = [
 fn door_of_0_3_0(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
     let (_, shared, script) = door(name);
     let text = configuration_text(&folder(&format!("{name}-0-3-0")), free_port()).replace(
-        "[keys]\n",
-        "[keys]\nsigning = [{ env = \"SIGNING_KEY_OLD\" }, { env = \"SIGNING_KEY_NEW\" }]\n",
+        "signing = [{ env = \"SIGNING_KEY\" }]\n",
+        "signing = [{ env = \"SIGNING_KEY_OLD\" }, { env = \"SIGNING_KEY_NEW\" }]\n",
     ) + "\n[limits]\nrequests_per_minute = 300\n";
     let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
     let mut values = super::secrets().0;
@@ -321,7 +327,7 @@ fn door_of_0_3_0(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
 }
 
 /// The bytes of the JSON body of the answer `answer`, from its form for debugging.
-fn json_body(answer: &str) -> String {
+pub(super) fn json_body(answer: &str) -> String {
     let start = answer.find("body: Json([").unwrap() + "body: Json([".len();
     let end = start + answer[start..].find("])").unwrap();
     let bytes: Vec<u8> = answer[start..end]
