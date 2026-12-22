@@ -198,6 +198,7 @@ Where every chapter and every rule lives.
 | DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1, DSG-8.2 |
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
 | DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5, DSG-10.6, DSG-10.7 |
+| DSG-11 | The finish of the components, from 0.4.0 | [`interface/components.md`](interface/components.md) | DSG-11.1, DSG-11.2, DSG-11.3, DSG-11.4, DSG-11.5, DSG-11.6 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
 | DSH-2 | Filters | [`interface/dashboard.md`](interface/dashboard.md) | DSH-2.1, DSH-2.2, DSH-2.3, DSH-2.4, DSH-2.5, DSH-2.6, DSH-2.7, DSH-2.8, DSH-2.9, DSH-2.10, DSH-2.11, DSH-2.12, DSH-2.13, DSH-2.14, DSH-2.15, DSH-2.16, DSH-2.17, DSH-2.18, DSH-2.19, DSH-2.20, DSH-2.21, DSH-2.22, DSH-2.23, DSH-2.24, DSH-2.25, DSH-2.26, DSH-2.27, DSH-2.28, DSH-2.29, DSH-2.30, DSH-2.31, DSH-2.32, DSH-2.33, DSH-2.34, DSH-2.35 |
 | DSH-3 | The reach of a filter, in view | [`interface/dashboard.md`](interface/dashboard.md) | DSH-3.1, DSH-3.2, DSH-3.3, DSH-3.4, DSH-3.5, DSH-3.6 |

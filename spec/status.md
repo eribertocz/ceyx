@@ -7,7 +7,7 @@ The plan of the version in course, that of the next one, and the state of each o
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
 Theme: Delivery (RDM-2). Target date: 2026-12-29 (estimate), or five days after the approval of
-this plan if that is earlier (RDM-8.2). 45 rules (`coverage/0.4.0.md`), most in chapters 28
+this plan if that is earlier (RDM-8.2). 51 rules (`coverage/0.4.0.md`), most in chapters 28
 (`behavior/delivery.md`) and 29 (`interface/excellence.md`), and the records and chaos of `engineering/records.md`.
 
 What a person can do at the end: install, upgrade, back up and move Ceyx with `ornis`, every file
@@ -16,10 +16,10 @@ screen when nothing can be saved. What the maintainer gets: published measuremen
 may worsen, and a server broken on purpose every night.
 
 Quality bar: `ornis-delivery check` with exit code 0 on every file; one attack case for each way of
-mixing two issuers; the images of the Sign-in screen with 2 and 8 issuers and of the read-only line,
-approved by the maintainer (FLU-6.5); every screen passes its walk (UXQ-1), from this version on; every bound of PRF-8.4 and PRF-8.5 measured.
+mixing two issuers; the images of the Sign-in screen with 2 and 8 issuers, of the read-only line and of
+every screen with its new finish (DSG-11), approved by the maintainer (FLU-6.5); every screen passes its walk (UXQ-1), from this version on; every bound of PRF-8.4 and PRF-8.5 measured.
 
-Seven issues, one for each area, medium or large (FLU-4.3): one session, one pull request each. None
+Eight issues, one for each area, medium or large (FLU-4.3): one session, one pull request each. None
 is started from this session, and none has a pull request before 0.3.0 is released.
 
 | Wave | Area | Issue | Rules | Size | Paired branch | Depends on |
@@ -28,9 +28,10 @@ is started from this session, and none has a pull request before 0.3.0 is releas
 | 1 | Release | #773 | REL-1, REL-2.1 to REL-2.3, REL-2.5 | Large | — | Release of 0.3.0 |
 | 1 | Records and chaos | #777 | PRF-8, PRF-9 | Large | — | Release of 0.3.0 |
 | 1 | Checks of the code | #778 | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
+| 1 | Finish of the interface | #779 | DSG-11 | Large | — | Release of 0.3.0 |
 | 2 | Commands and logs | #774 | REL-4, REL-2.4, STO-5.17 | Medium | — | #772 |
 | 2 | Sign-in | #775 | REL-5 | Large | `spec/delivery-contracts` | #772 |
-| 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #772 |
+| 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #772, #779 |
 
 Before the first session starts: the paired branches are brought up to date with `main` and their
 pull requests opened (a change of `contracts/` or of a version of a tool cannot enter `main` before
