@@ -51,10 +51,12 @@ sheet itself belongs to C6 and is not repeated.
   `linux-x86-64`. The rules of CIN-4.6 stay, with this difference: it is also pushed to
   `ghcr.io/eribertocz/ceyx` under the tag `<version>`, and no other tag; the digest of the
   manifest in the registry equals `image_digest` of the sheet. A tag is never pushed twice.
-- **REL-1.7.** **Old Linux systems.** The Linux program needs no symbol of the GNU C library
+- **REL-1.7.** **Old systems.** The Linux program needs no symbol of the GNU C library
   later than 2.34 (DLV-2.3) and no library that a minimal Ubuntu 22.04, Debian 12 and Red Hat
   Enterprise Linux 9 lacks. The workflow reads the symbols and runs `ceyx version` and
-  `ceyx schema` in a minimal image of each of the three.
+  `ceyx schema` in a minimal image of each of the three. The macOS programs are
+  built for macOS 14 and the Windows one for Windows 11 and Windows Server 2022: the workflow reads
+  from each file the oldest system it accepts, and stops when it is later.
 - **REL-1.8.** **The order of the release.** Build; archives, image and bills of materials; the
   sheet; the checksums; the bundles; `ornis-delivery check` over the folder (DLV-14.2), whose exit
   code must be 0; the restore of CIN-4.7; the push of the image; and last the attachment of every
@@ -121,6 +123,10 @@ sheet itself belongs to C6 and is not repeated.
 - **REL-2.4.** A file that holds only the keys of REL-2.3 and `storage.folder` passes
   `ceyx check` and starts (DLV-6.6). A test builds that file from the sheet itself, not from a
   copy of the keys.
+- **REL-2.5.** **Advisories.** Every security fault is published as an advisory of the repository
+  no later than the release that fixes it (DLV-13), and `ornis` is told first on #614. The release
+  notes name each one it fixes under "Security", and `fixes_advisories` is read from there; an
+  identifier written there that has no advisory stops the release.
 
 ## REL-3 The configuration of 0.4.0
 
@@ -146,8 +152,8 @@ sheet itself belongs to C6 and is not repeated.
   at most 1 MiB. Ceyx trusts them besides the authorities of the platform in every call it makes:
   the issuers, Accipiter, the store and the destinations of OTLP. It is read in the step `secrets`
   with the codes of CFG-2.14.
-- **REL-3.4.** **An issuer entry** is a table with these keys: `id` (1 to 32 characters of `a`–`z`,
-  `0`–`9` and `-`, the first a letter; required), `name` (text; without it, the host of `issuer`),
+- **REL-3.4.** **An issuer entry** is a table with these keys: `id` (the form of an `id` of
+  the contracts, `[a-z][a-z0-9_]{1,63}`; required), `name` (text; without it, the host of `issuer`),
   `issuer`, `client_id`, `client_secret`, `client_key`, `algorithms`, `logout_hint`,
   `groups_claim`, `groups_from`, each of these eight as CFG-3.1 to CFG-3.6 and CFG-3.25 say of the
   key of that name under `identity`, and `group_prefix` (0 to 64 characters, empty by default,
@@ -287,6 +293,8 @@ sheet itself belongs to C6 and is not repeated.
 | 3 | The archive of one commit built twice on Linux | The same bytes | REL-1.2 |
 | 4 | A crate without a license file; a package whose license is not an SPDX expression | The standard text in `NOTICES`; the release stops and names it | REL-1.3 |
 | 5 | A program that needs `GLIBC_2.35` | The release stops and names the symbol | REL-1.7 |
+| 5a | A macOS program built for a later system than macOS 14 | The release stops | REL-1.7 |
+| 5b | Release notes that name an advisory that does not exist | The release stops | REL-2.5 |
 | 6 | The file built from the bindings of the sheet and `storage.folder` | `ceyx check` passes; the server is ready | REL-2.4 |
 | 7 | Every command of the sheet, run as the sheet writes it | Each does its work | REL-2.2 |
 | 8 | `server.tls_key` holding the text of a key | Refused at `/server/tls_key`; the text is in no output | REL-3.2 |
@@ -298,6 +306,8 @@ sheet itself belongs to C6 and is not repeated.
 | 14 | `ceyx version` without a configuration | `ceyx 0.4.0`, exit code 0 | REL-4.1 |
 | 15 | `ceyx probe` with the server ready; not ready; stopped; a server that never answers; no configuration | 0; 1; 1; 1 within 5 seconds; 1 | REL-4.2 |
 | 16 | `ceyx backup --to` a folder, then `ceyx backup verify` and `ceyx restore --from` it | The same store; a second backup there is refused with `CYX_STO_ARCHIVE_EXISTS` | REL-4.3, REL-4.4 |
+| 16a | A backup made on Windows, restored on Linux and on macOS; the same the other way | The same store, and each `ceyx storage check` passes | REL-4.3 |
+| 16b | Every byte of a backup searched for each secret of the configuration | None found | REL-4.3 |
 | 17 | `ceyx backup --to` with `--archive`; with neither | `CYX_ADM_ARGUMENTS_INVALID`, both | REL-4.3 |
 | 18 | One byte of a backup changed | `ceyx backup verify` ends with 1 | REL-4.4 |
 | 19 | The stop signal with 100 streams open and a store that no longer answers | Exit code 0 within 60 seconds | REL-4.5 |
