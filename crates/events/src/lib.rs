@@ -18,6 +18,11 @@
 //! ([`first_events`], CON-14.2, CON-33.2). Each event is one message of Server-Sent Events of at
 //! most 2 KiB ([`Event`], CON-14.5, CON-33.1).
 //!
+//! From 0.3.0 a stream also carries `library_changed`, and `capabilities_changed` after an act
+//! on folders or grants that changes who may see or do what ([`LibraryAct`], CON-14.13): told
+//! of an act by the "done" of its feed record, or at once by the server that made it
+//! ([`EventStreams::library_acted`]).
+//!
 //! A stream reads its session through [`SessionLog`] and never writes a step, so it never moves
 //! "last used" and does not keep a session alive (CON-33.5). Time comes from the clock port
 //! (ENG-4.2). Nothing here logs an identifier, a step or a token.
@@ -25,6 +30,7 @@
 mod changes;
 mod cursor;
 mod feed;
+mod library;
 mod lifetimes;
 mod log;
 mod message;
@@ -34,6 +40,7 @@ mod streams;
 
 pub use changes::{Change, changes_after};
 pub use cursor::EventCursor;
+pub use library::{ActFuture, JOINED_WITHIN, LibraryAct, LibraryActs, LibraryViews};
 pub use lifetimes::{SessionEnd, SessionLifetimes, SessionTimes, ending_detail, has_come, until};
 pub use log::{HeldSession, LogFuture, SessionAt, SessionLog};
 pub use message::{EVENT_VERSION, Event, KEEP_ALIVE, MOST_EVENT_BYTES};

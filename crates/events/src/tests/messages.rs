@@ -51,6 +51,7 @@ fn con_14_5_the_fields_of_an_event_and_the_detail_of_session_ending() {
         event: EventEvent::SessionEnding,
         cursor: cursor(5),
         detail: Some(detail.clone()),
+        folder: None,
     };
     let (document, id, name) = event_of(&event.message(at(30)).unwrap());
     assert_eq!(id, "s0000000000000005");
@@ -70,12 +71,13 @@ fn con_14_10_the_longest_event_is_within_2_kib() {
         event: EventEvent::SessionEnding,
         cursor: cursor(999_999_999_999),
         detail: Some(detail),
+        folder: None,
     };
     assert!(event.message(at(0)).unwrap().len() <= MOST_EVENT_BYTES);
 }
 
 #[test]
-fn con_14_11_the_first_events_are_the_four_of_0_2_0() {
+fn con_14_11_the_events_are_the_four_of_0_2_0_and_library_changed_of_0_3_0() {
     let names: Vec<&str> = EventEvent::ALL.iter().map(|event| event.as_str()).collect();
     assert_eq!(
         names,
@@ -83,9 +85,22 @@ fn con_14_11_the_first_events_are_the_four_of_0_2_0() {
             "capabilities_changed",
             "session_ending",
             "session_ended",
-            "resync"
+            "resync",
+            "library_changed"
         ]
     );
+}
+
+#[test]
+fn con_14_5_con_14_13_library_changed_names_its_folder_in_about_and_only_it() {
+    let folder = ceyx_contracts::document::Identifier::parse("f_sales").unwrap();
+    let event = Event::library_changed(folder.clone(), cursor(7));
+    let document = event.document(at(0)).unwrap();
+    assert_eq!(document.event, EventEvent::LibraryChanged);
+    assert_eq!(document.about.map(|about| about.folder), Some(folder));
+    let plain = Event::plain(EventEvent::CapabilitiesChanged, cursor(7));
+    assert!(plain.document(at(0)).unwrap().about.is_none());
+    assert!(event.message(at(0)).unwrap().len() <= MOST_EVENT_BYTES);
 }
 
 #[test]

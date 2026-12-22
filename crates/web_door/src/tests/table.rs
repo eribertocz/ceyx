@@ -64,9 +64,9 @@ fn sample_path(route: &Route) -> String {
 }
 
 #[test]
-fn con_26_5_the_table_holds_132_routes() {
+fn con_26_5_the_table_holds_134_routes() {
     let table = route_table().unwrap();
-    assert_eq!(table.routes().len(), 132);
+    assert_eq!(table.routes().len(), 134);
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn con_26_5_every_route_of_the_specification_is_in_the_table() {
             count += 1;
         }
     }
-    assert_eq!(count, 51 + 17);
+    assert_eq!(count, 52 + 17);
 }
 
 #[test]

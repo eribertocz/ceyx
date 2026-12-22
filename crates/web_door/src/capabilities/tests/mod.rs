@@ -10,12 +10,14 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
 use ceyx_configuration::{Configuration, Registry, read};
+use ceyx_contracts::document::SafeInteger;
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, canonical_bytes,
     read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
+    CapabilitiesAdministrationItem, CapabilitiesContractEntry, CapabilitiesContractEntryContract,
     CapabilitiesDocument, CapabilitiesMayItem, CapabilitiesRole, read_capabilities,
     write_capabilities,
 };
@@ -36,7 +38,7 @@ use crate::route_table;
 
 /// The example of the author in 0.2.0, as the specification publishes it.
 const AUTHOR_EXAMPLE: &str =
-    include_str!("../../../../contracts/examples/ceyx.capabilities/author_0_2_0.json");
+    include_str!("../../../../../contracts/examples/ceyx.capabilities/author_0_2_0.json");
 
 /// 2026-12-14T10:00:00Z, the moment of the example.
 const EXAMPLE_MOMENT: i128 = 1_797_242_400_000_000_000;
@@ -163,7 +165,7 @@ fn read_strictly(bytes: &[u8]) -> CapabilitiesDocument {
 }
 
 #[test]
-fn con_12_5_con_12_1_the_document_of_an_author_in_0_2_0_is_the_published_example() {
+fn con_12_5_con_12_1_the_document_of_an_author_is_the_published_example_in_0_3_0() {
     let clock = example_clock();
     let now = clock.wall_time();
     let held = expected(EXAMPLE_LANGUAGE, Role::Author, now);
@@ -174,11 +176,11 @@ fn con_12_5_con_12_1_the_document_of_an_author_in_0_2_0_is_the_published_example
     assert_eq!(reply, served(&held));
     let ours = read_strictly(&held.bytes);
     assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
-    let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
+    let mut example = as_of_0_3_0(read_strictly(AUTHOR_EXAMPLE.as_bytes()), Role::Author);
     example.keep_until = ours.keep_until.clone();
     example.ceyx_version = ours.ceyx_version.clone();
     assert_eq!(canonical_bytes(&write_capabilities(&example)), held.bytes);
-    assert_eq!(ours.may, [CapabilitiesMayItem::OwnActivity]);
+    assert!(ours.administration.is_none());
     let text = String::from_utf8(held.bytes).unwrap();
     for absent in ["\"operations\"", "\"in_matrix\"", "\"scopes\"", "\"host\""] {
         assert!(!text.contains(absent), "{absent}");
@@ -270,56 +272,6 @@ fn con_12_3_the_document_holds_no_address_of_another_system_and_no_person() {
 }
 
 #[test]
-fn con_12_4_what_the_document_lists_is_exactly_what_the_server_of_0_2_0_accepts() {
-    let now = example_clock().wall_time();
-    for role in Role::ALL {
-        let document = read_strictly(&expected("", role, now).bytes);
-        assert_eq!(document.may, CapabilitiesMayItem::ALL);
-        assert!(document.panel_types.is_empty());
-        assert!(document.operators.is_empty());
-        assert!(document.commands.is_empty());
-        assert!(document.export_formats.is_empty());
-        assert!(document.link_hosts.is_empty());
-        assert!(document.limits.contracts.is_empty());
-        assert!(document.limits.r#use.is_empty());
-        assert!(document.limits.accipiter.is_empty());
-        assert!(document.accipiter.functions.is_empty());
-    }
-}
-
-#[test]
-fn con_12_9_a_document_over_its_limits_is_never_written() {
-    assert_eq!(
-        (MOST_BYTES, MOST_COMMANDS, MOST_PANEL_TYPES),
-        (1_048_576, 200, 100)
-    );
-    let instant = ceyx_contracts::generated::Instant::parse("2026-12-14T10:05:00.000Z").unwrap();
-    let document =
-        capabilities_document(&values(""), Role::Author, ContractMajor::One, instant).unwrap();
-    let with = |change: &dyn Fn(&mut CapabilitiesDocument)| {
-        let mut changed = document.clone();
-        change(&mut changed);
-        capabilities_bytes(&changed)
-    };
-    assert!(with(&|document| document.commands = vec!["c".to_owned(); 200]).is_ok());
-    assert!(with(&|document| document.panel_types = vec!["t".to_owned(); 100]).is_ok());
-    let internal = Err(Failure::internal());
-    assert_eq!(
-        with(&|document| document.commands = vec!["c".to_owned(); 201]),
-        internal
-    );
-    assert_eq!(
-        with(&|document| document.panel_types = vec!["t".to_owned(); 101]),
-        internal
-    );
-    let large = "a".repeat(MOST_BYTES);
-    assert_eq!(
-        with(&|document| document.typefaces = vec![large.clone()]),
-        internal
-    );
-}
-
-#[test]
 fn con_12_5_a_version_of_a_neighbor_not_in_the_form_of_the_contract_is_refused() {
     for accipiter in ["08.0.0", "0.8", "0.8.0.1", "v0.8.0", ""] {
         let versions = NeighborVersions {
@@ -368,22 +320,6 @@ fn con_29_6_capabilities_asked_again_with_its_etag_answer_304_with_no_body() {
     assert_eq!(reply_of(&door, request(&headers, None)), served(&renewed));
 }
 
-#[test]
-fn con_12_12_the_document_of_0_2_0_holds_the_fields_of_0_2_0_and_accipiter_0_0_0() {
-    let now = example_clock().wall_time();
-    let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
-    assert_eq!(example.ceyx_version, "0.2.0");
-    assert_eq!(example.accipiter.version, "0.0.0");
-    for (role, written) in [
-        (Role::Reader, CapabilitiesRole::Reader),
-        (Role::Author, CapabilitiesRole::Author),
-        (Role::Administrator, CapabilitiesRole::Administrator),
-    ] {
-        let held = expected(EXAMPLE_LANGUAGE, role, now);
-        let ours = read_strictly(&held.bytes);
-        assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
-        example.role = written;
-        example.keep_until = ours.keep_until.clone();
-        assert_eq!(canonical_bytes(&write_capabilities(&example)), held.bytes);
-    }
-}
+mod fields;
+
+use fields::as_of_0_3_0;

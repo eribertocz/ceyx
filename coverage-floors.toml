@@ -20,6 +20,7 @@ images = { lines = 95.84, regions = 92.07 }
 index = { lines = 94.89, regions = 91.89 }
 library = { lines = 97.04, regions = 92.75 }
 limits = { lines = 96.63, regions = 95.38 }
+maintenance = { lines = 87.48, regions = 79.12 }
 roles = { lines = 99.29, regions = 99.49 }
 sign_in = { lines = 100.0, regions = 96.88 }
 storage = { lines = 96.11, regions = 91.59 }

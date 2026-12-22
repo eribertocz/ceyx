@@ -486,7 +486,11 @@
                   "ceyx.reference",
                   "ceyx.library_request",
                   "ceyx.access_preview",
-                  "ceyx.page"
+                  "ceyx.page",
+                  "ceyx.admin_person",
+                  "ceyx.admin_personal_folder",
+                  "ceyx.health",
+                  "ceyx.activity_verification"
                 ]
               },
               "version": {

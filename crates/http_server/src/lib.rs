@@ -26,6 +26,7 @@ mod body;
 mod check;
 mod client_address;
 mod cookie;
+mod download;
 mod encoding;
 mod exchange;
 mod finish;
@@ -44,6 +45,7 @@ pub use body::{BodyLimit, RequestBody};
 pub use check::check;
 pub use client_address::TrustedProxies;
 pub use cookie::{CookieName, CookieValue, SetCookie, request_cookie};
+pub use download::Download;
 pub use encoding::{AcceptedCodings, ContentCoding};
 pub use handler::{FoundRoute, Handler, InboundRequest, ReplyFuture};
 pub use reply::{

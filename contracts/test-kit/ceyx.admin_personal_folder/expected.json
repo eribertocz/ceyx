@@ -1,0 +1,14 @@
+{
+  "without_unused.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/unused"
+  },
+  "last_used_instant.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/last_used"
+  },
+  "owner_with_email.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/owner/email"
+  }
+}

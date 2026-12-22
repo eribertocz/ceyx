@@ -21,7 +21,7 @@ use super::body::{LibraryRequest, read_request};
 use super::folders::{language_name, preview_reply};
 use super::page::{Cut, PageEntry, page_reply};
 use super::parameters::{InvalidParameter, Query};
-use super::person::LibraryPerson;
+use super::person::{ActedOn, LibraryPerson};
 use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
 
@@ -316,7 +316,10 @@ impl LibraryRoutes<'_> {
         };
         Ok(
             match run_entry_act(acts, &requester, entry_request, &uses).await? {
-                EntryOutcome::Done(after) => entry_reply(Status::Ok, &after),
+                EntryOutcome::Done(after) => {
+                    self.sessions.acted(ActedOn::Entry(after.id.clone()));
+                    entry_reply(Status::Ok, &after)
+                }
                 EntryOutcome::PanelInUse(entries) => panel_in_use(&entries),
             },
         )

@@ -100,7 +100,7 @@ export function seeded(seed: number): () => number {
 
 /** The ports of `server`, `timers` and `random`. */
 export function portsOf(server: FakeServer, timers: FakeTimers, random: () => number): Ports {
-  return { fetch: server.fetch, wait: timers.wait, random };
+  return { fetch: server.fetch, wait: timers.wait, random, now: () => 0 };
 }
 
 /** Lets every pending promise run. */

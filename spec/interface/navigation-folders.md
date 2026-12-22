@@ -205,6 +205,7 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | `dialog.access.saved` | Access to {name} changed. | Se cambió el acceso a {name}. | NAV-19.6 |
 | `access.group` | Group | Grupo | NAV-19.6 |
 | `access.level` | Level | Nivel | NAV-19.6 |
+| `access.source` | From | Desde | NAV-19.6 |
 | `access.level.view` | Can view | Puede ver | NAV-19.6 |
 | `access.level.edit` | Can edit | Puede editar | NAV-19.6 |
 | `access.level.manage` | Can manage | Puede administrar | NAV-19.6 |

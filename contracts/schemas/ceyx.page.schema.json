@@ -22,7 +22,9 @@
             "ceyx.folder",
             "ceyx.entry",
             "ceyx.activity_record",
-            "ceyx.search_entry"
+            "ceyx.search_entry",
+            "ceyx.admin_person",
+            "ceyx.admin_personal_folder"
           ]
         }
       },
@@ -85,6 +87,36 @@
           },
           "then": {
             "$ref": "ceyx.search_entry.schema.json"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "contract"
+            ],
+            "properties": {
+              "contract": {
+                "const": "ceyx.admin_person"
+              }
+            }
+          },
+          "then": {
+            "$ref": "ceyx.admin_person.schema.json"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "contract"
+            ],
+            "properties": {
+              "contract": {
+                "const": "ceyx.admin_personal_folder"
+              }
+            }
+          },
+          "then": {
+            "$ref": "ceyx.admin_personal_folder.schema.json"
           }
         }
       ]

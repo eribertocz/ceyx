@@ -11,7 +11,7 @@
 
 mod handler;
 mod parameters;
-mod refusal;
+pub(crate) mod refusal;
 
 pub use handler::{ActivityHandler, ActivityReaders, Reader, ReaderFuture};
 

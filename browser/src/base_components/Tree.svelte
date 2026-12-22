@@ -6,13 +6,14 @@
   takes the focus at a time. A closed branch shows `chevron-right`, an open one `chevron-down`
   (DSG-10.7). Its states: hover (`surface-sunken` behind it), focus (the ring of DSG-5.5),
   selected (`selection` behind it, a check mark, `aria-selected`), expanded, and loading (a
-  skeleton of a row under the item whose children are being read, which is `aria-busy`).
+  skeleton of a row under the item whose children are being read, which is `aria-busy`). The
+  screen may name items to open, such as the ancestors of the folder chosen (NAV-18.1).
 -->
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
 
   import { Icon, type IconName } from "../icons";
-  import { treeAct, treeRows, type TreeAct, type TreeNode } from "./catalog/tree";
+  import { treeAct, treeRows, withExpanded, type TreeAct, type TreeNode } from "./catalog/tree";
   import { catalogInUse, shownIn, textIn, type Shown, type Text } from "./texts";
 
   /** The name of an item, and the icon before it, if any. */
@@ -35,9 +36,11 @@
     onChoose: (id: string) => void;
     /** What is done when an item whose children are not read opens: the screen reads them. */
     onOpen: (id: string) => void;
+    /** Items opened when the tree is drawn and whenever this changes; others stay as they are. */
+    expandedItems?: readonly string[];
   }
 
-  const { label, nodes, selected, onChoose, onOpen }: Properties = $props();
+  const { label, nodes, selected, onChoose, onOpen, expandedItems = [] }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
@@ -46,6 +49,14 @@
   let list: HTMLElement | undefined = $state();
 
   const rows = $derived(treeRows(nodes, expanded));
+
+  $effect.pre(() => {
+    const named = expandedItems;
+    expanded = withExpanded(
+      untrack(() => expanded),
+      named,
+    );
+  });
   const focusable = $derived(focusedId ?? selected ?? nodes[0]?.id);
 
   function nameOf(name: ItemName): string {

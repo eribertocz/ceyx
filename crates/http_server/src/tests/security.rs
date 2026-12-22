@@ -27,8 +27,9 @@ pub(super) const FIXED: [(&str, &str); 6] = [
 ];
 
 /// The headers an answer may carry besides those of ADM-8.4.
-const OTHERS: [&str; 10] = [
+const OTHERS: [&str; 11] = [
     "connection",
+    "ceyx-version",
     "ceyx-request-id",
     "cache-control",
     "ceyx-contract-version",
@@ -107,6 +108,35 @@ async fn adm_8_4_adm_8_9_the_headers_of_every_route_byte_for_byte() {
         let case = format!("{method} {}", &target[..target.len().min(40)]);
         assert_eq!(received.status, status, "{case}");
         assert_secured(&received, policy, &case);
+    }
+}
+
+/// A request that carries the version: its method, its target and its header lines.
+type Carried<'case> = (&'case str, &'case str, Vec<(&'case str, &'case str)>);
+
+#[tokio::test]
+async fn adm_11_2_every_answer_of_the_api_and_the_entry_document_carry_the_version() {
+    let server = start(TlsVersions::Only1_3, TrustedProxies::default()).await;
+    let act = [("Ceyx-Request", "act")];
+    let carried: [Carried; 6] = [
+        ("GET", "/api/v1/document/10", act.to_vec()),
+        ("GET", "/api/v1/failure", act.to_vec()),
+        ("GET", "/api/v1/document/10", vec![]),
+        ("GET", "/api/v1/nothing/here", act.to_vec()),
+        ("GET", "/", vec![]),
+        ("GET", "/dashboards/any", vec![]),
+    ];
+    for (method, target, lines) in carried {
+        let received = send(server.address, method, target, &lines, b"").await;
+        assert_eq!(
+            received.values("ceyx-version"),
+            [crate::CURRENT_VERSION.to_string()],
+            "{method} {target}"
+        );
+    }
+    for target in ["/assets/application.js", "/healthz"] {
+        let received = send(server.address, "GET", target, &[], b"").await;
+        assert!(received.values("ceyx-version").is_empty(), "{target}");
     }
 }
 

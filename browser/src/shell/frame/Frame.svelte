@@ -4,7 +4,8 @@
   development mode (ADM-8.8) and ends with the person's menu (NAV-1.5); the bar, on the left from
   640 px and at the bottom under it; and `main`, which holds the screen, or the notice of a
   connection too old for Ceyx in its place (ADM-8.11). The expanded left bar stays expanded while
-  the frame is open, and is not kept.
+  the frame is open, and is not kept. The frame of 0.3.0 gives its own bar, the search field of
+  its top bar and the items of the person's menu (NAV-16.2); without them it is the frame of 0.2.0.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -12,10 +13,11 @@
   import { Link, catalogInUse, keepFocusClear, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import Bar from "./Bar.svelte";
-  import { barPlaceOf, type BarWidth } from "./bars";
+  import { barPlaceOf, type BarPlace, type BarWidth } from "./bars";
   import type { BrandMark } from "./brand";
   import type { Connection } from "./connection";
   import Logo from "./Logo.svelte";
+  import type { PersonMenuItem } from "./menu";
   import PersonMenu from "./PersonMenu.svelte";
 
   /** The properties of the frame. */
@@ -32,6 +34,12 @@
     onSignOut: () => void;
     /** The screen. */
     children: Snippet;
+    /** The bar of 0.3.0, drawn at its place and width; the bar of 0.2.0 when absent. */
+    bar?: Snippet<[BarPlace, BarWidth, (width: BarWidth) => void]> | undefined;
+    /** The search field of the top bar of 0.3.0, drawn from 640 px (NAV-16.2). */
+    search?: Snippet | undefined;
+    /** The items of the person's menu; those of 0.2.0 when absent. */
+    menuItems?: readonly PersonMenuItem[] | undefined;
   }
 
   const properties: Properties = $props();
@@ -63,10 +71,23 @@
     {#if properties.development}
       <p class="development">{textIn(catalog, "frame.development")}</p>
     {/if}
-    <span class="menu"><PersonMenu help={properties.help} onSignOut={properties.onSignOut} /></span>
+    {#if properties.search !== undefined && place === "left"}
+      {@render properties.search()}
+    {/if}
+    <span class="menu">
+      <PersonMenu
+        help={properties.help}
+        onSignOut={properties.onSignOut}
+        items={properties.menuItems}
+      />
+    </span>
   </header>
   <div class="bar">
-    <Bar {place} width={barWidth} onWidth={(width) => (barWidth = width)} />
+    {#if properties.bar === undefined}
+      <Bar {place} width={barWidth} onWidth={(width) => (barWidth = width)} />
+    {:else}
+      {@render properties.bar(place, barWidth, (width) => (barWidth = width))}
+    {/if}
   </div>
   <main class="content" id={CONTENT}>
     {#if properties.connection === "too-old"}

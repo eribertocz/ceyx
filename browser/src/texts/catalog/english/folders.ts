@@ -69,6 +69,7 @@ export const ENGLISH_FOLDERS = {
   "access.level.edit": "Can edit",
   "access.level.manage": "Can manage",
   "access.here": "This folder",
+  "access.source": "From",
   "access.from": "From {name}",
   "access.add": "Add the group",
   "access.remove": "Remove the group {name}",

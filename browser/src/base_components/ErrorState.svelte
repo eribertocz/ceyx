@@ -1,6 +1,7 @@
 <!--
   The state Error (DSG-6.3, DSG-6.4, ERR-1.7): the cause, the request identifier and "Retry". It
-  is never drawn like empty: `negative`, with its icon and the word "Error".
+  is never drawn like empty: `negative`, with its icon and the word "Error". A failure that got no
+  answer has no request identifier, and its line is left out.
 -->
 <script lang="ts">
   import { Icon } from "../icons";
@@ -11,8 +12,8 @@
   interface Properties {
     /** What went wrong. */
     cause: Text;
-    /** The identifier of the request that failed. */
-    requestId: string;
+    /** The identifier of the request that failed; none when no answer came. */
+    requestId?: string | undefined;
     /** What "Retry" does. */
     onRetry: () => void;
   }
@@ -25,9 +26,11 @@
 <div class="error" data-state="error">
   <p class="word"><Icon name="circle-exclamation-point" />{textIn(catalog, "common.error")}</p>
   <p class="cause">{textIn(catalog, cause)}</p>
-  <p class="request">
-    {textIn(catalog, { key: "common.request_id", arguments: { id: requestId } })}
-  </p>
+  {#if requestId !== undefined}
+    <p class="request">
+      {textIn(catalog, { key: "common.request_id", arguments: { id: requestId } })}
+    </p>
+  {/if}
   <Button text="common.retry" onActivate={onRetry} />
 </div>
 

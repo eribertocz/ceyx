@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+// The Menu button of the menu of an item (NAV-18.4): its icon alone, named by its text; a
+// separator before Rename and before Delete; Pin disabled with its reason as its tooltip; and the
+// menu opened by the screen, as Shift+F10 or the Menu key on a row asks.
+import { cleanup, fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
+import { afterEach, describe, expect, test } from "vitest";
+
+import ItemMenu from "./ItemMenu.svelte";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("the menu of an item (NAV-18.4)", () => {
+  test("nav_18_4_the_menu_button_is_its_icon_alone_named_by_its_text", () => {
+    const view = render(ItemMenu);
+    const button = view.getByRole("button", { name: "Actions for Budget review" });
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.querySelector("[data-icon='ellipsis']")).not.toBeNull();
+    expect(button.textContent?.trim()).toBe("");
+    const tips = view.getAllByRole("tooltip", { hidden: true }).map((tip) => tip.textContent);
+    expect(tips.some((tip) => tip?.includes("Actions for Budget review"))).toBe(true);
+  });
+
+  test("nav_18_4_a_separator_stands_before_rename_and_before_delete", async () => {
+    const view = render(ItemMenu);
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    await tick();
+    const menu = view.getByRole("menu", { hidden: true });
+    const order = [...menu.querySelectorAll("[role='separator'], [role='menuitem']")].map(
+      (element) =>
+        element.getAttribute("role") === "separator" ? "|" : (element.textContent ?? "").trim(),
+    );
+    expect(order).toEqual([
+      "Add to favorites",
+      "Pin to the side bar",
+      "|",
+      "Rename",
+      "|",
+      "Move to the trash bin",
+    ]);
+  });
+
+  test("nav_18_4_with_20_pinned_pin_is_disabled_with_its_reason_as_its_tooltip", async () => {
+    const view = render(ItemMenu);
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    await tick();
+    const pin = view.getByRole("menuitem", { name: "Pin to the side bar", hidden: true });
+    expect(pin.getAttribute("aria-disabled")).toBe("true");
+    const describedBy = pin.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(describedBy)?.textContent).toContain(
+      "You can pin up to 20 items. Unpin one first.",
+    );
+  });
+
+  test("nav_18_4_the_screen_opens_the_menu_as_shift_f10_on_a_row_does", async () => {
+    const view = render(ItemMenu);
+    const trigger = view.getByRole("button", { name: "Actions for Budget review" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    await tick();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+});
