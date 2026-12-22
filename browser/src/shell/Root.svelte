@@ -16,13 +16,14 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
 
+  import type { AdministrationPorts } from "../administration";
   import { ItemActions, type DialogDone } from "../administration/folders/actions.svelte";
   import DialogHost from "../administration/folders/DialogHost.svelte";
   import { noticeDeleted, saidAfter } from "../administration/folders/done";
   import FolderView from "../administration/folders/FolderView.svelte";
   import ItemMenu from "../administration/folders/ItemMenu.svelte";
   import { FolderListing } from "../administration/folders/listing.svelte";
-  import type { PersonLists } from "../administration/folders/ports";
+  import type { FolderPorts, PersonLists } from "../administration/folders/ports";
   import TrashView from "../administration/folders/TrashView.svelte";
   import { VisitView } from "../administration/folders/visit.svelte";
   import { ErrorState, provideCatalog } from "../base_components";
@@ -52,19 +53,24 @@
   /** The part of Home the bars lead to (NAV-16.2). */
   const FAVORITES = "#favorites";
 
+  /** The search field of Home. */
+  const SEARCH_FIELD = '[role="search"] input';
+
   const properties: RootProperties = $props();
 
   provideCatalog(untrack(() => properties.catalog));
 
   const signedIn = untrack(() => properties.signedIn);
   const visit = new VisitView();
-  const pinned = signedIn === undefined ? undefined : new PinnedItems(signedIn.calls);
+  /** What the bars of a person signed in are drawn with; none for the frame alone. */
+  const bars =
+    signedIn === undefined ? undefined : { signedIn, pinned: new PinnedItems(signedIn.calls) };
   let changed: PersonChange = $state({});
   let homeRound = $state(0);
   let seeksSearch = false;
 
   const address = $derived(addressOf(properties.path, properties.query));
-  const search = $derived(searchOf(address));
+  const searched = $derived(searchOf(address));
   const formats = $derived(
     properties.person?.preferences.formats ?? properties.installation.locale,
   );
@@ -73,9 +79,9 @@
     pinned: changed.pinned ?? properties.person?.pinned ?? [],
   });
   const homeKey = $derived(
-    search === undefined
+    searched === undefined
       ? `${String(homeRound)} ${lists.favorites.map((id) => id.text).join(" ")}`
-      : `${String(homeRound)}?${search}`,
+      : `${String(homeRound)}?${searched}`,
   );
   const pinnedNow = $derived(lists.pinned.map((id) => id.text).join(" "));
   const areas = $derived(properties.held?.areas ?? []);
@@ -91,10 +97,23 @@
           formats,
         }),
   );
-  const actions = $derived(
-    ports === undefined ? undefined : new ItemActions(ports, () => (homeRound += 1)),
+  /** What the menu of an item of Home acts with, once the person and what they may do are read. */
+  const onHome = $derived(
+    ports === undefined
+      ? undefined
+      : {
+          ports,
+          actions: new ItemActions(ports, () => (homeRound += 1)),
+          tree: new FolderListing(ports, undefined),
+        },
   );
-  const tree = $derived(ports === undefined ? undefined : new FolderListing(ports, undefined));
+  const frame = $derived({
+    brand: brandOf(properties.installation, properties.theme),
+    help: properties.installation.help,
+    development: properties.installation.development,
+    connection: connectionOf(properties.protocol),
+    onSignOut: properties.onSignOut,
+  });
   const screen = $derived.by(() => {
     const isUnknown =
       address.screen === "administration" && properties.held !== undefined && area === undefined;
@@ -131,7 +150,7 @@
   $effect(() => {
     void pinnedNow;
     if (properties.person !== undefined) {
-      untrack(() => void pinned?.read(lists.pinned));
+      untrack(() => void bars?.pinned.read(lists.pinned));
     }
   });
 
@@ -148,18 +167,21 @@
     }
     const isNavigation = !isFirst;
     isFirst = false;
-    void arrive(untrack(() => properties.fragment) === FAVORITES, isNavigation);
+    const isSearch = seeksSearch;
+    seeksSearch = false;
+    const isFavorites = untrack(() => properties.fragment) === FAVORITES;
+    void arrive(isSearch ? SEARCH_FIELD : isFavorites ? FAVORITES : undefined, isNavigation);
   });
 
-  /** The screen shown is drawn: the focus goes to what the person asked for (NAV-6.2, NAV-16.2). */
-  async function arrive(toFavorites: boolean, isNavigation: boolean): Promise<void> {
+  /**
+   * The screen shown is drawn: the focus goes to `sought`, what the person asked for (NAV-16.2),
+   * or, after a navigation, to the heading of the screen (NAV-6.2).
+   */
+  async function arrive(sought: string | undefined, isNavigation: boolean): Promise<void> {
     await tick();
     const main = document.querySelector("main");
-    if (seeksSearch) {
-      seeksSearch = false;
-      main?.querySelector<HTMLElement>('[role="search"] input')?.focus();
-    } else if (toFavorites) {
-      main?.querySelector<HTMLElement>(FAVORITES)?.focus();
+    if (sought !== undefined) {
+      main?.querySelector<HTMLElement>(sought)?.focus();
     } else if (isNavigation && main !== null) {
       signedIn?.announcer.navigated(main);
     }
@@ -174,42 +196,23 @@
   /** An act of the menu of an item of Home; the dialogs that need the tree read it first. */
   function actOnHome(item: HomeItem, act: Parameters<ItemActions["act"]>[1]): void {
     if (act === "move" || act === "access") {
-      void tree?.readTree();
+      void onHome?.tree.readTree();
     }
-    actions?.act(item, act);
+    onHome?.actions.act(item, act);
   }
 
   /** A dialog of Home did its act: it is said, and Home reads its items again (NAV-19.1). */
-  function doneOnHome(done: DialogDone): void {
-    actions?.close();
+  function doneOnHome(dialogPorts: FolderPorts, done: DialogDone): void {
+    onHome?.actions.close();
     const said = saidAfter(done);
-    if (said !== undefined) {
-      signedIn?.announcer.say(said);
-    } else if (ports !== undefined) {
-      noticeDeleted(ports, done.item, () => (homeRound += 1));
+    if (said === undefined) {
+      noticeDeleted(dialogPorts, done.item, () => (homeRound += 1));
+    } else {
+      dialogPorts.voice.say(said);
     }
     homeRound += 1;
   }
 </script>
-
-{#snippet bar(place: BarPlace, width: BarWidth, onWidth: (width: BarWidth) => void)}
-  {#if pinned !== undefined}
-    <Bar030
-      {place}
-      {width}
-      {areas}
-      pinned={pinned.state}
-      current={currentOf030(properties.path, properties.fragment)}
-      {onWidth}
-      onSearch={openSearch}
-      onRetryPinned={() => void pinned.read(lists.pinned)}
-    />
-  {/if}
-{/snippet}
-
-{#snippet topSearch()}
-  <TopSearch {search} onOpen={(href) => signedIn?.open(href)} />
-{/snippet}
 
 {#snippet homeMenu(item: HomeItem)}
   <ItemMenu {item} parentMay={[]} {lists} onAct={actOnHome} />
@@ -224,7 +227,7 @@
         source={{
           calls: signedIn.calls,
           favorites: () => lists.favorites,
-          search,
+          search: searched,
           formats,
           say: (said) => signedIn.announcer.say(said),
           open: signedIn.open,
@@ -232,29 +235,64 @@
         menu={homeMenu}
       />
     {/key}
-    {#if actions?.dialog !== undefined && ports !== undefined && tree !== undefined}
+    {#if onHome?.actions.dialog !== undefined}
       <DialogHost
-        dialog={actions.dialog}
-        tree={tree.tree}
-        {ports}
-        onDone={doneOnHome}
-        onClose={() => actions.close()}
+        dialog={onHome.actions.dialog}
+        tree={onHome.tree.tree}
+        ports={onHome.ports}
+        onDone={(done) => doneOnHome(onHome.ports, done)}
+        onClose={() => onHome.actions.close()}
       />
     {/if}
   {/if}
 {/snippet}
 
-{#snippet administration()}
-  {#if ports !== undefined}
-    {#await import("../administration/areas") then { Administration, OwnActivity }}
-      {#if area !== undefined}
-        <Administration {ports} {area} />
+{#snippet administration(screens: AdministrationPorts)}
+  {#await import("../administration/areas") then { Administration, OwnActivity }}
+    {#if area !== undefined}
+      <Administration ports={screens} {area} />
+    {:else}
+      <OwnActivity ports={screens} />
+    {/if}
+  {:catch}
+    <ErrorState cause="connection.lost" onRetry={() => location.reload()} />
+  {/await}
+{/snippet}
+
+{#snippet content()}
+  {#if screen === "home"}
+    {@render home()}
+  {:else if screen === "preferences"}
+    {#if properties.preferences !== undefined}
+      <Preferences source={properties.preferences} />
+    {/if}
+  {:else if screen === "not-found"}
+    <NotFound />
+  {:else if properties.shown?.kind === "failed"}
+    {@const failure = shownHomeFailure(properties.shown.failure)}
+    <ErrorState
+      cause={failure.cause}
+      requestId={failure.requestId}
+      onRetry={() => signedIn?.again()}
+    />
+  {:else if ports !== undefined && properties.shown?.kind === "screen"}
+    {#key properties.shown}
+      {#if screen === "folders"}
+        <FolderView
+          {ports}
+          folder={properties.shown.folder}
+          placed={properties.shown.entry}
+          {visit}
+        />
+      {:else if screen === "trash"}
+        <TrashView {ports} />
       {:else}
-        <OwnActivity {ports} />
+        {@render administration(ports)}
       {/if}
-    {:catch}
-      <ErrorState cause="connection.lost" onRetry={() => location.reload()} />
-    {/await}
+    {/key}
+  {/if}
+  {#if signedIn !== undefined && screen !== "preferences"}
+    <LiveRegion announcer={signedIn.announcer} />
   {/if}
 {/snippet}
 
@@ -264,51 +302,26 @@
     theme={properties.theme}
     values={properties.signIn}
   />
+{:else if bars === undefined}
+  <Frame {...frame}>{@render content()}</Frame>
 {:else}
-  <Frame
-    brand={brandOf(properties.installation, properties.theme)}
-    help={properties.installation.help}
-    development={properties.installation.development}
-    connection={connectionOf(properties.protocol)}
-    onSignOut={properties.onSignOut}
-    bar={signedIn === undefined ? undefined : bar}
-    search={signedIn === undefined ? undefined : topSearch}
-    menuItems={signedIn === undefined ? undefined : personMenuOf030(properties.installation.help)}
-  >
-    {#if screen === "home"}
-      {@render home()}
-    {:else if screen === "preferences"}
-      {#if properties.preferences !== undefined}
-        <Preferences source={properties.preferences} />
-      {/if}
-    {:else if screen === "not-found"}
-      <NotFound />
-    {:else if properties.shown?.kind === "failed"}
-      {@const failure = shownHomeFailure(properties.shown.failure)}
-      <ErrorState
-        cause={failure.cause}
-        requestId={failure.requestId}
-        onRetry={() => signedIn?.again()}
+  <Frame {...frame} menuItems={personMenuOf030(properties.installation.help)}>
+    {#snippet bar(place: BarPlace, width: BarWidth, onWidth: (width: BarWidth) => void)}
+      <Bar030
+        {place}
+        {width}
+        {areas}
+        pinned={bars.pinned.state}
+        current={currentOf030(properties.path, properties.fragment)}
+        {onWidth}
+        onSearch={openSearch}
+        onRetryPinned={() => void bars.pinned.read(lists.pinned)}
       />
-    {:else if ports !== undefined && properties.shown?.kind === "screen"}
-      {#key properties.shown}
-        {#if screen === "folders"}
-          <FolderView
-            {ports}
-            folder={properties.shown.folder}
-            placed={properties.shown.entry}
-            {visit}
-          />
-        {:else if screen === "trash"}
-          <TrashView {ports} />
-        {:else}
-          {@render administration()}
-        {/if}
-      {/key}
-    {/if}
-    {#if signedIn !== undefined && screen !== "preferences"}
-      <LiveRegion announcer={signedIn.announcer} />
-    {/if}
+    {/snippet}
+    {#snippet search()}
+      <TopSearch search={searched} onOpen={(href) => bars.signedIn.open(href)} />
+    {/snippet}
+    {@render content()}
   </Frame>
 {/if}
 {#if properties.session !== undefined}

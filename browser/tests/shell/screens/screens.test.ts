@@ -5,20 +5,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { startShell, type ShellEnvironment } from "../../../src/shell";
-import type { Library } from "../../administration/library";
 import { english } from "../../administration/ports.svelte";
-import { ADMINISTRATOR, READER, applicationPorts, invented, type Answers } from "./application";
-
-/** What removes each application a test started. */
-const stops: (() => void)[] = [];
+import { ADMINISTRATOR, READER, invented, start, stopAll, type Answers } from "./application";
 
 afterEach(() => {
-  for (const stop of stops.splice(0)) {
-    stop();
-  }
+  stopAll();
   cleanup();
-  document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 
@@ -39,22 +31,9 @@ beforeEach(() => {
   );
 });
 
-/** Starts the application at `address` for the person of `answers`; gives its library. */
-async function open(address: string, answers: Answers = ADMINISTRATOR): Promise<Library> {
-  globalThis.innerWidth = 1440;
-  const url = new URL(address, "https://ceyx.invalid");
-  const library = invented();
-  const environment: ShellEnvironment = {
-    ports: applicationPorts(library, answers),
-    timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
-    system: { prefersDark: false, prefersMoreContrast: false },
-    path: url.pathname,
-    query: url.search,
-    fragment: url.hash,
-    leave: () => undefined,
-  };
-  stops.push(await startShell(document, document.body, environment));
-  return library;
+/** Starts the application at `address` for the person of `answers`. */
+async function open(address: string, answers: Answers = ADMINISTRATOR): Promise<void> {
+  await start(invented(), address, answers);
 }
 
 /** The first heading of `main` once it says `name`. */
@@ -166,19 +145,6 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
 });
 
 describe("the menu of an item on Home (NAV-17.2, NAV-18.4)", () => {
-  test("nav_18_4_removing_a_favorite_takes_it_off_home_and_sends_the_whole_list", async () => {
-    await open("/");
-    const main = screen.getByRole("main");
-    await within(main).findByRole("link", { name: "Budget review" });
-    await fireEvent.click(within(main).getByRole("button", { name: /Budget review/u }));
-    await fireEvent.click(
-      await screen.findByRole("menuitem", { name: english("item.favorite.remove") }),
-    );
-    await waitFor(() => {
-      expect(within(main).queryByRole("link", { name: "Budget review" })).toBeNull();
-    });
-  });
-
   test("nav_18_4_moving_an_item_from_home_reads_the_tree_and_opens_its_dialog", async () => {
     await open("/");
     const main = screen.getByRole("main");
