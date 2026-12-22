@@ -65,6 +65,7 @@ class RestorePreviousTest(unittest.TestCase):
         for table in ("[server]", "[identity]", "[keys]", "[accipiter]"):
             self.assertIn(table, current)
         self.assertIn('tls_certificate = { env = "TLS_CERTIFICATE" }', current)
+        self.assertIn('signing = [{ env = "SIGNING_KEY" }]', current)
 
     def test_sto_11_11_a_restore_that_fails_fails_and_stops(self):
         recorder = Recorder({"restore --config": 1})
