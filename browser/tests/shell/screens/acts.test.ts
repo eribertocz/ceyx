@@ -114,10 +114,14 @@ describe("the lists of the person and the marks of an item (NAV-18.4)", () => {
     });
     await chooseOnHome("item.pin.add", "Cash");
     expect(await within(bar).findByRole("link", { name: "Cash" })).toBeTruthy();
-    await waitFor(() => {
-      const last = library.sent("PATCH", "/me").at(-1);
-      expect(last?.body).toMatchObject({ favorites: ["d_cash"], pinned: ["f_sales", "d_cash"] });
-    });
+    const sent = async (lists: { favorites: string[]; pinned: string[] }): Promise<void> =>
+      waitFor(() => {
+        expect(library.sent("PATCH", "/me").at(-1)?.body).toMatchObject(lists);
+      });
+    await sent({ favorites: ["d_cash"], pinned: ["f_sales", "d_cash"] });
+    // A change is sent once the one before it was answered.
+    await chooseOnHome("item.pin.remove", "Cash");
+    await sent({ favorites: ["d_cash"], pinned: ["f_sales"] });
   });
 
   test("nav_18_4_an_item_marked_reviewed_from_home_is_read_again", async () => {
