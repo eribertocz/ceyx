@@ -40,6 +40,10 @@ in light and dark: color, type, cards, space and depth. The maintainer chooses o
 written in `interface/design-system.md` (DSG-2, DSG-4 to DSG-7) and in DSG-11, and #779, which today
 allows no new design token, is rewritten to bring it to every screen. #779 does not start before.
 
+**Sketches to approve before this plan (FLU-6.6), all of kind Final:** every screen of 0.2.0 and
+0.3.0 in the chosen direction (#779), the Sign-in screen with several issuers and the read-only
+notice (#776).
+
 Before the first session starts: the paired branches are brought up to date with `main` and their
 pull requests opened (a change of `contracts/` or of a version of a tool cannot enter `main` before
 0.3.0 is released), the numbers above enter `.github/approved-issues.txt` with the approval of this
