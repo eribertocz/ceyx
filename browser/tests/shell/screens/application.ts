@@ -97,7 +97,7 @@ export async function start(
 }
 
 /** The ports of the application over `library` for the person of `answers`. */
-function applicationPorts(library: Library, answers: Answers): Ports {
+export function applicationPorts(library: Library, answers: Answers): Ports {
   const ports = library.ports();
   let record: Sent = {
     contract: "ceyx.person",

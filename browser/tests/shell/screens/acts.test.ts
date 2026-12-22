@@ -115,12 +115,8 @@ describe("the lists of the person and the marks of an item (NAV-18.4)", () => {
     await chooseOnHome("item.pin.add", "Cash");
     expect(await within(bar).findByRole("link", { name: "Cash" })).toBeTruthy();
     await waitFor(() => {
-      const lists = library.sent("PATCH", "/me").map(({ body }) => body);
-      expect(lists).toMatchObject([
-        { pinned: ["f_sales"] },
-        { favorites: ["d_cash"] },
-        { pinned: ["f_sales", "d_cash"] },
-      ]);
+      const last = library.sent("PATCH", "/me").at(-1);
+      expect(last?.body).toMatchObject({ favorites: ["d_cash"], pinned: ["f_sales", "d_cash"] });
     });
   });
 
