@@ -7,7 +7,7 @@
   addresses opens (NAV-15.10); or the notice screen "Not found" (NAV-1.3), also for a screen the
   person's capabilities do not hold (NAV-1.2). A read of an address that fails shows the Error
   state in the place of its screen. The bars are those of 0.3.0 (NAV-16.2) with the pinned items
-  (NAV-16.4), and the one polite live region is under the screen (NAV-6.9). After a navigation the
+  (NAV-16.4), and the one polite live region is under the screen (NAV-6.9); Preferences draws its own. After a navigation the
   focus goes to the heading of the new screen (NAV-6.2). Over it, the session warning (SGN-4.7),
   and the reload offer, when an answer carried another version (ADM-11.2). The catalog is the one
   it is first given; a catalog that follows the language redraws each text in place, without a
@@ -306,7 +306,7 @@
         {/if}
       {/key}
     {/if}
-    {#if signedIn !== undefined}
+    {#if signedIn !== undefined && screen !== "preferences"}
       <LiveRegion announcer={signedIn.announcer} />
     {/if}
   </Frame>
