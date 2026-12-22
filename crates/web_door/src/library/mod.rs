@@ -19,7 +19,6 @@ mod body;
 mod entries;
 mod folders;
 mod import;
-mod page;
 mod parameters;
 mod person;
 mod refusal;

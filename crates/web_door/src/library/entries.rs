@@ -19,12 +19,12 @@ use ceyx_text::collation::Collation;
 
 use super::body::{LibraryRequest, read_request};
 use super::folders::{language_name, preview_reply};
-use super::page::{Cut, PageEntry, page_reply};
 use super::parameters::{InvalidParameter, Query};
 use super::person::{ActedOn, LibraryPerson};
 use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
 use crate::cursor::CursorList;
+use crate::page::{Cut, PageEntry, page_reply};
 
 /// The items a page of search holds by default (CON-64.3).
 const DEFAULT_LIMIT: usize = 50;

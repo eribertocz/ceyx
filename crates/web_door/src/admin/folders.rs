@@ -18,11 +18,11 @@ use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::tree::FolderKind;
 
 use super::asker::AdminAsker;
-use super::page::{Cut, Listed, page_reply};
 use super::query::Query;
 use super::routes::AdminRoutes;
 use super::sessions::PEOPLE_PREFIX;
 use crate::activity::refusal::parameter_invalid;
+use crate::page::{Cut, PageEntry, page_reply};
 
 /// The version of `ceyx.admin_personal_folder` written (CON-67.4).
 const PERSONAL_FOLDER_VERSION: &str = "1.0.0";
@@ -72,7 +72,7 @@ impl AdminRoutes<'_, '_> {
                 .personal_folder(&folder.id, owner, last_used_on, unused)
                 .await?;
             let mark = if unused { UNUSED } else { USED };
-            listed.push(Listed {
+            listed.push(PageEntry {
                 key: format!("{mark}{}", last_used_on.as_str()),
                 id: folder.id.as_str().to_owned(),
                 document: write_admin_personal_folder(&document),
@@ -86,7 +86,7 @@ impl AdminRoutes<'_, '_> {
             keys: self.cursors,
             after: query.get("after"),
             list: asker.list("GET /admin/personal_folders", b""),
-            size: PAGE_SIZE,
+            limit: PAGE_SIZE,
             now,
         };
         page_reply(

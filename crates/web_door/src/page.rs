@@ -1,5 +1,6 @@
-//! A page of a list of the library, `ceyx.page`: at most `limit` items after the cursor, and
-//! the cursor of the next page when more remain (CON-64.1, CON-64.2, CON-31).
+//! A page of a list, `ceyx.page`: at most `limit` items after the cursor, and the cursor of the
+//! next page when more remain (CON-64.1, CON-64.2, CON-31): the lists of the library and of
+//! Administration.
 
 use std::cmp::Ordering;
 
@@ -17,31 +18,31 @@ use crate::cursor::{CursorKeys, CursorList, CursorPlace, read_cursor, write_curs
 const PAGE_VERSION: &str = "1.0.0";
 
 /// The order of a list: of two items, each its order key and its `id`.
-pub(super) type Order<'o> = dyn Fn((&str, &str), (&str, &str)) -> Ordering + 'o;
+pub(crate) type Order<'o> = dyn Fn((&str, &str), (&str, &str)) -> Ordering + 'o;
 
 /// An item of a list, in the order of the list: its order key, its `id` and its document.
-pub(super) struct PageEntry {
+pub(crate) struct PageEntry {
     /// The order key (CON-31.2).
-    pub(super) key: String,
+    pub(crate) key: String,
     /// The `id`.
-    pub(super) id: String,
+    pub(crate) id: String,
     /// The document, whole.
-    pub(super) document: Node,
+    pub(crate) document: Node,
 }
 
 /// How a page is cut: the cursor asked, the parameters it was made with, the limit and the
 /// instant.
-pub(super) struct Cut<'a> {
+pub(crate) struct Cut<'a> {
     /// The keys of the cursors.
-    pub(super) keys: &'a CursorKeys,
+    pub(crate) keys: &'a CursorKeys,
     /// The cursor `after`, if given.
-    pub(super) after: Option<&'a str>,
+    pub(crate) after: Option<&'a str>,
     /// The list the cursor serves: its route, its person and its parameters (CON-31.2).
-    pub(super) list: CursorList<'a>,
+    pub(crate) list: CursorList<'a>,
     /// The most items of the page.
-    pub(super) limit: usize,
+    pub(crate) limit: usize,
     /// The instant of the request.
-    pub(super) now: WallTime,
+    pub(crate) now: WallTime,
 }
 
 /// The page of `entries`, in the order `order` gives, that starts after the cursor of `cut`,
@@ -51,7 +52,7 @@ pub(super) struct Cut<'a> {
 ///
 /// `CYX_HTTP_CURSOR_INVALID` for a cursor that is not one of this list (CON-31.2);
 /// [`Failure::internal`] when a cursor cannot be written.
-pub(super) fn page_reply(
+pub(crate) fn page_reply(
     entries: Vec<PageEntry>,
     contract: PageItemContract,
     cut: &Cut<'_>,

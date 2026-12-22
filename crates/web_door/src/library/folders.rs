@@ -19,12 +19,12 @@ use ceyx_storage::tree::FolderOwner;
 use ceyx_text::collation::Collation;
 
 use super::body::{LibraryRequest, read_request, text_of};
-use super::page::{Cut, PageEntry, page_reply};
 use super::parameters::Query;
 use super::person::{ActedOn, LibraryPerson};
 use super::refusal::parameter_invalid;
 use super::refused::folder_act_recorded;
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
+use crate::page::{Cut, PageEntry, page_reply};
 
 /// The answer `status` with `folder` and its identity as `ETag` (CON-62.4, CON-29.6).
 fn folder_reply(status: Status, folder: &FolderDocument) -> Reply {
