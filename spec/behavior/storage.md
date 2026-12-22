@@ -286,6 +286,13 @@ the measurement (STO-8 to STO-12).
   registers and notes the end of every feed, then lists and reads every sequence, then reads
   the feeds from the ends it noted. It is not ready until then (ADM-6.1); Health says
   "rebuilding the index". STO-12 bounds the time.
+- **STO-5.17.** **A feed that cannot be followed.** A round that stops at a step it cannot read
+  (damaged, or of a form the server does not know) is complete for the other feeds and not for
+  that one. While a feed has stood at such a step for more than the time of STO-5.10, the server
+  no longer trusts its index for what must fail closed: whether a session, a public link or a
+  grant is valid is read from storage at each request, and Health and the technical log name the
+  feed and the step. So one damaged object neither stops the servers nor keeps alive a session
+  that ended.
 
 ## STO-6 Drafts
 
@@ -455,6 +462,7 @@ the measurement (STO-8 to STO-12).
 | 38g | A sealed step sent again after an unclear create | The same bytes, the same nonce | STO-7.6, STO-3.8 |
 | 39 | 1 000 requests on a held session | No storage request | STO-7.7 |
 | 40 | Every feed record | Identifiers and numbers only | STO-5.15 |
+| 41 | The step of a feed that tells of a sign-out is damaged; the session is used on another server 11 seconds later; a folder is opened there | 401; the folder answers; Health names the feed and the step; the server stays ready | STO-5.17 |
 
 ## To verify
 
