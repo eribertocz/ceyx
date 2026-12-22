@@ -3,6 +3,7 @@
 //! test reaches the network beyond the loopback address it opens.
 
 mod application;
+mod asker;
 mod brand;
 mod configuration_hash;
 mod door;
