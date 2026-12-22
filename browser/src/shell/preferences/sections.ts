@@ -54,3 +54,17 @@ export function sectionInView(
   const reached = atEnd ? places : places.filter((place) => place.top <= line);
   return reached.at(-1)?.id ?? fallback;
 }
+
+/** How far from its end, in CSS px, a window counts as scrolled to it: a page height is rounded. */
+const END_TOLERANCE = 1;
+
+/**
+ * Whether a window `inner` CSS px high, scrolled down by `scrolled`, is at the end of a page that
+ * says it is `page` CSS px high. A page that does not scroll is never at its end.
+ *
+ * `page` is a rounded number and `scrolled` may keep its fraction, so the end counts as reached
+ * from 1 px before it.
+ */
+export function scrolledToEnd(scrolled: number, page: number, inner: number): boolean {
+  return scrolled >= Math.max(page - inner - END_TOLERANCE, 1);
+}

@@ -8,7 +8,7 @@ use ceyx_contracts::generated::{
     FeedRecordsContract, FeedRecordsDocument, FeedRecordsRecord, FeedRecordsRecordKind, StepBody,
     write_feed_records,
 };
-use ceyx_storage::sequence::{NewStep, StepHolding, WriteOutcome};
+use ceyx_storage::sequence::{NewStep, StepHolding, WriteOutcome, end_of};
 
 use super::feed::{Followed, Reading};
 
@@ -55,6 +55,9 @@ pub(super) async fn close_stale(
         if feed.identity == reading.ports.own || feed.ended || feed.finished || !stale {
             continue;
         }
+        if !find_last(feed, reading).await? {
+            continue;
+        }
         let step = NewStep {
             holding: StepHolding::Change(closed_body()),
             record_id: None,
@@ -75,4 +78,25 @@ pub(super) async fn close_stale(
         }
     }
     Ok(())
+}
+
+/// Finds the last step of `feed`, after which it is closed, when this follower began after a
+/// position and read none (STO-5.5). `false` when it is not known: the step is damaged, or it is
+/// gone with every other, and the feed, which cleaning removed, is finished.
+///
+/// # Errors
+///
+/// The failure of the store, other than a damaged step.
+async fn find_last(feed: &mut Followed, reading: &mut Reading<'_, '_>) -> Result<bool, Failure> {
+    if feed.last.is_some() || feed.position.is_none() {
+        return Ok(true);
+    }
+    match end_of(reading.ports.store, &feed.sequence).await {
+        Ok(last) => {
+            feed.finished = last.is_none();
+            feed.last = last;
+            Ok(feed.last.is_some())
+        }
+        Err(failure) => reading.damage.absorb(failure).map(|()| false),
+    }
 }

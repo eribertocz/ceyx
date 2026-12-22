@@ -468,7 +468,7 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
             ? Promise.resolve(answer(200, installationIn("en")))
             : url === "/api/v1/events"
               ? openEvents(init)
-              : url === "/api/v1/me"
+              : url === "/api/v1/me" || url === "/api/v1/capabilities"
                 ? Promise.reject(new TypeError("offline"))
                 : (signOuts.shift() ?? (() => Promise.reject(new TypeError("none"))))(),
         now: () => 0,

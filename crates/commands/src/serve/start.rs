@@ -4,6 +4,7 @@
 //! runtime of the server.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
 use ceyx_configuration::{Configuration, Secrets};
@@ -18,6 +19,7 @@ use super::brand_store::{BRAND, store_brand};
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::{Ports, StartedServer};
 use crate::status::ExitStatus;
+use crate::storage_steps::ProvedStore;
 
 /// The store and the ports of the server, which live as long as its process: every request
 /// holds them.
@@ -41,7 +43,7 @@ impl Lasting {
     }
 }
 
-/// Runs the steps after those of `ceyx check` on `configuration`, `secrets` and `store`, all
+/// Runs the steps after those of `ceyx check` on `configuration`, `secrets` and `proved`, all
 /// passed, then serves until the signal to stop.
 ///
 /// # Errors
@@ -50,7 +52,7 @@ impl Lasting {
 pub(super) fn start(
     configuration: Configuration,
     secrets: Secrets,
-    store: Arc<dyn ObjectStore>,
+    proved: ProvedStore,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
@@ -63,7 +65,7 @@ pub(super) fn start(
         .enable_all()
         .build()
     {
-        Ok(runtime) => runtime.block_on(start_steps(configuration, secrets, store, ports, lines)),
+        Ok(runtime) => runtime.block_on(start_steps(configuration, secrets, proved, ports, lines)),
         Err(_) => fail(first, &Failure::internal(), lines),
     }
 }
@@ -96,11 +98,12 @@ fn fail(
 async fn start_steps(
     mut configuration: Configuration,
     secrets: Secrets,
-    store: Arc<dyn ObjectStore>,
+    proved: ProvedStore,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let lasting = Lasting::keep(store, ports);
+    let clock_offset = proved.clock_offset;
+    let lasting = Lasting::keep(proved.store, ports);
     let identity = match brand_step(&configuration, &lasting, lines).await? {
         Ok(identity) => identity,
         Err(status) => return Ok(status),
@@ -121,7 +124,7 @@ async fn start_steps(
     if let Ok(identity) = uuid::Uuid::parse_str(feed.identity().as_str()) {
         configuration.name_server(identity);
     }
-    let started = match opened(configuration, secrets, lasting, feed).await {
+    let started = match opened(configuration, secrets, lasting, feed, clock_offset).await {
         Ok(started) => started,
         Err(failure) => return fail(Step::ServerListen, &failure, lines),
     };
@@ -199,6 +202,7 @@ async fn opened(
     secrets: Secrets,
     lasting: Lasting,
     feed: FeedWriter<'static>,
+    clock_offset: Duration,
 ) -> Result<StartedServer, Failure> {
     let settings = ServerSettings::new(&configuration, &secrets)?;
     let listener = listen(settings.listen).await?;
@@ -211,5 +215,6 @@ async fn opened(
         clock: lasting.clock,
         randomness: lasting.randomness,
         feed,
+        clock_offset,
     })
 }

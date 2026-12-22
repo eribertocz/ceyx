@@ -5,6 +5,7 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use super::left_feed::leave;
 use super::shared::Shared;
 
 /// How often the requests in course are counted while they finish.
@@ -73,7 +74,7 @@ pub(crate) async fn stop(shared: &'static Shared) {
         () = shared.clock.sleep(remaining) => None,
     };
     if let Some(feed) = feed {
-        let _ = feed.into_inner().leave().await;
+        let _ = leave(shared, feed).await;
     }
     let _ = shared.recorder.close().await;
 }

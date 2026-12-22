@@ -53,7 +53,7 @@ fn serve_until(path: &Path, stop: &Arc<Notify>) -> (String, ExitStatus) {
     let mut output = Vec::new();
     let status = run(
         arguments,
-        &Registry::installation_0_2_0(),
+        &Registry::installation_0_3_0(),
         |_: &str| None,
         &secrets(),
         &ports,

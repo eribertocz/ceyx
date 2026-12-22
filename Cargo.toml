@@ -3,34 +3,34 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97.0"
 license = "Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-ceyx-contracts = { path = "crates/contracts", version = "=0.2.0" }
-ceyx-clock-and-randomness = { path = "crates/clock_and_randomness", version = "=0.2.0" }
-ceyx-configuration = { path = "crates/configuration", version = "=0.2.0" }
-ceyx-telemetry = { path = "crates/telemetry", version = "=0.2.0" }
-ceyx-text = { path = "crates/text", version = "=0.2.0" }
-ceyx-crypto = { path = "crates/crypto", version = "=0.2.0" }
-ceyx-http-client = { path = "crates/http_client", version = "=0.2.0" }
-ceyx-http-server = { path = "crates/http_server", version = "=0.2.0" }
-ceyx-images = { path = "crates/images", version = "=0.2.0" }
-ceyx-archive = { path = "crates/archive", version = "=0.2.0" }
-ceyx-storage = { path = "crates/storage", version = "=0.2.0" }
-ceyx-index = { path = "crates/index", version = "=0.2.0" }
-ceyx-activity-log = { path = "crates/activity_log", version = "=0.2.0" }
-ceyx-roles = { path = "crates/roles", version = "=0.2.0" }
-ceyx-sign-in = { path = "crates/sign_in", version = "=0.2.0" }
-ceyx-limits = { path = "crates/limits", version = "=0.2.0" }
-ceyx-events = { path = "crates/events", version = "=0.2.0" }
-ceyx-library = { path = "crates/library", version = "=0.2.0" }
-ceyx-maintenance = { path = "crates/maintenance", version = "=0.2.0" }
-ceyx-web-door = { path = "crates/web_door", version = "=0.2.0" }
-ceyx-commands = { path = "crates/commands", version = "=0.2.0" }
+ceyx-contracts = { path = "crates/contracts", version = "=0.3.0" }
+ceyx-clock-and-randomness = { path = "crates/clock_and_randomness", version = "=0.3.0" }
+ceyx-configuration = { path = "crates/configuration", version = "=0.3.0" }
+ceyx-telemetry = { path = "crates/telemetry", version = "=0.3.0" }
+ceyx-text = { path = "crates/text", version = "=0.3.0" }
+ceyx-crypto = { path = "crates/crypto", version = "=0.3.0" }
+ceyx-http-client = { path = "crates/http_client", version = "=0.3.0" }
+ceyx-http-server = { path = "crates/http_server", version = "=0.3.0" }
+ceyx-images = { path = "crates/images", version = "=0.3.0" }
+ceyx-archive = { path = "crates/archive", version = "=0.3.0" }
+ceyx-storage = { path = "crates/storage", version = "=0.3.0" }
+ceyx-index = { path = "crates/index", version = "=0.3.0" }
+ceyx-activity-log = { path = "crates/activity_log", version = "=0.3.0" }
+ceyx-roles = { path = "crates/roles", version = "=0.3.0" }
+ceyx-sign-in = { path = "crates/sign_in", version = "=0.3.0" }
+ceyx-limits = { path = "crates/limits", version = "=0.3.0" }
+ceyx-events = { path = "crates/events", version = "=0.3.0" }
+ceyx-library = { path = "crates/library", version = "=0.3.0" }
+ceyx-maintenance = { path = "crates/maintenance", version = "=0.3.0" }
+ceyx-web-door = { path = "crates/web_door", version = "=0.3.0" }
+ceyx-commands = { path = "crates/commands", version = "=0.3.0" }
 serde = { version = "1.0.230", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
 tracing = "0.1.44"

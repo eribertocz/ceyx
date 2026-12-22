@@ -101,7 +101,8 @@ this file fixes what a record is, when it is written and how the log proves it i
   `refused` with the `error` of the first refusal it sums, `actor` the person, the `door` of
   that first refusal, no `object`, and `count` the refusals of that minute after the tenth; it is
   written with the first record the server writes after that minute ends, or when its chain
-  closes, whichever comes first. In 0.3.0 the act a signed-in person can have refused is
+  closes, whichever comes first. In 0.3.0 the acts a signed-in person can have refused are
+  those of CON-15.18, the two of Administration (CON-67.8) and
   ending a session by a handle that is not one of their live sessions (`DELETE
   /me/sessions/{session}`): `sessions_ended` `refused` with `CYX_HTTP_ROUTE_NOT_FOUND` and
   `object` of kind `session` with the handle, recorded only when the handle has the form of a
@@ -167,6 +168,17 @@ this file fixes what a record is, when it is written and how the log proves it i
   `refusals_summed` and the four acts of the log. The others enter with their function
   (RDM-4.1); the schema holds every name. The act `delete` of CON-16.12 on a library panel is
   recorded as `delete_library_panel`.
+- **CON-15.18.** **A refused act of the library.** An act on an entry or a folder, a
+  `create_folder` or an `import` answered `CYX_LIB_NOT_ALLOWED`, `CYX_LIB_NOT_FOUND` or
+  `CYX_LIB_PROGRAM_NOT_ALLOWED` before its record `attempted` is recorded `refused` with that
+  code. Any other failure of an act (a state that changed, a name taken, a limit, a body) refuses
+  no right and is not recorded. The record has no `before` nor `after`, and its `object` no
+  `version`. `object.id` is the identifier the request names, and `object.kind` is `folder` for
+  an act on a folder; for `create_folder` and `import` it is the folder asked to hold the item,
+  and there is no `object` when the request names none. For an act on an entry `kind` is the
+  entry's when the person may view it; with `CYX_LIB_NOT_FOUND` it is always `dashboard`, so the
+  person's own records (CON-15.5) are the same for an item hidden from them and for one that
+  does not exist (PRI-8). An identifier without the form of an `id` is not recorded.
 
 ## Errors
 
@@ -213,6 +225,9 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 31 | From 0.14.0: `ceyx install` adds a map resource | A record with `actor.kind` `operator`, `command` `install` and `door` `command` | CON-15.7 |
 | 32 | 13 refused acts of one person in one minute, the first with `CYX_HTTP_ROUTE_NOT_FOUND` | 10 records `refused`; then one `refusals_summed` `refused` with that code and `count` 3, written with the next record of the server or when its chain closes | CON-15.9 |
 | 33 | `DELETE /me/sessions/{session}` with a handle of 64 lowercase hexadecimal digits that is not a live session of the person; with the handle `abc` | `sessions_ended` `refused` with `CYX_HTTP_ROUTE_NOT_FOUND` and `object` of kind `session`; no record | CON-15.9 |
+| 33a | A reader sends 14 `rename_folder` in one minute on a folder they may only view | 14 times `CYX_LIB_NOT_ALLOWED`; 10 records `rename_folder` `refused` with `object` of kind `folder`, and one `refusals_summed` with `count` 4 | CON-15.9, CON-15.18 |
+| 33b | A person sends `rename` on a pattern hidden from them, and on an identifier no item has | Two records that differ only in `record_id`, `at`, `request_id`, `previous` and `object.id`: `CYX_LIB_NOT_FOUND`, `kind` `dashboard`, no `version` | CON-15.18 |
+| 33c | An `import` with a folder the person may not create in; a `rename` with an old `on`; a `create_folder` with a name taken | One record `import` `refused` naming the folder; no record; no record | CON-15.18 |
 | 34 | Storage refuses the record of a sign-in; of a sign-out | The new session ended again and "Could not sign in"; the session stays ended; `CYX_ACT_UNAVAILABLE`, each | CON-15.4 |
 | 35 | A back-channel logout that ends 2 sessions of one person; one that ends none | One `sign_out` with `door` `server` and no `object`; no record | CON-15.4 |
 | 36 | The `day_closed` of 2026-06-30 | `object` of kind `log` with `id` `activity/2026-06-30/joined` | CON-15.12 |

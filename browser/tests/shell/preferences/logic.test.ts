@@ -28,7 +28,7 @@ import {
   withDensity,
 } from "../../../src/shell/preferences/choices";
 import { PreferencesEditor, failureMessage } from "../../../src/shell/preferences/editor";
-import { sectionInView } from "../../../src/shell/preferences/sections";
+import { scrolledToEnd, sectionInView } from "../../../src/shell/preferences/sections";
 import { endRow, sessionsViewOf, type SessionsView } from "../../../src/shell/preferences/sessions";
 
 const LIGHT_SYSTEM = { prefersDark: false, prefersMoreContrast: false };
@@ -394,5 +394,14 @@ describe("the section in view (NAV-14.6)", () => {
     expect(sectionInView(below, 1000, false, "language")).toBe("language");
     expect(sectionInView(places, 1000, true, "language")).toBe("sessions");
     expect(sectionInView([], 1000, true, "language")).toBe("language");
+  });
+
+  test("nav_14_6_the_end_is_reached_whichever_way_the_height_of_the_page_is_rounded", () => {
+    // 1 491.80 px rounded up to 1 492, and 1 506.33 px rounded down to 1 506.
+    expect(scrolledToEnd(691.8, 1492, 800)).toBe(true);
+    expect(scrolledToEnd(706.33, 1506, 800)).toBe(true);
+    expect(scrolledToEnd(690, 1492, 800)).toBe(false);
+    expect(scrolledToEnd(0, 800, 800)).toBe(false);
+    expect(scrolledToEnd(0, 801, 800)).toBe(false);
   });
 });

@@ -4,7 +4,12 @@
 // act and leaves the page as it was (SGN-4.4); before the longest life it goes in the same tab to
 // Sign-in with the place, replacing the page (SGN-4.7, SGN-7.3); a warning not answered sends no
 // act (SGN-4.8). The server is answered by the test itself.
-import { PLACE, expect, languageOf, openWarning, test } from "./session";
+import { PLACE, type Received, expect, languageOf, openWarning, test } from "./session";
+
+/** The requests for the capabilities that are acts: the Shell asks for them once as it starts. */
+function actsOf(received: Received): string[] {
+  return received.capabilities.filter((cause) => cause === "act");
+}
 
 test("sgn_4_4_sgn_4_7_the_warning_is_an_alert_dialog_that_takes_the_focus_with_continue", async ({
   page,
@@ -38,7 +43,7 @@ test("sgn_4_4_sgn_4_7_continue_before_an_idle_end_asks_the_capabilities_as_an_ac
   const before = await heading.elementHandle();
   await page.getByRole("button", { name: t("common.continue") }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect.poll(() => received.capabilities).toEqual(["act"]);
+  await expect.poll(() => actsOf(received)).toEqual(["act"]);
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(PLACE);
   expect(await heading.evaluate((element, earlier) => element === earlier, before)).toBe(true);
 });
@@ -56,7 +61,7 @@ test("sgn_4_7_sgn_7_3_continue_before_the_longest_life_goes_to_sign_in_in_the_sa
   expect(new URL(page.url()).search).toBe(`?place=${encodeURIComponent(PLACE)}`);
   expect(await page.evaluate(() => history.length)).toBe(entries);
   expect(context.pages()).toHaveLength(1);
-  expect(received.capabilities).toEqual([]);
+  expect(actsOf(received)).toEqual([]);
 });
 
 test("nav_1_6_the_time_left_follows_the_time_and_stays_at_0", async ({ page, locale, t }) => {
@@ -74,5 +79,5 @@ test("nav_1_6_the_time_left_follows_the_time_and_stays_at_0", async ({ page, loc
   await expect(dialog).toHaveAccessibleName(
     t("session.ending.seconds", { seconds: { count: 0, shown: "0" } }),
   );
-  expect(received.capabilities).toEqual([]);
+  expect(actsOf(received)).toEqual([]);
 });

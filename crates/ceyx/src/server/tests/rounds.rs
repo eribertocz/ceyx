@@ -67,7 +67,7 @@ fn run_until(
 fn adm_6_1_following_the_feeds_notes_a_complete_round_until_stopping() {
     let (shared, clock) = state("rounds-follow");
     assert!(shared.last_complete_round().is_none());
-    run_until(shared, &clock, follow_feeds(shared), |shared| {
+    run_until(shared, &clock, follow_feeds(shared, false), |shared| {
         shared.last_complete_round().is_some()
     });
     assert!(shared.last_complete_round().is_some());

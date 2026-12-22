@@ -14,10 +14,12 @@ use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_contracts::generated::{SnapshotDocument, read_snapshot, read_work_step};
+use ceyx_contracts::generated::{
+    SnapshotDocument, read_activity_joined, read_snapshot, read_work_step,
+};
 use ceyx_index::session::SessionState;
 use ceyx_storage::sequence::read_content;
-use ceyx_storage::sequence::{ContentName, SequenceName, Step};
+use ceyx_storage::sequence::{ContentName, SequenceName, Step, StepNumber};
 use ceyx_storage::session::{SealedRead, SealedSteps};
 use ceyx_storage::store::ReadOutcome;
 use ceyx_storage::store::{ObjectName, ObjectStore};
@@ -25,6 +27,9 @@ use ceyx_text::normalization::is_nfc;
 
 use super::kinds::{names_under, objects_of, older_than, sequences_under, steps_of};
 use crate::turn::body_of;
+
+/// The sequence of the servers (STO-2.3).
+const REGISTRY: &str = "registry";
 
 /// One day.
 const DAY: Duration = Duration::from_hours(24);
@@ -53,22 +58,29 @@ const DEEPEST_SNAPSHOT: u32 = 4;
 /// The age after which a snapshot beyond the last 3 goes: 24 hours (STO-5.5).
 const SNAPSHOT_AGE: Duration = DAY;
 
-/// The names of the days past their keeping of `days` on the clock `clock` (STO-8.5).
+/// The names of the days past their keeping of `days` on the clock `clock`, with the parts of
+/// each joined day, which hold its records (STO-8.5).
 ///
 /// # Errors
 ///
-/// The failures of [`expired_days`].
+/// The failures of [`expired_days`]; `CYX_STO_CORRUPT` when a joined day is damaged.
 pub(super) async fn expired_activity(
     store: &dyn ObjectStore,
     clock: &dyn Clock,
     days: u32,
 ) -> Result<BTreeSet<ObjectName>, Failure> {
     let keeping = KeepingTime::new(days).ok_or_else(Failure::internal)?;
-    Ok(expired_days(store, clock, keeping)
-        .await?
-        .into_iter()
-        .flat_map(|day| day.names)
-        .collect())
+    let mut names = BTreeSet::new();
+    for day in expired_days(store, clock, keeping).await? {
+        let joined = SequenceName::new(&format!("activity/{}/joined", day.day))?;
+        for step in steps_of(store, &joined).await? {
+            for part in parts_named(&step) {
+                names.insert(part.object_name()?);
+            }
+        }
+        names.extend(day.names);
+    }
+    Ok(names)
 }
 
 /// The sessions ended more than a day before `now`, with their renewal claims, and the sign-in
@@ -98,8 +110,11 @@ pub(super) async fn sealed_past(
         }
     }
     for sequence in sequences_under(store, "sign_in_attempts/").await? {
-        let first = steps_of(store, &sequence).await?.into_iter().next();
-        if first.is_some_and(|step| older_than(&step.document().at, now, ATTEMPT_AGE)) {
+        let started = match sealed.read(&sequence, StepNumber::FIRST).await? {
+            SealedRead::Found(step) => older_than(&step.document().at, now, ATTEMPT_AGE),
+            SealedRead::NotOpened | SealedRead::Absent => false,
+        };
+        if started {
             found.extend(objects_of(store, &sequence).await?);
         }
     }
@@ -107,7 +122,7 @@ pub(super) async fn sealed_past(
 }
 
 /// The steps of the work sequences older than 30 days but the last of each, the condemned
-/// lists they name, and the proof objects older than 24 hours.
+/// lists only they name, and the proof objects older than 24 hours.
 ///
 /// # Errors
 ///
@@ -120,16 +135,23 @@ pub(super) async fn own_work(
     for work in ["cleaning", "day_close", "verification"] {
         let sequence = SequenceName::new(&format!("work/{work}"))?;
         let steps = steps_of(store, &sequence).await?;
-        let old = steps.len().saturating_sub(1);
-        for step in steps.iter().take(old) {
-            if !older_than(&step.document().at, now, WORK_AGE) {
-                continue;
-            }
-            found.insert(sequence.step_object(step.number())?);
-            if let Some(list) = condemned_named(step) {
-                found.insert(list.object_name()?);
+        let last = steps.last().map(Step::number);
+        let mut lists = BTreeSet::new();
+        let mut kept = BTreeSet::new();
+        for step in &steps {
+            let goes =
+                Some(step.number()) != last && older_than(&step.document().at, now, WORK_AGE);
+            let named = condemned_named(step)
+                .map(|list| list.object_name())
+                .transpose()?;
+            if goes {
+                found.insert(sequence.step_object(step.number())?);
+                lists.extend(named);
+            } else {
+                kept.extend(named);
             }
         }
+        found.extend(lists.difference(&kept).cloned());
     }
     for name in names_under(store, "proof/").await? {
         if proof_time(&name).is_some_and(|at| at + nanoseconds(PROOF_AGE) < now.unix_nanoseconds())
@@ -140,8 +162,8 @@ pub(super) async fn own_work(
     Ok(found)
 }
 
-/// The snapshots older than the last 3 after 24 hours, their steps and their parts, and the
-/// steps of the feeds and of the registry a snapshot older than `keep_feeds` covers (STO-5.5).
+/// The snapshots older than the last 3 after 24 hours, their steps and the parts no snapshot
+/// kept names too, and the steps of the feeds and of the registry a snapshot older than `keep_feeds` covers (STO-5.5).
 ///
 /// # Errors
 ///
@@ -154,15 +176,22 @@ pub(super) async fn covered_by_snapshots(
     let sequence = SequenceName::new("work/snapshots")?;
     let steps = steps_of(store, &sequence).await?;
     let mut found = BTreeSet::new();
+    let mut old = BTreeSet::new();
+    let mut kept = BTreeSet::new();
     let older = steps.len().saturating_sub(KEPT_SNAPSHOTS);
-    for step in steps.iter().take(older) {
-        if older_than(&step.document().at, now, SNAPSHOT_AGE) {
+    for (index, step) in steps.iter().enumerate() {
+        let named = match snapshot_named(step) {
+            Some(snapshot) => snapshot_objects(store, &snapshot).await?,
+            None => Vec::new(),
+        };
+        if index < older && older_than(&step.document().at, now, SNAPSHOT_AGE) {
             found.insert(sequence.step_object(step.number())?);
-            if let Some(snapshot) = snapshot_named(step) {
-                found.extend(snapshot_objects(store, &snapshot).await?);
-            }
+            old.extend(named);
+        } else {
+            kept.extend(named);
         }
     }
+    found.extend(old.difference(&kept).cloned());
     let covering = steps
         .iter()
         .rev()
@@ -187,6 +216,17 @@ fn condemned_named(step: &Step) -> Option<ContentName> {
         body_of(step, ContractName::WorkStep).and_then(|read| read_work_step(&read).ok())?;
     let written = document.condemned?;
     content_of(&written.sha256, written.generation.get())
+}
+
+/// The parts the joined day of `step` names.
+fn parts_named(step: &Step) -> Vec<ContentName> {
+    body_of(step, ContractName::ActivityJoined)
+        .and_then(|read| read_activity_joined(&read).ok())
+        .map(|joined| joined.parts)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|part| content_of(&part.sha256, part.generation.get()))
+        .collect()
 }
 
 /// The content name of the digits `sha256` and `generation`.
@@ -219,7 +259,8 @@ async fn snapshot_objects(
 }
 
 /// The steps of the feeds and of the registry `snapshot` covers: those at or before its
-/// positions.
+/// positions, but the last step of the registry, from whose number the next server goes on
+/// (STO-9.10).
 ///
 /// # Errors
 ///
@@ -233,7 +274,7 @@ async fn covered_steps(
     };
     let mut covered = Vec::new();
     let mut positions: Vec<(SequenceName, i64)> =
-        vec![(SequenceName::new("registry")?, document.registry.get())];
+        vec![(SequenceName::new(REGISTRY)?, document.registry.get())];
     for feed in &document.feeds {
         positions.push((
             SequenceName::new(&format!("feeds/{}", feed.server.as_str()))?,
@@ -241,16 +282,18 @@ async fn covered_steps(
         ));
     }
     for (sequence, position) in positions {
-        for name in objects_of(store, &sequence).await? {
-            let number = sequence
-                .step_number_of(&name)
-                .map(ceyx_storage::sequence::StepNumber::get);
-            if number
-                .is_some_and(|number| i64::try_from(number).is_ok_and(|number| number <= position))
-            {
-                covered.push(name);
-            }
-        }
+        let names = objects_of(store, &sequence).await?;
+        let number_of = |name: &ObjectName| sequence.step_number_of(name).map(StepNumber::get);
+        let last = names
+            .iter()
+            .filter_map(&number_of)
+            .max()
+            .filter(|_| sequence.as_str() == REGISTRY);
+        covered.extend(names.into_iter().filter(|name| {
+            number_of(name).is_some_and(|number| {
+                Some(number) != last && i64::try_from(number).is_ok_and(|number| number <= position)
+            })
+        }));
     }
     Ok(covered)
 }

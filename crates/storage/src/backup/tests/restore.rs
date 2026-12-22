@@ -129,11 +129,11 @@ async fn sto_11_18_a_step_of_5_000_001_bytes_is_invalid() {
 }
 
 #[tokio::test]
-async fn sto_11_18_a_content_of_2_000_001_bytes_is_invalid() {
+async fn sto_11_18_a_content_of_64_000_001_bytes_is_invalid() {
     let folder = TestFolder::new("large-content");
     let path = folder.path("a.zip");
     let store = MemoryStore::default();
-    let large = crate::sequence::write_content(&store, vec![b' '; 2_000_001], 0)
+    let large = crate::sequence::write_content(&store, vec![b' '; 64_000_001], 0)
         .await
         .unwrap();
     let name = content_object(&large);

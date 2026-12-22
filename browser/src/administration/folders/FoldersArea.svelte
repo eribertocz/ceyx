@@ -1,6 +1,6 @@
 <!--
-  The area Folders of Administration (NAV-15.3, ADM-3.5, ADM-1.3): the Tree of every folder at the
-  start side, above the list under 1 024 px; the open folder's items as a List with columns (name,
+  The area Folders of Administration (NAV-15.3, ADM-3.5, ADM-1.3): the Tree of every folder, the
+  personal folders of everyone included, at the start side, above the list under 1 024 px; the open folder's items as a List with columns (name,
   kind, last published); and the menu of an item and its dialogs as in the Folders screen, with the
   rights of an administrator. A change of grants shows what it would change first. The area stays
   at `/admin/folders`: the tree opens a folder in its place, with no step of the history.
@@ -47,7 +47,7 @@
   const name = $derived(open?.name ?? textIn(catalog, "folders.top"));
 
   onMount(() => {
-    void tree.readTree();
+    void tree.readTreeOfEveryone();
   });
 
   /** Opens `folder` in the place of the list. */
@@ -60,7 +60,7 @@
 
   /** Reads the tree and the list again, after an act changed them. */
   async function refresh(): Promise<void> {
-    await tree.readTree();
+    await tree.readTreeOfEveryone();
     listing.tree = tree.tree;
     await (open === undefined ? undefined : listing.entries.load());
   }
@@ -103,7 +103,7 @@
     folder={open?.id}
     trash={undefined}
     onChoose={choose}
-    onRetry={() => void tree.readTree()}
+    onRetry={() => void tree.readTreeOfEveryone()}
   />
   <div class="list">
     {#if open === undefined || open.may.includes("folders")}

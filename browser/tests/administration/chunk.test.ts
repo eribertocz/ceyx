@@ -1,5 +1,7 @@
-// The chunk of Administration (NAV-15.10): nothing outside `browser/src/administration/` imports
-// it, so that the composition alone loads it, and only when one of its addresses opens.
+// The chunk of Administration (NAV-15.10, PRF-3.24): nothing outside `browser/src/administration/`
+// imports it, so that the composition alone loads it, and only when one of its addresses opens.
+// Two parts are in the entry chunk: the view of folders, whose menu of an item Home draws, and the
+// names of the areas, by which the Shell answers "Not found". A type is no part of a chunk.
 import { describe, expect, test } from "vitest";
 
 import { fileSystem, inRepository, type FileSystem } from "../contracts/node";
@@ -23,6 +25,16 @@ function resolved(path: string, specifier: string): string {
   return new URL(specifier, `https://repository.invalid/${path}`).pathname.slice(1);
 }
 
+/** The parts of Administration the entry chunk holds (PRF-3.24). */
+const IN_THE_ENTRY = ["folders/", "areas/areas"] as const;
+
+/** The files `text` imports at once, as it names them: neither a type nor a chunk of its own. */
+function importedAtOnce(text: string): string[] {
+  return [...text.matchAll(/(?:import|export)\s+(?!type\b)[^;]*?from\s+["'](\.[^"']*)["']/gu)].map(
+    (match) => match[1] ?? "",
+  );
+}
+
 describe("the chunk of Administration (NAV-15.10)", () => {
   test("nav_15_10_nothing_outside_administration_imports_it", async () => {
     const files = await fileSystem();
@@ -31,15 +43,20 @@ describe("the chunk of Administration (NAV-15.10)", () => {
       .filter((path) => !path.startsWith(`${administration}/`))
       .filter((path) => {
         const text = new TextDecoder().decode(files.readFileSync(inRepository(path)));
-        return [...text.matchAll(/from\s+["'](\.[^"']*)["']/gu)].some((match) => {
-          const target = resolved(path, match[1] ?? "");
-          return target === administration || target.startsWith(`${administration}/`);
+        return importedAtOnce(text).some((specifier) => {
+          const target = resolved(path, specifier);
+          const isPart = IN_THE_ENTRY.some((part) =>
+            target.startsWith(`${administration}/${part}`),
+          );
+          return !isPart && (target === administration || target.startsWith(`${administration}/`));
         });
       });
     expect(importers).toEqual([]);
   });
 
   test("nav_15_10_the_check_finds_an_import_of_administration", () => {
+    expect(importedAtOnce('import A from "./a";\nexport * from "../b";')).toEqual(["./a", "../b"]);
+    expect(importedAtOnce('import type { A } from "./a";\nimport("./b");')).toEqual([]);
     expect(resolved("browser/src/shell/Root.svelte", "../administration")).toBe(
       "browser/src/administration",
     );

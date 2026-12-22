@@ -2,10 +2,11 @@
 //! (STO-8.1, CON-15.1, CON-15.2, CON-15.4, CON-15.7, CON-15.8, CON-15.14, CON-15.16,
 //! CON-15.17).
 
-use ceyx_contracts::document::Node;
+use ceyx_contracts::document::{Node, SafeInteger};
 use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterSeconds};
 use ceyx_contracts::generated::{
-    ActivityRecordAct, ActivityRecordActingKind, ActivityRecordDoor, ActivityRecordOutcome,
+    ActivityRecordAct, ActivityRecordActingCommand, ActivityRecordActingKind, ActivityRecordDoor,
+    ActivityRecordOutcome,
 };
 
 use super::{act_of, person, recorder, records};
@@ -247,4 +248,23 @@ async fn join_all<F: std::future::Future + Unpin>(mut futures: Vec<F>) -> Vec<F:
     })
     .await;
     outcomes.into_iter().map(Option::unwrap).collect()
+}
+
+#[tokio::test]
+async fn con_15_7_adm_7_16_the_records_a_command_removed_have_the_operator_and_the_command() {
+    let store = MemoryStore::default();
+    let ports = Ports::new(1);
+    let command = ActivityRecordActingCommand::StorageClean;
+    recorder(&ports, &store)
+        .records_removed_by(command, 7)
+        .await
+        .unwrap();
+    let written = records(&store).await;
+    let removed = written.last().unwrap();
+    assert_eq!(removed.act, ActivityRecordAct::RecordsRemoved);
+    assert_eq!(removed.actor.kind, ActivityRecordActingKind::Operator);
+    assert_eq!(removed.actor.command, Some(command));
+    assert_eq!(removed.door, ActivityRecordDoor::Command);
+    assert_eq!(removed.outcome, ActivityRecordOutcome::Done);
+    assert_eq!(removed.count.map(SafeInteger::get), Some(7));
 }

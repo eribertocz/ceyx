@@ -22,7 +22,9 @@ the library a person uses every day are in their own chapter.
   1 024 px above the list), the open folder's items as a List with columns (name, kind, last
   published), and the menu of an item and its dialogs as in the Folders screen, with the rights
   of an administrator. A change of grants shows "see before doing" first (ADM-1.3), with the
-  dialog and the texts of the Folders screen.
+  dialog and the texts of the Folders screen. The Tree holds the person's own personal folder,
+  the shared folders, then the personal folders of everyone else in the order of `GET
+  /admin/personal_folders`, each with the icon `folder-lock`.
 - **NAV-15.4.** **People** (ADM-3.7). A List with columns of `GET /admin/people`: name with the
   e-mail under it, role, groups, last sign-in, sessions alive; sorted by name (the default) or by
   last sign-in from its header; "Load more" (DSG-10.3) for the next page. The menu of a row
@@ -35,6 +37,17 @@ the library a person uses every day are in their own chapter.
   last used, and the mark `admin.people.unused`), each with the menu item
   `admin.people.reassign`, a Dialog that lists the people with a Search field and a List with
   columns whose rows are chosen, and the Button `admin.people.reassign.confirm`.
+  - A person is shown by `name`, else `email`, else the `subject` of `id`, everywhere in
+    Administration.
+  - The Dialog of reassign lists every person but the present owner, in pages with "Load more".
+    Enter in its Search field reads the pages left and keeps the people whose name or e-mail
+    contains the text, without regard to case or accents; none is `common.no_results`. The
+    first cell of a row is a Checkbox labeled with the person; choosing one replaces the one
+    chosen before. Until one is chosen the Button is disabled and reads `admin.people.reassign`.
+  - The Dialog of sessions has the title `admin.people.sessions`; with none it says
+    `common.no_results`.
+  - After forgetting or reassigning, the Dialog closes, the lists are read again and the focus
+    goes to the menu of the row, or to the heading of the list when the row is gone.
 - **NAV-15.5.** **Library** (ADM-3.8). A List with columns of every entry (`GET /entries` with
   `library_admin`): name, kind, folder, last published. A Segmented control `admin.library.show`
   chooses between `admin.library.all` and `admin.library.trash` (the trash bin of everyone).
@@ -61,6 +74,10 @@ the library a person uses every day are in their own chapter.
   shows everyone. Moments are written as NAV-14.5 writes them; the groups of a person in People
   are joined as a list of the person's language, with the whole text as the accessible name of
   the cell when it is shortened (DSG-6.1).
+  When People was not read, Activity reads its pages one after the other until every person of
+  the rows shown is found or no page is left, and Administration keeps them in memory. "Who" is
+  empty while they are read and when that read fails; `activity.former_member` is shown only
+  once every page was read without the person.
 - **NAV-15.7.** **One's own activity.** The screen `/activity`, `screen.activity`, from the item
   of the same name in the person's menu, after Preferences: the list and the filters of
   NAV-15.6 without "who", the person filter, verify and download, on the person's own records
@@ -71,10 +88,20 @@ the library a person uses every day are in their own chapter.
   text, never by color alone (DSG-1.4); a server whose configuration differs is marked
   `admin.health.configuration_differs`. It is read when the area opens and by the Button
   `admin.health.refresh`; nothing is read by itself.
+  Each field of `ceyx.health` (CON-67.5) is a line with its text of the table below; an instant
+  is shown as the moments of NAV-15.6, a number in the person's formats (`Intl.NumberFormat`) and `memory_bytes` as a size of the
+  texts of the base components (`navigation-texts.md`). The icons of a state (DSG-8.1), in the color of the state
+  (DSG-2.6): `circle-check` in `positive` for reachable, writable and no damage found;
+  `triangle-alert` in `warning` for read only and a configuration that differs; `circle-exclamation-point`
+  in `negative` for unreachable and for damage found, this last with the text
+  `admin.health.damage`. Among the servers of one version, those whose configuration is not the
+  most frequent one are marked; on a tie, every server of that version is. A configuration is
+  shortened by the width of its column, the whole text being the accessible name. The List of damage has the columns found,
+  where and finding, newest first; `damaged` is a line of its card, absent when Health has none.
 - **NAV-15.9.** **States and the phone.** Each list has the Loading, Empty and Error states of
   DSG-6 (the empty lines are the `.empty` keys below). Under 640 px a List with columns shows the
-  first column with the second under it, and the rest in the row's menu; a Dialog opens as a
-  sheet (DSG-10.4).
+  first column with the second under it; the menu of a row keeps only its acts. In Activity the
+  row is the moment, with who and the act under it. A Dialog opens as a sheet (DSG-10.4).
 - **NAV-15.10.** **The chunk.** Administration and the screen `/activity` are one chunk, loaded
   only when one of their addresses opens (PRF-3.24, PRF-3.25).
 
@@ -228,6 +255,23 @@ offers the acts 0.3.0 records.
 | `admin.health.read_only` | Read only | Solo lectura | ADM-6.6 |
 | `admin.health.configuration_differs` | Its configuration differs | Su configuración es distinta | ADM-2.4 |
 | `admin.health.no_damage` | No damage found. | No se encontraron daños. | NAV-15.9 |
+| `admin.health.checked_at` | Last checked | Última comprobación | NAV-15.8 |
+| `admin.health.last_proof_at` | Last proof of writing | Última prueba de escritura | NAV-15.8 |
+| `admin.health.clock_offset` | Clock offset | Desfase del reloj | NAV-15.8 |
+| `admin.health.seconds` | {seconds, plural, one {# second} other {# seconds}} | {seconds, plural, one {# segundo} other {# segundos}} | NAV-15.8 |
+| `admin.health.server.name` | Name | Nombre | NAV-15.8 |
+| `admin.health.server.version` | Version | Versión | NAV-15.8 |
+| `admin.health.server.configuration` | Configuration | Configuración | NAV-15.8 |
+| `admin.health.server.last_sign_of_life` | Last sign of life | Última señal de vida | NAV-15.8 |
+| `admin.health.feeds_lag` | Age of the last round | Antigüedad de la última ronda | NAV-15.8 |
+| `admin.health.index.entries` | Entries | Entradas | NAV-15.8 |
+| `admin.health.index.memory` | Memory | Memoria | NAV-15.8 |
+| `admin.health.damage.found_at` | Found | Encontrado | NAV-15.8 |
+| `admin.health.damage.sequence` | Where | Dónde | NAV-15.8 |
+| `admin.health.damage.finding` | Finding | Hallazgo | NAV-15.8 |
+| `admin.health.damaged` | {count, plural, one {# damaged object in the last verification} other {# damaged objects in the last verification}} | {count, plural, one {# objeto dañado en la última verificación} other {# objetos dañados en la última verificación}} | NAV-15.8 |
+| `admin.health.limits.requests_per_minute` | Requests per minute | Solicitudes por minuto | NAV-15.8 |
+| `admin.health.limits.servers_alive` | Servers that share it | Servidores que lo comparten | NAV-15.8 |
 
 ## Test cases
 
@@ -242,3 +286,4 @@ offers the acts 0.3.0 records.
 | 7 | A Reader opens `/activity` from their menu | Their own records; no "Who", no verify, no download | NAV-15.7 |
 | 8 | Health with two configurations | That server marked "Its configuration differs", by icon and text | NAV-15.8 |
 | 9 | Opening Home | No file of the chunk of Administration is asked | NAV-15.10 |
+| 10 | Health with storage unreachable and two damaged objects | Storage with `circle-exclamation-point` and "Unreachable"; damage with the same icon and its List of two rows | NAV-15.8 |

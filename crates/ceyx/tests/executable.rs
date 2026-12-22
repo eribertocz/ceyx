@@ -31,6 +31,12 @@ myTGY0IlAB5vbIadTba38iYdyzojcanCnwffhi8OsWStlYnI5UeihnCu\n\
 /// The invented key of `keys.sessions`: the bytes 0x20 to 0x3f.
 const SESSION_KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
 
+/// The invented key of `keys.signing`: an Ed25519 key in PKCS #8, as PEM.
+const SIGNING_KEY: &str = "\
+-----BEGIN PRIVATE KEY-----\n\
+MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n\
+-----END PRIVATE KEY-----\n";
+
 /// Runs the built executable with `arguments`, without `CEYX_CONFIG`, with the secrets of
 /// [`configuration_of`] in its variables.
 fn ceyx(arguments: &[&std::ffi::OsStr]) -> std::io::Result<Output> {
@@ -41,10 +47,11 @@ fn ceyx(arguments: &[&std::ffi::OsStr]) -> std::io::Result<Output> {
         .env("TLS_KEY", KEY)
         .env("CLIENT_SECRET", "invented-secret")
         .env("SESSION_KEY", SESSION_KEY)
+        .env("SIGNING_KEY", SIGNING_KEY)
         .output()
 }
 
-/// The configuration of 0.2.0 of the store folder `folder`, with the tables 0.2.0 requires and
+/// The configuration of 0.3.0 of the store folder `folder`, with the tables 0.3.0 requires and
 /// their secrets in variables; its issuer is under `.invalid`, so that no provider answers.
 fn configuration_of(folder: &Path) -> String {
     format!(
@@ -53,7 +60,8 @@ fn configuration_of(folder: &Path) -> String {
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
          [identity]\nissuer = \"https://issuer.invalid\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\n\
+         [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\
+         signing = [{{ env = \"SIGNING_KEY\" }}]\n\n\
          [accipiter]\nresource = \"https://accipiter.example\"\n",
         folder.display()
     )

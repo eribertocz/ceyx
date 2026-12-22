@@ -1,10 +1,12 @@
 //! The tests of the commands, on test registries built here (issue #155).
 
+mod activity;
 mod arguments;
 mod backup;
 mod brand;
 mod brand_files;
 mod check;
+mod clean;
 mod identity;
 mod layout;
 mod lines;
@@ -15,6 +17,7 @@ mod serve;
 mod storage;
 mod storage_check;
 mod store_cases;
+mod version_0_3_0;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;

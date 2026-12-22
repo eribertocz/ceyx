@@ -12,11 +12,12 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{EntryStateContentName, read_entry_state};
 use ceyx_library::entry::read_entry;
 use ceyx_storage::claim::{ClaimKind, ClaimName, release_name};
-use ceyx_storage::removal::{SequenceState, read_sequence, remove_sequence};
-use ceyx_storage::sequence::{ContentName, SequenceName, StepWriter};
+use ceyx_storage::removal::{SequenceState, read_sequence};
+use ceyx_storage::sequence::{ContentName, SequenceName};
 use ceyx_storage::store::{ObjectName, ObjectStore};
 use ceyx_storage::tree::{HeldTree, NameForm};
 
+use super::ending::Ending;
 use super::kinds::{objects_of, older_than, sequences_under, steps_of};
 use crate::turn::body_of;
 
@@ -151,20 +152,21 @@ fn content_object(written: &EntryStateContentName) -> Option<ObjectName> {
         .ok()
 }
 
-/// Ends the sequence of each entry of `ending` still past its time with `removed`, and
+/// Ends the sequence of each entry of `past` still past its time with `removed`, and
 /// releases its name claim (STO-9.8, CON-16.14).
 ///
 /// # Errors
 ///
-/// The failures of the store and of [`StepWriter::write`].
+/// The failures of the store, of the feed and of the writer of steps.
 pub(super) async fn end_entries(
-    writer: &StepWriter<'_>,
+    ending: Ending<'_, '_>,
     forms: &dyn NameForm,
-    ending: &BTreeSet<SequenceName>,
+    past: &BTreeSet<SequenceName>,
     now: WallTime,
 ) -> Result<usize, Failure> {
+    let writer = ending.writer;
     let mut ended = 0;
-    for sequence in ending {
+    for sequence in past {
         let Some(id) = sequence
             .as_str()
             .strip_prefix(ENTRIES)
@@ -178,7 +180,9 @@ pub(super) async fn end_entries(
         if !is_past(writer.store, sequence, now).await? {
             continue;
         }
-        remove_sequence(writer, sequence, Some(&stored.last)).await?;
+        if !ending.end(&stored.last).await? {
+            continue;
+        }
         if let Some(kind) = claim_kind(stored.state.kind.as_str()) {
             let claim =
                 ClaimName::new(&stored.state.folder, kind, &forms.form(&stored.state.name))?;

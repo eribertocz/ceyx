@@ -85,6 +85,11 @@ impl Unsettled {
         self.0.len() != before
     }
 
+    /// The steps announced and not settled, in the order first read (CON-54.2).
+    pub(super) fn places(&self) -> Vec<StepPlace> {
+        self.0.iter().map(|pending| pending.place.clone()).collect()
+    }
+
     /// Whether an announcement of `sequence` is unsettled.
     pub(super) fn holds(&self, sequence: &SequenceName) -> bool {
         self.0

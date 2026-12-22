@@ -5,7 +5,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use ceyx_clock_and_randomness::Clock;
+use ceyx_clock_and_randomness::{Clock, WallTime};
 use ceyx_contracts::error::Failure;
 use ceyx_sign_in::attempt::{GroupsSource, ProviderCalls, ProviderKeys, ProviderMetadata};
 use tokio::sync::Mutex;
@@ -25,6 +25,8 @@ pub(crate) struct KnownIssuer {
     read: Mutex<Option<IssuerRead>>,
     /// Whether a read passed.
     loaded: AtomicBool,
+    /// Whether the last read passed and when it was made, `None` before the first (CON-67.5).
+    last_read: std::sync::Mutex<Option<(bool, WallTime)>>,
 }
 
 /// Where the issuer is read from.
@@ -61,6 +63,9 @@ impl KnownIssuer {
             source.clock,
         )
         .await;
+        if let Ok(mut last) = self.last_read.lock() {
+            *last = Some((outcome.is_ok(), source.clock.wall_time()));
+        }
         match outcome {
             Ok((metadata, keys)) => {
                 *read = Some(IssuerRead { metadata, keys });
@@ -75,6 +80,12 @@ impl KnownIssuer {
     /// Whether the keys are loaded (ADM-6.1).
     pub(crate) fn is_loaded(&self) -> bool {
         self.loaded.load(Ordering::SeqCst)
+    }
+
+    /// Whether the last read of the discovery document and the keys reached the provider, and
+    /// when it was made; `None` before the first (CON-67.5).
+    pub(crate) fn last_read(&self) -> Option<(bool, WallTime)> {
+        self.last_read.lock().ok().and_then(|last| *last)
     }
 
     /// The discovery document as last read, or `None` when no read passed (CON-45.6).
