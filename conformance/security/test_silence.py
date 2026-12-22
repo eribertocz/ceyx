@@ -95,35 +95,45 @@ class Silence(LibraryCase):
         self.assertEqual(about_absent.status, expected, about_absent.body[:400])
         self.assertIsNone(difference(about_hidden, about_absent), about_hidden.body[:400])
 
-    def each(self, items):
-        """Every asker with every item of `items`, each a subtest."""
+    def each(self, items, check):
+        """Runs `check(asker, item)` for every asker and every item of `items`, each a subtest."""
         for asker in self.askers:
             for what, item in items.items():
                 with self.subTest(asker=asker.name, item=what):
-                    yield asker, item
+                    check(asker, item)
 
     def test_con_17_5_a_folder_read(self):
-        for asker, (hidden, absent) in self.each(self.folders):
+        def check(asker, item):
+            hidden, absent = item
             self.assert_silent(lambda folder: asker.get(f"/folders/{folder}"), hidden["id"], absent)
 
+        self.each(self.folders, check)
+
     def test_con_13_4_an_entry_read(self):
-        for asker, hidden in self.each(self.entries):
+        def check(asker, hidden):
             self.assert_silent(lambda entry: asker.get(f"/entries/{entry}"), hidden["id"], ABSENT_ENTRY)
 
+        self.each(self.entries, check)
+
     def test_con_26_7_the_versions_and_the_draft_of_an_entry_come_later(self):
-        for asker, hidden in self.each(self.entries):
+        def check(asker, hidden):
             for part in ("versions", "draft"):
                 self.assert_silent(
                     lambda entry: asker.get(f"/entries/{entry}/{part}"), hidden["id"], ABSENT_ENTRY, 501
                 )
 
+        self.each(self.entries, check)
+
     def test_con_17_10_every_act_on_a_folder(self):
-        for asker, (hidden, absent) in self.each(self.folders):
+        def check(asker, item):
+            hidden, absent = item
             for request, fields in FOLDER_ACTS.items():
                 body = request_document(request, on=hidden["identity"], **fields)
                 self.assert_silent(
                     lambda folder: asker.post(f"/folders/{folder}/acts", body), hidden["id"], absent
                 )
+
+        self.each(self.folders, check)
 
     def test_rol_10_5_a_personal_folder_reassigned(self):
         owner = {"issuer": self.provider.issuer, "subject": "invented-author-south"}
@@ -138,12 +148,14 @@ class Silence(LibraryCase):
     def test_con_16_12_every_act_on_an_entry(self):
         south = self.folder_of_south["id"]
         acts = {**ENTRY_ACTS, "move": {"folder": south}}
-        for asker, hidden in self.each(self.entries):
+        def check(asker, hidden):
             for request, fields in acts.items():
                 body = request_document(request, on=hidden["identity"], **fields)
                 self.assert_silent(
                     lambda entry: asker.post(f"/entries/{entry}/acts", body), hidden["id"], ABSENT_ENTRY
                 )
+
+        self.each(self.entries, check)
 
     def test_con_62_3_an_act_only_tried(self):
         south = self.folder_of_south["id"]
@@ -181,12 +193,15 @@ class Silence(LibraryCase):
                     self.assert_silent(ask, hidden["id"], absent)
 
     def test_con_64_4_the_lists_of_a_place(self):
-        for asker, (hidden, absent) in self.each(self.folders):
+        def check(asker, item):
+            hidden, absent = item
             self.assert_silent(lambda folder: asker.get(f"/entries?folder={folder}"), hidden["id"], absent)
             self.assert_silent(lambda folder: asker.get(f"/folders?parent={folder}"), hidden["id"], absent, 200)
             self.assert_silent(
                 lambda folder: asker.get(f"/entries?folder={folder}&trash=true"), hidden["id"], absent, 200
             )
+
+        self.each(self.folders, check)
 
     def test_con_16_15_a_search_that_matches_only_what_is_hidden(self):
         for asker in self.askers:

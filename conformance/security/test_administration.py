@@ -6,10 +6,20 @@ import time
 from datetime import UTC, datetime
 from urllib.parse import quote
 
-from conformance.security.library import DASHBOARD, LibraryCase, group, without_request_identifier
+from conformance.security.library import (
+    DASHBOARD,
+    LibraryCase,
+    dashboard_named,
+    group,
+    import_file,
+    request_document,
+    without_request_identifier,
+)
 
 NOT_ADMINISTRATOR = "CYX_ADM_NOT_ADMINISTRATOR"
 FORBIDDEN = 403
+NOT_FOUND = 404
+ABSENT_ENTRY = "e_00000000000000000000000000000000"
 OTHER_SITE = "https://invented-elsewhere.example"
 RECORDED_IN_A_MINUTE = 10
 REFUSALS = 14
@@ -104,6 +114,7 @@ class Refusals(LibraryCase):
         left = MINUTE_SECONDS - datetime.now(UTC).second
         if left < LEFT_SECONDS:
             time.sleep(left)
+        cls.probe_hidden_pattern(shared["id"])
         for _ in range(REFUSALS):
             cls.document(reader.act(shared, "rename_folder", name="Hidden act"), FORBIDDEN)
             cls.document(author.post(f"/admin/people/{UNKNOWN_PERSON}/forget"), FORBIDDEN)
@@ -112,11 +123,38 @@ class Refusals(LibraryCase):
         administrator = cls.administrator()
         cls.wait_for(lambda: administrator.get("/folders", cls.second).status == 200, "the index")
 
-    def assert_summed(self, name, act):
-        """The refusals of `act` by the person `name` are 10 records and one sum."""
+    @classmethod
+    def probe_hidden_pattern(cls, folder):
+        """The reader of the other side renames a pattern hidden from them, then an identifier
+        no item has."""
+        file = import_file({"dashboard.json": dashboard_named("Hidden pattern", kind="pattern")})
+        path = f"/entries?way=import&folder={folder}"
+        pattern = cls.document(cls.lead("north").post(path, file, "application/zip"), 201)
+        cls.asked = [pattern["id"], ABSENT_ENTRY]
+        prober = cls.reader("south")
+        for entry in cls.asked:
+            body = request_document("rename", on=pattern["identity"], name="Probe")
+            cls.document(prober.post(f"/entries/{entry}/acts", body), NOT_FOUND)
+
+    def records_of(self, name):
+        """The records of the person `name`, newest first."""
         asked = quote(f"{self.provider.issuer} invented-{name}")
         answer = self.administrator().get(f"/activity?limit=200&person={asked}", self.second)
-        records = self.document(answer)["items"]
+        return self.document(answer)["items"]
+
+    def test_con_15_9_the_refused_act_on_a_hidden_item_leaves_the_record_of_one_that_does_not_exist(self):
+        records = [record for record in self.records_of("reader-south") if record["act"] == "rename"]
+        self.assertEqual([record["object"]["id"] for record in records[::-1]], self.asked)
+        for record in records:
+            self.assertEqual(record["object"], {"kind": "dashboard", "id": record["object"]["id"]})
+            for changing in ("record_id", "at", "request_id", "previous", "object"):
+                del record[changing]
+        self.assertEqual(records[0], records[1])
+        self.assertEqual(records[0]["outcome"], "refused")
+
+    def assert_summed(self, name, act):
+        """The refusals of `act` by the person `name` are 10 records and one sum."""
+        records = self.records_of(name)
         outcomes = [record["outcome"] for record in records if record["act"] == act]
         self.assertEqual(outcomes, ["refused"] * RECORDED_IN_A_MINUTE)
         counts = [record["count"] for record in records if record["act"] == "refusals_summed"]

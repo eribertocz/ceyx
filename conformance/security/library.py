@@ -124,10 +124,10 @@ def request_document(request, **fields):
     return json.dumps({**document, **fields}).encode("utf-8")
 
 
-def dashboard_named(name):
-    """The bytes of the example dashboard with the name `name`."""
+def dashboard_named(name, **fields):
+    """The bytes of the example dashboard with the name `name` and the members `fields`."""
     document = json.loads(DASHBOARD.read_text(encoding="utf-8"))
-    document["name"] = name
+    document.update(fields, name=name)
     return json.dumps(document).encode("utf-8")
 
 

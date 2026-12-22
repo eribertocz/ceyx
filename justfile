@@ -174,6 +174,13 @@ full-matrix:
 storage-load:
     cargo run --locked --release -p ceyx-activity-log --example storage_load
 
+# TST-2.5 kind 16, CIN-2.1, ADM-11.4: the last release, built from its tag, and this version on
+# one S3-compatible store, as the job `upgrade` of the workflow `storage-load` runs it. It needs
+# Docker, for the store, and the packages of `conformance/requirements.txt`.
+upgrade:
+    python3 conformance/upgrade/build.py target/upgrade
+    python3 -m unittest discover -s conformance/upgrade -t .
+
 # Runs the conformance cases of one rule or case identifier.
 conformance id:
     #!/usr/bin/env bash
