@@ -219,6 +219,27 @@ the whole project, never only when asked, and changes the strategy when a cause 
    while the implementation runs makes `scope` fail; #695 lost a run that way.
 9. **Check every path an issue needs, the closed lists of names included, before it is
    approved.** #697 was replaced by #703 for the four paths of the list of contract names.
+10. **Build what a paired branch adds before the issue is opened.** Add the new contract names
+    locally, run `cargo build -p ceyx-contracts` (the generated reader refuses keywords,
+    patterns and `$ref` forms outside the tables of CON-1.26), `check_contracts.py` and
+    `compatibility.py` against the last tag (CON-1.15), then revert the names. Read every
+    schema that lists the closed list of contracts (`ceyx.feed_records`, `ceyx.page`). On
+    2026-12-21, #716 was replaced twice (#744, #746) for faults each of these finds.
+11. **Find every file with the code, not with the specification.** Before writing "Files",
+    grep the crates and the browser for each route, table, count and type the rules touch: the
+    tests that count routes, the HTTP server for a header on every answer, the reader of every
+    stored form, the configuration of the test runner for an image. #738 was replaced twice
+    (#747, #752) for `Dialog.svelte` and `matrix.ts`.
+12. **One approval pull request per round.** When a session finds several gaps, gather every
+    replacement of the round in one approval pull request (#745 approved #746 and #747).
+13. **An image that differs between CI runs is the runner, not the screen.** Ask first whether
+    Chromium draws it the same way twice (partial raster, focus painted late), before moving
+    the screen by a pixel.
+14. **Measure every run and propose the remedy unasked.** The specification author owns the
+    time of the project: at each round, read the start, the queue and the slowest jobs of the
+    last runs, find where time goes, and bring the maintainer the change with its numbers, in
+    the next issue of its area. The maintainer should never have to ask for an improvement
+    (2026-12-21: the matrix waited 8 min 38 s for `security`; #757 and CIN-3.13).
 
 ## How the maintainer works
 
@@ -363,3 +384,5 @@ The specification author keeps every session moving:
 | 2026-12-20 | Pull requests #690, #702 | Each lost a run of CI to a check (image, coverage) run only in CI, and their dropped runs were re-run late | Where the time goes 1; lesson 7; CIN-3.19 |
 | 2026-12-20 | Pull request #695 | The paired branch merged `main` while the implementation ran; `scope` failed | Lesson 8 |
 | 2026-12-20 | Issue #697 | Approved without the paths of the closed list of contract names; replaced by #703 | Lesson 9 |
+| 2026-12-21 | Issues #716, #744 | The paired schemas did not build with the generated reader, broke CON-1.15 against v0.2.0 and left `ceyx.feed_records` and `ceyx.page` out; three replacements and about 20 hours with the quota | Lessons 10 and 12 |
+| 2026-12-21 | Issues #738, #747 | `Dialog.svelte` and `matrix.ts` were not in "Files"; the unstable image cost three full runs | Lessons 11 and 13 |
