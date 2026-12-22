@@ -224,11 +224,12 @@ async fn measure(run: &Run, every_kind: &[Kind], every: usize) -> Result<Row, Fa
         kinds.push(format!("{} {}", kind.name(), stopped.points));
         settled = settled.max(stopped.settled);
         failures.extend(stopped.failures.iter().map(|(failure, points)| {
-            let first = points.iter().min();
+            let first = points.iter().min().map(|point| format!("{point:?}"));
             format!(
-                "{failure} ({}, not at {} points, the first {first:?})",
+                "{failure} ({}, not at {} points, the first {})",
                 kind.name(),
-                points.len()
+                points.len(),
+                first.unwrap_or_default(),
             )
         }));
     }
