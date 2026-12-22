@@ -60,7 +60,7 @@ export class RecordingServer {
 
 /** The ports of `server` and `timers`, with a randomness that always gives one half. */
 export function recordingPorts(server: RecordingServer, timers: FakeTimers): Ports {
-  return { fetch: server.fetch, wait: timers.wait, random: () => 0.5 };
+  return { fetch: server.fetch, wait: timers.wait, random: () => 0.5, now: () => 0 };
 }
 
 /** A JSON answer of `status` whose body is `value`, with `headers`. */

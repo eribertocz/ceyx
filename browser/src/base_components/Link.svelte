@@ -3,7 +3,8 @@
   native `a` with `href`, named by its text; Enter follows it. An address of another origin opens
   in a new tab, with `rel="noopener noreferrer"`. Its states are default (the color `action`,
   underlined, so that color is not its only sign), hover (`surface-sunken` behind it) and focus
-  (the ring of DSG-5.5).
+  (the ring of DSG-5.5). A Link may lead to the screen or the area shown, with
+  `aria-current="page"` (NAV-16.2, NAV-15.2).
 -->
 <script lang="ts">
   import { linkOpening } from "./catalog/link";
@@ -15,9 +16,11 @@
     text: Shown;
     /** The address it goes to. */
     href: string;
+    /** Whether it leads to the screen or the area shown (NAV-16.2, NAV-15.2). */
+    current?: boolean;
   }
 
-  const { text, href }: Properties = $props();
+  const { text, href, current = false }: Properties = $props();
 
   const catalog = catalogInUse();
   const opening = $derived(linkOpening(href, location.origin));
@@ -27,6 +30,7 @@
   class="ceyx-link"
   data-component="link"
   {href}
+  aria-current={current ? "page" : undefined}
   target={opening.tab === "new" ? "_blank" : undefined}
   rel={opening.tab === "new" ? opening.rel : undefined}
 >

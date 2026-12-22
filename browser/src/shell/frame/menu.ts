@@ -1,7 +1,8 @@
 /**
  * The person's menu of the frame (NAV-1.5): Preferences, a link to its screen (NAV-1.7); "Help",
  * a link to the help address of the configuration, absent when none is configured; "Keyboard
- * shortcuts", always there; and "Sign out", in this order.
+ * shortcuts", always there; and "Sign out", in this order. In 0.3.0 `screen.activity`, a link to
+ * `/activity`, follows Preferences (NAV-16.2, NAV-15.7).
  */
 import type { TextKey } from "../../texts";
 
@@ -34,5 +35,17 @@ export function personMenuOf(help: string | undefined): readonly PersonMenuItem[
     ...(help === undefined ? [] : [{ href: help, text: "frame.menu.help" } as const]),
     { value: "shortcuts", text: "frame.menu.shortcuts" },
     { value: "sign-out", text: "frame.menu.sign_out" },
+  ];
+}
+
+/**
+ * The items of the person's menu of 0.3.0 (NAV-16.2): Preferences, `screen.activity`, Help when
+ * `help` is configured, Keyboard shortcuts and Sign out, in that order.
+ */
+export function personMenuOf030(help: string | undefined): readonly PersonMenuItem[] {
+  return [
+    { href: "/preferences", text: "screen.preferences" },
+    { href: "/activity", text: "screen.activity" },
+    ...personMenuOf(help).slice(1),
   ];
 }

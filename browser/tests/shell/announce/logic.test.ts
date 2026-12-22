@@ -119,3 +119,26 @@ describe("the connection lost (ERR-5.4, errors test case 22)", () => {
     });
   });
 });
+
+describe("a notice with its action (NAV-19.8, NAV-20.3)", () => {
+  test("nav_19_8_the_same_notice_with_another_action_replaces_the_one_shown", () => {
+    const undo = { kind: "button", text: "dialog.deleted.undo", onPress: () => undefined } as const;
+    const notice = {
+      identity: "deleted",
+      tone: "positive",
+      message: "dialog.deleted.undo",
+      action: undo,
+    } as const;
+    const first = showNotice(EMPTY_REGION, notice);
+    const same = showNotice(first, { ...notice });
+    expect(same).toBe(first);
+    const other = showNotice(first, {
+      identity: "deleted",
+      tone: "positive",
+      message: "dialog.deleted.undo",
+      action: { kind: "link", text: "trash.recovered.show", href: "/trash" },
+    });
+    expect(other.notices).toHaveLength(1);
+    expect(other.notices[0]?.action?.kind).toBe("link");
+  });
+});

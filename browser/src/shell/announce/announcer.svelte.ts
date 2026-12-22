@@ -5,7 +5,16 @@
 import type { Text } from "../../base_components";
 import { connectionChanged, type ConnectionEvent, type ConnectionStatus } from "./connection";
 import { focusHeadingOf } from "./focus";
-import { EMPTY_REGION, dismissNotice, say, sayError, type RegionContent } from "./region";
+import {
+  EMPTY_REGION,
+  dismissNotice,
+  say,
+  sayError,
+  showNotice,
+  type RegionContent,
+  type ShownNotice,
+  type Words,
+} from "./region";
 
 /** The live region of one screen and what it is told. */
 export class Announcer {
@@ -51,6 +60,21 @@ export class Announcer {
     if (change.retry) {
       this.#retry();
     }
+  }
+
+  /**
+   * Says `said` once, out of sight, such as what an act did (NAV-18.4, NAV-19.1): a text of the
+   * catalog, or words already written, such as what "Load more" added (DSG-10.3).
+   */
+  say(said: Text | Words): void {
+    const words: Words =
+      typeof said === "object" && "kind" in said ? said : { kind: "text", text: said };
+    this.content = say(this.content, words);
+  }
+
+  /** Shows `shown`, in the place of the notice about the same thing (NAV-19.8, NAV-20.3). */
+  notice(shown: ShownNotice): void {
+    this.content = showNotice(this.content, shown);
   }
 
   /** The person dismissed the notice `identity` (NAV-6.9). */

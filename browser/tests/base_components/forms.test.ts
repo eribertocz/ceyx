@@ -212,6 +212,31 @@ describe("the Search field (DSG-10.3)", () => {
     expect(onSearch).toHaveBeenCalledOnce();
   });
 
+  test("nav_17_3_the_field_holds_the_text_of_the_search_shown", () => {
+    const view = render(SearchField, {
+      props: { label: "search.label", onSearch: vi.fn(), value: "sales" },
+    });
+    expect(view.getByRole("searchbox", { name: "Search the library" })).toHaveProperty(
+      "value",
+      "sales",
+    );
+  });
+
+  test("nav_17_3_escape_clears_the_field_and_tells_the_screen", async () => {
+    const onClear = vi.fn();
+    const view = render(SearchField, {
+      props: { label: "search.label", onSearch: vi.fn(), value: "sales", onClear },
+    });
+    const box = view.getByRole("searchbox", { name: "Search the library" });
+    box.focus();
+    await fireEvent.keyDown(box, { key: "Escape" });
+    await tick();
+    expect(box).toHaveProperty("value", "");
+    expect(onClear).toHaveBeenCalledOnce();
+    await fireEvent.keyDown(box, { key: "Escape" });
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+
   test("dsg_10_3_a_loading_search_field_is_busy_and_enter_searches_nothing_more", async () => {
     const onSearch = vi.fn();
     const view = render(SearchField, { props: { label: "frame.more", onSearch, loading: true } });

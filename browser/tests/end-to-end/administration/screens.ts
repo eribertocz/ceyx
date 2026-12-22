@@ -1,0 +1,42 @@
+// What the tests of the screens of 0.3.0 in a real browser share: opening a scene of the test page
+// (`scenes.ts`), drawn by `harness.ts`, which the page loads from the source folder through the
+// address Vite gives a file outside the root of the page (`/@fs/<path>`), `width` CSS px wide.
+import type { Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+
+import { expect } from "../base_components/gallery";
+import type { Scene } from "./scenes";
+
+export { expect, test } from "../base_components/gallery";
+
+/** The address of `harness.ts` on the server of the test page. */
+const HARNESS = `/@fs${fileURLToPath(new URL("harness.ts", import.meta.url))}`;
+
+/** The module `harness.ts`, as the page loads it. */
+interface HarnessModule {
+  /** Draws the scene `name`. */
+  readonly mountScene: (name: string) => void;
+}
+
+/** The two widths of the reference images (FLU-6.4): a phone and a computer. */
+export const WIDTHS = [390, 1440] as const;
+
+/** Opens the scene `scene`, `width` CSS px wide, once its `main` is drawn. */
+export async function openScene(page: Page, scene: Scene, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/");
+  await page.evaluate(
+    async ([address, name]) => {
+      const harness = (await import(/* @vite-ignore */ address)) as HarnessModule;
+      harness.mountScene(name);
+    },
+    [HARNESS, scene] as const,
+  );
+  await expect(page.getByRole("main")).toBeVisible();
+}
+
+/** Makes the window as high as the page, so that the whole screen is in its image. */
+export async function fitHeight(page: Page, width: number): Promise<void> {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width, height: Math.max(height, 900) });
+}

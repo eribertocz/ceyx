@@ -74,6 +74,7 @@ export const SPANISH_FOLDERS: Readonly<Record<keyof typeof ENGLISH_FOLDERS, stri
   "access.level.edit": "Puede editar",
   "access.level.manage": "Puede administrar",
   "access.here": "Esta carpeta",
+  "access.source": "Desde",
   "access.from": "Desde {name}",
   "access.add": "Agregar el grupo",
   "access.remove": "Quitar el grupo {name}",

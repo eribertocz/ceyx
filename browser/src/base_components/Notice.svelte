@@ -2,15 +2,24 @@
   Notice (DSG-10.3): something that happened and needs no decision (ERR-5.4). It is drawn inside
   the polite live region of NAV-6.9, with a close button. Positive, warning and negative differ
   by their icon and by their message, which states what happened; a negative notice also shows
-  the word of `common.error`. Escape closes it when it has the focus (NAV-10.2).
+  the word of `common.error`. It may carry one action after its message: a Button, such as "Undo"
+  (NAV-19.8), or a Link, such as "Show it" (NAV-20.3). Escape closes it when it has the focus
+  (NAV-10.2).
 -->
 <script lang="ts">
   import { Icon, type IconName } from "../icons";
+  import Button from "./Button.svelte";
   import IconButton from "./IconButton.svelte";
+  import Link from "./Link.svelte";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** The three kinds of notice. */
   type Tone = "positive" | "warning" | "negative";
+
+  /** The one action of a notice: a Button that acts, or a Link to a place. */
+  type Action =
+    | { readonly kind: "button"; readonly text: Text; readonly onPress: () => void }
+    | { readonly kind: "link"; readonly text: Text; readonly href: string };
 
   /** The properties of a notice. */
   interface Properties {
@@ -20,9 +29,11 @@
     message: Text;
     /** What is done when it is closed. */
     onClose: () => void;
+    /** Its one action, if any. */
+    action?: Action | undefined;
   }
 
-  const { tone, message, onClose }: Properties = $props();
+  const { tone, message, onClose, action }: Properties = $props();
 
   const catalog = catalogInUse();
 
@@ -50,6 +61,11 @@
     {/if}
     <span>{textIn(catalog, message)}</span>
   </p>
+  {#if action?.kind === "button"}
+    <Button text={action.text} onActivate={action.onPress} />
+  {:else if action?.kind === "link"}
+    <Link text={action.text} href={action.href} />
+  {/if}
   <IconButton text="common.close" icon="x" onActivate={onClose} />
 </div>
 

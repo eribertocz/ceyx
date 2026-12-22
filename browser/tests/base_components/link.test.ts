@@ -83,3 +83,13 @@ describe("the link item of the Menu (DSG-10.3, components test case 8)", () => {
     expect(view.getByTestId("acted").textContent).toBe("");
   });
 });
+
+describe("the current Link (NAV-16.2, NAV-15.2)", () => {
+  test("nav_16_2_a_link_to_the_screen_shown_has_aria_current_page", () => {
+    const view = render(Link, { props: { text: "screen.home", href: "/", current: true } });
+    expect(view.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+    cleanup();
+    const other = render(Link, { props: { text: "screen.home", href: "/" } });
+    expect(other.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
+  });
+});

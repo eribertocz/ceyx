@@ -21,6 +21,14 @@ export interface Spoken {
 /** The kind of a notice: what happened was good, needs attention, or failed (DSG-10.3). */
 export type NoticeTone = "positive" | "warning" | "negative";
 
+/**
+ * The one action a notice may carry (NAV-19.8, NAV-20.3): a Button that does an act, such as
+ * "Undo", or a Link to a place, such as "Show it".
+ */
+export type NoticeAction =
+  | { readonly kind: "button"; readonly text: Text; readonly onPress: () => void }
+  | { readonly kind: "link"; readonly text: Text; readonly href: string };
+
 /** A notice shown in the region; one per identity. */
 export interface ShownNotice {
   /** What the notice is about; a new notice about it replaces the one shown. */
@@ -29,6 +37,8 @@ export interface ShownNotice {
   readonly tone: NoticeTone;
   /** What happened. */
   readonly message: Text;
+  /** Its one action, if any. */
+  readonly action?: NoticeAction;
 }
 
 /** What the live region of a screen holds. */
@@ -68,7 +78,11 @@ export function sayError(content: RegionContent, identity: string, title: Text):
  */
 export function showNotice(content: RegionContent, notice: ShownNotice): RegionContent {
   const shown = content.notices.find((each) => each.identity === notice.identity);
-  if (shown?.tone === notice.tone && shown.message === notice.message) {
+  if (
+    shown?.tone === notice.tone &&
+    shown.message === notice.message &&
+    shown.action === notice.action
+  ) {
     return content;
   }
   const notices =

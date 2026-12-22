@@ -181,3 +181,53 @@ describe("the connection lost (ERR-5.4, errors test case 22)", () => {
     stop();
   });
 });
+
+describe("what an act says and the notice with its action (NAV-18.4, NAV-19.8, NAV-20.3)", () => {
+  test("nav_18_4_say_puts_a_text_of_the_catalog_in_the_polite_region_once", () => {
+    const announcer = new Announcer(() => undefined);
+    const region = regionIn(drawRegion(announcer));
+    announcer.say({ key: "item.favorite.added", arguments: { name: "Budget review" } });
+    flushSync();
+    expect(region.textContent).toContain("Budget review added to favorites.");
+    expect(region.querySelectorAll(".spoken")).toHaveLength(1);
+  });
+
+  test("nav_17_3_say_puts_words_already_written_in_the_polite_region", () => {
+    const announcer = new Announcer(() => undefined);
+    const region = regionIn(drawRegion(announcer));
+    announcer.say({ kind: "heading", heading: "3 more loaded" });
+    flushSync();
+    expect(region.textContent).toContain("3 more loaded");
+  });
+
+  test("nav_19_8_a_notice_with_a_button_does_its_act_when_pressed", async () => {
+    const announcer = new Announcer(() => undefined);
+    const region = regionIn(drawRegion(announcer));
+    const pressed: string[] = [];
+    announcer.notice({
+      identity: "deleted d_1",
+      tone: "positive",
+      message: { key: "dialog.deleted", arguments: { name: "Budget review" } },
+      action: { kind: "button", text: "dialog.deleted.undo", onPress: () => pressed.push("undo") },
+    });
+    flushSync();
+    const undo = within(region).getByRole("button", { name: english("dialog.deleted.undo") });
+    await fireEvent.click(undo);
+    expect(pressed).toEqual(["undo"]);
+    expect(document.activeElement).not.toBe(undo);
+  });
+
+  test("nav_20_3_a_notice_with_a_link_leads_to_its_place", () => {
+    const announcer = new Announcer(() => undefined);
+    const region = regionIn(drawRegion(announcer));
+    announcer.notice({
+      identity: "recovered d_1",
+      tone: "positive",
+      message: { key: "trash.recovered", arguments: { name: "Budget review" } },
+      action: { kind: "link", text: "trash.recovered.show", href: "/folders/f_1?item=d_1" },
+    });
+    flushSync();
+    const link = within(region).getByRole("link", { name: english("trash.recovered.show") });
+    expect(link.getAttribute("href")).toBe("/folders/f_1?item=d_1");
+  });
+});
