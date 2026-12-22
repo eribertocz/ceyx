@@ -19,8 +19,8 @@ use ceyx_storage::tree::{
     recover_changes, trash_changes,
 };
 
-use super::cleaning::{Unrecorded, turn};
-use super::{NoneCondemned, Server, kept};
+use super::cleaning::{Unrecorded, inputs, turn};
+use super::{NoneCondemned, Server, kept, settings};
 use crate::cleaning::Cleaned;
 
 /// The person of the tests.
@@ -251,4 +251,29 @@ async fn con_66_4_con_66_3_what_was_recovered_before_the_delete_turn_stays() {
     server.advance_hours(25);
     assert!(matches!(turn(&server, &[]).await, Cleaned::Deleted(_)));
     assert_eq!(left(&server).await.len(), 5, "folders and entries");
+}
+
+#[tokio::test]
+async fn con_66_4_con_66_3_sto_9_7_what_is_recovered_during_the_delete_turn_keeps_all_it_had() {
+    let server = Server::new().await;
+    a_folder_deleted_with_3_entries(&server).await;
+    let digits = "cd".repeat(32);
+    let content = format!("content/{digits}/0");
+    server.store.put(&content, b"version".to_vec());
+    server.advance_hours(2);
+    let turns = server.turns(settings());
+    let removable = turns.removable(inputs(&server, &[])).await.unwrap();
+    assert!(removable.names.len() >= 4, "3 entries and their content");
+
+    let top = Identifier::parse("f_top").unwrap();
+    let recovered = recover_changes(&tree_of(&server).await, &top, &RecoveredInto::Before).unwrap();
+    change_tree(&server, recovered).await;
+    let ended = turns
+        .delete_found(inputs(&server, &[]), &removable.names, &removable)
+        .await
+        .unwrap();
+
+    assert_eq!(ended, Cleaned::Deleted(0));
+    assert_eq!(left(&server).await.len(), 5, "folders and entries");
+    assert_eq!(server.store.names(&content).len(), 1);
 }

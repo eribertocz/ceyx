@@ -78,7 +78,7 @@ pub(super) async fn trash_found(
         let Some(trash) = &folder.trash else { continue };
         if older_than(&trash.until, now, std::time::Duration::ZERO) {
             found.folders.insert(folder.id.clone());
-            let grants = SequenceName::new(&format!("{GRANTS}{}", folder.id.as_str()))?;
+            let grants = grants_of(&folder.id)?;
             found.objects.extend(objects_of(store, &grants).await?);
         }
     }
@@ -195,6 +195,46 @@ pub(super) async fn end_entries(
         ended += 1;
     }
     Ok(ended)
+}
+
+/// The objects of what of `found` stayed once the entries and the folders past their time ended:
+/// the steps and the content of an entry whose sequence goes on, and the grants of a folder the
+/// tree still holds. None of them may be deleted, or what was recovered would lose its past.
+///
+/// # Errors
+///
+/// `CYX_STO_CORRUPT` when a step is damaged; the failure of the store.
+pub(super) async fn stayed(
+    store: &dyn ObjectStore,
+    forms: &dyn NameForm,
+    found: &TrashFound,
+) -> Result<BTreeSet<ObjectName>, Failure> {
+    let mut objects = BTreeSet::new();
+    for sequence in &found.ending {
+        if matches!(
+            read_sequence(store, sequence).await?,
+            SequenceState::Open { .. }
+        ) {
+            objects.extend(objects_of(store, sequence).await?);
+            objects.extend(contents_of(store, sequence).await?);
+        }
+    }
+    let tree = read_tree(store, forms).await?;
+    for folder in &found.folders {
+        if tree.folder(folder).is_some() {
+            objects.extend(objects_of(store, &grants_of(folder)?).await?);
+        }
+    }
+    Ok(objects)
+}
+
+/// The sequence of the grants of `folder` (STO-2.3).
+///
+/// # Errors
+///
+/// [`Failure::internal`] when its name is not one of a sequence.
+fn grants_of(folder: &Identifier) -> Result<SequenceName, Failure> {
+    SequenceName::new(&format!("{GRANTS}{}", folder.as_str()))
 }
 
 /// The kind of claim of the kind `kind` of `ceyx.entry_state`.

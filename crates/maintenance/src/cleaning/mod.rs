@@ -32,7 +32,7 @@ use crate::turn::Turns;
 use condemned::{first_condemned, read_list, write_list};
 use ending::Ending;
 use folders::TreeRemoval;
-use trash::{TrashFound, end_entries, trash_found};
+use trash::{TrashFound, end_entries, stayed, trash_found};
 
 /// The prefix of the names of the content objects (STO-3.1).
 const CONTENT_PREFIX: &str = "content/";
@@ -66,9 +66,9 @@ pub enum Cleaned {
 }
 
 /// What is removable now, and what the delete turn does first.
-struct Removable {
+pub(crate) struct Removable {
     /// The names.
-    names: BTreeSet<ObjectName>,
+    pub(crate) names: BTreeSet<ObjectName>,
     /// What of the trash bin is past its time.
     trash: TrashFound,
 }
@@ -162,12 +162,28 @@ impl Turns<'_, '_> {
             return Ok(Cleaned::Taken);
         };
         self.notice(&taken).await?;
-        let now = self.writer.clock.wall_time();
-        let condemned: BTreeSet<ObjectName> = read_list(self.writer.store, &list)
+        let condemned = read_list(self.writer.store, &list)
             .await?
             .into_iter()
             .collect();
         let removable = self.removable(inputs).await?;
+        self.delete_found(inputs, &condemned, &removable).await
+    }
+
+    /// Deletes what of `condemned` is in `removable`, once the entries and the folders past
+    /// their time ended; what of them was recovered since `removable` was read is spared whole
+    /// (STO-9.7, CON-66.3).
+    ///
+    /// # Errors
+    ///
+    /// The failures of storage and of the feed.
+    pub(crate) async fn delete_found(
+        &self,
+        inputs: CleaningInputs<'_>,
+        condemned: &BTreeSet<ObjectName>,
+        removable: &Removable,
+    ) -> Result<Cleaned, Failure> {
+        let now = self.writer.clock.wall_time();
         let ending = Ending {
             writer: self.writer,
             feed: self.feed,
@@ -180,8 +196,12 @@ impl Turns<'_, '_> {
             levels: inputs.levels,
         };
         let folders = removal.remove(&removable.trash.folders, now).await?;
+        let stayed = stayed(self.writer.store, inputs.forms, &removable.trash).await?;
         let mut deleted = 0;
         for name in in_order(condemned.intersection(&removable.names)) {
+            if stayed.contains(name) {
+                continue;
+            }
             self.writer.store.delete(name).await?;
             deleted += 1;
         }
@@ -196,7 +216,11 @@ impl Turns<'_, '_> {
     }
 
     /// Everything removable now (STO-9.10).
-    async fn removable(&self, inputs: CleaningInputs<'_>) -> Result<Removable, Failure> {
+    ///
+    /// # Errors
+    ///
+    /// The failures of storage.
+    pub(crate) async fn removable(&self, inputs: CleaningInputs<'_>) -> Result<Removable, Failure> {
         let store = self.writer.store;
         let clock = self.writer.clock;
         let now = clock.wall_time();
