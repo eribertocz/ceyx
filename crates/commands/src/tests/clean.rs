@@ -254,7 +254,7 @@ fn other_step(body: &[u8]) -> Vec<u8> {
 
 /// One turn on `store`, `hours` after the time of the tests, with the settings of 0.3.0.
 fn turned(name: &str, store: &dyn ObjectStore, hours: u64) -> Result<(), Stopped> {
-    let configuration = configuration_0_3_0(name, Path::new("/srv/ceyx"), "");
+    let configuration = configuration_0_3_0(name, &std::env::temp_dir(), "");
     let text = std::fs::read_to_string(configuration).unwrap();
     let read_configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
     let mut source = super::serve::secrets();
