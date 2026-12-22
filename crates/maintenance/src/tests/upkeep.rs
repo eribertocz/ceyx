@@ -200,7 +200,7 @@ async fn sto_9_10_an_attempt_older_than_its_time_goes_and_a_newer_one_stays() {
 }
 
 #[tokio::test]
-async fn sto_11_13_case_48_the_check_lists_the_step_of_an_entry_whose_content_is_gone() {
+async fn sto_11_13_sto_11_16_case_48_the_check_lists_the_step_of_an_entry_whose_content_is_gone() {
     let server = Server::new().await;
     trash_a_dashboard(&server).await;
     let content = server.store.list("content/").await.unwrap();
