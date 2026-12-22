@@ -2,20 +2,20 @@
 //! asks (CON-16.4, CON-64.5, CON-65, STO-5.4).
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex};
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{EntryDocument, EntryStateKind, GrantsGrantsItem};
 use ceyx_index::library::{
-    FolderView, Freshness, IndexedEntry, LibraryIndex, SearchQuery, TextPlace, Viewer,
+    EntryHead, FolderView, FoundEntry, Freshness, LibraryIndex, SearchQuery, TextPlace, Viewer,
 };
 use ceyx_roles::{Action, Actions, Asker, Grant, Level, RoleGrants};
 use ceyx_text::collation::Collation;
 
 use super::document::{Received, deliver};
 use super::place::{EntryPlace, left_of, place_in};
-use super::state::{identity_of, state_of_body};
 use crate::trash::trash_of;
 
 /// The order of a list (CON-16.4).
@@ -56,6 +56,19 @@ pub struct ListViewer<'a> {
     roles: &'a RoleGrants,
     /// The folder tree and the grants of the index.
     folders: FolderView,
+    /// How many folders the tree has.
+    most: usize,
+    /// Where the entries of each folder are and the `may` of the person on them, worked out
+    /// once per folder: every entry of a folder that was not deleted alone has the same.
+    places: Mutex<HashMap<Identifier, Arc<Placed>>>,
+}
+
+/// Where an entry is, and the `may` of the person there.
+struct Placed {
+    /// Where it is.
+    place: EntryPlace,
+    /// The `may`.
+    may: Actions,
 }
 
 impl<'a> ListViewer<'a> {
@@ -70,10 +83,13 @@ impl<'a> ListViewer<'a> {
         index: &LibraryIndex,
         freshness: &dyn Freshness,
     ) -> Result<Self, Failure> {
+        let folders = index.folder_view(freshness)?;
         Ok(Self {
             asker,
             roles,
-            folders: index.folder_view(freshness)?,
+            most: folders.folders().count(),
+            folders,
+            places: Mutex::default(),
         })
     }
 }
@@ -91,48 +107,64 @@ fn grants_of(items: &[GrantsGrantsItem]) -> Vec<Grant> {
         .collect()
 }
 
-/// Where `entry` is, from what the index holds (STO-5.4).
-fn place_of(entry: &IndexedEntry, folders: &FolderView, roles: &RoleGrants) -> EntryPlace {
-    let folder_of = |id: &Identifier| folders.folder(id);
-    let grants = |id: &Identifier| grants_of(folders.grants(id));
-    let most = folders.folders().count();
-    let live = |id: &Identifier| folders.folder(id).is_some_and(|folder| !folder.in_trash());
-    match trash_of(entry.trash.as_ref(), &entry.folder, folder_of) {
-        Some(trash) => {
-            let left = live(&trash.from)
-                .then(|| place_in(&trash.from, &folder_of, &grants, most))
-                .flatten();
-            EntryPlace::Trash {
-                left: left_of(left, roles),
-                trash,
-            }
-        }
-        None if live(&entry.folder) => place_in(&entry.folder, &folder_of, &grants, most)
-            .map_or(EntryPlace::Nowhere, EntryPlace::Folder),
-        None => EntryPlace::Nowhere,
-    }
-}
-
 impl ListViewer<'_> {
-    /// The `may` of the person on `entry`, from the index.
-    fn may_of(&self, entry: &IndexedEntry, folders: &FolderView) -> Actions {
-        place_of(entry, folders, self.roles).may(&self.asker, self.roles)
+    /// Where `entry` is, from what the index held when the viewer was made (STO-5.4).
+    fn place_of(&self, entry: &EntryHead) -> EntryPlace {
+        let folders = &self.folders;
+        let folder_of = |id: &Identifier| folders.folder(id);
+        let grants = |id: &Identifier| grants_of(folders.grants(id));
+        let live = |id: &Identifier| folders.folder(id).is_some_and(|folder| !folder.in_trash());
+        match trash_of(entry.trash.as_deref(), &entry.folder, folder_of) {
+            Some(trash) => {
+                let left = live(&trash.from)
+                    .then(|| place_in(&trash.from, &folder_of, &grants, self.most))
+                    .flatten();
+                EntryPlace::Trash {
+                    left: left_of(left, self.roles),
+                    trash,
+                }
+            }
+            None if live(&entry.folder) => place_in(&entry.folder, &folder_of, &grants, self.most)
+                .map_or(EntryPlace::Nowhere, EntryPlace::Folder),
+            None => EntryPlace::Nowhere,
+        }
+    }
+
+    /// Where `entry` is and the `may` of the person on it. A lock that broke is not used: the
+    /// answer is worked out again.
+    fn placed(&self, entry: &EntryHead) -> Arc<Placed> {
+        let work_out = || {
+            let place = self.place_of(entry);
+            let may = place.may(&self.asker, self.roles);
+            Arc::new(Placed { place, may })
+        };
+        if entry.trash.is_some() {
+            return work_out();
+        }
+        let Ok(mut worked_out) = self.places.lock() else {
+            return work_out();
+        };
+        if let Some(placed) = worked_out.get(&entry.folder) {
+            return Arc::clone(placed);
+        }
+        let placed = work_out();
+        worked_out.insert(entry.folder.clone(), Arc::clone(&placed));
+        placed
     }
 }
 
 impl Viewer for ListViewer<'_> {
-    fn may_view(&self, entry: &IndexedEntry, folders: &FolderView) -> bool {
-        !self.may_of(entry, folders).is_empty()
+    fn may_view(&self, entry: &EntryHead, _: &FolderView) -> bool {
+        !self.placed(entry).may.is_empty()
     }
 
-    fn counts_text(&self, entry: &IndexedEntry, place: TextPlace) -> bool {
-        !matches!(place, TextPlace::Search(_))
-            || self.may_of(entry, &self.folders).contains(Action::Edit)
+    fn counts_text(&self, entry: &EntryHead, place: TextPlace) -> bool {
+        !matches!(place, TextPlace::Search(_)) || self.placed(entry).may.contains(Action::Edit)
     }
 }
 
 /// Whether `entry` is kept by `filter`, where it is in the trash bin or not (CON-64.5).
-fn kept(entry: &IndexedEntry, place: &EntryPlace, filter: &ListFilter) -> bool {
+fn kept(entry: &EntryHead, place: &EntryPlace, filter: &ListFilter) -> bool {
     let trash = place.trash();
     let folder_matches = filter.folder.as_ref().is_none_or(|folder| match trash {
         Some(trash) => trash.from == *folder,
@@ -143,33 +175,37 @@ fn kept(entry: &IndexedEntry, place: &EntryPlace, filter: &ListFilter) -> bool {
         && filter.kind.is_none_or(|kind| kind == entry.kind)
 }
 
-/// `entry` as the person receives it, from the state the index holds.
+/// The entries of `found` that `filter` keeps, each as the person receives it, with its key in
+/// `order`.
 fn listed_of(
-    index: &LibraryIndex,
-    entry: &IndexedEntry,
-    place: &EntryPlace,
-    may: &Actions,
+    viewer: &ListViewer<'_>,
+    found: &[FoundEntry],
+    filter: &ListFilter,
     order: ListOrder,
-) -> Result<Option<Listed>, Failure> {
-    let Some(state) = index.entry_state(&entry.id)? else {
-        return Ok(None);
-    };
-    let stored = state_of_body(&state.body, &entry.id)?;
-    let identity = identity_of(&state.body)?;
-    let document = deliver(
-        &stored,
-        &Received {
-            identity: &identity,
-            may,
-            trash: place.trash(),
-            used_in: None,
-        },
-    )?;
-    let key = match order {
-        ListOrder::Name => entry.name.clone(),
-        ListOrder::Changed => entry.changed.as_str().to_owned(),
-    };
-    Ok(Some(Listed { key, document }))
+) -> Result<Vec<Listed>, Failure> {
+    let mut listed = Vec::new();
+    for entry in found {
+        let placed = viewer.placed(&entry.head);
+        if !kept(&entry.head, &placed.place, filter) {
+            continue;
+        }
+        let state = entry.state()?;
+        let document = deliver(
+            &state,
+            &Received {
+                identity: &entry.identity,
+                may: &placed.may,
+                trash: placed.place.trash(),
+                used_in: None,
+            },
+        )?;
+        let key = match order {
+            ListOrder::Name => state.name,
+            ListOrder::Changed => state.changed.as_str().to_owned(),
+        };
+        listed.push(Listed { key, document });
+    }
+    Ok(listed)
 }
 
 /// The order of two entries of a list: by name in `collation`, or newest change first; ties
@@ -216,15 +252,8 @@ pub fn list_entries(
     order: ListOrder,
     collation: &Collation,
 ) -> Result<Vec<Listed>, Failure> {
-    let mut listed = Vec::new();
-    for entry in index.list(freshness, viewer, None)? {
-        let place = place_of(&entry, &viewer.folders, viewer.roles);
-        if !kept(&entry, &place, filter) {
-            continue;
-        }
-        let may = place.may(&viewer.asker, viewer.roles);
-        listed.extend(listed_of(index, &entry, &place, &may, order)?);
-    }
+    let found = index.list_found(freshness, viewer, filter.folder.as_ref())?;
+    let listed = listed_of(viewer, &found, filter, order)?;
     Ok(sorted(listed, order, collation))
 }
 
@@ -243,29 +272,12 @@ pub fn search_entries(
     kind: Option<EntryStateKind>,
     collation: &Collation,
 ) -> Result<Vec<Listed>, Failure> {
-    let mut found = Vec::new();
-    let mut after: Option<Identifier> = None;
-    loop {
-        let page = index.search(freshness, viewer, query, &BTreeSet::new(), after.as_ref())?;
-        after = page.entries.last().map(|entry| entry.id.clone());
-        found.extend(page.entries);
-        if !page.more {
-            break;
-        }
-    }
+    let found = index.search_found(freshness, viewer, query, &BTreeSet::new())?;
     let filter = ListFilter {
         folder: None,
         kind,
         trash: false,
     };
-    let mut listed = Vec::new();
-    for entry in found {
-        let place = place_of(&entry, &viewer.folders, viewer.roles);
-        if !kept(&entry, &place, &filter) {
-            continue;
-        }
-        let may = place.may(&viewer.asker, viewer.roles);
-        listed.extend(listed_of(index, &entry, &place, &may, ListOrder::Name)?);
-    }
+    let listed = listed_of(viewer, &found, &filter, ListOrder::Name)?;
     Ok(sorted(listed, ListOrder::Name, collation))
 }

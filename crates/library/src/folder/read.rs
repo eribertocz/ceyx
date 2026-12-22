@@ -1,12 +1,15 @@
 //! A folder read by one person: what they receive of it, or not found (CON-17.5, CON-17.6,
 //! ROL-9.6, ROL-10.1).
 
+use std::sync::Arc;
+
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{Date, FolderDocument};
 use ceyx_roles::{Action, Asker, Item, RoleGrants};
+use ceyx_storage::sequence::end_after;
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::{FolderOwner, NameForm, read_tree};
+use ceyx_storage::tree::{FolderOwner, HeldTree, NameForm, read_tree};
 
 use super::document::deliver;
 use super::id::personal_folder_id_in;
@@ -52,6 +55,26 @@ impl Viewer<'_> {
 /// `CYX_LIB_NOT_FOUND`: the same answer for "does not exist" and "may not be seen" (PRI-8).
 fn not_found() -> Failure {
     Failure::new(ErrorCode::LIB_NOT_FOUND)
+}
+
+/// The folder tree as storage holds it now, when the caller read it before as `read`
+/// (STO-5.4): one read confirms that no step follows the last one of `read` (STO-3.5), and then
+/// the tree is `read` itself, since a step holds the whole tree and never changes (STO-3.13);
+/// otherwise the tree is read whole again.
+///
+/// # Errors
+///
+/// The failures of [`read_tree`].
+pub(crate) async fn read_tree_again(
+    reading: FolderReading<'_>,
+    read: &Arc<HeldTree>,
+) -> Result<Arc<HeldTree>, Failure> {
+    if let Some(last) = read.last()
+        && end_after(reading.store, last.clone()).await? == *last
+    {
+        return Ok(Arc::clone(read));
+    }
+    read_tree(reading.store, reading.forms).await.map(Arc::new)
 }
 
 /// The folder `id` as `viewer` receives it, read from storage (STO-5.4): its name and their own

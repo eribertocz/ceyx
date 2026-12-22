@@ -1,6 +1,8 @@
 //! `set_grants` (CON-17.10, CON-51), and the acts tried in `try` mode: `set_grants` and
 //! `move_folder` answer who gains and loses access, and change nothing (CON-17.4, CON-63).
 
+use std::sync::Arc;
+
 use ceyx_activity_log::record::{Act, ActedOn, Actor, Change, RecordedAct};
 use ceyx_contracts::document::{Identifier, Node};
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -18,6 +20,7 @@ use super::document::folder_identity;
 use super::grants::{StoredGrants, grants_body, grants_sequence, read_folder_grants};
 use super::place::read_place;
 use super::preview::{Tried, access_preview, effective_with, read_all_grants, subtree};
+use super::read::{FolderReading, read_tree_again};
 use super::recover::trashed_may;
 use super::request::Requester;
 use super::tree_act::FolderActs;
@@ -102,6 +105,8 @@ struct GrantsPlan<'a, 'b> {
     acts: FolderActs<'a>,
     /// Who asks.
     requester: &'b Requester<'b>,
+    /// The tree the act was checked on.
+    tree: &'b Arc<HeldTree>,
     /// The act.
     request: &'b GrantsRequest,
 }
@@ -111,7 +116,11 @@ impl ActPlan for GrantsPlan<'_, '_> {
 
     fn read_and_check<'a>(&'a self, store: &'a dyn ObjectStore) -> StoreFuture<'a, ActState<()>> {
         Box::pin(async move {
-            let tree = read_tree(store, self.acts.reading.forms).await?;
+            let reading = FolderReading {
+                store,
+                ..self.acts.reading
+            };
+            let tree = read_tree_again(reading, self.tree).await?;
             let request = self.request;
             checked_folder(
                 &self.acts,
@@ -163,7 +172,7 @@ pub async fn set_grants(
 ) -> Result<(), Failure> {
     let sequence = grants_sequence(&request.folder)?;
     for _ in 0..MOST_TURNS {
-        let tree = read_tree(acts.reading.store, acts.reading.forms).await?;
+        let tree = Arc::new(read_tree(acts.reading.store, acts.reading.forms).await?);
         let (_, before) =
             checked_folder(&acts, requester, &tree, &request.folder, &request.on).await?;
         declared.check(&request.grants)?;
@@ -192,6 +201,7 @@ pub async fn set_grants(
         let plan = GrantsPlan {
             acts,
             requester,
+            tree: &tree,
             request,
         };
         match run_act(acts.writer, &sequence, &plan, &records).await? {
