@@ -130,7 +130,9 @@ this file fixes what a record is, when it is written and how the log proves it i
   equals the record that carries it. It is one-at-a-time work
   (STO-7) and safe when two servers do it. `ceyx activity verify` (ADM-7) fails on a missing
   day, a missing chain, a chain without its closing record, a wrong count, a broken
-  `previous` or a signature that does not verify.
+  `previous` or a signature that does not verify. A day past `keep.activity` is verified by its
+  digest alone, by the command and by CON-67.6: its chains are never missing. After the keeping
+  time is raised, a day removed before is reported missing until it is past the new time.
 - **CON-15.13.** The chain proves order and wholeness against anyone who cannot write to the
   store and sign with Ceyx's key. Who can do both can forge it (STO-10.4); the installation
   guide (ADM-9) therefore requires that only the cleaning role may delete under the activity
@@ -192,7 +194,7 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 12 | One record is altered | `verify` fails on `previous` | CON-15.3 |
 | 13 | Two servers close the same day | One valid `day_closed` is read; `verify` passes | CON-15.12 |
 | 14 | Records older than the keeping time | Removed as whole chains; a `records_removed` record with the count | CON-15.5 |
-| 15 | `ceyx storage clean` removes an item past its time in the trash bin | A record with `actor.kind` `operator`, `command` `storage clean` and `door` `command` | CON-15.7 |
+| 15 | `ceyx storage clean` removes the activity records of a day past their keeping time | A `records_removed` record with `actor.kind` `operator`, `command` `storage clean` and `door` `command` | CON-15.7 |
 | 16 | A record with `actor.kind` `public`; a person actor without `person`; an operator actor with `person` | `CYX_CON_VALUE_INVALID` at `/actor/kind`; `CYX_CON_FIELD_MISSING` at `/actor/person`; `CYX_CON_VALUE_INVALID` at `/actor/person` | CON-15.7 |
 | 17 | `door` `program` without `program`; `door` `browser` with `program`; `refused` without `error`; `done` with `error` | `CYX_CON_FIELD_MISSING` at `/program`; `CYX_CON_VALUE_INVALID` at `/program`; `CYX_CON_FIELD_MISSING` at `/error`; `CYX_CON_VALUE_INVALID` at `/error` | CON-15.7 |
 | 18 | `export_asked` without `receipts`; `publish` with `count`; `day_closed` without `signature`; `publish` without `previous` | `CYX_CON_FIELD_MISSING` at `/receipts`; `CYX_CON_VALUE_INVALID` at `/count`; `CYX_CON_FIELD_MISSING` at `/signature`, at `/previous` | CON-15.7, CON-15.12 |
