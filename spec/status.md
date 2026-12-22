@@ -101,7 +101,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #746 (replacing #744 and #716, which replaced #703), once #737 is merged, with the paired branch `spec/administration-schemas` |
 | The index at its size, and its measurements | M1 | #765 (replacing #763), in parallel with #780 |
 | Commands and composition | 22, 23, B9 | #780 (replacing #769, #762, #760, #756 and #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
-| The server and its store | (rules of 0.1.0) | #782 (it replaces #782 and #768), with the paired branch `spec/list-limits`: the hourly proof (STO-4.2), the read-only mode (ADM-6.6), and the lists and the trash bin at their limits |
+| The server and its store | (rules of 0.1.0) | #782 (it replaces #770 and #768), with the paired branch `spec/list-limits`: the hourly proof (STO-4.2), the read-only mode (ADM-6.6), and the lists and the trash bin at their limits |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #726 (replacing #717, which replaced #671; with the return of the focus of `Dialog`; the calls of the paired contracts are in #716) |
 | Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #780, which mounts them (B9) |
