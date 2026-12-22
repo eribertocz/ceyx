@@ -18,7 +18,7 @@ fn found(table: &RouteTable, method: &str, path: &str) -> Option<String> {
 
 #[test]
 fn con_26_7_release_versions_are_ordered_and_written() {
-    assert_eq!(CURRENT_VERSION, ReleaseVersion::new(0, 2, 0));
+    assert_eq!(CURRENT_VERSION, ReleaseVersion::new(0, 3, 0));
     assert!(ReleaseVersion::new(0, 14, 0) > ReleaseVersion::new(0, 9, 0));
     assert!(ReleaseVersion::new(1, 0, 0) > ReleaseVersion::new(0, 99, 99));
     assert!(ReleaseVersion::new(0, 1, 1) > ReleaseVersion::new(0, 1, 0));

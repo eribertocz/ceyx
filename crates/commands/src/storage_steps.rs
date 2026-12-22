@@ -8,7 +8,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_http_client::HttpClient;
 use ceyx_storage::store::{FolderUse, NamedStore, ObjectStore, StoreOpening};
 
-use crate::layout_step::read_layout;
+use crate::layout_step::{WRITTEN_LAYOUT, print_layout, read_layout};
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::ports::Ports;
 
@@ -125,9 +125,9 @@ async fn store_steps(
     let Some(store) = opening.store() else {
         return Ok(Err((Step::StorageLayout, Failure::internal())));
     };
-    if let Err(failure) = read_layout(&*store).await {
-        return Ok(Err((Step::StorageLayout, failure)));
+    match read_layout(&*store).await {
+        Ok(held) => print_layout(held, WRITTEN_LAYOUT, lines)?,
+        Err(failure) => return Ok(Err((Step::StorageLayout, failure))),
     }
-    lines.ok(Step::StorageLayout)?;
     Ok(Ok(store))
 }

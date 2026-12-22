@@ -238,6 +238,7 @@ impl Server {
             levels: 8,
             keep_trash: Duration::from_hours(30 * 24),
             keep_unused: Duration::from_hours(90 * 24),
+            keep_activity_days: 400,
             groups: self.groups,
             cursors: kept(CursorKeys::from_configured(&[SESSION_KEY]).unwrap()),
             health: self.health,

@@ -1,6 +1,6 @@
-//! The checks of a request with the real table of 0.2.0 (CON-26.7, CON-26.8, CON-29.3).
+//! The checks of a request with the real table of 0.3.0 (CON-26.7, CON-26.8, CON-29.3).
 
-use ceyx_http_server::{Answer, RequestHead, check};
+use ceyx_http_server::{Answer, ReleaseVersion, RequestHead, RouteFound, check};
 use uuid::Uuid;
 
 use crate::route_table;
@@ -10,6 +10,9 @@ const REQUEST_ID: Uuid = Uuid::from_u128(0x0193_8f2a_5b6c_7d8e_9f01_2345_6789_ab
 
 /// The origin of the server of every test.
 const OWN_ORIGIN: &str = "https://ceyx.example";
+
+/// The path of a route of 0.5.0, later than this version.
+const LATER: &str = "/api/v1/entries/x/draft";
 
 /// The answer of the checks with the real table to `method target` with `headers`, which
 /// the test knows to be refused; it holds no value of the request (CON-29.5).
@@ -62,13 +65,13 @@ fn con_29_3_con_29_5_the_origin_with_a_cookie_on_the_real_table() {
     let act = ("Ceyx-Request", "act");
     let other = answer(
         "GET",
-        "/api/v1/folders",
+        LATER,
         &[act, cookie, ("Origin", "https://other.example")],
     );
     assert_eq!(member(&other, "code"), "CYX_HTTP_ORIGIN");
     let cross = answer(
         "GET",
-        "/api/v1/folders",
+        LATER,
         &[act, cookie, ("Sec-Fetch-Site", "cross-site")],
     );
     assert_eq!(member(&cross, "code"), "CYX_HTTP_ORIGIN");
@@ -78,24 +81,20 @@ fn con_29_3_con_29_5_the_origin_with_a_cookie_on_the_real_table() {
         ("Sec-Fetch-Site", "same-origin"),
         ("Origin", OWN_ORIGIN),
     ];
-    let same = answer("GET", "/api/v1/folders", &same);
+    let same = answer("GET", LATER, &same);
     assert_eq!(member(&same, "code"), "CYX_NOT_YET_AVAILABLE");
-    let without_cookie = answer(
-        "GET",
-        "/api/v1/folders",
-        &[act, ("Origin", "https://other.example")],
-    );
+    let without_cookie = answer("GET", LATER, &[act, ("Origin", "https://other.example")]);
     assert_eq!(member(&without_cookie, "code"), "CYX_NOT_YET_AVAILABLE");
 }
 
 #[test]
-fn con_26_7_con_30_1_err_2_1_con_29_5_con_29_7_a_route_of_0_3_0() {
-    let answer = answer("GET", "/api/v1/folders", &[("Ceyx-Request", "act")]);
+fn con_26_7_con_30_1_err_2_1_con_29_5_con_29_7_a_later_route() {
+    let answer = answer("GET", LATER, &[("Ceyx-Request", "act")]);
     assert_eq!(answer.status, 501);
     assert_eq!(
         std::str::from_utf8(&answer.body).unwrap(),
         concat!(
-            r#"{"available_in":"0.3.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
+            r#"{"available_in":"0.5.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
             r#""contract":"ceyx.error","contract_version":"1.0.0","#,
             r#""message":"This function is not available in this version.","#,
             r#""request_id":"01938f2a-5b6c-7d8e-9f01-23456789abcd","source":"ceyx","status":501,"#,
@@ -134,7 +133,7 @@ fn con_29_4_the_contract_version_on_the_real_table() {
                 .iter()
                 .map(|version| ("Ceyx-Contract-Version", *version)),
         );
-        let refused = answer("GET", "/api/v1/folders", &lines);
+        let refused = answer("GET", LATER, &lines);
         assert_eq!(member(&refused, "code"), "CYX_HTTP_VERSION_UNSUPPORTED");
         assert_eq!(refused.status, 400);
         assert!(
@@ -143,11 +142,7 @@ fn con_29_4_the_contract_version_on_the_real_table() {
                 .contains(r#""accepted":[1],"#)
         );
     }
-    let accepted = answer(
-        "GET",
-        "/api/v1/folders",
-        &[act, ("Ceyx-Contract-Version", "1")],
-    );
+    let accepted = answer("GET", LATER, &[act, ("Ceyx-Contract-Version", "1")]);
     assert_eq!(member(&accepted, "code"), "CYX_NOT_YET_AVAILABLE");
 }
 
@@ -192,7 +187,7 @@ fn con_26_7_con_29_4_public_links_and_later_routes_outside_api() {
 }
 
 #[test]
-fn con_26_7_screens_and_health_pass_the_checks_in_0_2_0() {
+fn con_26_7_screens_and_health_pass_the_checks() {
     let table = route_table().unwrap();
     for path in ["/healthz", "/readyz", "/", "/some/screen"] {
         let head = RequestHead {
@@ -208,7 +203,7 @@ fn con_26_7_screens_and_health_pass_the_checks_in_0_2_0() {
 }
 
 #[test]
-fn con_26_8_no_request_reaches_a_route_after_0_2_0() {
+fn con_26_8_no_request_reaches_a_route_after_this_version() {
     let table = route_table().unwrap();
     let mut later = 0;
     for route in table.routes() {
@@ -236,15 +231,25 @@ fn con_26_8_no_request_reaches_a_route_after_0_2_0() {
 }
 
 #[test]
-fn con_27_3_con_26_7_the_published_contracts_tokens_and_key_set_come_in_0_3_0() {
+fn con_27_3_con_26_7_the_published_contracts_tokens_and_key_set_are_served_from_0_3_0() {
+    let table = route_table().unwrap();
     for path in [
         "/.well-known/ceyx-keys",
-        "/contracts/0.2.0/schemas/ceyx.error.schema.json",
-        "/tokens/0.2.0/ceyx.design_tokens.json",
+        "/contracts/0.3.0/schemas/ceyx.error.schema.json",
+        "/tokens/0.3.0/ceyx.design_tokens.json",
     ] {
-        let answer = answer("GET", path, &[]);
-        assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE", "{path}");
-        assert_eq!(member(&answer, "available_in"), "0.3.0", "{path}");
-        assert_eq!(header(&answer, "Ceyx-Contract-Version"), None, "{path}");
+        let RouteFound::Route(route) = table.find("GET", path) else {
+            panic!("no route: {path}");
+        };
+        assert_eq!(route.from, ReleaseVersion::new(0, 3, 0), "{path}");
+        let head = RequestHead {
+            method: "GET".to_owned(),
+            target: path.to_owned(),
+            headers: Vec::new(),
+        };
+        assert!(
+            check(&table, &head, OWN_ORIGIN, REQUEST_ID).is_ok(),
+            "{path}"
+        );
     }
 }
