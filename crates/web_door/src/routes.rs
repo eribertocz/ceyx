@@ -109,15 +109,16 @@ macro_rules! web_door_routes {
             (Post, concat!($prefix, "/host/{module}/mount"), V0_17),
             (Get, concat!($prefix, "/admin/…"), V0_3),
             (Post, concat!($prefix, "/admin/…"), V0_3),
+            (Delete, concat!($prefix, "/admin/…"), V0_3),
         ]
     };
 }
 
 /// The routes of the web door (CON-27.1).
-const WEB_DOOR_ROUTES: [RouteRow; 51] = web_door_routes!("/api/v1");
+const WEB_DOOR_ROUTES: [RouteRow; 52] = web_door_routes!("/api/v1");
 
 /// The routes of the program door, before its own version is applied (CON-28, CON-26.7).
-const PROGRAM_DOOR_ROUTES: [RouteRow; 51] = web_door_routes!("/program/v1");
+const PROGRAM_DOOR_ROUTES: [RouteRow; 52] = web_door_routes!("/program/v1");
 
 /// The routes of a public link, all from 0.16.0 (CON-27.2).
 const PUBLIC_LINK_ROUTES: [RouteRow; 14] = [

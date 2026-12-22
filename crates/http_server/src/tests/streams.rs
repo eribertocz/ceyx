@@ -9,7 +9,7 @@ use super::replies::{finished, values_of};
 use super::security::{APPLICATION, FIXED};
 use super::serving::{FIRST_MESSAGE, connect, start};
 use crate::{
-    Caching, Delivery, EventStream, Reply, ReplyBody, Status, TlsVersions, TrustedProxies,
+    Caching, Delivery, Download, EventStream, Reply, ReplyBody, Status, TlsVersions, TrustedProxies,
 };
 
 /// A second message, sent after the answer has begun.
@@ -36,6 +36,33 @@ fn con_33_6_the_answer_of_a_stream_is_text_event_stream_no_store_with_the_policy
     assert_eq!(values_of(&answer, "Content-Security-Policy"), [APPLICATION]);
     for (name, value) in FIXED {
         assert_eq!(values_of(&answer, name), [value], "{name}");
+    }
+}
+
+#[test]
+fn con_67_7_a_download_is_streamed_with_its_type_and_its_file_name_never_stored() {
+    let (_sender, download) = Download::channel(
+        "application/x-ndjson",
+        "ceyx-activity-2026-12-01-2026-12-03.ndjson",
+    )
+    .unwrap();
+    let reply = Reply::new(Status::Ok, ReplyBody::Download(download));
+    let answer = finished(reply);
+    assert_eq!(answer.status, 200);
+    assert!(answer.body.is_empty());
+    assert!(answer.stream.is_some());
+    assert_eq!(values_of(&answer, "Content-Type"), ["application/x-ndjson"]);
+    assert_eq!(
+        values_of(&answer, "Content-Disposition"),
+        ["attachment; filename=\"ceyx-activity-2026-12-01-2026-12-03.ndjson\""]
+    );
+    assert_eq!(values_of(&answer, "Cache-Control"), ["no-store"]);
+    assert!(values_of(&answer, "Content-Encoding").is_empty());
+    for name in ["", "a\"b", "a/b", "a b"] {
+        assert!(
+            Download::channel("application/x-ndjson", name).is_none(),
+            "{name}"
+        );
     }
 }
 

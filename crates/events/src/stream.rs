@@ -122,6 +122,7 @@ impl Stream {
                 event: EventEvent::SessionEnding,
                 cursor: self.cursor,
                 detail: ending_detail(end, now),
+                folder: None,
             };
             return Some(self.send(&ending).await);
         }

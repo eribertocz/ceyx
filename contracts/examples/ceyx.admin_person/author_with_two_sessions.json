@@ -1,0 +1,22 @@
+{
+  "contract": "ceyx.admin_person",
+  "contract_version": "1.0.0",
+  "person": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+  "id": {
+    "issuer": "https://login.example.invalid",
+    "subject": "a1b2c3d4"
+  },
+  "name": "Ana Ruiz",
+  "email": "ana@example.invalid",
+  "last_sign_in": "2026-12-19",
+  "role": "author",
+  "groups": [
+    "sales",
+    "finance"
+  ],
+  "sessions_alive": 2,
+  "personal_folder": {
+    "folder": "f_personal_e5f6",
+    "last_used": "2026-12-18"
+  }
+}

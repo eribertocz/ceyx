@@ -1,0 +1,16 @@
+{
+  "contract": "ceyx.admin_personal_folder",
+  "contract_version": "1.0.0",
+  "folder": "f_personal_e5f6",
+  "owner": {
+    "person": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "id": {
+      "issuer": "https://login.example.invalid",
+      "subject": "a1b2c3d4"
+    },
+    "name": "Ana Ruiz",
+    "email": "ana@example.invalid"
+  },
+  "last_used": "2026-06-03",
+  "unused": true
+}

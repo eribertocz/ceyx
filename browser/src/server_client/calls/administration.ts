@@ -1,14 +1,16 @@
 /**
- * The calls of Administration of 0.3.0 whose answers have their contracts (CON-67.1): the sessions
- * of a person, ending one of them, forgetting a person, and downloading the records of a range of
- * days. A person is named in a path by the name of their sequence, 64 lowercase hexadecimal digits;
- * a session by its `handle`. The lists of people and of personal folders, Health and the
- * verification of the log answer contracts that enter with their own issue.
+ * The calls of Administration of 0.3.0 (CON-67.1): the pages of people and of personal folders, the
+ * sessions of a person, ending one of them, forgetting a person, Health, verifying the chains of a
+ * range of days and downloading its records. A person is named in a path by the name of their
+ * sequence, 64 lowercase hexadecimal digits; a session by its `handle`. Each answer is read
+ * strictly as its contract.
  */
+import type { TypedContract } from "../../contracts/index";
 import type { Cause } from "../headers";
 import type { RequestClient } from "../request";
-import { type Called, calledOf } from "./answer";
+import { type Called, type Expected, calledOf } from "./answer";
 import { queryOf } from "./body";
+import { type Page, type PageItems, pageOf } from "./page";
 import { SESSIONS, type SessionsDocument } from "./sessions";
 import { NO_CONTENT, OK } from "./statuses";
 
@@ -17,6 +19,62 @@ export const ADMINISTRATION_PATH = "/admin";
 
 /** The media type of the records downloaded (CON-67.7). */
 export const RECORDS_MEDIA_TYPE = "application/x-ndjson";
+
+/**
+ * The greatest size of `ceyx.health` and of `ceyx.activity_verification` read, in bytes: above
+ * what their schemas accept (CON-67.5, CON-67.6).
+ */
+export const ADMINISTRATION_BYTES = 1_048_576;
+
+/** A `ceyx.admin_person` read from an answer (CON-67.3). */
+export type AdminPersonDocument = Extract<
+  TypedContract,
+  { contract: "ceyx.admin_person" }
+>["value"];
+
+/** A `ceyx.admin_personal_folder` read from an answer (CON-67.4). */
+export type AdminPersonalFolderDocument = Extract<
+  TypedContract,
+  { contract: "ceyx.admin_personal_folder" }
+>["value"];
+
+/** A `ceyx.health` read from an answer (CON-67.5). */
+export type HealthDocument = Extract<TypedContract, { contract: "ceyx.health" }>["value"];
+
+/** A `ceyx.activity_verification` read from an answer (CON-67.6). */
+export type ActivityVerificationDocument = Extract<
+  TypedContract,
+  { contract: "ceyx.activity_verification" }
+>["value"];
+
+/** The order of the page of people (CON-67.3): by name, the default, or latest sign-in first. */
+export type PeopleOrder = "name" | "last_sign_in";
+
+/** The items of a page of people. */
+const PEOPLE: PageItems<AdminPersonDocument> = {
+  contract: "ceyx.admin_person",
+  pick: (typed) => (typed.contract === "ceyx.admin_person" ? typed.value : undefined),
+};
+
+/** The items of a page of personal folders. */
+const PERSONAL_FOLDERS: PageItems<AdminPersonalFolderDocument> = {
+  contract: "ceyx.admin_personal_folder",
+  pick: (typed) => (typed.contract === "ceyx.admin_personal_folder" ? typed.value : undefined),
+};
+
+/** What `GET /admin/health` answers. */
+const HEALTH: Expected<HealthDocument> = {
+  contract: "ceyx.health",
+  bytes: ADMINISTRATION_BYTES,
+  pick: (typed) => (typed.contract === "ceyx.health" ? typed.value : undefined),
+};
+
+/** What `POST /admin/activity/verify` answers. */
+const VERIFICATION: Expected<ActivityVerificationDocument> = {
+  contract: "ceyx.activity_verification",
+  bytes: ADMINISTRATION_BYTES,
+  pick: (typed) => (typed.contract === "ceyx.activity_verification" ? typed.value : undefined),
+};
 
 /** The form of the name of a person's sequence (STO-2.3). */
 const PERSON_NAME_FORM = /^[0-9a-f]{64}$/u;
@@ -62,6 +120,57 @@ export class AdministrationCalls {
   /** The calls sent through `requests`. */
   constructor(requests: RequestClient) {
     this.#requests = requests;
+  }
+
+  /** A page of people (`GET /admin/people`), in `order`, from the cursor `after` (CON-67.3). */
+  async people(
+    order: PeopleOrder,
+    after: string | undefined,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Called<Page<AdminPersonDocument>>> {
+    const path = `${ADMINISTRATION_PATH}/people${queryOf([
+      ["order", order],
+      ["after", after],
+    ])}`;
+    return pageOf(await this.#requests.read(path, cause, signal), PEOPLE);
+  }
+
+  /**
+   * A page of personal folders (`GET /admin/personal_folders`), unused first, from the cursor
+   * `after` (CON-67.4).
+   */
+  async personalFolders(
+    after: string | undefined,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Called<Page<AdminPersonalFolderDocument>>> {
+    const path = `${ADMINISTRATION_PATH}/personal_folders${queryOf([["after", after]])}`;
+    return pageOf(await this.#requests.read(path, cause, signal), PERSONAL_FOLDERS);
+  }
+
+  /** What Health shows (`GET /admin/health`, CON-67.5). */
+  async health(cause: Cause, signal?: AbortSignal): Promise<Called<HealthDocument>> {
+    const outcome = await this.#requests.read(`${ADMINISTRATION_PATH}/health`, cause, signal);
+    return calledOf(outcome, HEALTH, OK);
+  }
+
+  /**
+   * Verifies the chains of the days from `from` to `to`, dates of at most 31 days, as parameters
+   * of `POST /admin/activity/verify` with no body (CON-67.6); it writes nothing.
+   */
+  async verify(
+    from: string,
+    to: string,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Called<ActivityVerificationDocument>> {
+    const path = `${ADMINISTRATION_PATH}/activity/verify${queryOf([
+      ["from", from],
+      ["to", to],
+    ])}`;
+    const outcome = await this.#requests.act("POST", path, cause, signal);
+    return calledOf(outcome, VERIFICATION, OK);
   }
 
   /**

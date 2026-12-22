@@ -10,7 +10,7 @@ use ceyx_library::import::{ImportRequest, run_import};
 use super::body::read_request;
 use super::entries::{IndexUses, entry_reply};
 use super::parameters::Query;
-use super::person::LibraryPerson;
+use super::person::{ActedOn, LibraryPerson};
 use super::refusal::{Later, import_refused, not_yet_available, parameter_invalid};
 use super::routes::{LibraryRoutes, request_id_of};
 
@@ -82,7 +82,10 @@ impl LibraryRoutes<'_> {
         let requester = person.requester(request_id);
         let asked = ImportRequest { file, folder };
         match run_import(self.acts(), &requester, self.slots, asked, &uses).await {
-            Ok(entry) => entry_reply(Status::Created, &entry),
+            Ok(entry) => {
+                self.sessions.acted(ActedOn::Entry(entry.id.clone()));
+                entry_reply(Status::Created, &entry)
+            }
             Err(refusal) => import_refused(refusal),
         }
     }

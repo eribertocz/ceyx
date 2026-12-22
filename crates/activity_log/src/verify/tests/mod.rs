@@ -114,10 +114,11 @@ async fn con_15_12_a_whole_day_of_chains_deleted_fails_on_the_missing_day() {
 }
 
 #[tokio::test]
-async fn con_15_3_one_record_altered_fails_verify_on_previous() {
+async fn con_15_3_con_67_6_one_record_altered_fails_verify_on_previous_naming_that_record() {
     let store = MemoryStore::default();
     closed_day(&store, 3, &key()).await;
     let mut records = groups_of(&store, DAY).await[1].clone();
+    let altered = records[0].record_id.clone();
     records[0].request_id =
         ceyx_contracts::generated::Uuid::parse("0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a99").unwrap();
     let body = StepBody {
@@ -153,7 +154,12 @@ async fn con_15_3_one_record_altered_fails_verify_on_previous() {
         .write(&chain, Some(&before), step)
         .await
         .unwrap();
-    assert!(kinds(&store).await.contains(&FindingKind::BrokenPrevious));
+    let findings = verify_days(&store, &keys(), DAY, DAY).await.unwrap();
+    let broken = findings
+        .iter()
+        .find(|finding| finding.kind == FindingKind::BrokenPrevious)
+        .unwrap();
+    assert_eq!(broken.record_id, Some(altered));
 }
 
 #[tokio::test]

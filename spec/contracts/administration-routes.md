@@ -20,7 +20,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | `POST /admin/people/{person}/forget` | — | 204; the act `forget_person` (CON-19.3, STO-9.4) | `people` | 0.3.0 |
 | `GET /admin/personal_folders` (`after`) | — | A page of `ceyx.admin_personal_folder` (CON-67.4), unused first | `library_admin` | 0.3.0 |
 | `GET /admin/health` | — | `ceyx.health` (CON-67.5) | `operate` | 0.3.0 |
-| `POST /admin/activity/verify` | `from`, `to` (CON-67.6) | `ceyx.activity_verification` (CON-67.6) | `activity` | 0.3.0 |
+| `POST /admin/activity/verify` (`from`, `to`) | — | `ceyx.activity_verification` (CON-67.6) | `activity` | 0.3.0 |
 | `GET /admin/activity/download` (`from`, `to`) | — | The records of the range (CON-67.7) | `activity` | 0.3.0 |
 
 - **CON-67.2.** **What Administration uses that is not under `/admin`.** The area Folders
@@ -36,6 +36,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.admin_person` |
 | `person` | 64 lowercase hexadecimal digits | Yes | The name of their sequence (STO-2.3) |
+| `id` | object | Yes | Their identity, `issuer` and `subject`, as CON-16.23 gives it: what `GET /activity?person=` (CON-15.15) and `reassign_personal_folder` take |
 | `name`, `email` | string | No | As `ceyx.person` holds them (CON-19.5) |
 | `last_sign_in` | date | Yes | As `ceyx.person` holds it |
 | `role` | `reader`, `author` or `administrator` | No | The role of the token of their newest session alive (ROL-1); absent when no session is alive, since roles are never stored (CON-19.1) |
@@ -43,10 +44,10 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | `sessions_alive` | integer | Yes | 0 to 100 |
 | `personal_folder` | object | No | `folder` (its `id`, CON-17) and `last_used` (date); absent when the person has none (ROL-10.1) |
 
-  `order` is `name` (CNV-4.3, in the language of the administrator; the default) or
-  `last_sign_in` (latest first); a page holds 50 people. A forgotten person is not listed.
+  `order` is `name` (CNV-4.3, in the language of the administrator; the default; a person
+  without `name` comes after every named person, by `person`) or `last_sign_in` (latest first, a tie within a day by `person`); a page holds 50 people. A forgotten person is not listed.
 - **CON-67.4.** **`ceyx.admin_personal_folder`.** One personal folder (ROL-8.3): `folder`,
-  `owner` (`person`, `name`), `last_used` (date) and `unused` (boolean: true when `last_used`
+  `owner` (`person`, `id` as in CON-67.3, `name`), `last_used` (date) and `unused` (boolean: true when `last_used`
   is older than `keep.unused_personal_folders`, CFG-6.10). The list holds every personal folder;
   the unused ones come first, oldest first, then the others by `last_used`, oldest first.
 - **CON-67.5.** **`ceyx.health`.** What the area Health shows in 0.3.0 (ADM-3.12), each part
@@ -56,22 +57,23 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|
 | `contract`, `contract_version` | string | `ceyx.health` |
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
-| `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (number, STO-4.5) |
+| `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
-| `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name` |
-| `configurations_differ` | boolean | True when two servers alive have different hashes (ADM-2.4) |
-| `feeds_lag_seconds` | number | The age of the oldest feed round of the servers alive (`ceyx_feeds_round_age_seconds`, ADM-6.11) |
+| `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name`. `name` is `server.name` for the server that answers and the feed identity (CFG-2.15) for each other server |
+| `configurations_differ` | boolean | True when two servers alive of the same version have different hashes (ADM-2.4); two versions alive are never a difference (CFG-1.5) |
+| `feeds_lag_seconds` | integer | The age of the last feed round of the server that answers (`ceyx_feeds_round_age_seconds`, ADM-6.11), in whole seconds rounded down |
 | `index` | object | `entries` (integer) and `memory_bytes` (integer), of the server that answers (STO-5.7) |
-| `damage` | array of 0 to 100 objects | What a check found (STO-11.6): `found_at` (instant), `sequence` (its name) and `finding` (a code of the registry), newest first |
+| `damage` | array of 0 to 100 objects | What the reads of the server that answers found damaged since it started (STO-3.1), held in memory: `found_at` (instant), `sequence` (its name) and `finding` (a code of the registry), newest first |
+| `damaged` | integer | The number of damaged objects of the last `done` step of verification (STO-11.6, CON-53.3); absent before the first |
 | `limits` | object | `requests_per_minute` (ADM-5.1) and `servers_alive` (the count that shares it, ADM-5.6) |
 
 - **CON-67.6.** **Verifying the chains from the screen.** `POST /admin/activity/verify` checks
-  the days from `from` to `to` (dates, at most 31 days, `to` not before `from`) as
+  the days from `from` to `to` (query parameters, dates; the request has no body; at most 31 days, `to` not before `from`) as
   `ceyx activity verify` does (CON-15.12), on the server that answers, and answers
   `ceyx.activity_verification`: `outcome` (`whole` or `broken`), `days` (the count checked) and,
   when broken, `first_problem`: `day`, `chain` (the name of its sequence), `record_id` when a
   record is named, and `what` (`missing_record`, `altered_record`, `missing_day` or
-  `signature`). A range out of bounds answers `CYX_HTTP_PARAMETER_INVALID` at `/to`. It writes
+  `signature`). `missing_day` and `signature` name the digests sequence, `activity/digests`, as `chain`; the others name the chain `activity/<day>/<server>`. The findings of CON-15.12 map onto `what` so: a day without its digest or a gap in the digests is `missing_day`; a chain missing or not listed, a chain not closed or a wrong count is `missing_record`; a broken `previous` is `altered_record`; a signature that does not verify is `signature`. The first problem is the first finding in the order of days, then of chains by name. A range out of bounds answers `CYX_HTTP_PARAMETER_INVALID` at `/to`. It writes
   nothing and is not an act.
 - **CON-67.7.** **Downloading a range.** `GET /admin/activity/download` answers the records of
   the days from `from` to `to` (at most 31 days) as `application/x-ndjson`: one
@@ -80,8 +82,8 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
   streamed, never held whole in memory. It is not an export: it holds no business data
   (CON-15.2) and is not recorded.
 - **CON-67.8.** **Which code refuses.** A person without the action of a route of CON-67.1 is
-  refused with `CYX_ADM_NOT_ADMINISTRATOR` (ADM-3.1), and the refusal is recorded (ADM-1.2):
-  these are the administration acts. A person without `activity` who asks `GET /activity` for
+  refused with `CYX_ADM_NOT_ADMINISTRATOR` (ADM-3.1). The refusal of the two acts is recorded
+  (ADM-1.2, CON-15.9): `DELETE /admin/people/{person}/sessions/{session}` as `sessions_ended`, with `object` of kind `session`, and `POST /admin/people/{person}/forget` as `forget_person`, with no `object`; the refusal of a read of CON-67.1 is not recorded. A person without `activity` who asks `GET /activity` for
   someone else is refused with `CYX_ACT_NOT_ALLOWED` (CON-15.5). An act of the folders and
   entries, an administrator's included, is refused with `CYX_LIB_NOT_ALLOWED` when the action
   is missing on that folder (CON-16.11, CON-17.10). A `{person}` or `{session}` that does not
@@ -100,7 +102,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 
 | # | Case | Expected | Rule |
 |---|---|---|---|
-| 1 | A Reader asks each route of CON-67.1 | `CYX_ADM_NOT_ADMINISTRATOR` each, and one `refused` record each | CON-67.1, CON-67.8 |
+| 1 | A Reader asks each route of CON-67.1 | `CYX_ADM_NOT_ADMINISTRATOR` each; one `refused` record for each of the two acts, none for a read | CON-67.1, CON-67.8 |
 | 2 | `GET /admin/people` of 120 people, `order=last_sign_in` | Pages of 50, 50 and 20; latest sign-in first; a forgotten person absent | CON-67.3 |
 | 3 | A person with no session alive | No `role` and no `groups`; `sessions_alive` 0 | CON-67.3 |
 | 4 | A person whose token holds a group the configuration does not name | That group absent from `groups` | CON-67.3 |

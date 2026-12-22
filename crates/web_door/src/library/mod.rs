@@ -23,7 +23,7 @@ mod person;
 mod refusal;
 mod routes;
 
-pub use person::{LibraryPerson, LibrarySessions, OwnerFuture, PersonFuture};
+pub use person::{ActedOn, LibraryPerson, LibrarySessions, OwnerFuture, PersonFuture};
 pub use routes::LibraryRoutes;
 
 #[cfg(test)]

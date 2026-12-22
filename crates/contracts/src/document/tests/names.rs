@@ -8,7 +8,7 @@ use crate::document::{
 use crate::error::ErrorCode;
 
 #[test]
-fn con_1_21_the_closed_list_has_the_51_contracts_of_the_table() {
+fn con_1_21_con_67_10_the_closed_list_has_the_55_contracts_of_the_table() {
     let expected = [
         (0, "ceyx.dashboard"),
         (13, "ceyx.event"),
@@ -22,30 +22,34 @@ fn con_1_21_the_closed_list_has_the_51_contracts_of_the_table() {
         (23, "ceyx.person"),
         (24, "ceyx.sessions"),
         (25, "ceyx.person_change"),
-        (26, "ceyx.step"),
-        (27, "ceyx.feed_records"),
-        (28, "ceyx.server_registration"),
-        (29, "ceyx.activity_group"),
-        (30, "ceyx.resources"),
-        (31, "ceyx.layout"),
-        (32, "ceyx.entry_state"),
-        (33, "ceyx.folder_tree"),
-        (34, "ceyx.folder_tree_part"),
-        (35, "ceyx.grants"),
-        (36, "ceyx.name_claim"),
-        (37, "ceyx.work_step"),
-        (38, "ceyx.snapshot"),
-        (39, "ceyx.snapshot_part"),
-        (40, "ceyx.condemned"),
-        (41, "ceyx.activity_joined"),
-        (42, "ceyx.activity_day"),
-        (43, "ceyx.bundles"),
-        (44, "ceyx.bundle_files"),
-        (45, "ceyx.end"),
-        (46, "ceyx.ui_manifest"),
-        (50, "ceyx.reference"),
+        (26, "ceyx.admin_person"),
+        (27, "ceyx.admin_personal_folder"),
+        (28, "ceyx.health"),
+        (29, "ceyx.activity_verification"),
+        (30, "ceyx.step"),
+        (31, "ceyx.feed_records"),
+        (32, "ceyx.server_registration"),
+        (33, "ceyx.activity_group"),
+        (34, "ceyx.resources"),
+        (35, "ceyx.layout"),
+        (36, "ceyx.entry_state"),
+        (37, "ceyx.folder_tree"),
+        (38, "ceyx.folder_tree_part"),
+        (39, "ceyx.grants"),
+        (40, "ceyx.name_claim"),
+        (41, "ceyx.work_step"),
+        (42, "ceyx.snapshot"),
+        (43, "ceyx.snapshot_part"),
+        (44, "ceyx.condemned"),
+        (45, "ceyx.activity_joined"),
+        (46, "ceyx.activity_day"),
+        (47, "ceyx.bundles"),
+        (48, "ceyx.bundle_files"),
+        (49, "ceyx.end"),
+        (50, "ceyx.ui_manifest"),
+        (54, "ceyx.reference"),
     ];
-    assert_eq!(ContractName::ALL.len(), 51);
+    assert_eq!(ContractName::ALL.len(), 55);
     for (position, name) in expected {
         assert_eq!(ContractName::ALL[position].as_str(), name, "{position}");
     }

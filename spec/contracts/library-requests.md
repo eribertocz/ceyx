@@ -104,6 +104,8 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | `GET /folders` | `ceyx.folder` |
 | `GET /entries`, `POST /search` | `ceyx.entry`; also `ceyx.search_entry` in search, from 0.17.0 (CON-24) |
 | `GET /activity` | `ceyx.activity_record` |
+| `GET /admin/people` | `ceyx.admin_person` (CON-67.3) |
+| `GET /admin/personal_folders` | `ceyx.admin_personal_folder` (CON-67.4) |
 
 - **CON-64.2.** **The fields of `ceyx.page`:**
 

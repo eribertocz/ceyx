@@ -4,9 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use ceyx_clock_and_randomness::Clock;
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant};
 use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
-use ceyx_storage::sequence::SequenceName;
+use ceyx_storage::sequence::{SequenceName, StepPlace};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 use crate::changes::{Change, changes_after};
@@ -24,20 +24,24 @@ pub const MOST_STREAMS: usize = 4;
 pub const TOO_MANY_STREAMS_WAIT: u32 = 60;
 
 /// The streams of one session.
-struct SessionStreams {
+pub(crate) struct SessionStreams {
     /// What the streams hold of the session.
-    session: HeldSession,
+    pub(crate) session: HeldSession,
     /// Each stream, by its number on this server.
-    streams: BTreeMap<u64, UnboundedSender<StreamNote>>,
+    pub(crate) streams: BTreeMap<u64, UnboundedSender<StreamNote>>,
 }
 
 /// What the registry holds, behind its lock.
 #[derive(Default)]
-struct Held {
+pub(crate) struct Held {
     /// The sessions with a stream, by the name of their sequence.
-    sessions: BTreeMap<SequenceName, SessionStreams>,
+    pub(crate) sessions: BTreeMap<SequenceName, SessionStreams>,
     /// The sessions named by a step since they were last read.
     to_read: BTreeSet<SequenceName>,
+    /// The steps of the library whose "done" a feed carried since they were last read.
+    pub(crate) acts_to_read: Vec<StepPlace>,
+    /// When each session last received an event of the library about each folder (CON-14.13).
+    pub(crate) library_sent: BTreeMap<(SequenceName, String), MonotonicInstant>,
     /// The number of the next stream.
     next_stream: u64,
 }
@@ -251,8 +255,13 @@ impl EventStreams {
         }
     }
 
+    /// The clock port.
+    pub(crate) fn clock(&self) -> &dyn Clock {
+        self.clock.as_ref()
+    }
+
     /// What the registry holds, locked.
-    fn lock(&self) -> Result<MutexGuard<'_, Held>, Failure> {
+    pub(crate) fn lock(&self) -> Result<MutexGuard<'_, Held>, Failure> {
         self.held.lock().map_err(|_| Failure::internal())
     }
 }

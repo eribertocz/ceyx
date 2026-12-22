@@ -4,6 +4,7 @@ import type { Shown } from "../router";
 import type { InstallationDocument } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
 import type { PreferencesSource } from "./preferences/source";
+import type { ReloadOffer } from "./reload";
 import type { Session } from "./session";
 import type { SignInValues } from "./signin";
 
@@ -32,6 +33,8 @@ export interface RootProperties {
   readonly preferences?: PreferencesSource;
   /** The session part whose warning the root draws (SGN-4.7); none is drawn when absent. */
   readonly session?: Session;
+  /** The reload offer the root draws when it is shown (ADM-11.2). */
+  readonly reload?: ReloadOffer;
   /**
    * When given, the person is not signed in: the Sign-in screen is drawn in place of the frame,
    * with these values (NAV-1.8, NAV-13).
