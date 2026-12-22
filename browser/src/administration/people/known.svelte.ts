@@ -60,10 +60,11 @@ export class KnownPeople {
 
   /**
    * Finds the people `ids`, reading the pages left one after the other until each is known or no
-   * page is left. A page that fails ends the search, which the next one takes up again.
+   * page is left. Asked again meanwhile, the search goes on for the people of both, whose rows are
+   * still shown. A page that fails ends the search, which the next one takes up again.
    */
   async find(ids: readonly PersonIdentity[]): Promise<void> {
-    this.#wanted = ids;
+    this.#wanted = this.#reading ? [...this.#wanted, ...ids] : ids;
     if (this.#reading) {
       return;
     }

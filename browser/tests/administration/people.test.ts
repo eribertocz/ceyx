@@ -482,6 +482,19 @@ describe("the logic of People (NAV-15.4, NAV-15.6)", () => {
     expect(document.activeElement).toBe(before);
   });
 
+  test("nav_15_6_a_second_search_keeps_the_people_of_the_first_until_it_ends", async () => {
+    const library = company();
+    library.installation.people = Array.from({ length: 120 }, (_, index) =>
+      person(`p${String(index)}`, index.toString(16).padStart(2, "0"), {
+        name: `Person ${String(index)}`,
+      }),
+    );
+    const known = new KnownPeople(new ServerCalls(library.ports()));
+    await Promise.all([known.find([personId("p110")]), known.find([personId("p3")])]);
+    expect(known.of(personId("p3"))).toEqual({ kind: "named", name: "Person 3" });
+    expect(known.of(personId("p110"))).toEqual({ kind: "named", name: "Person 110" });
+  });
+
   test("nav_15_6_a_person_is_former_only_once_every_page_was_read", async () => {
     const library = company();
     library.installation.people = Array.from({ length: 60 }, (_, index) =>
