@@ -165,8 +165,9 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
     CYX_ACT_CHAIN_BROKEN <the name of the step expected>`.
   - `activity.chains`: each chain the digest of its day lists is whole (CON-15.11): its records
     follow by `previous` from `chain_opened`, its `chain_closed` has the head identity and the
-    `count` of the digest, and nothing is written after it (STO-8.6). A day whose records were
-    removed (STO-8.5) is verified by its digest alone. Each chain that is not, `FAIL
+    `count` of the digest, and nothing is written after it (STO-8.6). A day past `keep.activity`,
+    whose records cleaning removes or has removed (STO-8.5), is verified by its digest alone,
+    whatever objects of it are still there (CON-15.12). Each chain that is not, `FAIL
     activity.chains CYX_ACT_CHAIN_BROKEN <the name of its first object that does not
     follow>`.
   - `activity.signatures`: the JWS of each digest verifies with the key of its `kid` among the
@@ -179,10 +180,14 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   `clean.turn`, `clean.condemn` and `clean.delete`, each needing the steps before it.
   `clean.turn` takes the turn of the cleaning work (STO-7.4) by creating the next step of its
   sequence, even when the turn is not yet due: another writer first is `FAIL clean.turn
-  CYX_STO_CONFLICT`. `clean.condemn` and `clean.delete` are the two phases of STO-9.3 for what
+  CYX_STO_CONFLICT`. While `storage.removal_wait` has not passed since a condemning step, the
+  next step would be a deletion STO-9.7 does not allow yet: no step is created, nothing is
+  deleted and the three steps are `ok`. A turn is one phase (CON-53.4), and the step of the
+  other phase is `ok`. `clean.condemn` and `clean.delete` are the two phases of STO-9.3 for what
   STO-9.10 removes: `ok`, or `FAIL <step> <code>` with the name of the object. It runs with the
-  cleaning set to `server` or to `command` (STO-9.9), and records what it removed as CON-15
-  says, with the actor `operator`.
+  cleaning set to `server` or to `command` (STO-9.9), and records what a cleaning turn
+  of a server records, `records_removed` (CON-15.5), with the actor `operator` and the door
+  `command`. An item removed from the trash bin has no record of its own: its `delete` has it.
 - **ADM-7.17.** **`ceyx storage check` in 0.3.0** reads the sequences and the content of 0.3.0
   as STO-11.13 lists them; its steps and lines are those of ADM-7.9. The activity log is
   verified by `ceyx activity verify`, not by it.
@@ -228,6 +233,6 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 21 | The same with the last 3 records of a chain deleted | `FAIL activity.chains CYX_ACT_CHAIN_BROKEN` with the name of the object, `failed`; exit code 1 | ADM-7.15, CON-15.11 |
 | 22 | A digest of the range removed; a digest whose signature does not verify | `FAIL activity.days …` with the name of the step expected; `FAIL activity.signatures …` with the name of its step | ADM-7.15 |
 | 23 | `--from 2026-02-30`; `--from 2026-12-10 --to 2026-12-01` | `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2 | ADM-7.5 |
-| 24 | `ceyx storage clean` twice, 24 hours apart, with an entry past its time in the trash bin | The first condemns it; the second deletes it; both `passed`; records with the actor `operator` | ADM-7.16, STO-9.10 |
+| 24 | `ceyx storage clean` twice, 24 hours apart, with an entry past its time in the trash bin | The first condemns it; the second deletes it; both `passed`; a run in between creates no step and prints `ok` for the three | ADM-7.16, STO-9.10 |
 | 25 | `ceyx storage clean` while a server takes the same turn | `FAIL clean.turn CYX_STO_CONFLICT`, `skip clean.condemn`, `skip clean.delete`, `failed`; exit code 1 | ADM-7.16 |
 | 26 | `ceyx check` of 0.3.0 on a store of 0.2.0; a test build that writes layout 2 on the same store | `ok storage.layout`; `ok storage.layout changes 1 2` | ADM-7.18 |
