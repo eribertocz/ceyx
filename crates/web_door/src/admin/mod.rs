@@ -21,7 +21,6 @@ mod folders;
 mod forget;
 mod groups;
 mod health;
-mod page;
 mod path;
 mod people;
 mod query;

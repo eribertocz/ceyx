@@ -11,6 +11,8 @@ use ceyx_sign_in::session::SessionRecord;
 use ceyx_storage::sequence::SequenceName;
 use ceyx_text::collation::InterfaceLanguage;
 
+use crate::cursor::CursorList;
+
 /// The person of the valid session of a request of Administration.
 #[derive(Clone, Debug)]
 pub struct AdminAsker {
@@ -48,6 +50,16 @@ impl AdminAsker {
             },
         };
         asker.may_ever(action)
+    }
+
+    /// The list the route `route` answers this person, asked with `parameters` (CON-31.2).
+    pub(super) fn list<'a>(&'a self, route: &'a str, parameters: &'a [u8]) -> CursorList<'a> {
+        CursorList {
+            route,
+            issuer: self.person.issuer(),
+            subject: self.person.subject(),
+            parameters,
+        }
     }
 }
 

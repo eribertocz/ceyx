@@ -7,7 +7,8 @@
 //! seconds before it expires (SGN-5.3); a claim another server holds is read every second, and
 //! taken over when it has no result after 30 seconds (SGN-5.4); a try that could not reach the
 //! provider is made again after its pause of 1 second, then doubling up to 60 seconds
-//! (SGN-5.5). A session that ended, by the renewal or otherwise, is no longer kept; nor is one
+//! (SGN-5.5). While the server is read-only no renewal is claimed; one that could not be written
+//! is written once the mode ends, and neither ends the session (ADM-6.6). A session that ended, by the renewal or otherwise, is no longer kept; nor is one
 //! that ended by time, which is never renewed (SGN-1.2).
 //!
 //! The identifiers of the sessions are held in memory only: nothing here logs, prints or
@@ -69,7 +70,8 @@ pub(crate) async fn keep_renewing(shared: &'static Shared) {
 }
 
 /// The renewal of the session `looked`, as what it waits for asks: renewed when due, its
-/// watched claim read, or its try made again (SGN-5.3 to SGN-5.5). The issuer, the feed and the
+/// watched claim read, its try made again (SGN-5.3 to SGN-5.5) or its kept renewal written
+/// (ADM-6.6). The issuer, the feed and the
 /// sessions in memory are held while it runs, in the order every request takes them.
 ///
 /// # Errors
@@ -103,6 +105,11 @@ async fn renew_one(shared: &Shared, looked: &Looked) -> Result<Renewal, Failure>
         Waiting::Watching(watched) => {
             renewals
                 .watch(&mut feed, &mut memory, identifier, watched.clone())
+                .await
+        }
+        Waiting::Unwritten(kept) => {
+            renewals
+                .write_kept(&mut feed, &mut memory, identifier, kept.clone())
                 .await
         }
         Waiting::Unreachable(held) => {

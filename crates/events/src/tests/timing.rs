@@ -184,3 +184,29 @@ async fn con_33_5_a_stream_never_moves_last_used_nor_keeps_a_session_alive() {
     }
     assert_eq!(names, ["session_ending", "session_ended"]);
 }
+
+#[tokio::test]
+async fn adm_6_6_con_14_8_a_use_held_in_memory_moves_the_warning_of_every_stream() {
+    let setup = Setup::new();
+    let (mut session, streams, mut received) = open_at(&setup, 28, 0).await;
+    advance_to(&setup, HOUR).await;
+    streams.used(&session.sequence, at(HOUR)).unwrap();
+    // A step that records no use, written meanwhile, does not take the use away.
+    session.change(&setup, |_| ()).await;
+    streams.note_step(&session.sequence);
+    streams.read_noted(&setup.steps()).await.unwrap();
+    advance_to(&setup, 2 * HOUR + 60).await;
+    assert!(only_comments(&mut received).await);
+    let (stream_sink, mut second) = sink();
+    streams
+        .open(&setup.steps(), session.sequence.clone(), None, stream_sink)
+        .await
+        .unwrap();
+    assert!(only_comments(&mut second).await);
+    advance_to(&setup, 3 * HOUR - 120).await;
+    for stream in [&mut received, &mut second] {
+        let (document, _, name) = event_of(&next_event(stream).await.unwrap());
+        assert_eq!(name, "session_ending");
+        assert_eq!(document.detail.unwrap().seconds_left.get(), 120);
+    }
+}

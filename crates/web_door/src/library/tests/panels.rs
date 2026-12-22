@@ -12,7 +12,12 @@ use ceyx_storage::sequence::{NewStep, StepHolding, WriteOutcome};
 use super::{ISSUER, Server, administrator, asked, body_of, code_of, create_folder, member};
 
 /// The state of the entry `id` of `kind`, named `name`, in `folder`.
-fn state(id: &str, kind: EntryStateKind, name: &str, folder: &str) -> EntryStateDocument {
+pub(super) fn state(
+    id: &str,
+    kind: EntryStateKind,
+    name: &str,
+    folder: &str,
+) -> EntryStateDocument {
     let at = Instant::parse("2026-12-18T09:00:00.000Z").unwrap();
     EntryStateDocument {
         changed: at.clone(),
@@ -44,7 +49,7 @@ fn state(id: &str, kind: EntryStateKind, name: &str, folder: &str) -> EntryState
 }
 
 /// Stores `state` as the first step of its entry.
-async fn seed(server: &Server, state: &EntryStateDocument) {
+pub(super) async fn seed(server: &Server, state: &EntryStateDocument) {
     let step = NewStep {
         holding: StepHolding::State(entry_body(state).unwrap()),
         record_id: None,

@@ -8,6 +8,7 @@ mod fakes;
 mod one_at_a_time;
 mod pauses;
 mod person;
+mod read_only;
 mod roles;
 mod tokens;
 

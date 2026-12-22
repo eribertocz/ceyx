@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_configuration::{Registry, read};
+use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::{SessionsSessionDevice, SessionsSessionKind, Uuid};
 use ceyx_crypto::{JsonWebKeySet, SignatureAlgorithm};
 use ceyx_http_server::{CookieName, RequestHead, SetCookie};
@@ -90,6 +91,8 @@ struct State {
     taken: BTreeMap<String, Vec<u8>>,
     /// The requests made, of any kind.
     requests: usize,
+    /// Whether every create is refused, as in read-only mode (ADM-6.6).
+    read_only: bool,
 }
 
 /// A store in memory, which counts its requests.
@@ -100,6 +103,11 @@ impl MemoryStore {
     /// The requests made since the last call.
     pub(super) fn take_requests(&self) -> usize {
         std::mem::take(&mut self.0.lock().unwrap().requests)
+    }
+
+    /// Refuses every create from now on, or none, as the read-only mode does (ADM-6.6).
+    pub(super) fn read_only(&self, read_only: bool) {
+        self.0.lock().unwrap().read_only = read_only;
     }
 
     /// Every object, by name.
@@ -129,6 +137,9 @@ impl ObjectStore for MemoryStore {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
         Box::pin(async move {
             let mut state = self.0.lock().unwrap();
+            if state.read_only {
+                return Err(read_only_refusal());
+            }
             state.requests += 1;
             if let Some(taken) = state.taken.remove(name.as_str()) {
                 state.objects.insert(name.as_str().to_owned(), taken);
@@ -172,6 +183,12 @@ impl ObjectStore for MemoryStore {
             Ok(())
         })
     }
+}
+
+/// `CYX_STO_READ_ONLY`, as the guarded store answers it.
+pub(crate) fn read_only_refusal() -> Failure {
+    let wait = RetryAfterSeconds::new(60).unwrap();
+    Failure::retry_after(RetryAfterErrorCode::STO_READ_ONLY, wait)
 }
 
 /// Randomness of `seed`.

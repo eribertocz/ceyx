@@ -135,7 +135,9 @@ impl Handler for FeedRoutes {
 pub(crate) struct ServerPorts(pub(crate) &'static Shared);
 
 /// The valid session of `head` (SGN-4.5), the feed and the sessions in memory held while it is
-/// found; from then on this server keeps its access token renewed (SGN-5.3).
+/// found; from then on this server keeps its access token renewed (SGN-5.3). While the server is
+/// read-only, the event streams of the session learn its last use from here, for no step tells
+/// them (ADM-6.6).
 ///
 /// # Errors
 ///
@@ -158,6 +160,10 @@ pub(super) async fn valid_session(
             }
         })?;
     track(shared, head, &session);
+    if shared.proving.is_read_only() {
+        let last_used = session.record().last_used;
+        shared.streams.used(&session.sequence()?, last_used)?;
+    }
     Ok(session)
 }
 

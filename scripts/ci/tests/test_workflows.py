@@ -60,6 +60,7 @@ CHECKS = {
     "boundaries": [
         "python3 scripts/ci/check_boundaries.py",
         "python3 scripts/ci/check_styles.py",
+        "python3 scripts/ci/check_palette.py",
         "node browser/scripts/check-design-literals.mjs browser/src",
     ],
     "rule-coverage": ["python3 scripts/ci/check_rule_coverage.py --tests"],

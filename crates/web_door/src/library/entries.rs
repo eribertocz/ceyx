@@ -20,11 +20,12 @@ use ceyx_text::collation::Collation;
 
 use super::body::{LibraryRequest, read_request};
 use super::folders::{language_name, preview_reply};
-use super::page::{Cut, PageEntry};
 use super::parameters::{InvalidParameter, Query};
 use super::person::{ActedOn, LibraryPerson};
 use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
+use crate::cursor::CursorList;
+use crate::page::{Cut, PageEntry};
 
 /// The items a page of search holds by default (CON-64.3).
 const DEFAULT_LIMIT: usize = 50;
@@ -143,13 +144,12 @@ impl LibraryRoutes<'_> {
         cut.reply(entries, page.more, PageItemContract::CeyxEntry)
     }
 
-    /// How the page after the cursor `after` is cut, of at most `limit` entries, with the
-    /// parameters `checked`.
-    fn cut<'a>(&'a self, after: Option<&'a str>, checked: &'a [u8], limit: usize) -> Cut<'a> {
+    /// How the page of `list` after the cursor `after` is cut, of at most `limit` entries.
+    fn cut<'a>(&'a self, after: Option<&'a str>, list: CursorList<'a>, limit: usize) -> Cut<'a> {
         Cut {
             keys: self.cursors,
             after,
-            checked,
+            list,
             limit,
             now: self.writer.clock.wall_time(),
         }
@@ -184,7 +184,11 @@ impl LibraryRoutes<'_> {
             let viewer = ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?;
             let collation = Collation::of(person.language)?;
             let checked = query.checked_form(language_name(person));
-            let cut = self.cut(query.value("after"), &checked, asked.limit);
+            let cut = self.cut(
+                query.value("after"),
+                person.list("GET /entries", &checked),
+                asked.limit,
+            );
             Self::listed_page(&cut, |page| {
                 let index = (self.index, self.freshness as &dyn Freshness);
                 list_entries(index, &viewer, &asked.filter, (order, &collation), page)
@@ -194,8 +198,11 @@ impl LibraryRoutes<'_> {
     }
 
     /// `POST /search`: a page of the entries out of the trash bin the person may view that
-    /// match `text`, in the order `name` (CON-65).
+    /// match `text`, in the order `name` (CON-65). Its address takes no parameter (CON-31.5).
     pub(super) async fn search(&self, person: &LibraryPerson, request: InboundRequest) -> Reply {
+        if let Err(invalid) = Query::read(&request.head.target, &[]) {
+            return parameter_invalid(&invalid.0);
+        }
         let asked = match read_request(request, &[Asked::Search]).await {
             Ok(asked) => asked,
             Err(reply) => return reply,
@@ -214,7 +221,11 @@ impl LibraryRoutes<'_> {
                 language_name(person)
             );
             let after = asked.text("after");
-            let cut = self.cut(after.as_deref(), checked.as_bytes(), limit);
+            let cut = self.cut(
+                after.as_deref(),
+                person.list("POST /search", checked.as_bytes()),
+                limit,
+            );
             Self::listed_page(&cut, |page| {
                 let index = (self.index, self.freshness as &dyn Freshness);
                 search_entries(index, &viewer, &query, kind, &collation, page)
@@ -299,15 +310,34 @@ impl LibraryRoutes<'_> {
             freshness: self.freshness,
             viewer: ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?,
         };
-        Ok(
-            match run_entry_act(acts, &requester, entry_request, &uses).await? {
-                EntryOutcome::Done(after) => {
-                    self.sessions.acted(ActedOn::Entry(after.id.clone()));
-                    entry_reply(Status::Ok, &after)
-                }
-                EntryOutcome::PanelInUse(entries) => panel_in_use(&entries),
-            },
-        )
+        match run_entry_act(acts, &requester, entry_request, &uses).await {
+            Ok(EntryOutcome::Done(after)) => {
+                self.entry_acted(&after);
+                Ok(entry_reply(Status::Ok, &after))
+            }
+            Ok(EntryOutcome::PanelInUse(entries)) => Ok(panel_in_use(&entries)),
+            Err(failure) => {
+                let (act, entry) = (entry_request.change.recorded(), &entry_request.entry);
+                Err(self
+                    .refused_on_entry(&requester, act, entry, &uses, failure)
+                    .await)
+            }
+        }
+    }
+
+    /// Notes the act of this server that left the entry `after`, for its event streams and its
+    /// index. A folder that holds it and the index does not know is a personal folder the act
+    /// stored for the first time (ROL-10.1): it is noted first, so that the server lists the
+    /// entry at once (STO-5.2, CON-14.13).
+    pub(super) fn entry_acted(&self, after: &EntryDocument) {
+        let known = self.index.folder_view(self.freshness).is_ok_and(|view| {
+            let folder = after.folder.as_ref();
+            folder.is_none_or(|folder| view.folder(folder).is_some())
+        });
+        if !known {
+            self.sessions.acted(ActedOn::Folders);
+        }
+        self.sessions.acted(ActedOn::Entry(after.id.clone()));
     }
 }
 
