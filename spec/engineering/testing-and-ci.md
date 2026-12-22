@@ -200,7 +200,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; compatibility with the last release (CON-1.11, CON-1.15) | Yes |
 | `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.5.0 |
 | `security` | TST-2.5 kind 3 | Yes, from 0.2.0 |
-| `isolation`, `silence` | TST-2.5 kinds 4 and 5 | Yes, from 0.3.0 |
+| `isolation`, `silence` | TST-2.5 kinds 4 and 5, as cases of the job `security` | Yes, from 0.3.0 |
 | `receipt` | TST-2.5 kind 6 | Yes, from 0.5.0 |
 | `parity` | TST-2.5 kind 7 | Yes, from 0.10.0 |
 | `image`, `interaction`, `accessibility` | TST-2.5 kinds 9 to 11, as CIN-1.2 | Yes, from 0.2.0 |
@@ -236,7 +236,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
 | `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target | PRF-7.3 |
 | `soak` | Nightly for 4 h, from 0.7.0; for 24 h on the commit to be released | PRF-7.4 |
-| `upgrade` | Before each release, from 0.3.0 | TST-2.5 kind 16 |
+| `upgrade` | Nightly, from 0.3.0, as a job of `storage-load` | TST-2.5 kind 16 |
 | `upstream-watch` | Daily | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
 
 ## CIN-3 Rules of CI
@@ -340,9 +340,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   cache gives the same result, and the nightly runs of CIN-2.1 start from empty caches once a
   week.
 - **CIN-3.15.** **Time limits.** Every job has a time limit: 40 minutes for a check of CIN-1.4
-  and 60 for a leg of the nightly `full-matrix`; 25 for a leg on a pull request (it takes 12
-  to 15). A job past its limit fails and frees its runner; it is
-  repaired as any failure (TST-1.3), never retried in place.
+  and for a leg of `full-matrix` on a pull request, 60 for a nightly leg. A job past its limit
+  fails and frees its runner; it is repaired as any failure (TST-1.3), never retried in place.
 - **CIN-3.16.** **Shared runners.** The modules of the platform share one pool of hosted
   runners, about 20 jobs at a time, 5 of them on macOS. The times of the nightly runs of CIN-2.1
   are told to `ornis` on #614, so that no two modules start their heaviest runs in the same
@@ -372,7 +371,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **CIN-3.19.** **Dropped runs are queued again.** The workflow `requeue` is the one workflow
   outside the group of CIN-3.17, with a group of its own that cancels its older run. It starts
   when a run of `ci` ends, with the token of the workflow and only the permission
-  `actions: write`, and does nothing while a run of `ci` waits. Otherwise it re-runs one
+  `actions: write`, and does nothing while a run of `ci` waits in the same group. Otherwise it re-runs one
   dropped run (a run of `ci` that reports cancelled and whose jobs never started): that of the
   last commit of `main` when it has no run that passed or that is in progress, else that of the
   head of the open pull request whose head was pushed first, among the heads with no other
