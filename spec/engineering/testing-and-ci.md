@@ -206,7 +206,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `image`, `interaction`, `accessibility` | TST-2.5 kinds 9 to 11, as CIN-1.2 | Yes, from 0.2.0 |
 | `palette` | The checks of DSG-3.5 on the values of the design tokens, in the four themes; this check is the authority on whether a color passes | Yes, from 0.2.0 |
 | `size-budget` | ENG-7.4, PRF-3.16 to PRF-3.25 | Yes |
-| `speed-budgets` | PRF-7.2 | Yes, each count from the version of its target (PRF-1.2) |
+| `speed-budgets` | PRF-7.2 | Yes, from 0.4.0, and each count from the version of its target (PRF-1.2) |
 | `platforms` | The server on the four platforms, same bytes (ENG-4.1) | Yes |
 | `rule-coverage` | On a pull request: every rule its issue names has a test or a case that cites it and passes, every test cites a rule that exists, and no rule that had a test on `main` lost it. The whole scope of the version is checked at the release gate (CIN-4.2) | Yes |
 | `spec-structure` | CIN-1.5 | Yes |
@@ -234,10 +234,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.5.0 | TST-2.5 kind 14 |
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
-| `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target | PRF-7.3 |
+| `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target, the first in 0.5.0 | PRF-7.3 |
 | `soak` | Nightly for 4 h, from 0.7.0; for 24 h on the commit to be released | PRF-7.4 |
 | `upgrade` | Nightly, from 0.3.0, as a job of `storage-load` | TST-2.5 kind 16 |
-| `upstream-watch` | Daily | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
+| `upstream-watch` | Daily, from 0.5.0, the first version that consumes Accipiter's contracts | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
 
 ## CIN-3 Rules of CI
 

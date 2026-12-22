@@ -30,7 +30,10 @@ of it, and the checks that prove it. The rest of the chapter is in
   file of the new version, after `ceyx check` of the new executable has passed on it. The order
   is: check the new file; start the newer servers one by one, each ready before the next
   (ADM-6.1); then stop the older ones one by one. Meanwhile
-  Health lists each server alive with its version, and a difference of configuration between
+  Health lists each server alive with its version (one of 0.2.0 writes no sign of life, so
+  against it Health lists the newer ones alone; `ceyx storage clean` and
+  `ceyx storage check --repair` cannot see it either, and the installation guide says to run
+  them only after the last server of 0.2.0 stopped), and a difference of configuration between
   servers of two versions is shown as CFG-1.5 says, never as a fault; a difference between two
   servers of one version is a fault (ADM-2.4). The installation guide gives these steps
   (ADM-9).
@@ -66,5 +69,5 @@ In the subset of ICU MessageFormat of ENG-3.17.
 |---|---|---|---|
 | 1 | `GET /assets/<a file of 0.2.0>` to a server of 0.3.0 while 0.2.0 is in `bundles`; after it left | The file, with the headers of ADM-8.7; then `CYX_HTTP_ROUTE_NOT_FOUND` | ADM-11.1 |
 | 2 | A page of 0.2.0 receives an answer with `Ceyx-Version: 0.3.0`, twice | One warning notice "A new version of Ceyx is available…"; "Reload" reloads the same address; no reload by itself | ADM-11.2 |
-| 3 | A server of 0.2.0 and one of 0.3.0 with the file of 0.3.0, which adds keys | Both serve; Health lists both versions and the difference without a fault | ADM-11.3, CFG-1.5 |
+| 3 | A server of 0.2.0 and one of 0.3.0 with the file of 0.3.0, which adds keys | Both serve; Health lists the one of 0.3.0 and no fault. From 0.4.0 against 0.3.0, Health lists both versions, and the difference without a fault | ADM-11.3, CFG-1.5 |
 | 4 | A schema of the version under test with a value removed from an enum, without a new major version | The check `contracts` fails, naming the schema and the pointer | ADM-11.5, CON-1.15 |
