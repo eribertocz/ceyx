@@ -188,6 +188,40 @@
           "maximum": 64
         }
       }
+    },
+    "identity_providers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "state",
+          "checked_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "state": {
+            "enum": [
+              "reachable",
+              "unreachable"
+            ]
+          },
+          "checked_at": {
+            "$ref": "common.schema.json#/$defs/instant"
+          }
+        }
+      }
     }
   }
 }
