@@ -24,11 +24,11 @@
     "pointer": "/typeface/0/weight"
   },
   "one_issuer.json": {
-    "code": "CYX_CON_LIMIT",
+    "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/issuers"
   },
   "issuer_id_upper_case.json": {
-    "code": "CYX_CON_VALUE_INVALID",
+    "code": "CYX_CON_ID_INVALID",
     "pointer": "/issuers/1/id"
   }
 }
