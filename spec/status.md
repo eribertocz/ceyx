@@ -87,7 +87,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Area | Rows | Issue |
 |---|---|---|
 | CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
-| CI and tools, the rest | C2, C3, C4, C6, C7, R1 | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #756 is merged |
+| CI and tools, the rest | C3, C4, C6, R1 (C2 and C7 moved to 0.4.0) | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #756 is merged |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |

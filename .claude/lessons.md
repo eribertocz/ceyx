@@ -241,6 +241,15 @@ the whole project, never only when asked, and changes the strategy when a cause 
     the next issue of its area. The maintainer should never have to ask for an improvement
     (2026-12-21: the matrix waited 8 min 38 s for `security`; #757 and CIN-3.13).
 
+15. **A green run proves its own base, not `main`.** #754 and #751 were each green, and `main`
+    failed `types` once both were in (2026-12-22): the run of #751 began before #754 was merged.
+    Before giving the link of a pull request whose run began before the last merge, merge it
+    with `main` in a worktree and run the types, the build and the tests both sides touch.
+16. **An issue is tried, not only read, before it is approved.** #757 asked for a workflow that
+    does not exist, a time limit that would have cut a green run (29 minutes against 25) and
+    examples for 736 functions. For each row: open every file it names, run the tool it asks
+    for, count what it would change, and compare every limit with the last runs.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
