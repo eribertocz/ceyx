@@ -32,6 +32,9 @@ use condemned::{first_condemned, read_list, write_list};
 use folders::TreeRemoval;
 use trash::{TrashFound, end_entries, trash_found};
 
+/// The prefix of the names of the content objects (STO-3.1).
+const CONTENT_PREFIX: &str = "content/";
+
 /// What a cleaning turn reads besides the store.
 #[derive(Clone, Copy)]
 pub struct CleaningInputs<'a> {
@@ -66,6 +69,16 @@ struct Removable {
     names: BTreeSet<ObjectName>,
     /// What of the trash bin is past its time.
     trash: TrashFound,
+}
+
+/// `names`, in byte order, with the steps before the contents: a turn that stops halfway leaves
+/// no step that names a missing content, and, the steps of a sequence being in the order of their
+/// numbers, no gap (STO-9.10, STO-11.13).
+fn in_order<'a>(names: impl Iterator<Item = &'a ObjectName>) -> Vec<&'a ObjectName> {
+    let (contents, mut steps): (Vec<_>, Vec<_>) =
+        names.partition(|name| name.as_str().starts_with(CONTENT_PREFIX));
+    steps.extend(contents);
+    steps
 }
 
 impl Turns<'_, '_> {
@@ -163,7 +176,7 @@ impl Turns<'_, '_> {
         };
         let folders = removal.remove(&removable.trash.folders).await?;
         let mut deleted = 0;
-        for name in condemned.intersection(&removable.names) {
+        for name in in_order(condemned.intersection(&removable.names)) {
             self.writer.store.delete(name).await?;
             deleted += 1;
         }

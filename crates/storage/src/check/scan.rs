@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 
 use ceyx_contracts::error::Failure;
 
-use super::named::named_content;
 use super::names::Listing;
 use super::report::StoreReport;
-use crate::sequence::{ContentName, SequenceName, StepNumber, StepRead, read_content, read_step};
+use crate::named::{first_gap, named_contents};
+use crate::sequence::{
+    ContentName, SequenceName, Step, StepNumber, StepRead, read_content, read_step,
+};
 use crate::session::{LONGEST_SEALED_STEP, SHORTEST_SEALED_STEP, is_sealed};
 use crate::store::{ObjectName, ObjectStore, ReadOutcome, corrupt};
 
@@ -22,8 +24,8 @@ enum ContentHealth {
 
 /// Checks the whole of `store` (STO-11.1, STO-11.13): every name is listed and sorted; every
 /// content object is read and verified against its name; the steps of every sequence are read
-/// from 1 in the order of their numbers. A step is unusable when it is absent while a higher
-/// one is listed, damaged (CON-37.3), or names content that is absent or damaged; the first
+/// from their start in the order of their numbers. A step is unusable when it is a gap
+/// ([`first_gap`]), damaged (CON-37.3), or names content that is absent or damaged; the first
 /// unusable step of a sequence and every listed step after it are dropped. A step of a sealed
 /// sequence (STO-7.6) is never opened: it is damaged only when shorter than 37 or longer than
 /// 5 000 036 bytes, and it names no content (STO-11.19); no key is held. Proof objects and
@@ -88,53 +90,67 @@ async fn dropped_steps(
         .collect()
 }
 
-/// The first unusable step of `sequence`, read from step 1 up to the highest of `numbers`, or
-/// `None` when every one is usable (STO-11.13).
+/// The first unusable step of `sequence`, whose listed steps are `numbers`, in increasing order,
+/// or `None` when every one is usable (STO-11.13).
 async fn first_unusable(
     store: &dyn ObjectStore,
     sequence: &SequenceName,
     numbers: &[StepNumber],
     health: &BTreeMap<ObjectName, ContentHealth>,
 ) -> Result<Option<StepNumber>, Failure> {
-    let Some(highest) = numbers.last().copied() else {
-        return Ok(None);
+    let sealed = is_sealed(sequence);
+    let last = match numbers.last() {
+        Some(last) if !sealed => whole_step(store, sequence, *last).await?,
+        _ => None,
     };
-    let mut number = StepNumber::FIRST;
-    while number <= highest {
-        if numbers.binary_search(&number).is_err() {
-            return Ok(Some(number));
+    let gap = first_gap(sequence, numbers, last.as_ref());
+    for number in numbers {
+        if gap.is_some_and(|gap| gap < *number) {
+            return Ok(gap);
         }
-        let usable = if is_sealed(sequence) {
-            sealed_step_usable(store, sequence, number).await?
+        let usable = if sealed {
+            sealed_step_usable(store, sequence, *number).await?
         } else {
-            step_usable(store, sequence, number, health).await?
+            step_usable(store, sequence, *number, health).await?
         };
         if !usable {
-            return Ok(Some(number));
-        }
-        match number.next() {
-            Some(next) => number = next,
-            None => break,
+            return Ok(Some(*number));
         }
     }
     Ok(None)
 }
 
+/// Step `number` of `sequence`, or `None` when it is absent or damaged (CON-37.3).
+async fn whole_step(
+    store: &dyn ObjectStore,
+    sequence: &SequenceName,
+    number: StepNumber,
+) -> Result<Option<Step>, Failure> {
+    match read_step(store, sequence, number).await {
+        Ok(StepRead::Found(step)) => Ok(Some(step)),
+        Ok(StepRead::Absent) => Ok(None),
+        Err(failure) if failure == corrupt() => Ok(None),
+        Err(failure) => Err(failure),
+    }
+}
+
 /// Whether step `number` of `sequence` is usable (STO-11.13): present, not damaged
-/// (CON-37.3), and naming no content, or verified content.
+/// (CON-37.3), and naming no content, or verified content only.
 async fn step_usable(
     store: &dyn ObjectStore,
     sequence: &SequenceName,
     number: StepNumber,
     health: &BTreeMap<ObjectName, ContentHealth>,
 ) -> Result<bool, Failure> {
-    match read_step(store, sequence, number).await {
-        Ok(StepRead::Found(step)) => Ok(named_content(&step)
-            .is_none_or(|content| health.get(&content) == Some(&ContentHealth::Verified))),
-        Ok(StepRead::Absent) => Ok(false),
-        Err(failure) if failure == corrupt() => Ok(false),
-        Err(failure) => Err(failure),
+    let Some(step) = whole_step(store, sequence, number).await? else {
+        return Ok(false);
+    };
+    for content in named_contents(store, &step).await? {
+        if health.get(&content.object_name()?) != Some(&ContentHealth::Verified) {
+            return Ok(false);
+        }
     }
+    Ok(true)
 }
 
 /// Whether step `number` of the sealed `sequence` is usable (STO-11.19): present and of 37 to
