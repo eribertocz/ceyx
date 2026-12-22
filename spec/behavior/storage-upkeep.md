@@ -274,7 +274,7 @@ and the measurement that proves the design.
 | STO-12.7 | A server starting with a snapshot and 5 000 feed records after it; with no snapshot | Ready in under 30 seconds; in under 10 minutes, not ready meanwhile (STO-5.16) |
 | STO-12.8 | 10 000 changes on one server seen on the others | Within 5 seconds at the 99.9th percentile; none honored against STO-5.10 |
 | STO-12.9 | A server cut from the store for 60 seconds | `CYX_STO_INDEX_BEHIND` from second 10 to its next complete round; then the same index as the others |
-| STO-12.10 | A server stopped at every point of every kind of write (STO-3.15, STO-3.12, STO-9) | Nothing half saved; every announcement settled within 60 seconds; every server's index equals one built again from storage; `ceyx storage check` finds no error |
+| STO-12.10 | A server stopped at every point of every kind of write (STO-3.15, STO-3.12, STO-9) | Nothing half saved; every announcement settled within 60 seconds; every server's index equals one built again from storage (the last step it holds of a sequence may be lower when only void steps follow it, STO-3.11); `ceyx storage check` finds no error |
 | STO-12.11 | 200 announced acts per second for 5 minutes over three servers | No feed write fails by competition; every index the same within 5 seconds; an act takes under 500 ms at the 95th percentile; at most 20 feed objects and 20 chain objects per second and server |
 | STO-12.12 | Two servers renewing one session at once, 1 000 times; the claimant stopped, 100 times | One renewal each time; one renewal by another server after 30 seconds |
 | STO-12.13 | One idle hour | Requests within STO-5.13 |
