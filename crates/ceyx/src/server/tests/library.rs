@@ -284,15 +284,7 @@ fn rol_7_1_a_person_ends_a_session_of_theirs_through_the_server() {
 #[test]
 fn sto_5_2_a_first_import_without_a_folder_is_listed_with_no_round_between() {
     let (server, cookie) = server(&folder("library-first-import"), ADMINISTRATORS, true);
-    let mut request = post("/api/v1/entries", &cookie, "");
-    request.head.target = "/api/v1/entries?way=import".to_owned();
-    request.head.headers.pop();
-    let media_type = (String::from("Content-Type"), b"application/zip".to_vec());
-    request.head.headers.push(media_type);
-    let dashboard = include_bytes!(
-        "../../../../../contracts/examples/ceyx.dashboard/sales_2026_shortened.json"
-    );
-    request.body = RequestBody::from_bytes(stored_zip("dashboard.json", dashboard));
+    let request = import_request(&cookie, "");
     block_on(async {
         tokio::spawn(follow_feeds(server.shared, false));
         server.round().await;
@@ -302,6 +294,20 @@ fn sto_5_2_a_first_import_without_a_folder_is_listed_with_no_round_between() {
         let listed = server.json(get("/api/v1/entries", &asking(&cookie))).await;
         assert!(listed.contains(id), "{listed}");
     });
+}
+
+/// The request that imports the example dashboard, its address ending with `more`.
+fn import_request(cookie: &str, more: &str) -> InboundRequest {
+    let mut request = post("/api/v1/entries", cookie, "");
+    request.head.target = format!("/api/v1/entries?way=import{more}");
+    request.head.headers.pop();
+    let media_type = (String::from("Content-Type"), b"application/zip".to_vec());
+    request.head.headers.push(media_type);
+    let dashboard = include_bytes!(
+        "../../../../../contracts/examples/ceyx.dashboard/sales_2026_shortened.json"
+    );
+    request.body = RequestBody::from_bytes(stored_zip("dashboard.json", dashboard));
+    request
 }
 
 /// The CRC-32 of `bytes` (ISO 3309), as a ZIP file names it.

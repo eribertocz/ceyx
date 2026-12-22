@@ -6,23 +6,40 @@ use ceyx_http_server::{ReleaseVersion, Reply};
 use super::{Server, administrator, asked, code_of, create_folder, import};
 
 #[tokio::test]
-async fn con_16_22_con_64_3_case_10_a_parameter_outside_its_form_is_refused() {
+async fn con_16_22_con_64_3_case_10_a_parameter_outside_its_form_is_refused_by_name() {
     let server = Server::new().await;
-    for target in [
-        "/api/v1/entries?kind=report",
-        "/api/v1/entries?limit=201",
-        "/api/v1/entries?trash=false",
-        "/api/v1/entries?folder=a&folder=b",
-        "/api/v1/entries?colour=red",
-        "/api/v1/folders?parent=no%20id",
+    for (target, name) in [
+        ("entries?kind=report", "kind"),
+        ("entries?order=size", "order"),
+        ("entries?limit=0", "limit"),
+        ("entries?limit=201", "limit"),
+        ("entries?limit=ten", "limit"),
+        ("entries?trash=false", "trash"),
+        ("entries?trash=yes", "trash"),
+        ("entries?folder=no%20id", "folder"),
+        ("entries?folder=f_a&folder=f_b", "folder"),
+        ("entries?colour=red", "colour"),
+        ("folders?parent=no%20id", "parent"),
+        ("folders?trash=true&trash=true", "trash"),
+        ("folders?limit=201", "limit"),
+        ("folders?kind=dashboard", "kind"),
     ] {
-        let reply = server.get(administrator(), target).await;
+        let reply = server
+            .get(administrator(), &format!("/api/v1/{target}"))
+            .await;
+        let code = code_of(&reply);
         assert_eq!(
-            code_of(&reply).as_deref(),
+            code.as_deref(),
             Some("CYX_HTTP_PARAMETER_INVALID"),
             "{target}"
         );
+        let place = format!("text: \"/{name}\"");
+        assert!(format!("{reply:?}").contains(&place), "{target}: {reply:?}");
     }
+    let absent = server
+        .get(administrator(), "/api/v1/entries?folder=f_nothing")
+        .await;
+    assert_eq!(code_of(&absent).as_deref(), Some("CYX_LIB_NOT_FOUND"));
 }
 
 #[tokio::test]
@@ -110,4 +127,18 @@ async fn con_62_5_case_5_a_request_of_a_later_version_is_not_yet_available() {
         assert_eq!(reply, expected);
     }
     assert_eq!(server.store.count("activity/"), records);
+}
+
+#[tokio::test]
+async fn con_62_6_a_request_of_64_kib_is_read_and_one_byte_more_is_refused() {
+    let server = Server::new().await;
+    let body = asked("search", ",\"text\":\"sales\"");
+    for (bytes, refused) in [(65_536, None), (65_537, Some("CYX_HTTP_BODY_TOO_LARGE"))] {
+        let padded = format!("{body}{}", " ".repeat(bytes - body.len()));
+        assert_eq!(padded.len(), bytes);
+        let reply = server
+            .json(administrator(), "POST", "/api/v1/search", &padded)
+            .await;
+        assert_eq!(code_of(&reply).as_deref(), refused, "{bytes}");
+    }
 }

@@ -2,8 +2,10 @@
 //! and the same answer for what does not exist and what may not be seen (CON-13.4, ERR-1.5,
 //! CON-16.5, CON-64, CON-65; test cases 9 and 11 of library-requests).
 
+use ceyx_contracts::generated::EntryStateKind;
 use ceyx_roles::Role;
 
+use super::panels::{seed, state};
 use super::{
     Server, administrator, asked, body_of, code_of, create_folder, import, member, reader, someone,
 };
@@ -122,4 +124,34 @@ async fn con_31_2_test_case_13_a_cursor_of_another_list_or_another_person_is_inv
         let reply = server.get(person, &target).await;
         assert_eq!(code_of(&reply).as_deref(), Some("CYX_HTTP_CURSOR_INVALID"));
     }
+}
+
+#[tokio::test]
+async fn con_64_6_a_page_holds_at_most_200_items_and_16_mib() {
+    let server = Server::new().await;
+    let (folder, _) = create_folder(&server, "Sales").await;
+    let widest = |length: usize| "\u{1f600}".repeat(length);
+    for index in 0..201 {
+        let id = format!("e_{index:032}");
+        let name = format!("Sales {index:03}");
+        let mut entry = state(&id, EntryStateKind::Dashboard, &name, &folder);
+        entry.description = Some(widest(2_000));
+        let tags = (0..20).map(|tag| format!("{}{tag:02}", widest(48)));
+        entry.tags = Some(tags.collect());
+        seed(&server, &entry).await;
+    }
+    let refused = server
+        .get(administrator(), "/api/v1/entries?limit=201")
+        .await;
+    let code = code_of(&refused);
+    assert_eq!(code.as_deref(), Some("CYX_HTTP_PARAMETER_INVALID"));
+    let page = body_of(
+        &server
+            .get(administrator(), "/api/v1/entries?limit=200")
+            .await,
+    );
+    assert_eq!(page.matches("\"contract\":\"ceyx.entry\"").count(), 200);
+    assert!(member(&page, "after").is_some());
+    assert!(page.len() > 200 * 8_000, "wide descriptions and tags");
+    assert!(page.len() <= 16 * 1_024 * 1_024, "{}", page.len());
 }

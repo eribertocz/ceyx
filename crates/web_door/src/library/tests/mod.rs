@@ -7,6 +7,7 @@ mod entry_acts;
 mod folder_acts;
 mod lists;
 mod panels;
+mod previews;
 mod refusals;
 mod refused;
 mod routes;
@@ -168,6 +169,22 @@ struct Server {
 impl Server {
     /// A server with an empty store.
     async fn new() -> Self {
+        Self::declaring(&[]).await
+    }
+
+    /// A server with an empty store, whose configuration declares `groups` too.
+    async fn declaring(groups: &[String]) -> Self {
+        let declared: String = groups
+            .iter()
+            .map(|group| {
+                format!(
+                    "{{ group = \"{group}\", name = \"{}\" }}, ",
+                    group[group.len().saturating_sub(8)..].trim()
+                )
+            })
+            .collect();
+        let listed = "shareable_groups = [";
+        let text = CONFIGURATION.replace(listed, &format!("{listed}{declared}"));
         let store: &'static MemoryStore = kept(MemoryStore::default());
         let clock = kept(ManualClock::new(WallTime::from_unix_nanoseconds(
             START_NANOSECONDS,
@@ -199,7 +216,7 @@ impl Server {
             "'/srv/ceyx'"
         };
         let configuration = read(
-            &CONFIGURATION.replace("{FOLDER}", folder),
+            &text.replace("{FOLDER}", folder),
             &Registry::installation_0_3_0(),
         )
         .unwrap();
@@ -299,7 +316,10 @@ fn request(method: &str, target: &str, content_type: &str, body: Vec<u8>) -> Inb
 /// The JSON text the reply answers.
 fn body_of(reply: &Reply) -> String {
     let text = format!("{reply:?}");
-    let start = text.find("Json([").expect("a JSON body") + "Json([".len();
+    let start = text
+        .find("Json([")
+        .unwrap_or_else(|| panic!("a JSON body: {text}"))
+        + "Json([".len();
     let end = start + text[start..].find("])").unwrap();
     let bytes: Vec<u8> = text[start..end]
         .split(", ")
