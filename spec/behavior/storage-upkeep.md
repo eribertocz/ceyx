@@ -297,10 +297,14 @@ and the measurement that proves the design.
   characters, a description of 200, 5 tags of 10 characters, `published` and `draft` present,
   and a draft whose indexed texts (CON-16.5) are those of Dashboard A (PRF-2.7): one tab name
   and 12 panel titles of 30 characters. The largest indexed item of STO-5.7 is the same item
-  with every text and list at its limit (CON-16.10, CON-16.22).
+  with its indexed texts at the 4 KiB of STO-5.12: a name of 200 bytes, a description of 2 000,
+  20 tags of 50, then tab names and panel titles up to the limit.
 - **STO-12.21.** **The data.** The program writes, before it measures, 10 000 folders and
-  100 000 entries through the acts of the library (CON-16.11, CON-17.10), never by writing
-  objects directly, then takes a snapshot (STO-5.5). 100 are personal folders of 100 invented
+  100 000 entries, without the added delay, then takes a snapshot (STO-5.5). The folders, their
+  grants and 1 000 of the entries go through the acts of the library (CON-16.11, CON-17.10).
+  Each other entry is the first step of its sequence, written by the step writer of Storage
+  with the state those acts give and with `published`, which no act of 0.3.0 writes; the index
+  reads the same state from both. 100 are personal folders of 100 invented
   people, at the top (ROL-9.4). The other 9 900 are shared: 10 at the top, then each folder of
   a level holds 10 until all are written, breadth first, so the tree is 4 levels deep and its
   last level is not full. Every folder holds 10 entries. Each top folder has grants for 3 groups,
