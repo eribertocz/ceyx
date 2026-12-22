@@ -119,6 +119,12 @@ describe("the cards of Health (NAV-15.8, ADM-3.12)", () => {
         "triangle-exclamation-point",
         "warning",
       ]);
+      // On the phone the mark is on the second line, beside the version, in the size of a label.
+      const mark = marks[0]?.closest("[data-tone]");
+      expect(mark?.hasAttribute("data-small")).toBe(width === 390);
+      expect(mark?.previousElementSibling?.textContent).toBe(
+        width === 390 ? "0.3.0" : "e5".repeat(32),
+      );
       cleanup();
     }
   });

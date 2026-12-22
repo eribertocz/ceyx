@@ -1,8 +1,14 @@
 //! Reading the arguments of a command (ADM-7.1, ADM-7.5).
 
+mod invocation;
+
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
+
+use crate::calendar::Day;
+
+pub(crate) use invocation::{AskedDays, Confirmation, Invocation, RepairRequest};
 
 /// The environment variable that names the configuration when `--config` is not given
 /// (CFG-1.1).
@@ -21,6 +27,10 @@ enum OptionName {
     Confirm,
     /// `--archive`, followed by the path of the archive (STO-11.4, STO-11.10).
     Archive,
+    /// `--from`, followed by the first day (ADM-7.15).
+    From,
+    /// `--to`, followed by the last day (ADM-7.15).
+    To,
 }
 
 impl OptionName {
@@ -32,13 +42,15 @@ impl OptionName {
             Self::Repair => "--repair",
             Self::Confirm => "--confirm",
             Self::Archive => "--archive",
+            Self::From => "--from",
+            Self::To => "--to",
         }
     }
 
     /// Whether the next argument is the value of the option.
     const fn takes_value(self) -> bool {
         match self {
-            Self::Config | Self::Archive => true,
+            Self::Config | Self::Archive | Self::From | Self::To => true,
             Self::Print | Self::Repair | Self::Confirm => false,
         }
     }
@@ -61,6 +73,10 @@ enum CommandName {
     Backup,
     /// `ceyx restore` (ADM-7.12).
     Restore,
+    /// `ceyx storage clean` (ADM-7.16).
+    StorageClean,
+    /// `ceyx activity verify` (ADM-7.15).
+    ActivityVerify,
 }
 
 /// One row of the table of commands: its words, its name and the options it reads.
@@ -111,76 +127,20 @@ const COMMANDS: &[CommandEntry] = &[
         name: CommandName::Restore,
         options: &[OptionName::Config, OptionName::Archive, OptionName::Confirm],
     },
+    CommandEntry {
+        words: &["storage", "clean"],
+        name: CommandName::StorageClean,
+        options: &[OptionName::Config],
+    },
+    CommandEntry {
+        words: &["activity", "verify"],
+        name: CommandName::ActivityVerify,
+        options: &[OptionName::Config, OptionName::From, OptionName::To],
+    },
 ];
 
-/// Whether a command that writes was given `--confirm` (ADM-7.4).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Confirmation {
-    /// No `--confirm`: the command shows what it would do and writes nothing.
-    Unconfirmed,
-    /// `--confirm`: the command acts.
-    Confirmed,
-}
-
-/// What `ceyx storage check` is asked to repair (ADM-7.4, ADM-7.9).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RepairRequest {
-    /// No `--repair`: the step `storage.repair` does not apply.
-    None,
-    /// `--repair` without `--confirm`: the step shows what it would do and deletes nothing.
-    Unconfirmed,
-    /// `--repair --confirm`: the step deletes what the check listed.
-    Confirmed,
-}
-
-/// A command whose arguments are valid, with what it needs.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Invocation {
-    /// `ceyx serve`: the path of the configuration (ADM-7.13).
-    Serve {
-        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
-        configuration: PathBuf,
-    },
-    /// `ceyx check`: the path of the configuration, and whether `--print` was given.
-    Check {
-        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
-        configuration: PathBuf,
-        /// Whether the effective configuration follows the last line.
-        print: bool,
-    },
-    /// `ceyx schema`: no option, no configuration (ADM-7.7).
-    Schema,
-    /// `ceyx storage check`: the path of the configuration and what to repair (ADM-7.9).
-    StorageCheck {
-        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
-        configuration: PathBuf,
-        /// What `--repair` and `--confirm` ask.
-        repair: RepairRequest,
-    },
-    /// `ceyx storage rollback`: the path of the configuration (ADM-7.10). It refuses with or
-    /// without `--confirm` in this version, so whether it was given is not kept.
-    StorageRollback {
-        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
-        configuration: PathBuf,
-    },
-    /// `ceyx backup`: the path of the configuration and of the archive (ADM-7.11).
-    Backup {
-        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
-        configuration: PathBuf,
-        /// The path of the archive, `--archive`.
-        archive: PathBuf,
-    },
-    /// `ceyx restore`: the paths of the configuration and of the archive, and whether it acts
-    /// (ADM-7.12).
-    Restore {
-        /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
-        configuration: PathBuf,
-        /// The path of the archive, `--archive`.
-        archive: PathBuf,
-        /// Whether `--confirm` was given.
-        confirmation: Confirmation,
-    },
-}
+/// The options written after the words of a command, each with its value when it takes one.
+type Options = BTreeMap<OptionName, Option<String>>;
 
 /// The arguments are not those of ADM-7.5: `CYX_ADM_ARGUMENTS_INVALID`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,46 +163,94 @@ pub(crate) fn read_arguments(
         .map_err(|_| ArgumentsInvalid)?;
     let entry = command_of(&arguments).ok_or(ArgumentsInvalid)?;
     let options = read_options(entry, arguments.get(entry.words.len()..).unwrap_or(&[]))?;
-    match entry.name {
-        CommandName::Serve => Ok(Invocation::Serve {
-            configuration: configuration_path(&options, environment)?,
-        }),
-        CommandName::Check => Ok(Invocation::Check {
-            configuration: configuration_path(&options, environment)?,
+    if entry.name == CommandName::Schema {
+        return Ok(Invocation::Schema);
+    }
+    invocation_of(
+        entry.name,
+        &options,
+        configuration_path(&options, environment)?,
+    )
+}
+
+/// The command `name` with `options`, on the configuration at `configuration`.
+///
+/// # Errors
+///
+/// [`ArgumentsInvalid`] when a required option is missing, a day is not one, or two options do
+/// not go together.
+fn invocation_of(
+    name: CommandName,
+    options: &Options,
+    configuration: PathBuf,
+) -> Result<Invocation, ArgumentsInvalid> {
+    Ok(match name {
+        CommandName::Serve => Invocation::Serve { configuration },
+        CommandName::Check => Invocation::Check {
+            configuration,
             print: options.contains_key(&OptionName::Print),
-        }),
-        CommandName::Schema => Ok(Invocation::Schema),
-        CommandName::StorageCheck => {
-            let repair = match (
-                options.contains_key(&OptionName::Repair),
-                options.contains_key(&OptionName::Confirm),
-            ) {
-                (false, false) => RepairRequest::None,
-                (true, false) => RepairRequest::Unconfirmed,
-                (true, true) => RepairRequest::Confirmed,
-                (false, true) => return Err(ArgumentsInvalid),
-            };
-            Ok(Invocation::StorageCheck {
-                configuration: configuration_path(&options, environment)?,
-                repair,
-            })
-        }
-        CommandName::StorageRollback => Ok(Invocation::StorageRollback {
-            configuration: configuration_path(&options, environment)?,
-        }),
-        CommandName::Backup => Ok(Invocation::Backup {
-            archive: archive_path(&options)?,
-            configuration: configuration_path(&options, environment)?,
-        }),
-        CommandName::Restore => Ok(Invocation::Restore {
-            archive: archive_path(&options)?,
-            configuration: configuration_path(&options, environment)?,
+        },
+        CommandName::Schema => Invocation::Schema,
+        CommandName::StorageCheck => Invocation::StorageCheck {
+            configuration,
+            repair: repair_of(options)?,
+        },
+        CommandName::StorageRollback => Invocation::StorageRollback { configuration },
+        CommandName::StorageClean => Invocation::StorageClean { configuration },
+        CommandName::Backup => Invocation::Backup {
+            archive: archive_path(options)?,
+            configuration,
+        },
+        CommandName::Restore => Invocation::Restore {
+            archive: archive_path(options)?,
+            configuration,
             confirmation: if options.contains_key(&OptionName::Confirm) {
                 Confirmation::Confirmed
             } else {
                 Confirmation::Unconfirmed
             },
-        }),
+        },
+        CommandName::ActivityVerify => Invocation::ActivityVerify {
+            configuration,
+            days: days_of(options)?,
+        },
+    })
+}
+
+/// What `--repair` and `--confirm` of `options` ask.
+///
+/// # Errors
+///
+/// [`ArgumentsInvalid`] for `--confirm` without `--repair`.
+fn repair_of(options: &Options) -> Result<RepairRequest, ArgumentsInvalid> {
+    match (
+        options.contains_key(&OptionName::Repair),
+        options.contains_key(&OptionName::Confirm),
+    ) {
+        (false, false) => Ok(RepairRequest::None),
+        (true, false) => Ok(RepairRequest::Unconfirmed),
+        (true, true) => Ok(RepairRequest::Confirmed),
+        (false, true) => Err(ArgumentsInvalid),
+    }
+}
+
+/// The days `--from` and `--to` of `options` ask.
+///
+/// # Errors
+///
+/// [`ArgumentsInvalid`] when a day is not a date of the calendar, or `--to` is before `--from`.
+fn days_of(options: &Options) -> Result<AskedDays, ArgumentsInvalid> {
+    let day = |name| match options.get(&name).cloned().flatten() {
+        Some(text) => Day::parse(&text).map(Some).ok_or(ArgumentsInvalid),
+        None => Ok(None),
+    };
+    let days = AskedDays {
+        from: day(OptionName::From)?,
+        to: day(OptionName::To)?,
+    };
+    match (days.from, days.to) {
+        (Some(from), Some(to)) if to < from => Err(ArgumentsInvalid),
+        _ => Ok(days),
     }
 }
 
@@ -251,9 +259,7 @@ pub(crate) fn read_arguments(
 /// # Errors
 ///
 /// [`ArgumentsInvalid`] when it is not given.
-fn archive_path(
-    options: &BTreeMap<OptionName, Option<String>>,
-) -> Result<PathBuf, ArgumentsInvalid> {
+fn archive_path(options: &Options) -> Result<PathBuf, ArgumentsInvalid> {
     options
         .get(&OptionName::Archive)
         .cloned()
@@ -269,7 +275,7 @@ fn archive_path(
 ///
 /// [`ArgumentsInvalid`] when neither is given.
 fn configuration_path(
-    options: &BTreeMap<OptionName, Option<String>>,
+    options: &Options,
     environment: impl Fn(&'static str) -> Option<OsString>,
 ) -> Result<PathBuf, ArgumentsInvalid> {
     options
@@ -304,10 +310,7 @@ fn command_of(arguments: &[String]) -> Option<&'static CommandEntry> {
 ///
 /// [`ArgumentsInvalid`] for an option the command does not read, one written twice, or a
 /// value missing.
-fn read_options(
-    entry: &CommandEntry,
-    written: &[String],
-) -> Result<BTreeMap<OptionName, Option<String>>, ArgumentsInvalid> {
+fn read_options(entry: &CommandEntry, written: &[String]) -> Result<Options, ArgumentsInvalid> {
     let mut options = BTreeMap::new();
     let mut rest = written.iter();
     while let Some(argument) = rest.next() {

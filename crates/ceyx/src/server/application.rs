@@ -79,3 +79,23 @@ fn empty_entry() -> StaticFile {
         compressed: Vec::new(),
     }
 }
+
+/// The files of the browser application inside the executable as they are stored (STO-11.7,
+/// ADM-8.12): each by its name, and its Brotli and gzip forms as `<name>.br` and `<name>.gz`.
+pub(crate) fn stored_files() -> Vec<(String, Vec<u8>)> {
+    stored_files_of(embedded::APPLICATION_FILES)
+}
+
+/// The files `files` as they are stored.
+pub(crate) fn stored_files_of(files: &[EmbeddedFile]) -> Vec<(String, Vec<u8>)> {
+    files
+        .iter()
+        .flat_map(|file| {
+            [
+                (file.name.to_owned(), file.bytes.to_vec()),
+                (format!("{}.br", file.name), file.brotli.to_vec()),
+                (format!("{}.gz", file.name), file.gzip.to_vec()),
+            ]
+        })
+        .collect()
+}

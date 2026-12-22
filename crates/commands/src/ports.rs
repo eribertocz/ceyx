@@ -5,6 +5,7 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_configuration::{Configuration, Secrets};
@@ -53,6 +54,9 @@ pub struct StartedServer {
     pub randomness: &'static dyn Randomness,
     /// The feed of the server, its identity registered (STO-5.9).
     pub feed: FeedWriter<'static>,
+    /// The difference of the clocks the step `storage.clock` measured (STO-4.5); zero on a local
+    /// folder, which needs no such check.
+    pub clock_offset: Duration,
 }
 
 /// The future of a server that serves: it ends once the server stopped as ADM-8.6 says.

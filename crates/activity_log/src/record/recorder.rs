@@ -6,7 +6,8 @@ use std::sync::Mutex;
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    ActivityRecordAct, ActivityRecordDocument, ActivityRecordOutcome, Uuid,
+    ActivityRecordAct, ActivityRecordActingCommand, ActivityRecordDocument, ActivityRecordOutcome,
+    Uuid,
 };
 use ceyx_storage::sequence::StepWriter;
 use ceyx_telemetry::{ActivityOutcome, Metrics};
@@ -148,6 +149,27 @@ impl<'a> Recorder<'a> {
             ActivityRecordAct::RecordsRemoved,
             &Actor::System(self.server.clone()),
             &super::act::Door::Server,
+            count,
+        )?;
+        self.write(record).await
+    }
+
+    /// Records that the command `command` removed `count` records past their keeping time, as
+    /// [`Recorder::records_removed`] does for a server (ADM-7.16): `actor` of kind `operator`
+    /// and `door` `command`.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_ACT_UNAVAILABLE` when the record cannot be written.
+    pub async fn records_removed_by(
+        &self,
+        command: ActivityRecordActingCommand,
+        count: usize,
+    ) -> Result<(), Failure> {
+        let record = self.counted_record(
+            ActivityRecordAct::RecordsRemoved,
+            &Actor::Operator(command),
+            &super::act::Door::Command,
             count,
         )?;
         self.write(record).await

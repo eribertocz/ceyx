@@ -409,6 +409,7 @@ describe("the start of the session part (SGN-4.7)", () => {
       ["/installation", null],
       ["/api/v1/me", "auto"],
       ["/api/v1/events", "auto"],
+      ["/api/v1/capabilities", "auto"],
     ]);
     double.send(
       `id: f1:0000000000000042\nevent: session_ending\ndata: ${endingData(90, "longest")}\n\n`,
@@ -422,7 +423,7 @@ describe("the start of the session part (SGN-4.7)", () => {
     );
     stop();
     await double.pass(60_000);
-    expect(double.sent).toHaveLength(3);
+    expect(double.sent).toHaveLength(4);
   });
 
   test("sgn_4_7_not_signed_in_there_is_no_session_to_warn_about_and_no_event_stream", async () => {

@@ -60,7 +60,8 @@ pub(super) async fn objects_of(
         .collect())
 }
 
-/// The steps of `sequence` from step 1 to its first absent step, in order.
+/// The steps of `sequence` the store lists, in the order of their numbers: cleaning removes the
+/// first steps of some sequences, whose first listed step is then their start (STO-11.13).
 ///
 /// # Errors
 ///
@@ -69,14 +70,17 @@ pub(super) async fn steps_of(
     store: &dyn ObjectStore,
     sequence: &SequenceName,
 ) -> Result<Vec<Step>, Failure> {
-    let mut steps = Vec::new();
-    let mut number = Some(StepNumber::FIRST);
-    while let Some(current) = number {
-        match read_step(store, sequence, current).await? {
-            StepRead::Found(step) => steps.push(step),
-            StepRead::Absent => break,
+    let mut numbers: Vec<StepNumber> = objects_of(store, sequence)
+        .await?
+        .iter()
+        .filter_map(|name| sequence.step_number_of(name))
+        .collect();
+    numbers.sort_unstable();
+    let mut steps = Vec::with_capacity(numbers.len());
+    for number in numbers {
+        if let StepRead::Found(step) = read_step(store, sequence, number).await? {
+            steps.push(step);
         }
-        number = current.next();
     }
     Ok(steps)
 }

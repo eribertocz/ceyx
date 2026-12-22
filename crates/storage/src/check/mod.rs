@@ -3,7 +3,7 @@
 //!
 //! [`check_store`] lists every name of the store, sorts each into a content object, a step, a
 //! proof object or another name ([`names`]), verifies every content object against its name
-//! and reads every sequence from step 1, and answers a [`StoreReport`]: the damaged contents
+//! and reads every sequence from its start, and answers a [`StoreReport`]: the damaged contents
 //! and the steps a restore would drop. It writes nothing. [`repair_store`] refuses while a
 //! server is alive (STO-7.5) and otherwise deletes what the report lists, never a content a
 //! kept step names.
@@ -11,7 +11,6 @@
 //! Nothing here logs a step, a body or a content.
 
 mod alive;
-mod named;
 mod names;
 mod repair;
 mod report;

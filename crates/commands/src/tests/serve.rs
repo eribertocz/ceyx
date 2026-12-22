@@ -88,7 +88,15 @@ fn free_port() -> u16 {
 /// The configuration of 0.2.0 of the store folder `folder`, its secrets in variables, with
 /// the lines `more` at its end.
 fn configuration(name: &str, folder: &Path, more: &str) -> PathBuf {
-    let text = format!(
+    file(&format!("{name}.toml"), &configuration_text(folder, more))
+}
+
+/// The table `keys` of [`configuration_text`].
+pub(super) const CONFIGURED_KEYS: &str = "[keys]\n";
+
+/// The text of [`configuration`].
+pub(super) fn configuration_text(folder: &Path, more: &str) -> String {
+    format!(
         "[storage]\nfolder = '{}'\n\n\
          [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:{}\"\n\
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
@@ -98,12 +106,11 @@ fn configuration(name: &str, folder: &Path, more: &str) -> PathBuf {
          [accipiter]\nresource = \"https://accipiter.example\"\n{more}",
         folder.display(),
         free_port()
-    );
-    file(&format!("{name}.toml"), &text)
+    )
 }
 
 /// The secrets of [`configuration`].
-fn secrets() -> MemorySource {
+pub(super) fn secrets() -> MemorySource {
     let mut source = MemorySource::with_variable("CLIENT_SECRET", "invented-secret");
     for (name, value) in [
         ("SESSION_KEY", SESSION_KEY),

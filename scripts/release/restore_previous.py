@@ -7,8 +7,8 @@ of it; then, with the new executable, `ceyx restore` of that archive into an emp
 of the command that failed.
 
 Each store is configured as its executable's version reads it. The secrets the configuration
-of 0.2.0 names are made for this run only and given in variables: a self-signed certificate of
-`ceyx.example` by `openssl`, and random bits for the client and session keys. The identity
+of 0.3.0 names are made for this run only and given in variables: a self-signed certificate of
+`ceyx.example` and a signing key by `openssl`, and random bits for the client and session keys. The identity
 provider is under `.invalid`: no command here calls it.
 
 Usage: python3 scripts/release/restore_previous.py --previous <executable>
@@ -32,9 +32,12 @@ VERSION_0_2_0 = (
     "[keys]\nsessions = [{ env = \"SESSION_KEY\" }]\n\n"
     "[accipiter]\nresource = \"https://accipiter.example\"\n"
 )
+VERSION_0_3_0 = VERSION_0_2_0.replace(
+    "[{ env = \"SESSION_KEY\" }]\n", "[{ env = \"SESSION_KEY\" }]\nsigning = [{ env = \"SIGNING_KEY\" }]\n"
+)
 # The configuration of a store folder as each version reads it.
-CONFIGURATIONS = {"0.1.0": STORAGE_ONLY, "0.2.0": VERSION_0_2_0}
-CURRENT_CONFIGURATION = VERSION_0_2_0
+CONFIGURATIONS = {"0.1.0": STORAGE_ONLY, "0.2.0": VERSION_0_2_0, "0.3.0": VERSION_0_3_0}
+CURRENT_CONFIGURATION = VERSION_0_3_0
 
 
 class Step(NamedTuple):
@@ -84,7 +87,7 @@ def execute(steps, run):
 
 
 def secret_variables(work):
-    """Return the variables of the secrets of the configuration of 0.2.0, made for this run."""
+    """Return the variables of the secrets of the configurations, made for this run."""
     certificate = pathlib.Path(work) / "certificate.pem"
     key = pathlib.Path(work) / "key.pem"
     subprocess.run(
@@ -93,11 +96,14 @@ def secret_variables(work):
          "-days", "2", "-keyout", str(key), "-out", str(certificate)],
         capture_output=True, check=True,
     )
+    signing = subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519"],
+                             capture_output=True, text=True, check=True)
     return {
         "TLS_CERTIFICATE": certificate.read_text(encoding="utf-8"),
         "TLS_KEY": key.read_text(encoding="utf-8"),
         "CLIENT_SECRET": secrets.token_hex(16),
         "SESSION_KEY": secrets.token_hex(32),
+        "SIGNING_KEY": signing.stdout,
     }
 
 

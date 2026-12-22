@@ -7,12 +7,14 @@ use std::path::Path;
 
 use ceyx_archive::{ArchiveError, Entry, read_archive};
 
-use super::named::named_content;
 use super::names::{Kept, MOST_CONTENT_BYTES, kept_of, limit_of};
 use super::objects::ArchiveObjects;
 use super::{ArchiveCounts, ArchiveFailure};
 use crate::layout::read_layout_sequence;
-use crate::sequence::{ContentName, SequenceName, StepNumber, StepRead, read_content, read_step};
+use crate::sequence::{
+    ContentName, SequenceName, StepNumber, StepRead, first_gap, named_contents, read_content,
+    read_step,
+};
 use crate::store::{ObjectName, unavailable};
 
 /// An archive read whole and verified (STO-11.10): what a restore writes, in its order.
@@ -41,9 +43,9 @@ impl VerifiedArchive {
 /// Reads the archive of `path` whole and verifies it (STO-11.10, STO-11.18). It refuses a file
 /// that is not a ZIP file or is damaged; an entry compressed, encrypted or a directory; two
 /// entries of one name; a name that is neither a content object nor a step of a kept sequence
-/// (STO-11.16); a step over 5 000 000 bytes (CON-37.6) or a content over 2 000 000 bytes, before
+/// (STO-11.16); a step over 5 000 000 bytes (CON-37.6) or a content over 64 000 000 bytes, before
 /// it is read further. Then every content against its name (STO-3.1), every step against its
-/// checksum and its number (CON-37.3), every sequence without a gap from 1, every content a
+/// checksum and its number (CON-37.3), every sequence without a gap from its start (STO-11.13), every content a
 /// step names present, and the layout sequence (STO-11.15). Nothing is written.
 ///
 /// # Errors
@@ -99,7 +101,7 @@ async fn verify_entries(entries: Vec<Entry>) -> Result<VerifiedArchive, ArchiveF
 }
 
 /// The objects of the steps `numbers`, in increasing order, of `sequence`, each verified: the
-/// numbers from 1 without a gap, each step checked (CON-37.3), and the content it names among
+/// numbers from its start without a gap, each step checked (CON-37.3), and the content it names among
 /// `contents`.
 async fn verify_sequence(
     objects: &ArchiveObjects,
@@ -108,18 +110,30 @@ async fn verify_sequence(
     numbers: &[StepNumber],
 ) -> Result<Vec<ObjectName>, ArchiveFailure> {
     let mut steps = Vec::with_capacity(numbers.len());
-    for (expected, number) in (1_u64..).zip(numbers) {
+    let last = match numbers.last() {
+        Some(number) => read_step(objects, sequence, *number).await.ok(),
+        None => None,
+    };
+    let last = match &last {
+        Some(StepRead::Found(step)) => Some(step),
+        _ => None,
+    };
+    let gap = first_gap(sequence, numbers, last);
+    for number in numbers {
         let object = sequence
             .step_object(*number)
             .map_err(ArchiveFailure::unnamed)?;
         let invalid = || ArchiveFailure::invalid(Some(object.as_str()));
-        if number.get() != expected {
+        if gap.is_some_and(|gap| gap < *number) {
             return Err(invalid());
         }
         let Ok(StepRead::Found(step)) = read_step(objects, sequence, *number).await else {
             return Err(invalid());
         };
-        if let Some(content) = named_content(&step) {
+        for content in named_contents(objects, &step)
+            .await
+            .map_err(ArchiveFailure::unnamed)?
+        {
             let named = content.object_name().map_err(ArchiveFailure::unnamed)?;
             if !contents.contains_key(&named) {
                 return Err(invalid());

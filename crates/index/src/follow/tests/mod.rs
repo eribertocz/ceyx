@@ -4,6 +4,7 @@
 
 mod ahead;
 mod announcements;
+mod begin;
 mod behind;
 mod life;
 mod reading;
