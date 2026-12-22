@@ -34,5 +34,5 @@ export {
   REQUEST_HEADER,
 } from "./headers";
 export { type Fetch, type Ports, browserPorts } from "./ports";
-export { type Outcome, type WriteMethod, retryWait } from "./request";
+export { type Outcome, type RetryListener, type WriteMethod, retryWait } from "./request";
 export { SERVER_VERSION_HEADER, serverVersionOf, versionHeardPorts } from "./version";

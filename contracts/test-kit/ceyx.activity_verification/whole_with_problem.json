@@ -1,0 +1,12 @@
+{
+  "contract": "ceyx.activity_verification",
+  "contract_version": "1.0.0",
+  "outcome": "whole",
+  "days": 7,
+  "first_problem": {
+    "day": "2026-12-15",
+    "chain": "activity/2026-12-15/c_0003",
+    "record_id": "01938a4e-7c00-7a10-8b20-3c4d5e6f7a8b",
+    "what": "altered_record"
+  }
+}

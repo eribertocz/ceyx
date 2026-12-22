@@ -34,6 +34,7 @@
     <Notice
       tone={notice.tone}
       message={notice.message}
+      action={notice.action}
       onClose={() => announcer.dismiss(notice.identity)}
     />
   {/each}

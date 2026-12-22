@@ -20,7 +20,7 @@ use ceyx_text::collation::Collation;
 use super::body::{LibraryRequest, read_request, text_of};
 use super::page::{Cut, PageEntry, page_reply};
 use super::parameters::Query;
-use super::person::LibraryPerson;
+use super::person::{ActedOn, LibraryPerson};
 use super::refusal::parameter_invalid;
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
 
@@ -203,6 +203,7 @@ impl LibraryRoutes<'_> {
         let requester = person.requester(request_id);
         let done = async {
             let id = run_tree_act(self.acts(), &requester, &tree_request).await?;
+            self.sessions.acted(ActedOn::Folders);
             read_folder(self.reading(), &person.viewer(), &id).await
         };
         match done.await {
@@ -264,6 +265,7 @@ impl LibraryRoutes<'_> {
                     return Ok(preview_reply(&tried));
                 }
                 set_grants(acts, &requester, self.declared, &grants).await?;
+                self.sessions.acted(ActedOn::Grants(folder.clone()));
                 let after = read_folder(self.reading(), &person.viewer(), folder).await?;
                 return Ok(folder_reply(Status::Ok, &after));
             }
@@ -293,6 +295,7 @@ impl LibraryRoutes<'_> {
             _ => self.reassigned(asked, folder, on).await?,
         };
         run_tree_act(acts, &requester, &tree_request).await?;
+        self.sessions.acted(ActedOn::Folders);
         let after = read_folder(self.reading(), &person.viewer(), folder).await?;
         Ok(folder_reply(Status::Ok, &after))
     }

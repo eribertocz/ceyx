@@ -240,6 +240,8 @@ pub enum ReplyBody {
     File(StaticFile),
     /// An event stream, never compressed, never stored (CON-33.6).
     EventStream(EventStream),
+    /// A file streamed to be saved, never compressed, never stored (CON-67.7).
+    Download(crate::download::Download),
 }
 
 /// What a handler answers.

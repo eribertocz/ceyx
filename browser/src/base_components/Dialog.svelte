@@ -113,6 +113,16 @@
     background-color: var(--color-surface-raised-2);
   }
 
+  /*
+   * The sheet and each of its parts take a whole number of pixels, so that a sheet held to the
+   * bottom of the screen draws every edge on whole pixels (TST-2.1): the title of `panel-title`
+   * alone is 23.4 px high.
+   */
+  :global(.ceyx-dialog-positioner) :global(.ceyx-dialog),
+  :global(.ceyx-dialog-positioner) :global(.ceyx-dialog > *) {
+    block-size: calc-size(auto, round(up, size, var(--stroke-1)));
+  }
+
   :global(.ceyx-dialog-positioner[data-sheet]) :global(.ceyx-dialog) {
     inline-size: 100%;
     border-end-start-radius: 0;

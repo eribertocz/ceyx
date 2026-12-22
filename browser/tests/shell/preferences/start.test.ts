@@ -97,6 +97,7 @@ function ports(
       }
       return Promise.reject(new TypeError("offline"));
     },
+    now: () => 0,
     random: () => 0,
     wait: () => new Promise(() => undefined),
   };

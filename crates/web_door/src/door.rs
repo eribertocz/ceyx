@@ -16,6 +16,7 @@ use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead, Route,
 };
 use ceyx_limits::{RequestLimiter, Requester, ServersAlive};
+use ceyx_storage::store::ObjectStore;
 use ceyx_telemetry::{Door, Metrics};
 
 use crate::application::Application;
@@ -131,6 +132,8 @@ pub struct WebDoor {
     key_set: KeySet,
     /// The limit of requests, when the door counts them (ADM-5.1).
     limit: Option<DoorLimit>,
+    /// The store the hashed files of the other versions are read from (ADM-11.1).
+    bundles: Option<&'static dyn ObjectStore>,
 }
 
 impl WebDoor {
@@ -147,6 +150,17 @@ impl WebDoor {
             handlers: Vec::new(),
             key_set: KeySet::default(),
             limit: None,
+            bundles: None,
+        }
+    }
+
+    /// The same door, serving a hashed file of another version stored in `store` when the
+    /// executable does not hold it (ADM-11.1).
+    #[must_use]
+    pub fn with_bundles(self, store: &'static dyn ObjectStore) -> Self {
+        Self {
+            bundles: Some(store),
+            ..self
         }
     }
 
@@ -242,6 +256,19 @@ impl Handler for WebDoor {
             FoundRoute::Screen => return ready(self.application.entry()),
             FoundRoute::Route(route) => route.clone(),
         };
+        if let Some(store) = self
+            .bundles
+            .filter(|_| is_other_asset(&self.application, &route, &request.head.target))
+        {
+            let name = last_segment(&request.head.target).to_owned();
+            return Box::pin(async move {
+                match self.application.other_asset(store, &name).await {
+                    Ok(Some(reply)) => reply,
+                    Ok(None) => file_not_found(),
+                    Err(failure) => Reply::failure(failure),
+                }
+            });
+        }
         if let Some(reply) = self.own_reply(&route, &request.head.target) {
             return ready(reply);
         }
@@ -258,6 +285,14 @@ impl Handler for WebDoor {
             }
         })
     }
+}
+
+/// Whether `route` asks a hashed file of `target` that `application` does not build itself
+/// (ADM-11.1).
+fn is_other_asset(application: &Application, route: &Route, target: &str) -> bool {
+    route.method == HttpMethod::Get
+        && route.pattern.as_str() == ASSETS_PATTERN
+        && application.asset(last_segment(target)).is_none()
 }
 
 /// The future of a reply that is already known.

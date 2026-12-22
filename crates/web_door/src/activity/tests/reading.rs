@@ -12,7 +12,7 @@ fn person_parameter(number: usize) -> String {
 }
 
 #[tokio::test]
-async fn con_15_5_a_person_with_own_activity_reads_only_their_own_records() {
+async fn con_15_5_con_67_9_case_14_a_person_with_own_activity_reads_only_their_own_records() {
     let log = Log::new();
     log.record(RecordedAct::SignIn, 1).await;
     log.record(RecordedAct::SignIn, 2).await;
@@ -38,7 +38,7 @@ async fn con_15_5_a_person_with_own_activity_reads_only_their_own_records() {
 }
 
 #[tokio::test]
-async fn con_15_5_someone_with_activity_reads_every_record_and_filters_by_person_and_act() {
+async fn con_15_5_adm_3_11_someone_with_activity_reads_every_record_and_filters_by_person() {
     let log = Log::new();
     log.record(RecordedAct::SignIn, 1).await;
     log.record(RecordedAct::SignIn, 2).await;
@@ -63,7 +63,7 @@ async fn con_15_5_someone_with_activity_reads_every_record_and_filters_by_person
 }
 
 #[tokio::test]
-async fn con_15_15_test_case_20_a_person_without_activity_naming_someone_else_is_not_allowed() {
+async fn con_15_15_con_67_8_case_20_a_person_without_activity_naming_someone_else_is_refused() {
     let log = Log::new();
     log.record(RecordedAct::SignIn, 2).await;
     let handler = log.handler(Ok(reader(1, false)), log.now());

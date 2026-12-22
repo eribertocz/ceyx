@@ -121,7 +121,8 @@ async fn sto_7_8_a_feed_read_to_leaving_is_not_alive_and_is_dropped_once_nothing
 }
 
 #[tokio::test]
-async fn sto_7_5_each_server_alive_gives_the_hash_of_roles_and_keys_of_its_last_sign_of_life() {
+async fn sto_7_5_con_67_5_each_server_alive_gives_its_hash_and_when_its_last_sign_of_life_was_read()
+{
     let store = MemoryStore::default();
     let ports = Ports::new();
     let mut first = ports.server(&store, 0).await;
@@ -132,16 +133,19 @@ async fn sto_7_5_each_server_alive_gives_the_hash_of_roles_and_keys_of_its_last_
     let sink = RecordingSink::default();
     let mut follower = ports.follower(&store);
     follower.round(&sink).await.unwrap();
+    let read_at = ceyx_clock_and_randomness::Clock::wall_time(&ports.clock);
     let mut expected = vec![
         AliveServer {
             identity: first.identity().clone(),
             version: version("0.2.0"),
             configuration: configuration('7'),
+            last_sign_of_life: read_at,
         },
         AliveServer {
             identity: second.identity().clone(),
             version: version("0.2.0"),
             configuration: configuration('8'),
+            last_sign_of_life: read_at,
         },
     ];
     expected.sort_by(|left, right| left.identity.as_str().cmp(right.identity.as_str()));

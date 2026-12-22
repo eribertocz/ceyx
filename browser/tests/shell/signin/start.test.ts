@@ -61,6 +61,7 @@ function ports(me: () => Response, asked: string[]): Ports {
       }
       return url === "/api/v1/me" ? Promise.resolve(me()) : Promise.reject(new TypeError("none"));
     },
+    now: () => 0,
     random: () => 0,
     wait: () => Promise.resolve(),
   };

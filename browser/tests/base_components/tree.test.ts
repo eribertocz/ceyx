@@ -6,6 +6,7 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { Tree, treeAct, treeRows, type TreeNode } from "../../src/base_components";
+import { withExpanded } from "../../src/base_components/catalog/tree";
 
 afterEach(() => {
   cleanup();
@@ -151,5 +152,32 @@ describe("the Tree through the keyboard (DSG-10.3)", () => {
     expect(finance.tabIndex).toBe(0);
     expect(finance.querySelector("[data-icon='check']")).not.toBeNull();
     expect(item("Sales").querySelector("[data-icon='chevron-right']")).not.toBeNull();
+  });
+});
+
+describe("the items a screen names open (NAV-18.1)", () => {
+  test("nav_18_1_naming_items_opens_them_and_keeps_those_already_open", () => {
+    const open = new Set(["finance"]);
+    expect([...withExpanded(open, ["sales", "north"])]).toEqual(["finance", "sales", "north"]);
+    expect(withExpanded(open, ["finance"])).toBe(open);
+  });
+
+  test("nav_18_1_the_ancestors_named_are_expanded_and_the_item_selected", async () => {
+    const view = render(Tree, {
+      props: {
+        label: "folders.tree",
+        nodes: THREE_LEVELS,
+        selected: "retail",
+        expandedItems: ["sales", "north"],
+        onChoose: vi.fn(),
+        onOpen: vi.fn(),
+      },
+    });
+    await tick();
+    const retail = view.getByRole("treeitem", { name: "Retail" });
+    expect(retail.getAttribute("aria-selected")).toBe("true");
+    expect(view.getByRole("treeitem", { name: /^Sales/ }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
   });
 });

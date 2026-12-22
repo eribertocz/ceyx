@@ -3,7 +3,8 @@
   named by its label. It searches when Enter is pressed, never on each key, so that a search is
   one request (ADM-5.1); Escape clears it, and a second Escape leaves it. Its states: hover
   (`surface-sunken` behind it), focus (the ring of DSG-5.5), and loading while a search runs
-  (`aria-busy`, a skeleton in place of its icon), when Enter searches nothing more.
+  (`aria-busy`, a skeleton in place of its icon), when Enter searches nothing more. It may hold
+  the text of the search shown, and tell the screen when Escape cleared it (NAV-17.3).
 -->
 <script lang="ts">
   import { Icon } from "../icons";
@@ -17,13 +18,21 @@
     onSearch: (text: string) => void;
     /** Whether a search is running. */
     loading?: boolean;
+    /** The text it holds when it is drawn, and again whenever this changes. */
+    value?: string;
+    /** What is done once Escape cleared it. */
+    onClear?: () => void;
   }
 
-  const { label, onSearch, loading = false }: Properties = $props();
+  const { label, onSearch, loading = false, value = "", onClear }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
   let text = $state("");
+
+  $effect.pre(() => {
+    text = value;
+  });
 
   function onKeyDown(event: KeyboardEvent): void {
     if (event.key === "Enter") {
@@ -40,6 +49,7 @@
     event.stopPropagation();
     if (text !== "") {
       text = "";
+      onClear?.();
       return;
     }
     if (event.currentTarget instanceof HTMLElement) {

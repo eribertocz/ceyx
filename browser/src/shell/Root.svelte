@@ -4,7 +4,8 @@
   screen the address names, as the router reads it (NAV-1.7, NAV-16.1): Home, Preferences (NAV-14)
   once the person's record can be read, or the notice screen "Not found" (NAV-1.3), also when what
   the address names is not found. The screens of 0.3.0 enter with their rows; until then their
-  addresses draw nothing in `main`. Over it, the session warning of the session part, when it is given (SGN-4.7). The
+  addresses draw nothing in `main`. Over it, the session warning of the session part, when it is given (SGN-4.7), and the
+  reload offer, when an answer carried another version (ADM-11.2). The
   catalog is the one it is first given; a catalog that follows the language redraws each text in
   place, without a reload (DSG-9.2).
 -->
@@ -20,6 +21,7 @@
   import { NotFound } from "./notices";
   import Preferences from "./preferences/Preferences.svelte";
   import type { RootProperties } from "./properties";
+  import { ReloadNotice } from "./reload";
   import { WarningDialog } from "./session";
   import { SignIn } from "./signin";
 
@@ -59,4 +61,7 @@
 {/if}
 {#if properties.session !== undefined}
   <WarningDialog session={properties.session} />
+{/if}
+{#if properties.reload !== undefined}
+  <ReloadNotice offer={properties.reload} />
 {/if}

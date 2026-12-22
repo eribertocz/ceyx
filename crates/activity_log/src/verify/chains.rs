@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordDocument, Identity};
+use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordDocument, Identity, Uuid};
 use ceyx_storage::store::ObjectStore;
 
 use super::findings::{Finding, FindingKind};
@@ -39,10 +39,11 @@ pub(super) async fn verify_chains(
                 ));
                 continue;
             };
-            let mut finding =
-                |kind| findings.push(Finding::new(day.as_str(), Some(&chain.server), kind));
-            for kind in chain_findings(&chain, ends.get(server))? {
-                finding(kind);
+            let mut finding = |kind, record: Option<&Uuid>| {
+                findings.push(Finding::new(day.as_str(), Some(&chain.server), kind).naming(record));
+            };
+            for (kind, record) in chain_findings(&chain, ends.get(server))? {
+                finding(kind, record.as_ref());
             }
             let closing = chain.records.last().filter(|_| chain.is_closed());
             if let Some(closing) = closing {
@@ -51,7 +52,7 @@ pub(super) async fn verify_chains(
                     .count
                     .map(ceyx_contracts::document::SafeInteger::get);
                 if head != listed.head || count != Some(listed.count.get()) {
-                    finding(FindingKind::WrongCount);
+                    finding(FindingKind::WrongCount, Some(&closing.record_id));
                 }
                 ends.insert(server.to_owned(), head);
             }
@@ -68,28 +69,30 @@ pub(super) async fn verify_chains(
 }
 
 /// What is wrong with `chain` alone, `previous_end` the closing record of its server's chain
-/// before, when it was verified.
+/// before, when it was verified, each with the record it names: for a broken `previous`, the
+/// first record whose identity the next one does not name, or the first record of the chain
+/// when it does not open the chain or name that end; for a wrong count, the closing record.
 fn chain_findings(
     chain: &DayChainRead,
     previous_end: Option<&Identity>,
-) -> Result<Vec<FindingKind>, Failure> {
+) -> Result<Vec<(FindingKind, Option<Uuid>)>, Failure> {
     let mut kinds = Vec::new();
     let records = &chain.records;
     let opened = records.first();
     let opens = opened.is_some_and(|first| first.act == ActivityRecordAct::ChainOpened);
     let names_end = previous_end
         .is_none_or(|end| opened.and_then(|first| first.previous.as_ref()) == Some(end));
-    let mut linked = opens && names_end;
+    let mut broken = (!(opens && names_end)).then(|| opened.map(|first| first.record_id.clone()));
     for pair in records.windows(2) {
-        if pair[1].previous.as_ref() != Some(&identity_of(&pair[0])?) {
-            linked = false;
+        if broken.is_none() && pair[1].previous.as_ref() != Some(&identity_of(&pair[0])?) {
+            broken = Some(Some(pair[0].record_id.clone()));
         }
     }
-    if !linked {
-        kinds.push(FindingKind::BrokenPrevious);
+    if let Some(record) = broken {
+        kinds.push((FindingKind::BrokenPrevious, record));
     }
     if !chain.is_closed() {
-        kinds.push(FindingKind::ChainNotClosed);
+        kinds.push((FindingKind::ChainNotClosed, None));
         return Ok(kinds);
     }
     let count = records
@@ -98,7 +101,8 @@ fn chain_findings(
         .map(ceyx_contracts::document::SafeInteger::get);
     let before = i64::try_from(records.len().saturating_sub(1)).ok();
     if count != before {
-        kinds.push(FindingKind::WrongCount);
+        let closing = records.last().map(|closing| closing.record_id.clone());
+        kinds.push((FindingKind::WrongCount, closing));
     }
     Ok(kinds)
 }

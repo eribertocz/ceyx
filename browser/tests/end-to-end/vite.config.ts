@@ -5,10 +5,12 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
+import { applicationVersion } from "../../vite.config";
 import { testPageHost, testPagePort } from "./server";
 
 export default defineConfig({
   root: fileURLToPath(new URL("page", import.meta.url)),
   plugins: [svelte({ compilerOptions: { runes: true } })],
+  define: { __CEYX_VERSION__: JSON.stringify(applicationVersion) },
   server: { host: testPageHost, port: testPagePort, strictPort: true },
 });

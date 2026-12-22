@@ -1,5 +1,6 @@
 /**
- * What the server client takes from outside (ENG-4.2): the network, randomness and waiting.
+ * What the server client takes from outside (ENG-4.2): the network, randomness, waiting and the
+ * clock.
  * The browser gives the real ones ([`browserPorts`]); a test gives its own, so that the same
  * answers, the same randomness and the same waits give the same requests.
  */
@@ -15,9 +16,11 @@ export interface Ports {
   readonly random: () => number;
   /** Ends after `milliseconds`, or as soon as `signal` aborts. */
   readonly wait: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
+  /** The instant now, in milliseconds since the epoch (the ranges of Activity, NAV-15.6). */
+  readonly now: () => number;
 }
 
-/** The ports of the browser: its `fetch`, its randomness and its timers. */
+/** The ports of the browser: its `fetch`, its randomness, its timers and its clock. */
 export function browserPorts(): Ports {
   return {
     fetch: (url, init) => globalThis.fetch(url, init),
@@ -34,5 +37,6 @@ export function browserPorts(): Ports {
           { once: true },
         );
       }),
+    now: () => Date.now(),
   };
 }

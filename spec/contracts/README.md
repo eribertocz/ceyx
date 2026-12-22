@@ -317,6 +317,10 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
 | Library | `ceyx.sessions` (CON-44) | The sessions of the person who asks, as they see them | Server | Browser | No |
 | Library | `ceyx.person_change` (CON-46) | A change of the person's own record, on the state it was read in | Browser | Server | No |
+| Administration | `ceyx.admin_person` (CON-67.3) | One person as the area People shows them | Server | Browser | No |
+| Administration | `ceyx.admin_personal_folder` (CON-67.4) | One personal folder, with its last use and whether it is unused | Server | Browser | No |
+| Administration | `ceyx.health` (CON-67.5) | What the area Health shows, read when asked | Server | Browser | No |
+| Administration | `ceyx.activity_verification` (CON-67.6) | The outcome of verifying the chains of a range of days from the screen | Server | Browser | No |
 | Storage | `ceyx.step` (11.11) | One step of a sequence: its place, its writer and act, its body or what it settles, its checksum | Server, commands | Server, commands | Yes |
 | Storage | `ceyx.feed_records` (11.11) | The records of one step of a server's feed: announcements, ends of acts, notices, signs of life | Server | Server | Yes |
 | Storage | `ceyx.server_registration` (11.11) | One step of the registry: a feed identity that starts to serve | Server | Server | Yes |

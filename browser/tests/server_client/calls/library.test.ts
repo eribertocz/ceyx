@@ -54,6 +54,7 @@ function scripted(answers: Response[]): Ports {
       const next = answers.shift();
       return next === undefined ? Promise.reject(new TypeError("none")) : Promise.resolve(next);
     },
+    now: () => 0,
     random: () => 0,
     wait: () => Promise.resolve(),
   };

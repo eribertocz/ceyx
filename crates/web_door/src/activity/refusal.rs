@@ -14,7 +14,7 @@ const EMPTY_PAGE: &[u8] = br#"{"contract":"ceyx.page","contract_version":"1.0.0"
 
 /// The answer `CYX_HTTP_PARAMETER_INVALID` at `/<name>`; `CYX_INTERNAL` should the empty page
 /// not be read.
-pub(super) fn parameter_invalid(name: &str) -> Reply {
+pub(crate) fn parameter_invalid(name: &str) -> Reply {
     rejection_at(name).map_or_else(|| Reply::failure(Failure::internal()), Reply::rejection)
 }
 

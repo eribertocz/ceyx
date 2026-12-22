@@ -8,7 +8,7 @@
  */
 import { API_BASE, type Cause } from "../headers";
 import { type Ports, browserPorts } from "../ports";
-import { RequestClient } from "../request";
+import { RequestClient, type RetryListener } from "../request";
 import { type ActivityQuery, type ActivityRecordDocument, readActivity } from "./activity";
 import { AdministrationCalls } from "./administration";
 import type { Called } from "./answer";
@@ -89,10 +89,13 @@ export class ServerCalls {
   readonly #ports: Ports;
   readonly #requests: RequestClient;
 
-  /** The calls sent through `ports`, the browser's when none is given. */
-  constructor(ports: Ports = browserPorts()) {
+  /**
+   * The calls sent through `ports`, the browser's when none is given, telling `retrying` of each
+   * read waited to retry (NAV-16.5).
+   */
+  constructor(ports: Ports = browserPorts(), retrying?: RetryListener) {
     this.#ports = ports;
-    this.#requests = new RequestClient(ports, API_BASE);
+    this.#requests = new RequestClient(ports, API_BASE, retrying);
   }
 
   /** Reads the installation values, before any session (CON-43.1). */

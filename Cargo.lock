@@ -464,6 +464,8 @@ dependencies = [
  "ceyx-http-client",
  "ceyx-http-server",
  "ceyx-index",
+ "ceyx-library",
+ "ceyx-roles",
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",

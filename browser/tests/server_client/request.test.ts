@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { ServerClient } from "../../src/server_client/index";
+import { ServerCalls } from "../../src/server_client/calls/index";
+import { ServerClient, browserPorts } from "../../src/server_client/index";
+import { RequestClient } from "../../src/server_client/request";
+import { testServerPorts } from "../../src/server_client/test_server/index";
 import {
   FakeServer,
   FakeTimers,
@@ -173,5 +176,71 @@ describe("no retry stacked on another", () => {
       lengths.push(...timers.lengths());
     }
     expect(lengths).toEqual([4200, 4400, 4600]);
+  });
+});
+
+describe("the listener of a read tried again after the limit (NAV-16.5)", () => {
+  test("nav_16_5_the_listener_hears_the_seconds_stated_before_the_wait", async () => {
+    const heard: string[] = [];
+    const timers = new FakeTimers();
+    const ports = portsOf(
+      new FakeServer([unavailable(3), documentAnswer("{}")]),
+      timers,
+      () => 0.5,
+    );
+    const wrapped = {
+      ...ports,
+      wait: (milliseconds: number, signal?: AbortSignal) => {
+        heard.push(`wait ${String(milliseconds)}`);
+        return timers.wait(milliseconds, signal);
+      },
+    };
+    const client = new RequestClient(wrapped, "/api/v1", (seconds) => {
+      heard.push(`retrying ${String(seconds)}`);
+    });
+    const outcome = await client.read("/folders", "act");
+    expect(outcome.kind).toBe("answer");
+    expect(heard).toEqual(["retrying 3", "wait 3750"]);
+  });
+
+  test("nav_16_5_a_read_with_no_wait_and_a_write_tell_nothing", async () => {
+    const heard: number[] = [];
+    const server = new FakeServer([documentAnswer("{}"), unavailable(3)]);
+    const client = new RequestClient(
+      portsOf(server, new FakeTimers(), () => 0),
+      "/api/v1",
+      (s) => heard.push(s),
+    );
+    await client.read("/folders", "act");
+    await client.write("POST", "/folders", bytesOf("{}"), "act");
+    expect(heard).toEqual([]);
+    expect(server.sent).toHaveLength(2);
+  });
+
+  test("nav_16_5_server_calls_hand_their_listener_to_their_reads", async () => {
+    const heard: number[] = [];
+    const server = new FakeServer([unavailable(2), unavailable(2)]);
+    const calls = new ServerCalls(
+      portsOf(server, new FakeTimers(), () => 0),
+      (s) => heard.push(s),
+    );
+    const called = await calls.library().folders({}, "act");
+    expect(called.kind).toBe("error");
+    expect(heard).toEqual([2]);
+  });
+});
+
+describe("the clock of the ports (NAV-15.6)", () => {
+  test("nav_15_6_the_browser_ports_give_the_instant_now_in_milliseconds", () => {
+    const before = Date.now();
+    const now = browserPorts().now();
+    expect(now).toBeGreaterThanOrEqual(before);
+    expect(Number.isInteger(now)).toBe(true);
+  });
+
+  test("nav_15_6_the_test_server_gives_one_fixed_instant", () => {
+    const ports = testServerPorts();
+    expect(ports.now()).toBe(Date.UTC(2026, 11, 18, 10));
+    expect(ports.now()).toBe(ports.now());
   });
 });
