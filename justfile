@@ -176,6 +176,11 @@ full-matrix:
 storage-load:
     cargo run --locked --release -p ceyx-activity-log --example storage_load
 
+# CIN-2.1, STO-12.19: the measurement of the library and of the index against the same store, as
+# the job `library-load` of the workflow `storage-load` runs it.
+library-load:
+    cargo run --locked --release -p ceyx-maintenance --example library_load
+
 # Runs the conformance cases of one rule or case identifier.
 conformance id:
     #!/usr/bin/env bash
