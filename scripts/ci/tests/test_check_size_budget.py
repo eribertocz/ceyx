@@ -14,12 +14,19 @@ from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 CHECK = SCRIPTS / "check_size_budget.mjs"
 BUDGETS = SCRIPTS / "size_budgets.json"
 ENTRY = "index.html"
+ADMINISTRATION = "src/administration/areas/index.ts"
 KB = 1000
 
 
 def incompressible(size, seed=0):
     """Return `size` bytes that Brotli cannot make smaller."""
     return random.Random(seed).randbytes(size)
+
+
+def budgets_of_the_repository():
+    """Return the rule, the source and the budget of each row of the budgets."""
+    rows = json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]
+    return [(row["rule"], row["source"], row["budget_bytes"]) for row in rows]
 
 
 def compressed_size(path):
@@ -52,6 +59,10 @@ class SizeBudgetTest(unittest.TestCase):
         self.manifest[source] = entry
 
     def run_check(self, budgets=None):
+        """Run the check with `budgets`, or with those of the repository, whose build has every
+        chunk they name: a small one for Administration."""
+        if budgets is None:
+            self.add_chunk(ADMINISTRATION, {"assets/administration.js": b"export {};\n"})
         self.build.write("manifest.json", json.dumps(self.manifest))
         arguments = ["node", str(CHECK), str(self.build.root)]
         if budgets is not None:
@@ -74,9 +85,10 @@ class SizeBudgetTest(unittest.TestCase):
         self.assertEqual(self.run_check(), (0, []))
 
     def test_prf_3_17_the_budget_of_the_entry_is_200_kb_of_1000_bytes(self):
-        [row] = json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]
-        self.assertEqual((row["rule"], row["source"], row["budget_bytes"]),
-                         ("PRF-3.17", ENTRY, 200 * KB))
+        self.assertIn(("PRF-3.17", ENTRY, 200 * KB), budgets_of_the_repository())
+
+    def test_prf_3_24_the_budget_of_administration_is_100_kb_of_1000_bytes(self):
+        self.assertIn(("PRF-3.24", ADMINISTRATION, 100 * KB), budgets_of_the_repository())
 
     def test_prf_3_16_the_size_is_the_sum_of_the_brotli_sizes_of_the_chunk_files(self):
         self.add_chunk(ENTRY, {"assets/main.js": incompressible(3 * KB, seed=1),

@@ -11,9 +11,15 @@
 //! duration is measured on the monotonic time of this server's clock, never with an instant
 //! read from a step. When to go round is the caller's.
 //!
+//! A follower begins at the first step of the registry ([`Follower::new`]), after the positions
+//! of a snapshot ([`Follower::after`], STO-5.5) or at the ends of the feeds
+//! ([`Follower::from_ends`], STO-5.16), and gives the positions it reached
+//! ([`Follower::positions`], CON-54.2).
+//!
 //! Nothing here logs a record, a body or a step.
 
 mod ahead;
+mod begin;
 mod close;
 mod feed;
 mod ports;
@@ -25,7 +31,7 @@ use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness, WallTime};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Identity, Uuid};
 use ceyx_storage::feed::{FeedRecord, Version, read_registry_step};
-use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace, StepRead, read_step};
+use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace, StepRead, read_step};
 use ceyx_storage::store::ObjectStore;
 
 use ahead::read_feeds;
@@ -68,8 +74,9 @@ pub struct AliveServer {
 pub struct Follower<'a> {
     /// The store, the ports and the feed identity of this server.
     ports: Ports<'a>,
-    /// The last step of the registry read, `None` before its first.
-    registry: Option<Step>,
+    /// The number of the last step of the registry read, or of the one the follower began after;
+    /// `None` before its first.
+    registry: Option<StepNumber>,
     /// The feeds followed, in the order the registry gave them.
     feeds: Vec<Followed>,
     /// The announcements not yet settled.
@@ -188,12 +195,9 @@ impl<'a> Follower<'a> {
     async fn read_registry(&mut self, damage: &mut Damage) -> Result<(), Failure> {
         let registry = SequenceName::new(REGISTRY)?;
         loop {
-            let next = match &self.registry {
-                None => StepNumber::FIRST,
-                Some(step) => match step.number().next() {
-                    Some(next) => next,
-                    None => return Ok(()),
-                },
+            let after = self.registry;
+            let Some(next) = after.map_or(Some(StepNumber::FIRST), StepNumber::next) else {
+                return Ok(());
             };
             let step = match read_step(self.ports.store, &registry, next).await {
                 Ok(StepRead::Found(step)) => step,
@@ -208,7 +212,7 @@ impl<'a> Follower<'a> {
                 let since = self.ports.clock.monotonic();
                 self.feeds.push(Followed::new(identity, since)?);
             }
-            self.registry = Some(step);
+            self.registry = Some(next);
         }
     }
 }

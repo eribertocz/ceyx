@@ -63,3 +63,24 @@ fn adm_2_3_sto_11_15_storage_layout_writes_nothing_to_the_store() {
         .collect();
     assert_eq!(after, before);
 }
+
+#[test]
+fn adm_7_18_test_case_26_a_store_of_an_older_layout_prints_the_change_before_an_upgrade() {
+    use crate::layout_step::{WRITTEN_LAYOUT, print_layout, read_layout};
+    use crate::lines::Lines;
+    use crate::tests::store_cases::block;
+
+    let (folder, _) = folder_store("layout-upgrade");
+    let store = TestStore::open(&folder, 0);
+    let printed = |written| {
+        let held = block(read_layout(&store.folder)).unwrap();
+        let mut output = Vec::new();
+        print_layout(held, written, &mut Lines::new(&mut output)).unwrap();
+        String::from_utf8(output).unwrap()
+    };
+    assert_eq!(printed(WRITTEN_LAYOUT), "ok storage.layout\n");
+    assert_eq!(printed(2), "ok storage.layout\n");
+    store.layout(1);
+    assert_eq!(printed(WRITTEN_LAYOUT), "ok storage.layout\n");
+    assert_eq!(printed(2), "ok storage.layout changes 1 2\n");
+}

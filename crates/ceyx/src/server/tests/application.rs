@@ -11,7 +11,7 @@ use ceyx_web_door::{Brand, InstallationValues, WebDoor};
 
 use super::door::get;
 use super::{configuration_text, folder, free_port};
-use crate::server::application::{EmbeddedFile, application_of};
+use crate::server::application::{EmbeddedFile, application_of, stored_files_of};
 use crate::server::embedding::{EMPTY_TABLE, Listed, listed, table};
 
 /// The invented entry document.
@@ -73,7 +73,7 @@ fn built_folder(name: &str, names: &[String]) -> PathBuf {
 /// The door of an invented installation serving the application of `files`.
 fn door_of(name: &str, files: &[EmbeddedFile]) -> WebDoor {
     let text = configuration_text(&folder(name), free_port());
-    let configuration = read(&text, &Registry::installation_0_2_0()).unwrap();
+    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
     let installation = InstallationValues::read(&configuration).unwrap();
     WebDoor::new(
         application_of(files),
@@ -276,4 +276,18 @@ fn adm_8_10_the_entry_document_has_no_inline_script_or_style() {
     );
     assert!(!document.contains("<style"), "{document}");
     assert!(!document.contains("style="), "{document}");
+}
+
+#[test]
+fn sto_11_7_each_file_is_stored_whole_with_its_brotli_and_gzip_forms_beside_it() {
+    let stored = stored_files_of(&FILES);
+    let names: Vec<&str> = stored.iter().map(|(name, _)| name.as_str()).collect();
+    let expected: Vec<String> = FILES
+        .iter()
+        .flat_map(|file| ["", ".br", ".gz"].map(|end| format!("{}{end}", file.name)))
+        .collect();
+    assert_eq!(names, expected);
+    assert_eq!(stored[0].1, FILES[0].bytes);
+    assert_eq!(stored[1].1, FILES[0].brotli);
+    assert_eq!(stored[2].1, FILES[0].gzip);
 }

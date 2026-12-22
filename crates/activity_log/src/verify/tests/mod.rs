@@ -1,5 +1,6 @@
 //! The tests of the verification (CON-15.3, CON-15.11 to CON-15.13), on a store in memory.
 
+use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::generated::{
     ActivityGroupContract, ActivityGroupDocument, StepBody, write_activity_group,
 };
@@ -12,10 +13,18 @@ use crate::day::tests::{NothingCondemned, OTHER_SERVER, key, keys, steps_of};
 use crate::day::{close_day, close_open_chains, join_day};
 use crate::record::tests::{act_of, recorder};
 use crate::record::{Ended, RecordedAct};
-use crate::verify::{Finding, FindingKind, ensure_whole, verify_days};
+use crate::verify::{Finding, FindingKind, RecordsKept, ensure_whole, verify_days};
 
 /// The day of the tests.
 const DAY: &str = "2026-06-30";
+
+/// Records kept for 30 days, `days` days after 2026-06-30T12:00:00Z.
+pub(crate) fn kept(days: i128) -> RecordsKept {
+    RecordsKept {
+        days: 30,
+        now: WallTime::from_unix_nanoseconds(1_782_820_800_000_000_000 + days * 86_400_000_000_000),
+    }
+}
 
 /// Server 1 records `count` sign-ins on 2026-06-30 and closes its chain; another server closes
 /// the day with `key`.
@@ -39,7 +48,7 @@ async fn closed_day(store: &MemoryStore, count: usize, key: &SigningKey) {
 
 /// The kinds of the findings of 2026-06-30.
 async fn kinds(store: &MemoryStore) -> Vec<FindingKind> {
-    verify_days(store, &keys(), DAY, DAY)
+    verify_days(store, &keys(), DAY, DAY, kept(1))
         .await
         .unwrap()
         .into_iter()
@@ -61,7 +70,9 @@ async fn replace(store: &MemoryStore, name: &str, bytes: Vec<u8>) {
 async fn con_15_12_a_whole_day_verifies() {
     let store = MemoryStore::default();
     closed_day(&store, 3, &key()).await;
-    let findings = verify_days(&store, &keys(), DAY, DAY).await.unwrap();
+    let findings = verify_days(&store, &keys(), DAY, DAY, kept(1))
+        .await
+        .unwrap();
     assert_eq!(findings, []);
     assert_eq!(ensure_whole(&findings), Ok(()));
 }
@@ -78,7 +89,9 @@ async fn con_15_11_con_15_12_the_last_3_records_of_a_chain_deleted_fail_verify()
     }
     let found = kinds(&store).await;
     assert!(found.contains(&FindingKind::ChainNotClosed));
-    let findings = verify_days(&store, &keys(), DAY, DAY).await.unwrap();
+    let findings = verify_days(&store, &keys(), DAY, DAY, kept(1))
+        .await
+        .unwrap();
     assert_eq!(
         ensure_whole(&findings).unwrap_err().code_text(),
         "CYX_ACT_CHAIN_BROKEN"
@@ -97,7 +110,7 @@ async fn con_15_12_a_whole_day_of_chains_deleted_fails_on_the_missing_day() {
                 .unwrap();
         }
     }
-    let findings = verify_days(&store, &keys(), DAY, "2026-07-01")
+    let findings = verify_days(&store, &keys(), DAY, "2026-07-01", kept(1))
         .await
         .unwrap();
     let kinds: Vec<_> = findings
@@ -154,7 +167,9 @@ async fn con_15_3_con_67_6_one_record_altered_fails_verify_on_previous_naming_th
         .write(&chain, Some(&before), step)
         .await
         .unwrap();
-    let findings = verify_days(&store, &keys(), DAY, DAY).await.unwrap();
+    let findings = verify_days(&store, &keys(), DAY, DAY, kept(1))
+        .await
+        .unwrap();
     let broken = findings
         .iter()
         .find(|finding| finding.kind == FindingKind::BrokenPrevious)
@@ -189,4 +204,25 @@ async fn con_15_13_chains_and_digest_replaced_without_the_signing_key_fail_on_th
         replace(&store, &name, bytes).await;
     }
     assert_eq!(kinds(&store).await, [FindingKind::SignatureInvalid]);
+}
+
+#[tokio::test]
+async fn con_15_12_a_day_past_its_keeping_time_is_verified_by_its_digest_alone() {
+    assert_eq!(kept(0).first_day().unwrap(), "2026-05-31");
+    let store = MemoryStore::default();
+    closed_day(&store, 3, &key()).await;
+    store
+        .delete(&ObjectName::new(&step_name(DAY, 2)).unwrap())
+        .await
+        .unwrap();
+    let published = keys();
+    let findings = |days| verify_days(&store, &published, DAY, DAY, kept(days));
+    assert_eq!(
+        findings(30).await.unwrap()[0].kind,
+        FindingKind::ChainNotClosed
+    );
+    assert_eq!(findings(31).await.unwrap(), []);
+    let digest = ObjectName::new("activity/digests/000000000/000000000001").unwrap();
+    store.delete(&digest).await.unwrap();
+    assert_eq!(findings(31).await.unwrap()[0].kind, FindingKind::MissingDay);
 }

@@ -46,7 +46,7 @@ fn main() -> ExitCode {
     };
     let status = ceyx_commands::run(
         std::env::args_os().skip(1),
-        &Registry::installation_0_2_0(),
+        &Registry::installation_0_3_0(),
         std::env::var_os,
         &SystemSecretSource,
         &ports,

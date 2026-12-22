@@ -29,7 +29,7 @@ fn ana() -> FolderOwner {
 }
 
 /// A dashboard in the trash bin until `until`, whose first version is the content `digits`.
-fn trashed_dashboard(id: &Identifier, digits: &str, until: &str) -> EntryStateDocument {
+pub(super) fn trashed_dashboard(id: &Identifier, digits: &str, until: &str) -> EntryStateDocument {
     let at = Instant::parse("2026-12-18T09:00:00.000Z").unwrap();
     let person = EntryStatePerson {
         issuer: ana().issuer,

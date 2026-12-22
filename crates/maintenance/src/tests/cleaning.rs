@@ -21,7 +21,7 @@ use crate::settings::CleaningBy;
 const SESSION_KEY: &[u8] = b"0f0e0d0c0b0a09080706050403020100f0e0d0c0b0a090807060504030201000";
 
 /// What a cleaning turn of `server` reads, with the versions `alive`.
-fn inputs(server: &Server, alive: &'static [&'static str]) -> CleaningInputs<'static> {
+pub(super) fn inputs(server: &Server, alive: &'static [&'static str]) -> CleaningInputs<'static> {
     let versions: Vec<_> = alive
         .iter()
         .map(|text| parse_version(text).unwrap())

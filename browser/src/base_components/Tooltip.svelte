@@ -9,7 +9,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import { catalogInUse, textIn, type Text } from "./texts";
+  import { catalogInUse, shownIn, type Shown } from "./texts";
   import { REST_DELAY } from "./timing";
   import {
     HIDDEN_TOOLTIP,
@@ -25,8 +25,8 @@
 
   /** The properties of a tooltip. */
   interface Properties {
-    /** Its text. */
-    text: Text;
+    /** Its text, or the name of what its trigger leads to, such as a pinned item (NAV-16.4). */
+    text: Shown;
     /** The element it belongs to, given the identifier of the tooltip when it describes it. */
     trigger: Snippet<[describedBy: string | undefined]>;
     /** Whether it describes its trigger, or is its name. */
@@ -76,7 +76,7 @@
 >
   {@render trigger(joining === "describes" ? id : undefined)}
   <span class="ceyx-layer tooltip" role="tooltip" {id} hidden={!shown}>
-    {textIn(catalog, text)}
+    {shownIn(catalog, text)}
   </span>
 </span>
 
