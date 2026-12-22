@@ -250,6 +250,13 @@ the whole project, never only when asked, and changes the strategy when a cause 
     examples for 736 functions. For each row: open every file it names, run the tool it asks
     for, count what it would change, and compare every limit with the last runs.
 
+17. **The bar is the best in the world, and it is measured.** The maintainer asks that Ceyx be
+    better than any other tool in everything a person sees or runs (2026-12-22). So each rule
+    of a screen, a panel, a dashboard or an act names a measured bound before it is written,
+    and no bound is lowered to reach a date. The first measurement of a bound comes with the
+    code that must hold it, not at the end of the version: the index was found at 7 times its
+    memory, and the backup without the library, only in the last issue of 0.3.0.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
