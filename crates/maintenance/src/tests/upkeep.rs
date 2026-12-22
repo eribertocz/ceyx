@@ -2,10 +2,12 @@
 //! STO-9.10, STO-5.9): the first steps of some sequences gone, the last ones kept, no gap and no
 //! step without its content, also when a turn stops halfway.
 
+use std::fmt::Write as _;
 use std::time::Duration;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_index::follow::{FeedSink, Follower};
+use ceyx_index::library::{LibraryIndex, TextNameForm};
 use ceyx_index::snapshot::{FeedPosition, Positions};
 use ceyx_library::entry::{entry_body, entry_sequence};
 use ceyx_storage::backup::{backup_store, restore_archive, verify_archive};
@@ -13,7 +15,7 @@ use ceyx_storage::check::check_store;
 use ceyx_storage::feed::{FeedRecord, FeedWriter, Version};
 use ceyx_storage::sequence::{NewStep, StepHolding, StepNumber, StepPlace, write_content};
 use ceyx_storage::session::AttemptState;
-use ceyx_storage::store::ObjectStore;
+use ceyx_storage::store::{ObjectName, ObjectStore};
 
 use super::cleaning::{inputs, turn};
 use super::days::empty_index;
@@ -51,11 +53,10 @@ async fn trash_a_dashboard(server: &Server) {
     let written = write_content(server.store, b"version".to_vec(), 0)
         .await
         .unwrap();
-    let digits: String = written
-        .digest()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let mut digits = String::new();
+    for byte in written.digest() {
+        write!(digits, "{byte:02x}").unwrap();
+    }
     let state = trashed_dashboard(&id, &digits, "2026-12-18T10:00:00.000Z");
     let step = NewStep {
         holding: StepHolding::State(entry_body(&state).unwrap()),
@@ -218,7 +219,30 @@ async fn sto_11_13_case_48_the_check_lists_the_step_of_an_entry_whose_content_is
     let steps: Vec<_> = report
         .dropped_steps()
         .iter()
-        .map(|name| name.as_str())
+        .map(ObjectName::as_str)
         .collect();
     assert_eq!(steps, ["entries/d_old/000000000/000000000001"]);
+}
+
+#[tokio::test]
+async fn sto_5_1_sto_9_8_an_entry_removed_leaves_the_index_of_every_server() {
+    let server = Server::new().await;
+    trash_a_dashboard(&server).await;
+    let forms = TextNameForm::new().unwrap();
+    let (store, clock) = (server.store, server.clock);
+    let index = LibraryIndex::new();
+    index.rebuild(store, &forms).await.unwrap();
+    assert_eq!(index.states().unwrap().len(), 1);
+    let own = server.writer.server.clone();
+    let mut follower = Follower::from_ends(store, clock, server.writer.randomness, own)
+        .await
+        .unwrap();
+    server.advance_hours(2);
+    assert!(matches!(turn(&server, &[]).await, Cleaned::Condemned(_)));
+    server.advance_hours(25);
+    assert!(matches!(turn(&server, &[]).await, Cleaned::Deleted(_)));
+    follower.round(&index).await.unwrap();
+    index.read_named(store, &forms).await.unwrap();
+    assert_eq!(index.states().unwrap(), []);
+    assert!(follower.positions().unsettled.is_empty());
 }

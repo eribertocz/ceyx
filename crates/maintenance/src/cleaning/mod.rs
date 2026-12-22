@@ -9,6 +9,7 @@
 
 mod bundles;
 pub mod condemned;
+mod ending;
 mod folders;
 mod forgotten;
 mod kinds;
@@ -29,6 +30,7 @@ use ceyx_storage::work::{
 use crate::settings::CleaningBy;
 use crate::turn::Turns;
 use condemned::{first_condemned, read_list, write_list};
+use ending::Ending;
 use folders::TreeRemoval;
 use trash::{TrashFound, end_entries, trash_found};
 
@@ -166,10 +168,13 @@ impl Turns<'_, '_> {
             .into_iter()
             .collect();
         let removable = self.removable(inputs).await?;
-        let ended = end_entries(self.writer, inputs.forms, &removable.trash.ending, now).await?;
-        let removal = TreeRemoval {
+        let ending = Ending {
             writer: self.writer,
             feed: self.feed,
+        };
+        let ended = end_entries(ending, inputs.forms, &removable.trash.ending, now).await?;
+        let removal = TreeRemoval {
+            ending,
             forms: inputs.forms,
             condemned: self.condemned,
             levels: inputs.levels,
