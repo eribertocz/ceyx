@@ -179,7 +179,7 @@ impl Turns<'_, '_> {
             condemned: self.condemned,
             levels: inputs.levels,
         };
-        let folders = removal.remove(&removable.trash.folders).await?;
+        let folders = removal.remove(&removable.trash.folders, now).await?;
         let mut deleted = 0;
         for name in in_order(condemned.intersection(&removable.names)) {
             self.writer.store.delete(name).await?;

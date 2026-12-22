@@ -297,7 +297,7 @@ fn sto_5_2_a_first_import_without_a_folder_is_listed_with_no_round_between() {
 }
 
 /// The request that imports the example dashboard, its address ending with `more`.
-fn import_request(cookie: &str, more: &str) -> InboundRequest {
+pub(super) fn import_request(cookie: &str, more: &str) -> InboundRequest {
     let mut request = post("/api/v1/entries", cookie, "");
     request.head.target = format!("/api/v1/entries?way=import{more}");
     request.head.headers.pop();

@@ -11,11 +11,12 @@ use ceyx_contracts::document::{ContractName, Identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{EntryStateContentName, read_entry_state};
 use ceyx_library::entry::read_entry;
+use ceyx_library::trash::trash_of;
 use ceyx_storage::claim::{ClaimKind, ClaimName, release_name};
 use ceyx_storage::removal::{SequenceState, read_sequence};
 use ceyx_storage::sequence::{ContentName, SequenceName};
 use ceyx_storage::store::{ObjectName, ObjectStore};
-use ceyx_storage::tree::{HeldTree, NameForm};
+use ceyx_storage::tree::{HeldTree, NameForm, read_tree};
 
 use super::ending::Ending;
 use super::kinds::{objects_of, older_than, sequences_under, steps_of};
@@ -54,7 +55,7 @@ pub(super) async fn trash_found(
     for sequence in sequences_under(store, ENTRIES).await? {
         let past = match read_sequence(store, &sequence).await? {
             SequenceState::Gone { .. } => true,
-            SequenceState::Open { .. } => is_past(store, &sequence, now).await?,
+            SequenceState::Open { .. } => is_past(store, tree, &sequence, now).await?,
         };
         let contents = contents_of(store, &sequence).await?;
         if past {
@@ -84,13 +85,16 @@ pub(super) async fn trash_found(
     Ok(found)
 }
 
-/// Whether the entry of `sequence` is in the trash bin past its time at `now`.
+/// Whether the entry of `sequence` is in the trash bin past its time at `now`: its own time, or
+/// that of the folder deleted that holds it in `tree`, whose step alone sent it there (CON-66.1,
+/// CON-66.4).
 ///
 /// # Errors
 ///
 /// `CYX_STO_CORRUPT` when its state is damaged; the failure of the store.
 async fn is_past(
     store: &dyn ObjectStore,
+    tree: &HeldTree,
     sequence: &SequenceName,
     now: WallTime,
 ) -> Result<bool, Failure> {
@@ -102,10 +106,8 @@ async fn is_past(
         return Ok(false);
     };
     Ok(read_entry(store, &id).await?.is_some_and(|stored| {
-        stored
-            .state
-            .trash
-            .as_ref()
+        let state = &stored.state;
+        trash_of(state.trash.as_ref(), &state.folder, |id| tree.folder(id))
             .is_some_and(|trash| older_than(&trash.until, now, std::time::Duration::ZERO))
     }))
 }
@@ -153,7 +155,8 @@ fn content_object(written: &EntryStateContentName) -> Option<ObjectName> {
 }
 
 /// Ends the sequence of each entry of `past` still past its time with `removed`, and
-/// releases its name claim (STO-9.8, CON-16.14).
+/// releases its name claim (STO-9.8, CON-16.14). The tree is read again for each one, so that an
+/// entry recovered meanwhile, alone or with its folder, stays.
 ///
 /// # Errors
 ///
@@ -177,7 +180,8 @@ pub(super) async fn end_entries(
         let Some(stored) = read_entry(writer.store, &id).await? else {
             continue;
         };
-        if !is_past(writer.store, sequence, now).await? {
+        let tree = read_tree(writer.store, forms).await?;
+        if !is_past(writer.store, &tree, sequence, now).await? {
             continue;
         }
         if !ending.end(&stored.last).await? {
