@@ -2,6 +2,7 @@
 //! refresh token is used; one the mode met half way is written after it, without the provider;
 //! and neither ends the session.
 
+use ceyx_contracts::error::Failure;
 use ceyx_storage::session::{HeldSessions, TokenGeneration};
 
 use super::tokens::RENEWED;
@@ -105,4 +106,20 @@ async fn sgn_4_3_adm_6_6_a_kept_renewal_of_a_session_that_ended_is_not_written()
         .write_kept(&mut feed, &mut HeldSessions::new(), &session, held)
         .await;
     assert_eq!(ended.unwrap(), Renewal::Ended);
+}
+
+#[tokio::test]
+async fn adm_6_6_sgn_5_5_only_the_read_only_mode_keeps_a_renewal() {
+    let store = MemoryStore::default();
+    let installation = Installation::new(GroupsSource::IdToken);
+    let settings = installation.settings();
+    let server = Server::new(1, None);
+    let session = server.sign_in(&store, &installation).await;
+    let provider = answering();
+    let renewals = server.renewals(&store, &provider, &installation, &settings);
+    let (mut feed, mut memory) = (server.feed(&store).await, HeldSessions::new());
+    server.wait(240);
+    store.failing_after(1, Failure::internal());
+    let failed = renewals.renew(&mut feed, &mut memory, &session).await;
+    assert_eq!(failed, Err(Failure::internal()));
 }
