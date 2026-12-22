@@ -2,18 +2,20 @@
 
 # Exempt rules
 
-Rules that a check of CI or a review covers instead of a case: 285.
+Rules that a check of CI or a review covers instead of a case: 304.
 
 | File | Rules |
 |---|---|
 | [`02-principles.md`](../02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26 |
 | [`README.md`](../README.md) | CNV-1.1, CNV-1.2, CNV-1.3, CNV-1.4, CNV-1.5, CNV-2.1, CNV-2.2, CNV-2.3, CNV-3, CNV-4.1, CNV-4.2, CNV-4.3, CNV-4.4 |
+| [`behavior/delivery.md`](../behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
 | [`behavior/errors.md`](../behavior/errors.md) | ERR-1.3, ERR-6.3 |
 | [`behavior/storage-store.md`](../behavior/storage-store.md) | STO-4.4 |
 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) | STO-10.4, STO-12.18 |
 | [`contracts/README.md`](../contracts/README.md) | CON-1.3, CON-1.15 |
 | [`contracts/host.md`](../contracts/host.md) | CON-20.15 |
 | [`engineering/development-workflow.md`](../engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2, FLU-2.1, FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6, FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6, FLU-4.7, FLU-4.8, FLU-4.9, FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4, FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-7.1, FLU-7.2, FLU-8.1, FLU-8.2, FLU-8.3, FLU-9.1, FLU-9.2, FLU-10.1, FLU-10.2, FLU-11.1, FLU-11.2, FLU-11.3, FLU-11.4, FLU-12.1, FLU-12.2, FLU-12.3, FLU-12.4, FLU-12.5, FLU-12.6, FLU-13.1, FLU-14.1, FLU-14.2, FLU-14.3, FLU-14.4, FLU-14.5, FLU-14.6, FLU-14.7, FLU-15.1, FLU-15.2 |
+| [`engineering/records.md`](../engineering/records.md) | PRF-8.1, PRF-8.2, PRF-8.3, PRF-8.4, PRF-8.5, PRF-8.6, PRF-9.1, PRF-9.2, PRF-9.3, PRF-9.4 |
 | [`engineering/standards.md`](../engineering/standards.md) | ENG-1.1, ENG-1.2, ENG-1.3, ENG-1.4, ENG-2.1, ENG-2.2, ENG-3.1, ENG-3.2, ENG-3.3, ENG-3.4, ENG-3.5, ENG-3.6, ENG-3.7, ENG-3.8, ENG-3.9, ENG-3.10, ENG-3.11, ENG-3.12, ENG-3.13, ENG-3.14, ENG-3.15, ENG-3.16, ENG-3.17, ENG-3.18, ENG-4.1, ENG-4.2, ENG-4.3, ENG-4.4, ENG-4.5, ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7, ENG-5.8, ENG-5.9, ENG-6.1, ENG-6.2, ENG-6.3, ENG-6.4, ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4, ENG-8.1 |
 | [`engineering/testing-and-ci.md`](../engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7, TST-1.8, TST-1.9, TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6, TST-2.7, TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5, CFS-1.1, CFS-1.2, CFS-1.3, CFS-1.4, CIN-1.1, CIN-1.2, CIN-1.3, CIN-1.4, CIN-1.5, CIN-2.1, CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16, CIN-3.17, CIN-3.18, CIN-3.19, CIN-4.1, CIN-4.2, CIN-4.3, CIN-4.4, CIN-4.5, CIN-4.6, CIN-4.7, CIN-5.1 |
 | [`roadmap.md`](../roadmap.md) | RDM-1.1, RDM-1.2, RDM-1.3, RDM-1.4, RDM-1.5, RDM-1.6, RDM-1.7, RDM-1.8, RDM-1.9, RDM-2.1, RDM-2.2, RDM-3, RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5, RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-6, RDM-7, RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13, RDM-9.1, RDM-9.2, RDM-9.3 |
@@ -32,8 +34,11 @@ Rules that a check of CI or a review covers instead of a case: 285.
 | ERR-1.3 | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
 | ERR-6.3 | `lint` and `unsafe` (CIN-1.4, ENG-3.1, ENG-3.2) |
 | FLU | Branch, commit, file-lock and pull-request checks of CI (CIN-1.4) and the review of FLU-5 |
+| PRF-8 | `speed-budgets` and `storage-load` (CIN-1.4, CIN-2.1) |
+| PRF-9 | `storage-load`, in a job of its own (CIN-2.1) |
 | PRI | Review of every specification and implementation pull request (FLU-5); each principle is enforced by the rules that cite it |
 | RDM | The release gates of RDM-3, checked by the maintainer before a tag |
+| REL-1 | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |
 | STO-10.4 | Review of the installation guide (ADM-9.1) at every release |
 | STO-12.18 | The workflow `storage-load` (CIN-2.1) and the release gate (CIN-4.2) |
 | STO-4.4 | Review of the installation guide (ADM-9.1) at every release |

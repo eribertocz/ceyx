@@ -74,7 +74,9 @@ Where every chapter and every rule lives.
 | 24 | Testing and continuous integration | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) |
 | 25 | What changed | [`behavior/what-changed.md`](behavior/what-changed.md) |
 | 26 | Performance and capacity | [`engineering/performance.md`](engineering/performance.md) |
+| 26 | Performance and capacity (continued): records and chaos | [`engineering/records.md`](engineering/records.md) |
 | 27 | Configuration | [`behavior/configuration.md`](behavior/configuration.md) |
+| 28 | Delivery | [`behavior/delivery.md`](behavior/delivery.md) |
 
 ## Rules
 
@@ -311,6 +313,8 @@ Where every chapter and every rule lives.
 | PRF-5 | Retries | [`engineering/performance.md`](engineering/performance.md) | PRF-5.1, PRF-5.2, PRF-5.3, PRF-5.4, PRF-5.5, PRF-5.6, PRF-5.7 |
 | PRF-6 | Overload and capacity | [`engineering/performance.md`](engineering/performance.md) | PRF-6.1, PRF-6.2, PRF-6.3, PRF-6.4, PRF-6.5, PRF-6.6, PRF-6.7, PRF-6.8, PRF-6.9, PRF-6.10, PRF-6.11, PRF-6.12, PRF-6.13, PRF-6.14, PRF-6.15, PRF-6.16, PRF-6.17, PRF-6.18, PRF-6.19 |
 | PRF-7 | How speed is tested | [`engineering/performance.md`](engineering/performance.md) | PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.4, PRF-7.5, PRF-7.6, PRF-7.7, PRF-7.8 |
+| PRF-8 | Records | [`engineering/records.md`](engineering/records.md) | PRF-8.1, PRF-8.2, PRF-8.3, PRF-8.4, PRF-8.5, PRF-8.6 |
+| PRF-9 | Chaos | [`engineering/records.md`](engineering/records.md) | PRF-9.1, PRF-9.2, PRF-9.3, PRF-9.4 |
 | PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26 |
 | PVT-1 | Principles | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-1.1, PVT-1.2, PVT-1.3, PVT-1.4, PVT-1.5 |
 | PVT-2 | The queries of a table | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-2.1, PVT-2.2, PVT-2.3, PVT-2.4, PVT-2.5, PVT-2.6, PVT-2.7, PVT-2.8, PVT-2.9, PVT-2.10, PVT-2.11, PVT-2.12, PVT-2.13, PVT-2.14 |
@@ -334,6 +338,12 @@ Where every chapter and every rule lives.
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13 |
 | RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3 |
+| REL-1 | The files of a release | [`behavior/delivery.md`](behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
+| REL-2 | The release sheet | [`behavior/delivery.md`](behavior/delivery.md) | REL-2.1, REL-2.2, REL-2.3, REL-2.4 |
+| REL-3 | The configuration of 0.4.0 | [`behavior/delivery.md`](behavior/delivery.md) | REL-3.1, REL-3.2, REL-3.3, REL-3.4, REL-3.5, REL-3.6, REL-3.7, REL-3.8, REL-3.9 |
+| REL-4 | Running | [`behavior/delivery.md`](behavior/delivery.md) | REL-4.1, REL-4.2, REL-4.3, REL-4.4, REL-4.5, REL-4.6, REL-4.7, REL-4.8 |
+| REL-5 | Several issuers | [`behavior/delivery.md`](behavior/delivery.md) | REL-5.1, REL-5.2, REL-5.3, REL-5.4, REL-5.5, REL-5.6, REL-5.7, REL-5.8 |
+| REL-6 | The screens | [`behavior/delivery.md`](behavior/delivery.md) | REL-6.1, REL-6.2, REL-6.3, REL-6.4, REL-6.5 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
 | ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2, ROL-2.3, ROL-2.4, ROL-2.5, ROL-2.6 |
 | ROL-3 | Folder permissions | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.5, ROL-3.6, ROL-3.7 |

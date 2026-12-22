@@ -1,0 +1,320 @@
+# 28. Delivery
+
+How Ceyx is delivered so that `ornis` installs, configures, starts, checks, backs up and upgrades
+it, under the delivery contract C6 1.0 of `ornis` (its rules are named `DLV-…` there). Every rule
+here enters with 0.4.0. Where one of them changes a key, a line or a file of an earlier chapter,
+it says so, and wins from 0.4.0 on. The sign-in with several issuers is REL-5; the format of the
+sheet itself belongs to C6 and is not repeated.
+
+## REL-1 The files of a release
+
+- **REL-1.1.** From 0.4.0 a release attaches exactly the files below, in place of the table of
+  CIN-4.5; `<platform>` is `linux-x86-64`, `macos-x86-64`, `macos-arm64` or `windows-x86-64`,
+  built for the targets of CIN-4.5:
+
+| File | What it is |
+|---|---|
+| `ceyx-<version>-<platform>.tar.gz`, `.zip` on Windows | The archive (REL-1.2) |
+| `ceyx-<version>-<platform>.cdx.json` | The bill of materials of the archive (REL-1.4) |
+| `ceyx-<version>-linux-x86-64.oci.tar` | The container image (REL-1.6) |
+| `ceyx-<version>-release.json` | The release sheet (REL-2) |
+| `ceyx-<version>-sha256sums.txt` | The checksums (DLV-4.1): every other file of this table but the bundles |
+| `<file>.sigstore.json` | One for each file above: its signature and provenance (REL-1.5) |
+| `ceyx-<version>-contracts.tgz`, `ceyx-<version>-conformance.tgz` | `contracts/` and `conformance/` |
+| `ceyx-<version>-image-components.json` | The bill of materials of the image, the base image included (CIN-4.6) |
+| `ceyx-<version>-traceability.md` | The table of TST-1.4 |
+| `ceyx.design_tokens.json` | The design tokens |
+
+  The last four rows are not files of C6: their names never have an ending DLV-3.4 reserves, and
+  the checksums list them.
+- **REL-1.2.** **The archive** holds, at its root and nothing else, in this order: `LICENSE` (the
+  file of the repository), `NOTICES` (REL-1.3), `ceyx` (`ceyx.exe` on Windows) and
+  `ceyx.config.schema.json` (what `ceyx schema` prints under that name, CFG-1.1). Owner and group
+  0, the time of every entry that of the commit of the tag, mode 0755 for the program and 0644 for
+  the rest: two builds of one commit give the same bytes on Linux (CIN-4.5).
+- **REL-1.3.** **`NOTICES`** is UTF-8 text written by the release workflow from what the program
+  of that platform holds: every crate it links and every package of npm inside the browser
+  application. For each, ordered by name and then by version, compared byte by byte: the name, the
+  version, the SPDX expression and the text of each license or notice file its package carries; a
+  package that carries none gets the standard text of its license, kept in
+  `scripts/release/licenses/`. A component whose license is not an SPDX expression, or has no
+  text, stops the release.
+- **REL-1.4.** **The bill of materials** is CycloneDX 1.5 JSON. `components` holds the program
+  `ceyx` with its version and its license, and each component of REL-1.3 with its name, version,
+  package URL and one license written as `expression`, never as `license.name` (DLV-4.5).
+- **REL-1.5.** **Signature.** Each file has its own Sigstore bundle, whose only subject is that
+  file by name and SHA-256, with SLSA Provenance 1 as predicate, made without a key by the
+  identity of `.github/workflows/release.yml` for the tag, and recorded in the public transparency
+  log (DLV-4.2). It replaces the attestation of CIN-4.5. The path of that workflow never changes
+  without `ornis` having recorded the new one first (DLV-4.3).
+- **REL-1.6.** **The image** holds at `/ceyx` the same program, byte for byte, as the archive of
+  `linux-x86-64`. The rules of CIN-4.6 stay, with this difference: it is also pushed to
+  `ghcr.io/eribertocz/ceyx` under the tag `<version>`, and no other tag; the digest of the
+  manifest in the registry equals `image_digest` of the sheet. A tag is never pushed twice.
+- **REL-1.7.** **Old Linux systems.** The Linux program needs no symbol of the GNU C library
+  later than 2.34 (DLV-2.3) and no library that a minimal Ubuntu 22.04, Debian 12 and Red Hat
+  Enterprise Linux 9 lacks. The workflow reads the symbols and runs `ceyx version` and
+  `ceyx schema` in a minimal image of each of the three.
+- **REL-1.8.** **The order of the release.** Build; archives, image and bills of materials; the
+  sheet; the checksums; the bundles; `ornis-delivery check` over the folder (DLV-14.2), whose exit
+  code must be 0; the restore of CIN-4.7; the push of the image; and last the attachment of every
+  file at once (CIN-4.4). `ornis-delivery` comes from a release of `ornis` whose version and
+  SHA-256 the repository pins, and its bundle is verified before it runs. On a pull request
+  nothing is signed, pushed or attached: the check runs too, and passes only when its findings are
+  all `ORN_DLV_SIGNATURE_MISSING`.
+- **REL-1.9.** **The previous release.** The restore of CIN-4.7 takes the program of the previous
+  release from its files: for 0.3.0 the executable and `SHA256SUMS` of CIN-4.5; from 0.4.0, the
+  archive of `linux-x86-64` and its checksums.
+
+## REL-2 The release sheet
+
+- **REL-2.1.** The sheet is written by `scripts/release/release_sheet.py` from the files of the
+  release and from the constants below, and is valid against the schema `release-sheet-1` of
+  `ornis`, of which the repository keeps the copy of the pinned version. The same files give the
+  same bytes.
+- **REL-2.2.** Its constants:
+
+| Field | Value |
+|---|---|
+| `delivery_contract`, `module`, `kind` | `1.0`, `ceyx`, `service` |
+| `programs` | `ceyx`, role `main` |
+| `commands.start` | `serve --config {configuration}` |
+| `commands.check_configuration` | `check --config {configuration}` |
+| `commands.version` | `version` |
+| `commands.probe` | `probe --config {configuration}` |
+| `commands.backup` | `backup --config {configuration} --to {destination}` |
+| `commands.restore` | `restore --config {configuration} --from {source} --confirm` |
+| `commands.verify_backup` | `backup verify --from {source}` |
+| `configuration.reference` | `https://github.com/eribertocz/ceyx/blob/v<version>/spec/behavior/configuration.md` |
+| `configuration.schema` | `ceyx.config.schema.json` |
+| `configuration.bindings` | REL-2.3 |
+| `stop_seconds` | 60 (REL-4.5) |
+| `exit_codes` | 0 `Every step passed`, 1 `A check or a step failed`, 2 `The command could not run` (ADM-7.2) |
+| `state` | One place: `name` `store`, `role` `durable`, `configuration_key` `storage.folder`, `places` `directory` |
+| `backup.method` | `commands` |
+| `upgrade.reads_state_from` | `>=0.1.0, <=<version>` |
+| `upgrade.migration`, `upgrade.downgrade` | `automatic`, `restore_only` |
+| `upgrade.configuration_changes` | The rows of REL-3.9 for 0.4.0; empty afterwards unless a version adds one |
+| `accepts` | `accipiter`, versions `>=0.2.0, <1.0.0`, no contract; from 0.5.0, the range of the matrix (CIN-5.1) |
+| `provides` | Every schema of `contracts/schemas/` with its `contract_version`, by name |
+| `resources` | `memory_mib` 256, `disk_mib` 512 |
+| `identity.several_issuers` | `true` |
+| `advisories` | `https://github.com/eribertocz/ceyx/security/advisories` |
+
+  The image has `program_path` `/ceyx` and `user` `65532:65532`.
+- **REL-2.3.** The bindings:
+
+| Binding | Key |
+|---|---|
+| `listen_address`, `listen_port` | `server.listen_address`, `server.listen_port` |
+| `public_url` | `server.address` |
+| `tls_certificate`, `tls_key`, `tls_reload` | `server.tls_certificate`, `server.tls_key`, `restart` |
+| `tls_trust_bundle` | `server.trusted_authorities` |
+| `issuers` | `identity.issuers` |
+| `issuer_keys` | `client_id`, `client_secret`, `groups_claim`; `scope_ceiling` `null` |
+| `role_mapping` | `roles.mapping`, with `administrator`, `author` and `reader` |
+| `generated_secrets` | `keys.sessions` and `keys.signing`, 32 bytes each |
+| `peers` | `accipiter`: `accipiter.address` |
+| `language` | `language.default` |
+| `secret_reference` | `file_table` |
+
+- **REL-2.4.** A file that holds only the keys of REL-2.3 and `storage.folder` passes
+  `ceyx check` and starts (DLV-6.6). A test builds that file from the sheet itself, not from a
+  copy of the keys.
+
+## REL-3 The configuration of 0.4.0
+
+- **REL-3.1.** **New and changed keys**, added to the tables of CFG-2 to CFG-5; every other key
+  stays as it is:
+
+| Key | Type | Default | Bounds |
+|---|---|---|---|
+| `server.listen_address` | IP address, never a name | `127.0.0.1` | — |
+| `server.listen_port` | integer | 8443 | 1–65 535 |
+| `server.tls_certificate`, `server.tls_key` | path, or secret | Required | As CFG-2.14 |
+| `server.trusted_authorities` | path | None | REL-3.3 |
+| `identity.issuers` | list of issuer entries (REL-3.4) | Required | 1–8 entries |
+| `roles.mapping` | table of role names by group | Empty | REL-3.5 |
+| `keys.sessions`, `keys.signing` | secret, or list of secrets | Required | REL-3.6 |
+| `accipiter.resource` | text | The value of `accipiter.address` | — |
+| `accipiter.version` | version | None | REL-3.7 |
+
+- **REL-3.2.** **A path in place of a secret.** `server.tls_certificate = "/etc/ceyx/tls.pem"` is
+  the same as `{ file = "/etc/ceyx/tls.pem" }`, and `ceyx check --print` shows it as `file`. A
+  string that is not an absolute path is refused at its key, and never written in the finding.
+- **REL-3.3.** **`server.trusted_authorities`** names a PEM file of 1 to 200 `CERTIFICATE` blocks,
+  at most 1 MiB. Ceyx trusts them besides the authorities of the platform in every call it makes:
+  the issuers, Accipiter, the store and the destinations of OTLP. It is read in the step `secrets`
+  with the codes of CFG-2.14.
+- **REL-3.4.** **An issuer entry** is a table with these keys: `id` (1 to 32 characters of `a`–`z`,
+  `0`–`9` and `-`, the first a letter; required), `name` (text; without it, the host of `issuer`),
+  `issuer`, `client_id`, `client_secret`, `client_key`, `algorithms`, `logout_hint`,
+  `groups_claim`, `groups_from`, each of these eight as CFG-3.1 to CFG-3.6 and CFG-3.25 say of the
+  key of that name under `identity`, and `group_prefix` (0 to 64 characters, empty by default,
+  REL-5.3). Two entries with the same `id`, or with the same `issuer`, are a finding at that key of
+  the later entry. The rule 2 of CFG-1.9 holds for each entry, its finding at the entry
+  (`/identity/issuers/0`).
+- **REL-3.5.** **`roles.mapping`** gives a role to a group: `"bi-admins" = "administrator"`, the
+  role one of `administrator`, `author` and `reader`; at most 1 000 groups. It adds to the lists of
+  CFG-3.7: a group written in both has every role either gives it. SGN-2.1 reads both: an
+  installation where no group gives `administrator` starts, and `ceyx check` passes.
+- **REL-3.6.** **Keys made by the installer.** One secret alone is a list of one. A key of
+  `keys.signing` is a block of CFG-3.23 or 64 lowercase hexadecimal digits, which are the 32 bytes
+  of an Ed25519 private key (RFC 8032, 5.1.5); its `kid` is made as that of any other.
+- **REL-3.7.** **`accipiter.version`** may be left out: Ceyx then takes the version Accipiter
+  itself states, from the version of Ceyx that reads it (ADM-4.1).
+- **REL-3.8.** **Rules over several keys of 0.4.0**, checked after those of CFG-1.9: with
+  `server.development`, `server.listen_address` is an address of `127.0.0.0/8` or `::1`, the
+  finding at that key as CFG-1.9, rule 4, says.
+- **REL-3.9.** **Keys that leave.** Each of these is refused as an unknown key (CFG-1.2), with the
+  key that replaces it in `accepted`:
+
+| Key of 0.3.0 | Replaced by |
+|---|---|
+| `server.listen` | `server.listen_address` and `server.listen_port` |
+| `identity.issuer`, `identity.client_id`, `identity.client_secret`, `identity.client_key`, `identity.algorithms`, `identity.logout_hint`, `identity.groups_claim`, `identity.groups_from` | The same name in the first entry of `identity.issuers` |
+
+  The installation guide shows one file of 0.3.0 and the same installation in 0.4.0.
+
+## REL-4 Running
+
+- **REL-4.1.** **`ceyx version`** prints one line, `ceyx <version>`, and ends with exit code 0. It
+  takes no option and reads nothing.
+- **REL-4.2.** **`ceyx probe`** asks `/readyz` of the server that runs with the same
+  configuration: at `server.listen_address`, or at the loopback address of its family when it is
+  `0.0.0.0` or `::`, and at `server.listen_port`. It reads only those two keys, no secret; it
+  accepts any certificate, since it sends nothing, reads only a status and calls the machine it
+  runs on. It prints `passed` and ends with 0 when the answer is 200; otherwise, within 5 seconds
+  and whatever the reason, an unreadable configuration included, it prints `failed` and ends with
+  1.
+- **REL-4.3.** **Backup to a folder.** `ceyx backup --to <folder>` writes the archive of
+  STO-11.17 as `ceyx-backup.zip` inside an existing folder; `ceyx restore --from <folder>` reads
+  that file. Each of the two commands takes exactly one of its folder option and `--archive`;
+  otherwise the arguments are refused (ADM-7.5). The value of these options is a path; `--from`
+  and `--to` of `activity verify` stay days.
+- **REL-4.4.** **`ceyx backup verify`** checks a backup without a configuration, a store or the
+  network: it takes `--from <folder>` or `--archive <file>`, and its one step is `archive.read`
+  (ADM-7.12), which verifies all that STO-11.10 names. It writes nothing. An archive that is not
+  there is `FAIL archive.read CYX_STO_ARCHIVE_INVALID`.
+- **REL-4.5.** **Stopping in time.** With `server.drain` at its default, a server told to stop
+  ends within 60 seconds with exit code 0, with streams open, requests in course and a store that
+  no longer answers. An installation that raises `server.drain` raises the wait of its service
+  manager by as much; the installation guide says it.
+- **REL-4.6.** **The log line.** It replaces the first members of ADM-6.9: `timestamp` (the `time`
+  of ADM-6.9, always present; a clock outside 1970 to 9999 is written as the nearest end of that
+  range), `level` (`error`, `warn` or `info`) and `message` (the fixed name that was `event`).
+  Then the others, unchanged. OTLP records follow: the attribute `event` is now `message`, and
+  their severity does not change.
+- **REL-4.7.** **`ceyx serve` writes only log lines.** Each line of ADM-7.6 that `serve` prints,
+  the arguments refused included, is one record of REL-4.6 with `message` the text of that line
+  (`ok storage.proof`), `level` `error` for `FAIL`, `failed` and `not run` and `info` for the rest,
+  and no other member. It goes to standard output whatever `observability.logs` says. The other
+  commands print as before. Nothing else ever reaches standard output or standard error.
+- **REL-4.8.** **Where it writes.** With the folder of its program and every other folder read
+  only, Ceyx runs whole: it writes in `storage.folder` and in no other place, a temporary folder
+  included, except the archive of `ceyx backup`.
+
+## REL-5 Several issuers
+
+- **REL-5.1.** Every entry of `identity.issuers` signs people in at the same time. The rules of
+  SGN that speak of the configured issuer mean the entry of the attempt, of the session or of the
+  token at hand. Each entry has its own discovery document, keys and refresh, and the failure of
+  one changes nothing for the others.
+- **REL-5.2.** **People never mix.** The person is the pair (issuer, `sub`) (SGN-3.7): the same
+  `sub`, name or e-mail at two issuers are two people, with their own roles, preferences and
+  personal folder.
+- **REL-5.3.** **Groups of an issuer.** The groups a person brings are read with the
+  `group_prefix` of the entry written before each: an issuer whose administrators must not give
+  roles by choosing the name of a group gets a prefix. The installation guide says it where it
+  explains a second issuer.
+- **REL-5.4.** **The start.** `GET /signin` takes the parameter `issuer`, the `id` of an entry.
+  With one entry it is not needed and never read. With several, a request where it is absent,
+  repeated or unknown starts nothing: it answers the page of CON-45.3 to `/#signin`, with no code.
+  The attempt keeps the `id` of its entry.
+- **REL-5.5.** **The return.** The return address of the first entry is `/signin/return`; that of
+  every other, `/signin/return/<id>`. An answer that arrives at the return address of an entry that
+  is not the one of its attempt is refused (`CYX_SIGN_FAILED`), as is any failure of SGN-3.4: so an
+  issuer can never have Ceyx send it the code of another (RFC 9700, 4.4). Adding an entry after
+  the first changes no address already registered.
+- **REL-5.6.** **Later.** A renewal, a sign-out and its `client_id` go to the entry of the
+  session. `POST /backchannel-logout` picks the entry whose `issuer` is the `iss` of the token
+  before any other check, and refuses a token of none. A session whose issuer is no longer
+  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`).
+- **REL-5.7.** **Starting with one down.** The step `identity.discovery` has one problem for each
+  entry that fails, at `/identity/issuers/<index>/issuer` or `/client_key`. `ceyx check` fails with
+  any. `ceyx serve` goes on when at least one entry passed and every failure is
+  `CYX_SIGN_PROVIDER_UNAVAILABLE`: it writes those lines and starts. "Ready" needs the keys of at
+  least one entry (ADM-6.1). An entry that failed is asked again at its next sign-in and by the
+  refresh of SGN-2.2.
+- **REL-5.8.** **What the browser receives.** `ceyx.installation` has `issuers` only when there
+  are several: a list, in the order of the configuration, of `id` and `name`, never an address.
+  `ceyx.health` has `identity_providers`, one item per entry in the same order: `id`, `name`,
+  `state` and `checked_at` as `identity_provider`, which stays and describes the first.
+
+## REL-6 The screens
+
+- **REL-6.1.** **The Sign-in screen with several issuers.** In place of the one button of
+  NAV-13.2, one button for each issuer in the order received, `space.8` apart: the first Primary,
+  the others Secondary, each with the icon `log-in` and the text `signin.with` ("Sign in with
+  {name}"). Each goes to `GET /signin` with its `issuer`. From a press until the page leaves that
+  button is busy and the others disabled. After "Could not sign in" the texts do not change. With
+  one issuer the screen is as before.
+- **REL-6.2.** **Whose person.** Where Administration lists or opens a person and there are
+  several issuers, the host of the person's issuer is shown under their name in `text-muted`.
+  Health shows one row for each identity provider, with its `name`.
+- **REL-6.3.** **Read-only on every screen** (ADM-6.6). While the server that answers is
+  read-only, every screen inside the frame shows one line across its top, under the notice of
+  development when there is one: the icon `lock`, `frame.read_only`, in the look of a `warning`. It
+  pushes the content down, never covers it, cannot be closed, and is announced once by the polite
+  live region. It goes away by itself when the mode ends. Nothing typed is lost meanwhile.
+- **REL-6.4.** **How the browser knows.** The event `read_only_changed`, with the member
+  `read_only`, is sent by a server on each stream it holds when its mode changes, and as the first
+  event of a stream opened while it is read-only; it is not replayed. A stream that opens without
+  it means the server writes. An act refused with `CYX_STO_READ_ONLY` shows the line at once.
+- **REL-6.5.** **The texts:**
+
+| Key | English | Spanish |
+|---|---|---|
+| `signin.with` | Sign in with {name} | Entrar con {name} |
+| `frame.read_only` | Ceyx is read-only now: nothing can be saved | Ceyx está en modo de solo lectura: no se puede guardar nada |
+
+## Test cases
+
+| # | Case | Expected | Rule |
+|---|---|---|---|
+| 1 | The files of a release, made on a pull request | `ornis-delivery check` finds only `ORN_DLV_SIGNATURE_MISSING`, one for each file of C6 | REL-1.1, REL-1.8 |
+| 2 | A file of the release changed by one byte after the checksums | The check fails; nothing is pushed or attached | REL-1.8 |
+| 3 | The archive of one commit built twice on Linux | The same bytes | REL-1.2 |
+| 4 | A crate without a license file; a package whose license is not an SPDX expression | The standard text in `NOTICES`; the release stops and names it | REL-1.3 |
+| 5 | A program that needs `GLIBC_2.35` | The release stops and names the symbol | REL-1.7 |
+| 6 | The file built from the bindings of the sheet and `storage.folder` | `ceyx check` passes; the server is ready | REL-2.4 |
+| 7 | Every command of the sheet, run as the sheet writes it | Each does its work | REL-2.2 |
+| 8 | `server.tls_key` holding the text of a key | Refused at `/server/tls_key`; the text is in no output | REL-3.2 |
+| 9 | An issuer signed by an authority of `server.trusted_authorities` only; the same without the key | Sign-in works; `CYX_SIGN_PROVIDER_UNAVAILABLE` | REL-3.3 |
+| 10 | Two entries with one `id`; with one `issuer`; nine entries; none | Refused at `/identity/issuers/1/id`; at `/identity/issuers/1/issuer`; at `/identity/issuers`, both | REL-3.4 |
+| 11 | A group as `reader` in `roles.mapping` and in `roles.authors` | Author | REL-3.5 |
+| 12 | `keys.signing` a file of 64 hexadecimal digits; of 63 | The test vector 1 of RFC 8032 gives its public key; refused at `/keys/signing/0` | REL-3.6 |
+| 13 | A file of 0.3.0 | One finding for each key of REL-3.9, with the key that replaces it | REL-3.9 |
+| 14 | `ceyx version` without a configuration | `ceyx 0.4.0`, exit code 0 | REL-4.1 |
+| 15 | `ceyx probe` with the server ready; not ready; stopped; a server that never answers; no configuration | 0; 1; 1; 1 within 5 seconds; 1 | REL-4.2 |
+| 16 | `ceyx backup --to` a folder, then `ceyx backup verify` and `ceyx restore --from` it | The same store; a second backup there is refused with `CYX_STO_ARCHIVE_EXISTS` | REL-4.3, REL-4.4 |
+| 17 | `ceyx backup --to` with `--archive`; with neither | `CYX_ADM_ARGUMENTS_INVALID`, both | REL-4.3 |
+| 18 | One byte of a backup changed | `ceyx backup verify` ends with 1 | REL-4.4 |
+| 19 | The stop signal with 100 streams open and a store that no longer answers | Exit code 0 within 60 seconds | REL-4.5 |
+| 20 | Every line `ceyx serve` writes in a start, a request and a stop, and in a start that fails | One JSON object with `timestamp`, `level` and `message` | REL-4.6, REL-4.7 |
+| 21 | A whole run with only `storage.folder` writable | Everything works | REL-4.8 |
+| 22 | The same `sub` signs in at two issuers | Two people, two personal folders | REL-5.2 |
+| 23 | The group `admins` from the issuer with `group_prefix` `partner/` and `admins` an administrator | No role from it | REL-5.3 |
+| 24 | `GET /signin` without `issuer` with two entries; with an unknown one | The Sign-in screen; nothing stored | REL-5.4 |
+| 25 | An attempt at the second issuer whose answer arrives at `/signin/return` | `CYX_SIGN_FAILED` | REL-5.5 |
+| 26 | A back-channel sign-out of the second issuer with a `sid` that a session of the first also has | Only the session of the second ends | REL-5.6 |
+| 27 | An entry removed and the server restarted | Its sessions end at their next use; the others go on | REL-5.6 |
+| 28 | A start with the second issuer down; with both down | It starts and signs in with the first, and with the second once it answers; it does not start | REL-5.7 |
+| 29 | `GET /installation` with one issuer; with two | No `issuers`; the two in order, with no address | REL-5.8 |
+| 30 | The Sign-in screen with 1, 2 and 8 issuers at 390 and 1 440 px | Equal to its images; the keyboard reaches each button in order | REL-6.1 |
+| 31 | The server goes read-only with a screen open, and comes back | The line within 5 seconds, announced once; it goes by itself | REL-6.3, REL-6.4 |
+
+## Open verification
+
+- That the first push of a package leaves it private until the maintainer makes it public in its
+  settings: to check with the maintainer before the tag of 0.4.0 (REL-1.6). [To verify]

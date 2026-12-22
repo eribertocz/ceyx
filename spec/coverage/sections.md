@@ -583,6 +583,10 @@ instead of a case.
 | CFG-9.2 | 0.2.0 |
 | CFG-9.3 | 0.2.0 |
 | CFG-9.5 | 0.2.0 |
+| REL | 0.4.0 |
+| REL-1 | exempt | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |
+| PRF-8 | exempt | `speed-budgets` and `storage-load` (CIN-1.4, CIN-2.1) |
+| PRF-9 | exempt | `storage-load`, in a job of its own (CIN-2.1) |
 | PRI | exempt | Review of every specification and implementation pull request (FLU-5); each principle is enforced by the rules that cite it |
 | CNV | exempt | `spec-structure` (CIN-1.5) |
 | ENG | exempt | Lints, architecture and dependency checks of CI (CIN-1.4, ENG-2.1) |
