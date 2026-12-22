@@ -584,6 +584,8 @@ instead of a case.
 | CFG-9.3 | 0.2.0 |
 | CFG-9.5 | 0.2.0 |
 | REL | 0.4.0 |
+| UXQ | 0.4.0 |
+| UXQ-2 | exempt | Review of every specification pull request (FLU-6.3) and the release gate Excellence (RDM-3) |
 | REL-1 | exempt | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |
 | PRF-8 | exempt | `speed-budgets` and `storage-load` (CIN-1.4, CIN-2.1) |
 | PRF-9 | exempt | `storage-load`, in a job of its own (CIN-2.1) |

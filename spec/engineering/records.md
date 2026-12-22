@@ -36,9 +36,9 @@ how it is broken on purpose every night. The budgets are those of
 
   A bound is the 95th percentile on the runner of `storage-load`, the store beside it.
 - **PRF-8.5.** **What a person feels.** In the browser, with the same data and the processor
-  slowed 4 times, as an ordinary phone, every press on the screens Home, Folders, Search and Trash
-  bin shows its first visible answer in at most 100 ms, at the 95th percentile, and none makes a
-  task on the main thread longer than PRF-3.26. Measured every night in Chromium from the
+  slowed 4 times, as an ordinary phone, every press on every screen (UXQ-1.3) shows its first
+  visible answer in at most 100 ms, at the 95th percentile, and none makes a task on the main
+  thread longer than PRF-3.26. Measured every night in Chromium from the
   trace, never in a pull request.
 - **PRF-8.6.** A value of PRF-8.4 or PRF-8.5 the first measurement does not reach is an open
   defect of 0.4.0, never a higher bound. [to measure before 0.4.0]

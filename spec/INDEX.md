@@ -77,6 +77,7 @@ Where every chapter and every rule lives.
 | 26 | Performance and capacity (continued): records and chaos | [`engineering/records.md`](engineering/records.md) |
 | 27 | Configuration | [`behavior/configuration.md`](behavior/configuration.md) |
 | 28 | Delivery | [`behavior/delivery.md`](behavior/delivery.md) |
+| 29 | The bar of every screen | [`interface/excellence.md`](interface/excellence.md) |
 
 ## Rules
 
@@ -397,6 +398,8 @@ Where every chapter and every rule lives.
 | TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7, TST-1.8, TST-1.9 |
 | TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6, TST-2.7 |
 | TST-3 | What tests run against | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5 |
+| UXQ-1 | The walk of a screen | [`interface/excellence.md`](interface/excellence.md) | UXQ-1.1, UXQ-1.2, UXQ-1.3, UXQ-1.4, UXQ-1.5, UXQ-1.6, UXQ-1.7, UXQ-1.8, UXQ-1.9 |
+| UXQ-2 | Before it is built | [`interface/excellence.md`](interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |
 | VIS-3 | Order | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-3.1, VIS-3.2 |

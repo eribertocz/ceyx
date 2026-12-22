@@ -7,8 +7,8 @@ The plan of the version in course, that of the next one, and the state of each o
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
 Theme: Delivery (RDM-2). Target date: 2026-12-29 (estimate), or five days after the approval of
-this plan if that is earlier (RDM-8.2). 35 rules (`coverage/0.4.0.md`) in chapter 28
-(`behavior/delivery.md`), and the records and chaos of `engineering/records.md`.
+this plan if that is earlier (RDM-8.2). 44 rules (`coverage/0.4.0.md`) in chapters 28
+(`behavior/delivery.md`) and 29 (`interface/excellence.md`), and the records and chaos of `engineering/records.md`.
 
 What a person can do at the end: install, upgrade, back up and move Ceyx with `ornis`, every file
 verified by its signature; sign in with the provider of either of two companies; know on every
@@ -17,7 +17,7 @@ may worsen, and a server broken on purpose every night.
 
 Quality bar: `ornis-delivery check` with exit code 0 on every file; one attack case for each way of
 mixing two issuers; the images of the Sign-in screen with 2 and 8 issuers and of the read-only line,
-approved by the maintainer (FLU-6.5); every bound of PRF-8.4 and PRF-8.5 measured.
+approved by the maintainer (FLU-6.5); every screen passes its walk (UXQ-1), from this version on; every bound of PRF-8.4 and PRF-8.5 measured.
 
 Seven issues, one for each area, medium or large (FLU-4.3): one session, one pull request each. None
 is started from this session, and none has a pull request before 0.3.0 is released.
@@ -30,7 +30,7 @@ is started from this session, and none has a pull request before 0.3.0 is releas
 | 1 | Checks of the code | #778 | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
 | 2 | Commands and logs | #774 | REL-4, REL-2.4 | Medium | — | #772 |
 | 2 | Sign-in | #775 | REL-5 | Large | `spec/delivery-contracts` | #772 |
-| 2 | Screens | #776 | REL-6 | Medium | `spec/delivery-contracts` | #772 |
+| 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #772 |
 
 Before the first session starts: the paired branches are brought up to date with `main` and their
 pull requests opened (a change of `contracts/` or of a version of a tool cannot enter `main` before
