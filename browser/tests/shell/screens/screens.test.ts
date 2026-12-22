@@ -48,6 +48,9 @@ describe("each screen at its address (NAV-1.2, NAV-16.1, NAV-15.1)", () => {
     ["/trash", english("screen.trash")],
     ["/admin", "Administration"],
     ["/admin/library", "Administration"],
+    ["/admin/people", "Administration"],
+    ["/admin/activity", "Administration"],
+    ["/admin/health", "Administration"],
     ["/activity", english("screen.activity")],
   ])("nav_1_2_nav_16_1_the_address_%s_opens_its_screen", async (address, name) => {
     await open(address);

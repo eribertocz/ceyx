@@ -23,7 +23,7 @@ export interface Answers {
 /** An administrator with a favorite and a pinned item. */
 export const ADMINISTRATOR: Answers = {
   may: ["view", "favorites", "delete", "folders", "own_activity"],
-  areas: ["folders", "library"],
+  areas: ["folders", "library", "people", "activity", "health"],
   person: { favorites: ["d_budget"], pinned: ["f_sales", "d_cash"] },
 };
 
