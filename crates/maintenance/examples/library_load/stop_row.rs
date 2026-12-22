@@ -3,6 +3,7 @@
 //! within 60 seconds, the index equals one built again from storage and the check of the store
 //! finds no error.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -55,8 +56,8 @@ struct Stopped {
     points: usize,
     /// The longest an announcement stayed unsettled.
     settled: Duration,
-    /// Each "must be" that did not hold, with its point.
-    failures: Vec<String>,
+    /// Each "must be" that did not hold, with the points where.
+    failures: BTreeMap<&'static str, Vec<StopPoint>>,
 }
 
 /// A server on `store` that writes: its acts and its turns.
@@ -203,14 +204,10 @@ async fn stop_everywhere(
         let (settled, failures) = ended?;
         stopped.points += 1;
         stopped.settled = stopped.settled.max(settled);
-        let kind = start.kind.name();
-        stopped.failures.extend(
-            failures
-                .iter()
-                .map(|failure| format!("{failure} ({kind}, {point:?})")),
-        );
+        for failure in failures {
+            stopped.failures.entry(failure).or_default().push(point);
+        }
     }
-    stopped.failures.sort();
     Ok(stopped)
 }
 
@@ -226,7 +223,14 @@ async fn measure(run: &Run, every_kind: &[Kind], every: usize) -> Result<Row, Fa
         let stopped = stop_everywhere(run, start, every, &room).await?;
         kinds.push(format!("{} {}", kind.name(), stopped.points));
         settled = settled.max(stopped.settled);
-        failures.extend(stopped.failures);
+        failures.extend(stopped.failures.iter().map(|(failure, points)| {
+            let first = points.iter().min();
+            format!(
+                "{failure} ({}, not at {} points, the first {first:?})",
+                kind.name(),
+                points.len()
+            )
+        }));
     }
     let measured = format!(
         "stopped at every point of each kind of write ({}); the last announcement settled after {:.1} s",

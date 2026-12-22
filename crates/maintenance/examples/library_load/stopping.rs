@@ -9,7 +9,7 @@ use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, S
 use tokio::sync::Notify;
 
 /// A point at which a server stops.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum StopPoint {
     /// Before the request of this number, from 1.
     Before(usize),
