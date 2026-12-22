@@ -156,6 +156,8 @@ async fn finished(
                 .await?
                 .turn()
                 .await?;
+            // Hours pass between two turns, and a round every 2 seconds (STO-5.3).
+            other.round().await?;
         }
         return Ok(true);
     }
