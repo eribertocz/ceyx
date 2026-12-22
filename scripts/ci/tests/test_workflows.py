@@ -135,7 +135,7 @@ FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_reques
                   "!contains(needs.*.result, 'cancelled') }}\n")
 NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
                      "garbage.yml": ["garbage"],
-                     "storage-load.yml": ["storage-load", "session-load"]}
+                     "storage-load.yml": ["storage-load", "session-load", "upgrade"]}
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
             "needs.previous.outputs.passed != 'true' }}\n")
@@ -206,6 +206,15 @@ UPLOAD_PART_IMAGES = UPLOAD_IMAGES.replace("name: image\n",
                                            "name: image-part-${{ matrix.part }}\n")
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
+}
+# TST-2.5 kind 16: a job of the nightly workflow `storage-load`, by its recipe.
+UPGRADE = ["python3 conformance/upgrade/build.py target/upgrade",
+           "python3 -m unittest discover -s conformance/upgrade -t ."]
+# TST-2.5 kinds 3 to 5: one step of the job `security` runs every case of its folder.
+SECURITY_CASES = "python -m unittest discover -s conformance/security -t ."
+SECURITY_CHECKS = {
+    "isolation": "test_isolation.py",
+    "silence": "test_silence.py",
 }
 
 
@@ -406,6 +415,24 @@ class WorkflowsTest(unittest.TestCase):
         for folder in ("src/", "scripts/", "tests/", "tests/components/"):
             with self.subTest(folder=folder):
                 self.assertNotIn(folder, ignored)
+
+    def test_tst_2_5_cin_1_4_isolation_and_silence_are_cases_of_the_job_security(self):
+        body = jobs(workflow("ci.yml"))["security"]
+        self.assertEqual(run_blocks(body)[-2:], ["cargo build --locked -p ceyx", SECURITY_CASES])
+        for check, file in SECURITY_CHECKS.items():
+            with self.subTest(check=check):
+                self.assertTrue((ROOT / "conformance" / "security" / file).is_file())
+
+    def test_tst_2_5_cin_2_1_upgrade_is_a_job_of_storage_load_against_the_last_release(self):
+        text = workflow("storage-load.yml")
+        self.assertIn("\non:\n  schedule:\n    - cron: ", text)
+        self.assertIn("      - conformance/upgrade/**\n", text)
+        body = jobs(text)["upgrade"]
+        self.assertIn("    name: upgrade\n", body)
+        self.assertIn("          fetch-depth: 0\n", body)
+        self.assertEqual(run_blocks(body)[-1], "just upgrade")
+        self.assertEqual(recipes()["upgrade"], UPGRADE)
+        self.assertNotIn('run "upgrade"', "\n".join(recipes()["check"]))
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("ci.yml"))

@@ -15,7 +15,7 @@
 [format]
 workflow = ".github/workflows/ci.yml"
 job = "format"
-issue = 386
+test = "scripts/ci/tests/test_checks_fail.py::ToolChecksTest::test_tst_1_8_eng_3_3_a_badly_formatted_crate_fails_format"
 
 [lint]
 workflow = ".github/workflows/ci.yml"
@@ -35,17 +35,17 @@ test = "scripts/ci/tests/test_check_size.py::SizeCheckTest::test_eng_3_5_file_of
 [types]
 workflow = ".github/workflows/ci.yml"
 job = "types"
-issue = 286
+version = "0.4.0"
 
 [test]
 workflow = ".github/workflows/ci.yml"
 job = "test"
-issue = 364
+test = "scripts/ci/tests/test_checks_fail.py::ToolChecksTest::test_tst_1_8_cin_1_4_a_test_that_fails_fails_test"
 
 [dependencies]
 workflow = ".github/workflows/ci.yml"
 job = "dependencies"
-issue = 363
+test = "scripts/ci/tests/test_checks_fail.py::DependencyPolicyTest::test_tst_1_8_eng_7_1_the_policy_refuses_what_is_not_on_its_lists"
 
 [coverage]
 workflow = ".github/workflows/ci.yml"
@@ -88,10 +88,14 @@ job = "security"
 test = "conformance/security/test_leaks.py::SearchTests::test_sgn_1_3_a_token_in_the_printed_output_is_found"
 
 [isolation]
-version = "0.3.0"
+workflow = ".github/workflows/ci.yml"
+job = "security"
+test = "conformance/security/test_isolation.py::SearchTests::test_con_17_6_an_item_received_beyond_the_grants_is_found_by_its_id_and_by_its_name"
 
 [silence]
-version = "0.3.0"
+workflow = ".github/workflows/ci.yml"
+job = "security"
+test = "conformance/security/test_silence.py::ComparisonTests::test_con_13_4_another_code_is_found"
 
 [receipt]
 version = "0.5.0"
@@ -130,7 +134,7 @@ issue = 386
 [platforms]
 workflow = ".github/workflows/ci.yml"
 job = "platforms"
-issue = 386
+test = "scripts/ci/tests/test_checks_fail.py::ToolChecksTest::test_tst_1_8_eng_4_1_a_platform_that_writes_other_bytes_fails_platforms"
 
 [rule-coverage]
 workflow = ".github/workflows/ci.yml"
@@ -175,13 +179,14 @@ test = "scripts/ci/tests/test_pull_request_checks.py::LanguageCheckTest::test_fl
 # `schedule` trigger.
 
 [advisories]
-version = "0.2.0"
-issue = 363
+workflow = ".github/workflows/advisories.yml"
+job = "advisories"
+test = "scripts/ci/tests/test_advisories.py::PublishTest::test_cin_2_1_a_new_advisory_opens_one_issue"
 
 [full-matrix]
 workflow = ".github/workflows/full-matrix.yml"
 job = "end-to-end"
-issue = 386
+test = "scripts/ci/tests/test_checks_fail.py::FullMatrixTest::test_tst_1_8_cin_3_18_a_part_that_did_not_pass_fails_full_matrix"
 
 [garbage]
 workflow = ".github/workflows/garbage.yml"
@@ -203,7 +208,9 @@ issue = 386
 version = "0.7.0"
 
 [upgrade]
-version = "0.3.0"
+workflow = ".github/workflows/storage-load.yml"
+job = "upgrade"
+test = "conformance/upgrade/test_documents.py::DocumentTests::test_adm_11_4_sto_11_7_a_value_the_last_release_does_not_know_is_found"
 
 [upstream-watch]
 issue = 386

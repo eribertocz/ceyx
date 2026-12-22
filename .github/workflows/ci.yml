@@ -740,7 +740,9 @@ jobs:
     # OpenID Connect provider that the cases script. From 0.2.0 it holds sign-in test case 18
     # (SGN-1.3): every failure the cases drive leaves no token in a log, a trace, an error, an
     # address or a stored file. The cases make an invented certificate authority with `openssl`
-    # for the TLS of the server and of the provider.
+    # for the TLS of the server and of the provider. From 0.3.0 it holds the attack cases of the
+    # library, the activity log and Administration, and the checks `isolation` and `silence`
+    # (TST-2.5 kinds 4 and 5): `test_isolation.py` and `test_silence.py`.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
