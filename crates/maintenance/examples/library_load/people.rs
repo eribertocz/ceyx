@@ -18,10 +18,17 @@ const ISSUER: &str = "https://id.example.test";
 /// The groups that take grants on the folders.
 pub(crate) const TEAMS: usize = 40;
 
-/// The configuration of a server of the library but its shareable groups: `admins`
-/// administrators, `authors` authors, `staff` readers.
-const CONFIGURATION: &str = "[storage]\nfolder = '/srv/ceyx'\n\n\
-     [server]\naddress = \"https://ceyx.example.com\"\n\
+/// The folder of the storage the configuration names, absolute on the platform. Nothing reads it:
+/// a run has its own store.
+const FOLDER: &str = if cfg!(windows) {
+    r"C:\srv\ceyx"
+} else {
+    "/srv/ceyx"
+};
+
+/// The configuration of a server of the library but its storage and its shareable groups:
+/// `admins` administrators, `authors` authors, `staff` readers.
+const CONFIGURATION: &str = "[server]\naddress = \"https://ceyx.example.com\"\n\
      tls_certificate = { file = \"/run/ceyx/certificate.pem\" }\n\
      tls_key = { file = \"/run/ceyx/key.pem\" }\n\n\
      [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
@@ -51,7 +58,7 @@ pub(crate) fn configuration() -> Result<Configuration, Failure> {
         })
         .collect();
     let text = format!(
-        "{CONFIGURATION}shareable_groups = [{}]\n",
+        "[storage]\nfolder = '{FOLDER}'\n\n{CONFIGURATION}shareable_groups = [{}]\n",
         groups.join(", ")
     );
     read(&text, &Registry::installation_0_3_0())
