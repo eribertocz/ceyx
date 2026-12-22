@@ -334,17 +334,15 @@ what a product with an interface adds: image tests, real browsers, accessibility
   any check fails, the pull request cannot be merged (CIN-3.12). So the whole matrix is never
   spent on a commit that a browser check (`conformance`, `image`, `interaction`,
   `accessibility`) or a quick check already refuses, and it does not wait for the slowest check:
-  on 2026-12-21 the matrix of pull request #751 waited 8 min 38 s for `security`, then ran
-  12 min 27 s, while the slowest check it now waits for, `interaction`, took 3 min 19 s.
+  on #751 it waited 8 min 38 s for `security`; it now waits about 3 min 19 s.
 - **CIN-3.14.** **Caches.** Every job restores its build caches: the Cargo registry and target
   directory, the npm cache and the browsers of the end-to-end tests. Each cache is keyed by the
   lock files, the toolchain and the platform. A cache only saves time: a run with an empty
   cache gives the same result, and the nightly runs of CIN-2.1 start from empty caches once a
   week.
 - **CIN-3.15.** **Time limits.** Every job has a time limit: 40 minutes for a check of CIN-1.4
-  and 60 for a leg of the nightly `full-matrix`; 25 for a leg of the end-to-end matrix of a
-  pull request, which takes 12 to 15 minutes (2026-12-21), so a leg that hangs frees the one
-  run of CIN-3.17 after 25 minutes and not 60. A job past its limit fails and frees its runner; it is
+  and 60 for a leg of the nightly `full-matrix`; 25 for a leg on a pull request (it takes 12
+  to 15). A job past its limit fails and frees its runner; it is
   repaired as any failure (TST-1.3), never retried in place.
 - **CIN-3.16.** **Shared runners.** The modules of the platform share one pool of hosted
   runners, about 20 jobs at a time, 5 of them on macOS. The times of the nightly runs of CIN-2.1
@@ -363,11 +361,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   re-runs the dropped runs (CIN-3.19); until it is merged, the specification author re-runs
   them at each check-in, one at a time, `main` first. The release workflow (CIN-4) waits in
   the same group.
-  The one exception: a run of `ci` for a pull request whose branch starts with `spec/` is in a
-  group of its own, `specification`, with the same rules. Most such runs are of kind `text`
-  (CIN-3.9) and end in about a minute; in the one group they waited behind runs of half an
-  hour (on 2026-12-21, #755 waited from 23:26 behind #754). So at most two runs of `ci` take
-  runners at once, one of them from a specification branch.
+  One exception: a run for a branch `spec/` has a group of its own, `specification`, so a run
+  of a minute never waits behind one of half an hour; at most two runs take runners at once.
 - **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
   its cases in four parallel parts of the test runner (`--shard=1/4` to `4/4`), each on its own
   runner, and one last job named `full-matrix end-to-end` passes only when all four passed, so
