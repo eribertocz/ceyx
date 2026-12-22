@@ -1,8 +1,9 @@
 // The screens of 0.3.0 by keyboard and by pointer in a real browser (TST-2.5 kind 10): the order
 // of Tab and the focus on the `h1` of an opened folder (NAV-18.7), Shift+F10 on a row (NAV-18.4),
 // Escape in a dialog and the focus back on the menu button (NAV-19.1), the place of an entry
-// focused (NAV-16.3), the areas of Administration (NAV-15.2) and the filters of one's own
-// activity (NAV-15.7).
+// focused (NAV-16.3), the areas of Administration (NAV-15.2, NAV-15.4, NAV-15.6, NAV-15.8) and the
+// filters of one's own activity (NAV-15.7).
+import { openPeopleDialog, openPersonActivity } from "./dialogs";
 import { expect, openScene, test } from "./screens";
 
 test.use({ timezoneId: "UTC" });
@@ -89,4 +90,86 @@ test("nav_15_7_the_outcome_chosen_reads_the_list_again", async ({ page, t }) => 
     .getByText(t("activity.outcome.refused"))
     .click();
   await expect(page.getByText(t("activity.empty"))).toBeVisible();
+});
+
+test("nav_15_4_escape_leaves_the_alertdialog_of_forget_open_and_cancel_gives_the_focus_back", async ({
+  page,
+  t,
+}) => {
+  await openScene(page, "admin-people", 1440);
+  await openPeopleDialog(page, t, "forget");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: t("dialog.cancel") })
+    .press("Enter");
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  const people = page.getByRole("table", { name: t("admin.area.people") });
+  await expect(
+    people.getByRole("button", { name: t("admin.people.menu", { name: "Ana Ruiz" }) }),
+  ).toBeFocused();
+});
+
+test("nav_15_4_escape_clears_the_search_of_reassign_then_leaves_it_then_closes_the_dialog", async ({
+  page,
+  t,
+}) => {
+  await openScene(page, "admin-people", 1440);
+  await openPeopleDialog(page, t, "reassign");
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByRole("searchbox");
+  await field.fill("luis");
+  await field.press("Enter");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveValue("");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(field).not.toBeFocused();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("nav_15_4_a_session_ended_by_the_keyboard_keeps_the_focus_in_the_list", async ({
+  page,
+  t,
+}) => {
+  await openScene(page, "admin-people", 1440);
+  await openPeopleDialog(page, t, "sessions");
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("button", { name: t("preferences.sessions.end") })
+    .first()
+    .press("Enter");
+  await expect(dialog.getByText(t("preferences.sessions.ended"))).toBeVisible();
+  await expect(dialog.getByRole("button", { name: t("preferences.sessions.end") })).toBeFocused();
+});
+
+test("nav_15_6_see_activity_shows_one_person_and_show_everyone_shows_all", async ({ page, t }) => {
+  await openScene(page, "admin-activity-person", 1440);
+  await openPersonActivity(page, t);
+  await expect(page.locator("body")).toHaveAttribute("data-opened", "/admin/activity");
+  const table = page.getByRole("table");
+  await expect(table.getByText("Ana Ruiz")).toBeVisible();
+  await expect(table.getByText("Luis Peña")).toBeHidden();
+  await page.getByRole("button", { name: t("activity.person.clear") }).press("Enter");
+  await expect(table.getByText("Luis Peña")).toBeVisible();
+});
+
+test("nav_15_6_download_hands_a_file_named_by_its_days", async ({ page, t }) => {
+  await openScene(page, "admin-activity", 1440);
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: t("admin.activity.download") }).click();
+  expect((await waiting).suggestedFilename()).toBe("ceyx-activity-2026-12-18-2026-12-18.ndjson");
+});
+
+test("nav_15_8_refresh_keeps_the_focus_and_what_was_read", async ({ page, t }) => {
+  await openScene(page, "admin-health", 1440);
+  await expect(page.getByText(t("admin.health.reachable"))).toBeVisible();
+  const refresh = page.getByRole("button", { name: t("admin.health.refresh") });
+  await refresh.press("Enter");
+  await expect(refresh).toBeFocused();
+  await expect(page.getByText(t("admin.health.reachable"))).toBeVisible();
 });

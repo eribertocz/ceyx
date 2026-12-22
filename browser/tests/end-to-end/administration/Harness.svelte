@@ -8,9 +8,11 @@
   import { untrack } from "svelte";
 
   import {
+    AREAS,
     Administration,
     OwnActivity,
     type AdministrationPorts,
+    type Area,
   } from "../../../src/administration";
   import FolderView from "../../../src/administration/folders/FolderView.svelte";
   import ItemMenu from "../../../src/administration/folders/ItemMenu.svelte";
@@ -79,12 +81,34 @@
     "trash-empty": "/trash",
     "admin-folders": "/admin/folders",
     "admin-library": "/admin/library",
+    "admin-people": "/admin/people",
+    "admin-people-loading": "/admin/people",
+    "admin-people-empty": "/admin/people",
+    "admin-people-failed": "/admin/people",
+    "admin-activity": "/admin/activity",
+    "admin-activity-person": "/admin/people",
+    "admin-activity-loading": "/admin/activity",
+    "admin-activity-empty": "/admin/activity",
+    "admin-activity-failed": "/admin/activity",
+    "admin-health": "/admin/health",
+    "admin-health-trouble": "/admin/health",
+    "admin-health-loading": "/admin/health",
+    "admin-health-failed": "/admin/health",
     activity: "/activity",
   };
 
-  /** Writes `href` on the body, as the address a Link or an act opened. */
+  /** The area of Administration the scene opens; none for another screen. */
+  let area: Area | undefined = $state(areaOf(PATHS[scene]));
+
+  /** The area whose address is `href`, if any. */
+  function areaOf(href: string): Area | undefined {
+    return AREAS.find((each) => href === `/admin/${each}`);
+  }
+
+  /** Writes `href` on the body, as the address a Link or an act opened, and shows its area. */
   function open(href: string): void {
     document.body.dataset["opened"] = href;
+    area = areaOf(href) ?? area;
   }
 
   const ports: AdministrationPorts = {
@@ -111,7 +135,7 @@
     open,
     may: ["view", "favorites", "delete", "folders"],
     formats,
-    areas: ["folders", "library"],
+    areas: AREAS,
     areaHref: (area) => hrefOf({ screen: "administration", area }),
     now: () => Date.UTC(2026, 11, 18, 10),
   };
@@ -211,10 +235,8 @@
     <FolderView {ports} {visit} />
   {:else if scene === "trash" || scene === "trash-empty"}
     <TrashView {ports} />
-  {:else if scene === "admin-folders"}
-    <Administration {ports} area="folders" />
-  {:else if scene === "admin-library"}
-    <Administration {ports} area="library" />
+  {:else if area !== undefined}
+    <Administration {ports} {area} />
   {:else if scene === "activity"}
     <OwnActivity {ports} />
   {:else}

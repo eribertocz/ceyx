@@ -241,6 +241,33 @@ the whole project, never only when asked, and changes the strategy when a cause 
     the next issue of its area. The maintainer should never have to ask for an improvement
     (2026-12-21: the matrix waited 8 min 38 s for `security`; #757 and CIN-3.13).
 
+15. **A green run proves its own base, not `main`.** #754 and #751 were each green, and `main`
+    failed `types` once both were in (2026-12-22): the run of #751 began before #754 was merged.
+    Before giving the link of a pull request whose run began before the last merge, merge it
+    with `main` in a worktree and run the types, the build and the tests both sides touch.
+16. **An issue is tried, not only read, before it is approved.** #757 asked for a workflow that
+    does not exist, a time limit that would have cut a green run (29 minutes against 25) and
+    examples for 736 functions. For each row: open every file it names, run the tool it asks
+    for, count what it would change, and compare every limit with the last runs.
+
+17. **The bar is the best in the world, and it is measured.** The maintainer asks that Ceyx be
+    better than any other tool in everything a person sees or runs (2026-12-22). So each rule
+    of a screen, a panel, a dashboard or an act names a measured bound before it is written,
+    and no bound is lowered to reach a date. The first measurement of a bound comes with the
+    code that must hold it, not at the end of the version: the index was found at 7 times its
+    memory, and the backup without the library, only in the last issue of 0.3.0.
+
+18. **The records, agreed with the maintainer on 2026-12-22, to be specified when 0.3.0 closes.**
+    Bring their cost and the dates they move before anything is committed.
+    - For 0.4.0: open records (data, program and results published, repeated by one command; a
+      record never gets worse, or CI refuses the change); human bounds (every act answers in
+      under 0.1 s with 100 000 items, on an ordinary phone too); nightly chaos (servers
+      stopped, network cut, files damaged; no data lost and no wrong figure).
+    - After #763: 1 000 000 items.
+    - With each new screen and panel: figures anyone can verify with their receipt, tasks timed
+      with real people (the maintainer finds them), and the strictest accessibility viable.
+    - Other tools are measured only where their license allows it, and never named here.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short

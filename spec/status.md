@@ -87,7 +87,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Area | Rows | Issue |
 |---|---|---|
 | CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
-| CI and tools, the rest | C2, C3, C4, C6, C7, R1 | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #762 is merged |
+| CI and tools, the rest | C3, C4, C6, R1 (C2 and C7 moved to 0.4.0) | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #769 is merged |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
@@ -99,11 +99,12 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Entries, the person and import | 14, 15, 18, 19 | #737 (replacing #732, #728, #714 and #696; with the paired branch `spec/library-trash`) |
 | Web door and limits | 11, 11b, 12, 12c, 19 | #722 (replacing #713 and #692) holds 11, 11b and 12; 12c is in #708; 19 is in #737 |
 | Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #746 (replacing #744 and #716, which replaced #703), once #737 is merged, with the paired branch `spec/administration-schemas` |
-| The index at its size, and its measurements | M1 | #763, in parallel with #762 |
-| Commands and composition | 22, 23, B9 | #762 (replacing #760, #756 and #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
+| The index at its size, and its measurements | M1 | #765 (replacing #763), in parallel with #769 |
+| Commands and composition | 22, 23, B9 | #769 (replacing #762, #760, #756 and #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
+| The server and its store | (rules of 0.1.0) | #768, once #769 is merged: the hourly proof (STO-4.2) and the read-only mode (ADM-6.6), which no server used |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #726 (replacing #717, which replaced #671; with the return of the focus of `Dialog`; the calls of the paired contracts are in #716) |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #762, which mounts them (B9) |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #769, which mounts them (B9) |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
@@ -118,7 +119,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | 2 | B0 | Texts: one catalog file per screen of 0.3.0 in English and Spanish; the catalog passes `texts` (issue #373) | ENG-3.14, ENG-3.17 (not 0.3.0 rules) | `browser/src/texts/` | 1, S5, S6, S11 |
 | 2 | B2 | Base components and icons of 0.3.0; the segmented control no longer crowds its labels on the phone | DSG-10.6, DSG-10.7; DSG-8, DSG-10.3 (not 0.3.0 rules) | `browser/src/base_components/`, `browser/src/icons/`, `browser/tests/end-to-end/page/` | 1, S7 |
 | 2 | B3 | Server client: the calls of 0.3.0; the version of the server that answers; the test server answers folders, entries, search, activity, Administration and writes | CON-13.6 (not a 0.3.0 rule) | `browser/src/server_client/` | 1, S3, S4, S6, S8, S13, S14, S17 |
-| 2 | C2 | Issue #286: lint of the browser code and the component checker, when the checker reads the stable compiler; otherwise it moves to 0.4.0 (RDM-8.2) | ENG-3.11 (not a 0.3.0 rule) | As issue #286 lists | — |
+| 2 | C2 | Moved to 0.4.0 on 2026-12-22 (RDM-8.2): `typescript-eslint` 8.77.0 refuses `typescript` 7 and `svelte-check` 4.8.2 reads it only as an experiment. Issue #286: lint of the browser code and the component checker, when the checker reads the stable compiler; otherwise it moves to 0.4.0 (RDM-8.2) | ENG-3.11 (not a 0.3.0 rule) | As issue #286 lists | — |
 | 3 | 7 | Index: entries, folders and grants from the feeds, the texts for search and its trigrams, what the index may answer and what reads storage | STO-5.2, STO-5.4, STO-5.12 | `crates/index/src/library/` | 3, 5a |
 | 3 | 9a | Activity log: the records of 0.3.0, record first, the derived outcome, refusals, reading and its filters, the limits | CON-15.1, CON-15.2, CON-15.3, CON-15.4, CON-15.5, CON-15.7, CON-15.8, CON-15.9, CON-15.10, CON-15.14, CON-15.15, CON-15.16, CON-15.17 | `crates/activity_log/src/record/`, `crates/activity_log/src/read/` | 2, 5a, S9, S18 |
 | 3 | 10 | Roles: the three levels, grants that only add, the role as ceiling, the closed list of actions and `may` of a folder and of an entry, the top level, the trash bin, the administrator | ROL-2.5, ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.6, ROL-9.1, ROL-9.2, ROL-9.3, ROL-9.4, ROL-9.5, ROL-9.6, CON-17.1, CON-17.2, CON-17.3 | `crates/roles/src/` | 2, 5a, S4 |
@@ -154,7 +155,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | 9 | C3 | The checks `isolation` and `silence` (TST-2.5 kinds 4 and 5) and the attack cases of the routes of 0.3.0 (kind 3), on the server of 22 | TST-2.5, ENG-5.9 (checks; not 0.3.0 rules) | `.github/workflows/security.yml`, `conformance/security/`, `scripts/ci/tests/test_workflows.py` | 22, S19 |
 | 9 | B9 | Shell: Folders, the Trash bin, Administration, a person's own activity and the reload offer mounted, each at its address; the items of the bars; the version of the browser package; the list of reference images of 0.3.0; the size budget of the Administration chunk | NAV-1.2, NAV-1.7, NAV-2.7 | `browser/src/shell/Root.svelte`, `browser/src/shell/frame/screens.ts`, `browser/src/shell/frame/bars.ts`, `browser/package.json`, `browser/tests/end-to-end/image/`, the size budgets | 17, 22, B4, B6, B7b, B8b |
 | 10 | C4 | The check `upgrade` (TST-2.5 kind 16): 0.3.0 reads what 0.2.0 stored; both serve together, browser files included | TST-2.5 (a check; not a 0.3.0 rule), ADM-11.4, ADM-11.5 | `.github/workflows/release.yml`, `scripts/release/`, `scripts/contracts/check_contracts.py`, `scripts/ci/tests/test_workflows.py` | 22, B9, C3, S17 |
-| 10 | C7 | An example in the documentation of every public item of every door, and the check that asks it | ENG-5.8 (not a 0.3.0 rule) | `scripts/ci/check_examples.py` and its test, the documentation comments of the doors | 22 |
+| 10 | C7 | Moved to 0.4.0 on 2026-12-22 (RDM-8.2): `check_examples.py` over every crate finds 736 public functions without an example. An example in the documentation of every public item of every door, and the check that asks it | ENG-5.8 (not a 0.3.0 rule) | `scripts/ci/check_examples.py` and its test, the documentation comments of the doors | 22 |
 | 11 | C6 | The map of checks brought up to date: the entries that name issues 386, 363, 364 and 382; `isolation`, `silence` and `upgrade` with their workflow, job and proving test | TST-1.8 (not a 0.3.0 rule) | `scripts/ci/enforcement.toml` | C3, C4, C7 |
 | 11 | R1 | Release workflow of 0.3.0: in CI on every release a restore of the 0.2.0 backup | STO-11.11 (not a 0.3.0 rule) | `.github/workflows/release.yml`, `scripts/release/`, `scripts/ci/tests/test_workflows.py` | 22, C4 |
 

@@ -1,10 +1,12 @@
 /**
  * An invented library served in memory (TST-1.5), for the tests of the screens of folders, Home,
  * the bars and Administration, in Vitest and on the test page: the reads of folders, entries and
- * search in pages of a cursor, the acts with and without `try`, import, and the activity log.
+ * search in pages of a cursor, the acts with and without `try`, import, the activity log and the
+ * routes of Administration (`administration.ts`).
  * Each request is recorded; a test may have a route refused, once or always, with an error.
  */
 import type { Ports } from "../../src/server_client/index";
+import { Installation } from "./administration";
 
 /** A document as the server sends it. */
 export type Sent = Record<string, unknown>;
@@ -122,6 +124,12 @@ function membersOf(body: unknown): Sent {
   }
 }
 
+/** The person who did `record`, as the parameter `person` names them; none for no person. */
+function actorOf(record: Sent): string | undefined {
+  const person = (record["actor"] as Sent)["person"] as typeof PERSON | undefined;
+  return person === undefined ? undefined : `${person.issuer} ${person.subject}`;
+}
+
 /** The library: its folders, entries, records and access preview, and what it received. */
 export class Library {
   /** Every request received, in order. */
@@ -139,6 +147,8 @@ export class Library {
     act: "move",
     changes: [],
   };
+  /** What the routes of Administration answer. */
+  readonly installation = new Installation();
   /** The refusals the test set, tried in order before the library answers. */
   readonly refusals: Refusal[] = [];
   /** Reads that wait until they are released, by path, as a test of the Loading state asks. */
@@ -235,10 +245,18 @@ export class Library {
         request,
       );
     }
+    const administered = this.installation.answer(request, (items) => this.#page(items, request));
+    if (administered !== undefined) {
+      return administered;
+    }
     if (path === "/activity") {
       const { query } = request;
-      const kept = this.records.filter((record) =>
-        ["act", "outcome"].every((name) => !query.has(name) || record[name] === query.get(name)),
+      const kept = this.records.filter(
+        (record) =>
+          ["act", "outcome"].every(
+            (name) => !query.has(name) || record[name] === query.get(name),
+          ) &&
+          (!query.has("person") || actorOf(record) === query.get("person")),
       );
       return this.#page(kept, request);
     }
@@ -323,6 +341,8 @@ export class Library {
       };
     } else if (request === "recover" || request === "recover_folder") {
       delete item["trash"];
+    } else if (request === "reassign_personal_folder") {
+      item["owner"] = body["owner"];
     } else if (request === "endorse") {
       item["endorsed"] = { by: PERSON, at: "2026-12-18T09:00:00Z" };
     } else if (request === "remove_endorsement") {
