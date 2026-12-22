@@ -399,7 +399,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   notes, `spec/releases/<version>.md`.
 - **CIN-4.4.** If a step fails, nothing partial is attached; it is corrected with a new
   patch version. A published tag is never moved or reused.
-- **CIN-4.5.** What a release attaches, and from which version:
+- **CIN-4.5.** What a release attaches, and from which version, until 0.3.0; from 0.4.0, REL-1.1:
 
 | Asset | From |
 |---|---|
