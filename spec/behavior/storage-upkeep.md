@@ -93,6 +93,11 @@ and the measurement that proves the design.
   7. **Its own work**: work sequences and condemned lists older than 30 days, and proof
      objects older than 24 hours.
 
+  The steps of one sequence are deleted in the order of their numbers, so a turn that stops
+  halfway leaves no gap (STO-11.13). The last step of `registry`, of `bundles` and of each
+  sequence of `work/` is never deleted: the next writer goes on from its number, and a server
+  that follows the sequence never misses a step.
+
   Everything else of STO-2.1 is kept until the version of STO-9.1: old steps, draft history,
   proposals, view states and their marks. A turn writes in its log what it removed, by kind and
   count.
@@ -178,6 +183,12 @@ and the measurement that proves the design.
      damaged (CON-37.3), or when it names a content object that is absent or damaged. The
      first unusable step of a sequence and every step after it are what a restore would drop
      (STO-11.9): each is listed, and what is before it is kept.
+     Cleaning removes the first steps of some sequences (STO-9.10), so their first listed step
+     is their start, and only an absent step after it is a gap: `registry`, `feeds/…`,
+     `work/…` and a sequence whose last step is a `ceyx.end` (CON-61). In `bundles`, whose
+     steps go one by one, an absent step is never a gap. Everywhere else an absent step 1 is a
+     gap. Backup and restore (STO-11.10, STO-11.18) judge gaps by this same rule, and one
+     function gives what a step names to the check, the repair, the backup and the restore.
 
   A step names content only where its contract says so; in 0.1.0 that is `stored.snapshot` of
   a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that
@@ -373,6 +384,9 @@ and the measurement that proves the design.
 | 44 | A session ended 3 days ago; a draft with 500 edits and an old step of a folder | The session and its renewal claims removed; the draft history and the old step kept | STO-9.10 |
 | 45 | The last server of a version stopped 31 days ago | Its bundles step and its files removed; those of a version still alive kept | STO-9.10, STO-11.7 |
 | 46 | A forgotten person | Removed at the next turn, without the 24 hours | STO-9.10, STO-9.4 |
+| 47 | `ceyx storage check` and `ceyx backup` after a cleaning turn removed the first steps of `registry`, of a feed and of `work/snapshots`, and a removed entry has only its last step | No error; the backup restores into an empty store | STO-11.13, STO-9.10 |
+| 48 | An entry whose published content is deleted; an archive of a store with entries | `ceyx storage check` lists the step that names it; the archive holds the content of every entry | STO-11.13, STO-11.16 |
+| 49 | Every step of `registry` covered by a snapshot; a cleaning turn; a new server registers | Its last step kept; the new server at the next number, and every server alive follows its feed | STO-9.10, STO-5.9 |
 
 ## To verify
 
