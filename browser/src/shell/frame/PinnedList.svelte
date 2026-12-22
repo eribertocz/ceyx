@@ -121,10 +121,7 @@
   .collapsed {
     position: relative;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--row);
-    block-size: var(--row);
+    padding-inline-end: var(--space-8);
   }
 
   .covering > :global(a) {

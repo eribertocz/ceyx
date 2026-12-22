@@ -4,7 +4,7 @@
  * other route from the library, for the tests of the screens at their addresses.
  */
 import type { Ports } from "../../../src/server_client/index";
-import { CAPABILITIES, INSTALLATION } from "../../../src/server_client/test_server/data";
+import { CAPABILITIES, INSTALLATION, SESSIONS } from "../../../src/server_client/test_server/data";
 import { Library, PERSON, entry, folder, type Sent } from "../../administration/library";
 
 /** What the application of a test answers besides its library. */
@@ -62,6 +62,7 @@ export function applicationPorts(library: Library, answers: Answers): Ports {
   const documents: Readonly<Record<string, () => unknown>> = {
     "/installation": () => INSTALLATION,
     "/api/v1/me": () => record,
+    "/api/v1/me/sessions": () => SESSIONS,
     "/api/v1/capabilities": () => ({
       ...CAPABILITIES,
       may: answers.may,
