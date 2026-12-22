@@ -2,6 +2,8 @@
 //! state read from storage, its new name claimed, recorded first and written as the next step
 //! of the entry, the commit point; then the old name released (CON-16.9, CON-16.14, CON-15.4).
 
+use std::sync::Arc;
+
 use ceyx_activity_log::record::{Act, ActedOn, Actor, Change};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -12,7 +14,7 @@ use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
 use ceyx_storage::claim::{claim_name, release_name};
 use ceyx_storage::sequence::{StepHolding, StepPlace};
 use ceyx_storage::store::{ObjectStore, StoreFuture};
-use ceyx_storage::tree::read_tree;
+use ceyx_storage::tree::{HeldTree, read_tree};
 
 use super::check::{EntryInput, Planned, check_act, refused};
 use super::claim::EntryHolders;
@@ -20,7 +22,7 @@ use super::folders::{store_personal_folder, touch_personal_folders};
 use super::read::received;
 use super::request::{EntryChange, EntryRequest};
 use super::state::{entry_body, entry_sequence, read_entry};
-use crate::folder::{ActRecords, FolderActs, Requester};
+use crate::folder::{ActRecords, FolderActs, Requester, read_tree_again};
 use crate::trash::{instant_of, trash_time};
 
 /// The entries the person may view that use a library panel (CON-16.4, CON-16.12): what the
@@ -164,19 +166,19 @@ pub async fn run_entry_act(
         day: &day,
     };
     let store = acts.reading.store;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = Arc::new(read_tree(store, acts.reading.forms).await?);
     let stored = read_entry(store, &request.entry).await?;
     let planned = check_act(&input, &tree, stored.as_ref(), request).await?;
     let accepted = in_use(uses, request, &planned)?;
     if !accepted.is_empty() {
         return Ok(EntryOutcome::PanelInUse(accepted));
     }
-    write_act(acts, requester, request, &planned).await?;
-    touch_personal_folders(&acts, &planned.folders, &day).await;
+    write_act(acts, requester, request, &tree, &planned).await?;
+    touch_personal_folders(&acts, &tree, &planned.folders, &day).await;
     let after = read_entry(store, &request.entry)
         .await?
         .ok_or_else(|| refused(ErrorCode::LIB_NOT_FOUND))?;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = read_tree_again(acts.reading, &tree).await?;
     let document = received(acts.reading, &requester.viewer, &tree, &after, uses).await?;
     Ok(EntryOutcome::Done(Box::new(document)))
 }
@@ -187,11 +189,12 @@ async fn write_act(
     acts: FolderActs<'_>,
     requester: &Requester<'_>,
     request: &EntryRequest,
+    tree: &Arc<HeldTree>,
     planned: &Planned,
 ) -> Result<(), Failure> {
     let writer = acts.writer;
     if let Some(stored) = &planned.personal {
-        store_personal_folder(&acts, stored).await?;
+        store_personal_folder(&acts, tree, stored).await?;
     }
     let holders = EntryHolders {
         store: acts.reading.store,

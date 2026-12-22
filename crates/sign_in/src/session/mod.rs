@@ -37,4 +37,4 @@ pub use sessions::{Sessions, ValidSession};
 pub use usage::session_use;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

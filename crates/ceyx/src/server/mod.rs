@@ -1,7 +1,7 @@
 //! The server of `ceyx serve` (ADM-7.13, ADM-7.14, ADM-8.6): what the commands hand over once
 //! `server.listen` opened its address, made into the web door with every handler of 0.3.0, the
-//! index and the rounds of the feeds, the turns of Maintenance, the issuer and the renewal of
-//! the sessions' tokens, served until the signal to stop, then stopped.
+//! index and the rounds of the feeds, the turns of Maintenance, the proofs of the store, the
+//! issuer and the renewal of the sessions' tokens, served until the signal to stop, then stopped.
 
 mod application;
 mod asker;
@@ -21,6 +21,7 @@ mod left_feed;
 mod library_events;
 mod library_routes;
 mod library_state;
+mod proving;
 mod renewing;
 mod rounds;
 mod settings;
@@ -52,6 +53,7 @@ use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::HeldSessions;
+use ceyx_storage::store::{GuardedStore, StoreProof};
 use ceyx_telemetry::Metrics;
 use ceyx_web_door::route_table;
 use ceyx_web_door::sign_in::ProviderHolder;
@@ -59,10 +61,10 @@ use tokio::net::TcpListener;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 use door::web_door;
-use health::StorageProved;
 use index_start::store_bundles;
 use issuer::KnownIssuer;
 use library_state::LibraryState;
+use proving::{Proving, StorageProved, keep_proving};
 use renewing::{RenewedSessions, keep_renewing};
 use rounds::{follow_feeds, keep_issuer};
 use settings::ServerValues;
@@ -95,6 +97,7 @@ impl ServerDoor for WebServer {
             settings,
             listener,
             store,
+            proof,
             clock,
             randomness,
             feed,
@@ -102,6 +105,7 @@ impl ServerDoor for WebServer {
         } = started;
         let lasting = Lasting {
             store,
+            proof,
             clock,
             randomness,
             feed,
@@ -130,15 +134,17 @@ impl ServerDoor for WebServer {
 
 /// What the commands opened that lives as long as the process.
 struct Lasting {
-    /// The store.
-    store: &'static dyn ceyx_storage::store::ObjectStore,
+    /// The store, guarded by the mode of the server (ADM-6.6).
+    store: &'static GuardedStore,
+    /// The proof of the store, for the life of the server (STO-4.2).
+    proof: Arc<dyn StoreProof>,
     /// The clock port.
     clock: &'static dyn Clock,
     /// The randomness port.
     randomness: &'static dyn Randomness,
     /// The feed, its identity registered.
     feed: ceyx_storage::feed::FeedWriter<'static>,
-    /// The proof of the store (STO-4.2).
+    /// What the proof of the start found (STO-4.2).
     proved: StorageProved,
 }
 
@@ -174,7 +180,7 @@ fn shared_state(
     let alive = Arc::new(ServersAlive::new(server.clone()));
     let shared = Shared {
         store,
-        proved: lasting.proved,
+        proving: Proving::new(lasting.store, lasting.proof, lasting.proved),
         clock: lasting.clock,
         clock_port: Arc::clone(&clock),
         randomness: lasting.randomness,
@@ -214,6 +220,7 @@ async fn serve(
     let is_stored = store_bundles(shared).await.is_ok();
     tokio::spawn(follow_feeds(shared, is_stored));
     tokio::spawn(take_turns(shared));
+    tokio::spawn(keep_proving(shared));
     tokio::spawn(keep_issuer(shared));
     tokio::spawn(keep_renewing(shared));
     server

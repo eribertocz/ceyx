@@ -28,6 +28,7 @@ mod brand;
 mod contract_version;
 mod door;
 mod installation;
+mod page;
 mod route_check;
 mod routes;
 

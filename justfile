@@ -96,10 +96,12 @@ doors:
 # ENG-4.2: time and randomness only through the port Clock and randomness. ENG-3.12: no markup
 # from strings in the browser application. DSG-1.3, DSG-1.4, DSG-2.4, ENG-3.15: styles only from
 # the design tokens, with the custom properties the door `design/` generates from the tokens
-# document, and only pairs the document declares.
+# document, and only pairs the document declares. DSG-3.5: the check `palette`, the colors of the
+# tokens document in the four themes.
 boundaries:
     python3 scripts/ci/check_boundaries.py
     python3 scripts/ci/check_styles.py
+    python3 scripts/ci/check_palette.py
     node browser/scripts/check-design-literals.mjs browser/src
 
 # TST-1.1, CFS-1.3: every test cites a rule, and every rule a test or a case cites exists.
@@ -173,6 +175,11 @@ full-matrix:
 # `storage-load` runs it.
 storage-load:
     cargo run --locked --release -p ceyx-activity-log --example storage_load
+
+# CIN-2.1, STO-12.19: the measurement of the library and of the index against the same store, as
+# the job `library-load` of the workflow `storage-load` runs it.
+library-load:
+    cargo run --locked --release -p ceyx-maintenance --example library_load
 
 # Runs the conformance cases of one rule or case identifier.
 conformance id:

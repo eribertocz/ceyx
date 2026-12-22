@@ -10,6 +10,8 @@
 //! what may not be seen answer the same (PRI-8, ERR-1.5, CON-13.4). Lists and search come
 //! from the index, paged by a cursor (CON-31); every other answer reads storage (STO-5.4).
 //!
+//! An act refused for want of a right is recorded before it is answered (CON-15.18).
+//!
 //! The composition root wires them into `ceyx serve` (row 22 of 0.3.0). Nothing here logs a
 //! name, a text or an identifier of a person.
 
@@ -17,10 +19,10 @@ mod body;
 mod entries;
 mod folders;
 mod import;
-mod page;
 mod parameters;
 mod person;
 mod refusal;
+mod refused;
 mod routes;
 
 pub use person::{ActedOn, LibraryPerson, LibrarySessions, OwnerFuture, PersonFuture};

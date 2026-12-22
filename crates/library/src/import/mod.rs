@@ -17,6 +17,8 @@ mod refusal;
 mod search;
 mod slots;
 
+use std::sync::Arc;
+
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::EntryDocument;
@@ -32,7 +34,7 @@ pub use slots::{ImportSlot, ImportSlots};
 use crate::entry::{
     PanelUses, destination, read_entry, received, store_personal_folder, touch_personal_folders,
 };
-use crate::folder::{FolderActs, Requester, day_of, personal_folder_id_in};
+use crate::folder::{FolderActs, Requester, day_of, personal_folder_id_in, read_tree_again};
 use crate::trash::instant_of;
 
 /// The most bytes of the first version of a draft (CON-2.24).
@@ -71,7 +73,7 @@ pub async fn run_import(
     let wall = acts.writer.clock.wall_time();
     let (now, day) = (instant_of(wall)?, day_of(wall)?);
     let store = acts.reading.store;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = Arc::new(read_tree(store, acts.reading.forms).await?);
     let folder = match request.folder {
         Some(folder) => folder.clone(),
         None => personal_folder_id_in(&tree, &viewer.owner())?,
@@ -93,7 +95,7 @@ pub async fn run_import(
         return Err(refusal::too_large());
     }
     if let Some(stored) = &reached.stored {
-        store_personal_folder(&acts, stored).await?;
+        store_personal_folder(&acts, &tree, stored).await?;
     }
     let entry = NewEntry {
         id: &id,
@@ -104,11 +106,11 @@ pub async fn run_import(
         now: &now,
     };
     create_entry(&acts, requester, &entry).await?;
-    touch_personal_folders(&acts, std::slice::from_ref(&folder), &day).await;
+    touch_personal_folders(&acts, &tree, std::slice::from_ref(&folder), &day).await;
     let stored = read_entry(store, &id)
         .await?
         .ok_or_else(|| Failure::new(ErrorCode::LIB_NOT_FOUND))?;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = read_tree_again(acts.reading, &tree).await?;
     Ok(received(acts.reading, viewer, &tree, &stored, uses).await?)
 }
 

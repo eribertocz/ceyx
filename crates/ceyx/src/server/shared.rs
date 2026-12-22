@@ -23,9 +23,9 @@ use ceyx_telemetry::Metrics;
 use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
-use super::health::StorageProved;
 use super::issuer::{IssuerSource, KnownIssuer};
 use super::library_state::LibraryState;
+use super::proving::Proving;
 use super::renewing::RenewedSessions;
 use super::settings::ServerValues;
 use super::watched_store::WatchedStore;
@@ -44,8 +44,8 @@ pub(crate) type HeldFeed = RwLock<Option<&'static AsyncMutex<FeedWriter<'static>
 pub(crate) struct Shared {
     /// The store, noting the damage its reads find (CON-67.5).
     pub(crate) store: &'static WatchedStore,
-    /// The proof of storage of the start (STO-4.2).
-    pub(crate) proved: StorageProved,
+    /// The proofs of storage and the read-only mode they decide (STO-4.2, ADM-6.6).
+    pub(crate) proving: Proving,
     /// The clock port.
     pub(crate) clock: &'static dyn Clock,
     /// The same clock port, shared.

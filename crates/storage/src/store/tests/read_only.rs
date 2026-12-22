@@ -6,8 +6,8 @@ use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterS
 
 use super::{code_and_wait, name};
 use crate::store::{
-    CreateOutcome, GuardedStore, Mode, ObjectName, ObjectStore, ReadOnlyReason, ReadOutcome,
-    StoreFuture, StoreProof,
+    CreateOutcome, GuardedStore, Mode, ObjectName, ObjectStore, ProofFuture, ReadOnlyReason,
+    ReadOutcome, StoreFuture, StoreProof, StoreProved, is_read_only,
 };
 
 /// A store in memory that answers every operation and records which ones reached it.
@@ -55,9 +55,9 @@ impl ObjectStore for RecordingStore {
 struct ScriptedProof(Result<(), Failure>);
 
 impl StoreProof for ScriptedProof {
-    fn prove(&self) -> StoreFuture<'_, ()> {
-        let answer = self.0;
-        Box::pin(async move { answer })
+    fn prove(&self) -> ProofFuture<'_> {
+        let proved = StoreProved::undecided_clock(self.0);
+        Box::pin(async move { proved })
     }
 }
 
@@ -135,7 +135,7 @@ async fn adm_6_6_a_writable_guard_sends_every_operation_to_the_store() {
 #[tokio::test]
 async fn adm_6_6_sto_11_3_a_store_not_supported_makes_the_server_read_only() {
     let (inner, guarded) = guard();
-    let failure = guarded.prove(&not_supported()).await.unwrap_err();
+    let failure = guarded.prove(&not_supported()).await.outcome.unwrap_err();
     assert_eq!(failure.code_text(), "CYX_STO_NOT_SUPPORTED");
     assert_read_only(&inner, &guarded, ReadOnlyReason::NotSupported).await;
     assert_eq!(
@@ -147,7 +147,7 @@ async fn adm_6_6_sto_11_3_a_store_not_supported_makes_the_server_read_only() {
 #[tokio::test]
 async fn adm_6_6_sto_11_3_a_wrong_clock_makes_the_server_read_only() {
     let (inner, guarded) = guard();
-    let failure = guarded.prove(&clock_skew()).await.unwrap_err();
+    let failure = guarded.prove(&clock_skew()).await.outcome.unwrap_err();
     assert_eq!(failure.code_text(), "CYX_STO_CLOCK_SKEW");
     assert_read_only(&inner, &guarded, ReadOnlyReason::ClockSkew).await;
     assert_eq!(
@@ -159,8 +159,8 @@ async fn adm_6_6_sto_11_3_a_wrong_clock_makes_the_server_read_only() {
 #[tokio::test]
 async fn adm_6_6_a_proof_that_passes_leaves_the_mode() {
     let (inner, guarded) = guard();
-    guarded.prove(&clock_skew()).await.unwrap_err();
-    guarded.prove(&PASSES).await.unwrap();
+    guarded.prove(&clock_skew()).await.outcome.unwrap_err();
+    guarded.prove(&PASSES).await.outcome.unwrap();
     assert_eq!(guarded.mode(), Mode::Writable);
     let created = guarded.create(&name("dashboards/one"), Vec::new()).await;
     assert_eq!(created.unwrap(), CreateOutcome::Created);
@@ -170,7 +170,7 @@ async fn adm_6_6_a_proof_that_passes_leaves_the_mode() {
 #[tokio::test]
 async fn adm_6_7_an_unreachable_store_does_not_make_the_server_read_only() {
     let (_, guarded) = guard();
-    let failure = guarded.prove(&unavailable()).await.unwrap_err();
+    let failure = guarded.prove(&unavailable()).await.outcome.unwrap_err();
     assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
     assert_eq!(guarded.mode(), Mode::Writable);
 }
@@ -178,8 +178,8 @@ async fn adm_6_7_an_unreachable_store_does_not_make_the_server_read_only() {
 #[tokio::test]
 async fn adm_6_7_an_unreachable_store_keeps_the_first_reason() {
     let (_, guarded) = guard();
-    guarded.prove(&not_supported()).await.unwrap_err();
-    guarded.prove(&unavailable()).await.unwrap_err();
+    guarded.prove(&not_supported()).await.outcome.unwrap_err();
+    guarded.prove(&unavailable()).await.outcome.unwrap_err();
     assert_eq!(guarded.mode(), Mode::ReadOnly(ReadOnlyReason::NotSupported));
 }
 
@@ -187,10 +187,10 @@ async fn adm_6_7_an_unreachable_store_keeps_the_first_reason() {
 async fn adm_6_6_a_corrupt_proof_leaves_the_mode_unchanged() {
     let (_, guarded) = guard();
     let corrupt = ScriptedProof(Err(Failure::new(ErrorCode::STO_CORRUPT)));
-    guarded.prove(&corrupt).await.unwrap_err();
+    guarded.prove(&corrupt).await.outcome.unwrap_err();
     assert_eq!(guarded.mode(), Mode::Writable);
-    guarded.prove(&clock_skew()).await.unwrap_err();
-    let failure = guarded.prove(&corrupt).await.unwrap_err();
+    guarded.prove(&clock_skew()).await.outcome.unwrap_err();
+    let failure = guarded.prove(&corrupt).await.outcome.unwrap_err();
     assert_eq!(failure.code_text(), "CYX_STO_CORRUPT");
     assert_eq!(guarded.mode(), Mode::ReadOnly(ReadOnlyReason::ClockSkew));
 }
@@ -198,7 +198,9 @@ async fn adm_6_6_a_corrupt_proof_leaves_the_mode_unchanged() {
 #[tokio::test]
 async fn sto_4_16_the_read_only_answer_waits_60_seconds() {
     let (_, guarded) = guard();
-    guarded.prove(&not_supported()).await.unwrap_err();
+    guarded.prove(&not_supported()).await.outcome.unwrap_err();
     let failure = guarded.delete(&name("dashboards/one")).await.unwrap_err();
     assert_eq!(code_and_wait(&failure), ("CYX_STO_READ_ONLY", Some(60)));
+    assert!(is_read_only(&failure));
+    assert!(!is_read_only(&Failure::new(ErrorCode::STO_CORRUPT)));
 }

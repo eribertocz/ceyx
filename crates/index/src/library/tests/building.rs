@@ -6,7 +6,7 @@ use ceyx_storage::sequence::{StepNumber, StepPlace};
 use ceyx_telemetry::Metrics;
 
 use super::super::{
-    EntryState, FolderView, IndexedEntry, LibraryIndex, TextNameForm, TextPlace, Viewer,
+    EntryHead, EntryState, FolderView, LibraryIndex, TextNameForm, TextPlace, Viewer,
 };
 use super::{
     Fresh, MemoryStore, Person, Ports, dashboard, done, entry, entry_body, grants_body, hand,
@@ -18,7 +18,7 @@ use crate::follow::FeedSink;
 struct OfGroup(&'static str);
 
 impl Viewer for OfGroup {
-    fn may_view(&self, entry: &IndexedEntry, folders: &FolderView) -> bool {
+    fn may_view(&self, entry: &EntryHead, folders: &FolderView) -> bool {
         folders.folder(&entry.folder).is_some()
             && folders
                 .grants(&entry.folder)
@@ -26,7 +26,7 @@ impl Viewer for OfGroup {
                 .any(|grant| grant.group == self.0)
     }
 
-    fn counts_text(&self, _: &IndexedEntry, _: TextPlace) -> bool {
+    fn counts_text(&self, _: &EntryHead, _: TextPlace) -> bool {
         true
     }
 }
@@ -458,4 +458,61 @@ async fn sto_5_8_a_read_older_than_the_step_known_changes_nothing() {
         .list(&Fresh::default(), &Person::default(), None)
         .unwrap();
     assert_eq!(listed[0].name, "Margins");
+}
+
+#[tokio::test]
+async fn sto_12_22_the_count_holds_the_folders_the_trash_bin_and_the_grants() {
+    let (store, ports, index) = (MemoryStore::default(), Ports::new(), LibraryIndex::new());
+    let forms = TextNameForm::new().unwrap();
+    let mut counted = vec![index.memory_bytes().unwrap()];
+    let mut trashed = entry("d_a", "Sales", "f_sales", &[]);
+    trashed.trash = Some(ceyx_contracts::generated::EntryStateTrash {
+        by: trashed.created.by.clone(),
+        from: identifier("f_sales"),
+        since: trashed.changed.clone(),
+        until: trashed.changed.clone(),
+        with: Some(identifier("f_top")),
+    });
+    ports
+        .state(&store, "entries/d_a", None, entry_body(&trashed))
+        .await;
+    hand(&index, &store, &[done("entries/d_a", 1)]).await;
+    counted.push(index.memory_bytes().unwrap());
+    ports.folders_of_every_kind(&store).await;
+    hand(&index, &store, &[done("folders", 3)]).await;
+    counted.push(index.memory_bytes().unwrap());
+    ports
+        .state(&store, "grants/f_sales", None, grants_body())
+        .await;
+    hand(&index, &store, &[done("grants/f_sales", 1)]).await;
+    counted.push(index.memory_bytes().unwrap());
+
+    assert!(
+        counted.is_sorted_by(|less, more| less < more),
+        "{counted:?}"
+    );
+    let view = index.folder_view(&Fresh::default()).unwrap();
+    assert_eq!(view.tree().unwrap().folders().count(), 3);
+    let read = read_sequence(&store, &name("folders")).await.unwrap();
+    index.take(&store, &forms, read).await.unwrap();
+    assert_eq!(index.memory_bytes().unwrap(), *counted.last().unwrap());
+}
+
+#[tokio::test]
+async fn sto_5_8_a_tree_that_failed_to_read_is_read_at_the_next_call() {
+    let (store, ports, index) = (MemoryStore::default(), Ports::new(), LibraryIndex::new());
+    let forms = TextNameForm::new().unwrap();
+    ports.folder(&store, "f_sales", "Sales").await;
+    index.settled(&StepPlace {
+        sequence: name("folders"),
+        number: StepNumber::FIRST,
+    });
+    store.fail_content(true);
+    let failure = index.read_named(&store, &forms).await.unwrap_err();
+    store.fail_content(false);
+    index.read_named(&store, &forms).await.unwrap();
+
+    assert!(has_code(&failure, "CYX_STO_UNAVAILABLE"));
+    let view = index.folder_view(&Fresh::default()).unwrap();
+    assert!(view.folder(&identifier("f_sales")).is_some());
 }

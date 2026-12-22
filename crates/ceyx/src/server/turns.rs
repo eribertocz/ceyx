@@ -31,11 +31,15 @@ pub(crate) async fn take_turns(shared: &'static Shared) {
     }
 }
 
-/// Each turn once, in order; one that fails does not stop the others.
+/// Each turn once, in order; one that fails does not stop the others. None is taken while the
+/// server is read-only: every one of them writes (ADM-6.6).
 pub(super) async fn turns_once(shared: &'static Shared) {
     let Some(feed) = *shared.feed.read().await else {
         return;
     };
+    if shared.proving.is_read_only() {
+        return;
+    }
     let library = &shared.library;
     let ports = ServerPorts(shared);
     let turns = Turns {

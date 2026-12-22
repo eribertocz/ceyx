@@ -55,6 +55,8 @@ struct Door {
     starts: Mutex<Vec<(String, String)>>,
     /// How many futures of the server ended.
     ended: AtomicUsize,
+    /// How many of them proved the store again (STO-4.2).
+    proved: AtomicUsize,
     /// Whether building the server fails.
     fails: bool,
 }
@@ -70,6 +72,10 @@ impl ServerDoor for Door {
         let identity = started.feed.identity().as_str().to_owned();
         self.starts.lock().unwrap().push((identity, name));
         Ok(Box::pin(async move {
+            let proved = started.store.prove(&*started.proof).await;
+            if proved.outcome.is_ok() {
+                self.proved.fetch_add(1, Ordering::SeqCst);
+            }
             drop(started);
             self.ended.fetch_add(1, Ordering::SeqCst);
         }))
@@ -168,6 +174,7 @@ fn adm_7_13_every_step_passes_then_the_server_serves_and_ends_with_passed() {
     );
     assert_eq!(status, ExitStatus::Passed);
     assert_eq!(door.ended.load(Ordering::SeqCst), 1);
+    assert_eq!(door.proved.load(Ordering::SeqCst), 1);
     let starts = door.starts.lock().unwrap();
     assert_eq!(starts.len(), 1);
     assert_eq!(starts[0].0, starts[0].1, "server.name is the feed identity");

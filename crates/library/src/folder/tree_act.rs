@@ -1,6 +1,8 @@
 //! An act on the structure of folders run as one step of the folder tree, recorded first
 //! (CON-17.9, CON-17.10, STO-3.13, STO-3.15, CON-15.4).
 
+use std::sync::Arc;
+
 use ceyx_activity_log::record::{Act, ActedOn, Actor, Change, RecordedAct};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -9,12 +11,12 @@ use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
 use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::{SequenceName, StepWriter};
 use ceyx_storage::store::{ObjectStore, StoreFuture};
-use ceyx_storage::tree::{ChangedTree, apply_all, read_tree, write_parts};
+use ceyx_storage::tree::{ChangedTree, HeldTree, apply_all, read_tree, write_parts};
 
 use super::check::{ActInput, Checked, check};
 use super::id::new_shared_folder_id;
 use super::personal::day_of;
-use super::read::FolderReading;
+use super::read::{FolderReading, read_tree_again};
 use super::request::{Requester, TreeRequest};
 use super::witness::{ActRecords, Witnesses};
 use crate::trash::trash_time;
@@ -44,6 +46,8 @@ pub struct FolderActs<'a> {
 struct TreePlan<'a> {
     /// What the check needs.
     input: ActInput<'a>,
+    /// The tree the act was checked on.
+    tree: &'a Arc<HeldTree>,
     /// The act.
     request: &'a TreeRequest,
     /// The depth of folders.
@@ -60,7 +64,11 @@ impl ActPlan for TreePlan<'_> {
         store: &'a dyn ObjectStore,
     ) -> StoreFuture<'a, ActState<ChangedTree>> {
         Box::pin(async move {
-            let tree = read_tree(store, self.input.reading.forms).await?;
+            let reading = FolderReading {
+                store,
+                ..self.input.reading
+            };
+            let tree = read_tree_again(reading, self.tree).await?;
             let Checked { changes, .. } = check(&self.input, &tree, self.request).await?;
             let changed = apply_all(&tree, changes, self.input.reading.forms, self.levels)?;
             Ok(ActState::On {
@@ -155,7 +163,7 @@ pub async fn run_tree_act(
     let id = request.folder().cloned().unwrap_or_else(|| new_id.clone());
     let sequence = SequenceName::new("folders")?;
     for _ in 0..MOST_TURNS {
-        let tree = read_tree(acts.reading.store, acts.reading.forms).await?;
+        let tree = Arc::new(read_tree(acts.reading.store, acts.reading.forms).await?);
         let checked = check(&input, &tree, request).await?;
         let records = ActRecords {
             witnesses: acts.witnesses,
@@ -163,6 +171,7 @@ pub async fn run_tree_act(
         };
         let plan = TreePlan {
             input: ActInput { ..input },
+            tree: &tree,
             request,
             levels: acts.levels,
             condemned: acts.condemned,

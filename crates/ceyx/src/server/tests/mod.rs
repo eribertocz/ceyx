@@ -14,6 +14,7 @@ mod library;
 mod library_events;
 mod maintenance;
 mod pki;
+mod read_only;
 mod readiness;
 mod renewal;
 mod rounds;
@@ -31,9 +32,11 @@ use ceyx_crypto::SystemRandomness;
 use ceyx_http_server::CURRENT_VERSION;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 use ceyx_storage::feed::{FeedWriter, Version};
-use ceyx_storage::store::{FolderUse, LocalFolder, ObjectStore};
+use ceyx_storage::store::{
+    FolderUse, GuardedStore, NamedStore, ObjectStore, StoreOpening, StoreProof,
+};
 
-use super::health::StorageProved;
+use super::proving::StorageProved;
 use super::shared::Shared;
 use super::{Lasting, StopSignal, WebServer, shared_state};
 
@@ -141,9 +144,23 @@ fn configuration(folder: &Path, port: u16) -> PathBuf {
     path
 }
 
+/// The store of a server of the tests, and what proves it again.
+type ProvedStore = (Arc<dyn ObjectStore>, Arc<dyn StoreProof>);
+
+/// The store in `folder`, opened as a command does, and its proof on `clock`.
+fn folder_store(folder: &Path, clock: &Arc<ManualClock>) -> ProvedStore {
+    let mut opening = StoreOpening::new(
+        NamedStore::Folder(folder.join("store")),
+        Arc::clone(clock) as _,
+        Arc::new(SystemRandomness),
+        None,
+    );
+    opening.open_folder(FolderUse::Command).unwrap().unwrap();
+    (opening.store().unwrap(), opening.running_proof().unwrap())
+}
+
 /// The server state `ceyx serve` builds for the configuration `text` of the store in `folder`,
-/// its secrets those of [`secrets`], with the manual `clock`, `randomness` for the requests and
-/// the provider `calls`; and the configuration.
+/// as [`built_on`] builds it.
 fn built(
     folder: &Path,
     text: &str,
@@ -151,16 +168,22 @@ fn built(
     randomness: &'static dyn Randomness,
     calls: Arc<dyn ProviderCalls>,
 ) -> (&'static Shared, Configuration) {
+    built_on(folder_store(folder, clock), text, clock, randomness, calls)
+}
+
+/// The server state `ceyx serve` builds for the configuration `text` on the store `opened`,
+/// its secrets those of [`secrets`], with the manual `clock`, `randomness` for the requests and
+/// the provider `calls`; and the configuration.
+fn built_on(
+    (store, proof): ProvedStore,
+    text: &str,
+    clock: &Arc<ManualClock>,
+    randomness: &'static dyn Randomness,
+    calls: Arc<dyn ProviderCalls>,
+) -> (&'static Shared, Configuration) {
     let configuration = read(text, &Registry::installation_0_3_0()).unwrap();
     let secrets = read_secrets(&configuration, &secrets()).unwrap();
-    let store: &'static dyn ObjectStore = Box::leak(Box::new(
-        LocalFolder::open(
-            &folder.join("store"),
-            Arc::new(SystemRandomness),
-            FolderUse::Command,
-        )
-        .unwrap(),
-    ));
+    let store: &'static GuardedStore = Box::leak(Box::new(GuardedStore::new(store)));
     let clock_port: Arc<dyn Clock> = Arc::clone(clock) as _;
     let static_clock: &'static dyn Clock = &**Box::leak(Box::new(Arc::clone(&clock_port)));
     let feed_randomness: &'static dyn Randomness = Box::leak(Box::new(SystemRandomness));
@@ -183,6 +206,7 @@ fn built(
     };
     let lasting = Lasting {
         store,
+        proof,
         clock: static_clock,
         randomness,
         feed,

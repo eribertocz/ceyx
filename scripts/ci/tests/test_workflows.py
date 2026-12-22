@@ -60,6 +60,7 @@ CHECKS = {
     "boundaries": [
         "python3 scripts/ci/check_boundaries.py",
         "python3 scripts/ci/check_styles.py",
+        "python3 scripts/ci/check_palette.py",
         "node browser/scripts/check-design-literals.mjs browser/src",
     ],
     "rule-coverage": ["python3 scripts/ci/check_rule_coverage.py --tests"],
@@ -129,7 +130,7 @@ FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_reques
                   "!contains(needs.*.result, 'cancelled') }}\n")
 NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
                      "garbage.yml": ["garbage"],
-                     "storage-load.yml": ["storage-load", "session-load"]}
+                     "storage-load.yml": ["storage-load", "session-load", "library-load"]}
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
             "needs.previous.outputs.passed != 'true' }}\n")

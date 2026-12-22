@@ -1,7 +1,10 @@
 //! A folder as each person receives it, and its `id` and identity (CON-17.5, CON-17.6,
 //! CON-17.8, ROL-9.6; test case 6 of roles-and-permissions).
 
+use std::sync::Arc;
+
 use super::{Someone, World, code};
+use crate::folder::read_tree_again;
 use crate::folder::{folder_identity, new_shared_folder_id, personal_folder_id};
 
 #[tokio::test]
@@ -86,4 +89,22 @@ async fn con_17_8_eng_4_1_the_identity_is_the_same_for_every_reader_and_changes_
         ),
         "CYX_LIB_NOT_FOUND"
     );
+}
+
+#[tokio::test]
+async fn sto_5_4_a_tree_read_again_is_the_one_storage_holds_now() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let empty = Arc::new(world.tree().await);
+    world.create(&admin, None, "Sales").await;
+
+    let first = read_tree_again(world.reading(), &empty).await.unwrap();
+    assert_eq!(*first, world.tree().await);
+    let same = read_tree_again(world.reading(), &first).await.unwrap();
+    assert!(Arc::ptr_eq(&same, &first), "no step follows: the same tree");
+
+    world.create(&admin, None, "Finance").await;
+    let changed = read_tree_again(world.reading(), &first).await.unwrap();
+    assert_eq!(*changed, world.tree().await);
+    assert_eq!(changed.folders().count(), 2);
 }

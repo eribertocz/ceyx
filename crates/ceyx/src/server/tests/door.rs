@@ -19,7 +19,9 @@ use uuid::Uuid;
 
 use ceyx_configuration::{Registry, read, read_secrets};
 
-use super::{ISSUER, built, configuration_text, folder, free_port};
+use super::{
+    ISSUER, ProvedStore, built, built_on, configuration_text, folder, folder_store, free_port,
+};
 use crate::server::door::{CountedDoor, web_door};
 use crate::server::shared::Shared;
 
@@ -146,6 +148,15 @@ pub(super) fn door_in(
     folder: &Path,
     tables: &str,
 ) -> (CountedDoor, &'static Shared, Vec<u8>, Arc<ManualClock>) {
+    door_on(folder, tables, |opened, _| opened)
+}
+
+/// The door of [`door_in`] on the store `faulty` makes of the one in `folder`, with its clock.
+pub(super) fn door_on(
+    folder: &Path,
+    tables: &str,
+    faulty: impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
+) -> (CountedDoor, &'static Shared, Vec<u8>, Arc<ManualClock>) {
     let text = configuration_text(folder, free_port()).replace(ISSUER, TOKEN_ISSUER) + tables;
     let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
         NOW_SECONDS * 1_000_000_000,
@@ -153,8 +164,9 @@ pub(super) fn door_in(
     let script = script();
     let randomness: &'static dyn Randomness =
         Box::leak(Box::new(ScriptedRandomness::new(script.clone())));
+    let store = faulty(folder_store(folder, &clock), &clock);
     let (shared, configuration) =
-        built(folder, &text, &clock, randomness, Arc::new(Provider::new()));
+        built_on(store, &text, &clock, randomness, Arc::new(Provider::new()));
     let door = web_door(shared, &configuration).unwrap();
     (door, shared, script, clock)
 }

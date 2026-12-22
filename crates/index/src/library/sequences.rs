@@ -2,8 +2,11 @@
 //! the last step it knows and the body of its state.
 
 use ceyx_contracts::document::Identifier;
+use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::StepBody;
 use ceyx_storage::sequence::{SequenceName, StepNumber};
+
+use super::body::StoredBody;
 
 /// The prefix of the sequences of entries (STO-2.3).
 pub(super) const ENTRIES_PREFIX: &str = "entries/";
@@ -41,11 +44,30 @@ impl IndexedKind {
     }
 }
 
+/// The sequence `entries/<id>` of the entry `id`.
+pub(super) fn entry_sequence(id: &Identifier) -> Result<SequenceName, Failure> {
+    SequenceName::new(&format!("{ENTRIES_PREFIX}{}", id.as_str()))
+}
+
+/// The sequence `grants/<id>` of the folder `id`.
+pub(super) fn grants_sequence(id: &Identifier) -> Result<SequenceName, Failure> {
+    SequenceName::new(&format!("{GRANTS_PREFIX}{}", id.as_str()))
+}
+
 /// What the index keeps of a sequence it holds (CON-54.3): the last step it knows and the body
 /// of its state, whole.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IndexedState {
     /// The last step of the sequence the index knows.
+    pub number: StepNumber,
+    /// The body of its state (STO-3.2), whole.
+    pub body: StoredBody,
+}
+
+/// The state of an entry the index answers with (CON-48.1): its last step and its body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnsweredState {
+    /// The last step of its sequence the index knows.
     pub number: StepNumber,
     /// The body of its state (STO-3.2), as the step holds it.
     pub body: StepBody,

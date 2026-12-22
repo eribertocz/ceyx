@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use ceyx_activity_log::read::{Filters, Page, Position, read_page};
 use ceyx_clock_and_randomness::Clock;
-use ceyx_contracts::document::canonical_bytes;
+use ceyx_contracts::document::{Node, canonical_bytes};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     ActivityRecordPersonIdentity, Instant, PageContract, PageDocument, PageItem, PageItemContract,
@@ -21,7 +21,8 @@ use ceyx_storage::store::ObjectStore;
 
 use super::parameters::Parameters;
 use super::refusal::parameter_invalid;
-use crate::cursor::{CursorKeys, CursorPlace, read_cursor, write_cursor};
+use crate::cursor::{CursorKeys, CursorList, CursorPlace, read_cursor, write_cursor};
+use crate::page::within_size;
 
 /// The version of `ceyx.page` written (CON-64).
 const PAGE_VERSION: &str = "1.0.0";
@@ -128,11 +129,17 @@ impl ActivityHandler {
             None => Some(reader.person.clone()),
         };
         let checked = parameters.checked_form(person.as_ref());
+        let list = CursorList {
+            route: "GET /activity",
+            issuer: &reader.person.issuer,
+            subject: &reader.person.subject,
+            parameters: &checked,
+        };
         let now = self.clock.wall_time();
         let after = parameters
             .after
             .as_deref()
-            .map(|text| position_of(&read_cursor(&self.keys, text, &checked, now)?))
+            .map(|text| position_of(&read_cursor(&self.keys, text, &list, now)?))
             .transpose()?;
         let filters = Filters {
             person,
@@ -144,6 +151,7 @@ impl ActivityHandler {
             after,
         };
         let page = read_page(self.store, &filters, parameters.limit).await?;
+        let page = sized(page);
         let after = page
             .next
             .as_ref()
@@ -152,7 +160,7 @@ impl ActivityHandler {
                     order_key: next.at.as_str().to_owned(),
                     id: next.record_id.as_str().to_owned(),
                 };
-                write_cursor(&self.keys, &place, &checked, now)
+                write_cursor(&self.keys, &place, &list, now)
             })
             .transpose()?;
         let bytes = canonical_bytes(&write_page(&page_document(&page, after)));
@@ -178,6 +186,21 @@ fn position_of(place: &CursorPlace) -> Result<Position, Failure> {
         at: Instant::parse(&place.order_key).ok_or_else(invalid)?,
         record_id: Uuid::parse(&place.id).ok_or_else(invalid)?,
     })
+}
+
+/// `page` ended before the record that would take it past 16 MiB, the next page starting after
+/// the last one kept (CON-64.6).
+pub(super) fn sized(mut page: Page) -> Page {
+    let documents: Vec<Node> = page.records.iter().map(write_activity_record).collect();
+    let count = within_size(documents.iter());
+    if count < page.records.len() {
+        page.records.truncate(count);
+        page.next = page.records.last().map(|record| Position {
+            at: record.at.clone(),
+            record_id: record.record_id.clone(),
+        });
+    }
+    page
 }
 
 /// `ceyx.page` of the records of `page`, with the cursor `after` of the next one.
