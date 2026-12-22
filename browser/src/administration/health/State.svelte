@@ -11,17 +11,15 @@
   interface Properties {
     /** The state. */
     state: HealthState;
-    /** Whether it stands on the second line of a row, in the size of a label (under 640 px). */
-    small?: boolean;
   }
 
-  const { state, small = false }: Properties = $props();
+  const { state }: Properties = $props();
 
   const catalog = catalogInUse();
 </script>
 
-<span class="state" data-tone={state.tone} data-small={small ? "" : undefined}>
-  <Icon name={STATE_ICONS[state.tone]} size={small ? 16 : 20} />
+<span class="state" data-tone={state.tone}>
+  <Icon name={STATE_ICONS[state.tone]} size={20} />
   <span class="text">{textIn(catalog, state.text)}</span>
 </span>
 
@@ -37,12 +35,6 @@
     overflow: hidden;
     color: var(--color-text);
     text-overflow: ellipsis;
-  }
-
-  .state[data-small] {
-    gap: var(--space-4);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
   }
 
   .state[data-tone="positive"] {

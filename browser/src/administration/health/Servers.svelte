@@ -1,7 +1,7 @@
 <!--
   The servers alive (NAV-15.8, ADM-2.4): a List with columns, name, version, configuration and last
   sign of life; a server whose configuration differs is marked, by icon and text. Under 640 px a
-  row is the name with the version and the mark under it.
+  row is the name with the version under it, and the mark.
 -->
 <script lang="ts">
   import { ListWithColumns, catalogInUse, textIn } from "../../base_components";
@@ -47,7 +47,7 @@
 
 {#snippet mark(server: Server)}
   {#if differs(health, server)}
-    <State state={{ tone: "warning", text: "admin.health.configuration_differs" }} small={narrow} />
+    <State state={{ tone: "warning", text: "admin.health.configuration_differs" }} />
   {/if}
 {/snippet}
 
@@ -62,10 +62,9 @@
     {#if column === "name"}
       <span class="stack">
         <span class="short">{server.name}</span>
-        {#if narrow}
-          <span class="under"><span>{server.version}</span>{@render mark(server)}</span>
-        {/if}
+        {#if narrow}<span class="under">{server.version}</span>{/if}
       </span>
+      {#if narrow}{@render mark(server)}{/if}
     {:else if column === "version"}
       {server.version}
     {:else if column === "configuration"}
@@ -92,8 +91,6 @@
   }
 
   .under {
-    display: flex;
-    gap: var(--space-12);
     color: var(--color-text-muted);
     font-size: var(--font-size-label-font-size);
     line-height: var(--font-size-label-line-height);
