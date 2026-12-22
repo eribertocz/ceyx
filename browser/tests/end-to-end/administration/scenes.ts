@@ -2,6 +2,15 @@
  * The invented libraries the screens of 0.3.0 are drawn over on the test page (TST-1.5): each
  * scene names the screen drawn and the library it reads, so that a test opens one by its name.
  */
+import {
+  healthOf,
+  person,
+  personId,
+  personalFolder,
+  sequence,
+  server,
+  session,
+} from "../../administration/administration";
 import { Library, PERSON, entry, folder, type Sent } from "../../administration/library";
 
 /** The scenes of the test page. */
@@ -19,6 +28,19 @@ export const SCENES = [
   "trash-empty",
   "admin-folders",
   "admin-library",
+  "admin-people",
+  "admin-people-loading",
+  "admin-people-empty",
+  "admin-people-failed",
+  "admin-activity",
+  "admin-activity-person",
+  "admin-activity-loading",
+  "admin-activity-empty",
+  "admin-activity-failed",
+  "admin-health",
+  "admin-health-trouble",
+  "admin-health-loading",
+  "admin-health-failed",
   "activity",
 ] as const;
 
@@ -114,6 +136,129 @@ function records(): Sent[] {
   }));
 }
 
+/** The people of the invented company, and one who left no name. */
+function people(): Sent[] {
+  return [
+    person("ana", "a1", {
+      name: "Ana Ruiz",
+      email: "ana@example.invalid",
+      role: "administrator",
+      groups: ["administrators", "finance", "north", "sales"],
+      sessions_alive: 3,
+      last_sign_in: "2026-12-18",
+      personal_folder: { folder: "p_ana", last_used: "2026-06-03" },
+    }),
+    person("luis", "b2", {
+      name: "Luis Peña",
+      email: "luis@example.invalid",
+      role: "author",
+      groups: ["sales"],
+      sessions_alive: 1,
+    }),
+    person("person-1", "c3", {
+      name: "Mariana Rojas",
+      email: "mariana@example.invalid",
+      last_sign_in: "2026-11-02",
+    }),
+    person("third", "d5", { email: "third@example.invalid", role: "reader", sessions_alive: 1 }),
+  ];
+}
+
+/** What everyone did, newest first: a person, a former member, an operator and the server. */
+function everyonesRecords(): Sent[] {
+  const by = (subject: string) => ({ kind: "person", person: personId(subject) });
+  const acts: [string, Sent, Sent][] = [
+    ["set_grants", by("ana"), { object: { kind: "folder", id: "f_north" } }],
+    [
+      "rename",
+      by("luis"),
+      {
+        object: { kind: "dashboard", id: "d_budget" },
+        outcome: "refused",
+        error: "CYX_LIB_NOT_ALLOWED",
+      },
+    ],
+    ["sign_out", by("former"), {}],
+    ["delete", { kind: "operator", command: "storage check" }, { door: "command" }],
+    [
+      "chain_opened",
+      { kind: "system", server: "0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e03" },
+      { door: "server", object: { kind: "log", id: "activity/2026-12-18" } },
+    ],
+  ];
+  return acts.map(([act, actor, more], index) => ({
+    contract: "ceyx.activity_record",
+    contract_version: "1.0.0",
+    record_id: `0194c3d2-1a2b-7c3d-8e4f-10000000000${String(index)}`,
+    at: `2026-12-18T09:0${String(5 - index)}:00Z`,
+    actor,
+    door: "browser",
+    act,
+    outcome: "done",
+    ...(act === "chain_opened" ? {} : { previous: `sha256:${"c1".repeat(32)}` }),
+    request_id: "0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e02",
+    ...more,
+  }));
+}
+
+/** Health with trouble: storage unreachable, two configurations and two damaged objects. */
+function trouble(): Sent {
+  return healthOf({
+    identity_provider: { state: "unreachable", checked_at: "2026-12-18T09:59:30Z" },
+    storage: {
+      state: "unreachable",
+      last_proof_at: "2026-12-18T09:00:00Z",
+      clock_offset_seconds: 4,
+    },
+    servers: [server("ceyx-a", "d4"), server("ceyx-b", "e5"), server("ceyx-c", "d4")],
+    configurations_differ: true,
+    damage: ["entries/d_budget", "folders/f_sales"].map((name) => ({
+      found_at: "2026-12-18T03:10:00Z",
+      sequence: name,
+      finding: "CYX_STO_CORRUPT",
+    })),
+    damaged: 2,
+    limits: { requests_per_minute: 600, servers_alive: 3 },
+  });
+}
+
+/** Gives `library` what the areas of Administration read in `scene`. */
+function administer(library: Library, scene: Scene): void {
+  const { installation } = library;
+  if (!scene.endsWith("-empty")) {
+    installation.people = people();
+    installation.personalFolders = [
+      personalFolder("p_ana", "ana", "a1", {
+        name: "Ana Ruiz",
+        last_used: "2026-06-03",
+        unused: true,
+      }),
+      personalFolder("p_own", "person-1", "c3", { name: "Mariana Rojas" }),
+    ];
+  }
+  installation.sessions.set(sequence("a1"), [
+    session("computer", "11", true),
+    session("phone", "22"),
+    session("tablet", "33"),
+  ]);
+  if (scene === "admin-health-trouble") {
+    installation.health = trouble();
+  }
+  if (scene.startsWith("admin-activity")) {
+    library.records = scene === "admin-activity-empty" ? [] : everyonesRecords();
+  }
+  const reads = ["/admin/people", "/admin/personal_folders", "/admin/health", "/activity"];
+  if (scene.startsWith("admin-") && scene.endsWith("-loading")) {
+    reads.forEach((path) => library.held.add(path));
+  }
+  if (scene.startsWith("admin-") && scene.endsWith("-failed")) {
+    library.refuse(
+      (request) => reads.includes(request.path),
+      () => "network",
+    );
+  }
+}
+
 /** The library of `scene`. */
 export function libraryOf(scene: Scene): Library {
   const library = new Library(folders(), entries());
@@ -127,6 +272,13 @@ export function libraryOf(scene: Scene): Library {
       { group: "sales", folder: "f_sales", before: "edit", after: "manage" },
     ],
   };
+  administer(library, scene);
+  if (scene === "admin-folders") {
+    library.folders.push(
+      folder("p_ana", "Ana Ruiz", ["view"], { owner: personId("ana") }),
+      folder("p_luis", "Luis Peña", ["view"], { owner: personId("luis") }),
+    );
+  }
   if (scene === "folders-empty" || scene === "trash-empty") {
     library.entries = library.entries.filter(
       (each) => each["folder"] !== "f_south" && each["trash"] === undefined,
