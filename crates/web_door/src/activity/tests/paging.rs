@@ -3,11 +3,13 @@
 
 use std::time::Duration;
 
+use ceyx_activity_log::read::{Filters, read_page};
 use ceyx_activity_log::record::RecordedAct;
 use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::error::ErrorCode;
 
-use super::{Log, body_of, failed, reader, reply_of};
+use super::super::handler::sized;
+use super::{Log, body_of, failed, person, reader, reply_of};
 
 /// The cursor `after` of the page `body`, when it has one.
 fn after_of(body: &str) -> Option<String> {
@@ -121,4 +123,25 @@ async fn con_15_15_test_case_21_from_is_included_and_to_excluded() {
     let body = body_of(&reply_of(&handler, target).await);
     assert_eq!(records_of(&body).len(), 1, "{body}");
     assert!(body.contains("person-2"), "{body}");
+}
+
+#[tokio::test]
+async fn con_64_6_a_page_of_the_log_ends_before_the_record_that_would_pass_16_mib() {
+    let log = Log::new();
+    for number in 1..=4 {
+        log.record(RecordedAct::SignIn, number).await;
+    }
+    let whole = read_page(log.store, &Filters::default(), 3).await.unwrap();
+    assert_eq!(sized(whole.clone()), whole, "3 small records fit");
+    let mut wide = whole.clone();
+    for record in &mut wide.records {
+        let mut person = person(1);
+        person.subject = "p".repeat(6 * 1_024 * 1_024);
+        record.actor.person = Some(person);
+    }
+    let cut = sized(wide);
+    assert_eq!(cut.records.len(), 2);
+    let next = cut.next.unwrap();
+    assert_eq!(next.record_id, whole.records[1].record_id);
+    assert_eq!(next.at, whole.records[1].at);
 }

@@ -48,10 +48,10 @@ fn keys(values: &[&[u8]]) -> CursorKeys {
 }
 
 #[test]
-fn con_31_1_con_31_2_a_cursor_reads_back_its_place_and_has_at_most_512_characters() {
+fn con_31_1_con_31_2_a_cursor_reads_back_its_place_and_has_at_most_2_048_characters() {
     let keys = keys(&[FIRST_KEY]);
     let text = write_cursor(&keys, &place(), &list(b"act=import"), made()).unwrap();
-    assert!(text.len() <= 512);
+    assert!(text.len() <= 2_048);
     assert!(!text.contains("01938f2a"));
     assert_eq!(
         read_cursor(&keys, &text, &list(b"act=import"), after_hours(24, 0)).unwrap(),
@@ -110,7 +110,7 @@ fn con_31_2_test_case_13_a_cursor_altered_by_one_character_is_invalid() {
         let failure = read_cursor(&keys, &altered, &list(b""), made()).unwrap_err();
         assert_eq!(failure.code_text(), "CYX_HTTP_CURSOR_INVALID", "{index}");
     }
-    for text in ["", "zz", &"a".repeat(513)] {
+    for text in ["", "zz", &"a".repeat(2_049)] {
         let failure = read_cursor(&keys, text, &list(b""), made()).unwrap_err();
         assert_eq!(failure.code_text(), "CYX_HTTP_CURSOR_INVALID");
     }
@@ -164,7 +164,7 @@ fn con_31_2_a_place_holding_a_line_break_is_never_written() {
         write_cursor(&keys, &place, &list(b""), made()).unwrap_err(),
         ceyx_contracts::error::Failure::internal()
     );
-    place.id = "a".repeat(300);
+    place.id = "a".repeat(1_100);
     assert_eq!(
         write_cursor(&keys, &place, &list(b""), made()).unwrap_err(),
         ceyx_contracts::error::Failure::internal()
@@ -260,4 +260,17 @@ fn con_31_2_the_keys_are_those_of_keys_sessions() {
         place()
     );
     assert!(CursorKeys::from_secrets(&ceyx_configuration::Secrets::default()).is_err());
+}
+
+#[test]
+fn con_31_1_con_31_2_test_case_40_the_longest_name_of_a_list_fits_in_a_cursor() {
+    let keys = keys(&[FIRST_KEY]);
+    let longest = CursorPlace {
+        order_key: "\u{1f600}".repeat(200),
+        id: "a".repeat(64),
+    };
+    let text = write_cursor(&keys, &longest, &list(b""), made()).unwrap();
+    assert!(text.len() > 512 && text.len() <= 2_048, "{}", text.len());
+    let read = read_cursor(&keys, &text, &list(b""), made());
+    assert_eq!(read.unwrap(), longest);
 }

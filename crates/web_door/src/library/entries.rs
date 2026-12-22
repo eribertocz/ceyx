@@ -199,8 +199,11 @@ impl LibraryRoutes<'_> {
     }
 
     /// `POST /search`: a page of the entries out of the trash bin the person may view that
-    /// match `text`, in the order `name` (CON-65).
+    /// match `text`, in the order `name` (CON-65). Its address takes no parameter (CON-31.5).
     pub(super) async fn search(&self, person: &LibraryPerson, request: InboundRequest) -> Reply {
+        if let Err(invalid) = Query::read(&request.head.target, &[]) {
+            return parameter_invalid(&invalid.0);
+        }
         let asked = match read_request(request, &[Asked::Search]).await {
             Ok(asked) => asked,
             Err(reply) => return reply,

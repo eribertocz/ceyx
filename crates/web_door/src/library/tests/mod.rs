@@ -166,7 +166,7 @@ struct Server {
     acted: &'static std::sync::Mutex<Vec<ActedOn>>,
 }
 
-/// The configuration of the tests, declaring `groups` too, each named by itself.
+/// The configuration of the tests, declaring `groups` too.
 fn configuration_declaring(groups: &[String]) -> Configuration {
     let folder = if cfg!(windows) {
         "'C:\\srv\\ceyx'"
@@ -175,7 +175,8 @@ fn configuration_declaring(groups: &[String]) -> Configuration {
     };
     let declared: Vec<String> = groups
         .iter()
-        .map(|group| format!("{{ group = \"{group}\", name = \"{group}\" }}, "))
+        .enumerate()
+        .map(|(index, group)| format!("{{ group = \"{group}\", name = \"Declared {index}\" }}, "))
         .collect();
     let listed = format!("shareable_groups = [{}", declared.concat());
     let text = CONFIGURATION

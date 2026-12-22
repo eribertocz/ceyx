@@ -137,5 +137,24 @@ async fn con_63_4_case_8_a_preview_lists_1_000_changes_and_counts_the_others() {
     let tried = set_grants(&server, (&folder, &on), &grants, true).await;
     assert_eq!(tried.matches("\"after\":\"view\"").count(), 1_000);
     assert!(tried.contains("\"changes_omitted\":1,"), "11 folders of 91");
-    assert!(tried.len() <= 1_048_576);
+    assert!(tried.len() <= 2_097_152);
+}
+
+#[tokio::test]
+async fn con_63_4_a_preview_of_the_longest_groups_is_within_2_mib() {
+    let widest = "\u{1f600}".repeat(254);
+    let groups: Vec<String> = (0..55).map(|index| format!("{widest}{index:02}")).collect();
+    let server = Server::declaring(&groups).await;
+    let (folder, on) = create_folder(&server, "Sales").await;
+    for index in 0..20 {
+        create_inside(&server, &folder, &format!("Under {index}")).await;
+    }
+    let grants: Vec<(&str, &str)> = groups
+        .iter()
+        .map(|group| (group.as_str(), "view"))
+        .collect();
+    let tried = set_grants(&server, (&folder, &on), &grants, true).await;
+    assert_eq!(tried.matches("\"after\":\"view\"").count(), 1_000);
+    assert!(tried.len() > 1_048_576, "over the limit there was");
+    assert!(tried.len() <= 2_097_152, "{}", tried.len());
 }

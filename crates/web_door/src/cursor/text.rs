@@ -5,8 +5,9 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 
 use super::keys::CursorKeys;
 
-/// The most characters of a cursor (CON-31.1).
-const MOST_CURSOR_CHARACTERS: usize = 512;
+/// The most characters of a cursor (CON-31.1): the longest name, of 200 characters of 4 bytes,
+/// fits.
+const MOST_CURSOR_CHARACTERS: usize = 2_048;
 
 /// The bytes of a check value.
 const CHECK_BYTES: usize = 32;
@@ -49,7 +50,7 @@ pub struct CursorList<'a> {
 /// # Errors
 ///
 /// [`Failure::internal`] when `place` holds the separator or the cursor would be longer than
-/// 512 characters: the order keys and identifiers of Ceyx are shorter.
+/// 2 048 characters: the order keys and identifiers of Ceyx are shorter.
 pub fn write_cursor(
     keys: &CursorKeys,
     place: &CursorPlace,

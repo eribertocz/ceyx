@@ -1,6 +1,7 @@
-//! A page of a list, `ceyx.page`: at most `limit` items after the cursor, and the cursor of the
-//! next page when more remain (CON-64.1, CON-64.2, CON-31): the lists of the library and of
-//! Administration.
+//! A page of a list, `ceyx.page`: at most `limit` items after the cursor and at most 16 MiB, and
+//! the cursor of the next page when more remain (CON-64.1, CON-64.2, CON-64.6, CON-31). The lists
+//! of the library and of Administration are cut by [`page_reply`]; the activity log, which its
+//! module cuts, ends its page with [`within_size`].
 
 use std::cmp::Ordering;
 
@@ -16,6 +17,29 @@ use crate::cursor::{CursorKeys, CursorList, CursorPlace, read_cursor, write_curs
 
 /// The version of `ceyx.page` written (CON-64).
 const PAGE_VERSION: &str = "1.0.0";
+
+/// The most bytes of a page: 16 MiB (CON-64.6).
+const MOST_BYTES: usize = 16 * 1_024 * 1_024;
+
+/// The bytes kept for what a page holds besides its items: its longest cursor, of 2 048
+/// characters, its contract and its version.
+const ENVELOPE_BYTES: usize = 4 * 1_024;
+
+/// How many of `documents`, from the first, a page holds within its size (CON-64.6): it ends
+/// before the one that would pass it, and holds at least one when there is one.
+pub(crate) fn within_size<'a>(documents: impl Iterator<Item = &'a Node>) -> usize {
+    let mut left = MOST_BYTES - ENVELOPE_BYTES;
+    let mut count = 0;
+    for document in documents {
+        let bytes = canonical_bytes(document).len() + 1;
+        if count > 0 && bytes > left {
+            break;
+        }
+        left = left.saturating_sub(bytes);
+        count += 1;
+    }
+    count
+}
 
 /// The order of a list: of two items, each its order key and its `id`.
 pub(crate) type Order<'o> = dyn Fn((&str, &str), (&str, &str)) -> Ordering + 'o;
@@ -67,9 +91,12 @@ pub(crate) fn page_reply(
             order((&entry.key, &entry.id), (&place.order_key, &place.id)) == Ordering::Greater
         })
     });
-    let kept: Vec<PageEntry> = remaining.by_ref().take(cut.limit).collect();
-    let after = match (kept.last(), remaining.next()) {
-        (Some(last), Some(_)) => {
+    let taken: Vec<PageEntry> = remaining.by_ref().take(cut.limit).collect();
+    let count = within_size(taken.iter().map(|entry| &entry.document));
+    let more = count < taken.len() || remaining.next().is_some();
+    let kept = taken.into_iter().take(count).collect::<Vec<_>>();
+    let after = match kept.last() {
+        Some(last) if more => {
             let place = CursorPlace {
                 order_key: last.key.clone(),
                 id: last.id.clone(),
@@ -92,4 +119,24 @@ pub(crate) fn page_reply(
     };
     let bytes = canonical_bytes(&write_page(&document));
     Ok(Reply::new(Status::Ok, ReplyBody::Json(bytes)))
+}
+
+#[cfg(test)]
+mod tests {
+    use ceyx_contracts::document::Node;
+
+    use super::within_size;
+
+    #[test]
+    fn con_64_6_a_page_holds_at_least_one_item_and_ends_before_the_one_that_passes_16_mib() {
+        let of = |mebibytes: usize| Node::Text("a".repeat(mebibytes * 1_024 * 1_024));
+        let count = |sizes: &[usize]| {
+            let documents: Vec<Node> = sizes.iter().map(|size| of(*size)).collect();
+            within_size(documents.iter())
+        };
+        assert_eq!(count(&[]), 0);
+        assert_eq!(count(&[5, 5, 5]), 3);
+        assert_eq!(count(&[5, 5, 6, 1]), 2, "nothing is left out in between");
+        assert_eq!(count(&[17, 1]), 1);
+    }
 }

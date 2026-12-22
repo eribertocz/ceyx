@@ -1,5 +1,5 @@
 //! What the routes refuse before any item is read, and what comes in a later version
-//! (CON-62.1, CON-62.2, CON-62.5, CON-64.3; test cases 1, 2, 5 and 10 of library-requests).
+//! (CON-31.5, CON-62.1, CON-62.2, CON-62.5, CON-64.3; test cases 1, 2, 5, 10 and 20 of library-requests).
 
 use ceyx_http_server::{ReleaseVersion, Reply};
 
@@ -19,6 +19,7 @@ async fn con_16_22_con_64_3_case_10_a_parameter_outside_its_form_is_refused_by_n
         ("entries?folder=no%20id", "folder"),
         ("entries?folder=f_a&folder=f_b", "folder"),
         ("entries?colour=red", "colour"),
+        ("entries?limit=2&limit=2", "limit"),
         ("folders?parent=no%20id", "parent"),
         ("folders?trash=true&trash=true", "trash"),
         ("folders?limit=201", "limit"),
@@ -40,6 +41,20 @@ async fn con_16_22_con_64_3_case_10_a_parameter_outside_its_form_is_refused_by_n
         .get(administrator(), "/api/v1/entries?folder=f_nothing")
         .await;
     assert_eq!(code_of(&absent).as_deref(), Some("CYX_LIB_NOT_FOUND"));
+}
+
+#[tokio::test]
+async fn con_31_5_case_20_search_refuses_every_parameter_of_its_address() {
+    let server = Server::new().await;
+    let searched = asked("search", ",\"text\":\"sales\"");
+    let target = "/api/v1/search?colour=red";
+    let reply = server
+        .json(administrator(), "POST", target, &searched)
+        .await;
+    let code = code_of(&reply);
+    assert_eq!(code.as_deref(), Some("CYX_HTTP_PARAMETER_INVALID"));
+    let reply = format!("{reply:?}");
+    assert!(reply.contains("text: \"/colour\""), "{reply}");
 }
 
 #[tokio::test]
