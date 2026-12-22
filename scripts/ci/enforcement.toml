@@ -7,8 +7,7 @@
 # Fields: `workflow` (a path of the repository), `job` (a job of that workflow), `test`
 # (`path::name`, each name found in the file). What is not there yet says when it comes:
 # `version` (the version of CIN-1.4 or CIN-2.1 that brings it) or `issue` (the issue that
-# brings it). Issue 386 is the specification defect that asks for the version of the checks
-# that have neither.
+# brings it).
 
 # CIN-1.4: the checks of a pull request.
 
@@ -106,21 +105,21 @@ version = "0.10.0"
 [image]
 workflow = ".github/workflows/ci.yml"
 job = "image"
-issue = 386
+issue = 778
 
 [interaction]
 workflow = ".github/workflows/ci.yml"
 job = "interaction"
-issue = 386
+issue = 778
 
 [accessibility]
 workflow = ".github/workflows/ci.yml"
 job = "accessibility"
-issue = 386
+issue = 778
 
 [palette]
-version = "0.2.0"
-issue = 382
+workflow = ".github/workflows/ci.yml"
+job = "boundaries"
 test = "scripts/ci/tests/test_check_palette.py::PaletteCheckTest::test_dsg_2_4_text_under_4_5_fails_naming_the_pair"
 
 [size-budget]
@@ -129,7 +128,7 @@ job = "size-budget"
 test = "scripts/ci/tests/test_check_size_budget.py::SizeBudgetTest::test_prf_3_17_entry_chunk_of_201_kb_fails"
 
 [speed-budgets]
-issue = 386
+version = "0.4.0"
 
 [platforms]
 workflow = ".github/workflows/ci.yml"
@@ -152,7 +151,7 @@ job = "error-registry"
 test = "crates/contracts/src/error/tests.rs::err_4_2_err_4_1_the_check_finds_codes_outside_the_registry"
 
 [texts]
-issue = 373
+issue = 778
 test = "scripts/ci/tests/test_check_texts.py::TextsCheckTest::test_eng_3_17_key_missing_in_a_language_fails"
 
 [scope]
@@ -202,7 +201,7 @@ job = "storage-load"
 test = "crates/activity_log/examples/storage_load/tests/verdict.rs::sto_12_3_an_edit_saved_but_missing_fails_the_row"
 
 [speed-absolute]
-issue = 386
+version = "0.5.0"
 
 [soak]
 version = "0.7.0"
@@ -213,7 +212,7 @@ job = "upgrade"
 test = "conformance/upgrade/test_documents.py::DocumentTests::test_adm_11_4_sto_11_7_a_value_the_last_release_does_not_know_is_found"
 
 [upstream-watch]
-issue = 386
+version = "0.5.0"
 
 # The exempt row CIN of `spec/coverage/sections.md`: the check of the CI definition itself.
 
