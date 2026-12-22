@@ -150,7 +150,8 @@ sheet itself belongs to C6 and is not repeated.
   string that is not an absolute path is refused at its key, and never written in the finding.
 - **REL-3.3.** **`server.trusted_authorities`** names a PEM file of 1 to 200 `CERTIFICATE` blocks,
   at most 1 MiB. Ceyx trusts them besides the authorities of the platform in every call it makes:
-  the issuers, Accipiter, the store and the destinations of OTLP. It is read in the step `secrets`
+  the issuers, Accipiter, the store, the destinations of OTLP and, from 0.17.0, the backends of
+  hosted modules (CON-22.8). It is read in the step `secrets`
   with the codes of CFG-2.14.
 - **REL-3.4.** **An issuer entry** is a table with these keys: `id` (the form of an `id` of
   the contracts, `[a-z][a-z0-9_]{1,63}`; required), `name` (text; without it, the host of `issuer`),

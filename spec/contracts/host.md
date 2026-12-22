@@ -226,10 +226,12 @@ are in 8.5 and 8.6.
     minute and one open confirmation per piece;
   - `title` changes only the title of the frame and of the piece's own entry;
   - `open` takes only a `ceyx.reference` (CON-25.6); an address of any scheme is refused.
-- **CON-22.10.** Limits of the channel. Constants: a message 256 KiB; `id` 64 characters;
+- **CON-22.10.** Limits of the channel. Constants: a message 256 KiB, not counting the
+  `body` of a `request` or of an `answer`; `id` 64 characters;
   depth 8; a route 512 characters; 8 requests open at once per piece. Configurable
   [Default]: the body of a `request` 1 MiB; 50 messages per second per piece. The times of
-  the relay (connect, whole answer, silence in a stream) are those of PRF-4. Over a size
+  the relay (connect, whole answer, silence and length of a stream) are those of PRF-4. An open
+  stream counts among the 8 requests. Over a size
   limit the answer is `CYX_HOST_REQUEST_TOO_LARGE`; over a rate,
   `CYX_HOST_TOO_MANY_MESSAGES`; over a time, `CYX_HOST_MODULE_TIMEOUT`.
 - **CON-22.11.** What a module does with a statement. It checks the signature against Ceyx's
@@ -405,6 +407,12 @@ are in 8.5 and 8.6.
   scripts, style sheets and fonts under the headers of CON-20.9 (`Access-Control-Allow-Origin:
   null` with `Cross-Origin-Resource-Policy: same-origin`), and a source with a path in the
   policy matches the mount address.
-- With Mergus's specification author (RDM-5.11, through the maintainer): that Mergus
-  accepts the sandboxed frame as the only way inside Ceyx, the request relay instead of
-  direct calls, and the signed statement as "the host's answer" of MG-REQ-1410.
+- With Mergus (RDM-5.11). It accepted on 2026-12-22 the sandboxed frame, the relay and the signed
+  statement. It tried CON-20.9 in Chromium only: module scripts and styles load, browser storage
+  is blocked. Firefox and WebKit are still to be tried, fonts and copying included.
+- To write before 0.17.0, answered to Mergus on 2026-12-22: signed statements, good and bad, in
+  the test kit, one per refusal of CON-22.11 (if possible for Mergus 1.1); the icons its sections
+  declare, in the set of the application.
+- To write before 0.19.0: the field of the manifest that names the path giving the entries of a
+  module's tree in the explorer (WSP-1.2), which Ceyx draws.
+- To consider after 0.17.0: message kinds to choose a file and to save one.
