@@ -41,6 +41,7 @@ pub use personal::{
 };
 pub use place::{FolderPlace, person_of, read_place};
 pub use preview::entry_access_preview;
+pub(crate) use read::read_tree_again;
 pub use read::{FolderReading, Viewer, read_folder};
 pub use request::{NewOwner, Requester, TreeRequest};
 pub use tree_act::{FolderActs, run_tree_act};

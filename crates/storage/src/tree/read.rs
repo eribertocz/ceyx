@@ -8,6 +8,7 @@ use ceyx_contracts::error::Failure;
 use super::body::{PART_LIMITS, part_folders, parts_of};
 use super::folder::{Folder, FolderKind, NameForm, bucket_of};
 use super::held::HeldTree;
+use super::several::{ReadFuture, Several};
 use crate::claim::FoldedName;
 use crate::sequence::{SequenceName, end_of, read_content, state_of};
 use crate::store::{ObjectStore, ReadOutcome, corrupt};
@@ -80,7 +81,16 @@ async fn read_part(
     let ReadOutcome::Found(bytes) = read_content(store, name, PART_LIMITS.bytes).await? else {
         return Err(corrupt());
     };
-    let (written, folders) = part_folders(&bytes)?;
+    // The parts are read strictly on threads of their own: a tree of 10 000 folders takes the
+    // processor for long (STO-12.7).
+    tokio::task::spawn_blocking(move || checked_part(bucket, &bytes))
+        .await
+        .map_err(|_| Failure::internal())?
+}
+
+/// The folders of the part `bytes` of `bucket`, checked (CON-50.4).
+fn checked_part(bucket: u8, bytes: &[u8]) -> Result<Vec<Folder>, Failure> {
+    let (written, folders) = part_folders(bytes)?;
     let ordered = folders
         .windows(2)
         .all(|pair| pair[0].id.as_str().as_bytes() < pair[1].id.as_str().as_bytes());
@@ -111,9 +121,13 @@ pub async fn read_tree(store: &dyn ObjectStore, forms: &dyn NameForm) -> Result<
     let Some(state) = state_of(store, last).await? else {
         return Ok(held);
     };
-    held.parts = parts_of(&state)?;
-    for (bucket, name) in &held.parts {
-        for folder in read_part(store, *bucket, name).await? {
+    let named = parts_of(&state)?;
+    let reads = named
+        .iter()
+        .map(|(bucket, name)| -> ReadFuture<'_, _> { Box::pin(read_part(store, *bucket, name)) });
+    let mut parts = Several::new(reads);
+    while let Some(folders) = parts.next().await {
+        for folder in folders? {
             let id = folder.id.as_str().to_owned();
             if held.folders.insert(id, folder).is_some() {
                 return Err(corrupt());
@@ -123,5 +137,7 @@ pub async fn read_tree(store: &dyn ObjectStore, forms: &dyn NameForm) -> Result<
     if fault_of(&held.folders, forms).is_some() {
         return Err(corrupt());
     }
+    drop(parts);
+    held.parts = named;
     Ok(held)
 }

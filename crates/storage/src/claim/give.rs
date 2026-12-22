@@ -116,12 +116,15 @@ async fn reading(
         ClaimState::Claimed(holder) if &holder == item => return Ok(Reading::Free),
         ClaimState::Claimed(holder) => holder,
     };
+    // The steps before the name: a holder that commits between the two reads then holds the name
+    // or is still pending. The other way round its claim would look over.
+    let sequence = item_sequence(&holder)?;
+    let last = end_of(store, &sequence).await?;
+    let named = named_in(store, &sequence, last, &place_of(&step)).await?;
     if holders.holds(&holder, claim).await? {
         return Ok(Reading::Held);
     }
-    let sequence = item_sequence(&holder)?;
-    let last = end_of(store, &sequence).await?;
-    if named_in(store, &sequence, last, &place_of(&step)).await? {
+    if named {
         return Ok(Reading::Free);
     }
     Ok(Reading::Pending {

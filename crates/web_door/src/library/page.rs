@@ -44,51 +44,77 @@ pub(super) struct Cut<'a> {
     pub(super) now: WallTime,
 }
 
+impl Cut<'_> {
+    /// The place in the order after which the page starts, that the cursor names, `None` for the
+    /// first page.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_HTTP_CURSOR_INVALID` for a cursor that is not one of these parameters (CON-31.2).
+    pub(super) fn start(&self) -> Result<Option<CursorPlace>, Failure> {
+        self.after
+            .map(|text| read_cursor(self.keys, text, self.checked, self.now))
+            .transpose()
+    }
+
+    /// The answer 200 whose page is `kept`, items `contract`, with the cursor of the next one
+    /// when `more` remain.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the cursor cannot be written.
+    pub(super) fn reply(
+        &self,
+        kept: Vec<PageEntry>,
+        more: bool,
+        contract: PageItemContract,
+    ) -> Result<Reply, Failure> {
+        let after = match kept.last() {
+            Some(last) if more => {
+                let place = CursorPlace {
+                    order_key: last.key.clone(),
+                    id: last.id.clone(),
+                };
+                Some(write_cursor(self.keys, &place, self.checked, self.now)?)
+            }
+            _ => None,
+        };
+        let document = PageDocument {
+            after,
+            contract: PageContract::CeyxPage,
+            contract_version: PAGE_VERSION.to_owned(),
+            items: kept
+                .into_iter()
+                .map(|entry| PageItem {
+                    contract,
+                    as_read: entry.document,
+                })
+                .collect(),
+        };
+        let bytes = canonical_bytes(&write_page(&document));
+        Ok(Reply::new(Status::Ok, ReplyBody::Json(bytes)))
+    }
+}
+
 /// The page of `entries`, in the order `order` gives, that starts after the cursor of `cut`,
 /// as the answer 200 (CON-31.3: paging is by key, never by position).
 ///
 /// # Errors
 ///
-/// `CYX_HTTP_CURSOR_INVALID` for a cursor that is not one of these parameters (CON-31.2);
-/// [`Failure::internal`] when a cursor cannot be written.
+/// The failures of [`Cut::start`] and of [`Cut::reply`].
 pub(super) fn page_reply(
     entries: Vec<PageEntry>,
     contract: PageItemContract,
     cut: &Cut<'_>,
     order: &Order<'_>,
 ) -> Result<Reply, Failure> {
-    let start = cut
-        .after
-        .map(|text| read_cursor(cut.keys, text, cut.checked, cut.now))
-        .transpose()?;
+    let start = cut.start()?;
     let mut remaining = entries.into_iter().filter(|entry| {
         start.as_ref().is_none_or(|place| {
             order((&entry.key, &entry.id), (&place.order_key, &place.id)) == Ordering::Greater
         })
     });
     let kept: Vec<PageEntry> = remaining.by_ref().take(cut.limit).collect();
-    let after = match (kept.last(), remaining.next()) {
-        (Some(last), Some(_)) => {
-            let place = CursorPlace {
-                order_key: last.key.clone(),
-                id: last.id.clone(),
-            };
-            Some(write_cursor(cut.keys, &place, cut.checked, cut.now)?)
-        }
-        _ => None,
-    };
-    let document = PageDocument {
-        after,
-        contract: PageContract::CeyxPage,
-        contract_version: PAGE_VERSION.to_owned(),
-        items: kept
-            .into_iter()
-            .map(|entry| PageItem {
-                contract,
-                as_read: entry.document,
-            })
-            .collect(),
-    };
-    let bytes = canonical_bytes(&write_page(&document));
-    Ok(Reply::new(Status::Ok, ReplyBody::Json(bytes)))
+    let more = remaining.next().is_some();
+    cut.reply(kept, more, contract)
 }
