@@ -194,7 +194,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   needs no write: lists, search, opening dashboards and their panels for sessions it holds.
   It refuses every act that writes with `CYX_STO_READ_ONLY`: saving, publishing, sign-in,
   export and every other act that needs an activity record. Idle time is counted in memory
-  meanwhile. Every screen says "Ceyx is read-only now"; Health says why. The server proves the
+  meanwhile. Health says why, and the screen says "Ceyx is read-only now" where an act is
+  refused; from 0.4.0 every screen says it while the mode lasts. The server proves the
   store again every minute and leaves the mode when the proof passes.
 - **ADM-6.7.** A server that cannot read storage at all is not read-only: it falls behind
   (STO-5.10) and reports not ready.
