@@ -46,7 +46,10 @@ fn rol_10_5_the_new_owner_has_the_role_of_their_live_session_and_nobody_else_is_
     let person = person(&ports);
     block_on(async {
         let found = ports.new_owner(&owner(&person)).await.unwrap().unwrap();
-        assert_eq!((found.owner, found.role), (owner(&person), Role::Administrator));
+        assert_eq!(
+            (found.owner, found.role),
+            (owner(&person), Role::Administrator)
+        );
         let nobody = FolderOwner {
             issuer: person.issuer().to_owned(),
             subject: "nobody".to_owned(),
@@ -54,7 +57,10 @@ fn rol_10_5_the_new_owner_has_the_role_of_their_live_session_and_nobody_else_is_
         assert!(ports.new_owner(&nobody).await.unwrap().is_none());
         ManualClock::advance(&server.clock, A_DAY);
         let ended = ports.new_owner(&owner(&person)).await.unwrap();
-        assert!(ended.is_none(), "a session that ended by time gives no role");
+        assert!(
+            ended.is_none(),
+            "a session that ended by time gives no role"
+        );
     });
 }
 

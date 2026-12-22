@@ -1,6 +1,7 @@
 //! `ceyx storage clean` (ADM-7.16), on stores built in a local folder.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -319,6 +320,9 @@ fn adm_7_16_a_phase_that_fails_names_the_object() {
     let (step, object) = stopped(turned("clean-fails-condemn", &failing("content/"), 0));
     assert_eq!(step, Step::CleanCondemn);
     assert!(object.unwrap().starts_with("content/"));
+    let (step, object) = stopped(turned("clean-fails-start", &failing("registry/"), 0));
+    assert_eq!(step, Step::CleanTurn);
+    assert!(object.unwrap().starts_with("registry/"));
     turned("clean-fails-condemned", &store.folder, 0).unwrap();
     let (step, object) = stopped(turned("clean-fails-delete", &failing("content/"), 25));
     assert_eq!((step, object), (Step::CleanDelete, Some(content)));
@@ -343,4 +347,152 @@ fn adm_7_17_storage_check_reads_the_sequences_and_the_content_of_0_3_0() {
         check(),
         format!("{opened}FAIL storage.sequences CYX_STO_CORRUPT {step}\nfailed\n")
     );
+}
+
+#[test]
+fn adm_7_16_nothing_is_cleaned_without_a_configuration_or_a_store_that_answers() {
+    let outcome = clean(Path::new("not-read.toml"), 0);
+    assert_eq!(
+        outcome.status,
+        ExitStatus::CouldNotRun,
+        "{}",
+        outcome.output
+    );
+    let folder = store_folder("clean-no-answer");
+    let configuration = configuration_0_3_0("clean-no-answer", &folder, "");
+    // A file where the store keeps a folder: what is under it cannot be listed.
+    std::fs::write(folder.join("work"), "no folder").unwrap();
+    let outcome = clean(&configuration, 0);
+    assert_eq!(outcome.status, ExitStatus::Failed, "{}", outcome.output);
+    assert!(
+        outcome
+            .output
+            .contains("skip clean.condemn\nskip clean.delete\nfailed\n"),
+        "{}",
+        outcome.output
+    );
+}
+
+/// The versions a cleaning turn takes as alive on `store`, `seconds` after the time of the tests.
+fn alive_after(store: &TestStore, seconds: u64) -> Vec<String> {
+    let clock = ManualClock::new(WallTime::from_unix_nanoseconds(START_NANOSECONDS));
+    clock.advance(Duration::from_secs(seconds));
+    block(crate::clean::alive::versions_alive(&store.folder, &clock))
+        .unwrap()
+        .into_iter()
+        .map(|version| {
+            ceyx_storage::feed::Version::from(version)
+                .as_str()
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn adm_7_16_sto_9_10_a_server_is_alive_for_90_seconds_after_its_sign_of_life() {
+    let folder = store_folder("clean-alive");
+    let store = TestStore::open(&folder, 0);
+    store.sign_of_life();
+    assert_eq!(alive_after(&store, 60), ["0.1.0"]);
+    assert_eq!(alive_after(&store, 91), [""; 0]);
+    let feeds: Vec<String> = store
+        .names()
+        .into_iter()
+        .filter(|name| name.starts_with("feeds/"))
+        .collect();
+    store.alter(feeds.last().unwrap(), 40);
+    assert_eq!(
+        alive_after(&store, 60),
+        [""; 0],
+        "a damaged step says nothing"
+    );
+}
+
+/// A store that answers its first requests and then none.
+pub(super) struct StopsAnswering<'a> {
+    /// The store.
+    store: &'a LocalFolder,
+    /// The requests it still answers.
+    left: AtomicUsize,
+}
+
+impl<'a> StopsAnswering<'a> {
+    /// `store`, which answers `answered` requests.
+    pub(super) const fn after(store: &'a LocalFolder, answered: usize) -> Self {
+        Self {
+            store,
+            left: AtomicUsize::new(answered),
+        }
+    }
+
+    /// Counts a request: the failure once none is left to answer.
+    fn count(&self) -> Result<(), Failure> {
+        let taken = self
+            .left
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                left.checked_sub(1)
+            });
+        taken.map(|_| ()).map_err(|_| Failure::internal())
+    }
+}
+
+impl ObjectStore for StopsAnswering<'_> {
+    fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
+        Box::pin(async move {
+            self.count()?;
+            self.store.create(name, body).await
+        })
+    }
+
+    fn read<'a>(&'a self, name: &'a ObjectName, most: u64) -> StoreFuture<'a, ReadOutcome> {
+        Box::pin(async move {
+            self.count()?;
+            self.store.read(name, most).await
+        })
+    }
+
+    fn list<'a>(&'a self, prefix: &'a str) -> StoreFuture<'a, Vec<ObjectName>> {
+        Box::pin(async move {
+            self.count()?;
+            self.store.list(prefix).await
+        })
+    }
+
+    fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
+        Box::pin(async move {
+            self.count()?;
+            self.store.delete(name).await
+        })
+    }
+}
+
+#[test]
+fn adm_7_16_sto_9_7_a_store_that_stops_answering_at_any_request_stops_the_turn_at_a_step() {
+    let mut steps = Vec::new();
+    for hours in [0, 25] {
+        for answered in 0.. {
+            let folder = store_folder("clean-stops");
+            let store = TestStore::open(&folder, 0);
+            let (id, content) = trashed_entry(&store);
+            store.sign_of_life();
+            if hours > 0 {
+                turned("clean-stops", &store.folder, 0).unwrap();
+            }
+            let failing = StopsAnswering::after(&store.folder, answered);
+            let Err(stopped) = turned("clean-stops", &failing, hours) else {
+                break;
+            };
+            assert_eq!(stopped.failure, Failure::internal(), "after {answered}");
+            steps.push(stopped.step);
+            let state = block(read_sequence(&store.folder, &entry_sequence(&id).unwrap()));
+            let open = matches!(state.unwrap(), SequenceState::Open { .. });
+            assert!(
+                !open || store.names().contains(&content),
+                "a step names a content deleted after {answered}"
+            );
+        }
+    }
+    for step in [Step::CleanTurn, Step::CleanCondemn, Step::CleanDelete] {
+        assert!(steps.contains(&step), "{step:?}");
+    }
 }

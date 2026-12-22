@@ -8,8 +8,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::ManualClock;
+use ceyx_contracts::generated::HealthStorageState;
 use ceyx_http_server::{FoundRoute, Handler, InboundRequest, RequestBody, RequestHead, RouteFound};
 use ceyx_index::snapshot::Readiness;
+use ceyx_web_door::admin::HealthPorts;
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
@@ -221,5 +223,50 @@ fn sto_5_16_sto_5_5_a_server_starts_from_storage_then_another_from_its_snapshot(
         assert_eq!(names, ["Finance", "Sales"]);
         let sessions = second.shared.index.of_sid("provider-session-1").unwrap();
         assert_eq!(sessions.len(), 1, "the session of the snapshot is live");
+    });
+}
+
+#[test]
+fn con_67_5_health_before_the_first_round_names_this_server_and_a_store_that_does_not_answer() {
+    let folder = folder("library-health-first");
+    let (first, _) = server(&folder, ADMINISTRATORS, false);
+    block_on(async {
+        let ports = ServerPorts(first.shared);
+        let observed = ports.observed().await.unwrap();
+        assert_eq!(observed.servers.len(), 1);
+        assert_eq!(observed.storage.0, HealthStorageState::Writable);
+        assert_eq!(observed.servers[0].version, "0.3.0");
+        // A file where the store keeps a folder: what is under it cannot be read.
+        let registry = folder.join("store").join("registry");
+        std::fs::remove_dir_all(&registry).unwrap();
+        std::fs::write(&registry, "no folder").unwrap();
+        let observed = ports.observed().await.unwrap();
+        assert_eq!(observed.storage.0, HealthStorageState::Unreachable);
+    });
+}
+
+#[test]
+fn rol_7_1_a_person_ends_a_session_of_theirs_through_the_server() {
+    let (server, cookie) = server(&folder("library-end-session"), ADMINISTRATORS, true);
+    block_on(async {
+        tokio::spawn(follow_feeds(server.shared, false));
+        server.round().await;
+        let sessions = server
+            .json(get("/api/v1/me/sessions", &asking(&cookie)))
+            .await;
+        let start = sessions.find("\"handle\":\"").unwrap() + 10;
+        let id = sessions[start..].split('"').next().unwrap();
+        let mut request = post("/api/v1/folders", &cookie, "");
+        let target = format!("/api/v1/me/sessions/{id}");
+        let table = route_table().unwrap();
+        let RouteFound::Route(route) = table.find("DELETE", &target) else {
+            panic!("DELETE {target} finds no route");
+        };
+        request.route = FoundRoute::Route(route.clone());
+        request.head.method = "DELETE".to_owned();
+        request.head.target = target;
+        let _ = server.door.handle(request).await;
+        let left = server.shared.index.of_sid("provider-session-1").unwrap();
+        assert_eq!(left, [], "the session ended");
     });
 }

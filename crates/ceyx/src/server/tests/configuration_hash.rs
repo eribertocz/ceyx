@@ -36,3 +36,31 @@ fn sto_7_5_the_hash_leaves_out_the_name_and_tells_a_setting_and_a_key_apart() {
         )
     );
 }
+
+#[test]
+fn sto_7_5_the_hash_tells_each_source_of_credentials_and_each_kind_of_value_apart() {
+    let mut hashes: Vec<String> = [
+        "\n[storage]\nendpoint = \"https://store.example\"\nbucket = \"ceyx\"\n",
+        "\n[storage]\nendpoint = \"https://store.example\"\nbucket = \"ceyx\"\n\
+         credentials = \"web_identity\"\n",
+        "\n[storage]\nendpoint = \"https://store.example\"\nbucket = \"ceyx\"\n\
+         credentials = \"instance\"\n",
+        "\n[storage]\nendpoint = \"https://store.example\"\nbucket = \"ceyx\"\n\
+         credentials = { file = \"/run/ceyx/store\" }\n",
+    ]
+    .iter()
+    .map(|storage| {
+        let folder = folder("configuration-hash-storage");
+        let text = configuration_text(&folder, 8443);
+        let server = text.find("[server]").unwrap();
+        let text = format!("{storage}\n{}", &text[server..]);
+        let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+        let secrets = read_secrets(&configuration, &secrets()).unwrap();
+        let hash = configuration_hash(&configuration, &secrets).unwrap();
+        hash.as_str().to_owned()
+    })
+    .collect();
+    hashes.sort();
+    hashes.dedup();
+    assert_eq!(hashes.len(), 4);
+}

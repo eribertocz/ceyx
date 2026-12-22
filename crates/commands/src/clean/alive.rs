@@ -24,7 +24,7 @@ const ALIVE_FOR: Duration = Duration::from_secs(90);
 ///
 /// The failure of the store, other than a damaged step; [`Failure::internal`] when the clock is
 /// outside the years 0000 to 9999.
-pub(super) async fn versions_alive(
+pub(crate) async fn versions_alive(
     store: &dyn ObjectStore,
     clock: &dyn Clock,
 ) -> Result<Vec<Version>, Failure> {

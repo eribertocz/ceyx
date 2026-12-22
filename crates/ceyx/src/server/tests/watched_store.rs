@@ -12,9 +12,8 @@ use super::folder;
 use super::library::block_on;
 use crate::server::watched_store::WatchedStore;
 
-#[test]
-fn con_67_5_a_damaged_step_and_a_damaged_content_are_named_and_whole_ones_are_not() {
-    let folder = folder("watched");
+/// The store of the folder `folder`, watched, on a clock that stands still.
+fn watched(folder: &std::path::Path) -> (&'static LocalFolder, &'static dyn Clock, WatchedStore) {
     let store: &'static LocalFolder = Box::leak(Box::new(
         LocalFolder::open(
             &folder.join("store"),
@@ -26,7 +25,29 @@ fn con_67_5_a_damaged_step_and_a_damaged_content_are_named_and_whole_ones_are_no
     let clock: &'static dyn Clock = Box::leak(Box::new(ManualClock::new(
         WallTime::from_unix_nanoseconds(1_800_000_000_000_000_000),
     )));
-    let watched = WatchedStore::new(store, clock);
+    (store, clock, WatchedStore::new(store, clock))
+}
+
+#[test]
+fn con_67_5_the_damage_held_is_at_most_100_and_an_object_deleted_is_gone() {
+    let (store, _, watched) = watched(&folder("watched-most"));
+    let content = |number: usize| ObjectName::new(&format!("content/{number:064x}/0")).unwrap();
+    block_on(async {
+        for number in 0..101 {
+            let name = content(number);
+            store.create(&name, b"not whole".to_vec()).await.unwrap();
+            watched.read(&name, 1_000).await.unwrap();
+        }
+        watched.delete(&content(0)).await.unwrap();
+        let listed = watched.list("content/").await.unwrap();
+        assert_eq!(listed.len(), 100);
+    });
+    assert_eq!(watched.damage().len(), 100);
+}
+
+#[test]
+fn con_67_5_a_damaged_step_and_a_damaged_content_are_named_and_whole_ones_are_not() {
+    let (store, clock, watched) = watched(&folder("watched"));
     let step = SequenceName::new("folders")
         .unwrap()
         .step_object(StepNumber::FIRST)

@@ -46,7 +46,7 @@ const LOG_STEPS: [Step; 3] = [
 const DAY_MILLISECONDS: u64 = 86_400_000;
 
 /// The objects each step of the log names, in the order of [`LOG_STEPS`].
-type Broken = [BTreeSet<ObjectName>; 3];
+pub(crate) type Broken = [BTreeSet<ObjectName>; 3];
 
 /// The chains that are not whole, each with its object that does not follow.
 type BrokenChains = BTreeMap<SequenceName, ObjectName>;
@@ -69,19 +69,33 @@ pub(crate) fn activity_verify(
         };
     let clock = &*inputs.ports.clock;
     let steps = async |store: &dyn ObjectStore, lines: &mut Lines<'_>| {
-        let verified = async {
-            let log = Log {
-                store,
-                keys: published_keys(&secrets)?,
-                kept: records_kept(&configuration, clock)?,
-            };
-            log.broken(asked).await
-        };
-        print_steps(verified.await, lines)
+        let verified = verified(store, &configuration, &secrets, clock, asked).await;
+        print_steps(verified, lines)
     };
     let named = named_store(&configuration);
     let passed = run_after_layout(named, &LOG_STEPS, steps, inputs.ports, lines)?;
     lines.verdict(passed)
+}
+
+/// What is broken in the log of `store` in the days `asked`, with the keys and the keeping time of
+/// `configuration` and `secrets`, on `clock`.
+///
+/// # Errors
+///
+/// The failure of the store.
+pub(crate) async fn verified(
+    store: &dyn ObjectStore,
+    configuration: &Configuration,
+    secrets: &Secrets,
+    clock: &dyn Clock,
+    asked: AskedDays,
+) -> Result<Broken, Failure> {
+    let log = Log {
+        store,
+        keys: published_keys(secrets)?,
+        kept: records_kept(configuration, clock)?,
+    };
+    log.broken(asked).await
 }
 
 /// The line of each step of the log, with what `verified` found: a step whose problems are not
@@ -91,7 +105,7 @@ pub(crate) fn activity_verify(
 /// # Errors
 ///
 /// [`OutputBroken`] as soon as a line cannot be written.
-fn print_steps(
+pub(crate) fn print_steps(
     verified: Result<Broken, Failure>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {

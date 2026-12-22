@@ -5,7 +5,7 @@
 //! its own and leaves when it ends (STO-11.12), and records the activity records it removed
 //! with the actor `operator` (CON-15.5).
 
-mod alive;
+pub(crate) mod alive;
 mod removed;
 mod witnessed;
 

@@ -9,6 +9,7 @@ use std::time::Duration;
 use ceyx_activity_log::day::{close_day, close_open_chains, join_day};
 use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct, Recorder};
 use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness, WallTime};
+use ceyx_configuration::{Registry, read, read_secrets};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid;
 use ceyx_crypto::{SigningKey, SystemRandomness};
@@ -17,10 +18,14 @@ use ceyx_storage::sequence::{ContentName, StepWriter};
 use ceyx_storage::store::{FolderUse, LocalFolder, ObjectName, ObjectStore};
 use ceyx_telemetry::Metrics;
 
+use super::clean::StopsAnswering;
 use super::store_cases::{block, step_object};
 use super::version_0_3_0::{SIGNING_KEY, configuration_0_3_0, run_0_3_0};
 use super::{Outcome, store_folder};
 use crate::ExitStatus;
+use crate::activity::print_steps;
+use crate::arguments::AskedDays;
+use crate::lines::Lines;
 
 /// The server that writes the chains.
 const SERVER: &str = "01938f2a-0000-7000-8000-000000000001";
@@ -364,5 +369,58 @@ fn adm_7_15_a_newer_layout_skips_every_step_of_the_log() {
         "ok configuration\nok secrets\nok storage.folder\n\
          FAIL storage.layout CYX_STO_LAYOUT_NEWER\nskip activity.days\nskip activity.chains\n\
          skip activity.signatures\nfailed\n"
+    );
+}
+
+#[test]
+fn adm_7_15_nothing_is_verified_without_a_configuration() {
+    let clock = ManualClock::new(WallTime::from_unix_nanoseconds(FIRST_DAY));
+    let outcome = run_on(Path::new("not-read.toml"), clock, &[]);
+    assert_eq!(
+        outcome.status,
+        ExitStatus::CouldNotRun,
+        "{}",
+        outcome.output
+    );
+}
+
+#[test]
+fn adm_7_15_a_store_that_stops_answering_at_any_request_fails_the_first_step() {
+    let log = Log::of_days("activity-stops", 2, SIGNING_KEY);
+    let text = std::fs::read_to_string(&log.configuration).unwrap();
+    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let mut source = super::serve::secrets();
+    source
+        .variables
+        .insert("SIGNING_KEY".to_owned(), SIGNING_KEY.to_owned());
+    let secrets = read_secrets(&configuration, &source).unwrap();
+    let clock = ManualClock::new(WallTime::from_unix_nanoseconds(FIRST_DAY));
+    clock.advance(Duration::from_hours(24 * 5));
+    let verified = |answered| {
+        let store = StopsAnswering::after(&log.store, answered);
+        let asked = AskedDays {
+            from: None,
+            to: None,
+        };
+        block(crate::activity::verified(
+            &store,
+            &configuration,
+            &secrets,
+            &clock,
+            asked,
+        ))
+    };
+    let mut failed = 0;
+    while let Err(failure) = verified(failed) {
+        assert_eq!(failure, Failure::internal(), "after {failed}");
+        failed += 1;
+    }
+    assert!(failed > 10, "{failed} requests");
+    let mut output = Vec::new();
+    let mut lines = Lines::new(&mut output);
+    assert_eq!(print_steps(verified(0), &mut lines), Ok(false));
+    assert_eq!(
+        String::from_utf8(output).unwrap(),
+        "FAIL activity.days CYX_INTERNAL\nskip activity.chains\nskip activity.signatures\n"
     );
 }
