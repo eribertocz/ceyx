@@ -4,14 +4,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use ceyx_clock_and_randomness::{Clock, MonotonicInstant};
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant, WallTime};
 use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_storage::sequence::{SequenceName, StepPlace};
+use ceyx_storage::session::idle_end;
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 use crate::changes::{Change, changes_after};
 use crate::cursor::EventCursor;
-use crate::lifetimes::SessionLifetimes;
+use crate::lifetimes::{SessionLifetimes, SessionTimes, has_come};
 use crate::log::{HeldSession, SessionAt, SessionLog};
 use crate::replay::first_events;
 use crate::stream::{Stream, StreamNote, StreamSink};
@@ -38,6 +39,9 @@ pub(crate) struct Held {
     pub(crate) sessions: BTreeMap<SequenceName, SessionStreams>,
     /// The sessions named by a step since they were last read.
     to_read: BTreeSet<SequenceName>,
+    /// When each session was last used, as the server holds it in memory while it cannot write
+    /// it (ADM-6.6), until the idle end it gives.
+    kept_uses: BTreeMap<SequenceName, WallTime>,
     /// The steps of the library whose "done" a feed carried since they were last read.
     pub(crate) acts_to_read: Vec<StepPlace>,
     /// When each session last received an event of the library about each folder (CON-14.13).
@@ -59,6 +63,17 @@ pub struct EventStreams {
     lifetimes: SessionLifetimes,
     /// What the registry holds.
     held: Mutex<Held>,
+}
+
+impl Held {
+    /// `times`, read from a step of `sequence`, with the use held in memory when it is later.
+    fn with_kept_use(&self, sequence: &SequenceName, times: SessionTimes) -> SessionTimes {
+        let kept = self.kept_uses.get(sequence).copied();
+        SessionTimes {
+            last_used: kept.map_or(times.last_used, |kept| kept.max(times.last_used)),
+            ..times
+        }
+    }
 }
 
 impl EventStreams {
@@ -91,9 +106,10 @@ impl EventStreams {
         sink: Box<dyn StreamSink>,
     ) -> Result<(), Failure> {
         self.refuse_when_full(&sequence)?;
-        let SessionAt::Live(current) = SessionAt::of(log.end(&sequence).await?) else {
+        let SessionAt::Live(mut current) = SessionAt::of(log.end(&sequence).await?) else {
             return Err(Failure::new(ErrorCode::SIGN_SESSION_ENDED));
         };
+        current.times = self.lock()?.with_kept_use(&sequence, current.times);
         let first = first_events(log, &sequence, &current, last_event_id).await?;
         let (sender, inbox) = unbounded_channel();
         let number = self.register(&sequence, current.clone(), sender)?;
@@ -123,6 +139,29 @@ impl EventStreams {
         {
             held.to_read.insert(sequence.clone());
         }
+    }
+
+    /// Tells the streams of the session of `sequence`, now and when they open, that it was last
+    /// used at `last_used`, which a server in read-only mode holds in memory: its idle end and
+    /// its warning move as if a step recorded it (ADM-6.6, CON-14.8). Nothing is sent.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the lock of the registry is broken.
+    pub fn used(&self, sequence: &SequenceName, last_used: WallTime) -> Result<(), Failure> {
+        let (now, idle) = (self.clock.wall_time(), self.lifetimes.idle);
+        let mut held = self.lock()?;
+        held.kept_uses
+            .retain(|_, kept| !has_come(now, idle_end(*kept, idle)));
+        held.kept_uses.insert(sequence.clone(), last_used);
+        if let Some(session) = held.sessions.get_mut(sequence) {
+            session.session.times.last_used = last_used;
+            let cursor = EventCursor::at(session.session.number);
+            for sender in session.streams.values() {
+                let _closed = sender.send(StreamNote::Reached(cursor, session.session.times));
+            }
+        }
+        Ok(())
     }
 
     /// Reads again every session noted since the last call (CON-14.12), from the step its
@@ -217,7 +256,10 @@ impl EventStreams {
     /// Tells each stream of the session of `sequence` what `changes` found.
     fn apply(&self, sequence: &SequenceName, changes: Vec<Change>) -> Result<(), Failure> {
         let mut held = self.lock()?;
-        for change in changes {
+        for mut change in changes {
+            if let Change::Reached(reached) = &mut change {
+                reached.times = held.with_kept_use(sequence, reached.times);
+            }
             let Some(session) = held.sessions.get_mut(sequence) else {
                 return Ok(());
             };
