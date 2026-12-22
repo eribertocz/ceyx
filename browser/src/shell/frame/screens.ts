@@ -1,36 +1,135 @@
 /**
- * The screens the frame of 0.2.0 holds (NAV-1.1) and the screen each address names, as the router
- * reads it (NAV-1.7, NAV-16.1): Home is `/`, Preferences `/preferences`; the addresses of 0.3.0
- * name screens whose drawings enter with their rows; any other address names the notice screen
- * "Not found" (NAV-1.3).
+ * The screens the frame holds and the screen each address names, as the router reads it (NAV-1.7,
+ * NAV-16.1, NAV-15.1): Home is `/`, Preferences `/preferences`, Folders `/folders`, the Trash bin
+ * `/trash`, Administration `/admin` and one's own activity `/activity`; any other address names
+ * the notice screen "Not found" (NAV-1.3), and so does one of a screen the person's capabilities
+ * do not hold (NAV-1.2). It also follows the addresses the router shows (NAV-1.7, NAV-16.1).
  */
-import { type Address, addressOf } from "../../router";
+import { type Area, firstArea, shownArea } from "../../administration/areas/areas";
+import {
+  type Address,
+  type AddressReads,
+  type Router,
+  addressOf,
+  linkPressOf,
+  routedHref,
+  shownAt,
+} from "../../router";
+import type { Capabilities, ServerCalls } from "../../server_client/calls/index";
+import type { LiveRootProperties } from "../preferences/live.svelte";
 
-/** The screens of 0.2.0 drawn inside the frame. */
-export const FRAMED_SCREENS = ["home", "preferences"] as const;
+/** The screens drawn inside the frame. */
+export const FRAMED_SCREENS = [
+  "home",
+  "preferences",
+  "folders",
+  "trash",
+  "administration",
+  "activity",
+] as const;
 
-/** A screen of 0.2.0 drawn inside the frame. */
+/** A screen drawn inside the frame. */
 export type FramedScreen = (typeof FRAMED_SCREENS)[number];
 
-/**
- * What an address names in the frame: a screen of 0.2.0, the notice screen "Not found", or a
- * screen of 0.3.0 not drawn yet.
- */
-export type PathScreen = FramedScreen | "not-found" | "not-drawn";
-
-/** The screen of the frame for `address`. */
-export function screenOfAddress(address: Address): PathScreen {
-  switch (address.screen) {
-    case "home":
-    case "preferences":
-    case "not-found":
-      return address.screen;
-    default:
-      return "not-drawn";
-  }
-}
+/** What an address names in the frame: a screen, or the notice screen "Not found". */
+export type PathScreen = FramedScreen | "not-found";
 
 /** The screen the address of `path` and `query` names. */
 export function screenOf(path: string, query = ""): PathScreen {
-  return screenOfAddress(addressOf(path, query));
+  return addressOf(path, query).screen;
+}
+
+/** The search text of `address`, when it is Home with one (NAV-17.3). */
+export function searchOf(address: Address): string | undefined {
+  return address.screen === "home" ? address.search : undefined;
+}
+
+/**
+ * The area of Administration `address` opens for a person whose capabilities hold `areas`: the one
+ * it names, or the first they may see at `/admin`; none when they may see none of that name, which
+ * is "Not found" (NAV-15.1).
+ */
+export function areaOf(address: Address, areas: readonly string[]): Area | undefined {
+  if (address.screen !== "administration") {
+    return undefined;
+  }
+  return address.area === undefined ? firstArea(areas) : shownArea(address.area, areas);
+}
+
+/** The reads of an address (NAV-16.1), through `calls` and the person's `capabilities`. */
+export function addressReads(calls: ServerCalls, capabilities: Capabilities): AddressReads {
+  const library = calls.library();
+  return {
+    folder: (id, signal) => library.folder(id, "act", signal),
+    entry: (id, signal) => library.entry(id, "act", signal),
+    may: async () => {
+      const called = await capabilities.ask("auto");
+      return called.kind === "document" ? called.value.may : [];
+    },
+  };
+}
+
+/** Where an address shown goes: the page, its router and what it reads. */
+export interface Following {
+  readonly target: HTMLElement;
+  readonly router: Router;
+  readonly reads: AddressReads;
+  readonly properties: LiveRootProperties;
+}
+
+/** What [`followAddresses`] gives: the reading of the address again, and what stops it. */
+export interface Followed {
+  readonly again: () => void;
+  readonly stop: () => void;
+}
+
+/**
+ * Follows the addresses of the router in the properties of the root: each one shown is read for
+ * what it shows, a later address replacing a read still running; and a press on a link of the
+ * page to an address of a screen opens it without loading the page (NAV-1.7). A link to a part of
+ * the page shown is left to the browser, and the part of another page is told to the root, which
+ * goes there once it is drawn (NAV-16.2).
+ */
+export function followAddresses({ target, router, reads, properties }: Following): Followed {
+  let running: AbortController | undefined;
+  const again = (): void => {
+    running?.abort();
+    const current = new AbortController();
+    running = current;
+    void shownAt(router.address, reads, current.signal).then((shown) => {
+      if (!current.signal.aborted) {
+        properties.shown = shown;
+      }
+    });
+  };
+  const stopListening = router.listen(() => {
+    const { path, query } = router.location;
+    properties.path = path;
+    properties.query = query;
+    properties.fragment = "";
+    properties.shown = undefined;
+    again();
+  });
+  const pressed = (event: MouseEvent): void => {
+    const press = linkPressOf(event);
+    const href = routedHref(press, location.origin);
+    const fragment = press.link?.href.hash ?? "";
+    const { path, query } = router.location;
+    if (href === undefined || (fragment !== "" && href === path + query)) {
+      return;
+    }
+    event.preventDefault();
+    router.open(href);
+    properties.fragment = fragment;
+  };
+  target.addEventListener("click", pressed);
+  again();
+  return {
+    again,
+    stop: () => {
+      running?.abort();
+      stopListening();
+      target.removeEventListener("click", pressed);
+    },
+  };
 }

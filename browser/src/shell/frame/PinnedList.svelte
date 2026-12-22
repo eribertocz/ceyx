@@ -1,11 +1,11 @@
 <!--
   The pinned items of the left bar (NAV-16.4): after a separator, a `list` named `frame.pinned`,
   each item a Link with the icon of its kind and its name; in the collapsed bar each shows its
-  icon, its Link named by the name of the item. While read, one skeleton row per item; when a read fails,
+  icon, with its name as its tooltip and as the name of its Link. While read, one skeleton row per item; when a read fails,
   the one line `frame.pinned.error` and an Icon button `common.retry`.
 -->
 <script lang="ts">
-  import { IconButton, Link, catalogInUse, textIn } from "../../base_components";
+  import { IconButton, Link, Tooltip, catalogInUse, textIn } from "../../base_components";
   import { Icon } from "../../icons";
   import type { BarWidth } from "./bars";
   import type { PinnedState } from "./pinned.svelte";
@@ -49,8 +49,16 @@
       {#each properties.state.links as link (link.key)}
         <li class="item" data-width={properties.width}>
           {#if properties.width === "collapsed"}
-            <Icon name={link.icon} />
-            <span class="hidden"><Link text={{ content: link.name }} href={link.href} /></span>
+            <Tooltip text={{ content: link.name }} joining="names">
+              {#snippet trigger()}
+                <span class="collapsed">
+                  <Icon name={link.icon} />
+                  <span class="covering">
+                    <Link text={{ content: link.name }} href={link.href} />
+                  </span>
+                </span>
+              {/snippet}
+            </Tooltip>
           {:else}
             <Icon name={link.icon} />
             <Link text={{ content: link.name }} href={link.href} />
@@ -107,11 +115,19 @@
   }
 
   .item[data-width="collapsed"] {
-    position: relative;
     justify-content: center;
   }
 
-  .hidden > :global(a) {
+  .collapsed {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--row);
+    block-size: var(--row);
+  }
+
+  .covering > :global(a) {
     position: absolute;
     inset: 0;
     overflow: hidden;

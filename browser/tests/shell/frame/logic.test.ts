@@ -1,4 +1,4 @@
-// The logic of the frame of 0.2.0, read from its files, so that no component is loaded here: the screens the frame holds (NAV-1.1), the items of the
+// The logic of the frame, read from its files, so that no component is loaded here: the screens the frame holds (NAV-1.1), the items of the
 // person's menu (NAV-1.5), where the bar goes by width (NAV-2.1, NAV-2.3), the logo or the name
 // (ADM-10.3) and the notice of an HTTP/1.1 connection (ADM-8.11).
 import { describe, expect, test } from "vitest";
@@ -7,27 +7,55 @@ import { BAR_ITEMS, barPlaceOf, otherBarWidth } from "../../../src/shell/frame/b
 import { brandOf } from "../../../src/shell/frame/brand";
 import { connectionOf, navigationProtocol } from "../../../src/shell/frame/connection";
 import { personMenuOf } from "../../../src/shell/frame/menu";
-import { FRAMED_SCREENS, screenOf } from "../../../src/shell/frame/screens";
+import { addressOf } from "../../../src/router";
+import { FRAMED_SCREENS, areaOf, screenOf, searchOf } from "../../../src/shell/frame/screens";
 
-describe("the screens of 0.2.0 (NAV-1.1)", () => {
-  test("nav_1_1_the_frame_of_0_2_0_holds_home_and_preferences_and_no_other_screen", () => {
-    expect(FRAMED_SCREENS).toEqual(["home", "preferences"]);
+describe("the screens of the frame (NAV-1.1, NAV-1.2)", () => {
+  test("nav_1_1_the_frame_of_0_3_0_holds_its_screens_and_no_other", () => {
+    expect(FRAMED_SCREENS).toEqual([
+      "home",
+      "preferences",
+      "folders",
+      "trash",
+      "administration",
+      "activity",
+    ]);
   });
 
-  test("nav_1_1_each_path_names_one_screen_of_the_table_or_the_notice_not_found", () => {
-    expect(screenOf("/")).toBe("home");
-    expect(screenOf("/preferences")).toBe("preferences");
-    for (const path of ["/nothing-here", "/preferences/", "/home", "/d/sales"]) {
-      expect(screenOf(path)).toBe("not-found");
-    }
-  });
-
-  test("nav_16_1_the_frame_asks_the_router_and_draws_no_screen_of_0_3_0_yet", () => {
+  test("nav_1_2_nav_1_7_nav_16_1_each_address_names_one_screen_or_the_notice_not_found", () => {
+    const named = [
+      ["/", "home"],
+      ["/preferences", "preferences"],
+      ["/folders", "folders"],
+      ["/folders/f_sales", "folders"],
+      ["/trash", "trash"],
+      ["/admin", "administration"],
+      ["/admin/people", "administration"],
+      ["/activity", "activity"],
+      ["/nothing-here", "not-found"],
+      ["/preferences/", "not-found"],
+      ["/home", "not-found"],
+      ["/d/sales", "not-found"],
+      ["/folders/F", "not-found"],
+      ["/admin/nothing", "not-found"],
+    ];
+    expect(named.map(([path = ""]) => [path, screenOf(path)])).toEqual(named);
     expect(screenOf("/", "?search=sales")).toBe("home");
-    for (const path of ["/folders", "/folders/f_sales", "/trash", "/admin/people", "/activity"]) {
-      expect([path, screenOf(path)]).toEqual([path, "not-drawn"]);
-    }
-    expect(screenOf("/folders/F")).toBe("not-found");
+  });
+
+  test("nav_1_2_nav_15_1_an_area_opens_only_when_the_capabilities_hold_it", () => {
+    const held = ["library", "health"];
+    expect(areaOf(addressOf("/admin"), held)).toBe("library");
+    expect(areaOf(addressOf("/admin/health"), held)).toBe("health");
+    expect(areaOf(addressOf("/admin/people"), held)).toBeUndefined();
+    expect(areaOf(addressOf("/admin"), [])).toBeUndefined();
+    expect(areaOf(addressOf("/activity"), held)).toBeUndefined();
+  });
+
+  test("nav_17_3_the_search_text_of_home_is_that_of_its_address", () => {
+    expect(searchOf(addressOf("/", "?search=stock%20level"))).toBe("stock level");
+    expect(searchOf(addressOf("/"))).toBeUndefined();
+    expect(searchOf(addressOf("/folders"))).toBeUndefined();
   });
 });
 
