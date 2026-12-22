@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, test } from "vitest";
 
 import { Administration, type AdministrationPorts } from "../../src/administration";
+import State from "../../src/administration/health/State.svelte";
 import { hrefOf } from "../../src/router";
 import { healthOf, server } from "./administration";
 import { Library, type Sent } from "./library";
@@ -195,6 +196,23 @@ describe("the cards of Health (NAV-15.8, ADM-3.12)", () => {
       "circle-exclamation-point",
       "negative",
     ]);
+  });
+});
+
+describe("a state in the size of a label (NAV-15.8, NAV-15.9)", () => {
+  test("nav_15_8_a_small_state_keeps_its_icon_and_its_text", () => {
+    render(State, {
+      props: {
+        state: { tone: "warning", text: "admin.health.configuration_differs" },
+        small: true,
+      },
+    });
+    expect(stateOf(document.body, "Its configuration differs")).toEqual([
+      "triangle-exclamation-point",
+      "warning",
+    ]);
+    const state = screen.getByText("Its configuration differs").closest("[data-tone]");
+    expect(state?.hasAttribute("data-small")).toBe(true);
   });
 });
 
