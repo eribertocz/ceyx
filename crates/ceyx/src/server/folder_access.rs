@@ -2,7 +2,7 @@
 //! act on the tree concerns, whether it changed the access of a group, and, for the session of a
 //! stream, whether it may view a folder and whether its groups gained or lost a level.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ceyx_contracts::document::Identifier;
 use ceyx_events::{HeldSession, LibraryViews};
@@ -14,12 +14,39 @@ use ceyx_roles::{
 };
 use ceyx_storage::tree::{Folder, FolderKind, FolderOwner};
 
+/// What an act of the library was made on, which bounds the folders whose access it can change.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Change<'a> {
+    /// An entry: no access changes.
+    Entry,
+    /// The grants of a folder: the access to it and to those under it.
+    Grants(&'a Identifier),
+    /// The tree: the access to each folder moved, sent to the trash bin or brought back, and to
+    /// those under it.
+    Tree,
+}
+
+/// The folders and their grants at one moment, counted once.
+struct Seen {
+    /// The folders and the grants.
+    view: FolderView,
+    /// How many folders there are: no chain of parents is longer.
+    most: usize,
+}
+
+impl From<FolderView> for Seen {
+    fn from(view: FolderView) -> Self {
+        let most = view.folders().count();
+        Self { view, most }
+    }
+}
+
 /// The folders and their grants before and after one act.
 pub(super) struct FoldersSeen {
     /// Before the act.
-    before: FolderView,
+    before: Seen,
     /// After the act.
-    after: FolderView,
+    after: Seen,
     /// Which group gives which role (SGN-6).
     roles: RoleGrants,
     /// The access to each folder the act changed the access to, before and after.
@@ -27,9 +54,16 @@ pub(super) struct FoldersSeen {
 }
 
 impl FoldersSeen {
-    /// The folders of `before` and `after`, with the groups of `roles`.
-    pub(super) fn new(before: FolderView, after: FolderView, roles: RoleGrants) -> Self {
-        let changed = changed_access(&before, &after, &roles);
+    /// The folders of `before` and `after` the act on `change`, with the groups of `roles`.
+    pub(super) fn new(
+        before: FolderView,
+        after: FolderView,
+        roles: RoleGrants,
+        change: Change<'_>,
+    ) -> Self {
+        let concerned = folders_to_place(&before, &after, change);
+        let (before, after) = (Seen::from(before), Seen::from(after));
+        let changed = changed_access(&before, &after, &roles, &concerned);
         Self {
             before,
             after,
@@ -38,9 +72,19 @@ impl FoldersSeen {
         }
     }
 
-    /// Whether `session` may view `folder` in `view`: a personal folder only for its owner.
-    fn sees(&self, view: &FolderView, session: &HeldSession, folder: &Identifier) -> bool {
-        if view.folder(folder).is_none_or(Folder::in_trash) {
+    /// Whether the act changed who may see or do what: a group gained or lost a level on a
+    /// folder, or a personal folder changed its owner (ROL-10.5).
+    pub(super) fn access_changed(&self) -> bool {
+        !self.changed.is_empty()
+            || self.before.view.folders().any(|folder| {
+                let now = self.after.view.folder(&folder.id);
+                now.is_some_and(|now| owner_of(now) != owner_of(folder))
+            })
+    }
+
+    /// Whether `session` may view `folder` in `seen`: a personal folder only for its owner.
+    fn sees(&self, seen: &Seen, session: &HeldSession, folder: &Identifier) -> bool {
+        if seen.view.folder(folder).is_none_or(Folder::in_trash) {
             return false;
         }
         let person = Person {
@@ -53,7 +97,7 @@ impl FoldersSeen {
             groups: &session.groups,
             acting: Acting::Person,
         };
-        match place_of(view, folder) {
+        match place_of(seen, folder) {
             Some(FolderPlace::Personal(owner) | FolderPlace::InsidePersonal(owner)) => {
                 owner == person && asker.may_ever(Action::PersonalFolder)
             }
@@ -76,8 +120,9 @@ impl LibraryViews for FoldersSeen {
     }
 }
 
-/// Where the folder `id` is in `view`.
-fn place_of(view: &FolderView, id: &Identifier) -> Option<FolderPlace> {
+/// Where the folder `id` is in `seen`.
+fn place_of(seen: &Seen, id: &Identifier) -> Option<FolderPlace> {
+    let view = &seen.view;
     let grants = |id: &Identifier| -> Vec<Grant> {
         view.grants(id)
             .iter()
@@ -89,21 +134,16 @@ fn place_of(view: &FolderView, id: &Identifier) -> Option<FolderPlace> {
             })
             .collect()
     };
-    place_in(
-        id,
-        &|id: &Identifier| view.folder(id),
-        &grants,
-        view.folders().count(),
-    )
+    place_in(id, &|id: &Identifier| view.folder(id), &grants, seen.most)
 }
 
-/// The access to the folder `id` in `view`: none under a personal folder, in the trash bin or
+/// The access to the folder `id` in `seen`: none under a personal folder, in the trash bin or
 /// out of the tree.
-fn access(view: &FolderView, id: &Identifier, roles: &RoleGrants) -> Effective {
-    if view.folder(id).is_none_or(Folder::in_trash) {
+fn access(seen: &Seen, id: &Identifier, roles: &RoleGrants) -> Effective {
+    if seen.view.folder(id).is_none_or(Folder::in_trash) {
         return Effective::default();
     }
-    place_of(view, id)
+    place_of(seen, id)
         .and_then(|place| place.effective(roles))
         .unwrap_or_default()
 }
@@ -117,35 +157,68 @@ fn levels(access: &Effective) -> Vec<(&str, Level)> {
         .collect()
 }
 
-/// The access before and after to each folder of both `before` and `after` where a group
-/// gained or lost a level.
-fn changed_access(
+/// The folders of both `before` and `after` whose access the act on `change` can have changed:
+/// the only ones whose place is worked out.
+pub(super) fn folders_to_place(
     before: &FolderView,
     after: &FolderView,
-    roles: &RoleGrants,
-) -> Vec<(Effective, Effective)> {
-    before
-        .folders()
-        .filter(|folder| after.folder(&folder.id).is_some())
-        .map(|folder| {
-            (
-                access(before, &folder.id, roles),
-                access(after, &folder.id, roles),
-            )
-        })
-        .filter(|(before, after)| levels(before) != levels(after))
-        .collect()
+    change: Change<'_>,
+) -> BTreeSet<Identifier> {
+    let roots: Vec<&Identifier> = match change {
+        Change::Entry => Vec::new(),
+        Change::Grants(folder) => vec![folder],
+        Change::Tree => before
+            .folders()
+            .filter(|old| {
+                let new = after.folder(&old.id);
+                new.is_some_and(|new| new.parent != old.parent || new.trash != old.trash)
+            })
+            .map(|folder| &folder.id)
+            .collect(),
+    };
+    if roots.is_empty() {
+        return BTreeSet::new();
+    }
+    let mut under = subtrees(before, &roots);
+    under.extend(subtrees(after, &roots));
+    under.retain(|id| before.folder(id).is_some() && after.folder(id).is_some());
+    under
 }
 
-/// Whether the act between `before` and `after` changed who may see or do what: a group gained
-/// or lost a level on a folder, or a personal folder changed its owner (ROL-10.5).
-pub(super) fn access_changed(before: &FolderView, after: &FolderView, roles: &RoleGrants) -> bool {
-    let reassigned = before.folders().any(|folder| {
-        after
-            .folder(&folder.id)
-            .is_some_and(|now| owner_of(now) != owner_of(folder))
-    });
-    reassigned || !changed_access(before, after, roles).is_empty()
+/// The folders `roots` and every folder under them in `view`.
+fn subtrees(view: &FolderView, roots: &[&Identifier]) -> BTreeSet<Identifier> {
+    let mut children: BTreeMap<&str, Vec<&Identifier>> = BTreeMap::new();
+    for folder in view.folders() {
+        if let Some(parent) = &folder.parent {
+            children
+                .entry(parent.as_str())
+                .or_default()
+                .push(&folder.id);
+        }
+    }
+    let mut under = BTreeSet::new();
+    let mut waiting = roots.to_vec();
+    while let Some(id) = waiting.pop() {
+        if under.insert(id.clone()) {
+            waiting.extend(children.get(id.as_str()).into_iter().flatten());
+        }
+    }
+    under
+}
+
+/// The access before and after to each folder of `concerned` where a group gained or lost a
+/// level.
+fn changed_access(
+    before: &Seen,
+    after: &Seen,
+    roles: &RoleGrants,
+    concerned: &BTreeSet<Identifier>,
+) -> Vec<(Effective, Effective)> {
+    concerned
+        .iter()
+        .map(|id| (access(before, id, roles), access(after, id, roles)))
+        .filter(|(before, after)| levels(before) != levels(after))
+        .collect()
 }
 
 /// The owner of a personal folder.

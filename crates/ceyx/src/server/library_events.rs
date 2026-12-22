@@ -9,14 +9,14 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::EntryStateDocument;
 use ceyx_events::{ActFuture, LibraryAct, LibraryActs, LibraryViews};
-use ceyx_index::library::{FolderView, Freshness, LibraryIndex};
+use ceyx_index::library::{Freshness, LibraryIndex};
 use ceyx_library::entry::state_of_body;
 use ceyx_storage::removal::{SequenceState, read_sequence, read_sequence_after};
 use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepPlace, StepRead, read_step};
 use ceyx_storage::store::ObjectStore;
 use ceyx_web_door::library::ActedOn;
 
-use super::folder_access::{FoldersSeen, access_changed, changed_folders};
+use super::folder_access::{Change, FoldersSeen, changed_folders};
 use super::handlers::ServerPorts;
 use super::index_start::is_corrupt;
 use super::shared::Shared;
@@ -137,7 +137,8 @@ async fn read_change(shared: &Shared, sequence: &SequenceName) -> Result<Option<
         .take(shared.store, &library.forms, read)
         .await?;
     let after = library.index.folder_view(&OwnRounds)?;
-    let act = if entry.is_some() {
+    let grants = grants_of(sequence);
+    let (folders, change) = if entry.is_some() {
         let entry_after = held_entry(&library.index, entry.as_ref())?;
         let mut folders: Vec<Identifier> = [entry_before, entry_after]
             .into_iter()
@@ -145,31 +146,25 @@ async fn read_change(shared: &Shared, sequence: &SequenceName) -> Result<Option<
             .map(|(_, folder)| folder)
             .collect();
         folders.dedup();
-        LibraryAct {
-            folders,
-            grants_changed: false,
-        }
-    } else if let Some(folder) = grants_of(sequence) {
-        if before.grants(&folder) == after.grants(&folder) {
+        (folders, Change::Entry)
+    } else if let Some(folder) = &grants {
+        if before.grants(folder) == after.grants(folder) {
             return Ok(None);
         }
-        LibraryAct {
-            folders: vec![folder],
-            grants_changed: true,
-        }
+        (vec![folder.clone()], Change::Grants(folder))
     } else {
-        LibraryAct {
-            folders: changed_folders(&before, &after),
-            grants_changed: access_changed(&before, &after, &shared.grants),
-        }
+        (changed_folders(&before, &after), Change::Tree)
     };
-    Ok(Some(told(act, before, after, shared)))
-}
-
-/// `act` with who may view what in `before` and `after`.
-fn told(act: LibraryAct, before: FolderView, after: FolderView, shared: &Shared) -> Told {
-    let views = FoldersSeen::new(before, after, shared.grants.clone());
-    (act, Box::new(views))
+    let views = FoldersSeen::new(before, after, shared.grants.clone(), change);
+    let act = LibraryAct {
+        folders,
+        grants_changed: match change {
+            Change::Entry => false,
+            Change::Grants(_) => true,
+            Change::Tree => views.access_changed(),
+        },
+    };
+    Ok(Some((act, Box::new(views))))
 }
 
 /// The entry of `sequence`, when it is one of an entry.
