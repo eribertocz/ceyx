@@ -33,6 +33,13 @@ is started from this session, and none has a pull request before 0.3.0 is releas
 | 2 | Sign-in | #775 | REL-5 | Large | `spec/delivery-contracts` | #772 |
 | 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #772, #779 |
 
+**The visual direction, first.** The maintainer found the screens of 0.3.0 plain (2026-12-22), and
+DSG-11 corrects details only. So, before this plan is approved, the specification author presents
+two or three visual directions as pages that open on a phone, each with Home, a folder and Health
+in light and dark: color, type, cards, space and depth. The maintainer chooses one. It is then
+written in `interface/design-system.md` (DSG-2, DSG-4 to DSG-7) and in DSG-11, and #779, which today
+allows no new design token, is rewritten to bring it to every screen. #779 does not start before.
+
 Before the first session starts: the paired branches are brought up to date with `main` and their
 pull requests opened (a change of `contracts/` or of a version of a tool cannot enter `main` before
 0.3.0 is released), the numbers above enter `.github/approved-issues.txt` with the approval of this
