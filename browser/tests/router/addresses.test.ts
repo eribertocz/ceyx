@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 
 import { parseIdentifier, type Identifier } from "../../src/contracts";
-import { type Address, addressOf, hrefOf } from "../../src/router";
+import { type Address, type ScreenAddress, addressOf, hrefOf } from "../../src/router";
 
 /** The identifier `text`, which the test expects to be one. */
 function id(text: string): Identifier {
@@ -21,14 +21,16 @@ function named(href: string): unknown {
     question < 0 ? addressOf(href) : addressOf(href.slice(0, question), href.slice(question));
   return JSON.parse(
     JSON.stringify(address, (_key, value: unknown) =>
-      typeof value === "object" && value !== null && "text" in value ? value.text : value,
+      typeof value === "object" && value !== null && "text" in value && !("screen" in value)
+        ? value.text
+        : value,
     ),
   );
 }
 
 describe("the addresses of 0.3.0 (NAV-16.1)", () => {
-  test("nav_16_1_each_address_of_the_table_names_its_screen", () => {
-    expect(named("/?search=sales")).toEqual({ screen: "home", search: "sales" });
+  test("nav_16_1_nav_21_4_each_address_of_the_table_names_its_screen", () => {
+    expect(named("/?search=sales")).toEqual({ screen: "search", text: "sales" });
     expect(named("/folders")).toEqual({ screen: "folders" });
     expect(named("/folders/f_sales")).toEqual({ screen: "folders", folder: "f_sales" });
     expect(named("/folders/f_sales?item=d_q3")).toEqual({
@@ -48,11 +50,11 @@ describe("the addresses of 0.3.0 (NAV-16.1)", () => {
   });
 
   test("nav_16_1_the_search_text_is_percent_encoded_as_rfc_3986_says", () => {
-    const address: Address = { screen: "home", search: "sales & costs 100%" };
+    const address: ScreenAddress = { screen: "search", text: "sales & costs 100%" };
     const href = hrefOf(address);
     expect(href).toBe("/?search=sales%20%26%20costs%20100%25");
-    expect(named(href)).toEqual({ screen: "home", search: "sales & costs 100%" });
-    expect(named("/?search=caf%C3%A9")).toEqual({ screen: "home", search: "café" });
+    expect(named(href)).toEqual({ screen: "search", text: "sales & costs 100%" });
+    expect(named("/?search=caf%C3%A9")).toEqual({ screen: "search", text: "café" });
   });
 
   test("nav_16_1_the_address_of_a_folder_and_of_a_place", () => {
@@ -66,21 +68,21 @@ describe("the addresses of 0.3.0 (NAV-16.1)", () => {
     expect(hrefOf({ screen: "activity" })).toBe("/activity");
   });
 
-  test("nav_16_1_nav_17_3_a_search_text_out_of_its_bounds_opens_home_without_a_search", () => {
-    expect(named("/?search=")).toEqual({ screen: "home" });
+  test("nav_16_1_nav_17_3_nav_21_4_a_search_text_out_of_its_bounds_opens_home_without_a_search", () => {
+    expect(named("/?search=")).toEqual({ screen: "search", text: "" });
     expect(named("/?search=%20sales")).toEqual({ screen: "home" });
     expect(named("/?search=sales%20")).toEqual({ screen: "home" });
-    expect(named("/?search=%09sales")).toEqual({ screen: "home", search: "\tsales" });
+    expect(named("/?search=%09sales")).toEqual({ screen: "search", text: "\tsales" });
     expect(named(`/?search=${"a".repeat(201)}`)).toEqual({ screen: "home" });
     expect(named(`/?search=${"a".repeat(200)}`)).toEqual({
-      screen: "home",
-      search: "a".repeat(200),
+      screen: "search",
+      text: "a".repeat(200),
     });
   });
 
   test("nav_16_1_a_parameter_named_twice_or_without_a_value_reads_its_first_value", () => {
-    expect(named("/?search=sales&search=costs")).toEqual({ screen: "home", search: "sales" });
-    expect(named("/?search")).toEqual({ screen: "home" });
+    expect(named("/?search=sales&search=costs")).toEqual({ screen: "search", text: "sales" });
+    expect(named("/?search")).toEqual({ screen: "search", text: "" });
     expect(named("/folders/f_sales?item")).toEqual({ screen: "not-found" });
     expect(hrefOf({ screen: "home" })).toBe("/");
     expect(hrefOf({ screen: "preferences" })).toBe("/preferences");

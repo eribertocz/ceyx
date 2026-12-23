@@ -29,9 +29,20 @@
     status?: FieldState;
     /** The name of the value in its form. */
     name?: string | undefined;
+    /** Whether it takes the first focus of its dialog, while it can be typed in. */
+    first?: boolean;
   }
 
-  const { label, value, onInput, limit, error, status = "enabled", name }: Properties = $props();
+  const {
+    label,
+    value,
+    onInput,
+    limit,
+    error,
+    status = "enabled",
+    name,
+    first = false,
+  }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
@@ -45,7 +56,7 @@
 </script>
 
 <span class="ceyx-text-field" data-component="text-field">
-  <label class="label" for={id}>{textIn(catalog, label)}</label>
+  <label class="ceyx-label" for={id}>{textIn(catalog, label)}</label>
   <input
     class="ceyx-control field"
     {id}
@@ -53,6 +64,7 @@
     type="text"
     {value}
     maxlength={limit}
+    data-first-focus={first && status !== "disabled" ? "" : undefined}
     disabled={status === "disabled"}
     readonly={status === "read-only"}
     aria-disabled={status === "disabled" ? "true" : undefined}
@@ -81,12 +93,6 @@
     flex-direction: column;
     gap: var(--space-4);
     min-inline-size: 0;
-  }
-
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
   }
 
   .field {

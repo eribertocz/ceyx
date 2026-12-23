@@ -7,6 +7,7 @@ mod asker;
 mod brand;
 mod configuration_hash;
 mod door;
+mod fail_closed;
 mod feed_left;
 mod folder_access;
 mod issuer;
@@ -19,6 +20,7 @@ mod readiness;
 mod renewal;
 mod rounds;
 mod stopping;
+mod technical_log;
 mod watched_store;
 
 use std::collections::BTreeMap;
@@ -202,6 +204,7 @@ fn built_on(
         clock: clock_port,
         randomness: Arc::new(SystemRandomness),
         signal: Box::new(|| -> StopSignal { Box::pin(std::future::pending()) }),
+        install_log: |_| {},
     };
     let lasting = Lasting {
         store,

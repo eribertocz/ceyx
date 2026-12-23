@@ -25,6 +25,7 @@ use tokio::sync::Mutex as AsyncMutex;
 use super::application::application;
 use super::client_key::private_key_document;
 use super::configuration_hash::configuration_hash;
+use super::fail_closed::AccessOfStorage;
 use super::following::Following;
 use super::library_events::OwnActs;
 
@@ -66,6 +67,8 @@ pub(crate) struct LibraryState {
     pub(crate) start: IndexStart,
     /// Where the follower is, for whoever asks the index (STO-5.10).
     pub(crate) following: Following,
+    /// The folder tree and the grants of storage, for when the index is not trusted (STO-5.17).
+    pub(crate) access: AccessOfStorage,
     /// The acts this server made and has not told yet (CON-14.13).
     pub(crate) own_acts: OwnActs,
     /// Held while what an act changed is told and kept in the index, so that each change is
@@ -135,6 +138,7 @@ impl LibraryState {
             condemned: CondemnedNames::new(),
             start: IndexStart::new(),
             following: Following::default(),
+            access: AccessOfStorage::default(),
             own_acts: OwnActs::default(),
             applying: AsyncMutex::new(()),
             slots: ImportSlots::new(usize::try_from(imports).map_err(|_| Failure::internal())?),

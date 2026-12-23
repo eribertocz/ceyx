@@ -6,6 +6,7 @@
  * `item.pin.add` is disabled, with the tooltip `item.pin.full`.
  */
 import type { Identifier } from "../../contracts";
+import type { IconName } from "../../icons";
 import type { TextKey } from "../../texts";
 import { type Action, type LibraryItem, idOf, itemMay } from "./items";
 import type { PersonLists } from "./ports";
@@ -33,6 +34,10 @@ export interface ItemMenuEntry {
   readonly value: ItemAct;
   /** Its text. */
   readonly text: TextKey;
+  /** Its icon (DSG-10.7). */
+  readonly icon: IconName;
+  /** Whether it takes something away (DSG-12.6). */
+  readonly removes?: boolean;
   /** Whether it cannot be done now. */
   readonly disabled?: boolean;
   /** Why, its tooltip while it is disabled. */
@@ -63,17 +68,17 @@ function favoriteAndPin(facts: MenuFacts): readonly ItemMenuEntry[] {
     return [];
   }
   const favorite: ItemMenuEntry = holds(facts.lists.favorites, id)
-    ? { value: "unfavorite", text: "item.favorite.remove" }
-    : { value: "favorite", text: "item.favorite.add" };
+    ? { value: "unfavorite", text: "item.favorite.remove", icon: "star" }
+    : { value: "favorite", text: "item.favorite.add", icon: "star" };
   if (holds(facts.lists.pinned, id)) {
-    return [favorite, { value: "unpin", text: "item.pin.remove" }];
+    return [favorite, { value: "unpin", text: "item.pin.remove", icon: "pin" }];
   }
   const full = facts.lists.pinned.length >= MOST_PINNED;
   return [
     favorite,
     full
-      ? { value: "pin", text: "item.pin.add", disabled: true, why: "item.pin.full" }
-      : { value: "pin", text: "item.pin.add" },
+      ? { value: "pin", text: "item.pin.add", icon: "pin", disabled: true, why: "item.pin.full" }
+      : { value: "pin", text: "item.pin.add", icon: "pin" },
   ];
 }
 
@@ -90,8 +95,8 @@ function endorsement(item: LibraryItem): readonly ItemMenuEntry[] {
     return [];
   }
   return item.entry.endorsed === undefined
-    ? [{ value: "endorse", text: "item.endorse" }]
-    : [{ value: "unendorse", text: "item.endorse.remove" }];
+    ? [{ value: "endorse", text: "item.endorse", icon: "badge-check" }]
+    : [{ value: "unendorse", text: "item.endorse.remove", icon: "badge-check" }];
 }
 
 /** The items of the menu of the item of `facts`, in their order (NAV-18.4). */
@@ -99,20 +104,26 @@ export function itemMenuOf(facts: MenuFacts): readonly ItemMenuEntry[] {
   const { item } = facts;
   const entries: ItemMenuEntry[] = [...favoriteAndPin(facts)];
   if (mayOrganize(facts, "organize")) {
-    entries.push({ value: "rename", text: "item.rename", separated: true });
+    entries.push({ value: "rename", text: "item.rename", icon: "pencil", separated: true });
   }
   if (item.kind === "entry" && itemMay(item, "organize")) {
-    entries.push({ value: "tags", text: "item.tags" });
+    entries.push({ value: "tags", text: "item.tags", icon: "tag" });
   }
   if (mayOrganize(facts, "organize")) {
-    entries.push({ value: "move", text: "item.move" });
+    entries.push({ value: "move", text: "item.move", icon: "folder-input" });
   }
   if (item.kind === "folder" && item.folder.kind === "shared" && itemMay(item, "grant")) {
-    entries.push({ value: "access", text: "item.access" });
+    entries.push({ value: "access", text: "item.access", icon: "users" });
   }
   entries.push(...endorsement(item));
   if (mayOrganize(facts, "delete")) {
-    entries.push({ value: "delete", text: "item.delete", separated: true });
+    entries.push({
+      value: "delete",
+      text: "item.delete",
+      icon: "trash",
+      removes: true,
+      separated: true,
+    });
   }
   return entries;
 }

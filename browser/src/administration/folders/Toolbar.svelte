@@ -1,13 +1,12 @@
 <!--
-  The toolbar of the open folder (NAV-18.2, NAV-18.6): the Button `folders.new_folder` (icon
-  `folder-plus`) when the folder's `may` holds `folders`, and at the top for an administrator; the
-  Button `folders.import` (icon `file-up`) when its `may` holds `create`; the Segmented control
-  `folders.view`; and, under 1 024 px, the Link `screen.trash` at its end. Under 640 px its Buttons
-  are Icon buttons with their tooltips.
+  The toolbar of the open folder (NAV-18.2, NAV-18.6): the Segmented control `folders.view`; the
+  Button `folders.import` (icon `file-up`) when its `may` holds `create`; the Primary Button
+  `folders.new_folder` (icon `folder-plus`) when the folder's `may` holds `folders`, and at the top
+  for an administrator; and, under 1 024 px, the Link `screen.trash` at its end. Under 640 px its
+  Buttons are Icon buttons with their tooltips.
 -->
 <script lang="ts">
   import { Button, IconButton, Link, SegmentedControl } from "../../base_components";
-  import { Icon } from "../../icons";
 
   /** How the items are drawn. */
   type View = "list" | "cards";
@@ -35,7 +34,7 @@
   const properties: Properties = $props();
 </script>
 
-<div class="toolbar">
+<div class="ceyx-acts">
   {#if properties.newFolder}
     {#if properties.narrow}
       <IconButton
@@ -44,7 +43,12 @@
         onActivate={properties.onNewFolder}
       />
     {:else}
-      <Button text="folders.new_folder" icon="folder-plus" onActivate={properties.onNewFolder} />
+      <Button
+        text="folders.new_folder"
+        icon="folder-plus"
+        emphasis="primary"
+        onActivate={properties.onNewFolder}
+      />
     {/if}
   {/if}
   {#if properties.importing}
@@ -56,33 +60,15 @@
   {/if}
   <SegmentedControl
     label="folders.view"
+    labelLook="hidden"
     options={[
-      { value: "list", text: "folders.view.list" },
-      { value: "cards", text: "folders.view.cards" },
+      { value: "list", text: "folders.view.list", icon: "list" },
+      { value: "cards", text: "folders.view.cards", icon: "layout-grid" },
     ]}
     value={properties.view}
     onChoose={properties.onView}
   />
   {#if properties.trash !== undefined}
-    <span class="trash">
-      <Icon name="trash" />
-      <Link text="screen.trash" href={properties.trash} />
-    </span>
+    <Link text="screen.trash" href={properties.trash} icon="trash" place="list" />
   {/if}
 </div>
-
-<style>
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-8);
-  }
-
-  .trash {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-    margin-inline-start: auto;
-  }
-</style>

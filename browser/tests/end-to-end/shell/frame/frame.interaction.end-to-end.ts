@@ -22,7 +22,7 @@ test.describe("the skip link (NAV-6.1)", () => {
 });
 
 test.describe("the bars of 0.2.0 (NAV-2.1, NAV-2.3, navigation test case 41)", () => {
-  test("nav_2_1_at_1024_px_home_alone_on_the_left_bar_that_expands_to_240_px", async ({
+  test("nav_2_1_dsg_12_3_at_1024_px_the_left_bar_is_expanded_240_px_wide_and_collapses_to_56", async ({
     page,
     t,
   }) => {
@@ -31,15 +31,15 @@ test.describe("the bars of 0.2.0 (NAV-2.1, NAV-2.3, navigation test case 41)", (
     const bar = page.getByRole("navigation", { name: t("frame.bar.label") });
     await expect(bar.getByRole("link")).toHaveText([t("screen.home")]);
     await expect(bar.getByRole("link")).toHaveAttribute("href", "/");
-    expect((await bar.boundingBox())?.width).toBe(56);
-    await bar.getByRole("button", { name: t("frame.bar.expand") }).click();
     expect((await bar.boundingBox())?.width).toBe(240);
+    await expect(bar.getByText("Acme")).toBeVisible();
+    await bar.getByRole("button", { name: t("frame.bar.collapse") }).click();
+    expect((await bar.boundingBox())?.width).toBe(56);
     const banner = page.getByRole("banner");
-    await expect(banner.getByText("Acme")).toBeVisible();
     await expect(banner.getByRole("button", { name: t("frame.menu.label") })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("main")).toBeVisible();
-    expect((await bar.boundingBox())?.width).toBe(56);
+    expect((await bar.boundingBox())?.width).toBe(240);
   });
 
   test("nav_2_3_at_390_px_the_top_bar_stays_and_the_bottom_bar_has_no_more", async ({
@@ -55,8 +55,9 @@ test.describe("the bars of 0.2.0 (NAV-2.1, NAV-2.3, navigation test case 41)", (
     await expect(bar.getByRole("link")).toHaveText([t("screen.home")]);
     await expect(bar.getByText(t("frame.more"))).toHaveCount(0);
     await expect(bar.getByRole("button")).toHaveCount(0);
+    // It floats 12 px over the lower edge.
     const barBox = await bar.boundingBox();
-    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBe(844);
+    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBe(844 - 12);
   });
 });
 
@@ -109,17 +110,19 @@ test.describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
 });
 
 test.describe("the logo (ADM-10.3, administration test case 32)", () => {
-  test("adm_10_3_without_a_logo_the_name_is_text", async ({ page }) => {
+  test("adm_10_3_nav_21_1_without_a_logo_the_name_is_text_on_the_bar", async ({ page, t }) => {
     await openFrame(page, { name: "Acme" });
-    const banner = page.getByRole("banner");
-    await expect(banner.getByText("Acme")).toBeVisible();
-    await expect(banner.getByRole("img")).toHaveCount(0);
+    const bar = page.getByRole("navigation", { name: t("frame.bar.label") });
+    await expect(bar.getByText("Acme")).toBeVisible();
+    await expect(bar.getByRole("img")).toHaveCount(0);
   });
 
-  test("adm_10_3_a_logo_of_400_by_100_pixels_is_drawn_128_by_32", async ({ page }) => {
+  test("adm_10_3_a_logo_of_400_by_100_pixels_is_drawn_128_by_32", async ({ page, t }) => {
     await answerLogo(page, LOGO, 400, 100);
     await openFrame(page, { name: "Acme", logo: LOGO });
-    const logo = page.getByRole("banner").getByRole("img", { name: "Acme" });
+    const logo = page
+      .getByRole("navigation", { name: t("frame.bar.label") })
+      .getByRole("img", { name: "Acme" });
     await expect(logo).toBeVisible();
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.complete)).toBe(true);
     expect(await logo.boundingBox()).toMatchObject({ width: 128, height: 32 });

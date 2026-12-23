@@ -90,7 +90,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
   is missing on that folder (CON-16.11, CON-17.10). A `{person}` or `{session}` that does not
   exist answers 404 `CYX_HTTP_ROUTE_NOT_FOUND`.
 - **CON-67.9.** **One's own activity.** A person reads their own records at the screen
-  `/activity` (NAV-15.7), from `GET /activity` without `person`, which needs `own_activity`
+  `/activity` (NAV-15.7), from `GET /activity` with `person`, themselves, which needs `own_activity`
   (CON-15.5).
 - **CON-67.10.** **The contracts of this chapter.** `ceyx.admin_person`,
   `ceyx.admin_personal_folder`, `ceyx.health` and `ceyx.activity_verification` enter the closed

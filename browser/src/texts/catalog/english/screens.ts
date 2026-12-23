@@ -42,7 +42,6 @@ export const ENGLISH_SCREENS = {
   "notice.go_home": "Go to Home",
   "connection.lost": "The connection was lost. Ceyx tries again when it returns.",
   "connection.back": "The connection is back.",
-  "home.empty": "There is nothing here yet.",
   "preferences.intro": "Your choices follow you on every device and apply at once.",
   "preferences.sections": "Sections",
   "preferences.section.language": "Language and formats",

@@ -7,7 +7,7 @@ use crate::OutboundCall;
 
 #[test]
 fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14_to_prf_4_16() {
-    assert_eq!(OutboundCall::ALL.len(), 8);
+    assert_eq!(OutboundCall::ALL.len(), 9);
     for (index, call) in OutboundCall::ALL.iter().enumerate() {
         assert!(!OutboundCall::ALL[..index].contains(call));
         let expected = match call {
@@ -17,6 +17,7 @@ fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14_to_prf_4_16()
             | OutboundCall::StorageTokenService
             | OutboundCall::IdentityProvider
             | OutboundCall::TelemetryExport => Duration::from_secs(5),
+            OutboundCall::Probe => Duration::from_secs(4),
             OutboundCall::StorageList => Duration::from_secs(10),
             OutboundCall::StorageRoleEndpoint => Duration::from_secs(2),
         };
@@ -33,6 +34,7 @@ fn prf_4_13_every_outbound_call_has_its_row_of_prf_4_1_or_prf_4_14_to_prf_4_16()
             OutboundCall::StorageRoleEndpoint,
             OutboundCall::IdentityProvider,
             OutboundCall::TelemetryExport,
+            OutboundCall::Probe,
         ]
     );
 }

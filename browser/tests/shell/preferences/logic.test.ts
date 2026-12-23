@@ -23,10 +23,10 @@ import {
   THEME_CHOICES,
   formatsChoices,
   formatsExample,
-  initialsOf,
   momentText,
   withDensity,
 } from "../../../src/shell/preferences/choices";
+import { initialsOf } from "../../../src/base_components";
 import { PreferencesEditor, failureMessage } from "../../../src/shell/preferences/editor";
 import { scrolledToEnd, sectionInView } from "../../../src/shell/preferences/sections";
 import { endRow, sessionsViewOf, type SessionsView } from "../../../src/shell/preferences/sessions";

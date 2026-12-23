@@ -42,7 +42,7 @@
   }}
   {loading}
   {selected}
-  empty={{ cause: "home.empty", action: "notice.go_home", onAction: onEmpty }}
+  empty={{ cause: "home.favorites.empty", action: "notice.go_home", onAction: onEmpty }}
 >
   {#snippet cell(item, column)}
     {column === "name" ? `Item ${String(item.index)}` : String(item.index * 3)}

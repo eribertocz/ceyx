@@ -116,7 +116,8 @@ from 0.4.0. No text, key, role or act changes.
   center line, pinned items included. In the bottom bar of a phone every item is the same: its
   icon over its text, in columns of equal width.
 - **DSG-11.6.** **An identifier for machines** (an identity, a hash, a request identifier) shows
-  its first 8 characters in the typeface of code, whole in its accessible name and on focus, with
+  its first 8 characters, after the name of its algorithm when it has one (`d4d4d4d4` of
+  `sha256:d4d4…`), in `font.family.code`, whole in its accessible name and on focus, with
   a quiet Button, with the icon `copy`, that copies it whole. It is never cut with an ellipsis.
   The Button is named `common.copy`; once copied, its icon is `check` for 2 s and the polite live
   region (NAV-6.9) says `common.copied`.
@@ -140,16 +141,29 @@ section and an earlier one differ in how something is drawn, this one holds from
 | `bar-surface` / `bar-text` | brand 9 / brand 2 | `#16191d` / `#c9ced6` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
 | `bar-selected-surface` / `bar-selected-text` | brand 7 / `#ffffff` | brand 7 / `#ffffff` | brand 1 / `#0e1116` | brand 9 / `#ffffff` |
 | `hero-surface` / `hero-text` | brand 9 / `#ffffff` | brand 9 / `#ffffff` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
+| `bar-glow` | brand 8 | brand 9 | `#ffffff` | `#0e1116` |
+| `hero-glow` | brand 6 | brand 7 | `#ffffff` | `#0e1116` |
 
-  Each pair is declared (DSG-2.4) and is of the kind text. The focus ring inside a bar or a hero
-  is its text color. A gradient goes only from one step of the brand scale to another, behind
-  these two surfaces; the check is made at the end nearer to the text color. High contrast and forced
-  colors have no gradient.
+  Each pair is declared (DSG-2.4) and is of the kind text, and so are `bar-text` on `bar-glow`,
+  `bar-selected-text` on `bar-surface`, `hero-text` on `hero-glow` and `text-on-action` on `negative`; `action` on
+  `selection` and `text-muted` on `skeleton` are of the kind mark. A brand is accepted only if its pairs here pass too (DSG-2.5). The focus ring inside a bar or a
+  hero is its text color. The only gradients go from a glow to its surface, behind the bar and the hero; both ends are checked. Under
+  high contrast the two ends are equal; forced colors have no gradient.
 - **DSG-12.2.** **Shadows.** Three tokens, `shadow.panel`, `shadow.raised` and `shadow.over`: a panel
   at rest, a card under the pointer, a menu or a dialog. In the dark theme a 1 px `border` joins
   each. They replace "border only" of DSG-5.3. High contrast and forced colors have none and keep
   their borders (DSG-2.3). A shadow is never animated: a layer with the second one changes its
   opacity (UXQ-1.4). A shadow never tells anything that a border, a text or a place does not.
+  Each is written as the layers of a CSS shadow; the light ones are the last step of the blue scale, the dark ones the
+  last of cool gray (DSG-2.6), and their transparency is in the color:
+
+| Token | Light | Dark |
+|---|---|---|
+| `shadow.panel` | `0 1px 2px #0a2d5c0f, 0 4px 14px #0a2d5c0d` | `0 1px 2px #0e111666` |
+| `shadow.raised` | `0 2px 4px #0a2d5c14, 0 18px 40px #0a2d5c24` | `0 18px 40px #0e111680` |
+| `shadow.over` | `0 2px 6px #0a2d5c14, 0 16px 48px #0a2d5c38` | `0 18px 48px #0e1116a8` |
+
+  In both high-contrast themes each is `0 0 0 #0e111600`, which draws nothing.
 - **DSG-12.3.** **The bar.** Expanded at first from 1 024 px, contracted below. The person's choice
   holds while the window is open (NAV-2.7). It does not cover the content when it expands.
 - **DSG-12.4.** **The icon of a row.** The kind of an item is drawn in a square of 40 px with
@@ -161,9 +175,9 @@ section and an earlier one differ in how something is drawn, this one holds from
   forgetting a person or any act that takes something away is drawn on `negative` with the text
   `text-on-action`; the first focus of its dialog is on "Cancel". Every other Primary Button is on
   `action`.
-- **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows its layout: the
-  places of its panels as blocks of `selection`, without a figure or a name, so nothing of its data
-  is shown. A folder shows its icon.
+- **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows one drawing of a
+  dashboard, blocks of `selection` without a figure or a name, the same for every dashboard, so that
+  it never passes for the layout of that one; nothing more is read for it. A folder shows its icon.
 
 ## Test cases
 
@@ -190,7 +204,7 @@ section and an earlier one differ in how something is drawn, this one holds from
 | 19 | People at 1 440 px and at 390 px with a coarse pointer | The menu of each row quiet, at the end side, on one axis; at least 4 px between two targets, each 44 px on the phone | DSG-11.1, DSG-11.2 |
 | 20 | Every List with columns, in both languages | The first pixel of each header's text equals that of its cells; numbers end together | DSG-11.3 |
 | 21 | Each area of Administration, each section of Preferences, each item of the bars, open | Drawn as Selected, and no other one; no underline in the list | DSG-11.4 |
-| 22 | The left bar with two pinned items, collapsed; the bottom bar at 390 px | Every icon 20 px on one center line; three equal columns | DSG-11.5 |
+| 22 | The left bar with two pinned items, collapsed; the bottom bar at 390 px | Every icon 20 px on one center line; four equal columns | DSG-11.5 |
 | 23 | A server's configuration in Health; its Button pressed | 8 characters, no ellipsis; the 71 characters of the identity copied | DSG-11.6 |
 | 24 | The left bar, the hero of Home and each selected item in the four themes, with the blue scale and with a brand of 4 hues | Every pair at 4.5:1 or more, 7:1 in high contrast; no gradient in high contrast | DSG-12.1 |
 | 25 | A card, a menu and a dialog in the four themes and forced colors | The three shadows; a border with them in dark; borders alone in the others | DSG-12.2 |

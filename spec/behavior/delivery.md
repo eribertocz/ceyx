@@ -282,8 +282,9 @@ sheet itself belongs to C6 and is not repeated.
   NAV-13.2, one button for each issuer in the order received, `space.8` apart: the first Primary,
   the others Secondary, each with the icon `log-in` and the text `signin.with` ("Sign in with
   {name}"). Each goes to `GET /signin` with its `issuer`. From a press until the page leaves that
-  button is busy and the others disabled. After "Could not sign in" the texts do not change. With
-  one issuer the screen is as before.
+  button is busy and the others disabled. After "Could not sign in" the texts do not change. The `h1`
+  is `signin.choose` and, under it, in place of `signin.what` (NAV-21.14), the name of the
+  installation. With one issuer the screen is that of NAV-21.14.
 - **REL-6.2.** **Whose person.** Where Administration lists or opens a person and there are
   several issuers, the host of the person's issuer is shown under their name in `text-muted`.
   Health then shows one row for each identity provider, with its `name`; with one issuer it stays
@@ -304,6 +305,7 @@ sheet itself belongs to C6 and is not repeated.
 
 | Key | English | Spanish |
 |---|---|---|
+| `signin.choose` | Choose your account | Elija su cuenta |
 | `signin.with` | Sign in with {name} | Entrar con {name} |
 | `frame.read_only` | Ceyx is read-only now: nothing can be saved | Ceyx está en modo de solo lectura: no se puede guardar nada |
 

@@ -3,7 +3,8 @@
 use std::ffi::OsString;
 
 use super::{
-    FOLDER_PASSES, MemorySource, check_arguments, file, folder_line, registry, run_with, words,
+    FOLDER_PASSES, MemorySource, check_arguments, file, folder_line, messages, registry, run_with,
+    words,
 };
 use crate::ExitStatus;
 
@@ -20,7 +21,12 @@ fn valid_text(name: &str) -> String {
 fn assert_refused(arguments: &[OsString], ceyx_config: Option<&OsString>) {
     let source = MemorySource::default();
     let outcome = run_with(arguments, &registry(), ceyx_config, &source);
-    assert_eq!(outcome.output, REFUSED, "{arguments:?}");
+    let output = if arguments.first().is_some_and(|first| first == "serve") {
+        messages(&outcome.output)
+    } else {
+        outcome.output
+    };
+    assert_eq!(output, REFUSED, "{arguments:?}");
     assert_eq!(outcome.status, ExitStatus::CouldNotRun, "{arguments:?}");
     assert_eq!(outcome.status.code(), 2);
     assert_eq!(source.reads.get(), 0);
@@ -32,6 +38,9 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
     let cases: Vec<Vec<OsString>> = vec![
         words(&[]),
         words(&["serve", "--print"]),
+        words(&["serve", "serve"]),
+        words(&["serve", "--config"]),
+        words(&["serve", "--config", "a", "--config", "b"]),
         words(&["check", "--config", "a", "--config", "b"]),
         words(&["check", "--print", "--print"]),
         words(&["check", "--config"]),

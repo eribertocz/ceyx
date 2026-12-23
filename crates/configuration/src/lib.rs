@@ -17,6 +17,8 @@
 //! key that replaces it. [`schema_text`] writes the schema of the configuration of a
 //! registry (ADM-7.8).
 //!
+//! [`read_listening_address`] reads the two keys of `ceyx probe` alone (REL-4.2).
+//!
 //! A finding never holds a value that was written in the file, so it never holds a secret
 //! (CFG-1.2). Secrets are references (CFG-1.4), read only by [`read_secrets`]; a
 //! [`SecretValue`] is never printed. [`effective_text`] writes the effective configuration
@@ -36,6 +38,7 @@ mod forms;
 mod installation;
 mod key;
 mod kind;
+mod listening;
 mod read;
 mod registry;
 mod schema;
@@ -49,6 +52,7 @@ pub use finding::{ConfigurationCode, ConfigurationRefusal, Finding};
 pub use forms::{Credentials, Destination, IssuerEntry, ShareableGroup};
 pub use key::KeyPath;
 pub use kind::{KeyDefault, KeySpec, Value, ValueKind};
+pub use listening::read_listening_address;
 pub use read::{read, read_file};
 pub use registry::{CrossRule, Registry, RegistryError};
 pub use schema::schema_text;

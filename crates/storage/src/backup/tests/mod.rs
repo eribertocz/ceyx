@@ -4,6 +4,7 @@
 mod backup;
 mod memory_store;
 mod restore;
+mod same_bytes;
 mod sealed;
 
 use std::io::Cursor;

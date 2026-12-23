@@ -1,7 +1,9 @@
 <!--
   The Buttons of a dialog of an item (NAV-19.1): `dialog.cancel`, which closes it without sending
   anything, and the Primary Button that names the act, in its loading state while the act is
-  sent, so that a second press does nothing. A refusal that names no field stands above them.
+  sent, so that a second press does nothing. An act that takes something away is drawn as such, and
+  the first focus of its dialog is on `dialog.cancel` (DSG-12.6). A refusal that names no field
+  stands above them.
 -->
 <script lang="ts">
   import { Button, type Text } from "../../base_components";
@@ -17,6 +19,8 @@
     sending: boolean;
     /** The text of a refusal that names no field, if any. */
     refusal: Text | undefined;
+    /** Whether the act takes something away. */
+    removes?: boolean;
     /** What the Primary Button does. */
     onAct: () => void;
     /** What Cancel does. */
@@ -27,23 +31,18 @@
 </script>
 
 {#if properties.refusal !== undefined}
-  <RefusalLine text={properties.refusal} />
+  <div class="refusal"><RefusalLine text={properties.refusal} /></div>
 {/if}
-<div class="buttons">
-  <Button text="dialog.cancel" onActivate={properties.onCancel} />
-  <Button
-    text={properties.act}
-    emphasis="primary"
-    status={properties.sending ? "loading" : properties.enabled ? "enabled" : "disabled"}
-    onActivate={properties.onAct}
-  />
-</div>
+<Button text="dialog.cancel" first={properties.removes === true} onActivate={properties.onCancel} />
+<Button
+  text={properties.act}
+  emphasis={properties.removes === true ? "negative" : "primary"}
+  status={properties.sending ? "loading" : properties.enabled ? "enabled" : "disabled"}
+  onActivate={properties.onAct}
+/>
 
 <style>
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-8);
+  .refusal {
+    flex: 1 0 100%;
   }
 </style>

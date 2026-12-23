@@ -34,7 +34,7 @@ export async function openSignIn(page: Page, values: SignInValues = {}): Promise
   await expect(page.getByRole("main")).toBeVisible();
 }
 
-/** The card of the Sign-in screen. */
-export function cardOf(page: Page) {
-  return page.locator('[data-part="card"]');
+/** The form of the Sign-in screen. */
+export function formOf(page: Page) {
+  return page.locator('[data-part="form"]');
 }

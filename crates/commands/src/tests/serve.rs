@@ -16,7 +16,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 use ceyx_storage::store::{FolderUse, LocalFolder};
 
-use super::{MemorySource, file, ports, randomness, store_folder};
+use super::{MemorySource, file, messages, ports, randomness, store_folder};
 use crate::{ExitStatus, ServerDoor, ServingFuture, StartedServer, run};
 
 /// The configured issuer.
@@ -132,11 +132,11 @@ pub(super) fn secrets() -> MemorySource {
 }
 
 /// Runs `ceyx serve --config <path>` with the registry of 0.4.0, `source`, the provider and
-/// `door`; gives the output and the status.
+/// `door`; gives the messages of its records and the status.
 fn serve(path: &Path, source: &MemorySource, door: Option<&Door>) -> (String, ExitStatus) {
     let mut output = Vec::new();
     let status = serve_to(path, source, door, &mut output);
-    (String::from_utf8(output).unwrap(), status)
+    (messages(&String::from_utf8(output).unwrap()), status)
 }
 
 /// Runs `ceyx serve --config <path>` as [`serve`] does, its lines written to `output`.
@@ -166,7 +166,7 @@ fn serve_to(
 }
 
 #[test]
-fn adm_7_13_every_step_passes_then_the_server_serves_and_ends_with_passed() {
+fn rel_4_7_adm_7_13_every_step_passes_then_the_server_serves_and_ends_with_passed() {
     let folder = store_folder("serve-passes");
     let path = configuration("serve-passes", &folder, "");
     let door = Door::default();
@@ -212,7 +212,7 @@ fn adm_7_13_sto_4_3_test_case_17_a_second_serve_on_the_same_folder_is_refused() 
 }
 
 #[test]
-fn adm_7_13_adm_7_6_a_failed_configuration_or_secret_does_not_run() {
+fn rel_4_7_adm_7_13_adm_7_6_a_failed_configuration_or_secret_does_not_run() {
     let folder = store_folder("serve-not-run");
     let path = file(
         "serve-not-run.toml",

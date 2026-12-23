@@ -18,7 +18,12 @@
 
   /** The one action of a notice: a Button that acts, or a Link to a place. */
   type Action =
-    | { readonly kind: "button"; readonly text: Text; readonly onPress: () => void }
+    | {
+        readonly kind: "button";
+        readonly text: Text;
+        readonly icon?: IconName;
+        readonly onPress: () => void;
+      }
     | { readonly kind: "link"; readonly text: Text; readonly href: string };
 
   /** The properties of a notice. */
@@ -31,9 +36,11 @@
     onClose: () => void;
     /** Its one action, if any. */
     action?: Action | undefined;
+    /** Whether it stands among the parts of a screen, or floats over them (NAV-21.6). */
+    look?: "placed" | "floating";
   }
 
-  const { tone, message, onClose, action }: Properties = $props();
+  const { tone, message, onClose, action, look = "placed" }: Properties = $props();
 
   const catalog = catalogInUse();
 
@@ -53,7 +60,13 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: Escape is the notice's own key (DSG-10.3) and its close button is the control -->
-<div class="notice" data-component="notice" data-tone={tone} onkeydown={onKeyDown}>
+<div
+  class="notice ceyx-layer"
+  data-look={look}
+  data-component="notice"
+  data-tone={tone}
+  onkeydown={onKeyDown}
+>
   <span class="tone"><Icon name={ICONS[tone]} /></span>
   <p class="message">
     {#if tone === "negative"}
@@ -62,11 +75,16 @@
     <span>{textIn(catalog, message)}</span>
   </p>
   {#if action?.kind === "button"}
-    <Button text={action.text} onActivate={action.onPress} />
+    <Button
+      text={action.text}
+      emphasis="quiet"
+      {...action.icon === undefined ? {} : { icon: action.icon }}
+      onActivate={action.onPress}
+    />
   {:else if action?.kind === "link"}
     <Link text={action.text} href={action.href} />
   {/if}
-  <IconButton text="common.close" icon="x" onActivate={onClose} />
+  <IconButton text="common.close" icon="x" emphasis="quiet" tooltip="end" onActivate={onClose} />
 </div>
 
 <style>
@@ -74,15 +92,17 @@
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    box-sizing: border-box;
-    padding-inline: var(--space-12);
-    border: var(--stroke-1) solid var(--color-border);
-    border-radius: var(--radius-control);
-    background-color: var(--color-surface-raised-1);
-    color: var(--color-text);
-    font-family: var(--font-size-text-font-family);
-    font-size: var(--font-size-text-font-size);
-    line-height: var(--font-size-text-line-height);
+    min-block-size: calc(var(--row-comfortable) + var(--space-12));
+    padding-block: var(--space-4);
+    padding-inline: var(--space-16) var(--space-8);
+  }
+
+  .notice[data-look="placed"] {
+    box-shadow: var(--shadow-panel);
+  }
+
+  .tone {
+    display: inline-flex;
   }
 
   .notice[data-tone="positive"] .tone {
@@ -101,7 +121,10 @@
   .message {
     flex: 1;
     display: flex;
-    gap: var(--space-8);
+    flex-wrap: wrap;
+    column-gap: var(--space-8);
     margin: 0;
+    padding-block: var(--space-8);
+    overflow-wrap: anywhere;
   }
 </style>
