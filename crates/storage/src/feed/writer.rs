@@ -141,9 +141,9 @@ impl<'a> FeedWriter<'a> {
     /// Writes `records`, in the order the server made them, in steps of the feed after its
     /// last step (STO-5.14): each step a `change` holding at most 1 000 records and 1 MiB. The
     /// records of the writes that failed, kept but for signs of life, go before them, unless
-    /// their step is found in the feed. When another server closed the feed, found in a step taken or
-    /// at the end read after a write that failed, the server takes a new identity, registers it
-    /// and writes to its new feed (STO-5.9): no step follows `closed`.
+    /// their step is found in the feed. When another server closed the feed, found in a step
+    /// taken or at the end read after a write that failed, the server takes a new identity,
+    /// registers it and writes to its new feed (STO-5.9): no step follows `closed`.
     ///
     /// The report says how many of `records` are in a feed. A step that fails ends the call; the
     /// end of the feed is read before the next write (STO-3.9). `leaving` or `closed` among the
