@@ -72,7 +72,7 @@ describe("the history of the screens (NAV-16.1, NAV-8.2)", () => {
     const router = new Router(history);
     router.open("/folders/f_sales");
     router.open("/folders/f_sales?item=d_q3");
-    router.open({ screen: "home", search: "margin" });
+    router.open({ screen: "search", text: "margin" });
     expect(history.steps()).toEqual([
       "/",
       "/folders/f_sales",
