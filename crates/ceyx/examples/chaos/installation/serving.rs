@@ -56,6 +56,7 @@ pub(crate) fn ceyx() -> ExitCode {
         clock: Arc::clone(&clock),
         randomness: Arc::clone(&randomness),
         signal: Box::new(operating_system_signal),
+        install_log: |_| {},
     };
     let variable = |name: &str| std::env::var(name).ok();
     let ports = Ports {
