@@ -75,7 +75,7 @@
     const choice = fileChoice(file, { endings: kinds.endings, largestBytes });
     if (choice.ok) {
       refused = undefined;
-      onChoose(file);
+      void replace(file);
       return;
     }
     refused =
@@ -84,10 +84,17 @@
         : { key: "component.file.too_large", arguments: { size: largest } };
   }
 
-  async function remove(): Promise<void> {
-    onChoose(undefined);
+  /**
+   * Puts `file`, or none, in the place of what is chosen. The button pressed leaves with it, so the
+   * focus, when it was on it, goes to the button that takes its place (DSG-5.8).
+   */
+  async function replace(file: File | undefined): Promise<void> {
+    const isInside = group?.contains(document.activeElement) ?? false;
+    onChoose(file);
     await tick();
-    group?.querySelector<HTMLElement>(".choose button")?.focus();
+    if (isInside) {
+      group?.querySelector<HTMLElement>(".area button")?.focus();
+    }
   }
 
   function onDrop(event: DragEvent): void {
@@ -136,7 +143,7 @@
         emphasis="quiet"
         tooltip="end"
         onActivate={() => {
-          void remove();
+          void replace(undefined);
         }}
       />
     </span>

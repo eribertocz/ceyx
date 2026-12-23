@@ -79,6 +79,17 @@ describe("the File chooser (DSG-10.3)", () => {
     expect(document.activeElement).toBe(view.getByRole("button", { name: "Choose a file" }));
   });
 
+  test("dsg_5_8_the_focus_goes_on_from_the_button_that_takes_the_place_of_the_one_pressed", async () => {
+    const view = render(ChosenFile);
+    view.getByRole("button", { name: "Choose a file" }).focus();
+    await drop(fileOf("sales.zip", 2_000));
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Remove sales.zip" }));
+    cleanup();
+    render(ChosenFile);
+    await drop(fileOf("sales.zip", 2_000));
+    expect(document.activeElement).toBe(document.body);
+  });
+
   test("dsg_10_3_the_test_case_14_a_file_of_a_kind_not_accepted_names_the_kinds", async () => {
     const view = render(ChosenFile);
     await drop(fileOf("sales.csv", 10));
