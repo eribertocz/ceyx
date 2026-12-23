@@ -180,18 +180,6 @@ fn rel_3_3_the_trusted_authorities_are_checked_in_the_step_secrets() {
 }
 
 #[test]
-fn rel_3_4_a_second_issuer_entry_is_refused_at_its_place() {
-    let second = "[[identity.issuers]]\nid = \"partner\"\nissuer = \"https://partner.example\"\n\
-                  client_id = \"ceyx\"\nclient_secret = { env = \"PARTNER\" }\n\n[keys]";
-    let path = changed("delivery-second-issuer", "[keys]", second);
-    let (output, _) = run_on("serve", &path, &[], &no_file());
-    assert_eq!(
-        output,
-        "FAIL configuration CYX_ADM_CONFIG_INVALID /identity/issuers/1\nnot run\n"
-    );
-}
-
-#[test]
 fn rel_3_6_test_case_12_63_digits_as_a_signing_key_are_refused_at_its_item() {
     let digits = file("delivery-signing.key", "");
     let path = changed(

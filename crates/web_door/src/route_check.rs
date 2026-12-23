@@ -11,7 +11,8 @@ pub enum RouteCheck {
     /// A route of `/api`: the header of CON-29.1 and the origin of CON-29.3, which the checks
     /// of the server make, then the session or the link of the route.
     AntiForgeryHeader,
-    /// `GET /signin`, `GET /signin/return`: the attempt cookie and `state` (SGN-3.2, SGN-3.5).
+    /// `GET /signin`, `GET /signin/return`, `GET /signin/return/{issuer}`: the attempt cookie and
+    /// `state` (SGN-3.2, SGN-3.5).
     SignInAttempt,
     /// `POST /backchannel-logout`: the logout token only; never any cookie (SGN-7.2).
     LogoutToken,
@@ -56,9 +57,10 @@ const PROGRAM_START: &str = "/program/v1/";
 
 /// The routes outside `/api` and `/program` (CON-27.3), each with the check of its row of
 /// CON-29.2, in the order of that table.
-const EXEMPT_ROUTES: [(HttpMethod, &str, RouteCheck); 16] = [
+const EXEMPT_ROUTES: [(HttpMethod, &str, RouteCheck); 17] = [
     (Get, "/signin", RouteCheck::SignInAttempt),
     (Get, "/signin/return", RouteCheck::SignInAttempt),
+    (Get, "/signin/return/{issuer}", RouteCheck::SignInAttempt),
     (Post, "/backchannel-logout", RouteCheck::LogoutToken),
     (Post, "/signout", RouteCheck::SessionAndOrigin),
     (Get, "/healthz", RouteCheck::PublicReadOnly),

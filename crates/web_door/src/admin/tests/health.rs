@@ -3,6 +3,7 @@
 
 use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
 use ceyx_activity_log::verify::{Finding, FindingKind};
+use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::{
     ActivityVerificationFirstProblemWhat, ActivityVerificationOutcome, HealthIdentityProviderState,
     HealthStorageState, Instant, Uuid,
@@ -14,7 +15,7 @@ use ceyx_storage::tree::{FolderOwner, TreeAct, TreeChange};
 use super::super::health::{ServerAlive, configurations_differ, health_document};
 use super::super::verify::verification_document;
 use super::{ISSUER, Server, administrator, body_of, code_of, kept, members};
-use crate::admin::{DamageFound, Observed};
+use crate::admin::{DamageFound, Observed, ProviderObserved};
 
 /// The instant `text`.
 fn instant(text: &str) -> Instant {
@@ -34,10 +35,12 @@ fn alive(name: &str, version: &str, digit: char) -> ServerAlive {
 /// What the server of the tests observes: one server alive.
 pub(super) fn observed() -> Observed {
     Observed {
-        identity_provider: (
-            HealthIdentityProviderState::Reachable,
-            instant("2026-12-18T08:59:30Z"),
-        ),
+        identity_providers: vec![ProviderObserved {
+            id: Identifier::parse("people").unwrap(),
+            name: "Invented Company".to_owned(),
+            state: HealthIdentityProviderState::Reachable,
+            checked_at: instant("2026-12-18T08:59:30Z"),
+        }],
         storage: (
             HealthStorageState::Writable,
             instant("2026-12-18T08:59:50Z"),
@@ -59,7 +62,7 @@ async fn con_67_5_adm_3_12_sto_5_7_health_holds_what_the_server_observes_and_its
     assert!(body.contains("\"index\":{\"entries\":0,\"memory_bytes\":"));
     assert!(body.contains("\"configurations_differ\":false"));
     assert!(!body.contains("\"damaged\""));
-    assert_eq!(members(&body, "name"), ["ceyx-a"]);
+    assert_eq!(members(&body, "name"), ["Invented Company", "ceyx-a"]);
 }
 
 #[test]
@@ -79,6 +82,55 @@ fn con_67_5_adm_2_4_case_9_two_servers_of_one_version_with_two_hashes_differ() {
             .damaged
             .map(ceyx_contracts::document::SafeInteger::get),
         Some(2)
+    );
+}
+
+#[test]
+fn rel_5_8_con_67_5_each_identity_provider_is_listed_in_order_and_the_first_stays_by_itself() {
+    let mut seen = observed();
+    seen.identity_providers.push(ProviderObserved {
+        id: Identifier::parse("partner").unwrap(),
+        name: "Invented Partner".to_owned(),
+        state: HealthIdentityProviderState::Unreachable,
+        checked_at: instant("2026-12-18T08:59:31Z"),
+    });
+    let document = health_document(seen, (0, 0), None).unwrap();
+    assert_eq!(
+        document.identity_provider.state,
+        HealthIdentityProviderState::Reachable
+    );
+    let listed: Vec<(String, String, &str, String)> = document
+        .identity_providers
+        .unwrap()
+        .into_iter()
+        .map(|provider| {
+            (
+                provider.id.as_str().to_owned(),
+                provider.name,
+                provider.state.as_str(),
+                provider.checked_at.as_str().to_owned(),
+            )
+        })
+        .collect();
+    let item = |id: &str, name: &str, state, at: &str| {
+        (id.to_owned(), name.to_owned(), state, at.to_owned())
+    };
+    assert_eq!(
+        listed,
+        [
+            item(
+                "people",
+                "Invented Company",
+                "reachable",
+                "2026-12-18T08:59:30Z"
+            ),
+            item(
+                "partner",
+                "Invented Partner",
+                "unreachable",
+                "2026-12-18T08:59:31Z"
+            ),
+        ]
     );
 }
 

@@ -351,6 +351,7 @@ fn sgn_3_5_every_reason_has_a_name_for_the_log() {
         AttemptRefusal::StateUsed,
         AttemptRefusal::StateExpired,
         AttemptRefusal::NotOpened,
+        AttemptRefusal::ReturnAddressDifferent,
         AttemptRefusal::CookieAbsent,
         AttemptRefusal::CookieDifferent,
         AttemptRefusal::IssuerDifferent,

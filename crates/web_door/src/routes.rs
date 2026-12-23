@@ -11,6 +11,8 @@ use HttpMethod::{Delete, Get, Patch, Post};
 const V0_2: ReleaseVersion = ReleaseVersion::new(0, 2, 0);
 /// The version 0.3.0.
 const V0_3: ReleaseVersion = ReleaseVersion::new(0, 3, 0);
+/// The version 0.4.0.
+const V0_4: ReleaseVersion = ReleaseVersion::new(0, 4, 0);
 /// The version 0.5.0.
 const V0_5: ReleaseVersion = ReleaseVersion::new(0, 5, 0);
 /// The version 0.7.0.
@@ -143,11 +145,12 @@ const PUBLIC_LINK_ROUTES: [RouteRow; 14] = [
 ];
 
 /// The routes outside `/api` (CON-27.3), besides the screen paths.
-const OUTSIDE_API_ROUTES: [RouteRow; 16] = [
+const OUTSIDE_API_ROUTES: [RouteRow; 17] = [
     (Get, "/assets/{file}", V0_2),
     (Get, "/public", V0_16),
     (Get, "/signin", V0_2),
     (Get, "/signin/return", V0_2),
+    (Get, "/signin/return/{issuer}", V0_4),
     (Post, "/signout", V0_2),
     (Post, "/backchannel-logout", V0_2),
     (Get, "/healthz", V0_2),

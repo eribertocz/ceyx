@@ -3,6 +3,7 @@
 
 mod discovery;
 mod encoding;
+mod entries;
 mod fakes;
 mod finish;
 mod keys;
@@ -18,12 +19,15 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::Uuid;
+use ceyx_http_server::CookieValue;
 use ceyx_storage::session::{SealedSteps, SessionKeys};
 
 use super::{
-    AttemptSettings, ClientIdentity, ClientProof, GroupsSource, KeptPlace, ProviderMetadata,
-    ReturnAddress, SecretText, SignInAttempts, StartLimits, StartedAttempt,
+    AcceptedAttempt, ArrivedAt, AttemptSettings, ClientIdentity, ClientProof, FinishFailure,
+    GroupsSource, KeptPlace, ProviderAnswer, ProviderMetadata, ReturnAddress, SecretText,
+    SignInAttempts, StartLimits, StartedAttempt,
 };
 use fakes::{FakeProvider, MemoryStore};
 
@@ -56,6 +60,9 @@ const KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3
 
 /// Another key: the bytes 0x40 to 0x5f.
 const OTHER_KEY: &str = "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f";
+
+/// The `id` of the first issuer entry.
+const FIRST_ENTRY: &str = "people";
 
 /// 2026-12-10T09:00:12.500Z in nanoseconds since 1970.
 const START_NANOSECONDS: i128 = 1_796_893_212_500_000_000;
@@ -117,6 +124,7 @@ impl Setup {
                 ClientProof::Secret(SecretText::new(CLIENT_SECRET.to_owned())),
             ),
             settings: AttemptSettings {
+                entry: entry(FIRST_ENTRY),
                 return_address: ReturnAddress::of_server(SERVER_ADDRESS),
                 life: Duration::from_mins(10),
             },
@@ -159,6 +167,36 @@ impl Setup {
     fn wait(&self, seconds: u64) {
         self.clock.advance(Duration::from_secs(seconds));
     }
+}
+
+impl SignInAttempts<'_> {
+    /// Accepts `answer` at the return address of the only entry of the installation in the browser
+    /// that sends `cookie`, and exchanges its code: a whole return.
+    async fn finish(
+        &self,
+        answer: &ProviderAnswer,
+        cookie: Option<&CookieValue>,
+    ) -> Result<AcceptedAttempt, FinishFailure> {
+        let arrived_at = ArrivedAt {
+            steps: SealedSteps {
+                server: self.steps.server.clone(),
+                ..self.steps
+            },
+            limits: self.limits,
+            entry: &self.settings.entry,
+            issuer: self.provider.issuer(),
+            is_only_entry: true,
+        };
+        let accepted = arrived_at.accept(answer.clone(), cookie).await?;
+        self.exchange_code(accepted)
+            .await
+            .map_err(FinishFailure::Refused)
+    }
+}
+
+/// The `id` of an issuer entry.
+fn entry(id: &str) -> Identifier {
+    Identifier::parse(id).unwrap()
 }
 
 /// The keys of `keys.sessions` holding `key`.

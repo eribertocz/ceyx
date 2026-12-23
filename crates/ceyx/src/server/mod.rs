@@ -1,7 +1,7 @@
 //! The server of `ceyx serve` (ADM-7.13, ADM-7.14, ADM-8.6): what the commands hand over once
-//! `server.listen` opened its address, made into the web door with every handler of 0.3.0, the
+//! `server.listen` opened its address, made into the web door with every handler of 0.4.0, the
 //! index and the rounds of the feeds, the turns of Maintenance, the proofs of the store, the
-//! issuer and the renewal of the sessions' tokens, served until the signal to stop, then stopped.
+//! issuers and the renewal of the sessions' tokens, served until the signal to stop, then stopped.
 
 mod application;
 mod asker;
@@ -56,17 +56,16 @@ use ceyx_storage::session::HeldSessions;
 use ceyx_storage::store::{GuardedStore, StoreProof};
 use ceyx_telemetry::Metrics;
 use ceyx_web_door::route_table;
-use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 use door::web_door;
 use index_start::store_bundles;
-use issuer::KnownIssuer;
+use issuer::KnownIssuers;
 use library_state::LibraryState;
 use proving::{Proving, StorageProved, keep_proving};
 use renewing::{RenewedSessions, keep_renewing};
-use rounds::{follow_feeds, keep_issuer};
+use rounds::{follow_feeds, keep_issuers};
 use settings::ServerValues;
 use shared::Shared;
 use turns::take_turns;
@@ -189,8 +188,7 @@ fn shared_state(
         server,
         grants: RoleGrants::from_configuration(configuration),
         calls: lasting.calls,
-        provider: ProviderHolder::new(),
-        issuer: KnownIssuer::default(),
+        issuers: KnownIssuers::new(values.entries.len()),
         index: SessionIndex::new(),
         feed: RwLock::new(Some(Box::leak(Box::new(AsyncMutex::new(lasting.feed))))),
         memory: AsyncMutex::new(HeldSessions::new()),
@@ -223,7 +221,7 @@ async fn serve(
     tokio::spawn(follow_feeds(shared, is_stored));
     tokio::spawn(take_turns(shared));
     tokio::spawn(keep_proving(shared));
-    tokio::spawn(keep_issuer(shared));
+    tokio::spawn(keep_issuers(shared));
     tokio::spawn(keep_renewing(shared));
     server
         .serve(listener, async {

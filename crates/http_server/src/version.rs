@@ -32,4 +32,4 @@ impl fmt::Display for ReleaseVersion {
 }
 
 /// The version of this build of Ceyx.
-pub const CURRENT_VERSION: ReleaseVersion = ReleaseVersion::new(0, 3, 0);
+pub const CURRENT_VERSION: ReleaseVersion = ReleaseVersion::new(0, 4, 0);

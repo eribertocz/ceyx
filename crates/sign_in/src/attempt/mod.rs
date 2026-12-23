@@ -2,7 +2,7 @@
 //! pushed authorization requests, the return address and the start limit (SGN-3, SGN-5.1).
 //!
 //! Ceyx is a confidential client of the company's provider (SGN-1.1, [`ClientIdentity`]); it
-//! trusts only the configured issuer, compared by exact text (SGN-1.4). The provider's
+//! trusts only the configured issuers, compared by exact text (SGN-1.4). The provider's
 //! addresses come from its discovery document ([`discover`], [`ProviderMetadata`]) and its keys
 //! are kept and refreshed ([`ProviderKeys`], SGN-2.2); every call takes at most the time of
 //! PRF-4 and 1 MiB and follows no redirect ([`ProviderCalls`]).
@@ -11,10 +11,12 @@
 //! for the code with PKCE `S256` and the scopes of [`SCOPE`] (SGN-3.1, SGN-5.1), pushes the
 //! request when the provider offers it (SGN-3.4), and keeps the attempt sealed, named by its
 //! `state`, bound to the browser by its cookie, with the place the person was going to
-//! ([`KeptPlace`], SGN-3.2, SGN-3.3). [`SignInAttempts::finish`] accepts the answer at the
-//! fixed [`ReturnAddress`] once, or refuses it with `CYX_SIGN_FAILED` and the reason for the
-//! log ([`AttemptRefusal`], SGN-3.5), and exchanges the code ([`ExchangedTokens`]). The
-//! refresh grant of a renewal is proved and read the same way (SGN-5.3).
+//! ([`KeptPlace`], SGN-3.2, SGN-3.3) and the `id` of the issuer entry it is at (REL-5.4), which
+//! alone says which issuer an answer is of. [`ArrivedAt::accept`] accepts the answer at the
+//! fixed [`ReturnAddress`] of that entry once, or refuses it with `CYX_SIGN_FAILED` and the
+//! reason for the log ([`AttemptRefusal`], SGN-3.5, REL-5.5), before any call to a provider;
+//! [`SignInAttempts::exchange_code`] exchanges its code ([`ExchangedTokens`]). The refresh grant of a
+//! renewal is proved and read the same way (SGN-5.3).
 //!
 //! When the groups come from the user information endpoint ([`GroupsSource`], SGN-2.4), the
 //! discovery document must name it, and [`read_user_information`] asks it once with the access
@@ -42,9 +44,10 @@ mod values;
 
 pub use client::{ClientIdentity, ClientProof};
 pub use discovery::{GroupsSource, ProviderMetadata, discover};
+pub(crate) use encoding::from_base64url;
 pub use exchange::ExchangedTokens;
 pub(crate) use exchange::{RefreshAnswer, TokenAnswer, refresh};
-pub use finish::{AcceptedAttempt, ProviderAnswer};
+pub use finish::{AcceptedAnswer, AcceptedAttempt, ArrivedAt, ProviderAnswer};
 pub use keys::{KEYS_LONGEST_KEPT, ProviderKeys, UNKNOWN_KEY_PAUSE};
 pub use limits::StartLimits;
 pub use place::{KeptPlace, ReturnAddress};

@@ -9,6 +9,7 @@ mod check;
 mod clean;
 mod delivery;
 mod identity;
+mod issuers;
 mod layout;
 mod lines;
 mod restore;

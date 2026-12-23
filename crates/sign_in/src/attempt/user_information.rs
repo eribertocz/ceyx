@@ -55,7 +55,7 @@ pub struct UserInformation {
 }
 
 impl UserInformation {
-    /// The groups the member `claim` gives, the claim `identity.groups_claim` names
+    /// The groups the member `claim` gives, the claim the `groups_claim` of the entry names
     /// (SGN-2.4): none when it is missing or is not a list of texts (SGN-6.3).
     #[must_use]
     pub fn groups(&self, claim: &str) -> Groups {

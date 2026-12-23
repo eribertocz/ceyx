@@ -5,13 +5,14 @@ use ceyx_contracts::document::{Node, SafeInteger};
 use ceyx_contracts::generated::StepBody;
 use ceyx_storage::sequence::StepHolding;
 
-use super::START_NANOSECONDS;
+use super::{FIRST_ENTRY, START_NANOSECONDS, entry};
 use crate::attempt::record::AttemptRecord;
 use crate::attempt::{KeptPlace, SecretText};
 
 /// An attempt toward `/dashboards/sales`.
 fn record() -> AttemptRecord {
     AttemptRecord {
+        entry: Some(entry(FIRST_ENTRY)),
         nonce: SecretText::new("nonce-1".to_owned()),
         verifier: SecretText::new("verifier-1".to_owned()),
         cookie_digest: [7; 32],

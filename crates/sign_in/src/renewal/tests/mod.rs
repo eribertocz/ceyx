@@ -5,6 +5,7 @@ mod contested;
 mod due;
 mod failure;
 mod fakes;
+mod issuers;
 mod one_at_a_time;
 mod pauses;
 mod person;
@@ -114,6 +115,7 @@ impl Installation {
             algorithms: &[SignatureAlgorithm::EdDsa],
             groups_claim: "groups",
             groups_from: self.groups_from,
+            group_prefix: "",
             grants: &self.grants,
         }
     }
@@ -224,6 +226,7 @@ impl Server {
                 longest: Duration::from_hours(12),
                 screen_longest: None,
             },
+            issuers: crate::session::tests::issuers(),
         }
     }
 

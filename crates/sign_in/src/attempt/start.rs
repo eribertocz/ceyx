@@ -5,6 +5,7 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_crypto::sha256;
 use ceyx_http_server::{CookieName, CookieValue, RedirectAddress, SetCookie};
@@ -25,16 +26,19 @@ use super::values::AttemptValues;
 /// scopes of Accipiter of 0.2.0.
 pub const SCOPE: &str = "openid accipiter:discover accipiter:query";
 
-/// The settings of the attempts of one installation.
+/// The settings of the attempts at one issuer entry of the installation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttemptSettings {
-    /// The return address (SGN-3.3).
+    /// The `id` of the entry, which each attempt keeps (REL-5.4).
+    pub entry: Identifier,
+    /// The return address of the entry (SGN-3.3, REL-5.5).
     pub return_address: ReturnAddress,
     /// How long an attempt is kept, `sign_in.attempt_life` [Default: 10 minutes] (SGN-3.2).
     pub life: Duration,
 }
 
-/// The attempts of one server: its sealed steps, its provider and its limits.
+/// The attempts of one server at one issuer entry: its sealed steps, the provider of the entry and
+/// the limits, which every entry shares.
 pub struct SignInAttempts<'a> {
     /// The sealed steps of the server, with its clock and randomness ports (SGN-1.6).
     pub steps: SealedSteps<'a>,
@@ -44,7 +48,7 @@ pub struct SignInAttempts<'a> {
     pub provider: &'a ProviderMetadata,
     /// Ceyx as its client (SGN-1.1).
     pub client: &'a ClientIdentity,
-    /// The settings.
+    /// The settings of the entry.
     pub settings: &'a AttemptSettings,
     /// The limits of starting (SGN-3.19).
     pub limits: &'a Mutex<StartLimits>,
@@ -65,9 +69,10 @@ impl SignInAttempts<'_> {
     ///
     /// The attempt is admitted by the limits first (SGN-3.19). Its authorization request asks
     /// for the code with PKCE `S256` (SGN-3.1) and the scopes of [`SCOPE`] (SGN-5.1), with its
-    /// own `state` and `nonce` and the fixed return address (SGN-3.2, SGN-3.3); it is pushed
-    /// to the provider when the provider offers it (SGN-3.4). The attempt is then kept,
-    /// sealed, in the sequence named by its `state` (SGN-3.2).
+    /// own `state` and `nonce` and the fixed return address of the entry (SGN-3.2, SGN-3.3); it
+    /// is pushed to the provider when the provider offers it (SGN-3.4). The attempt is then kept
+    /// with the `id` of the entry, sealed, in the sequence named by its `state` (SGN-3.2,
+    /// REL-5.4).
     ///
     /// # Errors
     ///
@@ -106,6 +111,7 @@ impl SignInAttempts<'_> {
         let wall = self.steps.clock.wall_time();
         let expires = (wall + self.settings.life).ok_or_else(Failure::internal)?;
         let record = AttemptRecord {
+            entry: Some(self.settings.entry.clone()),
             nonce: values.nonce.clone(),
             verifier: values.verifier.clone(),
             cookie_digest: sha256(cookie.bits()),
@@ -171,7 +177,7 @@ impl SignInAttempts<'_> {
     }
 
     /// The limits, locked.
-    pub(super) fn limits(&self) -> Result<std::sync::MutexGuard<'_, StartLimits>, Failure> {
+    fn limits(&self) -> Result<std::sync::MutexGuard<'_, StartLimits>, Failure> {
         self.limits.lock().map_err(|_| Failure::internal())
     }
 }
