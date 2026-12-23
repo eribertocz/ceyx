@@ -42,13 +42,22 @@ export function output(page: Page, name: string) {
   return page.getByTestId(name);
 }
 
-/** Waits until nothing on `page` is in the middle of a movement but the marks of waiting. */
+/**
+ * Waits until nothing on `page` is in the middle of a movement but the marks of waiting. A control
+ * that was pressed is waited for too: it moves back once its `data-pressed` leaves.
+ */
 export async function settled(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const isFinite = (movement: Animation): boolean =>
-      movement.effect?.getComputedTiming().endTime !== Infinity;
-    const moving = document.getAnimations().filter(isFinite);
-    await Promise.allSettled(moving.map((movement) => movement.finished));
+    const isMoving = (movement: Animation): boolean =>
+      movement.playState !== "finished" && movement.effect?.getComputedTiming().endTime !== Infinity;
+    for (;;) {
+      const moving = document.getAnimations().filter(isMoving);
+      if (moving.length === 0 && document.querySelector("[data-pressed]") === null) {
+        return;
+      }
+      await Promise.allSettled(moving.map((movement) => movement.finished));
+      await new Promise(requestAnimationFrame);
+    }
   });
 }
 
