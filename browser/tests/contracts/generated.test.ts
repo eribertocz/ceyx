@@ -132,6 +132,9 @@ describe("the readers generated from the schemas", () => {
       if (!isExpected(expected)) {
         throw new Error(`${folder}/expected.json has another form`);
       }
+      // The code of a finding of `ceyx.step` is not compared, only its place.
+      const told = (place?: string, code?: string) =>
+        contract === "ceyx.step" ? [place] : [place, code];
       const files = (await filesOf("test-kit", folder)).filter(
         ([name]) => name !== "expected.json",
       );
@@ -140,10 +143,9 @@ describe("the readers generated from the schemas", () => {
         const wanted = expected[name];
         const first = findingsOf(bytes, contract)[0];
         expect(first, `${folder}/${name}`).toBeDefined();
-        expect(first?.place.text, `${folder}/${name}`).toBe(wanted?.pointer);
-        if (contract !== "ceyx.step") {
-          expect(first?.code, `${folder}/${name}`).toBe(wanted?.code);
-        }
+        expect(told(first?.place.text, first?.code), `${folder}/${name}`).toEqual(
+          told(wanted?.pointer, wanted?.code),
+        );
       }
       kits += 1;
     }

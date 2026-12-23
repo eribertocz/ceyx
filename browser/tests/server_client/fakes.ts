@@ -29,7 +29,7 @@ export class FakeServer {
   }
 
   /** Adds `answer` at the end of the script. */
-  then(answer: ScriptedAnswer | ((request: SentRequest) => ScriptedAnswer)): this {
+  answerNext(answer: ScriptedAnswer | ((request: SentRequest) => ScriptedAnswer)): this {
     this.#script.push(answer);
     return this;
   }

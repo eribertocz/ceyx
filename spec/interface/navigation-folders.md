@@ -25,7 +25,7 @@ The addresses and the bars are NAV-16; the acts and their answers are CON-16 and
 - **NAV-18.3.** **The list.** The folders directly in the open folder, from the tree, then its
   entries from `GET /entries` with `folder`, in pages, with "Load more". As a List with columns
   `folders.list` (NAV-12.3): name with the icon of its kind, kind, last published
-  (`folders.published` with the date and who, or `folders.never_published`) and the mark
+  (the date and who, whose text enters with `publish`, or `folders.never_published`) and the mark
   `folders.reviewed` (icon `badge-check`) of an entry with `endorsed`; the count of broken
   references is absent until CON-16.17 enters. The headers name and last published sort, with
   `order` `name` (the default) and `changed`; a folder row stays first, by name. As cards, each
@@ -155,7 +155,6 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | `folders.name` | Name | Nombre | NAV-18.3 |
 | `folders.kind` | Kind | Tipo | NAV-18.3 |
 | `folders.last_published` | Last published | Última publicación | NAV-18.3 |
-| `folders.published` | {date} by {name} | {date} por {name} | NAV-18.3 |
 | `folders.never_published` | Not published | Sin publicar | NAV-18.3 |
 | `folders.reviewed` | Reviewed | Revisado | NAV-18.3 |
 | `folders.empty` | This folder is empty. | Esta carpeta está vacía. | NAV-18.3 |
@@ -214,11 +213,11 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | `access.add` | Add the group | Agregar el grupo | NAV-19.6 |
 | `access.remove` | Remove the group {name} | Quitar el grupo {name} | NAV-19.6 |
 | `access.full` | A folder has at most 100 grants. | Una carpeta tiene como máximo 100 permisos. | NAV-19.6 |
-| `preview.gain` | {count, plural, one {# group gains access} other {# groups gain access}} | {count, plural, one {# grupo obtiene acceso} other {# grupos obtienen acceso}} | NAV-19.7 |
-| `preview.lose` | {count, plural, one {# group loses access} other {# groups lose access}} | {count, plural, one {# grupo pierde el acceso} other {# grupos pierden el acceso}} | NAV-19.7 |
-| `preview.change` | {count, plural, one {# group changes level} other {# groups change level}} | {count, plural, one {# grupo cambia de nivel} other {# grupos cambian de nivel}} | NAV-19.7 |
+| `preview.gain` | {count, plural, one {# group gains access} other {# groups gain access}} | {count, plural, one {# grupo obtiene acceso} many {# grupos obtienen acceso} other {# grupos obtienen acceso}} | NAV-19.7 |
+| `preview.lose` | {count, plural, one {# group loses access} other {# groups lose access}} | {count, plural, one {# grupo pierde el acceso} many {# grupos pierden el acceso} other {# grupos pierden el acceso}} | NAV-19.7 |
+| `preview.change` | {count, plural, one {# group changes level} other {# groups change level}} | {count, plural, one {# grupo cambia de nivel} many {# grupos cambian de nivel} other {# grupos cambian de nivel}} | NAV-19.7 |
 | `preview.levels` | {before} to {after} | De {before} a {after} | NAV-19.7 |
-| `preview.omitted` | And {count, plural, one {# more change} other {# more changes}} not listed. | Y {count, plural, one {# cambio más que no se muestra} other {# cambios más que no se muestran}}. | NAV-19.7 |
+| `preview.omitted` | And {count, plural, one {# more change} other {# more changes}} not listed. | Y {count, plural, one {# cambio más que no se muestra} many {# cambios más que no se muestran} other {# cambios más que no se muestran}}. | NAV-19.7 |
 | `preview.none` | No one gains or loses access. | Nadie obtiene ni pierde acceso. | NAV-19.7 |
 | `dialog.delete.title` | Move {name} to the trash bin? | ¿Mover {name} a la papelera? | NAV-19.8 |
 | `dialog.delete.entry` | It can be recovered from the trash bin until it is removed for good. | Se puede recuperar desde la papelera hasta que se elimine definitivamente. | NAV-19.8 |

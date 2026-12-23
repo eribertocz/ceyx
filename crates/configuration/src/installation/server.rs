@@ -132,6 +132,17 @@ pub(super) fn is_development(configuration: &Configuration) -> bool {
 impl Configuration {
     /// Gives `server.name`, when the file leaves it out, the feed identity of this start: the
     /// 36 characters of `feed_identity` (CFG-2.15, STO-5.1). A name the file writes is kept.
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyPath, Registry, read};
+    /// use uuid::Uuid;
+    ///
+    /// let file = "[storage]\nendpoint = 'https://s3.example.com'\nbucket = 'ceyx'\n";
+    /// let mut configuration = read(file, &Registry::installation()).unwrap();
+    /// configuration.name_server(Uuid::nil());
+    /// let name = KeyPath::parse("server.name").unwrap();
+    /// assert_eq!(configuration.text(&name), Some("00000000-0000-0000-0000-000000000000"));
+    /// ```
     pub fn name_server(&mut self, feed_identity: Uuid) {
         let path = server("name");
         if self.value(&path).is_none() {

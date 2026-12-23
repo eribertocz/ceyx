@@ -17,6 +17,17 @@ const SERVER: &str = "server";
 ///
 /// `None` when the file cannot be read, is not TOML, has no table `server` or gives one of the two
 /// keys a value it does not accept.
+///
+/// ```
+/// use ceyx_configuration::{Registry, read_listening_address};
+///
+/// let path = std::env::temp_dir().join(format!("ceyx-example-{}.toml", std::process::id()));
+/// std::fs::write(&path, "[server]\nlisten_port = 9443\n[session]\nidle = 'never'\n")?;
+/// let address = read_listening_address(&path, &Registry::installation_0_4_0());
+/// std::fs::remove_file(&path)?;
+/// assert_eq!(address, "127.0.0.1:9443".parse().ok());
+/// # Ok::<(), std::io::Error>(())
+/// ```
 #[must_use]
 pub fn read_listening_address(path: &Path, registry: &Registry) -> Option<SocketAddr> {
     let text = std::fs::read_to_string(path).ok()?;
