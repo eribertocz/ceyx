@@ -1,7 +1,7 @@
 # 28. Delivery
 
 How Ceyx is delivered so that `ornis` installs, configures, starts, checks, backs up and upgrades
-it, under the delivery contract C6 1.0 of `ornis` (its rules are named `DLV-…` there). Every rule
+it, under the delivery contract C6 1.1 of `ornis` (its rules are named `DLV-…` there). Every rule
 here enters with 0.4.0. Where one of them changes a key, a line or a file of an earlier chapter,
 it says so, and wins from 0.4.0 on. The sign-in with several issuers is REL-5; the format of the
 sheet itself belongs to C6 and is not repeated.
@@ -80,7 +80,7 @@ sheet itself belongs to C6 and is not repeated.
 
 | Field | Value |
 |---|---|
-| `delivery_contract`, `module`, `kind` | `1.0`, `ceyx`, `service` |
+| `delivery_contract`, `module`, `kind` | `1.1`, `ceyx`, `service` |
 | `programs` | `ceyx`, role `main` |
 | `commands.start` | `serve --config {configuration}` |
 | `commands.check_configuration` | `check --config {configuration}` |
@@ -95,7 +95,7 @@ sheet itself belongs to C6 and is not repeated.
 | `stop_seconds` | 60 (REL-4.5) |
 | `exit_codes` | 0 `Every step passed`, 1 `A check or a step failed`, 2 `The command could not run` (ADM-7.2) |
 | `state` | One place: `name` `store`, `role` `durable`, `configuration_key` `storage.folder`, `places` `directory` |
-| `backup.method` | `commands` |
+| `backup.method`, `backup.while` | `commands`, `both`: a backup is a consistent cut while people work (STO-11.4), so `ornis` never stops Ceyx to make one (DLV-10.8) |
 | `upgrade.reads_state_from` | `>=0.1.0, <=<version>` |
 | `upgrade.migration`, `upgrade.downgrade` | `automatic`, `restore_only` |
 | `upgrade.configuration_changes` | The rows of REL-3.9 for 0.4.0: `server.listen` as two rows `removed`, one for each key that replaces it; the keys of `identity` as `renamed` to `identity.issuers.<name>`. Empty afterwards unless a version adds one |
