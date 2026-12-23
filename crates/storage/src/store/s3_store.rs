@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness};
-use ceyx_contracts::error::Failure;
+use ceyx_contracts::error::{ErrorClass, Failure};
 use ceyx_http_client::{HttpClient, Method, OutboundAnswer, OutboundCall, OutboundFailure};
+use ceyx_telemetry::{Outcome, StorageOperation};
 
 use super::credential_source::CredentialSource;
 use super::failures::{corrupt, unavailable};
@@ -16,7 +17,7 @@ use super::list_page::read_list_page;
 use super::retry_budget::{RetryBudget, pause};
 use super::s3_location::S3Location;
 use super::s3_request::UnsignedRequest;
-use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
+use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, StoreTelemetry};
 
 /// The largest answer whose body is never kept: that of a create, a delete or the clock check,
 /// and of a read that finds no object (STO-4.12). A read accepts at least this much.
@@ -65,6 +66,8 @@ pub struct S3Store {
     pub(super) randomness: Arc<dyn Randomness>,
     /// The requests of the last 10 s, for the budget of retries.
     pub(super) budget: RetryBudget,
+    /// Where each request sent is counted.
+    telemetry: StoreTelemetry,
 }
 
 impl S3Store {
@@ -95,6 +98,7 @@ impl S3Store {
             clock,
             randomness,
             budget: RetryBudget::default(),
+            telemetry: StoreTelemetry::default(),
         }
     }
 
@@ -123,7 +127,7 @@ impl S3Store {
     }
 
     /// Signs `request` now, with the keys or the set held at this moment, and sends it once as
-    /// `call`. The budget is the caller's.
+    /// `call`, counted as one request. The budget is the caller's.
     ///
     /// # Errors
     ///
@@ -143,7 +147,15 @@ impl S3Store {
                 request.signed(self.clock.wall_time(), &self.location, &*set)?
             }
         };
-        Ok(self.http.send(call, signed).await)
+        let sending = self.http.send(call, signed);
+        Ok(match operation_of(call) {
+            Some(operation) => {
+                self.telemetry
+                    .measured(operation, sending, outcome_of)
+                    .await
+            }
+            None => sending.await,
+        })
     }
 
     /// Sends `request` as `call`, then retries it at most twice while it fails, expires or is
@@ -303,6 +315,35 @@ impl ObjectStore for S3Store {
 
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
         Box::pin(self.delete_object(name))
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        Some(&self.telemetry)
+    }
+}
+
+/// The operation `call` is a request of; none for a call to another neighbor.
+const fn operation_of(call: OutboundCall) -> Option<StorageOperation> {
+    match call {
+        OutboundCall::StorageRead => Some(StorageOperation::Read),
+        OutboundCall::StorageCreate => Some(StorageOperation::Create),
+        OutboundCall::StorageList => Some(StorageOperation::List),
+        OutboundCall::StorageDelete => Some(StorageOperation::Delete),
+        _ => None,
+    }
+}
+
+/// The outcome `reply` is counted with: "exists" and "absent" are clear answers of the store, an
+/// answer over its limit is damage (STO-4.12), and anything else is no answer.
+fn outcome_of(reply: &Reply) -> Outcome {
+    match reply {
+        Ok(answer)
+            if is_success(answer.status())
+                || matches!(answer.status(), NOT_FOUND | PRECONDITION_FAILED) =>
+        {
+            Outcome::Ok
+        }
+        Err(OutboundFailure::AnswerTooLarge) => Outcome::Error(corrupt().class()),
+        _ => Outcome::Error(ErrorClass::Unavailable),
     }
 }
 

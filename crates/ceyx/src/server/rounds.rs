@@ -245,7 +245,7 @@ pub(crate) async fn follow_feeds(shared: &'static Shared, mut is_stored: bool) {
             }
             None => {}
         }
-        shared.clock.sleep(ROUND_EVERY).await;
+        shared.pause(ROUND_EVERY).await;
     }
 }
 
@@ -254,7 +254,7 @@ pub(crate) async fn follow_feeds(shared: &'static Shared, mut is_stored: bool) {
 pub(crate) async fn keep_issuer(shared: &'static Shared) {
     while !shared.is_stopping() {
         let _ = shared.issuer.refresh(&shared.issuer_source()).await;
-        shared.clock.sleep(ISSUER_EVERY).await;
+        shared.pause(ISSUER_EVERY).await;
     }
 }
 

@@ -3,7 +3,6 @@
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness, WallTime};
@@ -64,7 +63,7 @@ fn adm_6_1_test_case_9_not_ready_while_loading_behind_without_keys_or_stopping()
     shared.library.start.loaded().unwrap();
     shared.library.following.completed_at(clock.monotonic());
     assert!(readiness.is_ready());
-    shared.stopping.store(true, Ordering::SeqCst);
+    shared.begin_stopping();
     assert!(!readiness.is_ready(), "while stopping");
 }
 
@@ -149,7 +148,7 @@ fn adm_6_1_alive_and_ready_answer_200_and_not_ready_503_with_no_body() {
         .block_on(shared.issuer.refresh(&shared.issuer_source()))
         .unwrap();
     assert_eq!(ask("/readyz"), ok());
-    shared.stopping.store(true, Ordering::SeqCst);
+    shared.begin_stopping();
     assert_eq!(ask("/readyz"), not_ready);
     assert_eq!(ask("/healthz"), ok());
 }

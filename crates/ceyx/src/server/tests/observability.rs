@@ -9,7 +9,7 @@ use ceyx_crypto::SystemRandomness;
 
 use super::library::block_on;
 use super::{configuration_text, folder, free_port, secrets};
-use crate::server::technical_log::TechnicalLog;
+use crate::server::observability::Observability;
 
 /// Opens the log of the configuration of the store folder `name` with the lines `more`, writes one
 /// record through it and stops it.
@@ -21,7 +21,7 @@ fn open_and_stop(name: &str, more: &str) {
     let randomness: Arc<dyn Randomness> = Arc::new(SystemRandomness);
     block_on(async {
         let (log, lines) =
-            TechnicalLog::open(&configuration, &secrets, &clock, &randomness).unwrap();
+            Observability::open(&configuration, &secrets, &clock, &randomness).unwrap();
         tracing::subscriber::with_default(lines, || tracing::info!(event = "invented"));
         log.stop().await;
     });

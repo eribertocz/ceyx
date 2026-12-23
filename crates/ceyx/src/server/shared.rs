@@ -4,7 +4,8 @@
 //! activity log, the metrics, the servers alive and the state of the library.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
+use std::time::Duration;
 
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
@@ -21,7 +22,7 @@ use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps};
 use ceyx_telemetry::Metrics;
 use ceyx_web_door::sign_in::ProviderHolder;
-use tokio::sync::{Mutex as AsyncMutex, RwLock};
+use tokio::sync::{Mutex as AsyncMutex, RwLock, watch};
 
 use super::issuer::{IssuerSource, KnownIssuer};
 use super::library_state::LibraryState;
@@ -87,7 +88,7 @@ pub(crate) struct Shared {
     /// gives this server's share of the limits of requests (STO-7.5, ADM-5.3).
     pub(crate) alive: Arc<ServersAlive<Uuid>>,
     /// Whether the server is stopping (ADM-8.6).
-    pub(crate) stopping: AtomicBool,
+    pub(crate) stopping: watch::Sender<bool>,
     /// The requests in course (ADM-8.6).
     pub(crate) in_course: AtomicUsize,
 }
@@ -130,7 +131,23 @@ impl Shared {
 
     /// Whether the server is stopping (ADM-8.6).
     pub(crate) fn is_stopping(&self) -> bool {
-        self.stopping.load(Ordering::SeqCst)
+        *self.stopping.borrow()
+    }
+
+    /// Says that the server is stopping: from now on it is "not ready", and what it does on its
+    /// own ends (ADM-8.6).
+    pub(crate) fn begin_stopping(&self) {
+        self.stopping.send_replace(true);
+    }
+
+    /// Waits for `duration` between two turns of a work the server does on its own, or less when
+    /// the server begins to stop.
+    pub(crate) async fn pause(&self, duration: Duration) {
+        let mut stopping = self.stopping.subscribe();
+        tokio::select! {
+            () = self.clock.sleep(duration) => {}
+            _ = stopping.wait_for(|stopping| *stopping) => {}
+        }
     }
 }
 

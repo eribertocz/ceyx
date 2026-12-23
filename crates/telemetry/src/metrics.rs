@@ -4,6 +4,7 @@
 mod of_0_3_0;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use opentelemetry::KeyValue;
 use opentelemetry::metrics::{Counter, Gauge, Histogram, Meter};
@@ -51,8 +52,9 @@ struct Instruments {
     requests: Counter<u64>,
     /// `ceyx_request_duration_seconds`.
     request_duration: Histogram<f64>,
-    /// `ceyx_requests_in_progress`.
-    requests_in_progress: Gauge<u64>,
+    /// The value of `ceyx_requests_in_progress`, read when the metrics are collected: written by
+    /// each request, two that end at once could leave the older count.
+    requests_in_progress: Arc<AtomicU64>,
     /// `ceyx_storage_requests_total`.
     storage_requests: Counter<u64>,
     /// `ceyx_storage_request_duration_seconds`.
@@ -83,20 +85,39 @@ fn seconds_histogram(meter: &Meter, name: &'static str) -> Histogram<f64> {
         .build()
 }
 
+/// A counter without a label named `name`. It is sent from the start, with the value 0, so that
+/// an alert on it has a value before the first event.
+fn counter_from_zero(meter: &Meter, name: &'static str) -> Counter<u64> {
+    let counter = meter.u64_counter(name).build();
+    counter.add(0, &[]);
+    counter
+}
+
+/// Registers `ceyx_requests_in_progress` on `meter` and gives its value.
+fn observe_in_progress(meter: &Meter) -> Arc<AtomicU64> {
+    let count = Arc::new(AtomicU64::new(0));
+    let observed = Arc::clone(&count);
+    meter
+        .u64_observable_gauge("ceyx_requests_in_progress")
+        .with_callback(move |observer| observer.observe(observed.load(Ordering::SeqCst), &[]))
+        .build();
+    count
+}
+
 impl Instruments {
     /// The instruments made by `meter`.
     fn new(meter: &Meter) -> Self {
         Self {
             requests: meter.u64_counter("ceyx_requests_total").build(),
             request_duration: seconds_histogram(meter, "ceyx_request_duration_seconds"),
-            requests_in_progress: meter.u64_gauge("ceyx_requests_in_progress").build(),
+            requests_in_progress: observe_in_progress(meter),
             storage_requests: meter.u64_counter("ceyx_storage_requests_total").build(),
             storage_request_duration: seconds_histogram(
                 meter,
                 "ceyx_storage_request_duration_seconds",
             ),
-            storage_conflicts: meter.u64_counter("ceyx_storage_conflicts_total").build(),
-            storage_void_steps: meter.u64_counter("ceyx_storage_void_steps_total").build(),
+            storage_conflicts: counter_from_zero(meter, "ceyx_storage_conflicts_total"),
+            storage_void_steps: counter_from_zero(meter, "ceyx_storage_void_steps_total"),
             feeds_round_age: meter.f64_gauge("ceyx_feeds_round_age_seconds").build(),
             index_entries: meter.u64_gauge("ceyx_index_entries").build(),
             servers_alive: meter.u64_gauge("ceyx_servers_alive").build(),
@@ -137,11 +158,18 @@ impl Metrics {
         }
     }
 
-    /// `ceyx_requests_in_progress` is `count`.
-    pub fn requests_in_progress(&self, count: u64) {
-        if let Some(instruments) = &self.0 {
-            instruments.requests_in_progress.record(count, &[]);
+    /// Counts one more request in `ceyx_requests_in_progress`, for as long as what it gives
+    /// lives.
+    #[must_use]
+    pub fn request_started(&self) -> RequestInProgress {
+        let count = self
+            .0
+            .as_ref()
+            .map(|instruments| Arc::clone(&instruments.requests_in_progress));
+        if let Some(count) = &count {
+            count.fetch_add(1, Ordering::SeqCst);
         }
+        RequestInProgress(count)
     }
 
     /// A storage request of `operation` ended with `outcome` after `seconds`:
@@ -213,6 +241,18 @@ impl Metrics {
     pub fn sessions_open(&self, count: u64) {
         if let Some(instruments) = &self.0 {
             instruments.sessions_open.record(count, &[]);
+        }
+    }
+}
+
+/// One request in progress, counted until it is dropped (`ceyx_requests_in_progress`).
+#[must_use]
+pub struct RequestInProgress(Option<Arc<AtomicU64>>);
+
+impl Drop for RequestInProgress {
+    fn drop(&mut self) {
+        if let Some(count) = &self.0 {
+            count.fetch_sub(1, Ordering::SeqCst);
         }
     }
 }

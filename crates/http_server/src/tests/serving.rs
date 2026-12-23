@@ -208,6 +208,7 @@ pub(super) async fn start(versions: TlsVersions, proxies: TrustedProxies) -> Run
         ))),
         randomness: Arc::new(ScriptedRandomness::new(vec![9; 10_000])),
         metrics: Metrics::disabled(),
+        tracer: ceyx_telemetry::RequestTracer::disabled(),
     };
     let (stop, stopped) = oneshot::channel();
     let server = Server::new(settings, parts);

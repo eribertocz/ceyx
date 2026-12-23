@@ -1,13 +1,12 @@
 //! One request and its answer: the checks of CON-26.8, the handler, the answer with the
-//! headers of ADM-8.4, and the request metrics of 0.1.0 (ADM-6.11).
+//! headers of ADM-8.4, the request metrics of 0.1.0 (ADM-6.11) and its span (ADM-6.15).
 
 use std::net::IpAddr;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
 use ceyx_contracts::error::ErrorClass;
-use ceyx_telemetry::{Door, Metrics, Outcome};
+use ceyx_telemetry::{Door, Metrics, Outcome, RequestTracer};
 
 use crate::answer::{AnswerFrame, CACHE_CONTROL_HEADER};
 use crate::body::RequestBody;
@@ -53,31 +52,12 @@ pub(crate) struct Exchange {
     pub(crate) randomness: Arc<dyn Randomness>,
     /// The request metrics (ADM-6.11).
     pub(crate) metrics: Metrics,
+    /// The tracer of the span of each request (ADM-6.15).
+    pub(crate) tracer: RequestTracer,
     /// The origin of `server.address` (CON-29.3).
     pub(crate) own_origin: String,
     /// The proxies trusted for the address of the client (ADM-8.3).
     pub(crate) trusted_proxies: TrustedProxies,
-    /// The requests in progress.
-    pub(crate) in_progress: AtomicU64,
-}
-
-/// Counts one request in progress while it lives (`ceyx_requests_in_progress`).
-struct InProgress<'exchange>(&'exchange Exchange);
-
-impl<'exchange> InProgress<'exchange> {
-    /// Counts one more request.
-    fn start(exchange: &'exchange Exchange) -> Self {
-        let count = exchange.in_progress.fetch_add(1, Ordering::SeqCst) + 1;
-        exchange.metrics.requests_in_progress(count);
-        Self(exchange)
-    }
-}
-
-impl Drop for InProgress<'_> {
-    fn drop(&mut self) {
-        let count = self.0.in_progress.fetch_sub(1, Ordering::SeqCst) - 1;
-        self.0.metrics.requests_in_progress(count);
-    }
 }
 
 /// How a request was counted: its door, its route and its outcome (ADM-6.11).
@@ -99,7 +79,7 @@ impl Exchange {
         body: RequestBody,
         peer: IpAddr,
     ) -> Answer {
-        let _in_progress = InProgress::start(self);
+        let _in_progress = self.metrics.request_started();
         let started = self.clock.monotonic();
         let under_api = is_api_path(path_of(&head.target));
         let (mut answer, counted) = self.respond(head, body, peer).await;
@@ -138,7 +118,10 @@ impl Exchange {
             Ok(accepted) => accepted,
             Err(refusal) => {
                 let answer = secured(refusal.answer, ContentPolicy::Application);
-                return (answer, unmatched(refusal.class));
+                let counted = unmatched(refusal.class);
+                let span = self.tracer.start_request(counted.route, request_id, door);
+                span.end(counted.outcome);
+                return (answer, counted);
             }
         };
         let (route, label) = match accepted.route {
@@ -158,8 +141,10 @@ impl Exchange {
             head,
             body,
         };
-        let reply = self.handler.handle(request).await;
+        let span = self.tracer.start_request(label, request_id, door);
+        let reply = span.run(self.handler.handle(request)).await;
         let (answer, outcome) = finish(reply, frame, codings);
+        span.end(outcome);
         let counted = Counted {
             door,
             route: label,

@@ -2,6 +2,7 @@
 //! (EXP-7.8, CON-62.5).
 
 use ceyx_activity_log::record::RecordedAct;
+use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::LibraryRequestRequest as Asked;
 use ceyx_http_server::{InboundRequest, Reply, Status};
 use ceyx_index::library::LibraryIndex;
@@ -50,6 +51,18 @@ impl LibraryRoutes<'_> {
                 Err(reply) => reply,
             };
         }
+        let reply = self.import(person, request, folder.as_ref()).await;
+        self.metrics.import_done(reply.outcome());
+        reply
+    }
+
+    /// The import of the file `request` carries into `folder` by `person`.
+    async fn import(
+        &self,
+        person: &LibraryPerson,
+        request: InboundRequest,
+        folder: Option<&Identifier>,
+    ) -> Reply {
         let request_id = match request_id_of(&request) {
             Ok(id) => id,
             Err(failure) => return Reply::failure(failure),
@@ -58,8 +71,7 @@ impl LibraryRoutes<'_> {
             Ok(file) => file,
             Err(failure) => return Reply::failure(failure),
         };
-        self.imported(person, &file, folder.as_ref(), request_id)
-            .await
+        self.imported(person, &file, folder, request_id).await
     }
 
     /// The import of `file` into `folder` by `person`.
@@ -67,7 +79,7 @@ impl LibraryRoutes<'_> {
         &self,
         person: &LibraryPerson,
         file: &[u8],
-        folder: Option<&ceyx_contracts::document::Identifier>,
+        folder: Option<&Identifier>,
         request_id: ceyx_contracts::generated::Uuid,
     ) -> Reply {
         let index: &LibraryIndex = self.index;

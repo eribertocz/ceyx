@@ -65,7 +65,7 @@ pub(crate) async fn keep_renewing(shared: &'static Shared) {
                 .renewing
                 .answered(looked, outcome, shared.clock.monotonic());
         }
-        shared.clock.sleep(LOOK_FOR_EVERY).await;
+        shared.pause(LOOK_FOR_EVERY).await;
     }
 }
 

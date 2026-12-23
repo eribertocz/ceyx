@@ -18,6 +18,7 @@ use ceyx_sign_in::id_token::{
     validate_id_token,
 };
 use ceyx_sign_in::session::{NewSession, device_kind};
+use ceyx_telemetry::Outcome;
 
 use super::log::refused;
 use super::page::{failure_page, navigation_page};
@@ -60,9 +61,12 @@ impl SignInRoutes<'_, '_> {
     pub(super) async fn finish(&self, request: &InboundRequest) -> Reply {
         let reply = match self.signed_in(request).await {
             Ok((place, session_cookie)) => {
+                self.refusals.signed_in(Outcome::Ok);
                 navigation_page(place.as_str()).with_cookie(session_cookie)
             }
             Err(refusal) => {
+                let class = refusal.failure.class();
+                self.refusals.signed_in(Outcome::Error(class));
                 if is_refusal(refusal.failure) {
                     self.refusals.refused();
                 }

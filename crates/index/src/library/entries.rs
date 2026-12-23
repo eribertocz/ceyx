@@ -291,6 +291,11 @@ impl Entries {
         Ok(!used.is_disjoint(catalog))
     }
 
+    /// How many entries it holds.
+    pub(super) fn count(&self) -> usize {
+        self.numbers.len()
+    }
+
     /// The bytes the entries take, with the room they keep, counted for the memory of the index
     /// (STO-12.22).
     pub(super) fn bytes(&self) -> usize {

@@ -11,10 +11,10 @@ use ceyx_clock_and_randomness::{ManualClock, Randomness, WallTime};
 use ceyx_crypto::SystemRandomness;
 
 use super::{built, configuration, folder, free_port, provider};
+use crate::server::observability::Observability;
 use crate::server::rounds::{follow_feeds, keep_issuer};
 use crate::server::shared::Shared;
-use crate::server::stop::stop;
-use crate::server::technical_log::TechnicalLog;
+use crate::server::stop::{Running, stop};
 
 /// A server state of the store folder `name`, and its manual clock.
 fn state(name: &str) -> (&'static Shared, Arc<ManualClock>) {
@@ -54,7 +54,7 @@ fn run_until(
             while !done(shared) {
                 tokio::task::yield_now().await;
             }
-            shared.stopping.store(true, Ordering::SeqCst);
+            shared.begin_stopping();
             while !finished.load(Ordering::SeqCst) {
                 clock.advance(Duration::from_mins(1));
                 tokio::task::yield_now().await;
@@ -97,8 +97,8 @@ fn adm_8_6_stopping_waits_for_the_request_in_course_then_leaves() {
                 clock.advance(Duration::from_millis(50));
             }
         };
-        let log = TechnicalLog::default();
-        tokio::join!(stop(shared, &log), advance);
+        let log = Observability::default();
+        tokio::join!(stop(shared, &log, Running::default()), advance);
     });
     assert!(block_on(shared.feed.read()).is_none());
 }

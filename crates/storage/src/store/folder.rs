@@ -5,13 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ceyx_clock_and_randomness::Randomness;
-use ceyx_contracts::error::Failure;
+use ceyx_contracts::error::{ErrorClass, Failure};
+use ceyx_telemetry::{Outcome, StorageOperation};
 
 use super::failures::unavailable;
 use super::folder_files::{create_object, delete_object, list_objects, read_object};
 use super::folder_start::{canonical_directory, remove_temporary_names, take_lock, try_folder};
 use super::network_share::refuse_network_share;
-use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
+use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, StoreTelemetry};
 
 /// Who opens a folder (STO-4.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +29,8 @@ pub struct LocalFolder {
     root: PathBuf,
     /// The randomness of the temporary names.
     randomness: Arc<dyn Randomness>,
+    /// Where its requests are counted.
+    telemetry: StoreTelemetry,
     /// The file whose lock a server holds until the folder is dropped.
     _lock: Option<File>,
 }
@@ -62,26 +65,47 @@ impl LocalFolder {
         Ok(Self {
             root,
             randomness,
+            telemetry: StoreTelemetry::default(),
             _lock: lock,
         })
     }
 }
 
-/// Runs `work` inside `spawn_blocking`; a failed join is `CYX_STO_UNAVAILABLE`.
-fn blocking<'a, T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, Failure> + Send + 'static,
-) -> StoreFuture<'a, T> {
-    Box::pin(async move {
-        tokio::task::spawn_blocking(work)
-            .await
-            .map_err(|_| unavailable())?
-    })
+impl LocalFolder {
+    /// Runs `work`, one request of `operation`, inside `spawn_blocking`, and counts it; a failed
+    /// join is `CYX_STO_UNAVAILABLE`.
+    fn blocking<T: Send + 'static>(
+        &self,
+        operation: StorageOperation,
+        work: impl FnOnce() -> Result<T, Failure> + Send + 'static,
+        is_clear: fn(&T) -> bool,
+    ) -> StoreFuture<'_, T> {
+        let request = async move {
+            tokio::task::spawn_blocking(work)
+                .await
+                .map_err(|_| unavailable())?
+        };
+        Box::pin(
+            self.telemetry
+                .measured(operation, request, move |answer| match answer {
+                    Ok(answer) if is_clear(answer) => Outcome::Ok,
+                    Ok(_) => Outcome::Error(ErrorClass::Unavailable),
+                    Err(failure) => Outcome::Error(failure.class()),
+                }),
+        )
+    }
+}
+
+/// Whether the answer of a create is clear (STO-3.8).
+fn is_clear_create(answer: &CreateOutcome) -> bool {
+    *answer != CreateOutcome::Unclear
 }
 
 impl ObjectStore for LocalFolder {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
         let (root, name, randomness) = (self.root.clone(), name.clone(), self.randomness.clone());
-        blocking(move || create_object(&root, &name, &body, randomness.as_ref()))
+        let work = move || create_object(&root, &name, &body, randomness.as_ref());
+        self.blocking(StorageOperation::Create, work, is_clear_create)
     }
 
     fn read<'a>(
@@ -90,16 +114,22 @@ impl ObjectStore for LocalFolder {
         maximum_bytes: u64,
     ) -> StoreFuture<'a, ReadOutcome> {
         let (root, name) = (self.root.clone(), name.clone());
-        blocking(move || read_object(&root, &name, maximum_bytes))
+        let work = move || read_object(&root, &name, maximum_bytes);
+        self.blocking(StorageOperation::Read, work, |_| true)
     }
 
     fn list<'a>(&'a self, prefix: &'a str) -> StoreFuture<'a, Vec<ObjectName>> {
         let (root, prefix) = (self.root.clone(), prefix.to_owned());
-        blocking(move || list_objects(&root, &prefix))
+        let work = move || list_objects(&root, &prefix);
+        self.blocking(StorageOperation::List, work, |_| true)
     }
 
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
         let (root, name) = (self.root.clone(), name.clone());
-        blocking(move || delete_object(&root, &name))
+        let work = move || delete_object(&root, &name);
+        self.blocking(StorageOperation::Delete, work, |()| true)
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        Some(&self.telemetry)
     }
 }

@@ -94,6 +94,15 @@ impl SessionIndex {
         self.matching(|entry| entry.sid.as_deref() == Some(sid))
     }
 
+    /// How many live sessions the index holds, for `ceyx_sessions_open` (ADM-6.11).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the lock of the index is broken.
+    pub fn open_sessions(&self) -> Result<u64, Failure> {
+        u64::try_from(self.lock()?.entries.len()).map_err(|_| Failure::internal())
+    }
+
     /// Reads, through the seal, every session step the feeds named since the last call, in the
     /// order they were named, and the steps after it (STO-7.6): the last step decides, so the
     /// feeds may be read in any order (STO-5.8). A live session is held with its entry; a

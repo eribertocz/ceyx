@@ -154,7 +154,11 @@ impl Subscriber for Collector {
 
 /// The refusals without a session counted (CON-15.9).
 #[derive(Default)]
-pub(super) struct CountedRefusals(pub(super) std::sync::atomic::AtomicUsize);
+pub(super) struct CountedRefusals(
+    pub(super) std::sync::atomic::AtomicUsize,
+    /// The outcome of each sign-in counted (ADM-6.11).
+    pub(super) std::sync::Mutex<Vec<&'static str>>,
+);
 
 impl CountedRefusals {
     /// How many were counted.
@@ -164,6 +168,10 @@ impl CountedRefusals {
 }
 
 impl crate::sign_in::RefusalCount for CountedRefusals {
+    fn signed_in(&self, outcome: ceyx_telemetry::Outcome) {
+        self.1.lock().unwrap().push(outcome.name());
+    }
+
     fn refused(&self) {
         self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }

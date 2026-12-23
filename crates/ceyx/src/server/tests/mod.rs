@@ -14,13 +14,13 @@ mod issuer;
 mod library;
 mod library_events;
 mod maintenance;
+mod observability;
 mod pki;
 mod read_only;
 mod readiness;
 mod renewal;
 mod rounds;
 mod stopping;
-mod technical_log;
 mod watched_store;
 
 use std::collections::BTreeMap;
@@ -37,6 +37,8 @@ use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::store::{
     FolderUse, GuardedStore, NamedStore, ObjectStore, StoreOpening, StoreProof,
 };
+
+use ceyx_telemetry::Metrics;
 
 use super::proving::StorageProved;
 use super::shared::Shared;
@@ -218,6 +220,13 @@ fn built_on(
             clock_offset: Duration::ZERO,
         },
     };
-    let shared = shared_state(lasting, &configuration, &secrets, &door).unwrap();
+    let shared = shared_state(
+        lasting,
+        &configuration,
+        &secrets,
+        &door,
+        Metrics::disabled(),
+    )
+    .unwrap();
     (shared, configuration)
 }
