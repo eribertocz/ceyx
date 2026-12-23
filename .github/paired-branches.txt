@@ -47,3 +47,5 @@
 804 spec/delivery-contracts
 806 spec/at-size
 810 spec/delivery-contracts
+819 spec/delivery-contracts
+824 spec/depth
