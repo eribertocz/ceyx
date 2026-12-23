@@ -1,10 +1,12 @@
-"""Tests of `previous_release.py` (CIN-4.7, STO-11.11): which release is the previous one, and
-its executable checked against its `SHA256SUMS`.
+"""Tests of `previous_release.py` (CIN-4.7, REL-1.9, STO-11.11): which release is the previous
+one, and its program checked against its checksums.
 
 The tags and files are written by the test: no `gh`, no network.
 """
 import hashlib
+import io
 import pathlib
+import tarfile
 import tempfile
 import unittest
 
@@ -49,6 +51,58 @@ class ChecksumTest(unittest.TestCase):
     def test_cin_4_7_an_executable_its_sums_do_not_name_is_refused(self):
         sums = f"{self.digest}  ceyx-0.1.0-x86_64-apple-darwin\n"
         self.assertFalse(previous_release.matches_sums(self.path, sums))
+
+
+class ProgramTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = pathlib.Path(folder.name)
+
+    def release(self, version, content):
+        """Write the file that holds the program of a release, and its checksums."""
+        name, sums = previous_release.files(version)
+        (self.folder / name).write_bytes(content)
+        digest = hashlib.sha256(content).hexdigest()
+        (self.folder / sums).write_text(f"{digest}  {name}\n", encoding="utf-8")
+
+    @staticmethod
+    def archive(name):
+        """Return a compressed tar with one invented program called `name`."""
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w:gz") as written:
+            entry = tarfile.TarInfo(name)
+            entry.size = 7
+            written.addfile(entry, io.BytesIO(b"program"))
+        return raw.getvalue()
+
+    def test_rel_1_9_the_program_of_0_3_0_is_its_executable_with_sha256sums(self):
+        self.assertEqual(previous_release.files("0.3.0"),
+                         ("ceyx-0.3.0-x86_64-unknown-linux-gnu", "SHA256SUMS"))
+        self.release("0.3.0", b"program")
+        self.assertEqual(previous_release.program("0.3.0", self.folder), b"program")
+
+    def test_rel_1_9_the_program_from_0_4_0_is_in_the_archive_of_linux_with_its_checksums(self):
+        for version in ("0.4.0", "0.10.0", "1.0.0"):
+            self.assertEqual(previous_release.files(version),
+                             (f"ceyx-{version}-linux-x86-64.tar.gz", f"ceyx-{version}-sha256sums.txt"))
+        self.release("0.4.0", self.archive("ceyx"))
+        previous_release.write_program("0.4.0", self.folder, self.folder / "ceyx")
+        self.assertEqual((self.folder / "ceyx").read_bytes(), b"program")
+        self.assertTrue((self.folder / "ceyx").stat().st_mode & 0o100)
+
+    def test_rel_1_9_a_file_that_its_checksums_do_not_match_is_refused(self):
+        for version, content in (("0.3.0", b"program"), ("0.4.0", self.archive("ceyx"))):
+            self.release(version, content)
+            path = self.folder / previous_release.files(version)[0]
+            path.write_bytes(content + b"x")
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, "does not match"):
+                previous_release.program(version, self.folder)
+
+    def test_rel_1_9_an_archive_without_the_program_is_refused(self):
+        self.release("0.4.0", self.archive("other"))
+        with self.assertRaisesRegex(ValueError, "does not hold"):
+            previous_release.program("0.4.0", self.folder)
 
 
 if __name__ == "__main__":

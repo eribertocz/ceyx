@@ -36,6 +36,14 @@ const VARIABLE_PATTERN: &str = "^[A-Z_][A-Z0-9_]*$";
 /// exactly as ADM-7.8 says: one member per table, one per key, `required` left out when
 /// empty, `default` only for a constant default. The rules over several keys are not in it.
 /// The same registry always gives the same bytes (ENG-4.1).
+///
+/// ```
+/// use ceyx_configuration::{Registry, schema_text};
+///
+/// let schema = schema_text(&Registry::installation());
+/// assert!(schema.contains(r#""required":["storage"]"#));
+/// assert_eq!(schema, schema_text(&Registry::installation()));
+/// ```
 #[must_use]
 pub fn schema_text(registry: &Registry) -> String {
     let mut tables: BTreeMap<&str, Vec<&KeySpec>> = BTreeMap::new();

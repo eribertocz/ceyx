@@ -302,10 +302,13 @@ the measurement (STO-8 to STO-12).
   "rebuilding the index". STO-12 bounds the time.
 - **STO-5.17.** **A feed that cannot be followed.** A round that stops at a step it cannot read
   (damaged, or of a form the server does not know) is complete for the other feeds and not for
-  that one. While a feed has stood at such a step for more than the time of STO-5.10, the server
+  that one; the registry counts as a feed. While a feed has stood at such a step for more than the
+  time of STO-5.10, counted from the start of the last round that read it to its end, the server
   no longer trusts its index for what must fail closed: whether a session, a public link or a
-  grant is valid is read from storage at each request, and Health and the technical log name the
-  feed and the step. So one damaged object neither stops the servers nor keeps alive a session
+  grant is valid is read from storage at each request (the folder tree and its grants too; the
+  folder an entry is in still comes from the index in a list or a search), and Health and the
+  technical log name the feed and the step: one record for each step, `warn`, `message`
+  `feed_not_followed`, `code` `CYX_STO_CORRUPT` and, in `place`, the name of its object. So one damaged object neither stops the servers nor keeps alive a session
   that ended.
 
 ## STO-6 Drafts

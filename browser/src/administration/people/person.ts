@@ -42,9 +42,17 @@ export function samePerson(one: PersonIdentity, other: PersonIdentity): boolean 
   return identityKey(one) === identityKey(other);
 }
 
+/** The text of each role; `unknown` for a person who has none. */
+const ROLE_TEXTS: Readonly<Record<NonNullable<AdminPerson["role"]> | "unknown", TextKey>> = {
+  reader: "admin.people.role.reader",
+  author: "admin.people.role.author",
+  administrator: "admin.people.role.administrator",
+  unknown: "admin.people.role.unknown",
+};
+
 /** The text of the role of `person` (ROL-1, CON-67.3). */
 export function roleText(person: AdminPerson): TextKey {
-  return `admin.people.role.${person.role ?? "unknown"}`;
+  return ROLE_TEXTS[person.role ?? "unknown"];
 }
 
 /** The groups of `person` as a list of `language` (ENG-3.17); nothing without groups. */

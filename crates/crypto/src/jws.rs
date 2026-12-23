@@ -52,18 +52,78 @@ pub struct VerifiedJws {
 
 impl VerifiedJws {
     /// The algorithm it was signed with.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::canonical_bytes;
+    /// use ceyx_crypto::{
+    ///     JsonWebKeySet, SignatureAlgorithm, SignedContent, SigningKey, public_key_set,
+    ///     sign_compact_jws, verify_compact_jws,
+    /// };
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// let jws = sign_compact_jws(&key, SignedContent::DayDigest, b"{}").unwrap();
+    /// let keys = JsonWebKeySet::read(&canonical_bytes(&public_key_set(&[key]))).unwrap();
+    /// let verified = verify_compact_jws(&jws, &[SignatureAlgorithm::EdDsa], &keys).unwrap();
+    /// assert_eq!(verified.algorithm(), SignatureAlgorithm::EdDsa);
+    /// ```
     #[must_use]
     pub const fn algorithm(&self) -> SignatureAlgorithm {
         self.algorithm
     }
 
     /// Its header, the JSON object of its first part.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{Node, canonical_bytes};
+    /// use ceyx_crypto::{
+    ///     JsonWebKeySet, SignatureAlgorithm, SignedContent, SigningKey, public_key_set,
+    ///     sign_compact_jws, verify_compact_jws,
+    /// };
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// let jws = sign_compact_jws(&key, SignedContent::DayDigest, b"{}").unwrap();
+    /// let keys = JsonWebKeySet::read(&canonical_bytes(&public_key_set(&[key]))).unwrap();
+    /// let verified = verify_compact_jws(&jws, &[SignatureAlgorithm::EdDsa], &keys).unwrap();
+    /// let Node::Object(members) = verified.header() else {
+    ///     unreachable!("the header of a verified JWS is an object");
+    /// };
+    /// assert!(members.contains(&("alg".to_owned(), Node::Text("EdDSA".to_owned()))));
+    /// ```
     #[must_use]
     pub const fn header(&self) -> &Node {
         &self.header
     }
 
     /// Its payload, the bytes of its second part.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::canonical_bytes;
+    /// use ceyx_crypto::{
+    ///     JsonWebKeySet, SignatureAlgorithm, SignedContent, SigningKey, public_key_set,
+    ///     sign_compact_jws, verify_compact_jws,
+    /// };
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// let jws = sign_compact_jws(&key, SignedContent::DayDigest, b"{}").unwrap();
+    /// let keys = JsonWebKeySet::read(&canonical_bytes(&public_key_set(&[key]))).unwrap();
+    /// let verified = verify_compact_jws(&jws, &[SignatureAlgorithm::EdDsa], &keys).unwrap();
+    /// assert_eq!(verified.payload(), b"{}");
+    /// ```
     #[must_use]
     pub fn payload(&self) -> &[u8] {
         &self.payload
@@ -76,6 +136,26 @@ impl VerifiedJws {
 /// checked only with the key of `keys` found by `kid`: a key the header carries (`jwk`, `jku`,
 /// `x5u`, `x5c`) is never read (SGN-3.11). The size of the token (SGN-3.9) is the caller's to
 /// check before.
+///
+/// ```
+/// use ceyx_contracts::document::canonical_bytes;
+/// use ceyx_crypto::{
+///     JsonWebKeySet, JwsRefusal, SignatureAlgorithm, SignedContent, SigningKey, public_key_set,
+///     sign_compact_jws, verify_compact_jws,
+/// };
+///
+/// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+/// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+/// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+/// # let document = [prefix.as_slice(), seed].concat();
+/// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+/// let key = SigningKey::from_pkcs8(&document).unwrap();
+/// let jws = sign_compact_jws(&key, SignedContent::DayDigest, b"{}").unwrap();
+/// let keys = JsonWebKeySet::read(&canonical_bytes(&public_key_set(&[key]))).unwrap();
+/// let verify = |accepted: &[SignatureAlgorithm]| verify_compact_jws(&jws, accepted, &keys);
+/// assert_eq!(verify(&[SignatureAlgorithm::EdDsa]).unwrap().payload(), b"{}");
+/// assert_eq!(verify(&[SignatureAlgorithm::Es256]), Err(JwsRefusal::AlgorithmNotAccepted));
+/// ```
 ///
 /// # Errors
 ///

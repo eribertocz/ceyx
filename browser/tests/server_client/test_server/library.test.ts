@@ -1,6 +1,6 @@
 // The test implementation answers each call of 0.3.0 from its invented data (CIN-3.6), each answer
 // read by the call of its route, which accepts only what its schema accepts.
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import { parseIdentifier, type Identifier } from "../../../src/contracts";
 import { PersonName, ServerCalls } from "../../../src/server_client/calls/index";
@@ -57,17 +57,14 @@ describe("the test implementation answers the calls of 0.3.0", () => {
     expect(tried.kind).toBe("document");
     expect((await acts.importFile(new Uint8Array([1]), undefined, "act")).kind).toBe("document");
     const person = PersonName.parse("1a".repeat(32));
-    if (person !== undefined) {
-      const administration = calls.administration();
-      expect((await administration.sessions(person, "act")).kind).toBe("document");
-      expect((await administration.forget(person, "act")).kind).toBe("document");
-      expect((await administration.endSession(person, "6b".repeat(32), "act")).kind).toBe(
-        "document",
-      );
-      expect((await administration.download("2026-12-01", "2026-12-01", "act")).kind).toBe(
-        "document",
-      );
-    }
+    assert(person !== undefined);
+    const administration = calls.administration();
+    expect((await administration.sessions(person, "act")).kind).toBe("document");
+    expect((await administration.forget(person, "act")).kind).toBe("document");
+    expect((await administration.endSession(person, "6b".repeat(32), "act")).kind).toBe("document");
+    expect((await administration.download("2026-12-01", "2026-12-01", "act")).kind).toBe(
+      "document",
+    );
   });
 
   test("cin_3_6_an_item_the_data_does_not_hold_is_not_found", async () => {
