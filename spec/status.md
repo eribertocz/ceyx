@@ -25,26 +25,27 @@ Eight issues, one for each area, medium or large (FLU-4.3): one session, one pul
 |---|---|---|---|---|---|---|
 | 1 | Configuration | #772 | REL-3 | Large | — | Release of 0.3.0 |
 | 1 | Release | #773 | REL-1, REL-2.1 to REL-2.3, REL-2.5 | Large | — | Release of 0.3.0 |
-| 1 | Records and chaos | #777 | PRF-8, PRF-9, UXQ-5.3, UXQ-6.2 | Large | — | Release of 0.3.0 |
+| 1 | Records and chaos | #791 (replaces #777) | PRF-8, PRF-9, UXQ-5.3, UXQ-6.2 | Large | — | Release of 0.3.0 |
 | 1 | Checks of the code | #778 | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
-| 1 | Finish of the interface | #779 | DSG-11, DSG-12, UXQ-5 and UXQ-6 but UXQ-5.3 and UXQ-6.2 | Large | — | Release of 0.3.0 |
+| 1 | Finish of the interface | #779 | DSG-11, DSG-12, the finished screens, UXQ-5 and UXQ-6 but UXQ-5.3 and UXQ-6.2 | Large | `spec/depth` | Release of 0.3.0 |
 | 2 | Commands and logs | #774 | REL-4, REL-2.4, STO-5.17 | Medium | — | #772 |
 | 2 | Sign-in | #775 | REL-5 | Large | `spec/delivery-contracts` | #772 |
 | 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #772, #779 |
 
 **The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
 visual direction "Depth" (DSG-12) and asked for the finish to go beyond the sketch: UXQ-5 (how it
-moves and feels) and UXQ-6 (how it is made). #772, #773, #777 and #778 start once 0.3.0 is
-released; #779 and #776 wait for their final sketches.
+moves and feels) and UXQ-6 (how it is made). #772, #773, #777 and #778 started on
+2026-12-23; #791 replaces #777 with two files it needed.
 
-**Sketches to approve before #779 and #776 (FLU-6.6), all of kind Final, one page:** every screen of 0.2.0 and
-0.3.0 in the chosen direction (#779), the Sign-in screen with several issuers and the read-only
-notice (#776).
+**Sketches (FLU-6.6), all of kind Final, approved by the maintainer on 2026-12-23 as the least the
+screens must be:** 25 on one page: every screen of 0.2.0 and 0.3.0 in the chosen direction (#779), the
+Sign-in screen with several issuers and the read-only notice (#776). Their rules are on
+`spec/depth`.
 
 The numbers in `.github/approved-issues.txt` enter with the pull request of this plan (FLU-4.9);
-#776 and #779 enter it when their final sketches are approved.
+#776 and #779 enter it with the pull request that says their final sketches were approved.
 
-What costs a date: nothing. The records and chaos (#777) run beside the rest, from the first day,
+What costs a date: nothing. The records and chaos (#791) run beside the rest, from the first day,
 and add at most 2 minutes to a pull request; the nightly run grows by about 90 minutes.
 
 ## Plan of 0.3.0 (presented 2026-12-19, released 2026-12-23)
