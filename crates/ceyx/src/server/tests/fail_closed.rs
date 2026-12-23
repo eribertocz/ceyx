@@ -165,3 +165,40 @@ fn sto_5_17_a_health_check_waits_for_no_session() {
         assert!(alive.contains("outcome: Ok(Ok)"), "{alive}");
     });
 }
+
+#[test]
+fn sto_5_17_what_was_read_for_an_earlier_feed_never_decides_for_a_later_one() {
+    let folder = folder("fail-closed-earlier");
+    block_on(async {
+        let (first, second, cookie) = two_servers(&folder).await;
+        let shared = second.shared;
+        let held = feed_files(&folder, &first).len();
+        first.json(new_folder(&cookie, "Sales")).await;
+        damage_after(&folder, &first, held);
+        rounds(&second, 5).await;
+        second.clock.advance(Duration::from_secs(1));
+        shared.read_access().await.unwrap();
+        assert!(shared.stored_access().unwrap().is_some());
+
+        for file in &feed_files(&folder, &first)[held..] {
+            std::fs::remove_file(file).unwrap();
+        }
+        rounds(&second, 1).await;
+        assert!(shared.stored_access().unwrap().is_none());
+
+        // The request passes its reading while every feed is followed, and a feed passes its limit
+        // before the request is decided.
+        let next = folder
+            .join("store/feeds")
+            .join(first.shared.server.as_str());
+        let next = next.join(format!("000000000/{:012}", held + 1));
+        std::fs::write(next, b"{\"damaged\":true}").unwrap();
+        rounds(&second, 5).await;
+        shared.read_access().await.unwrap();
+        second.clock.advance(Duration::from_secs(1));
+        let refused = shared.stored_access().unwrap_err();
+        assert_eq!(refused.code_text(), "CYX_STO_INDEX_BEHIND");
+        shared.read_access().await.unwrap();
+        assert!(shared.stored_access().unwrap().is_some());
+    });
+}

@@ -123,12 +123,15 @@ impl Shared {
     ///
     /// # Errors
     ///
-    /// `CYX_STO_INDEX_BEHIND` when they were not read yet: the person asks again.
+    /// `CYX_STO_INDEX_BEHIND` when they were not read since that feed cannot be followed: what was
+    /// read for an earlier one decides nothing, and the person asks again.
     pub(super) fn stored_access(&self) -> Result<Option<FolderView>, Failure> {
         if self.not_followed().is_empty() {
             return Ok(None);
         }
+        let following = &self.library.following;
         let read = self.library.access.last();
+        let read = read.filter(|(started, _)| !following.not_followed(*started).is_empty());
         read.map(|(_, view)| Some(view)).ok_or_else(behind)
     }
 }
