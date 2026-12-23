@@ -355,7 +355,9 @@ test("dsg_1_7_the_text_of_a_primary_button_is_read_in_every_appearance", async (
   const [text, behind] = [await styleOf(button, "color"), await styleOf(button, "backgroundColor")];
   expect(text).not.toBe(behind);
   expect(await contrastOver(button, button)).toBeGreaterThanOrEqual(4.5);
-  if (await isForced(page)) {
+  // WebKit only says that colors are forced: it has no property to leave them alone.
+  const adjusts = await page.evaluate(() => CSS.supports("forced-color-adjust", "none"));
+  if ((await isForced(page)) && adjusts) {
     expect(await styleOf(button, "forcedColorAdjust")).toBe("none");
   }
 });
