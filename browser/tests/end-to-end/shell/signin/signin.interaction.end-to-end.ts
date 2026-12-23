@@ -150,3 +150,20 @@ test("nav_13_6_tab_reaches_the_switch_then_the_button_each_with_its_focus", asyn
   const outline = await button.evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).not.toBe("none");
 });
+
+for (const issuers of ["2", "8"]) {
+  test(`rel_6_1_test_case_30_the_keyboard_reaches_the_buttons_of_${issuers}_issuers_in_order`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openSignIn(page, { name: "Sales", issuers });
+    const buttons = page.getByRole("main").getByRole("button");
+    await expect(buttons).toHaveCount(Number(issuers));
+    await page.getByRole("radio", { checked: true }).focus();
+    for (const button of await buttons.all()) {
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
