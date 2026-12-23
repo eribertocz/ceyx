@@ -35,11 +35,10 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   lacks its check of CON-29.2.
 - **CON-26.6.** An act on a state (`on`, CON-16.9) is sent in the body, never as a
   precondition header; `try` (CON-17.4) is a boolean of the body.
-- **CON-26.7.** A route that depends on a later version answers `CYX_NOT_YET_AVAILABLE`
-  (RDM-4.1) and is still listed. The column "From" of CON-27.1 and CON-27.3 gives the version
-  of each route; a public route (CON-27.2) is from 0.16.0, a route of the program door
-  (CON-28) from 0.15.0, or from its own version when later. The error carries that version in
-  `available_in` (CON-13.9).
+- **CON-26.7.** A route that depends on a later version answers `CYX_NOT_YET_AVAILABLE` (RDM-4.1)
+  and is still listed. The column "From" of CON-27.1 and CON-27.3 gives the version of each route; a
+  public route (CON-27.2) is from 0.16.0, a route of the program door (CON-28) from 0.15.0, or from
+  its own version when later. The error carries that version in `available_in` (CON-13.9).
 - **CON-26.8.** A request is checked in this order, and the first check that fails answers:
   1. the limits of CON-29.11;
   2. under `/api`: the header of CON-29.1, then, with a cookie, the origin of CON-29.3;
@@ -115,6 +114,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `GET /assets/{file}` | The hashed static files of every live version (ADM-8.7) | 0.2.0 |
 | `GET /public` | The entry document of a public page; the secret is in the fragment (CON-29.10) | 0.16.0 |
 | `GET /signin`, `GET /signin/return`, `POST /signout`, `POST /backchannel-logout` | Sign-in and sign-out (SGN-3, SGN-7) | 0.2.0 |
+| `GET /signin/return/{issuer}` | The return of every issuer but the first (REL-5.5) | 0.4.0 |
 | `GET /healthz`, `GET /readyz` | "Alive" and "ready" (ADM-6.1): the status code only | 0.2.0 |
 | `GET /installation` | `ceyx.installation` (CON-43) | 0.2.0 |
 | `GET /brand/{identity}` | A logo or typeface file of the brand (CON-43.3) | 0.2.0 |
@@ -171,7 +171,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 
 | Route | Its check |
 |---|---|
-| `GET /signin`, `GET /signin/return` | The attempt cookie and `state` (SGN-3.2, SGN-3.5) |
+| `GET /signin`, `GET /signin/return`, `GET /signin/return/{issuer}` | The attempt cookie and `state` (SGN-3.2, SGN-3.5) |
 | `POST /backchannel-logout` | The logout token only; never any cookie (SGN-7.2) |
 | `POST /signout` | The session cookie and a same-origin `Origin` header |
 | `GET /healthz`, `GET /readyz`, the two `/.well-known` routes, `/contracts`, `/tokens`, `GET /installation`, `GET /brand/{identity}` | Public and read-only; no cookie is read |
@@ -380,7 +380,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 
 - **CON-45.1.** **The place asked for.** `GET /signin` reads the place of SGN-3.3 from the
   query parameter `place`, percent-decoded once (RFC 3986). Absent, present more than once, or
-  not decodable: the place is `/`. Any other parameter is ignored.
+  not decodable: the place is `/`. Any other is ignored but `issuer` (REL-5.4).
 - **CON-45.2.** **An arrival from another site** (SGN-3.18) is a `GET /signin` with
   `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site` `cross-site` or `same-site`, and no session
   cookie. It answers the page of CON-45.3 navigating to the same path and query, and starts and
