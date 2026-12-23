@@ -51,7 +51,8 @@ does not name stays: the addresses, the acts, the order of the keyboard and the 
   do not fit, the line scrolls sideways by itself, never the page, and the open one is in sight.
   There is no list at the side and no Select.
 - **NAV-21.10.** **Administration, Folders** is a List with columns of every folder in the order of
-  the tree, each with its depth as an indent (`aria-level` in its cell) and its menu: the name, and
+  the tree, each with its depth as an indent, said to a screen reader after the name
+  (`admin.folders.depth`, never drawn), and its menu: the name, and
   `admin.folders.who`, the levels of the folder's `effective` (CON-17.8) as `admin.folders.level`,
   joined as a list of the person's language; `admin.folders.nobody` when it has none, and
   `folders.personal` for a personal folder, whose menu holds `admin.people.reassign`. They are read
@@ -93,6 +94,7 @@ In the subset of ICU MessageFormat of ENG-3.17.
 | `folders.personal` | Personal folder | Carpeta personal | NAV-21.10 |
 | `admin.folders.who` | Who has access | Quién tiene acceso | NAV-21.10 |
 | `admin.folders.level` | {group}: {level} | {group}: {level} | NAV-21.10 |
+| `admin.folders.depth` | Level {level} | Nivel {level} | NAV-21.10 |
 | `admin.folders.nobody` | No group | Ningún grupo | NAV-21.10 |
 | `admin.health.well` | Everything works | Todo funciona | NAV-21.12 |
 | `admin.health.attention` | {count, plural, one {# thing needs attention} other {# things need attention}} | {count, plural, one {# punto necesita atención} other {# puntos necesitan atención}} | NAV-21.12 |
