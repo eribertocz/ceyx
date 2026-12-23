@@ -29,8 +29,8 @@ Nine issues, one for each area, medium or large (FLU-4.3): one session, one pull
 | 1 | Repairs of the chaos | #801 | STO-5.9, CON-15.4 | Medium | `spec/log-and-feeds` | Release of 0.3.0 |
 | 1 | Checks of the code | #793 (replaces #778) | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
 | 1 | Finish of the interface | #795 (replaces #779) | DSG-11, DSG-12, the finished screens, UXQ-5 and UXQ-6 but UXQ-5.3 and UXQ-6.2 | Large | `spec/depth` | Release of 0.3.0 |
-| 2 | Commands and logs | #774 | REL-4, REL-2.4, STO-5.17 | Medium | — | #799 |
-| 2 | Sign-in | #775 | REL-5 | Large | `spec/delivery-contracts` | #799 |
+| 2 | Commands and logs | #803 (replaces #774) | REL-4, REL-2.4, STO-5.17 | Medium | — | #799 |
+| 2 | Sign-in | #804 (replaces #775) | REL-5 | Large | `spec/delivery-contracts` | #799 |
 | 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #799, #795 |
 
 **The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
