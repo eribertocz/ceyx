@@ -16,6 +16,8 @@
   interface Properties {
     /** The identifier of its button. */
     button: string;
+    /** What it stands beside: the place of its button, which a press does not shrink. */
+    place: HTMLElement | null;
     /** The identifier of the menu. */
     id: string;
     /** Whether it is open. */
@@ -34,6 +36,7 @@
 
   let {
     button,
+    place,
     id,
     open,
     onOpen,
@@ -59,7 +62,7 @@
   highlightedValue={highlighted}
   onHighlightChange={(details) => (highlighted = details.highlightedValue)}
   ids={{ trigger: button, content: id }}
-  positioning={{ placement: `bottom-${side}`, gutter: 4 }}
+  positioning={{ placement: `bottom-${side}`, gutter: 4, getAnchorElement: () => place }}
   onSelect={(details) => {
     if (!links.has(details.value)) {
       onAct?.(details.value);

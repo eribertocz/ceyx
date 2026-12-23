@@ -388,3 +388,37 @@ test("dsg_10_3_what_opens_is_over_what_follows_and_a_header_over_its_rows", asyn
   await settled(page);
   expect(await isOnTop(page.getByRole("columnheader", { name: t("folders.name") }))).toBe(true);
 });
+
+test("dsg_10_3_a_menu_stands_at_the_edge_its_button_has_at_rest_also_while_a_press_shrinks_it", async ({
+  page,
+  t,
+}) => {
+  for (const [width, name] of [
+    [390, "frame.more"],
+    [1440, "frame.menu.label"],
+  ] as const) {
+    await openStill(page, "home", width);
+    await page.addStyleTag({ content: ".ceyx-presses { scale: 0.9 !important; }" });
+    const button = page.getByRole("button", { name: t(name) });
+    await button.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await settled(page);
+    const [place] = await boxesOf(page.locator("[data-component='menu-button']", { has: button }));
+    const [box] = await boxesOf(menu);
+    const room = width - 8;
+    const edge = Math.min(place?.right ?? 0, room);
+    expect(Math.abs((box?.right ?? 0) - edge)).toBeLessThanOrEqual(1);
+  }
+  await openStill(page, "admin-activity", 1440);
+  await page.addStyleTag({ content: ".ceyx-presses { scale: 0.9 !important; }" });
+  await page.getByRole("combobox", { name: t("activity.act") }).click();
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  await settled(page);
+  const control = page.locator("[data-scope='select'][data-part='control']", {
+    has: page.getByRole("combobox", { name: t("activity.act") }),
+  });
+  const [[place], [box]] = [await boxesOf(control), await boxesOf(list)];
+  expect(Math.abs((box?.left ?? 0) - (place?.left ?? 0))).toBeLessThanOrEqual(1);
+});

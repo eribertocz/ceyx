@@ -47,6 +47,8 @@
   }: Properties = $props();
 
   const catalog = catalogInUse();
+  /** The place of the trigger, which stays as it is while a press shrinks the trigger. */
+  let place: HTMLElement | null = $state(null);
 
   const collection = $derived(
     createListCollection({
@@ -65,7 +67,12 @@
     {disabled}
     lazyMount
     value={[value]}
-    positioning={{ placement: "bottom-start", sameWidth: true, gutter: 4 }}
+    positioning={{
+      placement: "bottom-start",
+      sameWidth: true,
+      gutter: 4,
+      getAnchorElement: () => place,
+    }}
     onValueChange={(details) => {
       const [chosen] = details.value;
       if (chosen !== undefined) {
@@ -76,7 +83,7 @@
     <Select.Label class={`ceyx-${labelLook}`}>
       {textIn(catalog, label)}
     </Select.Label>
-    <Select.Control>
+    <Select.Control bind:ref={place}>
       <Select.Trigger class="ceyx-control ceyx-presses trigger">
         <Select.ValueText />
         <Icon name="chevron-down" />

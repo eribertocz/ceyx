@@ -62,6 +62,8 @@
   let highlighted: string | null = $state(null);
   /** Whether the menu is made, a task apart from drawing what it holds. */
   let made = $state(false);
+  /** The place of the button, which stays as it is while a press shrinks the button. */
+  let place: HTMLElement | null = $state(null);
   const drawn = new Following(() => made && open);
 
   /** Makes the menu, when it is not, after the answer to the press is seen. */
@@ -151,7 +153,7 @@
   </button>
 {/snippet}
 
-<span class="menu-button" data-look={look} data-component="menu-button">
+<span class="menu-button" data-look={look} data-component="menu-button" bind:this={place}>
   {#if isNamedByText}
     {@render button()}
   {:else}
@@ -160,6 +162,7 @@
   {#if made}
     <MenuItems
       button={`${id}-button`}
+      {place}
       id={`${id}-menu`}
       open={drawn.current && open}
       onOpen={(isOpen) => (open = isOpen)}
