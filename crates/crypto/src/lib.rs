@@ -16,7 +16,7 @@
 //! - [`ClientKey`] and [`client_assertion`], the client assertion of `private_key_jwt`
 //!   (SGN-2.12);
 //! - [`SigningKey`], [`public_key_set`] and [`sign_compact_jws`], the keys with which Ceyx signs
-//!   (`EdDSA` or `ES256`), their key set and the JWS of what they sign (SGN-11.1, CON-15.12).
+//!   (`EdDSA` or `ES256`), read from PKCS #8 or from hexadecimal digits (REL-3.6), their key set and the JWS of what they sign (SGN-11.1, CON-15.12).
 //!
 //! Nothing here logs, prints or puts into an error a key, a nonce, a plaintext, associated
 //! data, a token or an assertion (ENG-3.10).

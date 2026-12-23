@@ -26,12 +26,10 @@ const OPEN_STEPS: u32 = 500;
 fn serve_until(path: &Path, stop: &Arc<Notify>) -> (String, ExitStatus) {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let randomness: Arc<dyn Randomness> = Arc::new(SystemRandomness);
-    let calls = provider();
     let signal = Arc::clone(stop);
     let server = WebServer {
         clock: Arc::clone(&clock),
         randomness: Arc::clone(&randomness),
-        calls: Arc::clone(&calls),
         signal: Box::new(move || -> StopSignal {
             let signal = Arc::clone(&signal);
             Box::pin(async move { signal.notified().await })
@@ -42,7 +40,7 @@ fn serve_until(path: &Path, stop: &Arc<Notify>) -> (String, ExitStatus) {
         clock,
         randomness,
         variable: &no_variable,
-        identity_provider: Some(calls.as_ref()),
+        identity_provider: &|_| provider(),
         server: Some(&server as &dyn ServerDoor),
     };
     let arguments = [
@@ -53,7 +51,7 @@ fn serve_until(path: &Path, stop: &Arc<Notify>) -> (String, ExitStatus) {
     let mut output = Vec::new();
     let status = run(
         arguments,
-        &Registry::installation_0_3_0(),
+        &Registry::installation_0_4_0(),
         |_: &str| None,
         &secrets(),
         &ports,

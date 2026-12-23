@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use super::brand_files::{logo_png, logo_png_of_height, typeface_woff2};
 use super::{
-    FOLDER_PASSES, MemorySource, absent_file, file, folder_line, registry_0_2_0,
-    run_check_with_provider, store_folder,
+    FOLDER_PASSES, MemorySource, absent_file, check_arguments, file, folder_line, registry_0_2_0,
+    run_with, store_folder,
 };
 use crate::ExitStatus;
 
@@ -25,7 +25,12 @@ fn literal(path: &Path) -> String {
 fn check(name: &str, lines: &str) -> (String, ExitStatus) {
     let text = format!("[storage]\n{}\n[brand]\n{lines}", folder_line(name));
     let path = file(&format!("{name}.toml"), &text);
-    let outcome = run_check_with_provider(&path, &registry_0_2_0(), &MemorySource::default(), None);
+    let outcome = run_with(
+        &check_arguments(&path, &[]),
+        &registry_0_2_0(),
+        None,
+        &MemorySource::default(),
+    );
     (outcome.output, outcome.status)
 }
 
@@ -138,7 +143,12 @@ fn adm_2_3_adm_7_6_a_brand_without_files_passes_and_no_brand_prints_nothing() {
         "brand-none.toml",
         &format!("[storage]\n{}", folder_line("brand-none")),
     );
-    let outcome = run_check_with_provider(&path, &registry_0_2_0(), &MemorySource::default(), None);
+    let outcome = run_with(
+        &check_arguments(&path, &[]),
+        &registry_0_2_0(),
+        None,
+        &MemorySource::default(),
+    );
     assert!(!outcome.output.contains("brand"), "{}", outcome.output);
 }
 

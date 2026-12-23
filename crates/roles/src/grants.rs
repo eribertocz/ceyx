@@ -11,6 +11,9 @@ use crate::role::Role;
 /// The table of the configuration that gives roles to groups (CFG-3.7, SGN-2.5).
 const ROLES_TABLE: &str = "roles";
 
+/// The key of the table that gives a role to each group it names (REL-3.5).
+const MAPPING_KEY: &str = "mapping";
+
 /// No group of the person gives a role: the person does not get in (ROL-1.3). Sign-in
 /// answers it with `CYX_SIGN_NO_ROLE` (SGN-3.8). It says nothing about the groups.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,8 +27,9 @@ pub struct RoleGrants {
 }
 
 impl RoleGrants {
-    /// The grants of the table `roles` of `configuration`; a key left out grants its role to
-    /// no group.
+    /// The grants of the table `roles` of `configuration`: those of the list of each role and
+    /// those of `roles.mapping`, which adds to them, so that a group written in both has every
+    /// role either gives it (REL-3.5). A key left out grants its role to no group.
     ///
     /// ```
     /// # use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
@@ -44,6 +48,15 @@ impl RoleGrants {
     /// ```
     #[must_use]
     pub fn from_configuration(configuration: &Configuration) -> Self {
+        let mapping = KeyPath::from_parts(ROLES_TABLE, MAPPING_KEY)
+            .and_then(|path| configuration.mapping(&path));
+        let mapped = |role: Role| {
+            mapping
+                .into_iter()
+                .flatten()
+                .filter(move |(_, word)| **word == role.mapping_word())
+                .map(|(group, _)| group.clone())
+        };
         Self {
             groups: Role::ALL.map(|role| {
                 KeyPath::from_parts(ROLES_TABLE, role.configuration_key())
@@ -54,6 +67,7 @@ impl RoleGrants {
                         Value::Text(group) => Some(group.clone()),
                         _ => None,
                     })
+                    .chain(mapped(role))
                     .collect()
             }),
         }

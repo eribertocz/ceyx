@@ -326,7 +326,7 @@ fn door_of_0_3_0(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
         "signing = [{ env = \"SIGNING_KEY\" }]\n",
         "signing = [{ env = \"SIGNING_KEY_OLD\" }, { env = \"SIGNING_KEY_NEW\" }]\n",
     ) + "\n[limits]\nrequests_per_minute = 300\n";
-    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
     let mut values = super::secrets().0;
     values.insert("SIGNING_KEY_OLD", SIGNING_KEYS[0]);
     values.insert("SIGNING_KEY_NEW", SIGNING_KEYS[1]);

@@ -11,7 +11,7 @@ use ceyx_storage::store::{NamedStore, ObjectStore};
 use crate::layout_step::read_layout;
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::opened_store::{open_store, opening_step};
-use crate::ports::Ports;
+use crate::reach::Reach;
 use crate::runtime::on_current_thread;
 
 /// The steps of `ceyx storage rollback` after `secrets` on the store `named`. In this version
@@ -23,7 +23,7 @@ use crate::runtime::on_current_thread;
 /// [`OutputBroken`] as soon as a line cannot be written; nothing more is tried.
 pub(crate) fn run_rollback(
     named: Result<NamedStore, Failure>,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let refuse = async |_: &dyn ObjectStore, lines: &mut Lines<'_>| {
@@ -32,7 +32,7 @@ pub(crate) fn run_rollback(
             .failure(Step::StorageRollback, &refused)
             .map(|()| false)
     };
-    run_after_layout(named, &[Step::StorageRollback], refuse, ports, lines)
+    run_after_layout(named, &[Step::StorageRollback], refuse, reach, lines)
 }
 
 /// The steps of `ceyx backup` after `secrets` on the store `named`: `backup.write` writes the
@@ -45,7 +45,7 @@ pub(crate) fn run_rollback(
 pub(crate) fn run_backup(
     named: Result<NamedStore, Failure>,
     archive: &Path,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let write = async |store: &dyn ObjectStore, lines: &mut Lines<'_>| {
@@ -57,7 +57,7 @@ pub(crate) fn run_backup(
                 .map(|()| false),
         }
     };
-    run_after_layout(named, &[Step::BackupWrite], write, ports, lines)
+    run_after_layout(named, &[Step::BackupWrite], write, reach, lines)
 }
 
 /// The step that opens `named`, `storage.layout`, then the steps `later`, which `act` runs and
@@ -73,7 +73,7 @@ pub(crate) fn run_after_layout(
     named: Result<NamedStore, Failure>,
     later: &[Step],
     act: impl AsyncFnOnce(&dyn ObjectStore, &mut Lines<'_>) -> Result<bool, OutputBroken>,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let named = match named {
@@ -89,7 +89,7 @@ pub(crate) fn run_after_layout(
         .chain(later.iter().copied())
         .collect();
     let steps = async {
-        let store = match open_store(named, ports).await {
+        let store = match open_store(named, reach).await {
             Ok(store) => store,
             Err(failure) => {
                 return lines

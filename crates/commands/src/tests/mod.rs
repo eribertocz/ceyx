@@ -7,6 +7,7 @@ mod brand;
 mod brand_files;
 mod check;
 mod clean;
+mod delivery;
 mod identity;
 mod layout;
 mod lines;
@@ -17,7 +18,7 @@ mod serve;
 mod storage;
 mod storage_check;
 mod store_cases;
-mod version_0_3_0;
+mod version_0_4_0;
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -28,7 +29,8 @@ use std::sync::Arc;
 
 use ceyx_clock_and_randomness::{ManualClock, Randomness, ScriptedRandomness, WallTime};
 use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind};
-use ceyx_sign_in::attempt::ProviderCalls;
+use ceyx_http_client::{HttpClient, OutboundFailure};
+use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderRequest};
 
 use crate::{ExitStatus, Ports, run};
 
@@ -68,8 +70,8 @@ fn registry() -> Registry {
     .unwrap()
 }
 
-/// The test registry of the steps of 0.2.0: `storage.folder`; `identity.issuer`, an https
-/// address; `identity.client_secret` and `identity.client_key`, secrets; `brand.logo_light` and
+/// The test registry of the steps of 0.2.0: `storage.folder`; `identity.issuers`, a list of 1 to
+/// 8 issuer entries; `brand.logo_light` and
 /// `brand.logo_dark`, paths; `brand.name`, a text; `brand.typeface`, a list of 2 to 4 paths.
 fn registry_0_2_0() -> Registry {
     let optional = |path: &str, kind| KeySpec {
@@ -90,9 +92,14 @@ fn registry_0_2_0() -> Registry {
                     most: 4,
                 },
             ),
-            optional("identity.client_key", ValueKind::Secret),
-            optional("identity.client_secret", ValueKind::Secret),
-            optional("identity.issuer", ValueKind::HttpsAddress),
+            optional(
+                "identity.issuers",
+                ValueKind::List {
+                    item: Box::new(ValueKind::IssuerEntry),
+                    least: 1,
+                    most: 8,
+                },
+            ),
             optional("storage.folder", ValueKind::Path),
         ],
         Vec::new(),
@@ -187,8 +194,8 @@ fn randomness() -> Arc<dyn Randomness> {
 /// The time of the clock of the commands in the tests, in nanoseconds since 1970.
 const START_NANOSECONDS: i128 = 1_796_893_200_000_000_000;
 
-/// The ports of the tests: a manual clock, the scripted randomness and `variable`, without a
-/// port to the identity provider.
+/// The ports of the tests: a manual clock, the scripted randomness and `variable`, with a
+/// provider that answers nothing and no server.
 fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
     Ports {
         clock: Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
@@ -196,8 +203,17 @@ fn ports(variable: &dyn Fn(&str) -> Option<String>) -> Ports<'_> {
         ))),
         randomness: randomness(),
         variable,
-        identity_provider: None,
+        identity_provider: &|_| Arc::new(NoProvider),
         server: None,
+    }
+}
+
+/// A provider no test asks: each request ends as one nothing answers.
+struct NoProvider;
+
+impl ProviderCalls for NoProvider {
+    fn call(&self, _request: ProviderRequest) -> ProviderFuture<'_> {
+        Box::pin(async { Ok(Err(OutboundFailure::Unreachable)) })
     }
 }
 
@@ -253,12 +269,14 @@ fn run_check_with_provider(
     path: &Path,
     registry: &Registry,
     source: &MemorySource,
-    provider: Option<&dyn ProviderCalls>,
+    provider: &Arc<dyn ProviderCalls>,
 ) -> Outcome {
     let mut output = Vec::new();
     let no_variable = |_: &str| None;
     let mut ports = ports(&no_variable);
-    ports.identity_provider = provider;
+    let provider = Arc::clone(provider);
+    let door = move |_: HttpClient| Arc::clone(&provider);
+    ports.identity_provider = &door;
     let status = run(
         check_arguments(path, &[]),
         registry,

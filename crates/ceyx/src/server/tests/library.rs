@@ -167,7 +167,7 @@ fn con_67_5_health_answers_what_the_server_observes() {
             "\"read_only\":false",
             "\"requests_per_minute\":300,\"servers_alive\":1",
             "\"state\":\"writable\"",
-            "\"version\":\"0.3.0\"",
+            "\"version\":\"0.4.0\"",
         ] {
             assert!(health.contains(part), "{part}: {health}");
         }
@@ -245,7 +245,7 @@ fn con_67_5_health_before_the_first_round_names_this_server_and_a_store_that_doe
         let observed = ports.observed().await.unwrap();
         assert_eq!(observed.servers.len(), 1);
         assert_eq!(observed.storage.0, HealthStorageState::Writable);
-        assert_eq!(observed.servers[0].version, "0.3.0");
+        assert_eq!(observed.servers[0].version, "0.4.0");
         // A file where the store keeps a folder: what is under it cannot be read.
         let registry = folder.join("store").join("registry");
         std::fs::remove_dir_all(&registry).unwrap();
