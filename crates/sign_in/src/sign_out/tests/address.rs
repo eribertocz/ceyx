@@ -16,6 +16,7 @@ const END_SESSION: &str = "https://id.example.test/realms/ceyx/logout";
 /// The settings of the tests: the provider accepts `logout_hint` when `accepts` is true.
 fn settings(accepts: bool) -> SignOutSettings {
     SignOutSettings {
+        issuer: ISSUER.to_owned(),
         client_id: "ceyx-web".to_owned(),
         public_address: "https://ceyx.example.com".to_owned(),
         accepts_logout_hint: accepts,
@@ -60,7 +61,9 @@ fn answered(address: Option<&str>) -> Reply {
 
 /// The answer of `POST /signout` for `signed_out` with `provider`.
 fn reply(signed_out: Result<SignedOut, Failure>, provider: Option<&ProviderMetadata>) -> Reply {
-    sign_out_reply(signed_out, provider, &settings(true), VERSION)
+    let settings = settings(true);
+    let provider = provider.map(|metadata| (metadata, &settings));
+    sign_out_reply(signed_out, provider, VERSION)
 }
 
 #[test]

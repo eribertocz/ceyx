@@ -7,6 +7,7 @@ mod contested;
 mod create;
 mod device;
 mod end;
+mod issuers;
 mod lifetime;
 mod record;
 mod request;
@@ -28,7 +29,7 @@ use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
-use super::{CreatedSession, NewSession, SessionLimits, Sessions};
+use super::{ConfiguredIssuers, CreatedSession, NewSession, SessionLimits, Sessions};
 use crate::attempt::{ExchangedTokens, SecretText};
 use crate::id_token::{ExpectedNonce, IdTokenExpectations, person_at_sign_in, validate_id_token};
 
@@ -224,6 +225,11 @@ pub(super) struct Setup {
     pub(super) index: SessionIndex,
 }
 
+/// The issuers configured: that of the tokens of the tests.
+pub(crate) fn issuers() -> &'static ConfiguredIssuers {
+    Box::leak(Box::new(ConfiguredIssuers::new([ISSUER.to_owned()])))
+}
+
 impl Setup {
     /// A server with an empty store and the randomness of `seed`.
     pub(super) fn new(seed: u32) -> Self {
@@ -262,6 +268,7 @@ impl Setup {
             steps: self.steps_on(store, &self.keys),
             index: &self.index,
             limits: limits(),
+            issuers: issuers(),
         }
     }
 

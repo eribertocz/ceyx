@@ -5,15 +5,16 @@
 //! [`sign_out_reply`] answers it (CON-45.6): the cookie cleared in every case, and 200 with
 //! `ceyx.sign_out` (CON-45.9). Its `address` is the provider's `end_session_endpoint` with
 //! `client_id`, `post_logout_redirect_uri` and, with a valid session and a provider that accepts
-//! it, `logout_hint` with the `sid` ([`provider_sign_out_address`], [`SignOutSettings`]); it has
-//! no `address` without that endpoint or when discovery fails. Never `id_token_hint`: no token
+//! it, `logout_hint` with the `sid` ([`provider_sign_out_address`], [`SignOutSettings`]), all of
+//! the entry of the session (REL-5.6); it has no `address` without that endpoint or when
+//! discovery fails. Never `id_token_hint`: no token
 //! goes in an address.
 //!
 //! [`BackChannel::sign_out`] reads a logout token ([`read_logout_token`]): the checks it shares
 //! with the ID token (SGN-3.9 to SGN-3.13 and SGN-3.15), the back-channel event in `events`, a
 //! `jti`, a `sub` or a `sid`, and no `nonce` (SGN-7.2, CON-45.7). It ends the sessions of that
-//! `sid`, or of that person without `sid`, found in the index (SGN-4.10) and ended by the name of
-//! their sequence. A pair (`iss`, `jti`) already seen by this server within 10 minutes is
+//! issuer with that `sid`, or of that person without `sid` (REL-5.6), found in the index (SGN-4.10)
+//! and ended by the name of their sequence. A pair (`iss`, `jti`) already seen by this server within 10 minutes is
 //! ignored ([`SeenLogoutTokens`], CON-45.8). [`back_channel_reply`] answers 200 with no body,
 //! or `CYX_SIGN_TOKEN_INVALID` with 400 for a refused token (CON-45.7).
 //!

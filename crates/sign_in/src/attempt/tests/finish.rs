@@ -7,8 +7,8 @@ use ceyx_http_server::{CookieValue, SetCookie};
 use super::{ISSUER, OTHER_KEY, Setup, TOKEN, address, keys, parameter, parameters, query_of};
 use crate::attempt::values::challenge_of;
 use crate::attempt::{
-    AcceptedAttempt, AttemptRefusal, FinishFailure, KeptPlace, ProviderAnswer, SecretText,
-    StartedAttempt, TokenAnswer,
+    AcceptedAttempt, AttemptRefusal, FinishFailure, KeptPlace, ProviderAnswer, ResourceIndicator,
+    SecretText, StartedAttempt, TokenAnswer,
 };
 
 /// A token answer of the provider.
@@ -60,7 +60,8 @@ fn refusal(outcome: Result<AcceptedAttempt, FinishFailure>) -> AttemptRefusal {
 
 #[tokio::test]
 async fn sgn_3_5_an_answer_is_accepted_once_and_its_code_exchanged() {
-    let setup = Setup::new("");
+    let mut setup = Setup::new("");
+    setup.settings.resource = ResourceIndicator::new("https://accipiter.example.com");
     let started = setup.start("/dashboards/sales").await;
     let accepted = finish(&setup, &answer_to(&started), Some(&cookie_of(&started)))
         .await
@@ -85,6 +86,7 @@ async fn sgn_3_5_an_answer_is_accepted_once_and_its_code_exchanged() {
     let form = parameters(std::str::from_utf8(&request.body).unwrap());
     assert_eq!(parameter(&form, "grant_type"), Some("authorization_code"));
     assert_eq!(parameter(&form, "code"), Some("code-1"));
+    assert_eq!(parameter(&form, "resource"), None);
     let verifier = SecretText::new(parameter(&form, "code_verifier").unwrap().to_owned());
     assert_eq!(
         Some(challenge_of(&verifier).as_str()),
@@ -351,6 +353,7 @@ fn sgn_3_5_every_reason_has_a_name_for_the_log() {
         AttemptRefusal::StateUsed,
         AttemptRefusal::StateExpired,
         AttemptRefusal::NotOpened,
+        AttemptRefusal::ReturnAddressDifferent,
         AttemptRefusal::CookieAbsent,
         AttemptRefusal::CookieDifferent,
         AttemptRefusal::IssuerDifferent,

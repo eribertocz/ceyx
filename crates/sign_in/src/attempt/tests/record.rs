@@ -5,13 +5,14 @@ use ceyx_contracts::document::{Node, SafeInteger};
 use ceyx_contracts::generated::StepBody;
 use ceyx_storage::sequence::StepHolding;
 
-use super::START_NANOSECONDS;
+use super::{FIRST_ENTRY, START_NANOSECONDS, entry};
 use crate::attempt::record::AttemptRecord;
 use crate::attempt::{KeptPlace, SecretText};
 
 /// An attempt toward `/dashboards/sales`.
 fn record() -> AttemptRecord {
     AttemptRecord {
+        entry: Some(entry(FIRST_ENTRY)),
         nonce: SecretText::new("nonce-1".to_owned()),
         verifier: SecretText::new("verifier-1".to_owned()),
         cookie_digest: [7; 32],
@@ -56,6 +57,8 @@ fn sgn_3_2_a_step_whose_body_is_not_an_attempt_holds_none() {
     let refused = [
         not_an_object,
         with_field(body.clone(), "nonce", &number),
+        with_field(body.clone(), "issuer", &number),
+        with_field(body.clone(), "issuer", &Node::Text("No id".to_owned())),
         with_field(body.clone(), "expires", &Node::Text("soon".to_owned())),
         with_field(body.clone(), "cookie", &Node::Text("abcd".to_owned())),
         with_field(body, "cookie", &Node::Text("zz".repeat(32))),

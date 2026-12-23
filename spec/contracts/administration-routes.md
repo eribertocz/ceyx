@@ -57,6 +57,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|
 | `contract`, `contract_version` | string | `ceyx.health` |
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
+| `identity_providers` | array of 1 to 8 objects | From 0.4.0: one for each entry of `identity.issuers`, in its order: `id`, `name` (1 to 253 characters), `state` and `checked_at` as above (REL-5.8); `identity_provider` describes the first |
 | `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
 | `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name`. `name` is `server.name` for the server that answers and the feed identity (CFG-2.15) for each other server |

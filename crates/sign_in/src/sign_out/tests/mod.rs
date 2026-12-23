@@ -133,6 +133,7 @@ impl Setup {
                 longest: std::time::Duration::from_hours(12),
                 screen_longest: None,
             },
+            issuers: crate::session::tests::issuers(),
         }
     }
 
