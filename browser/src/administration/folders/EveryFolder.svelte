@@ -133,7 +133,7 @@
           text={{ key: "item.menu", arguments: { name: folder.name } }}
           icon="ellipsis"
           look="quiet"
-          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "users" }]}
+          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "folder-output" }]}
           onAct={() => properties.onReassign(folder)}
         />
       {:else}

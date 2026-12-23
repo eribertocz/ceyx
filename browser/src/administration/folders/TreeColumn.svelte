@@ -1,8 +1,8 @@
 <!--
   The start column of Folders (NAV-18.1, NAV-18.2, NAV-18.5): the Tree `folders.tree`, the open
   folder selected and its ancestors expanded; while it is read, skeleton rows; when the read
-  fails, the Error state with "Retry" in its place. At its end, the Link `screen.trash` to the
-  Trash bin, for a person whose capabilities hold `delete`.
+  fails, the Error state with "Retry" in its place. At its end, once the tree is
+  there, so that it does not move when it comes (UXQ-1.2), the Link `screen.trash` to the Trash bin, for a person whose capabilities hold `delete`.
 -->
 <script lang="ts">
   import { ErrorState, Link, Tree, catalogInUse, textIn } from "../../base_components";
@@ -62,7 +62,7 @@
       onRetry={properties.onRetry}
     />
   {/if}
-  {#if properties.trash !== undefined}
+  {#if properties.trash !== undefined && properties.tree.kind !== "loading"}
     <Link text="screen.trash" href={properties.trash} icon="trash" place="list" />
   {/if}
 </div>

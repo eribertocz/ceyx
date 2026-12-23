@@ -52,8 +52,10 @@
     run.clear();
   }
 
-  /** Sends the whole list. */
+  /** Sends the whole list, with the tag typed and not added yet: nothing typed is lost (UXQ-1.6). */
   async function save(): Promise<void> {
+    tags = withTag(tags, typed);
+    typed = "";
     const done = await run.send(() => setTags(properties.ports.calls, properties.item, tags));
     if (done !== undefined) {
       properties.onDone(done);
@@ -95,6 +97,7 @@
       onInput={(value) => {
         typed = value;
       }}
+      onEnter={add}
     />
     <Button text="dialog.tags.add" status={full ? "disabled" : "enabled"} onActivate={add} />
   </div>

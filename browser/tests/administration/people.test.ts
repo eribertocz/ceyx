@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "../base_components/resize_observer";
 import { Administration, type AdministrationPorts, type Area } from "../../src/administration";
 import { KnownPeople } from "../../src/administration/people/known.svelte";
 import { whenPersonAct } from "../../src/administration/people/menu";

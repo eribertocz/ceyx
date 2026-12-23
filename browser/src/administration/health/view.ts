@@ -104,6 +104,25 @@ export const HEALTH_CARDS: readonly HealthCard[] = [
   "limits",
 ];
 
+/** The shape of a card while it is read: whether it has a main figure, and how many lines. */
+export interface CardShape {
+  /** Whether it starts with a main figure (NAV-21.12). */
+  readonly hasFigure: boolean;
+  /** How many lines it has, one for each field or row of an installation of one server. */
+  readonly lines: number;
+}
+
+/** The shape of each card. */
+export const SHAPES: Readonly<Record<HealthCard, CardShape>> = {
+  identity_provider: { hasFigure: false, lines: 1 },
+  storage: { hasFigure: false, lines: 2 },
+  servers: { hasFigure: true, lines: 2 },
+  feeds: { hasFigure: false, lines: 1 },
+  index: { hasFigure: true, lines: 1 },
+  damage: { hasFigure: false, lines: 0 },
+  limits: { hasFigure: true, lines: 1 },
+};
+
 /**
  * The state of the card `card` of `health`; none for a card that has none, nor for several identity
  * providers, whose rows have their own.
