@@ -70,7 +70,7 @@ of an item, its dialogs and the Trash bin are in
 - **NAV-17.1.** **Its parts in 0.3.0.** Home shows, in this order, the `h1` `screen.home`
   (visually hidden, NAV-6.6), the search field (NAV-17.3) and the section Favorites
   (NAV-17.2). The sections "Recent", "Shared with me" and "To repair" of NAV-12.1 are absent
-  until their rules enter. The text `home.empty` of 0.2.0 is not shown.
+  until their rules enter.
 - **NAV-17.2.** **Favorites.** The `h2` `home.favorites`, with the `id` `favorites`, then the
   items of `favorites` (CON-19.5) in the person's order, as Cards in a grid: in each, the icon of
   its kind, its name as the heading and a Link to its address (NAV-16.3), its place under it
