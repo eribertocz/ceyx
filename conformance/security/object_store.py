@@ -76,7 +76,11 @@ def handler_for(store):
     """The request handler class of `store`."""
 
     class Handler(BaseHTTPRequestHandler):
-        """Answers the operations of storage on the bucket of the run."""
+        """Answers the operations of storage on the bucket of the run, over kept connections as
+        a real store does: a connection per request would make the servers fall behind."""
+
+        protocol_version = "HTTP/1.1"
+        disable_nagle_algorithm = True
 
         def key(self):
             """The key of the request's object, or `None` for the bucket itself."""

@@ -65,7 +65,7 @@ async fn taken_next(
 }
 
 /// Writes the step that ends `session` after its last step in `store`, from `server`.
-async fn end(server: &Server, store: &MemoryStore, session: &SessionIdentifier) {
+pub(super) async fn end(server: &Server, store: &MemoryStore, session: &SessionIdentifier) {
     let steps = server.sessions(store).steps;
     let sequence = session.sequence().unwrap();
     let SealedRead::Found(last) = steps.end(&sequence, None).await.unwrap() else {

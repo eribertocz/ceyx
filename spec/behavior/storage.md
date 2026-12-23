@@ -343,7 +343,9 @@ the measurement (STO-8 to STO-12).
   in their order. A server is alive for another one while the other has read a sign of life
   from it in the last 90 seconds of its own clock. From them every server knows how many are
   alive (ADM-5.3), whether all run the same version (STO-11.5, STO-11.7) and whether their
-  configurations differ (ADM-2.4).
+  configurations differ (ADM-2.4). Its `contracts` names only contracts the last release knows
+  (the closed list of its own `ceyx.feed_records`), and one it reads and does not name is read at
+  1.0.0: a name the older server does not know would stop it at that step (STO-11.7, ADM-11.4).
 - **STO-7.6.** **Sealed steps.** The steps of a session, a sign-in attempt and a renewal claim
   are sealed as SGN-4.2 says, bound to their sequence name, their number and their key. Their
   sequences are named as STO-2.3 says, never by an identifier: the identifier of a session is

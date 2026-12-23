@@ -1,12 +1,50 @@
-/** The properties of the root of the Shell (`Root.svelte`). */
+/**
+ * The properties of the root of the Shell (`Root.svelte`), and what the screens of 0.3.0 are drawn
+ * with once the person is signed in: the root composes the ports of Folders, the Trash bin,
+ * Administration and one's own activity (NAV-15, NAV-18, NAV-20), and the source of Home (NAV-17).
+ */
+import type { AdministrationPorts, FolderPorts, PersonLists } from "../administration";
+import type { Text } from "../base_components";
+import type { Identifier } from "../contracts";
 import type { Theme } from "../design_layer";
-import type { Shown } from "../router";
-import type { InstallationDocument } from "../server_client/calls/index";
+import { hrefOf, placeOfEntry, placeOfFolder, type Shown } from "../router";
+import type {
+  CapabilitiesDocument,
+  InstallationDocument,
+  PersonChange,
+  PersonDocument,
+  ServerCalls,
+} from "../server_client/calls/index";
 import type { Catalog } from "../texts";
+import type { Announcer, Words } from "./announce";
 import type { PreferencesSource } from "./preferences/source";
 import type { ReloadOffer } from "./reload";
 import type { Session } from "./session";
 import type { SignInValues } from "./signin";
+
+/** What the screens of 0.3.0 use, the same while the page is open. */
+export interface SignedIn {
+  /** The calls to the server. */
+  readonly calls: ServerCalls;
+  /** The one polite live region of the screen (NAV-6.9). */
+  readonly announcer: Announcer;
+  /** Sends a change of the person's record (CON-19.8). */
+  readonly changePerson: (change: PersonChange) => void;
+  /** Opens the address `href`, as a Link does. */
+  readonly open: (href: string) => void;
+  /** Reads again what the address shows. */
+  readonly again: () => void;
+  /** The instant now, from the port of the server client (ENG-4.2). */
+  readonly now: () => number;
+}
+
+/** What the person's capabilities let them reach (CON-12.2, ADM-3.1). */
+export interface Held {
+  /** Their actions. */
+  readonly may: readonly string[];
+  /** The areas of Administration. */
+  readonly areas: readonly string[];
+}
 
 /** The properties of the root of the Shell. */
 export interface RootProperties {
@@ -25,8 +63,16 @@ export interface RootProperties {
    * absent, the screen is the one the address names.
    */
   readonly shown?: Shown | undefined;
+  /** The fragment of the address, with its `#`; none when it has none. */
+  readonly fragment?: string;
   /** The catalog of the interface language. */
   readonly catalog: Catalog;
+  /** What the screens of 0.3.0 use; without it the frame is that of 0.2.0. */
+  readonly signedIn?: SignedIn;
+  /** The person's record as last read, once it was. */
+  readonly person?: PersonDocument;
+  /** What the person's capabilities hold, once they were asked. */
+  readonly held?: Held;
   /** What "Sign out" does. */
   readonly onSignOut: () => void;
   /** What the Preferences screen is drawn from, once the person's record can be read. */
@@ -40,4 +86,60 @@ export interface RootProperties {
    * with these values (NAV-1.8, NAV-13).
    */
   readonly signIn?: SignInValues;
+}
+
+/** What `capabilities` hold; nothing when they could not be read. */
+export function heldOf(capabilities: CapabilitiesDocument | undefined): Held {
+  return {
+    may: capabilities?.may ?? [],
+    areas: capabilities?.administration ?? [],
+  };
+}
+
+/** What one screen is drawn with, besides what stays the same. */
+export interface ScreenValues {
+  /** The person. */
+  readonly person: PersonDocument;
+  /** What their capabilities hold. */
+  readonly held: Held;
+  /** Their favorites and pinned items now. */
+  readonly lists: () => PersonLists;
+  /** Changes a list of the person at once, and sends it. */
+  readonly changePerson: (change: PersonChange) => void;
+  /** Their formats (`es-ES`, `en-US`, ...). */
+  readonly formats: string;
+}
+
+/** The addresses of the places of NAV-16.3. */
+const PLACES: FolderPorts["places"] = {
+  folder: (folder?: Identifier) =>
+    hrefOf(folder === undefined ? { screen: "folders" } : placeOfFolder(folder)),
+  entry: (entry) => hrefOf(placeOfEntry(entry) ?? { screen: "folders" }),
+  trash: hrefOf({ screen: "trash" }),
+};
+
+/** The ports of the screens of Folders and of Administration, for `values`. */
+export function screenPorts(signedIn: SignedIn, values: ScreenValues): AdministrationPorts {
+  const { announcer } = signedIn;
+  return {
+    calls: signedIn.calls,
+    self: values.person.id,
+    lists: values.lists,
+    changePerson: values.changePerson,
+    voice: {
+      say: (said: Text | Words) => {
+        announcer.say(said);
+      },
+      notice: (notice) => {
+        announcer.notice(notice);
+      },
+    },
+    places: PLACES,
+    open: signedIn.open,
+    may: values.held.may,
+    formats: values.formats,
+    areas: values.held.areas,
+    areaHref: (area) => hrefOf({ screen: "administration", area }),
+    now: signedIn.now,
+  };
 }

@@ -1,10 +1,10 @@
 //! What every request and every round of one server share, for the life of its process: the
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
 //! held in memory and those kept renewed, the issuer, the event streams, the recorder of the
-//! activity log, the metrics and the servers alive.
+//! activity log, the metrics, the servers alive and the state of the library.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
 
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
@@ -19,26 +19,33 @@ use ceyx_sign_in::session::Sessions;
 use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps};
-use ceyx_storage::store::ObjectStore;
 use ceyx_telemetry::Metrics;
 use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 use super::issuer::{IssuerSource, KnownIssuer};
+use super::library_state::LibraryState;
+use super::proving::Proving;
 use super::renewing::RenewedSessions;
 use super::settings::ServerValues;
+use super::watched_store::WatchedStore;
 
 /// The wait of `CYX_STO_UNAVAILABLE`, in seconds (STO-4.16).
 const UNAVAILABLE_WAIT: u32 = 5;
 
 /// The feed of the server: present until it wrote "leaving" (STO-7.8). A request holds it
 /// shared while it runs; the stop takes it whole once the requests in course are done.
-pub(crate) type HeldFeed = RwLock<Option<AsyncMutex<FeedWriter<'static>>>>;
+///
+/// The writer lives as long as the process, for the routes of the library borrow it for as long
+/// as what it writes to.
+pub(crate) type HeldFeed = RwLock<Option<&'static AsyncMutex<FeedWriter<'static>>>>;
 
 /// What one server shares.
 pub(crate) struct Shared {
-    /// The store.
-    pub(crate) store: &'static dyn ObjectStore,
+    /// The store, noting the damage its reads find (CON-67.5).
+    pub(crate) store: &'static WatchedStore,
+    /// The proofs of storage and the read-only mode they decide (STO-4.2, ADM-6.6).
+    pub(crate) proving: Proving,
     /// The clock port.
     pub(crate) clock: &'static dyn Clock,
     /// The same clock port, shared.
@@ -69,8 +76,8 @@ pub(crate) struct Shared {
     pub(crate) seen: SeenLogoutTokens,
     /// The event streams (CON-14).
     pub(crate) streams: Arc<EventStreams>,
-    /// The start of the last complete round of the feeds, `None` before the first (STO-5.10).
-    pub(crate) complete_round: Mutex<Option<MonotonicInstant>>,
+    /// What the library, Administration and Maintenance use.
+    pub(crate) library: LibraryState,
     /// The one writer of the server's chain of the activity log, for the life of the process,
     /// which the stop closes (STO-8.1, STO-8.3).
     pub(crate) recorder: Recorder<'static>,
@@ -116,19 +123,9 @@ impl Shared {
         }
     }
 
-    /// Notes the start of a complete round of the feeds.
-    pub(crate) fn round_completed(&self, started: MonotonicInstant) {
-        if let Ok(mut complete) = self.complete_round.lock() {
-            *complete = Some(started);
-        }
-    }
-
     /// The start of the last complete round, `None` before the first.
     pub(crate) fn last_complete_round(&self) -> Option<MonotonicInstant> {
-        self.complete_round
-            .lock()
-            .ok()
-            .and_then(|complete| *complete)
+        self.library.following.last_complete()
     }
 
     /// Whether the server is stopping (ADM-8.6).

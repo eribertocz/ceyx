@@ -130,6 +130,7 @@ fn con_12_12_the_document_of_0_3_0_holds_may_administration_and_contracts_of_eac
     let now = example_clock().wall_time();
     let mut example = read_strictly(AUTHOR_EXAMPLE.as_bytes());
     assert_eq!(example.ceyx_version, "0.2.0");
+    example.ceyx_version = ceyx_http_server::CURRENT_VERSION.to_string();
     assert_eq!(example.accipiter.version, "0.0.0");
     for (role, written) in [
         (Role::Reader, CapabilitiesRole::Reader),

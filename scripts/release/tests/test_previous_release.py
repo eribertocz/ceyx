@@ -17,6 +17,10 @@ class PreviousTagTest(unittest.TestCase):
         self.assertEqual(previous_release.previous_tag(tags, "0.10.0"), "v0.9.1")
         self.assertEqual(previous_release.previous_tag(tags, "0.2.0"), "v0.1.0")
 
+    def test_sto_11_11_the_release_of_0_3_0_restores_the_archive_of_0_2_0(self):
+        tags = ["v0.1.0", "v0.3.0", "v0.2.0"]
+        self.assertEqual(previous_release.previous_tag(tags, "0.3.0"), "v0.2.0")
+
     def test_cin_4_7_tags_that_are_not_versions_are_not_releases(self):
         tags = ["v0.1.0", "nightly", "v0.1", "0.1.5", "v0.1.9-rc.1"]
         self.assertEqual(previous_release.previous_tag(tags, "0.2.0"), "v0.1.0")

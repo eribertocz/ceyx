@@ -5,6 +5,12 @@
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
       "budget_bytes": 200000
+    },
+    {
+      "rule": "PRF-3.24",
+      "chunk": "Administration, with one's own activity",
+      "source": "src/administration/areas/index.ts",
+      "budget_bytes": 100000
     }
   ]
 }

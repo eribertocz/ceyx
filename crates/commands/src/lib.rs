@@ -17,18 +17,24 @@
 //! steps `configuration`, `secrets`, `storage.folder` or `storage.credentials`,
 //! `storage.contents`, `storage.sequences` and, with `--repair`, `storage.repair` (ADM-7.9);
 //! `storage rollback`, refused in this version after `storage.layout` (ADM-7.10); `backup`
-//! (ADM-7.11); and `restore` (ADM-7.12). Every command reads its store on one runtime of the
+//! (ADM-7.11); `restore` (ADM-7.12); `activity verify`, which gives each problem the Activity
+//! log finds the name of its object (ADM-7.15); and `storage clean`, one cleaning turn of
+//! Maintenance (ADM-7.16). Every command reads its store on one runtime of the
 //! current thread, a local folder without the lock but for `serve`. Every other command of ADM-7.1 enters
 //! that table with the issue that brings it; until then it is refused as a command not in
 //! ADM-7.1 (ADM-7.5).
 
+mod activity;
 mod arguments;
+mod calendar;
 mod check;
+mod clean;
 mod configuration_steps;
 mod layout_commands;
 mod layout_step;
 mod lines;
 mod opened_store;
+mod pem;
 mod ports;
 mod restore_steps;
 mod runtime;
@@ -46,9 +52,10 @@ use std::io::Write;
 use ceyx_configuration::{Registry, SecretSource};
 
 use crate::arguments::{Invocation, read_arguments};
-use crate::lines::Lines;
+use crate::lines::{Lines, OutputBroken};
 use crate::storage_commands::Inputs;
 
+pub use clean::RemovedDays;
 pub use ports::{Ports, ServerDoor, ServingFuture, StartedServer};
 pub use status::ExitStatus;
 
@@ -75,44 +82,60 @@ pub fn run(
         ports,
     };
     let outcome = match read_arguments(arguments, environment) {
-        Ok(Invocation::Serve { configuration }) => {
-            serve::serve(&configuration, &inputs, &mut lines)
-        }
-        Ok(Invocation::Check {
-            configuration,
-            print,
-        }) => check::check(&configuration, print, registry, secrets, ports, &mut lines),
-        Ok(Invocation::Schema) => schema::schema(registry, &mut lines),
-        Ok(Invocation::StorageCheck {
-            configuration,
-            repair,
-        }) => storage_check::storage_check(
-            &configuration,
-            repair,
-            registry,
-            secrets,
-            ports,
-            &mut lines,
-        ),
-        Ok(Invocation::StorageRollback { configuration }) => {
-            storage_commands::storage_rollback(&configuration, &inputs, &mut lines)
-        }
-        Ok(Invocation::Backup {
-            configuration,
-            archive,
-        }) => storage_commands::backup(&configuration, &archive, &inputs, &mut lines),
-        Ok(Invocation::Restore {
-            configuration,
-            archive,
-            confirmation,
-        }) => {
-            storage_commands::restore(&configuration, &archive, confirmation, &inputs, &mut lines)
-        }
+        Ok(invocation) => run_invocation(invocation, &inputs, &mut lines),
         Err(_) => lines.arguments_invalid().map(|()| ExitStatus::CouldNotRun),
     };
     outcome
         .and_then(|status| lines.flush().map(|()| status))
         .unwrap_or(ExitStatus::CouldNotRun)
+}
+
+/// Runs the command `invocation` with `inputs`, printing its lines.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+fn run_invocation(
+    invocation: Invocation,
+    inputs: &Inputs<'_, '_>,
+    lines: &mut Lines<'_>,
+) -> Result<ExitStatus, OutputBroken> {
+    let Inputs {
+        registry,
+        secrets,
+        ports,
+    } = *inputs;
+    match invocation {
+        Invocation::Serve { configuration } => serve::serve(&configuration, inputs, lines),
+        Invocation::Check {
+            configuration,
+            print,
+        } => check::check(&configuration, print, registry, secrets, ports, lines),
+        Invocation::Schema => schema::schema(registry, lines),
+        Invocation::StorageCheck {
+            configuration,
+            repair,
+        } => storage_check::storage_check(&configuration, repair, registry, secrets, ports, lines),
+        Invocation::StorageRollback { configuration } => {
+            storage_commands::storage_rollback(&configuration, inputs, lines)
+        }
+        Invocation::Backup {
+            configuration,
+            archive,
+        } => storage_commands::backup(&configuration, &archive, inputs, lines),
+        Invocation::Restore {
+            configuration,
+            archive,
+            confirmation,
+        } => storage_commands::restore(&configuration, &archive, confirmation, inputs, lines),
+        Invocation::ActivityVerify {
+            configuration,
+            days,
+        } => activity::activity_verify(&configuration, days, inputs, lines),
+        Invocation::StorageClean { configuration } => {
+            clean::storage_clean(&configuration, inputs, lines)
+        }
+    }
 }
 
 #[cfg(test)]

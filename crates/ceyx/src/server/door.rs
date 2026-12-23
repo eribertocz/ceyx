@@ -1,18 +1,17 @@
-//! The web door of the server with a handler for every route of 0.2.0 that another module
+//! The web door of the server with a handler for every route up to 0.3.0 that another module
 //! serves (CON-27, CON-26.7), the limit of the requests of each person (ADM-5.1, ADM-5.6), the
 //! key set of `keys.signing` (SGN-11.1), and the count of the requests in course around it
 //! (ADM-8.6).
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
 
 use ceyx_configuration::brand::BrandColor;
 use ceyx_configuration::{Configuration, KeyPath, Secrets};
 use ceyx_contracts::error::Failure;
-use ceyx_crypto::SigningKey;
 use ceyx_http_server::{Handler, HttpMethod, InboundRequest, ReplyFuture, RequestHead};
 use ceyx_images::{Logo, clean_logo};
+use ceyx_index::snapshot::Readiness as IndexReadiness;
 use ceyx_limits::{RequestLimiter, RequestLimits};
 use ceyx_web_door::activity::{ActivityHandler, ActivityReaders, Reader, ReaderFuture};
 use ceyx_web_door::capabilities::{CapabilitiesHandler, CapabilitiesValues, NeighborVersions};
@@ -23,15 +22,11 @@ use ceyx_web_door::published::KeySet;
 use ceyx_web_door::sign_out::{BackChannelHandler, SignOutHandler};
 use ceyx_web_door::{Brand, DoorLimit, InstallationValues, WebDoor};
 
-use super::application::application;
-use super::client_key::private_key_document;
 use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts, valid_session};
+use super::library_state::signing_keys;
 use super::shared::Shared;
 
 use HttpMethod::{Delete, Get, Patch, Post};
-
-/// How long after the start of the last complete round the index still answers (STO-5.10).
-const BEHIND_AFTER: Duration = Duration::from_secs(10);
 
 /// The most bytes read of a logo file: its limit of 512 KiB and one more, so that a larger
 /// file is still refused by Images (ADM-10.2).
@@ -43,6 +38,26 @@ const PERSON_ROUTES: [(HttpMethod, &str); 4] = [
     (Patch, "/api/v1/me"),
     (Get, "/api/v1/me/sessions"),
     (Delete, "/api/v1/me/sessions/{session}"),
+];
+
+/// The routes of folders, entries, lists and search (CON-62 to CON-66).
+const LIBRARY_ROUTES: [(HttpMethod, &str); 9] = [
+    (Get, "/api/v1/folders"),
+    (Get, "/api/v1/folders/{folder}"),
+    (Post, "/api/v1/folders"),
+    (Post, "/api/v1/folders/{folder}/acts"),
+    (Get, "/api/v1/entries"),
+    (Post, "/api/v1/search"),
+    (Post, "/api/v1/entries"),
+    (Get, "/api/v1/entries/{entry}"),
+    (Post, "/api/v1/entries/{entry}/acts"),
+];
+
+/// The routes of Administration (CON-67.1), each path one row of the table of routes.
+const ADMINISTRATION_ROUTES: [(HttpMethod, &str); 3] = [
+    (Get, "/api/v1/admin/…"),
+    (Post, "/api/v1/admin/…"),
+    (Delete, "/api/v1/admin/…"),
 ];
 
 /// The routes of sign-in (SGN-3).
@@ -62,14 +77,9 @@ pub(super) struct ServerReadiness(pub(super) &'static Shared);
 impl Readiness for ServerReadiness {
     fn is_ready(&self) -> bool {
         let shared = self.0;
-        let index_current = shared.last_complete_round().is_some_and(|started| {
-            shared
-                .clock
-                .monotonic()
-                .duration_since(started)
-                .unwrap_or_default()
-                <= BEHIND_AFTER
-        });
+        let library = &shared.library;
+        let index_current = library.start.readiness() == Ok(IndexReadiness::Ready)
+            && library.following.behind(shared.clock.monotonic()).is_ok();
         index_current && shared.issuer.is_loaded() && !shared.is_stopping()
     }
 }
@@ -110,7 +120,7 @@ impl Handler for CountedDoor {
     }
 }
 
-/// The door of `shared` and `configuration`, with every handler of 0.2.0.
+/// The door of `shared` and `configuration`, with every handler up to 0.3.0.
 ///
 /// # Errors
 ///
@@ -128,43 +138,70 @@ pub(crate) fn web_door(
         Arc::new(shared.sealed_steps()),
     );
     let health: Arc<dyn Handler> = Arc::new(HealthHandler::new(Arc::new(ServerReadiness(shared))));
-    let person: Arc<dyn Handler> = Arc::new(FeedRoutes {
-        shared,
-        kind: FeedRoutesKind::Person,
-    });
-    let sign_in: Arc<dyn Handler> = Arc::new(FeedRoutes {
-        shared,
-        kind: FeedRoutesKind::SignIn,
-    });
     let installation = InstallationValues::read(configuration)?;
     let limit = door_limit(shared, configuration, Arc::clone(&ports))?;
-    let mut door = WebDoor::new(application(), brand(configuration)?, &installation)
-        .with_limit(limit)
-        .with_handler(Get, "/api/v1/capabilities", Arc::new(capabilities))?
-        .with_handler(Get, "/api/v1/events", Arc::new(events))?
-        .with_handler(
-            Post,
-            "/signout",
-            Arc::new(SignOutHandler::new(
-                Arc::clone(&ports) as _,
-                shared.values.sign_out.clone(),
-            )),
-        )?
-        .with_handler(
-            Post,
-            "/backchannel-logout",
-            Arc::new(BackChannelHandler::new(ports)),
-        )?;
+    let door = WebDoor::new(
+        shared.library.application.clone(),
+        brand(configuration)?,
+        &installation,
+    )
+    .with_bundles(shared.store)
+    .with_limit(limit)
+    .with_handler(Get, "/api/v1/capabilities", Arc::new(capabilities))?
+    .with_handler(Get, "/api/v1/events", Arc::new(events))?
+    .with_handler(
+        Post,
+        "/signout",
+        Arc::new(SignOutHandler::new(
+            Arc::clone(&ports) as _,
+            shared.values.sign_out.clone(),
+        )),
+    )?
+    .with_handler(
+        Post,
+        "/backchannel-logout",
+        Arc::new(BackChannelHandler::new(ports)),
+    )?;
+    Ok(CountedDoor {
+        door: with_feed_routes(door, shared, &health)?,
+        shared,
+    })
+}
+
+/// `door` with the handlers of the routes that borrow the feed of `shared`, and `health` for
+/// the health checks.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when a route has no place in the table.
+fn with_feed_routes(
+    mut door: WebDoor,
+    shared: &'static Shared,
+    health: &Arc<dyn Handler>,
+) -> Result<WebDoor, Failure> {
+    let lasting: &'static ServerPorts = Box::leak(Box::new(ServerPorts(shared)));
+    let routes_of = |kind| -> Arc<dyn Handler> {
+        Arc::new(FeedRoutes {
+            shared,
+            ports: lasting,
+            kind,
+        })
+    };
     for (handler, routes) in [
-        (&person, &PERSON_ROUTES[..]),
-        (&sign_in, &SIGN_IN_ROUTES[..]),
-        (&health, &HEALTH_ROUTES[..]),
+        (&routes_of(FeedRoutesKind::Person), &PERSON_ROUTES[..]),
+        (&routes_of(FeedRoutesKind::SignIn), &SIGN_IN_ROUTES[..]),
+        (&routes_of(FeedRoutesKind::Library), &LIBRARY_ROUTES[..]),
+        (
+            &routes_of(FeedRoutesKind::Administration),
+            &ADMINISTRATION_ROUTES[..],
+        ),
+        (health, &HEALTH_ROUTES[..]),
     ] {
         for (method, pattern) in routes {
             door = door.with_handler(*method, pattern, Arc::clone(handler))?;
         }
     }
-    Ok(CountedDoor { door, shared })
+    Ok(door)
 }
 
 impl CountedDoor {
@@ -195,17 +232,7 @@ impl CountedDoor {
     /// a server starts (CFG-3.23).
     pub(crate) fn with_key_set(self, secrets: &Secrets) -> Result<Self, Failure> {
         let Self { door, shared } = self;
-        let path = KeyPath::from_parts("keys", "signing").ok_or_else(Failure::internal)?;
-        let keys = secrets
-            .list(&path)
-            .unwrap_or_default()
-            .iter()
-            .map(|value| {
-                let document =
-                    private_key_document(value.expose()).ok_or_else(Failure::internal)?;
-                SigningKey::from_pkcs8(&document).map_err(|_| Failure::internal())
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let keys = signing_keys(secrets)?;
         let door = door.with_key_set(KeySet::new(&keys));
         Ok(Self { door, shared })
     }

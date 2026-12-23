@@ -13,6 +13,10 @@
 //! again after 1 second, then doubling up to 60 seconds, each pause with its random part
 //! ([`Renewal::Unreachable`], [`Renewals::retry`], SGN-5.5).
 //!
+//! A server in read-only mode claims no renewal, so it uses no refresh token; a renewal the mode
+//! met between its claim and its step is kept in memory and written after the mode
+//! ([`Renewal::Unwritten`], [`Renewals::write_kept`], ADM-6.6).
+//!
 //! Each renewal is the same person (SGN-6.5): an ID token it brings passes the checks of
 //! sign-in but the `nonce`, and its `iss` and `sub`, and the `sub` of the user information, are
 //! the session's. The groups are read again (SGN-6.1): from the ID token, or from the user
@@ -34,7 +38,7 @@ mod tokens;
 mod write;
 
 pub use due::{RENEWAL_AHEAD, access_token_sendable, renewal_due};
-pub use outcome::{HeldClaim, Renewal, WatchedClaim};
+pub use outcome::{HeldClaim, KeptRenewal, Renewal, WatchedClaim};
 pub use pauses::{FIRST_PAUSE, LONGEST_PAUSE, retry_pause};
 pub use renewals::{RenewalSettings, Renewals};
 

@@ -3,7 +3,7 @@
 This guide is a deliverable of every release (ADM-9.1). It states no rule of its own: every
 number and every requirement in it cites the rule of the specification it comes from. Each
 part enters the guide in the version whose rules it describes, and the guide is complete in
-0.20.0 (ADM-9.2). This edition covers 0.2.0: the configuration and its secrets, the keys of
+0.20.0 (ADM-9.2). This edition covers 0.3.0: the configuration and its secrets, the keys of
 Ceyx, the identity provider and the proxy.
 
 ## Contents
@@ -37,10 +37,10 @@ read (CFG-1.4):
 
 Ceyx never prints or logs a secret (PRI-15, ADM-6.3).
 
-### A minimal configuration of 0.2.0
+### A minimal configuration of 0.3.0
 
 The tables `storage`, `server`, `identity`, `keys` and `accipiter` are required (CFG-1.9). With a
-local folder as the store, a configuration of 0.2.0 can be as small as this:
+local folder as the store, a configuration of 0.3.0 can be as small as this:
 
 ```toml
 [storage]
@@ -58,6 +58,7 @@ client_secret = { env = "CEYX_CLIENT_SECRET" }
 
 [keys]
 sessions = [{ env = "CEYX_SESSION_KEY" }]
+signing = [{ file = "/run/ceyx/signing.pem" }]
 
 [accipiter]
 resource = "https://accipiter.example.com"
@@ -83,6 +84,26 @@ readers = ["everyone"]
 
 Generate each key with a cryptographically secure source of randomness, and keep it in a file
 or an environment variable readable only by the user that runs Ceyx.
+
+### The keys that sign
+
+`keys.signing` is required from 0.3.0, and holds from 1 to 4 secrets (CFG-3.23). A configuration
+of 0.2.0 has no such key: add it before the upgrade, or `ceyx serve` does not start. With these
+keys Ceyx signs the daily digest of the activity log (SGN-11.1).
+
+- Each one is a PEM file of at most 64 KiB with exactly one `PRIVATE KEY` block (PKCS #8):
+  Ed25519 or P-256. No key is repeated (CFG-3.23).
+- The first key of the list signs; the others are only published, at `/.well-known/ceyx-keys`
+  (CFG-3.23, SGN-11.1).
+- To replace a key, add the new key after the old one first, so that it is published before it
+  is used; then put it first. Keep the old key in the list for as long as a digest signed with it
+  is kept (SGN-11.2, `keep.activity`, CFG-6.1).
+
+This command makes an Ed25519 key in that form:
+
+```sh
+openssl genpkey -algorithm ed25519 -out /run/ceyx/signing.pem
+```
 
 ### The TLS certificate and key
 
@@ -229,3 +250,9 @@ several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-
 only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
 document (`identity.discovery`, SGN-2.2, SGN-2.12). Run it after each change of the
 configuration, then start the server with `ceyx serve` (ADM-7.13).
+
+### Upgrading from 0.2.0
+
+Servers of 0.2.0 and of 0.3.0 may serve one store at once while they are replaced one by one
+(STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair` only after the last server
+of 0.2.0 stopped (ADM-7.16, ADM-7.9).

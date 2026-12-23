@@ -3,7 +3,7 @@
 use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
 use ceyx_contracts::error::Failure;
 
-use super::failures::not_supported;
+use super::failures::{not_supported, unavailable};
 use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome};
 
 /// The size of the proof object: the 16 bytes of an identifier.
@@ -15,8 +15,9 @@ const PROOF_BYTES: u64 = 16;
 ///
 /// # Errors
 ///
-/// The failure of an operation, or of the identifier; `CYX_STO_NOT_SUPPORTED` when an answer
-/// is not the expected one.
+/// The failure of an operation, or of the identifier; `CYX_STO_UNAVAILABLE` when a create has no
+/// clear answer (STO-4.12), which says nothing of what the store does; `CYX_STO_NOT_SUPPORTED`
+/// when an answer is not the expected one.
 pub async fn prove_store(
     store: &dyn ObjectStore,
     clock: &dyn Clock,
@@ -26,8 +27,12 @@ pub async fn prove_store(
     let name = ObjectName::new(&format!("proof/{}", identifier.simple()))?;
     let absent = ObjectName::new(&format!("{}-absent", name.as_str()))?;
     let body = identifier.as_bytes().to_vec();
-    expected(store.create(&name, body.clone()).await? == CreateOutcome::Created)?;
-    expected(store.create(&name, body.clone()).await? == CreateOutcome::Exists)?;
+    for answer in [CreateOutcome::Created, CreateOutcome::Exists] {
+        match store.create(&name, body.clone()).await? {
+            CreateOutcome::Unclear => return Err(unavailable()),
+            clear => expected(clear == answer)?,
+        }
+    }
     expected(store.read(&name, PROOF_BYTES).await? == ReadOutcome::Found(body))?;
     expected(store.read(&absent, PROOF_BYTES).await? == ReadOutcome::Absent)
 }

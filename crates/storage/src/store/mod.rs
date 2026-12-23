@@ -8,7 +8,8 @@
 //! XML of a list (STO-4.18) and the clock part of the proof ([`S3Store::check_clock`],
 //! STO-4.5). Both use the same layout, names only (STO-1.6): the object `a/b/c` is the key
 //! `a/b/c` of a bucket, after its prefix, or the file `c` in the directories `a/b` of a folder.
-//! [`prove_store`] proves a store at start (STO-4.2).
+//! [`prove_store`] proves a store at start (STO-4.2); a running server proves it again with its
+//! [`StoreProof`], and its [`GuardedStore`] refuses every write while that proof fails (ADM-6.6).
 
 mod credential_source;
 mod failures;
@@ -22,6 +23,7 @@ mod list_page;
 mod name;
 mod named_store;
 mod network_share;
+mod opened_proof;
 mod proof;
 mod read_only;
 mod retry_budget;
@@ -56,7 +58,9 @@ pub use instance_role::InstanceRole;
 pub use name::ObjectName;
 pub use named_store::{NamedStore, ObjectStorage, named_store};
 pub use proof::prove_store;
-pub use read_only::{GuardedStore, Mode, ReadOnlyReason, StoreProof};
+pub use read_only::{
+    GuardedStore, Mode, ProofFuture, ReadOnlyReason, StoreProof, StoreProved, is_read_only,
+};
 pub use s3_location::{Addressing, S3Location};
 pub use s3_store::S3Store;
 pub use static_keys::StaticKeys;

@@ -1,11 +1,15 @@
 //! Writing the waiting records in groups (STO-2.3, STO-8.1, STO-8.6, CON-15.4, CON-41.1).
 
+use std::sync::Arc;
+
 use ceyx_contracts::document::Node;
-use ceyx_contracts::error::RetryAfterSeconds;
+use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::{
     ActivityRecordAct, ActivityRecordActedOnKind, ActivityRecordActingKind, ActivityRecordAfter,
     ActivityRecordBefore, ActivityRecordDoor, ActivityRecordOutcome, Identity,
 };
+use ceyx_storage::sequence::StepWriter;
+use ceyx_storage::store::{GuardedStore, ProofFuture, StoreProof, StoreProved};
 
 use super::{
     MemoryStore, Ports, assert_linked, code, group_of, groups_of, identity, server, sign_in,
@@ -229,4 +233,35 @@ async fn con_15_10_a_chain_belongs_to_one_server_and_one_day_in_the_order_of_pre
             .iter()
             .all(|name| name.contains(&format!("/{}/", server().as_str())))
     );
+}
+
+/// A proof that ends with the outcome it holds.
+struct Proof(Result<(), Failure>);
+
+impl StoreProof for Proof {
+    fn prove(&self) -> ProofFuture<'_> {
+        let proved = StoreProved::undecided_clock(self.0);
+        Box::pin(async move { proved })
+    }
+}
+
+#[tokio::test]
+async fn adm_6_6_sto_11_3_a_record_refused_by_the_read_only_mode_says_so() {
+    let guarded = GuardedStore::new(Arc::new(MemoryStore::default()));
+    let (ports, unused) = (Ports::new(1), MemoryStore::default());
+    let mut writer = ChainWriter::new(StepWriter {
+        store: &guarded,
+        ..ports.steps(&unused)
+    });
+    assert_eq!(writer.write(sign_ins(1)).await.written, 1);
+    let wait = RetryAfterSeconds::new(60).unwrap();
+    let fails = Failure::retry_after(RetryAfterErrorCode::STO_NOT_SUPPORTED, wait);
+    guarded.prove(&Proof(Err(fails))).await;
+    let report = writer.write(sign_ins(2)).await;
+    assert_eq!(
+        (report.written, code(report.failure.as_ref())),
+        (0, Some("CYX_STO_READ_ONLY"))
+    );
+    guarded.prove(&Proof(Ok(()))).await;
+    assert_eq!(writer.write(sign_ins(2)).await.written, 2);
 }

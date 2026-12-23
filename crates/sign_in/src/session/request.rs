@@ -10,6 +10,7 @@ use ceyx_storage::sequence::{Step, WriteOutcome};
 use ceyx_storage::session::{
     HeldSessions, SealedRead, SessionIdentifier, SessionWrite, write_session_step, writes_last_used,
 };
+use ceyx_storage::store::is_read_only;
 
 use super::record::SessionRecord;
 use super::sessions::{Sessions, ValidSession};
@@ -25,6 +26,10 @@ impl Sessions<'_> {
     /// When `head` is an act of the person ([`session_use`]) and 5 minutes or more passed since
     /// "last used", a new step records it now, followed by its notice in `feed` (SGN-4.8,
     /// STO-7.1). The checks of 8.2 against other sites come before, in the HTTP server.
+    ///
+    /// While the server is read-only that step is refused: the use is kept in `memory` and counts
+    /// for the idle time there, and the act is answered (ADM-6.6). The first act after the mode
+    /// writes its own use, since the recorded one is 5 minutes old or more.
     ///
     /// # Errors
     ///
@@ -44,20 +49,30 @@ impl Sessions<'_> {
             SealedRead::Absent => return Err(required()),
             SealedRead::NotOpened => return Err(ended()),
         };
-        let record = live_record(&step)?;
+        let mut record = live_record(&step)?;
+        let recorded = record.last_used;
+        if let Some(kept) = memory.kept_use(&identifier)? {
+            record.last_used = recorded.max(kept);
+        }
         let wall_time = self.steps.clock.wall_time();
         if self.limits.ended_by_time(&record, wall_time) {
             return Err(ended());
         }
         let now = whole_milliseconds(wall_time);
-        if !writes_last_used(record.last_used, now, session_use(head)) {
+        if !writes_last_used(recorded, now, session_use(head)) {
             return Ok(ValidSession::new(identifier, record, step));
         }
-        let used = SessionRecord {
-            last_used: now,
-            ..record
-        };
-        self.write_step(feed, memory, identifier, &step, used).await
+        record.last_used = now;
+        let written = self
+            .write_step(feed, memory, identifier.clone(), &step, record.clone())
+            .await;
+        match written {
+            Err(failure) if is_read_only(&failure) => {
+                memory.keep_use(&identifier, now)?;
+                Ok(ValidSession::new(identifier, record, step))
+            }
+            written => written,
+        }
     }
 
     /// Writes `record` as the step of `identifier` after `step`, followed by its notice, and

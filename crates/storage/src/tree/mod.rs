@@ -11,7 +11,8 @@
 //! used (CON-49.4); [`TreeAct`] runs it in the order of an act (STO-3.15); [`trash_changes`] and
 //! [`recover_changes`] send a folder to the trash bin with every folder under it and bring them
 //! back as one (CON-66). Names are compared in
-//! the form of CNV-4.2 that the caller gives ([`NameForm`]): storage never folds a name.
+//! the form of CNV-4.2 that the caller gives ([`NameForm`]): storage never folds a name. The
+//! parts are read several at once ([`Several`]), as the index reads its own (STO-12.7).
 //!
 //! Nothing here logs a step, a body or a name.
 
@@ -21,6 +22,7 @@ mod change;
 mod folder;
 mod held;
 mod read;
+mod several;
 mod trash;
 
 pub use act::TreeAct;
@@ -28,6 +30,7 @@ pub use change::{ChangedTree, TreeChange, apply, apply_all, last_used, write_par
 pub use folder::{Folder, FolderKind, FolderOwner, FolderTrash, NameForm, bucket_of};
 pub use held::HeldTree;
 pub use read::read_tree;
+pub use several::{ReadFuture, Several};
 pub use trash::{RecoveredInto, TrashTime, recover_changes, returns_into, trash_changes};
 
 #[cfg(test)]
