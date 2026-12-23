@@ -84,7 +84,7 @@
           text={{ key: "admin.people.menu", arguments: { name: personText(folder.owner) } }}
           icon="ellipsis"
           look="quiet"
-          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "users" }]}
+          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "folder-output" }]}
           onAct={() => properties.onReassign(folder)}
         />
       {/snippet}

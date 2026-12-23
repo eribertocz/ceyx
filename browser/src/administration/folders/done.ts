@@ -60,12 +60,13 @@ export async function recover(
   });
 }
 
-/** Shows the notice of the deletion of `item`, whose Undo recovers it (NAV-19.8). */
+/** Shows the notice of the deletion of `item`, whose Undo recovers it, once (NAV-19.8). */
 export function noticeDeleted(
   ports: FolderPorts,
   item: LibraryItem,
   recovered: (item: LibraryItem) => void,
 ): void {
+  let isUndone = false;
   ports.voice.notice({
     identity: `trash ${idOf(item).text}`,
     tone: "positive",
@@ -73,7 +74,12 @@ export function noticeDeleted(
     action: {
       kind: "button",
       text: "dialog.deleted.undo",
-      onPress: () => void recover(ports, item, recovered),
+      onPress: () => {
+        if (!isUndone) {
+          isUndone = true;
+          void recover(ports, item, recovered);
+        }
+      },
     },
   });
 }

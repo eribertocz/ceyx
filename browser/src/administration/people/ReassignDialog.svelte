@@ -103,7 +103,7 @@
     key: "admin.people.reassign.title",
     arguments: { name: personText(properties.folder.owner) },
   }}
-  icon="users"
+  icon="folder-output"
   open={true}
   onClose={() => properties.onClose(false)}
 >
