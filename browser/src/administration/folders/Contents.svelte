@@ -1,23 +1,16 @@
 <!--
   The contents of the open folder (NAV-18.3, NAV-18.5): its items as a List with columns or as
   Cards, with "Load more" while entries remain; while the entries are read, the skeleton of the
-  list; with nothing in it, the line `folders.empty` in `text-muted` and, when the folder's `may`
-  holds `create`, the Button `folders.import`; a failed read shows the Error state with "Retry"
+  list or of the cards; with nothing in it, the card `folders.empty` and, when the folder's `may` holds
+  `create`, the Button `folders.import` (NAV-21.16); a failed read shows the Error state with "Retry"
   in its own place.
 -->
 <script lang="ts">
-  import {
-    Button,
-    ErrorState,
-    ListWithColumns,
-    LoadMore,
-    catalogInUse,
-    textIn,
-  } from "../../base_components";
+  import { EmptyState, ErrorState, Following, LoadMore } from "../../base_components";
   import { countOf } from "./dates";
   import ItemCards from "./ItemCards.svelte";
   import ItemList from "./ItemList.svelte";
-  import { keyOf, nothingToDo, type LibraryItem } from "./items";
+  import { keyOf, type LibraryItem } from "./items";
   import type { EntryOrder, FolderListing } from "./listing.svelte";
   import type { ItemAct } from "./menu";
   import type { FolderNames } from "./names.svelte";
@@ -50,22 +43,9 @@
 
   const properties: Properties = $props();
 
-  /** The Empty state of the list, never drawn: its line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: {
-      cause: "folders.empty",
-      action: "folders.import",
-      onAction: nothingToDo,
-    },
-  } as const;
-
-  /** The items of the skeleton of the list while its first page is read. */
-  /** What tells an item of the skeleton from the others. */
-  const SKELETON_KEYS = { keyOf } as const;
-  const NO_ITEMS: readonly LibraryItem[] = [];
-
-  const catalog = catalogInUse();
   const listing = $derived(properties.listing);
+  /** How the items are drawn, a paint after the choice, which answers first (UXQ-1.3). */
+  const view = new Following(() => properties.view);
   const rows = $derived(listing.rows);
   const loading = $derived(listing.entries.state === "loading" && listing.folder !== undefined);
   const selected = $derived(
@@ -79,25 +59,14 @@
     requestId={listing.entries.failure.requestId}
     onRetry={() => void listing.entries.load()}
   />
-{:else if loading && rows.length === 0}
-  <ListWithColumns
-    label={{ key: "folders.list", arguments: { name: properties.folderName } }}
-    columns={[{ key: "name", header: "folders.name" }]}
-    items={NO_ITEMS}
-    {...SKELETON_KEYS}
-    loading={true}
-    {...EMPTY_STATE}
-  >
-    {#snippet cell()}{/snippet}
-  </ListWithColumns>
-{:else if rows.length === 0}
-  <div class="empty">
-    <p class="line">{textIn(catalog, "folders.empty")}</p>
-    {#if properties.mayCreate}
-      <Button text="folders.import" icon="file-up" onActivate={properties.onImport} />
-    {/if}
-  </div>
-{:else if properties.view === "list"}
+{:else if rows.length === 0 && !loading}
+  <EmptyState
+    place="list"
+    icon="folder-open"
+    cause="folders.empty"
+    {...properties.mayCreate ? { action: "folders.import", onAction: properties.onImport } : {}}
+  />
+{:else if view.current === "list"}
   <ItemList
     folderName={properties.folderName}
     items={rows}
@@ -109,6 +78,7 @@
     parentMay={properties.parentMay}
     lists={properties.ports.lists()}
     onAct={properties.onAct}
+    loading={rows.length === 0}
   />
 {:else}
   <ItemCards
@@ -119,6 +89,7 @@
     parentMay={properties.parentMay}
     lists={properties.ports.lists()}
     onAct={properties.onAct}
+    loading={rows.length === 0}
   />
 {/if}
 {#if listing.entries.after !== undefined && listing.entries.state === "ready"}
@@ -128,17 +99,3 @@
     announce={(words) => properties.ports.voice.say({ kind: "heading", heading: words })}
   />
 {/if}
-
-<style>
-  .empty {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-12);
-  }
-
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-</style>

@@ -58,23 +58,17 @@
   }
 </script>
 
-<div class="acts">
+<div class="ceyx-acts">
   <Button
     text="admin.activity.verify"
+    icon="shield-check"
     status={verifying ? "loading" : "enabled"}
     onActivate={() => void verify()}
   />
   <Button
     text="admin.activity.download"
+    icon="download"
     status={downloading ? "loading" : "enabled"}
     onActivate={() => void download()}
   />
 </div>
-
-<style>
-  .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
-  }
-</style>

@@ -39,3 +39,24 @@ export function brandOf(values: BrandValues, theme: Theme): BrandMark {
   }
   return values.name === undefined ? { kind: "product" } : { kind: "name", name: values.name };
 }
+
+/** What stands for the company on the bar, and the plate a logo made for a light surface needs. */
+export interface BarBrand {
+  /** What stands for the company. */
+  readonly brand: BrandMark;
+  /** Whether the logo stands on a plate of `surface`. */
+  readonly isOnPlate: boolean;
+}
+
+/**
+ * What stands for the company of `values` on the bar (NAV-21.1): the bar is deep in the light and
+ * in the dark theme, so its logo is `logo_dark`, else `logo_light` on a plate of `surface`; in high
+ * contrast, that of the theme.
+ */
+export function barBrandOf(values: BrandValues, theme: Theme): BarBrand {
+  if (theme.startsWith("high-contrast")) {
+    return { brand: brandOf(values, theme), isOnPlate: false };
+  }
+  const brand = brandOf(values, "dark");
+  return { brand, isOnPlate: brand.kind === "logo" && values.logo_dark === undefined };
+}

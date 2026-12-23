@@ -12,13 +12,15 @@ const PARTS = [
   "text-fields",
   "search-fields",
   "tree",
-  "list",
   "list-states",
   "cards",
   "load-more",
   "file-choosers",
   "segmented-narrow",
 ] as const;
+
+/** How much of the long list is in its image, in CSS px. */
+const LIST_HEIGHT = 480;
 
 for (const width of [1440, 390]) {
   test(`dsg_10_3_dsg_10_7_the_components_of_0_3_0_look_as_approved_at_${String(width)}_px`, async ({
@@ -29,6 +31,13 @@ for (const width of [1440, 390]) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    await page.getByTestId("list").evaluate((list) => {
+      // Under the room of the top bar, where the header of a list stays.
+      scrollBy(0, list.getBoundingClientRect().top - 100);
+    });
+    // The list has 100 000 rows: its image is of the first ones, as a person sees them.
+    const clip = { x: 0, y: 92, width, height: LIST_HEIGHT };
+    await expect.soft(page).toHaveScreenshot(`list-${String(width)}.png`, { clip });
     for (const part of PARTS) {
       await expect.soft(page.getByTestId(part)).toHaveScreenshot(`${part}-${String(width)}.png`);
     }

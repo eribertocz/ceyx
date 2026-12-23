@@ -2,7 +2,7 @@
 //! giving the first that fails.
 
 use super::color::{BrandColor, Oklch};
-use super::names::{BrandTest, Pair, Slot, Surface};
+use super::names::{BrandTest, Deep, Pair, Slot, Surface};
 use super::scale::{BrandScale, scale_of};
 use super::themes::{Theme, ThemeValues};
 use super::vision::{Vision, contrast};
@@ -64,7 +64,19 @@ fn failure_in(theme: Theme, scale: &BrandScale) -> Option<BrandTest> {
     })
 }
 
-/// The pairs of DSG-2.4 that use the brand values, in the order DSG-2.4 lists them.
+/// The texts of the bar and of the hero, each with a color behind it, in the order DSG-12.1
+/// gives them: first each pair of roles, then the ends of the gradients and the item chosen.
+const ON_DEEP: [(Deep, Deep); 6] = [
+    (Deep::BarText, Deep::BarSurface),
+    (Deep::BarSelectedText, Deep::BarSelectedSurface),
+    (Deep::HeroText, Deep::HeroSurface),
+    (Deep::BarText, Deep::BarGlow),
+    (Deep::BarSelectedText, Deep::BarSurface),
+    (Deep::HeroText, Deep::HeroGlow),
+];
+
+/// The pairs of DSG-2.4 that use the brand values, in the order DSG-2.4 lists them, then those of
+/// DSG-12.1.
 fn pairs() -> Vec<Pair> {
     let mut pairs: Vec<Pair> = Surface::ALL.into_iter().map(Pair::ActionOn).collect();
     pairs.extend(Surface::ALL.into_iter().map(Pair::FocusOn));
@@ -75,6 +87,8 @@ fn pairs() -> Vec<Pair> {
         Pair::TextOnActionOnAction,
         Pair::ChipFilter,
     ]);
+    pairs.extend(ON_DEEP.map(|(text, behind)| Pair::OnDeep { text, behind }));
+    pairs.push(Pair::ActionOnSelection);
     pairs
 }
 
@@ -88,9 +102,10 @@ fn colors_of(pair: Pair, values: &ThemeValues, scale: &BrandScale) -> (BrandColo
         }
         Pair::TextOnSelection => (values.text, selection),
         Pair::TextMutedOnSelection => (values.text_muted, selection),
-        Pair::FocusOnSelection => (action, selection),
+        Pair::FocusOnSelection | Pair::ActionOnSelection => (action, selection),
         Pair::TextOnActionOnAction => (values.text_on_action, action),
         Pair::ChipFilter => values.chip_filter(scale),
+        Pair::OnDeep { text, behind } => (values.deep(text, scale), values.deep(behind, scale)),
     }
 }
 

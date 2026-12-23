@@ -178,6 +178,20 @@ describe("the focus returns to what opened a dialog (DSG-10.3, components test c
     expect(document.activeElement).toBe(menuButton);
   });
 
+  test("dsg_10_3_dsg_5_8_a_menu_on_its_way_out_is_not_given_the_focus_its_button_has", () => {
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    menu.tabIndex = -1;
+    menu.dataset["state"] = "closed";
+    document.body.append(menu);
+    const menuButton = buttonOf("Your menu");
+    const focusReturn = new FocusReturn();
+    focusReturn.keep(menu);
+    menuButton.focus();
+    focusReturn.giveBack();
+    expect(document.activeElement).toBe(menuButton);
+  });
+
   test("dsg_10_3_an_opener_no_longer_in_the_page_is_not_given_the_focus", () => {
     const opener = buttonOf("Open");
     const other = buttonOf("Other");

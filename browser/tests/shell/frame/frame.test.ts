@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/sv
 import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import { elementsOutsideTheCatalog } from "../../../src/base_components";
 import type { Ports } from "../../../src/server_client";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
@@ -68,6 +69,11 @@ function drawRoot(
   });
 }
 
+/** The bar of the frame of `view`. */
+function mainBar(view: ReturnType<typeof drawRoot>): HTMLElement {
+  return view.getByRole("navigation", { name: "Main navigation" });
+}
+
 /** A window `width` CSS px wide, whose resize observers observe nothing. */
 function windowOf(width: number): void {
   vi.stubGlobal("innerWidth", width);
@@ -99,7 +105,7 @@ describe("headings and landmarks (NAV-6.6)", () => {
   test("nav_6_6_home_has_one_h1_and_the_landmarks_banner_navigation_and_main", () => {
     const view = drawRoot();
     expect(view.getAllByRole("banner")).toHaveLength(1);
-    expect(view.getAllByRole("navigation")).toHaveLength(1);
+    expect(view.getAllByRole("navigation", { name: "Main navigation" })).toHaveLength(1);
     expect(view.getAllByRole("main")).toHaveLength(1);
     const headings = view.getAllByRole("heading");
     expect(headings.map((heading) => heading.tagName)).toEqual(["H1"]);
@@ -124,7 +130,8 @@ describe("the left bar of 0.2.0 (NAV-2.1, navigation test case 41)", () => {
     ]);
   });
 
-  test("nav_2_1_the_left_bar_is_collapsed_and_expands_on_request", async () => {
+  test("nav_2_1_dsg_12_3_the_left_bar_is_collapsed_on_a_tablet_and_expands_on_request", async () => {
+    windowOf(834);
     const view = drawRoot();
     const bar = view.getByRole("navigation", { name: "Main navigation" });
     expect(bar.dataset["width"]).toBe("collapsed");
@@ -134,10 +141,15 @@ describe("the left bar of 0.2.0 (NAV-2.1, navigation test case 41)", () => {
     expect(bar.dataset["width"]).toBe("collapsed");
   });
 
-  test("nav_2_1_the_top_bar_starts_with_the_logo_or_name_then_the_persons_menu", () => {
+  test("nav_21_1_the_left_bar_starts_with_the_name_and_the_top_bar_holds_the_place_and_the_menu", () => {
     const view = drawRoot(installation({ name: "Acme" }));
     const banner = view.getByRole("banner");
-    expect(banner.firstElementChild?.textContent?.trim()).toBe("Acme");
+    expect(
+      view
+        .getByRole("navigation", { name: "Main navigation" })
+        .firstElementChild?.textContent?.trim(),
+    ).toBe("Acme");
+    expect(within(banner).getByRole("navigation").textContent?.trim()).toBe("Home");
     expect(within(banner).getByRole("button", { name: /Your menu/u })).toBeTruthy();
   });
 });
@@ -179,8 +191,7 @@ describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
   /** The names of the items of the person's menu, once it is open. */
   async function menuItems(view: ReturnType<typeof drawRoot>): Promise<HTMLElement[]> {
     await fireEvent.click(view.getByRole("button", { name: /Your menu/u }));
-    await tick();
-    return view.getAllByRole("menuitem", { hidden: true });
+    return view.findAllByRole("menuitem");
   }
 
   test("nav_1_5_with_help_the_menu_is_preferences_help_keyboard_shortcuts_sign_out", async () => {
@@ -219,7 +230,16 @@ describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
     await tick();
     const dialog = await view.findByRole("dialog", { name: "Keyboard shortcuts" });
     expect(within(dialog).getByText("No results")).toBeTruthy();
-    await fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0] ?? dialog);
+    await waitFor(() => {
+      expect(view.queryByRole("dialog")).toBeNull();
+    });
+    for (const item of await menuItems(view)) {
+      if (item.textContent?.trim() === "Keyboard shortcuts") {
+        await fireEvent.click(item);
+      }
+    }
+    await fireEvent.keyDown(await view.findByRole("dialog"), { key: "Escape" });
     await waitFor(() => {
       expect(view.queryByRole("dialog")).toBeNull();
     });
@@ -229,26 +249,26 @@ describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
 describe("the logo (ADM-10.3, administration test case 32)", () => {
   test("adm_10_3_without_a_logo_the_name_is_shown_as_text", () => {
     const view = drawRoot(installation({ name: "Acme" }));
-    const banner = view.getByRole("banner");
-    expect(within(banner).queryByRole("img")).toBeNull();
-    expect(within(banner).getByText("Acme")).toBeTruthy();
+    const bar = mainBar(view);
+    expect(within(bar).queryByRole("img")).toBeNull();
+    expect(within(bar).getByText("Acme")).toBeTruthy();
   });
 
   test("adm_10_3_without_a_name_ceyx_is_shown", () => {
     const view = drawRoot();
-    expect(within(view.getByRole("banner")).getByText("Ceyx")).toBeTruthy();
+    expect(within(mainBar(view)).getByText("Ceyx")).toBeTruthy();
   });
 
   test("adm_10_3_a_logo_without_a_name_is_named_ceyx_and_a_dark_theme_shows_its_dark_logo", () => {
     const dark = `/brand/${"d".repeat(64)}`;
     const view = drawRoot(installation({ logo_light: LOGO, logo_dark: dark }), "h2", "en", "dark");
-    const logo = within(view.getByRole("banner")).getByRole("img", { name: "Ceyx" });
+    const logo = within(mainBar(view)).getByRole("img", { name: "Ceyx" });
     expect(logo.getAttribute("src")).toBe(dark);
   });
 
   test("adm_10_3_a_logo_is_an_image_named_by_the_company_name", () => {
     const view = drawRoot(installation({ name: "Acme", logo_light: LOGO }));
-    const logo = within(view.getByRole("banner")).getByRole("img", { name: "Acme" });
+    const logo = within(mainBar(view)).getByRole("img", { name: "Acme" });
     expect(logo.getAttribute("src")).toBe(LOGO);
   });
 });
@@ -276,7 +296,7 @@ describe("an HTTP/1.1 connection (ADM-8.11, administration test cases 28 and 40)
     ).toBeTruthy();
     expect(within(main).queryByText("Home")).toBeNull();
     expect(view.getByRole("banner")).toBeTruthy();
-    expect(view.getByRole("navigation")).toBeTruthy();
+    expect(mainBar(view)).toBeTruthy();
   });
 
   test("adm_8_11_over_h2_or_an_empty_protocol_there_is_no_notice", () => {
@@ -301,13 +321,14 @@ describe("the frame follows its values in place (ADM-8.8, ADM-8.11, ADM-10.3, NA
   test("adm_8_8_adm_8_11_adm_10_3_new_installation_values_change_the_frame_without_drawing_it_again", async () => {
     const view = drawRoot(installation({ name: "Acme", logo_light: LOGO }));
     const banner = view.getByRole("banner");
+    const bar = mainBar(view);
     await view.rerender({ installation: installation({ name: "Acme" }) });
-    expect(within(banner).queryByRole("img")).toBeNull();
+    expect(within(bar).queryByRole("img")).toBeNull();
     await view.rerender({ installation: installation({ development: true }) });
-    expect(within(banner).getByText("Ceyx")).toBeTruthy();
+    expect(within(bar).getByText("Ceyx")).toBeTruthy();
     expect(view.getByText("Development mode: not for real use")).toBeTruthy();
     await view.rerender({ installation: installation({ logo_light: LOGO }), protocol: "http/1.1" });
-    expect(within(banner).getByRole("img", { name: "Ceyx" })).toBeTruthy();
+    expect(within(bar).getByRole("img", { name: "Ceyx" })).toBeTruthy();
     expect(view.queryByText("Development mode: not for real use")).toBeNull();
     expect(within(view.getByRole("main")).getByRole("heading", { level: 1 }).textContent).toBe(
       "This connection is too old for Ceyx",
@@ -406,8 +427,7 @@ function environment(
 /** Opens the person's menu of `body` and chooses "Sign out". */
 async function chooseSignOut(body: HTMLElement): Promise<void> {
   await fireEvent.click(within(body).getByRole("button", { name: /Your menu/u }));
-  await tick();
-  const items = within(body).getAllByRole("menuitem", { hidden: true });
+  const items = await within(body).findAllByRole("menuitem", { hidden: true });
   const signOut = items.find((item) => item.textContent?.trim() === "Sign out");
   if (signOut !== undefined) {
     await fireEvent.click(signOut);
@@ -424,7 +444,8 @@ describe("the start of the Shell (NAV-1.1)", () => {
     expect(document.documentElement.lang).toBe("es");
     expect(document.documentElement.dataset["theme"]).toBe("dark");
     expect(document.adoptedStyleSheets).toHaveLength(1);
-    expect(within(body).getByRole("heading", { level: 1 }).textContent).toBe("Inicio");
+    const heading = await within(body).findByRole("heading", { level: 1 });
+    expect(heading.textContent?.trim()).toBe("¿Qué quiere encontrar?");
   });
 
   test("nav_1_8_nothing_is_drawn_when_the_installation_cannot_be_read", async () => {
@@ -480,7 +501,8 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
     await chooseSignOut(document.body);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(leave).not.toHaveBeenCalled();
-    expect(within(document.body).getByRole("heading", { level: 1 }).textContent).toBe("Home");
+    const heading = await within(document.body).findByRole("heading", { level: 1 });
+    expect(heading.textContent?.trim()).toBe("What do you want to find?");
     await chooseSignOut(document.body);
     await waitFor(() => {
       expect(leave).toHaveBeenLastCalledWith("https://id.example.org/end");
@@ -510,7 +532,9 @@ describe("the environment of the browser (NAV-1.1)", () => {
     vi.stubGlobal("fetch", () => Promise.resolve(answer(200, installationIn("en"))));
     await import("../../../src/main");
     await waitFor(() => {
-      expect(within(document.body).getByRole("heading", { level: 1 }).textContent).toBe("Home");
+      expect(within(document.body).getByRole("heading", { level: 1 }).textContent?.trim()).toBe(
+        "What do you want to find?",
+      );
     });
   });
 });

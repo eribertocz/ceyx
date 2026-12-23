@@ -1,12 +1,14 @@
 <!--
   The one polite live region of a screen (NAV-6.9): what it says, once, out of sight (NAV-6.2,
-  ERR-5.6), and its notices, which stay until they are dismissed and never take the focus
-  (ERR-5.4). It is never an alert.
+  ERR-5.6); its notices, which stay until they are dismissed and never take the focus (ERR-5.4);
+  and what the last act did (NAV-21.6), which leaves by itself after `delay.notice`, but never while
+  the pointer or the focus is in it; a refusal stays until it is dismissed. They float at the
+  bottom, in the center, over the content and the bottom bar. It is never an alert.
 -->
 <script lang="ts">
-  import { Notice, catalogInUse, textIn } from "../../base_components";
+  import { NOTICE_DELAY, Notice, catalogInUse, textIn } from "../../base_components";
   import type { Announcer } from "./announcer.svelte";
-  import type { Words } from "./region";
+  import type { ShownNotice, Words } from "./region";
 
   /** The properties of the live region. */
   interface Properties {
@@ -17,43 +19,88 @@
   const { announcer }: Properties = $props();
 
   const catalog = catalogInUse();
+  let isPointed = $state(false);
+  let isFocused = $state(false);
+
+  $effect.pre(() => {
+    void announcer.content.act;
+    isPointed = false;
+    isFocused = false;
+  });
 
   /** The words to say, as text. */
   function wordsOf(words: Words): string {
     return words.kind === "heading" ? words.heading : textIn(catalog, words.text);
   }
+
+  $effect(() => {
+    const act = announcer.content.act;
+    if (act === undefined || act.tone === "negative" || isPointed || isFocused) {
+      return undefined;
+    }
+    const leaving = setTimeout(() => announcer.dismiss(act.identity), NOTICE_DELAY);
+    return () => {
+      clearTimeout(leaving);
+    };
+  });
 </script>
+
+{#snippet shown(notice: ShownNotice)}
+  <Notice
+    tone={notice.tone}
+    message={notice.message}
+    action={notice.action}
+    look="floating"
+    onClose={() => announcer.dismiss(notice.identity)}
+  />
+{/snippet}
 
 <div class="live-region" aria-live="polite">
   {#if announcer.content.spoken !== undefined}
     {#key announcer.content.spoken.sequence}
-      <p class="spoken">{wordsOf(announcer.content.spoken.words)}</p>
+      <p class="ceyx-hidden">{wordsOf(announcer.content.spoken.words)}</p>
     {/key}
   {/if}
   {#each announcer.content.notices as notice (notice.identity)}
-    <Notice
-      tone={notice.tone}
-      message={notice.message}
-      action={notice.action}
-      onClose={() => announcer.dismiss(notice.identity)}
-    />
+    <div class="notice ceyx-arrives">{@render shown(notice)}</div>
   {/each}
+  {#if announcer.content.act !== undefined}
+    {#key announcer.content.act}
+      <div
+        class="notice ceyx-arrives"
+        data-part="act"
+        role="presentation"
+        onpointerenter={() => (isPointed = true)}
+        onpointerleave={() => (isPointed = false)}
+        onfocusin={() => (isFocused = true)}
+        onfocusout={() => (isFocused = false)}
+      >
+        {@render shown(announcer.content.act)}
+      </div>
+    {/key}
+  {/if}
 </div>
 
 <style>
   .live-region {
+    position: fixed;
+    inset-inline: var(--space-16);
+    inset-block-end: var(--space-24);
+    z-index: var(--layer-1);
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: var(--space-8);
+    pointer-events: none;
   }
 
-  .spoken {
-    position: absolute;
-    inline-size: var(--stroke-1);
-    block-size: var(--stroke-1);
-    margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* Over the bottom bar of a phone, which floats at the edge. */
+  :global([data-place="bottom"]) .live-region {
+    inset-block-end: calc(var(--space-48) + var(--space-16) * 2 + var(--space-8));
+  }
+
+  .notice {
+    max-inline-size: min(var(--dialog-width), 100%);
+    pointer-events: auto;
   }
 </style>

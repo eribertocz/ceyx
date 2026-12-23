@@ -45,6 +45,7 @@
 {#if properties.dialog.kind === "rename"}
   <NameDialog
     title={{ key: "dialog.rename.title", arguments: { name: nameOf(properties.dialog.item) } }}
+    icon="pencil"
     act="dialog.rename.confirm"
     initial={nameOf(properties.dialog.item)}
     send={(name) => rename(properties.ports.calls, item, name)}

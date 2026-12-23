@@ -57,10 +57,28 @@ function measureOf(value: unknown, type: string, path: string, problems: string[
   return `${value["value"]}${unit}`;
 }
 
+/** The value of a shadow: its layers, each its sizes and its color, joined as CSS joins them. */
+function shadowOf(value: unknown, path: string, problems: string[]): string {
+  const layers: readonly unknown[] = Array.isArray(value) ? value : [value];
+  return layers
+    .map((layer) => {
+      const parts = isRecord(layer) ? layer : {};
+      const sizes = ["offsetX", "offsetY", "blur", "spread"].map((name) =>
+        measureOf(parts[name], "dimension", `${path}.${name}`, problems),
+      );
+      const color = isRecord(parts["color"]) ? parts["color"] : {};
+      return [...sizes, colorOf(color, path, problems)].join(" ");
+    })
+    .join(", ");
+}
+
 /** The value of a token of `type`, written as `specification.ts` writes it. */
 function valueOf(type: string, value: unknown, path: string, problems: string[]): string {
   if (typeof value === "string") {
     return value;
+  }
+  if (type === "shadow") {
+    return shadowOf(value, path, problems);
   }
   if (type === "color" && isRecord(value)) {
     return colorOf(value, path, problems);
