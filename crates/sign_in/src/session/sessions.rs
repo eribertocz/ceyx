@@ -7,6 +7,7 @@ use ceyx_index::session::SessionIndex;
 use ceyx_storage::sequence::{SequenceName, Step};
 use ceyx_storage::session::{SealedSteps, SessionIdentifier};
 
+use super::issuers::ConfiguredIssuers;
 use super::limits::SessionLimits;
 use super::record::SessionRecord;
 
@@ -19,6 +20,8 @@ pub struct Sessions<'a> {
     pub index: &'a SessionIndex,
     /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
     pub limits: SessionLimits,
+    /// The issuers configured: a session of any other ends at its next use (REL-5.6).
+    pub issuers: &'a ConfiguredIssuers,
 }
 
 /// A session found valid for a request, or just created: its identifier, what is kept of it

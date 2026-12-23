@@ -13,6 +13,12 @@
 //! again after 1 second, then doubling up to 60 seconds, each pause with its random part
 //! ([`Renewal::Unreachable`], [`Renewals::retry`], SGN-5.5).
 //!
+//! Each of the three has a first part ([`Renewals::start_renew`], [`Renewals::start_watch`],
+//! [`Renewals::start_retry`]) and a last one ([`Renewals::keep`]), which need the sessions of the
+//! server, and between them the question to the provider ([`Renewals::ask`]), which needs nothing
+//! of it: a provider that does not answer makes no request wait (REL-5.1). A session of another
+//! issuer than the provider's is ended before its refresh token is read (REL-5.6).
+//!
 //! A server in read-only mode claims no renewal, so it uses no refresh token; a renewal the mode
 //! met between its claim and its step is kept in memory and written after the mode
 //! ([`Renewal::Unwritten`], [`Renewals::write_kept`], ADM-6.6).
@@ -31,6 +37,7 @@ mod claim;
 mod due;
 mod end;
 mod outcome;
+mod parts;
 mod pauses;
 mod person;
 mod renewals;
@@ -39,6 +46,7 @@ mod write;
 
 pub use due::{RENEWAL_AHEAD, access_token_sendable, renewal_due};
 pub use outcome::{HeldClaim, KeptRenewal, Renewal, WatchedClaim};
+pub use parts::{AskedRenewal, ClaimedRenewal, RenewalStart};
 pub use pauses::{FIRST_PAUSE, LONGEST_PAUSE, retry_pause};
 pub use renewals::{RenewalSettings, Renewals};
 

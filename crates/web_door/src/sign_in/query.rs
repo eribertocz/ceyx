@@ -1,4 +1,4 @@
-//! The query of a request to `GET /signin` or `GET /signin/return`: its parameters, each value
+//! The query of a request to `GET /signin` or to a return address: its parameters, each value
 //! percent-decoded once (RFC 3986 section 2.1).
 
 /// The value of the query parameter `name` of the request target `target`, percent-decoded

@@ -5,7 +5,8 @@ use ceyx_configuration::{Configuration, KeyPath};
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    InstallationContract, InstallationDocument, InstallationLanguage, Language, write_installation,
+    InstallationContract, InstallationDocument, InstallationIssuersItem, InstallationLanguage,
+    Language, write_installation,
 };
 use ceyx_http_server::{Caching, ContractMajor, Reply, ReplyBody, Status};
 
@@ -25,6 +26,9 @@ pub struct InstallationValues {
     language: InstallationLanguage,
     /// `language.locale` (CFG-9.2).
     locale: Language,
+    /// The `id` and the name of each entry of `identity.issuers`, in its order: never an address
+    /// (REL-5.8).
+    issuers: Vec<InstallationIssuersItem>,
 }
 
 /// The key `table.key` of the configuration.
@@ -61,20 +65,28 @@ impl InstallationValues {
             development: configuration.boolean(&key("server", "development")?) == Some(true),
             language,
             locale,
+            issuers: configuration
+                .issuers()
+                .map(|entry| InstallationIssuersItem {
+                    id: entry.id().clone(),
+                    name: entry.name().to_owned(),
+                })
+                .collect(),
         })
     }
 }
 
 /// The canonical bytes of the document `ceyx.installation` of `values` and `brand`, in the
 /// newest contract major: `GET /installation` is outside `/api`, so a request names none
-/// (CON-29.4). A field whose key is not configured is absent (CON-43.2).
+/// (CON-29.4). A field whose key is not configured is absent (CON-43.2), as `issuers` is with one
+/// (REL-5.8).
 pub(crate) fn installation_bytes(values: &InstallationValues, brand: &Brand) -> Vec<u8> {
     let document = InstallationDocument {
         contract: InstallationContract::CeyxInstallation,
         contract_version: document_version(ContractMajor::NEWEST).to_owned(),
         development: values.development,
         help: values.help.clone(),
-        issuers: None,
+        issuers: (values.issuers.len() > 1).then(|| values.issuers.clone()),
         language: values.language,
         locale: values.locale.clone(),
         logo_dark: brand.logo_dark_path(),

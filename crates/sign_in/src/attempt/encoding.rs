@@ -22,6 +22,23 @@ pub(super) fn base64url(bytes: &[u8]) -> String {
     encode(bytes, URL_ALPHABET, false)
 }
 
+/// The bytes the unpadded base64url `text` writes (RFC 4648 section 5), or `None` when it is not
+/// the one text that writes them (RFC 7515 section 2).
+pub(crate) fn from_base64url(text: &str) -> Option<Vec<u8>> {
+    let mut bytes = Vec::with_capacity(text.len() * 3 / 4);
+    for group in text.as_bytes().chunks(4) {
+        let mut value = 0_u32;
+        for digit in group {
+            let sextet = URL_ALPHABET.iter().position(|known| known == digit)?;
+            value = (value << 6) | u32::try_from(sextet).ok()?;
+        }
+        value <<= 6 * (4 - group.len());
+        let [_, first, second, third] = value.to_be_bytes();
+        bytes.extend_from_slice([first, second, third].get(..group.len() - 1)?);
+    }
+    (base64url(&bytes) == text).then_some(bytes)
+}
+
 /// `bytes` in base64, with padding (RFC 4648 section 4).
 pub(super) fn base64(bytes: &[u8]) -> String {
     encode(bytes, STANDARD_ALPHABET, true)

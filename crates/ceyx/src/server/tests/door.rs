@@ -26,7 +26,7 @@ use crate::server::door::{CountedDoor, web_door};
 use crate::server::shared::Shared;
 
 /// The invented issuer of the ID token below.
-const TOKEN_ISSUER: &str = "https://id.example.com";
+pub(super) const TOKEN_ISSUER: &str = "https://id.example.com";
 
 /// The `x` of the public key that signed the token below (RFC 8037, appendix A.1).
 const KEY_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
