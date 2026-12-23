@@ -5,6 +5,7 @@
 mod library;
 mod live;
 mod messages;
+mod read_only;
 mod replay;
 mod timing;
 

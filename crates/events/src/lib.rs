@@ -23,6 +23,10 @@
 //! of an act by the "done" of its feed record, or at once by the server that made it
 //! ([`EventStreams::library_acted`]).
 //!
+//! From 0.4.0 a stream also carries `read_only_changed`: each stream a server holds when its
+//! mode changes ([`EventStreams::read_only_changed`]), and first of all one that opens while it
+//! is read-only (REL-6.4).
+//!
 //! A stream reads its session through [`SessionLog`] and never writes a step, so it never moves
 //! "last used" and does not keep a session alive (CON-33.5). Time comes from the clock port
 //! (ENG-4.2). Nothing here logs an identifier, a step or a token.
@@ -34,6 +38,7 @@ mod library;
 mod lifetimes;
 mod log;
 mod message;
+mod read_only;
 mod replay;
 mod stream;
 mod streams;

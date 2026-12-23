@@ -41,13 +41,13 @@ const PROOF: &str = "proof/";
 const SESSIONS: &str = "sessions/";
 
 /// The store of a test, whose faults the test turns on, and its clock's distance.
-struct Faulty {
+pub(super) struct Faulty {
     /// The store behind it.
     inner: Arc<dyn ObjectStore>,
     /// The clock of the server.
     clock: Arc<ManualClock>,
     /// Whether a second create is answered as the first (against STO-4.1).
-    creates_twice: AtomicBool,
+    pub(super) creates_twice: AtomicBool,
     /// Whether nothing answers clearly (STO-4.12).
     unreachable: AtomicBool,
     /// Whether the steps of sessions are refused, as by a mode that began after a renewal was
@@ -162,7 +162,7 @@ impl StoreProof for FaultyProof {
 }
 
 /// A server on a [`Faulty`] store in `folder`, signed in, and that store.
-fn faulty_server(folder: &Path, tables: &str) -> (Running, String, Arc<Faulty>) {
+pub(super) fn faulty_server(folder: &Path, tables: &str) -> (Running, String, Arc<Faulty>) {
     let mut kept = None;
     let (server, cookie) = server_on(folder, tables, true, |(inner, _), clock| -> ProvedStore {
         let store = Arc::new(Faulty {
@@ -215,7 +215,12 @@ async fn next_proof(server: &Running, store: &Faulty, wait: Duration) {
 
 /// Moves the clock of `server` by `wait`, checks that the proof due then makes it `read_only`
 /// or not, and lets a round pass.
-async fn proved_after(server: &Running, store: &Faulty, wait: Duration, read_only: bool) {
+pub(super) async fn proved_after(
+    server: &Running,
+    store: &Faulty,
+    wait: Duration,
+    read_only: bool,
+) {
     next_proof(server, store, wait).await;
     assert_eq!(server.shared.proving.is_read_only(), read_only);
     server.round().await;
@@ -223,7 +228,7 @@ async fn proved_after(server: &Running, store: &Faulty, wait: Duration, read_onl
 }
 
 /// Starts the work `server` does on its own, its index loaded.
-async fn work(server: &Running) {
+pub(super) async fn work(server: &Running) {
     tokio::spawn(follow_feeds(server.shared, false));
     tokio::spawn(keep_proving(server.shared));
     server.round().await;
