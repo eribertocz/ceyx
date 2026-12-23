@@ -144,7 +144,7 @@
         />
       {/if}
     {/snippet}
-    {#snippet cell({ folder }: PlacedFolder, column: Column)}
+    {#snippet cell({ folder, level }: PlacedFolder, column: Column)}
       {#if column === "name"}
         <span class="ceyx-stack" data-item={folder.id.text}>
           <Button
@@ -152,6 +152,9 @@
             emphasis="name"
             onActivate={() => properties.onOpen(folder)}
           />
+          <span class="ceyx-hidden">
+            {textIn(catalog, { key: "admin.folders.depth", arguments: { level: String(level) } })}
+          </span>
           {#if properties.narrow}{@render who(folder)}{/if}
         </span>
       {:else}

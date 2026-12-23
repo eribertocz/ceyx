@@ -9,6 +9,7 @@ export const ENGLISH_FINISH = {
   "folders.personal": "Personal folder",
   "admin.folders.who": "Who has access",
   "admin.folders.level": "{group}: {level}",
+  "admin.folders.depth": "Level {level}",
   "admin.folders.nobody": "No group",
   "admin.health.well": "Everything works",
   "admin.health.attention":

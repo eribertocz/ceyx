@@ -11,6 +11,7 @@ export const SPANISH_FINISH: Readonly<Record<keyof typeof ENGLISH_FINISH, string
   "folders.personal": "Carpeta personal",
   "admin.folders.who": "Quién tiene acceso",
   "admin.folders.level": "{group}: {level}",
+  "admin.folders.depth": "Nivel {level}",
   "admin.folders.nobody": "Ningún grupo",
   "admin.health.well": "Todo funciona",
   "admin.health.attention":

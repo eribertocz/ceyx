@@ -88,15 +88,15 @@ describe("the list of every folder (NAV-21.10)", () => {
     draw(company());
     await rowOf("Company");
     const shown = [...document.querySelectorAll("[data-item]")].map((each) => [
-      each.textContent?.trim(),
-      each.closest("[aria-level]")?.getAttribute("aria-level"),
+      each.querySelector("button")?.textContent?.trim(),
+      each.querySelector(".ceyx-hidden")?.textContent?.trim(),
     ]);
     expect(shown).toEqual([
-      ["Company", "1"],
-      ["Sales", "2"],
-      ["North", "3"],
-      ["Old", "1"],
-      ["Ana Ruiz", "1"],
+      ["Company", "Level 1"],
+      ["Sales", "Level 2"],
+      ["North", "Level 3"],
+      ["Old", "Level 1"],
+      ["Ana Ruiz", "Level 1"],
     ]);
   });
 
@@ -115,9 +115,7 @@ describe("the list of every folder (NAV-21.10)", () => {
 
   test("nav_21_10_at_390_px_who_has_access_stands_under_the_name", async () => {
     draw(company(), 390);
-    expect(within(await screen.findByRole("treegrid")).getAllByRole("columnheader")).toHaveLength(
-      1,
-    );
+    expect(within(await screen.findByRole("table")).getAllByRole("columnheader")).toHaveLength(1);
     const cell = (await rowOf("Ana Ruiz")).querySelector("[data-item]");
     expect(cell?.textContent).toContain("Personal folder");
   });

@@ -6,8 +6,8 @@
   rows in view, and a margin, are drawn (`RowWindow`, `@tanstack/virtual-core`); the counts stay
   true. A row may start with the square of its kind (DSG-12.4), under which the header leaves the
   same room, so that a header and its cells start at one pixel (DSG-11.3); its controls stand at its
-  end, on one axis (DSG-11.2). In a list that is a tree each row has its level, as an indent and as
-  `aria-level` (NAV-21.10). Its states: hover and focus inside a row (`surface-sunken` behind it),
+  end, on one axis (DSG-11.2). In a list that is a tree each row has its level as an indent, which
+  the screen says after the name (NAV-21.10). Its states: hover and focus inside a row (`surface-sunken` behind it),
   selected (`selection` behind it, a check mark, `aria-current`), loading (a skeleton of its rows,
   `aria-busy`), empty (the state Empty, DSG-6.3). Its rows move as UXQ-5.1 says.
 -->
@@ -183,7 +183,7 @@
     data-lead={lead === undefined ? undefined : ""}
     data-acts={acts === undefined ? undefined : actsRoom}
     style:--template={template}
-    role={levelOf === undefined ? "table" : "treegrid"}
+    role="table"
     aria-label={textIn(catalog, label)}
     aria-rowcount={total ?? items.length}
     aria-busy={loading ? "true" : undefined}
@@ -245,13 +245,12 @@
               role="row"
               class="row item"
               data-key={keyOf(item)}
-              aria-level={level}
               aria-rowindex={drawn.index + 1}
               aria-current={chosen ? "true" : undefined}
             >
               {#each columns as column, index (column.key)}
                 <div
-                  role={levelOf === undefined ? "cell" : "gridcell"}
+                  role="cell"
                   class="cell"
                   class:number={column.isNumber === true}
                   style:--level={index === 0 && level !== undefined ? level : undefined}
@@ -262,7 +261,7 @@
                 </div>
               {/each}
               {#if acts !== undefined}
-                <div role={levelOf === undefined ? "cell" : "gridcell"} class="acts">
+                <div role="cell" class="acts">
                   {@render acts(item)}
                 </div>
               {/if}
