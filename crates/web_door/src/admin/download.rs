@@ -9,6 +9,7 @@
 use ceyx_activity_log::read::{
     Filters, KeptSteps, MOST_PER_PAGE, Position, ReadRecord, read_page_keeping,
 };
+use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Instant, write_activity_record};
@@ -39,18 +40,23 @@ impl AdminRoutes<'_, '_> {
             Ok(range) => range,
             Err(invalid) => return Ok(parameter_invalid(invalid.name())),
         };
-        let download = download_of(self.store, range).ok_or_else(Failure::internal)?;
+        let download =
+            download_of(self.store, range, self.clock.wall_time()).ok_or_else(Failure::internal)?;
         Ok(Reply::new(Status::Ok, ReplyBody::Download(download)))
     }
 }
 
-/// The file of the records of `range` in `store`, whose reads are calls of the request that asks; `None` should its name not be plain, which its form
-/// excludes.
-pub(super) fn download_of(store: &'static dyn ObjectStore, range: DayRange) -> Option<Download> {
+/// The file of the records of `range` in `store`, asked at `now`, whose reads are calls of the
+/// request that asks; `None` should its name not be plain, which its form excludes.
+pub(super) fn download_of(
+    store: &'static dyn ObjectStore,
+    range: DayRange,
+    now: WallTime,
+) -> Option<Download> {
     let name = format!("ceyx-activity-{}-{}.ndjson", range.first(), range.last());
     Download::new(RECORDS_MEDIA_TYPE, &name, |sender| {
         within_request(async move {
-            send_range(store, &range, &sender).await;
+            send_range(store, &range, now, &sender).await;
         })
     })
 }
@@ -58,10 +64,15 @@ pub(super) fn download_of(store: &'static dyn ObjectStore, range: DayRange) -> O
 /// Sends the records of `range` through `sender`, one line each, oldest first, a day at a
 /// time; it stops at the first failure of the store, and the download then ends short. The server
 /// gives it up once the answer is closed.
-async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSender) {
+async fn send_range(
+    store: &dyn ObjectStore,
+    range: &DayRange,
+    now: WallTime,
+    sender: &EventSender,
+) {
     let kept = KeptSteps::default();
     for day in range.days() {
-        let Ok(records) = records_of_day(store, &kept, day).await else {
+        let Ok(records) = records_of_day(store, (&kept, now), day).await else {
             return;
         };
         for record in records.iter().rev() {
@@ -75,14 +86,14 @@ async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSen
 }
 
 /// The records of the UTC day `day`, newest first, as a reader receives them; the steps read are
-/// held in `kept`.
+/// held in `kept`; `now` is when the download was asked.
 ///
 /// # Errors
 ///
 /// The failure of the store; [`Failure::internal`] for a day outside the years Ceyx writes.
 pub(super) async fn records_of_day(
     store: &dyn ObjectStore,
-    kept: &KeptSteps,
+    (kept, now): (&KeptSteps, WallTime),
     day: &str,
 ) -> Result<Vec<ReadRecord>, Failure> {
     let next = following_day(day).ok_or_else(Failure::internal)?;
@@ -95,7 +106,7 @@ pub(super) async fn records_of_day(
     };
     let mut records = Vec::new();
     loop {
-        let page = read_page_keeping(store, kept, &filters, MOST_PER_PAGE).await?;
+        let page = read_page_keeping(store, kept, now, &filters, MOST_PER_PAGE).await?;
         records.extend(page.records);
         match page.next {
             Some(next) => {

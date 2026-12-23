@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordOutcome};
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
@@ -14,19 +15,31 @@ use crate::day::{close_open_chains, join_day};
 use crate::read::{Delivered, Filters, KeptSteps, Page, read_page, read_page_keeping};
 use crate::record::{RecordedAct, Recorder};
 
-/// A store in memory that notes the names read.
+/// A store in memory that notes the names read and the lists.
 #[derive(Default)]
-struct CountingStore {
+pub(super) struct CountingStore {
     /// The store.
-    inner: MemoryStore,
+    pub(super) inner: MemoryStore,
     /// The names read, in order.
     reads: Mutex<Vec<String>>,
+    /// The prefix of each list, with how many names it gave.
+    lists: Mutex<Vec<(String, usize)>>,
 }
 
 impl CountingStore {
     /// The names read since the last call.
-    fn take_reads(&self) -> Vec<String> {
+    pub(super) fn take_reads(&self) -> Vec<String> {
         std::mem::take(&mut self.reads.lock().unwrap())
+    }
+
+    /// Notes `lists` again, taken before.
+    pub(super) fn lists_were(&self, lists: Vec<(String, usize)>) {
+        self.lists.lock().unwrap().extend(lists);
+    }
+
+    /// The lists since the last call.
+    pub(super) fn take_lists(&self) -> Vec<(String, usize)> {
+        std::mem::take(&mut self.lists.lock().unwrap())
     }
 }
 
@@ -41,7 +54,12 @@ impl ObjectStore for CountingStore {
     }
 
     fn list<'a>(&'a self, prefix: &'a str) -> StoreFuture<'a, Vec<ObjectName>> {
-        self.inner.list(prefix)
+        Box::pin(async move {
+            let names = self.inner.list(prefix).await?;
+            let listed = (prefix.to_owned(), names.len());
+            self.lists.lock().unwrap().push(listed);
+            Ok(names)
+        })
     }
 
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
@@ -66,9 +84,11 @@ async fn acts_on_folders(
     }
 }
 
-/// The page of the 5 newest records, with what `kept` holds.
+/// The page of the 5 newest records on 2026-07-01, with what `kept` holds.
 async fn page(store: &CountingStore, kept: &KeptSteps) -> Page {
-    read_page_keeping(store, kept, &Filters::default(), 5)
+    let clock = Ports::new(1);
+    clock.to_july_1();
+    read_page_keeping(store, kept, clock.clock.wall_time(), &Filters::default(), 5)
         .await
         .unwrap()
 }
@@ -156,7 +176,10 @@ async fn prf_8_4_sto_8_2_a_page_reads_as_much_of_a_joined_day_however_long_it_is
         // The step of the joined day, its last part, which holds 2 records, and the one before.
         assert_eq!(store.take_reads().len(), 3);
         assert_eq!(page(store, &kept).await, newest);
-        assert_eq!(store.take_reads(), Vec::<String>::new());
+        // Whether cleaning removed the oldest day.
+        let step = "activity/2026-06-30/joined/";
+        let reads = store.take_reads();
+        assert!(reads.len() == 1 && reads[0].starts_with(step), "{reads:?}");
     }
 }
 

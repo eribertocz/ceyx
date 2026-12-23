@@ -3,6 +3,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
+use ceyx_clock_and_randomness::Clock;
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 use tokio::sync::Semaphore;
 
@@ -75,7 +76,9 @@ async fn con_67_7_sto_3_17_test_case_12a_a_download_closed_reads_nothing_more() 
     let asked = || store.asked.load(Ordering::SeqCst);
     let range = DayRange::of(Some("2026-12-18"), Some("2027-01-17")).unwrap();
     assert_eq!(range.days().len(), 31);
-    let (stream, work) = download_of(store, range).unwrap().into_course();
+    let (stream, work) = download_of(store, range, server.clock.wall_time())
+        .unwrap()
+        .into_course();
     let work = tokio::spawn(work.run());
     // The first request was let go; the next ones are in course during the first day.
     while asked() < 2 {
@@ -96,7 +99,9 @@ async fn con_67_7_a_download_goes_to_its_end_while_its_answer_is_read() {
     let server = Server::new(administrator()).await;
     sign_ins(&server, 30).await;
     let range = DayRange::of(Some("2026-12-17"), Some("2026-12-19")).unwrap();
-    let (mut stream, work) = download_of(server.store, range).unwrap().into_course();
+    let (mut stream, work) = download_of(server.store, range, server.clock.wall_time())
+        .unwrap()
+        .into_course();
     let work = tokio::spawn(work.run());
     let mut lines = Vec::new();
     while let Some(line) = stream.next().await {
