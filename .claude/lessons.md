@@ -268,6 +268,28 @@ the whole project, never only when asked, and changes the strategy when a cause 
       with real people (the maintainer finds them), and the strictest accessibility viable.
     - Other tools are measured only where their license allows it, and never named here.
 
+## Lessons of the close of 0.3.0 (2026-12-23)
+
+1. **Traceability runs early, not at the gate.** Run `scripts/release/traceability.py --version
+   X.Y.Z --output <file>` when half of the issues are merged. On the last day it found 8 rules
+   that no issue had, and 5 real defects behind them.
+2. **The maintainer sees a screen before it is built (FLU-6.6).** The screens of 0.2.0 and 0.3.0
+   were built, and those of 0.2.0 released, before the maintainer had approved one: they found
+   them plain. A sketch, its kind and its libraries come before the approval of the issue.
+3. **What the gate needs from a person is said on the first day.** The approval of the images and
+   the manual checklist (TST-2.2, TST-3.4) were asked for hours before the tag of 0.3.0.
+4. **A load measurement holds the only queue of CI.** `storage-load` takes about 1 h 45 min and
+   nothing else runs meanwhile; the queue also drops, without a word, a waiting run of
+   `storage-load` or `release` when another arrives, and `requeue` brings back only `ci`.
+   After each push, check that each run of the pull request started. #778 ends this (CIN-3.17).
+5. **One authorization for a whole round.** Ask at the start of the day for what will be needed
+   (which runs may be cancelled, and when), not one run at a time.
+6. **An idle session of an implementer wakes only when the maintainer writes "continúa" in it.**
+7. **A branch of the specification has no dots.** `scope` refused `spec/release-notes-0.3.0`
+   (FLU-3.3; #787, replaced by #788).
+8. **A cancelled check looks like a failed one.** Before giving the link of a pull request with a
+   cancelled run, name the marks the maintainer will see, and never call it green.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short

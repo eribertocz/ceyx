@@ -29,7 +29,7 @@ interface. This specification is normative for its reference implementation.
 | `decisions/` | The decisions log |
 | `audits/` | Audits of the whole project against an outside bar, one folder per date; not normative: what they propose enters only through later specification pull requests |
 
-Chapters keep the number they were written with (1 to 28). A reference such as "8.5" or
+Chapters keep the number they were written with (1 to 29). A reference such as "8.5" or
 "10.6" names a chapter and section; `INDEX.md` gives its file.
 
 ## CNV-1 Rules and their identifiers
@@ -71,7 +71,8 @@ Chapters keep the number they were written with (1 to 28). A reference such as "
 | SEL | Selection and cross-filter | MDL | Model explorer |
 | CHG | What changed | PRF | Performance and capacity |
 | CFG | Configuration keys | CNV | Conventions |
-| REL | Delivery | SC | Scenarios (not rules) |
+| REL | Delivery | UXQ | The bar of every screen |
+| SC | Scenarios (not rules) | | |
 
 Identifiers of other modules keep their own form and are always named with their module
 ("Accipiter RCP-7.1", "Menura QRY-2").

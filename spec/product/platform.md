@@ -72,6 +72,11 @@ flowchart LR
 - What Ceyx passes to the panel (the dashboard, tab, filters and selection being viewed), the
   actions the panel may ask for, and proposed changes shown one by one to accept or reject, are
   specified when Nucifraga 1.0 exists. Nothing in Ceyx 1.0 depends on it.
+- The assistant belongs to the whole platform, in every module where it can help, and not to the
+  building of dashboards alone (the maintainer, 2026-12-23).
+- The maintainer expects Menura and Accipiter to offer an ontology of the business, once a first
+  version of it is released in Apache Ossie, the format of the model (6.9). Until then no rule of
+  Ceyx names it. When it is released, Ceyx reads it through Accipiter, as the rest of the model.
 
 ## 6.8 Between the browser and Accipiter
 - The browser never calls Accipiter: the Ceyx server stands between them and holds the access

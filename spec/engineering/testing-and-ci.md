@@ -92,7 +92,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | 7 | Parity | Every editor function built from the definition alone; the same answers through the browser and the program door (PRI-24) |
 | 8 | Determinism | Planner, canonical form, intent, check report, exports: identical bytes on the four platforms (ENG-4) |
 | 9 | Image | Each reference image of 10.x drawn in the pinned browser and compared as TST-2.1, in the languages and appearances of TST-2.3, at each size class (LAY-1.12) |
-| 10 | Interaction | Each function done by pointer, by touch and by keyboard in a real browser |
+| 10 | Interaction | Each function done by pointer, by touch and by keyboard in a real browser; the walk of each screen (UXQ-1); the budgets of the editor (UXQ-4) in kind 12 |
 | 11 | Accessibility | TST-2.4; reading order and names for a screen reader |
 | 12 | Speed | PRF-7: deterministic budgets, absolute budgets on the reference machine, and the soak of screen mode |
 | 13 | Storage | STO-12, with the latency it injects into every storage request |
