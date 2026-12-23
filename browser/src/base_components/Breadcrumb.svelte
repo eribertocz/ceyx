@@ -39,12 +39,14 @@
       </li>
     {/each}
     {#if items.current !== undefined}
-      <li>
-        {#if items.links.length > 0}<Icon name="chevron-right" size={16} />{/if}
-        <span class="current ceyx-strong" aria-current="page">
-          {shownIn(catalog, items.current.name)}
-        </span>
-      </li>
+      {#key items.links.length}
+        <li>
+          {#if items.links.length > 0}<Icon name="chevron-right" size={16} />{/if}
+          <span class="current ceyx-strong" aria-current="page">
+            {shownIn(catalog, items.current.name)}
+          </span>
+        </li>
+      {/key}
     {/if}
   </ol>
 </nav>
@@ -55,6 +57,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    /* As high with the place alone as with the links that lead to it, which may come later. */
+    min-block-size: var(--row-comfortable);
     /* The first name, whose link has room around it, starts where the page does. */
     margin: 0 0 0 calc(var(--space-4) * -1);
     padding: 0;
