@@ -358,3 +358,32 @@ test("dsg_1_7_the_text_of_a_primary_button_is_read_in_every_appearance", async (
     expect(await styleOf(button, "forcedColorAdjust")).toBe("none");
   }
 });
+
+test("dsg_10_3_what_opens_is_over_what_follows_and_a_header_over_its_rows", async ({ page, t }) => {
+  /** Whether `element` is what a person sees at its center. */
+  const isOnTop = (element: ReturnType<Page["locator"]>) =>
+    element.evaluate((each) => {
+      const { left, top, width, height } = each.getBoundingClientRect();
+      const seen = document.elementFromPoint(left + width / 2, top + height / 2);
+      return seen !== null && (each.contains(seen) || seen.contains(each));
+    });
+  await openStill(page, "admin-people", 1440);
+  await page
+    .getByRole("table", { name: t("admin.area.people") })
+    .getByRole("button", { name: t("admin.people.menu", { name: "third@example.invalid" }) })
+    .click();
+  await settled(page);
+  for (const item of await page.getByRole("menuitem").all()) {
+    expect(await isOnTop(item)).toBe(true);
+  }
+  await openStill(page, "admin-activity", 1440);
+  await page.getByRole("combobox", { name: t("activity.act") }).click();
+  await settled(page);
+  expect(await isOnTop(page.getByRole("option").nth(5))).toBe(true);
+  await openStill(page, "admin-folders-long", 1440);
+  await page.evaluate(() => {
+    scrollTo(0, 500);
+  });
+  await settled(page);
+  expect(await isOnTop(page.getByRole("columnheader", { name: t("folders.name") }))).toBe(true);
+});

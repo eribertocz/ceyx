@@ -78,6 +78,8 @@
     onSort?: (sort: Sort<Column>) => void;
     /** The keys of the items chosen. */
     selected?: readonly string[];
+    /** Whether a row chosen starts with a check mark: not when its cell holds a Checkbox. */
+    marksChosen?: boolean;
     /** Whether the items are being read. */
     loading?: boolean;
     /** The state Empty, drawn when there is no item; none when the screen draws its own. */
@@ -102,6 +104,7 @@
     sort,
     onSort,
     selected = [],
+    marksChosen = true,
     loading = false,
     empty,
     look = "panel",
@@ -256,7 +259,7 @@
                   style:--level={index === 0 && level !== undefined ? level : undefined}
                 >
                   {#if index === 0 && lead !== undefined}{@render lead(item)}{/if}
-                  {#if index === 0 && chosen}<Icon name="check" />{/if}
+                  {#if index === 0 && chosen && marksChosen}<Icon name="check" />{/if}
                   {@render cell(item, column.key)}
                 </div>
               {/each}

@@ -96,6 +96,11 @@
 </span>
 
 <style>
+  /* Over the bars and over the headers of the lists that come after it. */
+  .select :global([data-part="positioner"]) {
+    --z-index: var(--layer-2) !important;
+  }
+
   .select {
     display: inline-flex;
     flex-direction: column;

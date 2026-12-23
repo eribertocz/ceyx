@@ -417,7 +417,9 @@ describe("the personal folders (NAV-15.4, ADM-3.7, ROL-8.3)", () => {
 /** The names of the folders of the area Folders, in their order, once `name` is one of them. */
 async function foldersShown(name: string): Promise<(string | undefined)[]> {
   await screen.findByRole("button", { name });
-  return [...document.querySelectorAll("[data-item]")].map((each) => each.textContent?.trim());
+  return [...document.querySelectorAll("[data-item]")].map((each) =>
+    each.querySelector("button")?.textContent?.trim(),
+  );
 }
 
 describe("the personal folders of the area Folders (NAV-15.3, ADM-3.5)", () => {

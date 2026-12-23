@@ -118,20 +118,17 @@
       items={rows}
       keyOf={personKey}
       selected={chosen === undefined ? [] : [personKey(chosen)]}
+      marksChosen={false}
       loading={people.state === "loading"}
     >
       {#snippet lead(person: AdminPerson)}<Initials name={personText(person)} />{/snippet}
       {#snippet cell(person: AdminPerson)}
-        <span class="ceyx-stack">
-          <Checkbox
-            label={{ content: personText(person) }}
-            checked={chosen?.person === person.person}
-            onChange={(checked) => (chosen = checked ? person : undefined)}
-          />
-          {#if person.name !== undefined && person.email !== undefined}
-            <span class="ceyx-second email">{person.email}</span>
-          {/if}
-        </span>
+        <Checkbox
+          label={{ content: personText(person) }}
+          detail={person.name === undefined ? undefined : person.email}
+          checked={chosen?.person === person.person}
+          onChange={(checked) => (chosen = checked ? person : undefined)}
+        />
       {/snippet}
     </ListWithColumns>
     {#if people.after !== undefined}
@@ -155,10 +152,3 @@
     />
   {/snippet}
 </Dialog>
-
-<style>
-  /* Under its name, past the box of the Checkbox. */
-  .email {
-    padding-inline-start: var(--space-32);
-  }
-</style>

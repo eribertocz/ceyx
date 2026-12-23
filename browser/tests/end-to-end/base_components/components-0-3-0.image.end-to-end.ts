@@ -32,10 +32,11 @@ for (const width of [1440, 390]) {
       await document.fonts.ready;
     });
     await page.getByTestId("list").evaluate((list) => {
-      list.scrollIntoView();
+      // Under the room of the top bar, where the header of a list stays.
+      scrollBy(0, list.getBoundingClientRect().top - 100);
     });
     // The list has 100 000 rows: its image is of the first ones, as a person sees them.
-    const clip = { x: 0, y: 0, width, height: LIST_HEIGHT };
+    const clip = { x: 0, y: 92, width, height: LIST_HEIGHT };
     await expect.soft(page).toHaveScreenshot(`list-${String(width)}.png`, { clip });
     for (const part of PARTS) {
       await expect.soft(page.getByTestId(part)).toHaveScreenshot(`${part}-${String(width)}.png`);

@@ -118,6 +118,11 @@
 </Menu.Root>
 
 <style>
+  /* Over the bars and over the headers of the lists that come after it. */
+  :global([data-scope="menu"][data-part="positioner"]) {
+    --z-index: var(--layer-2) !important;
+  }
+
   :global(.ceyx-menu) {
     flex-direction: column;
     gap: var(--space-2);
