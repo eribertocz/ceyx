@@ -16,6 +16,9 @@ The check fails on:
 - a key no code uses: no `.ts` or `.svelte` file of `browser/src` outside the catalog names it
   as a string, and it is not a key `error.<code>.title` or `error.<code>.action` of a code of the
   registry, which `errorTextKeys` reaches from the code;
+- a key made from a part (`` `locale.${code}` ``) that the file that makes it does not also name
+  as a string: a key is declared where it is used, so that this check finds it. The keys of the
+  codes of the registry, which `errorTextKeys` makes, need no declaration;
 - a code of the registry (`spec/reference/error-codes.md`), other than a finding of the check,
   that has not both its keys (ERR-5.10);
 - a text equal to the English one in another language, without the line `<language> <key>` in
@@ -45,6 +48,7 @@ PIECE = re.compile(STRING)
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 REGISTRY_ROW = re.compile(r"^\| `(CYX_[A-Z0-9_]+)` \| `([^`]+)`", re.MULTILINE)
 QUOTED = re.compile(r"""["'`]([a-z0-9_]+(?:\.[a-z0-9_]+)+)["'`]""")
+MADE = re.compile(r"`((?:[a-z0-9_]+\.)+[a-z0-9_]*)\$\{")
 
 
 class NotOfTheSubset(Exception):
@@ -190,14 +194,35 @@ def error_keys(code):
     return (f"error.{name}.title", f"error.{name}.action")
 
 
-def usage_problems(root, reference, codes):
-    """Return the keys no code uses and the codes that use no key."""
-    named = set()
+def code_files(root):
+    """Yield the path and the source of each file outside the catalog."""
     for relative in files_under(root, CODE, [".ts", ".svelte"]):
         if not relative.startswith(CATALOG + "/"):
-            named.update(QUOTED.findall(read_text(root, relative)))
+            yield relative, read_text(root, relative)
+
+
+def made_key_problems(relative, code, named, keys):
+    """Return the keys of `keys` that the file makes from a part without naming them."""
+    problems = []
+    for start in dict.fromkeys(MADE.findall(code)):
+        missing = [key for key in keys if key.startswith(start) and key not in named]
+        if missing:
+            problems.append(f"{RULE}: {relative}: `{start}${{…}}` makes keys the file does not"
+                            f" declare: {', '.join(missing)}")
+    return problems
+
+
+def usage_problems(root, reference, codes):
+    """Return the keys no code uses or declares and the codes that use no key."""
+    named = set()
     reached = {key for code in codes for key in error_keys(code)}
-    problems = [
+    declared = [key for key in reference if key not in reached]
+    problems = []
+    for relative, code in code_files(root):
+        named_here = set(QUOTED.findall(code))
+        problems += made_key_problems(relative, code, named_here, declared)
+        named |= named_here
+    problems += [
         f"{RULE}: {REFERENCE}: {key}: no code uses the key"
         for key in reference
         if key not in named and key not in reached

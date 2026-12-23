@@ -21,6 +21,19 @@ pub struct SigningKey(ClientKey);
 impl SigningKey {
     /// The key of the PKCS #8 document `document` (RFC 5208 or RFC 5958, DER).
     ///
+    /// ```
+    /// use ceyx_crypto::{KeyNotAccepted, SigningKey};
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// assert_eq!(key.key_identifier(), "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k");
+    /// assert_eq!(SigningKey::from_pkcs8(b"no key").unwrap_err(), KeyNotAccepted);
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`KeyNotAccepted`] when `document` is not the document of an Ed25519 or a P-256 key: an
@@ -34,6 +47,18 @@ impl SigningKey {
     }
 
     /// The algorithm the key signs with: `EdDSA` or `ES256`.
+    ///
+    /// ```
+    /// use ceyx_crypto::{SignatureAlgorithm, SigningKey};
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// assert_eq!(key.algorithm(), SignatureAlgorithm::EdDsa);
+    /// ```
     #[must_use]
     pub const fn algorithm(&self) -> SignatureAlgorithm {
         self.0.algorithm()
@@ -41,6 +66,19 @@ impl SigningKey {
 
     /// The `kid` of the key: the JWK thumbprint of its public key (RFC 7638), with SHA-256, in
     /// base64url without padding.
+    ///
+    /// ```
+    /// use ceyx_crypto::SigningKey;
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// // The thumbprint of RFC 8037, appendix A.3.
+    /// assert_eq!(key.key_identifier(), "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k");
+    /// ```
     #[must_use]
     pub fn key_identifier(&self) -> &str {
         self.0.thumbprint()
@@ -49,6 +87,26 @@ impl SigningKey {
     /// The JWK of the public key only, with `kid`, `alg` and `use` `sig` (CON-27.3): for
     /// Ed25519 `kty` `OKP`, `crv` `Ed25519` and `x`; for P-256 `kty` `EC`, `crv` `P-256`, `x`
     /// and `y`.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::canonical_bytes;
+    /// use ceyx_crypto::SigningKey;
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = SigningKey::from_pkcs8(&document).unwrap();
+    /// assert_eq!(
+    ///     String::from_utf8(canonical_bytes(&key.public_json_web_key())).unwrap(),
+    ///     concat!(
+    ///         r#"{"alg":"EdDSA","crv":"Ed25519","#,
+    ///         r#""kid":"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k","kty":"OKP","use":"sig","#,
+    ///         r#""x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}"#,
+    ///     )
+    /// );
+    /// ```
     #[must_use]
     pub fn public_json_web_key(&self) -> Node {
         let mut members: Vec<(String, Node)> = self
@@ -87,6 +145,24 @@ impl fmt::Debug for SigningKey {
 
 /// The key set of `keys` as a JWK Set (RFC 7517, section 5): one member `keys`, the public JWK
 /// of each key in the order given (CON-27.3).
+///
+/// ```
+/// use ceyx_contracts::document::{Node, canonical_bytes};
+/// use ceyx_crypto::{SigningKey, public_key_set};
+///
+/// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+/// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+/// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+/// # let document = [prefix.as_slice(), seed].concat();
+/// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+/// let key = SigningKey::from_pkcs8(&document).unwrap();
+/// let public = key.public_json_web_key();
+/// assert_eq!(
+///     public_key_set(&[key]),
+///     Node::Object(vec![("keys".to_owned(), Node::List(vec![public]))])
+/// );
+/// assert_eq!(canonical_bytes(&public_key_set(&[])), br#"{"keys":[]}"#);
+/// ```
 #[must_use]
 pub fn public_key_set(keys: &[SigningKey]) -> Node {
     Node::Object(vec![(

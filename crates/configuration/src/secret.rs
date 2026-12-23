@@ -30,6 +30,13 @@ enum Reference {
 
 impl SecretReference {
     /// The reference to the file at `path`, or `None` when `path` is empty.
+    ///
+    /// ```
+    /// use ceyx_configuration::SecretReference;
+    ///
+    /// assert!(SecretReference::file("/run/ceyx/key.pem").is_some());
+    /// assert_eq!(SecretReference::file(""), None);
+    /// ```
     #[must_use]
     pub fn file(path: &str) -> Option<Self> {
         (!path.is_empty()).then(|| Self(Reference::File(PathBuf::from(path))))
@@ -37,6 +44,13 @@ impl SecretReference {
 
     /// The reference to the environment variable `name`, or `None` when `name` is not
     /// `[A-Z_][A-Z0-9_]*`.
+    ///
+    /// ```
+    /// use ceyx_configuration::SecretReference;
+    ///
+    /// assert!(SecretReference::variable("CEYX_KEY").is_some());
+    /// assert_eq!(SecretReference::variable("ceyx-key"), None);
+    /// ```
     #[must_use]
     pub fn variable(name: &str) -> Option<Self> {
         let mut characters = name.chars();
@@ -49,6 +63,16 @@ impl SecretReference {
     }
 
     /// The path of the file, when the reference is `{ file = … }`.
+    ///
+    /// ```
+    /// use std::path::Path;
+    ///
+    /// use ceyx_configuration::SecretReference;
+    ///
+    /// let file = SecretReference::file("/run/ceyx/key.pem").unwrap();
+    /// assert_eq!(file.file_path(), Some(Path::new("/run/ceyx/key.pem")));
+    /// assert_eq!(SecretReference::variable("CEYX_KEY").unwrap().file_path(), None);
+    /// ```
     #[must_use]
     pub fn file_path(&self) -> Option<&Path> {
         match &self.0 {
@@ -58,6 +82,14 @@ impl SecretReference {
     }
 
     /// The name of the variable, when the reference is `{ env = … }`.
+    ///
+    /// ```
+    /// use ceyx_configuration::SecretReference;
+    ///
+    /// let variable = SecretReference::variable("CEYX_KEY").unwrap();
+    /// assert_eq!(variable.variable_name(), Some("CEYX_KEY"));
+    /// assert_eq!(SecretReference::file("/run/ceyx/key.pem").unwrap().variable_name(), None);
+    /// ```
     #[must_use]
     pub fn variable_name(&self) -> Option<&str> {
         match &self.0 {
@@ -106,6 +138,37 @@ pub struct SecretValue(Vec<u8>);
 
 impl SecretValue {
     /// The bytes of the secret: the only way to read it.
+    ///
+    /// ```
+    /// use std::path::Path;
+    ///
+    /// use ceyx_configuration::{
+    ///     KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind, read, read_secrets,
+    /// };
+    ///
+    /// /// Every variable holds its own name, and no file can be read.
+    /// struct Names;
+    ///
+    /// impl SecretSource for Names {
+    ///     fn read_file(&self, _: &Path) -> Option<Vec<u8>> {
+    ///         None
+    ///     }
+    ///
+    ///     fn read_variable(&self, name: &str) -> Option<String> {
+    ///         Some(name.to_owned())
+    ///     }
+    /// }
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let kind = ValueKind::Secret;
+    /// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
+    /// let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let configuration = read("[example]\nkey = { env = 'KEY' }\n", &registry).unwrap();
+    /// let secrets = read_secrets(&configuration, &Names).unwrap();
+    /// let secret = secrets.get(&path).unwrap();
+    /// assert_eq!(secret.expose(), b"KEY");
+    /// assert_eq!(format!("{secret:?}"), "SecretValue(..)");
+    /// ```
     #[must_use]
     pub fn expose(&self) -> &[u8] {
         &self.0
@@ -129,6 +192,36 @@ pub struct Secrets {
 
 impl Secrets {
     /// The secret of the key `path`, when the configuration references one there.
+    ///
+    /// ```
+    /// use std::path::Path;
+    ///
+    /// use ceyx_configuration::{
+    ///     KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind, read, read_secrets,
+    /// };
+    ///
+    /// /// Every variable holds its own name, and no file can be read.
+    /// struct Names;
+    ///
+    /// impl SecretSource for Names {
+    ///     fn read_file(&self, _: &Path) -> Option<Vec<u8>> {
+    ///         None
+    ///     }
+    ///
+    ///     fn read_variable(&self, name: &str) -> Option<String> {
+    ///         Some(name.to_owned())
+    ///     }
+    /// }
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let kind = ValueKind::Secret;
+    /// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
+    /// let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let configuration = read("[example]\nkey = { env = 'KEY' }\n", &registry).unwrap();
+    /// let secrets = read_secrets(&configuration, &Names).unwrap();
+    /// assert_eq!(secrets.get(&path).unwrap().expose(), b"KEY");
+    /// assert!(secrets.get(&KeyPath::parse("example.other").unwrap()).is_none());
+    /// ```
     #[must_use]
     pub fn get(&self, path: &KeyPath) -> Option<&SecretValue> {
         self.single.get(path)
@@ -136,6 +229,36 @@ impl Secrets {
 
     /// The secrets of the list of the key `path`, in its order, when the configuration
     /// references a list of them there (`keys.sessions`, CFG-3.24).
+    ///
+    /// ```
+    /// use std::path::Path;
+    ///
+    /// use ceyx_configuration::{
+    ///     KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind, read, read_secrets,
+    /// };
+    ///
+    /// /// Every variable holds its own name, and no file can be read.
+    /// struct Names;
+    ///
+    /// impl SecretSource for Names {
+    ///     fn read_file(&self, _: &Path) -> Option<Vec<u8>> {
+    ///         None
+    ///     }
+    ///
+    ///     fn read_variable(&self, name: &str) -> Option<String> {
+    ///         Some(name.to_owned())
+    ///     }
+    /// }
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let kind = ValueKind::List { item: Box::new(ValueKind::Secret), least: 1, most: 2 };
+    /// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
+    /// let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let file = "[example]\nkey = [{ env = 'NEW' }, { env = 'OLD' }]\n";
+    /// let secrets = read_secrets(&read(file, &registry).unwrap(), &Names).unwrap();
+    /// let list: Vec<&[u8]> = secrets.list(&path).unwrap().iter().map(|one| one.expose()).collect();
+    /// assert_eq!(list, [b"NEW", b"OLD"]);
+    /// ```
     #[must_use]
     pub fn list(&self, path: &KeyPath) -> Option<&[SecretValue]> {
         self.lists.get(path).map(Vec::as_slice)
@@ -149,6 +272,39 @@ impl Secrets {
 /// is removed. A secret read whose key gives it a form and that fails it is a finding
 /// `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted` empty (CFG-2.14, CFG-3.23,
 /// CFG-3.24, CFG-3.25).
+///
+/// ```
+/// use std::path::Path;
+///
+/// use ceyx_configuration::{
+///     KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind, read, read_secrets,
+/// };
+///
+/// /// Every variable holds its own name, and no file can be read.
+/// struct Names;
+///
+/// impl SecretSource for Names {
+///     fn read_file(&self, _: &Path) -> Option<Vec<u8>> {
+///         None
+///     }
+///
+///     fn read_variable(&self, name: &str) -> Option<String> {
+///         Some(name.to_owned())
+///     }
+/// }
+///
+/// let path = KeyPath::parse("example.key").unwrap();
+/// let kind = ValueKind::Secret;
+/// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
+/// let registry = Registry::new(vec![key], Vec::new()).unwrap();
+/// let configuration = read("[example]\nkey = { env = 'KEY' }\n", &registry).unwrap();
+/// let secrets = read_secrets(&configuration, &Names).unwrap();
+/// assert_eq!(secrets.get(&path).unwrap().expose(), b"KEY");
+/// let configuration = read("[example]\nkey = { file = '/key.pem' }\n", &registry).unwrap();
+/// let refusal = read_secrets(&configuration, &Names).unwrap_err();
+/// assert_eq!(refusal.findings()[0].code().as_str(), "CYX_ADM_SECRET_UNREADABLE");
+/// assert_eq!(refusal.findings()[0].place(), "/example/key");
+/// ```
 ///
 /// # Errors
 ///

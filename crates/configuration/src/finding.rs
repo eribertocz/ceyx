@@ -20,6 +20,12 @@ pub enum ConfigurationCode {
 
 impl ConfigurationCode {
     /// The code of the registry, `CYX_…`.
+    ///
+    /// ```
+    /// use ceyx_configuration::ConfigurationCode;
+    ///
+    /// assert_eq!(ConfigurationCode::ConfigInvalid.as_str(), "CYX_ADM_CONFIG_INVALID");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -30,6 +36,14 @@ impl ConfigurationCode {
     }
 
     /// The fixed English message of the code (ERR-1.8).
+    ///
+    /// ```
+    /// use ceyx_configuration::ConfigurationCode;
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let code = ConfigurationCode::BrandRefused;
+    /// assert_eq!(code.message(), ErrorCode::DSG_BRAND_REFUSED.message());
+    /// ```
     #[must_use]
     pub const fn message(self) -> &'static str {
         match self {
@@ -58,6 +72,14 @@ pub struct Finding {
 impl Finding {
     /// A finding `CYX_ADM_CONFIG_INVALID` at the key `key`, accepting `accepted`. Used by a
     /// cross rule; `accepted` never holds a value that was written.
+    ///
+    /// ```
+    /// use ceyx_configuration::{Finding, KeyPath};
+    ///
+    /// let key = KeyPath::parse("storage.folder").unwrap();
+    /// let finding = Finding::invalid(&key, vec!["a path".to_owned()]);
+    /// assert_eq!((finding.place(), finding.accepted()), ("/storage/folder", &["a path".to_owned()][..]));
+    /// ```
     #[must_use]
     pub fn invalid(key: &KeyPath, accepted: Vec<String>) -> Self {
         Self::new(ConfigurationCode::ConfigInvalid, key.pointer(), accepted)
@@ -90,18 +112,40 @@ impl Finding {
     }
 
     /// The code.
+    ///
+    /// ```
+    /// use ceyx_configuration::{ConfigurationCode, Registry, read};
+    ///
+    /// let refusal = read("no table", &Registry::installation()).unwrap_err();
+    /// assert_eq!(refusal.findings()[0].code(), ConfigurationCode::ConfigInvalid);
+    /// ```
     #[must_use]
     pub const fn code(&self) -> ConfigurationCode {
         self.code
     }
 
     /// The JSON Pointer of the place, `""` for the whole file.
+    ///
+    /// ```
+    /// use ceyx_configuration::{Registry, read};
+    ///
+    /// let refusal = read("[storage]\nbucket = 7\n", &Registry::installation()).unwrap_err();
+    /// assert_eq!(refusal.findings()[0].place(), "/storage/bucket");
+    /// ```
     #[must_use]
     pub fn place(&self) -> &str {
         &self.place
     }
 
     /// The texts accepted at the place; empty when none is given.
+    ///
+    /// ```
+    /// use ceyx_configuration::{Registry, read};
+    ///
+    /// let file = "[storage]\nsnapshot_records = 1\n";
+    /// let refusal = read(file, &Registry::installation()).unwrap_err();
+    /// assert_eq!(refusal.findings()[0].accepted(), ["500", "100000"]);
+    /// ```
     #[must_use]
     pub fn accepted(&self) -> &[String] {
         &self.accepted
@@ -109,6 +153,16 @@ impl Finding {
 
     /// The name of the test of DSG-2.5 that failed, written as DSG-2.5 writes it; `None` for
     /// every finding but `CYX_DSG_BRAND_REFUSED`.
+    ///
+    /// ```
+    /// use ceyx_configuration::{ConfigurationCode, Registry, read};
+    ///
+    /// let file = "[brand]\ncolor = '#808080'\n";
+    /// let refusal = read(file, &Registry::installation_0_2_0()).unwrap_err();
+    /// let findings = refusal.findings();
+    /// let brand = findings.iter().find(|one| one.code() == ConfigurationCode::BrandRefused).unwrap();
+    /// assert_eq!(brand.test(), Some("chroma"));
+    /// ```
     #[must_use]
     pub fn test(&self) -> Option<&str> {
         self.test.as_deref()
@@ -143,6 +197,15 @@ impl ConfigurationRefusal {
     }
 
     /// The findings, never empty, sorted by place then code.
+    ///
+    /// ```
+    /// use ceyx_configuration::{Registry, read};
+    ///
+    /// let file = "[unknown]\n[storage]\nbucket = 7\n";
+    /// let refusal = read(file, &Registry::installation()).unwrap_err();
+    /// let places: Vec<&str> = refusal.findings().iter().map(|finding| finding.place()).collect();
+    /// assert_eq!(places, ["/storage/bucket", "/unknown"]);
+    /// ```
     #[must_use]
     pub fn findings(&self) -> &[Finding] {
         &self.findings
