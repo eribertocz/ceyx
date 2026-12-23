@@ -23,15 +23,15 @@ Twelve issues, one for each area, medium or large (FLU-4.3): one session, one pu
 
 | Wave | Area | Issue | Rules | Size | Paired branch | Depends on |
 |---|---|---|---|---|---|---|
-| 1 | Configuration | #799 (replaces #772) | REL-3 | Large | — | Release of 0.3.0 |
+| 1 | Configuration | #816 (replaces #799) | REL-3 | Large | — | Release of 0.3.0 |
 | 1 | Release | #773 | REL-1, REL-2.1 to REL-2.3, REL-2.5 | Large | — | Release of 0.3.0 |
 | 1 | Records and chaos | #796 (replaces #777) | PRF-8, PRF-9, UXQ-5.3, UXQ-6.2 | Large | — | Release of 0.3.0 |
 | 1 | Repairs of the chaos | #801 | STO-5.9, CON-15.4 | Medium | `spec/log-and-feeds` | Release of 0.3.0 |
 | 1 | Checks of the code | #793 (replaces #778) | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
 | 1 | Finish of the interface | #809 (replaces #795) | DSG-11, DSG-12, the finished screens, UXQ-5 and UXQ-6 but UXQ-5.3 and UXQ-6.2 | Large | `spec/depth` | Release of 0.3.0 |
-| 2 | Commands and logs | #803 (replaces #774) | REL-4, REL-2.4, STO-5.17 | Medium | — | #799 |
-| 2 | Sign-in | #804 (replaces #775) | REL-5 | Large | `spec/delivery-contracts` | #799 |
-| 2 | Screens | #810 (replaces #776) | REL-6, UXQ | Large | `spec/delivery-contracts` | #799, #809 |
+| 2 | Commands and logs | #803 (replaces #774) | REL-4, REL-2.4, STO-5.17 | Medium | — | #816 |
+| 2 | Sign-in | #819 (replaces #804) | REL-5 | Large | `spec/delivery-contracts` | #816 |
+| 2 | Screens | #810 (replaces #776) | REL-6, UXQ | Large | `spec/delivery-contracts` | #816, #809 |
 | 3 | Observability | #805 | ADM-6.4, ADM-6.8 to ADM-6.15, CON-33.4 | Medium | — | #803, #801 |
 | 3 | Storage and library at size | #806 | STO-3.13, STO-11.17, CON-17.9 | Medium | `spec/at-size` | #801, #803, #796 |
 | 3 | CI and release | #807 | CIN-3.19, CIN-4.2 | Medium | — | #773, #793, #796 |
@@ -39,7 +39,7 @@ Twelve issues, one for each area, medium or large (FLU-4.3): one session, one pu
 **The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
 visual direction "Depth" (DSG-12) and asked for the finish to go beyond the sketch: UXQ-5 (how it
 moves and feels) and UXQ-6 (how it is made). #772, #773, #777 and #778 started on
-2026-12-23; #799, #796, #793, #809 and #810 replace #772, #777, #778, #795 and #776, with files
+2026-12-23; #816, #796, #793, #809 and #810 replace #799, #777, #778, #795 and #776, with files
 they needed.
 #801 repairs four defects of 0.3.0 that the nights of chaos found.
 #805 sends the metrics and the traces that no version ever sent, found while building #803.

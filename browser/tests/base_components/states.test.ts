@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe("the states of a button (DSG-6.3)", () => {
   test("dsg_6_3_a_pressed_button_acts_and_shows_selection_for_duration_touch", async () => {
-    const onActivate = vi.fn();
+    const onActivate = vi.fn<() => void>();
     const view = render(Button, { props: { text: "common.continue", onActivate } });
     const button = view.getByRole("button", { name: "Continue" });
     vi.useFakeTimers();
@@ -38,7 +38,7 @@ describe("the states of a button (DSG-6.3)", () => {
   });
 
   test("dsg_6_3_a_disabled_button_has_aria_disabled_no_focus_and_no_action", async () => {
-    const onActivate = vi.fn();
+    const onActivate = vi.fn<() => void>();
     const view = render(Button, {
       props: { text: "common.continue", onActivate, status: "disabled" },
     });
@@ -51,7 +51,7 @@ describe("the states of a button (DSG-6.3)", () => {
   });
 
   test("dsg_6_3_a_loading_button_is_busy_and_does_not_act", async () => {
-    const onActivate = vi.fn();
+    const onActivate = vi.fn<() => void>();
     const view = render(Button, {
       props: { text: "common.continue", onActivate, status: "loading" },
     });
@@ -64,7 +64,7 @@ describe("the states of a button (DSG-6.3)", () => {
 
 describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
   test("dsg_6_3_empty_shows_no_results_its_cause_and_one_action", async () => {
-    const onAction = vi.fn();
+    const onAction = vi.fn<() => void>();
     const view = render(EmptyState, {
       props: { cause: "notice.not_found.title", action: "notice.go_home", onAction },
     });
@@ -92,7 +92,7 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
   });
 
   test("dsg_6_3_error_shows_its_cause_the_request_identifier_and_retry", async () => {
-    const onRetry = vi.fn();
+    const onRetry = vi.fn<() => void>();
     const view = render(ErrorState, {
       props: { cause: "notice.not_found.title", requestId: "req-7", onRetry },
     });
@@ -114,7 +114,7 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
   });
 
   test("nav_19_8_a_notice_with_a_button_shows_it_after_its_message", async () => {
-    const onPress = vi.fn();
+    const onPress = vi.fn<() => void>();
     const view = render(Notice, {
       props: {
         tone: "positive",
@@ -187,7 +187,7 @@ describe("what every component has (DSG-10.2, DSG-8.1, DSG-10.3)", () => {
   });
 
   test("dsg_10_3_a_negative_notice_shows_the_word_error_and_escape_closes_it_after_its_tooltip", async () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     const view = render(Notice, {
       props: { tone: "negative", message: "notice.not_found.title", onClose },
     });

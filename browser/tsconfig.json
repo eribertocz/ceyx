@@ -13,11 +13,14 @@
     "noUnusedParameters": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": false,
+    // Three declarations inside Ark UI and Zag, read with the components, do not compile. Those of
+    // Ceyx are checked without this option by the script `declarations` of `package.json`.
+    "skipLibCheck": true,
     "noEmit": true,
     "allowJs": true,
     "checkJs": true
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["src", "tests", "scripts", "generated"],
   "exclude": ["tests/end-to-end"]
 }

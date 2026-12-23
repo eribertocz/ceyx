@@ -4,7 +4,7 @@
  */
 
 import { asList, asObject, asText, sortedEntries } from "./json.mjs";
-import { Module, SOURCE, documented } from "./module.mjs";
+import { SOURCE, documented } from "./module.mjs";
 import {
   collectTargets,
   contractUpper,
@@ -19,6 +19,7 @@ import { conditionsOf } from "./tables.mjs";
 /**
  * @typedef {import("./json.mjs").Json} Json
  * @typedef {import("./json.mjs").JsonObject} JsonObject
+ * @typedef {import("./module.mjs").Module} Module
  */
 /** The marked places of one schema file, written into its module. */
 export class Marks {

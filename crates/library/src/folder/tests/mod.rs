@@ -3,16 +3,20 @@
 
 mod acts;
 pub(crate) mod grants;
+mod outcomes;
 pub(crate) mod personal;
 mod reading;
 pub(crate) mod store;
 
+use ceyx_activity_log::read::{Filters, read_page};
 use ceyx_activity_log::record::{Door, Recorder};
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_configuration::{Configuration, Registry, read};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::{FolderDocument, Identity, Uuid};
+use ceyx_contracts::generated::{
+    ActivityRecordAct, ActivityRecordOutcome, FolderDocument, Identity, Uuid,
+};
 use ceyx_roles::{Acting, Asker, DeclaredGroups, Groups, Person, Role, RoleGrants};
 use ceyx_storage::claim::FoldedName;
 use ceyx_storage::feed::{FeedWriter, Version};
@@ -161,6 +165,22 @@ impl World {
     /// The tree in storage.
     pub(crate) async fn tree(&self) -> HeldTree {
         read_tree(self.store, &Lowercase).await.unwrap()
+    }
+
+    /// The acts on items of the activity log and the outcome a reader receives of each (CON-15.4),
+    /// by the name of the act.
+    pub(crate) async fn outcomes(&self) -> Vec<(ActivityRecordAct, ActivityRecordOutcome)> {
+        let page = read_page(self.store, &Filters::default(), 200)
+            .await
+            .unwrap();
+        let mut outcomes: Vec<_> = page
+            .records
+            .iter()
+            .filter(|record| record.act != ActivityRecordAct::ChainOpened)
+            .map(|record| (record.act, record.outcome))
+            .collect();
+        outcomes.sort_by_key(|(act, _)| act.as_str());
+        outcomes
     }
 
     /// How many steps the sequence `prefix` has.

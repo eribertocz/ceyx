@@ -13,6 +13,15 @@ use crate::registry::Registry;
 
 /// Reads the configuration file at `path` and checks it against `registry`, as [`read`].
 ///
+/// ```
+/// use std::path::Path;
+///
+/// use ceyx_configuration::{Registry, read_file};
+///
+/// let missing = read_file(Path::new("no/such/file.toml"), &Registry::installation());
+/// assert_eq!(missing.unwrap_err().findings()[0].place(), "");
+/// ```
+///
 /// # Errors
 ///
 /// One finding `CYX_ADM_CONFIG_INVALID` at `""` when the file cannot be read or is not
@@ -24,6 +33,17 @@ pub fn read_file(path: &Path, registry: &Registry) -> Result<Configuration, Conf
 }
 
 /// Reads the configuration `text` and checks it against `registry`. Secrets are not read.
+///
+/// ```
+/// use ceyx_configuration::{KeyPath, Registry, read};
+///
+/// let file = "[storage]\nendpoint = 'https://s3.example.com'\nbucket = 'ceyx'\n";
+/// let configuration = read(file, &Registry::installation()).unwrap();
+/// let bucket = KeyPath::parse("storage.bucket").unwrap();
+/// assert_eq!(configuration.text(&bucket), Some("ceyx"));
+/// let refusal = read("[storage]\nbuckets = 'ceyx'\n", &Registry::installation()).unwrap_err();
+/// assert_eq!(refusal.findings()[0].place(), "/storage/buckets");
+/// ```
 ///
 /// # Errors
 ///

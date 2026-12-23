@@ -21,6 +21,13 @@ pub struct Size {
 
 impl Size {
     /// The size written `text`, or `None` when it is not in the form or does not fit.
+    ///
+    /// ```
+    /// use ceyx_configuration::Size;
+    ///
+    /// assert_eq!(Size::parse("1024KiB"), Size::parse("1MiB"));
+    /// assert_eq!(Size::parse("1mib"), None);
+    /// ```
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let bytes = parse_amount(text, &UNITS)?;
@@ -31,12 +38,24 @@ impl Size {
     }
 
     /// The bytes.
+    ///
+    /// ```
+    /// use ceyx_configuration::Size;
+    ///
+    /// assert_eq!(Size::parse("2KiB").unwrap().as_bytes(), 2_048);
+    /// ```
     #[must_use]
     pub const fn as_bytes(&self) -> u64 {
         self.bytes
     }
 
     /// The text as written.
+    ///
+    /// ```
+    /// use ceyx_configuration::Size;
+    ///
+    /// assert_eq!(Size::parse("1024KiB").unwrap().as_text(), "1024KiB");
+    /// ```
     #[must_use]
     pub fn as_text(&self) -> &str {
         &self.text

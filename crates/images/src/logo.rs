@@ -54,24 +54,73 @@ pub struct Logo {
 
 impl Logo {
     /// Its format, the one of the file given.
+    ///
+    /// ```
+    /// use ceyx_images::{LogoFormat, clean_logo};
+    ///
+    /// # let mut png = std::io::Cursor::new(Vec::new());
+    /// # let drawn = image::DynamicImage::new_rgb8(128, 64);
+    /// # drawn.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    /// # let png = png.into_inner();
+    /// // `png` is a PNG file of 128 by 64 pixels.
+    /// let logo = clean_logo(&png).unwrap();
+    /// assert_eq!(logo.format(), LogoFormat::Png);
+    /// ```
     #[must_use]
     pub const fn format(&self) -> LogoFormat {
         self.format
     }
 
     /// Its width in pixels.
+    ///
+    /// ```
+    /// use ceyx_images::clean_logo;
+    ///
+    /// # let mut png = std::io::Cursor::new(Vec::new());
+    /// # let drawn = image::DynamicImage::new_rgb8(128, 64);
+    /// # drawn.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    /// # let png = png.into_inner();
+    /// // `png` is a PNG file of 128 by 64 pixels.
+    /// let logo = clean_logo(&png).unwrap();
+    /// assert_eq!(logo.width(), 128);
+    /// ```
     #[must_use]
     pub const fn width(&self) -> u32 {
         self.width
     }
 
     /// Its height in pixels.
+    ///
+    /// ```
+    /// use ceyx_images::clean_logo;
+    ///
+    /// # let mut png = std::io::Cursor::new(Vec::new());
+    /// # let drawn = image::DynamicImage::new_rgb8(128, 64);
+    /// # drawn.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    /// # let png = png.into_inner();
+    /// // `png` is a PNG file of 128 by 64 pixels.
+    /// let logo = clean_logo(&png).unwrap();
+    /// assert_eq!(logo.height(), 64);
+    /// ```
     #[must_use]
     pub const fn height(&self) -> u32 {
         self.height
     }
 
     /// The file written again in its format: only its pixels, without metadata.
+    ///
+    /// ```
+    /// use ceyx_images::clean_logo;
+    ///
+    /// # let mut png = std::io::Cursor::new(Vec::new());
+    /// # let drawn = image::DynamicImage::new_rgb8(128, 64);
+    /// # drawn.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    /// # let png = png.into_inner();
+    /// // `png` is a PNG file of 128 by 64 pixels.
+    /// let logo = clean_logo(&png).unwrap();
+    /// // A logo already without metadata is written again as the same file.
+    /// assert_eq!(clean_logo(logo.file()).unwrap(), logo);
+    /// ```
     #[must_use]
     pub fn file(&self) -> &[u8] {
         &self.file
@@ -81,6 +130,20 @@ impl Logo {
 /// Checks the logo `file` and writes it again without metadata (ADM-10.2): a PNG or a WebP
 /// of at most 512 KiB and 1 024 × 1 024 pixels, and at least 64 pixels high. It is decoded
 /// and encoded again in its own format, so nothing but its pixels is kept.
+///
+/// ```
+/// use ceyx_images::clean_logo;
+///
+/// # let mut png = std::io::Cursor::new(Vec::new());
+/// # let drawn = image::DynamicImage::new_rgb8(128, 64);
+/// # drawn.write_to(&mut png, image::ImageFormat::Png).unwrap();
+/// # let png = png.into_inner();
+/// // `png` is a PNG file of 128 by 64 pixels.
+/// let logo = clean_logo(&png).unwrap();
+/// assert_eq!((logo.width(), logo.height()), (128, 64));
+/// let refusal = clean_logo(b"<svg/>").unwrap_err();
+/// assert_eq!(refusal.code_text(), "CYX_ADM_BRAND_LOGO");
+/// ```
 ///
 /// # Errors
 ///

@@ -32,19 +32,16 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `common.no_results` | No results | Sin resultados | DSG-6.3 |
 | `common.error` | Error | Error | DSG-6.4 |
 | `signin.button` | Sign in | Iniciar sesión | NAV-1.1 |
-| `signin.sign_in_again` | Sign in again | Iniciar sesión de nuevo | SGN-10.1 |
-| `signin.wait` | {seconds, plural, one {You can try again in # second.} other {You can try again in # seconds.}} | {seconds, plural, one {Puede intentarlo de nuevo en # segundo.} other {Puede intentarlo de nuevo en # segundos.}} | SGN-10.1, ERR-5.8 |
+| `signin.wait` | {seconds, plural, one {You can try again in # second.} other {You can try again in # seconds.}} | {seconds, plural, one {Puede intentarlo de nuevo en # segundo.} many {Puede intentarlo de nuevo en # segundos.} other {Puede intentarlo de nuevo en # segundos.}} | SGN-10.1, ERR-5.8 |
 | `signin.language` | Language | Idioma | NAV-6.5 |
 | `signin.help` | You will sign in with your company account. | Iniciará sesión con la cuenta de su empresa. | NAV-13.2 |
 | `language.es` | Español | Español | NAV-6.5, DSG-9.2 |
 | `language.en` | English | English | NAV-6.5, DSG-9.2 |
-| `session.ending.minutes` | {minutes, plural, one {Your session ends in # minute.} other {Your session ends in # minutes.}} | {minutes, plural, one {Su sesión termina en # minuto.} other {Su sesión termina en # minutos.}} | SGN-4.7, SGN-10.1 |
-| `session.ending.seconds` | {seconds, plural, one {Your session ends in # second.} other {Your session ends in # seconds.}} | {seconds, plural, one {Su sesión termina en # segundo.} other {Su sesión termina en # segundos.}} | SGN-4.7, SGN-10.1 |
+| `session.ending.minutes` | {minutes, plural, one {Your session ends in # minute.} other {Your session ends in # minutes.}} | {minutes, plural, one {Su sesión termina en # minuto.} many {Su sesión termina en # minutos.} other {Su sesión termina en # minutos.}} | SGN-4.7, SGN-10.1 |
+| `session.ending.seconds` | {seconds, plural, one {Your session ends in # second.} other {Your session ends in # seconds.}} | {seconds, plural, one {Su sesión termina en # segundo.} many {Su sesión termina en # segundos.} other {Su sesión termina en # segundos.}} | SGN-4.7, SGN-10.1 |
 | `notice.not_found.title` | This page does not exist. | Esta página no existe. | NAV-1.1, PRI-8 |
 | `notice.not_found.action` | Go back to the start. | Vuelva al inicio. | NAV-1.1 |
 | `notice.go_home` | Go to Home | Ir al inicio | NAV-1.1 |
-| `notice.offline.title` | You are offline. | No tiene conexión. | NAV-1.1 |
-| `notice.offline.action` | Ceyx tries again when the connection returns. | Ceyx lo intentará de nuevo cuando vuelva la conexión. | NAV-1.1 |
 | `connection.lost` | The connection was lost. Ceyx tries again when it returns. | Se perdió la conexión. Ceyx lo intentará de nuevo cuando vuelva. | ERR-5.4 |
 | `connection.back` | The connection is back. | La conexión volvió. | ERR-5.4 |
 | `home.empty` | There is nothing here yet. | Aún no hay nada aquí. | NAV-1.1 |
@@ -77,7 +74,6 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `preferences.sessions.device.tablet` | Tablet | Tableta | SGN-4.15 |
 | `preferences.sessions.device.phone` | Phone | Teléfono | SGN-4.15 |
 | `preferences.sessions.device.unknown` | Unknown device | Dispositivo desconocido | SGN-4.15 |
-| `preferences.sessions.screen` | Screen mode | Modo pantalla | SGN-4.9 |
 | `preferences.sessions.started` | Started {started} | Iniciada {started} | SGN-4.6 |
 | `preferences.sessions.last_used` | Last used {last_used} | Último uso {last_used} | SGN-4.6 |
 | `preferences.sessions.current` | This device | Este dispositivo | CON-44.2 |
@@ -107,7 +103,7 @@ two errors of the File chooser are drawn in `negative` with its icon and `common
 |---|---|---|---|
 | `component.text_field.limit` | {count} of {limit} characters | {count} de {limit} caracteres | DSG-10.3 |
 | `component.load_more` | Load {count} more | Cargar {count} más | DSG-10.3 |
-| `component.load_more.done` | {count, plural, one {# more loaded} other {# more loaded}} | {count, plural, one {# más cargado} other {# más cargados}} | DSG-10.3 |
+| `component.load_more.done` | {count, plural, one {# more loaded} other {# more loaded}} | {count, plural, one {# más cargado} many {# más cargados} other {# más cargados}} | DSG-10.3 |
 | `component.breadcrumb` | Folder path | Ruta de la carpeta | DSG-10.3 |
 | `component.file.choose` | Choose a file | Elegir un archivo | DSG-10.3 |
 | `component.file.drop` | or drop it here | o suéltelo aquí | DSG-10.3 |

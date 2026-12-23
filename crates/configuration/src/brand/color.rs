@@ -15,6 +15,12 @@ pub struct BrandColor {
 
 impl BrandColor {
     /// The color of red, green and blue.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::BrandColor;
+    ///
+    /// assert_eq!(BrandColor::new(0x1f, 0x5f, 0xbf).to_string(), "#1f5fbf");
+    /// ```
     #[must_use]
     pub const fn new(red: u8, green: u8, blue: u8) -> Self {
         Self {
@@ -23,6 +29,14 @@ impl BrandColor {
     }
 
     /// The color written `text`: `#` and six lowercase hexadecimal digits, or `None`.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::BrandColor;
+    ///
+    /// assert_eq!(BrandColor::parse("#1f5fbf"), Some(BrandColor::new(0x1f, 0x5f, 0xbf)));
+    /// assert_eq!(BrandColor::parse("#1F5FBF"), None);
+    /// assert_eq!(BrandColor::parse("blue"), None);
+    /// ```
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let digits = text.strip_prefix('#')?;
