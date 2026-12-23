@@ -54,6 +54,19 @@ fn is_inside(name: &str) -> bool {
 /// directory left out (EXP-7.4, EXP-7.7). Each member is expanded no further than the bytes
 /// that remain within `limits.expanded` and one more, so reading stops at the limit.
 ///
+/// ```
+/// use std::io::Cursor;
+///
+/// use ceyx_archive::{ArchiveError, Entry, ImportLimits, Refusal, read_import, write_archive};
+///
+/// let entries = [Entry { name: "a.json".to_owned(), bytes: b"{}".to_vec() }];
+/// let file = write_archive(Cursor::new(Vec::new()), &entries).unwrap().into_inner();
+/// let read = |expanded| read_import(&file, ImportLimits { expanded, members: 1 });
+/// assert_eq!(read(2).unwrap(), entries);
+/// let too_large = ArchiveError::Refused { refusal: Refusal::TooLarge, entry: None };
+/// assert_eq!(read(1), Err(too_large));
+/// ```
+///
 /// # Errors
 ///
 /// [`ArchiveError::Refused`] with [`Refusal::TooLarge`] over a limit; with [`Refusal::NotZip`]

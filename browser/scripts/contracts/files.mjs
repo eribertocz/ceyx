@@ -4,9 +4,12 @@
  */
 
 import { Failure, compareTexts } from "./json.mjs";
-import { Module } from "./module.mjs";
 import { CONTRACT_NAMES, OUTPUT, REGISTRY, SAMPLES, files, paths, process, urls } from "./node.mjs";
 import { INVALID_DOCUMENT, SCHEMA_SUFFIX } from "./subset.mjs";
+
+/**
+ * @typedef {import("./module.mjs").Module} Module
+ */
 
 /**
  * @typedef {import("./subset.mjs").Known} Known

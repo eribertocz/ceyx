@@ -1,6 +1,6 @@
 <!-- Provides the catalog of the browser's language to the screen it draws. -->
 <script lang="ts">
-  import type { Component } from "svelte";
+  import { type Component, untrack } from "svelte";
 
   import { provideCatalog } from "../../../../src/base_components";
   import type { Catalog } from "../../../../src/texts";
@@ -15,7 +15,7 @@
 
   const { catalog, screen: Screen }: Properties = $props();
 
-  provideCatalog(catalog);
+  provideCatalog(untrack(() => catalog));
 </script>
 
 <Screen />

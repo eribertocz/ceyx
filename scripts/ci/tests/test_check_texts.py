@@ -4,7 +4,7 @@ The catalogs, the registry and the code of each test are invented.
 """
 import unittest
 
-from scripts.ci.tests.support import TemporaryRepository
+from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 
 import check_texts
 
@@ -145,6 +145,28 @@ class TextsCheckTest(unittest.TestCase):
                 "ENG-3.17: en: list.greeting: no code uses the key",
             ],
         )
+
+    def test_eng_3_17_a_key_made_from_a_part_is_declared_where_it_is_used(self):
+        self.repository.write("browser/src/shell/made.ts", "const text = `list.${name}`;\n")
+        self.assertEqual(
+            self.problems(),
+            [
+                "ENG-3.17: browser/src/shell/made.ts: `list.${…}` makes keys the file does not"
+                " declare: list.more, list.greeting"
+            ],
+        )
+        self.repository.write(
+            "browser/src/shell/made.ts",
+            'const KEYS = ["list.more", "list.greeting"];\nconst text = `list.${name}`;\n',
+        )
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_3_17_the_keys_of_the_codes_need_no_declaration(self):
+        self.repository.write("browser/src/texts/errors.ts", "const key = `error.${name}.title`;\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_eng_3_14_eng_3_17_the_catalog_of_the_repository_passes(self):
+        self.assertEqual(check_texts.find_problems(SCRIPTS.parent.parent), [])
 
     def test_eng_3_17_err_5_10_code_without_its_keys_fails(self):
         del self.english["error.example_refused.action"]

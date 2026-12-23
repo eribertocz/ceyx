@@ -30,6 +30,12 @@ impl Slot {
     ];
 
     /// The name of the slot.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Slot;
+    ///
+    /// assert_eq!(Slot::Highlight.as_str(), "highlight");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -79,6 +85,13 @@ impl Surface {
     pub(super) const ALL: [Self; 4] = [Self::Sunken, Self::Panel, Self::RaisedOne, Self::RaisedTwo];
 
     /// The name of the semantic value.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Surface;
+    ///
+    /// assert_eq!(Surface::Panel.as_str(), "surface");
+    /// assert_eq!(Surface::RaisedOne.as_str(), "surface-raised-1");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

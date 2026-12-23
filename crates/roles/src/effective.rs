@@ -40,6 +40,22 @@ impl Effective {
     /// each group holds the highest level any of them gives, `from` the nearest folder that
     /// gives it; a folder below never lowers a level it inherits. A group that `roles` gives
     /// only the role Reader holds at most View (ROL-3.4, CON-17.3).
+    ///
+    /// ```
+    /// use ceyx_contracts::document::Identifier;
+    /// use ceyx_roles::{Effective, FolderGrants, Grant, Level, RoleGrants};
+    ///
+    /// let (folder, above) =
+    ///     (Identifier::parse("reports").unwrap(), Identifier::parse("company").unwrap());
+    /// let edit = [Grant { group: "sales".to_owned(), level: Level::Edit }];
+    /// let view = [Grant { group: "sales".to_owned(), level: Level::View }];
+    /// let chain =
+    ///     [FolderGrants { id: &folder, grants: &view }, FolderGrants { id: &above, grants: &edit }];
+    /// let effective = Effective::of(&chain, &RoleGrants::default());
+    /// // The folder below never lowers the level it inherits.
+    /// assert_eq!(effective.grants()[0].level, Level::Edit);
+    /// assert_eq!(effective.grants()[0].from, above);
+    /// ```
     #[must_use]
     pub fn of(chain: &[FolderGrants<'_>], roles: &RoleGrants) -> Self {
         let mut held: BTreeMap<&str, (Level, &Identifier)> = BTreeMap::new();
@@ -72,6 +88,21 @@ impl Effective {
     }
 
     /// Every group with access, in increasing byte order of `group`.
+    ///
+    /// ```
+    /// use ceyx_contracts::document::Identifier;
+    /// use ceyx_roles::{Effective, FolderGrants, Grant, Level, RoleGrants};
+    ///
+    /// let (folder, above) =
+    ///     (Identifier::parse("reports").unwrap(), Identifier::parse("company").unwrap());
+    /// let edit = [Grant { group: "sales".to_owned(), level: Level::Edit }];
+    /// let view = [Grant { group: "sales".to_owned(), level: Level::View }];
+    /// let chain =
+    ///     [FolderGrants { id: &folder, grants: &view }, FolderGrants { id: &above, grants: &edit }];
+    /// let effective = Effective::of(&chain, &RoleGrants::default());
+    /// assert_eq!(effective.grants().len(), 1);
+    /// assert_eq!(effective.grants()[0].group, "sales");
+    /// ```
     #[must_use]
     pub fn grants(&self) -> &[EffectiveGrant] {
         &self.0
@@ -79,6 +110,22 @@ impl Effective {
 
     /// The level `groups` hold here: the highest level of any of them, `None` when none has
     /// access (ROL-9.1).
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{Identifier, Node};
+    /// use ceyx_roles::{Effective, FolderGrants, Grant, Groups, Level, RoleGrants};
+    ///
+    /// let (folder, above) =
+    ///     (Identifier::parse("reports").unwrap(), Identifier::parse("company").unwrap());
+    /// let edit = [Grant { group: "sales".to_owned(), level: Level::Edit }];
+    /// let view = [Grant { group: "sales".to_owned(), level: Level::View }];
+    /// let chain =
+    ///     [FolderGrants { id: &folder, grants: &view }, FolderGrants { id: &above, grants: &edit }];
+    /// let effective = Effective::of(&chain, &RoleGrants::default());
+    /// let sales = Groups::from_claim(Some(&Node::List(vec![Node::Text("sales".to_owned())])));
+    /// assert_eq!(effective.level_of(&sales), Some(Level::Edit));
+    /// assert_eq!(effective.level_of(&Groups::default()), None);
+    /// ```
     #[must_use]
     pub fn level_of(&self, groups: &Groups) -> Option<Level> {
         groups

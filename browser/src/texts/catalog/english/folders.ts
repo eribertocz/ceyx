@@ -15,7 +15,6 @@ export const ENGLISH_FOLDERS = {
   "folders.name": "Name",
   "folders.kind": "Kind",
   "folders.last_published": "Last published",
-  "folders.published": "{date} by {name}",
   "folders.never_published": "Not published",
   "folders.reviewed": "Reviewed",
   "folders.empty": "This folder is empty.",

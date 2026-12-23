@@ -20,13 +20,13 @@
 
   /** The cards, in their order; those with a list take the whole width. */
   const CARDS = [
-    "identity_provider",
-    "storage",
-    "servers",
-    "feeds",
-    "index",
-    "damage",
-    "limits",
+    { card: "identity_provider", text: "admin.health.identity_provider" },
+    { card: "storage", text: "admin.health.storage" },
+    { card: "servers", text: "admin.health.servers" },
+    { card: "feeds", text: "admin.health.feeds" },
+    { card: "index", text: "admin.health.index" },
+    { card: "damage", text: "admin.health.damage" },
+    { card: "limits", text: "admin.health.limits" },
   ] as const;
 
   /** The properties of the area Health. */
@@ -66,9 +66,9 @@
     />
   {:else}
     <div class="cards" data-narrow={narrow ? "" : undefined} aria-busy={health === undefined}>
-      {#each CARDS as card (card)}
+      {#each CARDS as { card, text } (card)}
         <div class="place" data-card={card}>
-          <Card title={`admin.health.${card}`} level={3}>
+          <Card title={text} level={3}>
             {#if health === undefined}
               <span class="skeleton"></span>
             {:else if card === "servers"}
