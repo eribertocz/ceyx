@@ -497,6 +497,266 @@
       "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
+    },
+    {
+      "name": "memory.home",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 17268062.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.home_a_search",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 16964432.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.folders",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 26246380.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.a_folder",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 27711878.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.the_trash_bin",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 17716381.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.your_activity",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18325763.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.preferences",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 16599223.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_folders",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 39772952.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_library",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18471366.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_people",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18729951.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_activity",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18968015.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_health",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 17454324.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.not_found",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 13380431.0,
+      "fixed_work": null,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
     }
   ]
 }
