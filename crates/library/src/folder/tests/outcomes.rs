@@ -5,11 +5,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordOutcome};
 use ceyx_roles::{Level, Role};
-use ceyx_storage::sequence::StepWriter;
+use ceyx_storage::sequence::{NewStep, SequenceName, StepHolding, StepPlace, StepWriter, end_of};
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
 use super::grants::grant;
 use super::{Someone, World, kept};
+use crate::entry::EntryChange;
+use crate::entry::tests as entries;
 use crate::folder::{FolderActs, NewOwner, TreeRequest, personal_folder_id, run_tree_act};
 
 /// Fails unless the acts recorded are `acts`, in any order, each delivered as `done`.
@@ -115,6 +117,84 @@ async fn con_15_4_the_first_grants_and_the_next_ones_read_back_as_done() {
         ],
     )
     .await;
+}
+
+/// Writes a void step after the last step of `sequence`, as a server that settles an act it did
+/// not see does (STO-5.8).
+async fn settle(world: &World, sequence: &str) {
+    let sequence = SequenceName::new(sequence).unwrap();
+    let last = end_of(world.store, &sequence).await.unwrap().unwrap();
+    let step = NewStep {
+        holding: StepHolding::Void(StepPlace {
+            sequence: sequence.clone(),
+            number: last.number().next().unwrap(),
+        }),
+        record_id: None,
+        claim: None,
+    };
+    world
+        .writer
+        .write(&sequence, Some(&last), step)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn con_15_4_grants_given_taken_away_and_given_again_read_back_as_done() {
+    let world = World::new().await;
+    let folder = world
+        .create(&Someone::administrator(), None, "Company")
+        .await;
+    let mut acts = vec![ActivityRecordAct::CreateFolder];
+    for level in [Level::View, Level::Edit, Level::View, Level::Edit] {
+        grant(&world, &folder, &[("sales", level)]).await;
+        acts.push(ActivityRecordAct::SetGrants);
+    }
+    assert_done(&world, &acts).await;
+}
+
+#[tokio::test]
+async fn con_15_4_acts_on_a_folder_after_a_void_step_read_back_as_done() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let sales = world.create(&admin, None, "Sales").await;
+    grant(&world, &sales, &[("sales", Level::View)]).await;
+    settle(&world, "folders").await;
+    settle(&world, &format!("grants/{}", sales.as_str())).await;
+    let request = rename(&world, &sales, "Revenue").await;
+    world.act(&admin, request).await.unwrap();
+    grant(&world, &sales, &[]).await;
+    assert_done(
+        &world,
+        &[
+            ActivityRecordAct::CreateFolder,
+            ActivityRecordAct::SetGrants,
+            ActivityRecordAct::RenameFolder,
+            ActivityRecordAct::SetGrants,
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn con_15_4_acts_on_an_entry_after_a_void_step_and_back_to_a_name_read_back_as_done() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let folder = world.create(&admin, None, "Sales").await;
+    let entry = entries::id("d_sales");
+    let state = entries::dashboard("d_sales", "Sales", &folder, &admin);
+    entries::seed(&world, &state).await;
+    let mut acts = vec![ActivityRecordAct::CreateFolder];
+    for name in ["A", "B", "A", "B"] {
+        settle(&world, "entries/d_sales").await;
+        let change = EntryChange::Rename {
+            name: name.to_owned(),
+            description: None,
+        };
+        entries::act(&world, &admin, &entry, change).await.unwrap();
+        acts.push(ActivityRecordAct::Rename);
+    }
+    assert_done(&world, &acts).await;
 }
 
 /// The store of `world` where another act is done just before the first read.

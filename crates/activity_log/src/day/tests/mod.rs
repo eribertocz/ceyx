@@ -67,15 +67,51 @@ pub(crate) async fn item_step(
     sequence: &str,
     record_id: &str,
 ) {
+    named_step(store, ports, sequence, "", record_id).await;
+}
+
+/// Writes in `sequence` the next step, whose body holds `name`, naming `record_id`.
+pub(crate) async fn named_step(
+    store: &dyn ObjectStore,
+    ports: &Ports,
+    sequence: &str,
+    name: &str,
+    record_id: &str,
+) {
+    let holding = StepHolding::State(body_holding(name));
+    next_step(store, ports, sequence, holding, Some(record_id)).await;
+}
+
+/// The body of an item step that holds `name`, as it is read back.
+pub(crate) fn body_holding(name: &str) -> StepBody {
+    StepBody {
+        contract: "ceyx.folder_tree".to_owned(),
+        contract_version: "1.0.0".to_owned(),
+        as_read: Node::Object(
+            [
+                ("contract", "ceyx.folder_tree"),
+                ("contract_version", "1.0.0"),
+                ("name", name),
+            ]
+            .map(|(field, text)| (field.to_owned(), Node::Text(text.to_owned())))
+            .to_vec(),
+        ),
+    }
+}
+
+/// Writes `holding` as the next step of `sequence`, naming `record_id`.
+pub(crate) async fn next_step(
+    store: &dyn ObjectStore,
+    ports: &Ports,
+    sequence: &str,
+    holding: StepHolding,
+    record_id: Option<&str>,
+) {
     let sequence = SequenceName::new(sequence).unwrap();
     let last = end_of(store, &sequence).await.unwrap();
     let step = NewStep {
-        holding: StepHolding::State(StepBody {
-            contract: "ceyx.folder_tree".to_owned(),
-            contract_version: "1.0.0".to_owned(),
-            as_read: Node::Object(Vec::new()),
-        }),
-        record_id: Some(record_id.to_owned()),
+        holding,
+        record_id: record_id.map(str::to_owned),
         claim: None,
     };
     ports

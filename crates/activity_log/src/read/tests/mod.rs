@@ -1,5 +1,7 @@
 //! The tests of reading the log (CON-15.4, CON-15.5, CON-15.15, STO-8.2), on a store in memory.
 
+mod outcomes;
+
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::WallTime;
@@ -82,47 +84,6 @@ async fn con_15_4_a_server_that_stops_between_the_record_and_the_step_reads_not_
     assert_eq!(
         read_step(&store, &entry, StepNumber::FIRST).await.unwrap(),
         StepRead::Absent
-    );
-}
-
-#[tokio::test]
-async fn con_15_4_with_a_version_only_the_step_after_it_decides() {
-    let store = MemoryStore::default();
-    let ports = Ports::new(1);
-    let sequence = format!("entries/{ENTRY}");
-    item_step(
-        &store,
-        &ports,
-        &sequence,
-        "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a00",
-    )
-    .await;
-    let entry = SequenceName::new(&sequence).unwrap();
-    let StepRead::Found(first) = read_step(&store, &entry, StepNumber::FIRST).await.unwrap() else {
-        panic!("no step");
-    };
-    let body = &first.document().body.as_ref().unwrap().as_read;
-    let bytes = ceyx_contracts::document::canonical_bytes(body);
-    let version = crate::chain::tests::identity_of_bytes_for_tests(&bytes);
-    let mut act = rename(1);
-    act.object = Some(ActedOn::Item {
-        kind: ActivityRecordActedOnKind::Dashboard,
-        id: ENTRY.to_owned(),
-        version: Some(version),
-    });
-    let writer = recorder(&ports, &store);
-    let later = writer.attempted(&act).await.unwrap();
-    let late = writer.attempted(&act).await.unwrap();
-    item_step(&store, &ports, &sequence, later.as_str()).await;
-    item_step(&store, &ports, &sequence, late.as_str()).await;
-    let written = records(&store).await;
-    assert_eq!(
-        delivered(&store, &written[1]).await.unwrap(),
-        Delivered::Done
-    );
-    assert_eq!(
-        delivered(&store, &written[2]).await.unwrap(),
-        Delivered::NotDone
     );
 }
 

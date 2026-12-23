@@ -51,8 +51,8 @@ enum Decided {
 
 /// The outcome `record` delivers (CON-15.4): its stored outcome, or, for `attempted`, `done`
 /// when the sequence its act changes holds a step that names its `record_id`. With
-/// `object.version`, only the step after the one whose body has that identity (CON-1.5) is read;
-/// otherwise every step.
+/// `object.version`, only the first step that is not void after each one whose body has that
+/// identity (CON-1.5) decides, for a body can come back; otherwise every step.
 ///
 /// # Errors
 ///
@@ -79,20 +79,17 @@ pub async fn delivered(
         .and_then(|object| object.version.as_ref());
     let record_id = record.record_id.as_str();
     let mut number = Some(StepNumber::FIRST);
-    let mut after_version = version.is_none();
+    let mut may_decide = version.is_none();
     while let Some(current) = number {
         let StepRead::Found(step) = read_step(store, &sequence, current).await? else {
             break;
         };
-        if after_version {
-            if names(&step, record_id, forgotten)? {
+        if !step.is_void() {
+            if may_decide && names(&step, record_id, forgotten)? {
                 return Ok(Delivered::Done);
             }
-            if version.is_some() {
-                break;
-            }
+            may_decide = version.is_none() || is_version(&step, version)?;
         }
-        after_version = after_version || is_version(&step, version)?;
         number = current.next();
     }
     Ok(Delivered::NotDone)
