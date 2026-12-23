@@ -99,7 +99,7 @@ impl LibraryIndex {
             taken += 1;
         }
         drop(reads);
-        // The tree is read whole, so once is enough for every step of it that was named.
+        // The tree read is that of its last step, so once is enough for every step of it that was named.
         let mut again = places.get(taken..).unwrap_or_default().to_vec();
         if let Some(named) = tree {
             match self.take_tree(store, forms).await {
@@ -125,7 +125,7 @@ impl LibraryIndex {
 
     /// Keeps `read`, a sequence read from storage, unless the index knows a later step of it
     /// (STO-5.8): a state is held, a sequence without one or gone is dropped (CON-61.3). The
-    /// folder tree is read whole, with its parts (STO-3.13). A sequence the library does not
+    /// folder tree is read with the parts of it that changed (STO-3.13). A sequence the library does not
     /// index is ignored.
     ///
     /// # Errors

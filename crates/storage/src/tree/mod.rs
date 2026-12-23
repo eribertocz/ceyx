@@ -3,7 +3,8 @@
 //! The tree is one sequence, `folders` (STO-2.3), whose every step holds the whole tree: its
 //! folders kept in parts, one per bucket, named as content ([`bucket_of`], CON-49.1). Every act
 //! on the structure of folders is one step of it, so two such acts never both succeed on the
-//! same state. [`read_tree`] reads and checks it whole (CON-50.4); [`apply`] checks a
+//! same state. [`read_tree`] reads and checks it whole (CON-50.4), and [`KeptTree`] keeps the parts
+//! a server verified, so that it reads only what changed; [`apply`] checks a
 //! [`TreeChange`], and [`apply_all`] several in order, on a state and refuses two names among
 //! the shared folders of one parent, a cycle and the depth
 //! (CON-17.9); [`write_parts`] writes only the part it changed and the body naming the others
