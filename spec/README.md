@@ -22,14 +22,14 @@ interface. This specification is normative for its reference implementation.
 | `architecture/` | The pieces, their modules and the direction of their dependencies; the threat model |
 | `interface/` | What a person sees and does: design system, layout, navigation, dashboard, charts, pivot table, editor |
 | `contracts/` | The documents Ceyx reads and writes |
-| `behavior/` | Sign-in, storage, charts, pivot and drill, maps, receipt, export, administration, errors, what changed, configuration |
+| `behavior/` | Sign-in, storage, charts, pivot and drill, maps, receipt, export, administration, errors, what changed, configuration, delivery |
 | `engineering/` | Technology, standards, workflow, testing and CI, performance |
 | `coverage/` | The rules that enter each version |
 | `reference/` | Generated registries |
 | `decisions/` | The decisions log |
 | `audits/` | Audits of the whole project against an outside bar, one folder per date; not normative: what they propose enters only through later specification pull requests |
 
-Chapters keep the number they were written with (1 to 27). A reference such as "8.5" or
+Chapters keep the number they were written with (1 to 29). A reference such as "8.5" or
 "10.6" names a chapter and section; `INDEX.md` gives its file.
 
 ## CNV-1 Rules and their identifiers
@@ -71,6 +71,7 @@ Chapters keep the number they were written with (1 to 27). A reference such as "
 | SEL | Selection and cross-filter | MDL | Model explorer |
 | CHG | What changed | PRF | Performance and capacity |
 | CFG | Configuration keys | CNV | Conventions |
+| REL | Delivery | UXQ | The bar of every screen |
 | SC | Scenarios (not rules) | | |
 
 Identifiers of other modules keep their own form and are always named with their module

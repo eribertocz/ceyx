@@ -74,7 +74,10 @@ Where every chapter and every rule lives.
 | 24 | Testing and continuous integration | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) |
 | 25 | What changed | [`behavior/what-changed.md`](behavior/what-changed.md) |
 | 26 | Performance and capacity | [`engineering/performance.md`](engineering/performance.md) |
+| 26 | Performance and capacity (continued): records and chaos | [`engineering/records.md`](engineering/records.md) |
 | 27 | Configuration | [`behavior/configuration.md`](behavior/configuration.md) |
+| 28 | Delivery | [`behavior/delivery.md`](behavior/delivery.md) |
+| 29 | The bar of every screen | [`interface/excellence.md`](interface/excellence.md) |
 
 ## Rules
 
@@ -195,6 +198,8 @@ Where every chapter and every rule lives.
 | DSG-8 | Icons | [`interface/design-system.md`](interface/design-system.md) | DSG-8.1, DSG-8.2 |
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
 | DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5, DSG-10.6, DSG-10.7 |
+| DSG-11 | The finish of the components, from 0.4.0 | [`interface/components.md`](interface/components.md) | DSG-11.1, DSG-11.2, DSG-11.3, DSG-11.4, DSG-11.5, DSG-11.6 |
+| DSG-12 | Depth, from 0.4.0 | [`interface/components.md`](interface/components.md) | DSG-12.1, DSG-12.2, DSG-12.3, DSG-12.4, DSG-12.5, DSG-12.6, DSG-12.7 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
 | DSH-2 | Filters | [`interface/dashboard.md`](interface/dashboard.md) | DSH-2.1, DSH-2.2, DSH-2.3, DSH-2.4, DSH-2.5, DSH-2.6, DSH-2.7, DSH-2.8, DSH-2.9, DSH-2.10, DSH-2.11, DSH-2.12, DSH-2.13, DSH-2.14, DSH-2.15, DSH-2.16, DSH-2.17, DSH-2.18, DSH-2.19, DSH-2.20, DSH-2.21, DSH-2.22, DSH-2.23, DSH-2.24, DSH-2.25, DSH-2.26, DSH-2.27, DSH-2.28, DSH-2.29, DSH-2.30, DSH-2.31, DSH-2.32, DSH-2.33, DSH-2.34, DSH-2.35 |
 | DSH-3 | The reach of a filter, in view | [`interface/dashboard.md`](interface/dashboard.md) | DSH-3.1, DSH-3.2, DSH-3.3, DSH-3.4, DSH-3.5, DSH-3.6 |
@@ -261,7 +266,7 @@ Where every chapter and every rule lives.
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
 | FLU-4 | An implementation issue | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6, FLU-4.7, FLU-4.8, FLU-4.9 |
 | FLU-5 | Separation between sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4 |
-| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5 |
+| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6 |
 | FLU-7 | Doubts of the implementer | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-7.1, FLU-7.2 |
 | FLU-8 | Other modules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-8.1, FLU-8.2, FLU-8.3 |
 | FLU-9 | Repository configuration | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-9.1, FLU-9.2 |
@@ -311,6 +316,8 @@ Where every chapter and every rule lives.
 | PRF-5 | Retries | [`engineering/performance.md`](engineering/performance.md) | PRF-5.1, PRF-5.2, PRF-5.3, PRF-5.4, PRF-5.5, PRF-5.6, PRF-5.7 |
 | PRF-6 | Overload and capacity | [`engineering/performance.md`](engineering/performance.md) | PRF-6.1, PRF-6.2, PRF-6.3, PRF-6.4, PRF-6.5, PRF-6.6, PRF-6.7, PRF-6.8, PRF-6.9, PRF-6.10, PRF-6.11, PRF-6.12, PRF-6.13, PRF-6.14, PRF-6.15, PRF-6.16, PRF-6.17, PRF-6.18, PRF-6.19 |
 | PRF-7 | How speed is tested | [`engineering/performance.md`](engineering/performance.md) | PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.4, PRF-7.5, PRF-7.6, PRF-7.7, PRF-7.8 |
+| PRF-8 | Records | [`engineering/records.md`](engineering/records.md) | PRF-8.1, PRF-8.2, PRF-8.3, PRF-8.4, PRF-8.5, PRF-8.6 |
+| PRF-9 | Chaos | [`engineering/records.md`](engineering/records.md) | PRF-9.1, PRF-9.2, PRF-9.3, PRF-9.4 |
 | PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26 |
 | PVT-1 | Principles | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-1.1, PVT-1.2, PVT-1.3, PVT-1.4, PVT-1.5 |
 | PVT-2 | The queries of a table | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-2.1, PVT-2.2, PVT-2.3, PVT-2.4, PVT-2.5, PVT-2.6, PVT-2.7, PVT-2.8, PVT-2.9, PVT-2.10, PVT-2.11, PVT-2.12, PVT-2.13, PVT-2.14 |
@@ -334,6 +341,12 @@ Where every chapter and every rule lives.
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13 |
 | RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3 |
+| REL-1 | The files of a release | [`behavior/delivery.md`](behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
+| REL-2 | The release sheet | [`behavior/delivery.md`](behavior/delivery.md) | REL-2.1, REL-2.2, REL-2.3, REL-2.4, REL-2.5 |
+| REL-3 | The configuration of 0.4.0 | [`behavior/delivery.md`](behavior/delivery.md) | REL-3.1, REL-3.2, REL-3.3, REL-3.4, REL-3.5, REL-3.6, REL-3.7, REL-3.8, REL-3.9 |
+| REL-4 | Running | [`behavior/delivery.md`](behavior/delivery.md) | REL-4.1, REL-4.2, REL-4.3, REL-4.4, REL-4.5, REL-4.6, REL-4.7, REL-4.8 |
+| REL-5 | Several issuers | [`behavior/delivery.md`](behavior/delivery.md) | REL-5.1, REL-5.2, REL-5.3, REL-5.4, REL-5.5, REL-5.6, REL-5.7, REL-5.8 |
+| REL-6 | The screens | [`behavior/delivery.md`](behavior/delivery.md) | REL-6.1, REL-6.2, REL-6.3, REL-6.4, REL-6.5 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
 | ROL-2 | What each role does | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-2.1, ROL-2.2, ROL-2.3, ROL-2.4, ROL-2.5, ROL-2.6 |
 | ROL-3 | Folder permissions | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-3.1, ROL-3.2, ROL-3.3, ROL-3.4, ROL-3.5, ROL-3.6, ROL-3.7 |
@@ -365,7 +378,7 @@ Where every chapter and every rule lives.
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2, STO-2.3 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 |
 | STO-4 | What Ceyx needs from the store | [`behavior/storage-store.md`](behavior/storage-store.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15, STO-4.16, STO-4.17, STO-4.18, STO-4.19, STO-4.20, STO-4.21 |
-| STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16 |
+| STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16, STO-5.17 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
 | STO-7 | Sessions, presence and one-at-a-time work | [`behavior/storage.md`](behavior/storage.md) | STO-7.1, STO-7.2, STO-7.3, STO-7.4, STO-7.5, STO-7.6, STO-7.7, STO-7.8, STO-7.9 |
 | STO-8 | Activity log | [`behavior/storage-upkeep.md`](behavior/storage-upkeep.md) | STO-8.1, STO-8.2, STO-8.3, STO-8.4, STO-8.5, STO-8.6 |
@@ -387,6 +400,12 @@ Where every chapter and every rule lives.
 | TST-1 | Rules of the tests | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7, TST-1.8, TST-1.9 |
 | TST-2 | The kinds of test | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6, TST-2.7 |
 | TST-3 | What tests run against | [`engineering/testing-and-ci.md`](engineering/testing-and-ci.md) | TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5 |
+| UXQ-1 | The walk of a screen | [`interface/excellence.md`](interface/excellence.md) | UXQ-1.1, UXQ-1.2, UXQ-1.3, UXQ-1.4, UXQ-1.5, UXQ-1.6, UXQ-1.7, UXQ-1.8, UXQ-1.9 |
+| UXQ-2 | Before it is built | [`interface/excellence.md`](interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4 |
+| UXQ-3 | Every component that shows or asks for data | [`interface/excellence.md`](interface/excellence.md) | UXQ-3.1, UXQ-3.2, UXQ-3.3, UXQ-3.4, UXQ-3.5, UXQ-3.6 |
+| UXQ-4 | The builder of dashboards | [`interface/excellence.md`](interface/excellence.md) | UXQ-4.1, UXQ-4.2, UXQ-4.3 |
+| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5 |
+| UXQ-6 | How the interface is made | [`interface/excellence.md`](interface/excellence.md) | UXQ-6.1, UXQ-6.2, UXQ-6.3, UXQ-6.4 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |
 | VIS-3 | Order | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-3.1, VIS-3.2 |

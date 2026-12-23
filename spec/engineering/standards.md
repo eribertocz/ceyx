@@ -35,7 +35,7 @@ the checks are those of CIN-1.4.
 |---|---|---|
 | ENG-3.1 | Server: no unsafe code, in any crate | `#![forbid(unsafe_code)]` |
 | ENG-3.2 | Server: no `unwrap`, `expect` or `panic!` outside tests; every failure is a typed error with a code of the registry (ERR-1.1) | Lints as errors |
-| ENG-3.3 | Clean format and lints: `rustfmt` and `clippy` pedantic; Prettier and ESLint; warnings are errors | CI |
+| ENG-3.3 | Clean format and lints: `rustfmt` and `clippy` pedantic; Prettier and the linter of 9.8; warnings are errors | CI |
 | ENG-3.4 | Every public item is documented: what it does and its errors | `missing_docs`; lint on exported items |
 | ENG-3.5 | Size: a function has at most 50 lines and a code file at most 400, tests not counted. Only the maintainer approves an exception, in `size-exceptions.toml`; no file exceeds 600 lines | CI |
 | ENG-3.6 | Names are full English words that state intent | Review: a word that is not a full English word, a term of the glossary or a standard abbreviation it lists is refused |
@@ -96,7 +96,7 @@ the checks are those of CIN-1.4.
 | ENG-5.5 | A defect fix adds a test that fails without the fix |
 | ENG-5.6 | Property tests cover determinism (ENG-4), the planner (same panel, same queries), edits and their inverses (CON-5.7), canonical form and round trip (CON-1.18), and the filter writer with hostile values (CON-3.7), each from the version that builds its subject. Each subject has a test named `eng_5_6_<subject>_…` that `rule-coverage` finds; a property test runs at least 10 000 cases in `test` and prints its seed when it fails, and that seed becomes a fixed case |
 | ENG-5.7 | Every rule of 10.x that describes something visible has an image test or an interaction test in a real browser |
-| ENG-5.8 | Every public function of the Contracts module has an example in its documentation from 0.2.0, and of every door from 0.4.0; `test` runs the examples (`cargo test --doc`), and a public function of those modules without an example fails `lint` |
+| ENG-5.8 | Every public function of the Contracts module has an example in its documentation from 0.2.0, and of the doors of Text, Crypto, Configuration, Roles, Limits, Images and Archive from 0.4.0; `test` runs the examples (`cargo test --doc`), and a public function of those modules without an example fails `lint` |
 | ENG-5.9 | Threats are mapped: `spec/architecture/threat-model.md` lists the assets, the trust boundaries and their attackers, and, for each route of CON-26 of the version, its threats, the rule that defends it and the case of `security` that attacks it. `spec-structure` fails when a route of the version has no row |
 
 ## ENG-6 Decisions and changes

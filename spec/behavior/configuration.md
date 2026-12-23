@@ -2,7 +2,7 @@
 
 Every key of the configuration of an installation: its name, its type, its default, its bounds
 and the rule that uses it. ADM-2 says how the file is read and checked; this chapter is the
-closed list ADM-2.1 refers to. A value marked [Default] in another chapter is changed only
+closed list ADM-2.1 refers to; from 0.4.0, with the keys REL-3 adds and without those of REL-3.9. A value marked [Default] in another chapter is changed only
 through the key named here; a limit not listed here is a constant of the specification.
 
 ## CFG-1 The file
