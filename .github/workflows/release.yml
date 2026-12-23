@@ -1,25 +1,27 @@
-# Release of a version (CIN-4.3 to CIN-4.7, TST-1.4). Triggered by the tag `vX.Y.Z` that only
-# the maintainer creates (CIN-4.1): `check-tag` checks the tag against `main` and the workspace
-# version; `browser` builds the browser application once (`npm run build`, `target/browser/`);
-# `build` builds the executable `ceyx` with that application inside (`CEYX_APPLICATION`,
-# CIN-4.6) for the four platforms, reproducibly (the Linux one twice, byte-identical), with its
-# bill of materials; `image` builds the container image from the Linux executable as an OCI
-# image layout archive, pushed to no registry, with its bill of materials (ADM-8.1, CIN-4.6);
-# `restore` restores the archive of the previous release with the new executable (CIN-4.7,
-# STO-11.11); `attest` signs a build provenance of each executable and of the image archive;
-# `assets` writes the archives of `contracts/` and `conformance/`, the design tokens, the
-# traceability table and `SHA256SUMS`, and uploads every asset as the artifact `release`;
-# `publish` attaches all of them at once to the release the maintainer published, and sets its
-# body to the release notes, in one last step after every other succeeded, without replacing
-# an asset, so nothing partial is attached (CIN-4.4, CIN-4.5).
+# Release of a version (CIN-4.3 to CIN-4.7, REL-1, REL-2, TST-1.4), in the order of REL-1.8. The
+# tag `vX.Y.Z`, which only the maintainer creates (CIN-4.1), starts it:
 #
-# On a pull request that changes this workflow or `scripts/release/`, every job runs but
-# `attest` and `publish`: the artifact `release` shows what the release would attach (CIN-4.5).
-# `attest` writes to the attestations of the code host and to the public transparency log of
-# its signatures, so it is part of the publication and runs only on a tag.
+# 1. `check-tag` checks the tag against `main`, the workspace version and the release notes.
+# 2. `browser` builds the browser application once, and lists the packages of npm inside it.
+# 3. `build` builds the program for each platform, with that application inside, for the oldest
+#    systems of REL-1.7, and proves it; it writes its archive and its bill of materials. The Linux
+#    archive is made twice, byte-identical.
+# 4. `image` builds the container image from the program of the Linux archive.
+# 5. `files` gathers every file of REL-1.1, writes the release sheet and, last, the checksums.
+# 6. `sign` makes the Sigstore bundle of each file of C6 (REL-1.5), only on a tag.
+# 7. `check` runs `ornis-delivery check` over the folder.
+# 8. `restore` restores the archive of the previous release with the new program (CIN-4.7).
+# 9. `push` pushes the image to its public registry (REL-1.6), only on a tag.
+# 10. `publish` attaches every file at once to the release the maintainer published, and sets its
+#     body to the release notes, without replacing a file (CIN-4.4), only on a tag.
 #
-# Actions are pinned by commit hash, with the least permissions, widened only on the job that
-# needs it (CIN-1.3); no secret but the automatic token is used (CIN-3.4).
+# A job that fails stops every one after it, so nothing partial is published. On a pull request
+# that changes this workflow or `scripts/release/`, nothing is signed, pushed or attached: the
+# artifact `release` shows what the release would attach.
+#
+# Actions and images are pinned by hash, and Python packages too; each job has the least
+# permissions, widened only where it needs them (CIN-1.3); no secret but the automatic token is
+# used (CIN-3.4). `ornis` accepts only the signatures of this path: it never changes (REL-1.5).
 name: release
 
 on:
@@ -74,11 +76,16 @@ jobs:
             echo "CIN-4.3: the tag $GITHUB_REF_NAME is not on a commit of main"
             exit 1
           fi
+          if [ ! -f "spec/releases/$VERSION.md" ]; then
+            echo "CIN-4.3: the release notes spec/releases/$VERSION.md do not exist"
+            exit 1
+          fi
 
   browser:
     name: browser
     # CIN-4.6, ADM-8.12: the files `npm run build` writes in `target/browser/`, each with its
-    # Brotli and gzip forms, built once and embedded in every executable.
+    # Brotli and gzip forms, built once and embedded in every program. REL-1.3: the packages of
+    # npm inside them, with their licenses.
     needs: check-tag
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -89,16 +96,29 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - run: npm --prefix browser run generate
       - run: npm --prefix browser run build
+      - name: The packages inside the application
+        run: |
+          mkdir components
+          node scripts/release/browser_packages.mjs "$RUNNER_TEMP/packages.json"
+          python3 scripts/release/components.py --packages "$RUNNER_TEMP/packages.json" \
+            --output components/browser.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser
           path: target/browser/
           if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-components
+          path: components/
+          if-no-files-found: error
 
   build:
-    name: build (${{ matrix.target }})
-    # CIN-4.5, CIN-4.6: the executable of the crate `ceyx` with the browser application inside
-    # and its bill of materials, per platform.
+    name: build (${{ matrix.platform }})
+    # REL-1.2, REL-1.3, REL-1.4, REL-1.7: the archive of each platform and its bill of materials.
+    # Linux builds inside `BUILD_IMAGE`, the toolchain of `rust-toolchain.toml` on Debian 11, so
+    # that the program needs no symbol later than its GNU C library 2.31; Windows links its C
+    # runtime inside the program, which no system has by itself.
     needs: [check-tag, browser]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -107,22 +127,26 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
+            platform: linux-x86-64
           - runner: macos-15-intel
-            target: x86_64-apple-darwin
+            platform: macos-x86-64
           - runner: macos-15
-            target: aarch64-apple-darwin
+            platform: macos-arm64
           - runner: windows-2025
-            target: x86_64-pc-windows-msvc
+            platform: windows-x86-64
+            flags: -C target-feature=+crt-static
     defaults:
       run:
         shell: bash
     env:
-      RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
-      VERSION: ${{ needs.check-tag.outputs.version }}
-      TARGET: ${{ matrix.target }}
-      CEYX_APPLICATION: ${{ github.workspace }}/target/browser
+      PLATFORM: ${{ matrix.platform }}
+      BUILD_IMAGE: "docker.io/library/rust:1.97.0-bullseye\
+        @sha256:7373627c1378e62a7e4963df5b6ceb90422c5b87afd59e17943029d19ea31e9a"
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+      REHEARSAL: ${{ github.event_name == 'pull_request' && '--rehearsal' || '' }}
     steps:
+      - name: Keep the line ends of the repository
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -130,64 +154,87 @@ jobs:
         with:
           name: browser
           path: target/browser
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-components
+          path: components
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
         run: rustup toolchain install
-      - name: Build the executable
+      - name: Build the program
+        if: runner.os != 'Linux'
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=. ${{ matrix.flags }}
+          CEYX_APPLICATION: ${{ github.workspace }}/target/browser
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           export SOURCE_DATE_EPOCH
           cargo build --release --locked -p ceyx
-          suffix=""
-          if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
-          mkdir -p assets
-          cp "target/release/ceyx$suffix" "assets/ceyx-$VERSION-$TARGET$suffix"
-      - name: Build it a second time, byte-identical
+      - name: Build the Linux program twice
         if: runner.os == 'Linux'
         run: |
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          export SOURCE_DATE_EPOCH
-          cargo build --release --locked -p ceyx --target-dir target/second
-          if ! cmp --silent target/release/ceyx target/second/release/ceyx; then
-            echo "CIN-4.5: the two Linux builds of ceyx are not byte-identical"
+          for folder in target target/second; do
+            docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/src" --workdir /src \
+              --env RUSTUP_TOOLCHAIN=1.97.0 --env RUSTFLAGS=--remap-path-prefix=/src=. \
+              --env SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" \
+              --env CEYX_APPLICATION=/src/target/browser "$BUILD_IMAGE" \
+              cargo build --release --locked -p ceyx --target-dir "$folder"
+          done
+      - name: The oldest systems the program runs on
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
+          echo "PROGRAM=release/ceyx$suffix" >> "$GITHUB_ENV"
+          python scripts/release/old_systems.py read --platform "$PLATFORM" \
+            --program "target/release/ceyx$suffix"
+      - name: The program on Ubuntu 22.04, Debian 12 and Red Hat Enterprise Linux 9
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/release/old_systems.py run --program target/release/ceyx \
+            ${REHEARSAL:+"$REHEARSAL"}
+      - name: The archive and its bill of materials
+        run: |
+          python scripts/release/package.py --platform "$PLATFORM" \
+            --program "target/$PROGRAM" --browser components/browser.json --output assets
+      - name: The Linux archive of the second build, byte-identical
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/release/package.py --platform "$PLATFORM" \
+            --program "target/second/$PROGRAM" --browser components/browser.json --output second
+          if ! diff --recursive --brief assets second; then
+            echo "REL-1.2: the two Linux builds of the archive are not byte-identical"
             exit 1
           fi
-      - name: Bill of materials
-        run: |
-          python="python3"
-          if [ "$RUNNER_OS" = "Windows" ]; then python="python"; fi
-          "$python" scripts/release/bill_of_materials.py --target "$TARGET" \
-            --output "assets/ceyx-$VERSION-$TARGET.cdx.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: build-${{ matrix.target }}
+          name: build-${{ matrix.platform }}
           path: assets/
           if-no-files-found: error
 
   image:
     name: image
-    # ADM-8.1, CIN-4.6: the container image of the Linux executable, an OCI image layout archive
-    # pushed to no registry, with its bill of materials.
+    # ADM-8.1, CIN-4.6, REL-1.6: the container image, with the program of the Linux archive.
     needs: [check-tag, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.check-tag.outputs.version }}
-      TARGET: x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: build-x86_64-unknown-linux-gnu
+          name: build-linux-x86-64
           path: built
       - name: Build the image
         run: |
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           context="$RUNNER_TEMP/image"
           mkdir -p "$context/data"
-          cp "built/ceyx-$VERSION-$TARGET" "$context/ceyx"
-          podman build --timestamp "$SOURCE_DATE_EPOCH" --tag "localhost/ceyx:$VERSION" \
+          tar -xzf "built/ceyx-$VERSION-linux-x86-64.tar.gz" -C "$context" ceyx
+          podman build --timestamp "$(git log -1 --format=%ct)" --tag "localhost/ceyx:$VERSION" \
             --file scripts/release/Containerfile "$context"
       - name: The image runs ceyx serve as 65532, its files read-only apart from /data
         run: |
@@ -202,68 +249,79 @@ jobs:
             "localhost/ceyx:$VERSION" schema > /dev/null
       - name: The OCI image layout archive and its bill of materials
         run: |
-          archive="ceyx-$VERSION-$TARGET.oci.tar"
-          mkdir -p assets
-          podman save --format oci-archive --output "assets/$archive" "localhost/ceyx:$VERSION"
-          for entry in oci-layout index.json; do
-            if ! tar -tf "assets/$archive" | grep -qx "$entry"; then
-              echo "CIN-4.6: $archive is not an OCI image layout: it has no $entry"
-              exit 1
-            fi
-          done
-          python3 scripts/release/bill_of_materials.py --target "$TARGET" \
-            --containerfile scripts/release/Containerfile --output "assets/$archive.cdx.json"
+          mkdir assets
+          podman save --format oci-archive --output "assets/ceyx-$VERSION-linux-x86-64.oci.tar" \
+            "localhost/ceyx:$VERSION"
+          python3 scripts/release/bill_of_materials.py \
+            --bill "built/ceyx-$VERSION-linux-x86-64.cdx.json" \
+            --containerfile scripts/release/Containerfile \
+            --output "assets/ceyx-$VERSION-image-components.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image
           path: assets/
           if-no-files-found: error
 
-  restore:
-    name: restore
-    # CIN-4.7, STO-11.11: the archive of the previous release, made by its executable checked
-    # against its SHA256SUMS, restored and checked by the new executable.
-    needs: [check-tag, build]
+  files:
+    name: files
+    # REL-1.1, REL-2, TST-1.4: every other file, then the sheet, then the checksums. The token
+    # reads the advisories the release notes name (REL-2.5).
+    needs: [check-tag, build, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.check-tag.outputs.version }}
-      TARGET: x86_64-unknown-linux-gnu
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REHEARSAL: ${{ github.event_name == 'pull_request' && '--rehearsal' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: The Python packages of the conformance suite, pinned by hash
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps \
+            -r conformance/requirements.txt
+      - name: Tests of the release scripts
+        run: .venv/bin/python -m unittest discover -s scripts/release/tests -t .
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: build-x86_64-unknown-linux-gnu
-          path: built
-      - name: The executable of the previous release
+          pattern: build-*
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: release
+      - name: The design tokens, the contracts, the conformance suite and the traceability table
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/tags"
-          previous="$(python3 scripts/release/previous_release.py tag --version "$VERSION" \
-            < "$RUNNER_TEMP/tags")"
-          executable="ceyx-${previous#v}-$TARGET"
-          mkdir -p previous
-          gh release download "$previous" --repo "$GITHUB_REPOSITORY" --dir previous \
-            --pattern "$executable" --pattern SHA256SUMS
-          python3 scripts/release/previous_release.py verify --sums previous/SHA256SUMS \
-            --file "previous/$executable"
-          chmod +x "previous/$executable" "built/ceyx-$VERSION-$TARGET"
-          echo "PREVIOUS_VERSION=${previous#v}" >> "$GITHUB_ENV"
-      - name: Restore of the previous version's archive
+          cp contracts/design-tokens/ceyx.design_tokens.json release/
+          for folder in contracts conformance; do
+            git ls-files -z "$folder" | tar --null --files-from=- --sort=name --owner=0 \
+              --group=0 --numeric-owner --mode=u=rwX,go=rX --mtime="@$(git log -1 --format=%ct)" \
+              -cf - | gzip -n > "release/ceyx-$VERSION-$folder.tgz"
+          done
+          python3 scripts/release/traceability.py --version "$VERSION" \
+            --output "release/ceyx-$VERSION-traceability.md"
+      - name: The release sheet
         run: |
-          python3 scripts/release/restore_previous.py \
-            --previous "previous/ceyx-$PREVIOUS_VERSION-$TARGET" \
-            --previous-version "$PREVIOUS_VERSION" \
-            --current "built/ceyx-$VERSION-$TARGET" --work "$RUNNER_TEMP/restore"
+          .venv/bin/python scripts/release/release_sheet.py --version "$VERSION" \
+            --commit "$GITHUB_SHA" --folder release ${REHEARSAL:+"$REHEARSAL"}
+      - name: The checksums
+        run: python3 scripts/release/checksums.py write --version "$VERSION" --folder release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
 
-  attest:
-    name: attest
-    # CIN-4.5, CIN-4.6: a signed build provenance attestation of each executable and of the
-    # image archive, only on a tag.
-    needs: [build, image]
+  sign:
+    name: sign (${{ matrix.file }})
+    # REL-1.5: the bundle of each file of C6, with that file as its only subject, only on a tag.
+    needs: [check-tag, files]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -271,85 +329,150 @@ jobs:
       id-token: write
       attestations: write
       contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        file:
+          - linux-x86-64.tar.gz
+          - linux-x86-64.cdx.json
+          - linux-x86-64.oci.tar
+          - macos-x86-64.tar.gz
+          - macos-x86-64.cdx.json
+          - macos-arm64.tar.gz
+          - macos-arm64.cdx.json
+          - windows-x86-64.zip
+          - windows-x86-64.cdx.json
+          - release.json
+          - sha256sums.txt
+    env:
+      FILE: ceyx-${{ needs.check-tag.outputs.version }}-${{ matrix.file }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: build-*
-          path: assets
-          merge-multiple: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: image
-          path: assets
+          name: release
+          path: release
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest
         with:
-          subject-path: assets/ceyx-*-x86_64-unknown-linux-gnu
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+          subject-path: release/${{ env.FILE }}
+      - name: Name the bundle after its file
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          mkdir bundle
+          cp "$BUNDLE" "bundle/$FILE.sigstore.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          subject-path: assets/ceyx-*-x86_64-apple-darwin
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: assets/ceyx-*-aarch64-apple-darwin
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: assets/ceyx-*-x86_64-pc-windows-msvc.exe
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: assets/ceyx-*-x86_64-unknown-linux-gnu.oci.tar
+          name: bundle-${{ matrix.file }}
+          path: bundle/
+          if-no-files-found: error
 
-  assets:
-    name: assets
-    # CIN-4.5, TST-1.4: the archives, the design tokens, the traceability table and SHA256SUMS,
-    # as one artifact, once the image is built and the previous archive restored.
-    needs: [check-tag, build, image, restore]
+  check:
+    name: check
+    # REL-1.8: `ornis-delivery check` over the folder, once its own signature and its pinned
+    # SHA-256 are verified. On a pull request, where `sign` does not run, it may find only the
+    # signatures that are missing.
+    needs: [check-tag, files, sign]
+    if: >-
+      ${{ !cancelled() && needs.files.result == 'success' && (needs.sign.result == 'success' ||
+      (github.event_name == 'pull_request' && needs.sign.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.check-tag.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REHEARSAL: ${{ github.event_name == 'pull_request' && '--rehearsal' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'push'
+        with:
+          pattern: bundle-*
+          path: release
+          merge-multiple: true
+      - run: |
+          python3 scripts/release/delivery_check.py --version "$VERSION" --folder release \
+            --work "$RUNNER_TEMP/ornis" ${REHEARSAL:+"$REHEARSAL"}
+
+  restore:
+    name: restore
+    # CIN-4.7, REL-1.9, STO-11.11: the archive of the previous release, made by its program checked
+    # against its checksums, restored and checked by the new program.
+    needs: [check-tag, check]
+    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.check-tag.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: The program of the previous release
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/tags"
+          previous="$(python3 scripts/release/previous_release.py tag --version "$VERSION" \
+            < "$RUNNER_TEMP/tags")"
+          python3 scripts/release/previous_release.py files --version "${previous#v}" \
+            > "$RUNNER_TEMP/files"
+          while read -r file; do
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" --dir previous \
+              --pattern "$file"
+          done < "$RUNNER_TEMP/files"
+          python3 scripts/release/previous_release.py program --version "${previous#v}" \
+            --folder previous --output previous/ceyx
+          echo "PREVIOUS_VERSION=${previous#v}" >> "$GITHUB_ENV"
+      - name: Restore of the previous version's archive
+        run: |
+          mkdir current
+          tar -xzf "release/ceyx-$VERSION-linux-x86-64.tar.gz" -C current ceyx
+          python3 scripts/release/restore_previous.py --previous previous/ceyx \
+            --previous-version "$PREVIOUS_VERSION" --current current/ceyx \
+            --work "$RUNNER_TEMP/restore"
+
+  push:
+    name: push
+    # REL-1.6: the image under the tag `<version>` of its public registry, only on a tag.
+    needs: [check-tag, restore]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
     env:
       VERSION: ${{ needs.check-tag.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Tests of the release scripts
-        run: python3 -m unittest discover -s scripts/release/tests -t .
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: build-*
-          path: release
-          merge-multiple: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: image
-          path: release
-      - name: Design tokens
-        run: cp contracts/design-tokens/ceyx.design_tokens.json release/
-      - name: Archives of the contracts and the conformance suite
-        run: |
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          export GZIP=-n
-          for folder in contracts conformance; do
-            tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" \
-              -czf "release/ceyx-$folder-$VERSION.tar.gz" "$folder"
-          done
-      - name: Traceability table
-        run: |
-          python3 scripts/release/traceability.py --version "$VERSION" \
-            --output "release/traceability-$VERSION.md"
-      - name: Checksums
-        working-directory: release
-        run: |
-          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | LC_ALL=C sort \
-            | xargs sha256sum > SHA256SUMS
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
-          path: release/
-          if-no-files-found: error
+          path: release
+      - name: Push the image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          python3 scripts/release/push_image.py --version "$VERSION" --folder release
 
   publish:
     name: publish
-    # CIN-4.4, CIN-4.5: every asset at once to the maintainer's release, in one last step.
-    needs: [check-tag, attest, assets]
+    # CIN-4.4, REL-1.8: every file at once to the maintainer's release, in one last step.
+    needs: [check-tag, push]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -366,16 +489,20 @@ jobs:
         with:
           name: release
           path: release
-      - name: Attach the assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'push'
+        with:
+          pattern: bundle-*
+          path: release
+          merge-multiple: true
+      - name: Attach the files
         run: |
-          notes="spec/releases/$VERSION.md"
-          if [ ! -f "$notes" ]; then
-            echo "CIN-4.3: the release notes $notes do not exist"
-            exit 1
-          fi
+          python3 scripts/release/checksums.py verify --version "$VERSION" --folder release \
+            --bundles
           if ! gh release view "$GITHUB_REF_NAME" --json tagName > /dev/null; then
             echo "CIN-4.1: the release $GITHUB_REF_NAME was not published by the maintainer"
             exit 1
           fi
-          gh release edit "$GITHUB_REF_NAME" --title "Ceyx $VERSION" --notes-file "$notes"
+          gh release edit "$GITHUB_REF_NAME" --title "Ceyx $VERSION" \
+            --notes-file "spec/releases/$VERSION.md"
           gh release upload "$GITHUB_REF_NAME" release/*
