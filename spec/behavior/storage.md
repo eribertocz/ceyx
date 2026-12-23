@@ -281,6 +281,10 @@ the measurement (STO-8 to STO-12).
 - **STO-5.14.** **Writing in groups.** A feed object carries every record the server had waiting,
   at most 1 000 records and 1 MiB, and a server writes at most one feed object every 50 ms.
   A record is written when its object's "create" has answered.
+  The records of a write that failed are kept, but for the sign of life, and written before the
+  next ones, at the next round at the latest, in the feed that is open then: a record that arrives
+  twice changes nothing (STO-5.8), and one that is lost leaves an ended session or an access taken
+  away alive on the other servers.
 - **STO-5.15.** Each feed record holds a kind of a closed list (`announcement`, `done`, `notice`,
   `alive`, `leaving`, `closed`), identifiers and numbers. It never holds a name, a title or a
   text (STO-10.3).
