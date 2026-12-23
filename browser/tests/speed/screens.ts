@@ -99,18 +99,139 @@ export interface Movement {
   readonly name: string;
   /** The address of the screen it is on. */
   readonly address: string;
+  /** The elements that move, as the trace names them. */
+  readonly moves: RegExp;
+  /** The width of the window, in CSS px, of what a phone does not have. */
+  readonly width?: number;
   /** What must be done before, unmeasured. */
   readonly before?: (page: Page) => Promise<void>;
   /** What starts it. */
   readonly start: (page: Page) => Promise<void>;
-  /** How long it moves, in milliseconds. */
-  readonly lasts: number;
+}
+
+/** The width of a small computer, whose dialogs rise and whose administration has tabs. */
+const COMPUTER = 1024;
+
+/** The width of a window whose left bar is expanded. */
+const WIDE = 1440;
+
+/** Presses Escape. */
+function escape(page: Page): Promise<void> {
+  return page.keyboard.press("Escape");
+}
+
+/** Presses Rename in the open menu of an item. */
+function rename(page: Page): Promise<void> {
+  return page.getByRole("menuitem", { name: "Rename", exact: true }).tap();
+}
+
+/** Goes to the area `name` of the administration by its tab. */
+function area(name: string): (page: Page) => Promise<void> {
+  return (page) =>
+    page
+      .getByRole("navigation", { name: "Areas of administration" })
+      .getByRole("link", { name })
+      .tap();
 }
 
 /**
- * The movements of UXQ-5.1 that the application has. In 0.3.0 it has none: what opens, closes or
- * changes does so at once. Each enters by its line with the change that brings it, as:
- *
- *     { name: "A menu opens", address: "/", start: press("Your menu"), lasts: 200 },
+ * The movements of UXQ-5.1, on the list of 10 000 items where they have one. A new movement is a
+ * new line; the end-to-end tests film the same ones (`end-to-end/movement/movements.ts`).
  */
-export const MOVEMENTS: readonly Movement[] = [];
+export const MOVEMENTS: readonly Movement[] = [
+  {
+    name: "A card returns from a press",
+    address: "/",
+    moves: /ceyx-card/,
+    before: async (page) => {
+      await page.getByRole("main").getByRole("link", { name: /^Item/ }).first().hover();
+      await page.mouse.down();
+    },
+    start: async (page) => {
+      // The finger leaves the card before it is lifted: nothing is opened.
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    },
+  },
+  { name: "A menu opens", address: FOLDER, moves: /ceyx-menu/, start: press(ITEM) },
+  {
+    name: "A menu closes",
+    address: FOLDER,
+    moves: /ceyx-menu/,
+    before: press(ITEM),
+    start: escape,
+  },
+  {
+    name: "A list of options opens",
+    address: "/activity",
+    moves: /ceyx-grows list/,
+    start: (page) => page.getByRole("combobox").first().tap(),
+  },
+  {
+    name: "A tooltip opens",
+    address: FOLDER,
+    moves: /tooltip/,
+    start: (page) => page.getByRole("button", { name: ITEM }).first().focus(),
+  },
+  {
+    name: "A dialog comes from below",
+    address: FOLDER,
+    moves: /ceyx-dialog/,
+    before: press(ITEM),
+    start: rename,
+  },
+  {
+    name: "A dialog closes",
+    address: FOLDER,
+    moves: /ceyx-dialog/,
+    before: act("Rename"),
+    start: escape,
+  },
+  {
+    name: "A dialog rises",
+    address: FOLDER,
+    moves: /ceyx-dialog/,
+    width: COMPUTER,
+    before: press(ITEM),
+    start: rename,
+  },
+  {
+    name: "Another screen",
+    address: FOLDER,
+    moves: /^DIV$/,
+    start: (page) => page.getByRole("link", { name: "Home" }).first().tap(),
+  },
+  {
+    name: "The mark of the tabs slides",
+    address: "/admin/library",
+    moves: /class='mark'/,
+    width: COMPUTER,
+    start: area("Activity"),
+  },
+  {
+    name: "The mark of the segments slides",
+    address: "/admin/library",
+    moves: /class='chosen/,
+    start: (page) => page.getByText("Trash bin of everyone").tap(),
+  },
+  {
+    name: "An item leaves a list",
+    address: "/trash",
+    moves: /class='row item'/,
+    start: press("Recover"),
+  },
+  {
+    name: "The left bar contracts",
+    address: "/",
+    moves: /^MAIN /,
+    width: WIDE,
+    start: press("Collapse the bar"),
+  },
+  {
+    name: "What was awaited arrives",
+    address: "/admin/library",
+    moves: /ceyx-arrives/,
+    width: COMPUTER,
+    start: area("People"),
+  },
+];

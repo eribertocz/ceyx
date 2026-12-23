@@ -144,3 +144,16 @@ fn prf_8_4_a_run_of_requests_is_its_95th_percentile() {
     );
     assert_eq!(percentile_95(Vec::new()), Duration::ZERO);
 }
+
+#[test]
+fn prf_8_3_the_fixed_work_is_the_slower_of_its_two_times() {
+    let (fast, slow) = (Duration::from_millis(200), Duration::from_millis(300));
+    assert_eq!(
+        Measured::fixed_work(fast, slow).line(),
+        "fixed_work 300.000 ms runs 200.000 300.000"
+    );
+    assert_eq!(
+        Measured::fixed_work(slow, fast).line(),
+        "fixed_work 300.000 ms runs 300.000 200.000"
+    );
+}

@@ -5,15 +5,16 @@ import { memoryOf } from "./heap";
 import { measuredLine, memoryRecord, publishedRecords, recordVerdict } from "./records";
 import { SCREENS } from "./screens";
 
-/** A heap of an object of 40 bytes, compiled code of 100 and a text of 7. */
+/** A heap of an object of 40 bytes, compiled code of 100, a text of 7 and 500 of the inspector. */
 const HEAP = JSON.stringify({
   snapshot: {
     meta: {
       node_fields: ["type", "name", "id", "self_size"],
-      node_types: [["object", "code", "string"], "string", "number", "number"],
+      node_types: [["object", "code", "string", "native"], "string", "number", "number"],
     },
   },
-  nodes: [0, 0, 1, 40, 1, 0, 3, 100, 2, 0, 5, 7],
+  nodes: [0, 0, 1, 40, 1, 0, 3, 100, 2, 0, 5, 7, 3, 1, 7, 500],
+  strings: ["Invented", "blink::NetworkResourcesData::ResourceData"],
 });
 
 test("uxq_6_2_the_memory_held_is_without_the_compiled_code_and_the_whole_is_with_it", () => {
