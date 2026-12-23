@@ -24,6 +24,10 @@
     areas: readonly string[];
     /** Whether the Trash bin may be opened. */
     isTrashOpen?: boolean;
+    /** Whether it is the mode of development. */
+    development?: boolean;
+    /** Whether the server is read-only. */
+    readOnly?: boolean;
     /** The path of the screen shown. */
     path: string;
     /** What is done when an address is opened . */
@@ -61,7 +65,8 @@
   place={[{ name: "screen.folders", href: "/folders" }]}
   person="Mariana Rojas"
   help={undefined}
-  development={false}
+  development={properties.development ?? false}
+  {...properties.readOnly === undefined ? {} : { readOnly: properties.readOnly }}
   connection="current"
   onSignOut={() => undefined}
   {search}

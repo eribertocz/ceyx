@@ -248,6 +248,22 @@ describe("the button (NAV-13.2, DSG-10.5, test case 4)", () => {
   });
 });
 
+describe("the page the browser kept as it left (UXQ-1.6)", () => {
+  test("uxq_1_6_back_from_the_identity_provider_the_button_can_be_pressed_again", async () => {
+    const onSignIn = vi.fn();
+    const view = await drawSignIn({ onSignIn });
+    const press = () => fireEvent.click(view.getByRole("button", { name: "Sign in" }));
+    await press();
+    await fireEvent(window, new PageTransitionEvent("pageshow", { persisted: false }));
+    await press();
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+    await fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    expect(view.getByRole("button", { name: "Sign in" }).getAttribute("aria-busy")).toBeNull();
+    await press();
+    expect(onSignIn).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("the language switch (NAV-13.3, NAV-6.5, test case 5)", () => {
   test("nav_13_3_choosing_a_language_redraws_the_screen_at_once_and_stores_nothing", async () => {
     const view = await drawSignIn({ language: "es" });

@@ -166,3 +166,31 @@ describe("the identity providers in Health (REL-6.2, REL-5.8)", () => {
     expect(screen.getByText("Everything works")).toBeDefined();
   });
 });
+
+describe("the room of a row for the lines it holds (UXQ-1.5, DSG-11.2)", () => {
+  /** How many lines each list of the area leaves room for. */
+  function lines(): string[] {
+    return [...document.querySelectorAll<HTMLElement>(".ceyx-list")].map((list) =>
+      list.style.getPropertyValue("--lines"),
+    );
+  }
+
+  test.each([
+    [1440, true, ["3", "2"]],
+    [390, true, ["3", "3"]],
+    [320, true, ["3", "4"]],
+    [320, false, ["2", "3"]],
+    [1440, false, ["2", "2"]],
+  ] as const)("uxq_1_5_people_at_%s_px_with_several_%s", async (width, several, expected) => {
+    draw(company(), "people", several, width);
+    await waitFor(() => expect(lines()).toEqual(expected));
+  });
+
+  test.each([
+    [1440, "2"],
+    [390, "3"],
+  ] as const)("uxq_1_5_every_folder_at_%s_px", async (width, expected) => {
+    draw(company(), "folders", true, width);
+    await waitFor(() => expect(lines()).toEqual([expected]));
+  });
+});
