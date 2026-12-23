@@ -109,7 +109,7 @@ fn con_26_7_con_30_1_err_2_1_con_29_5_con_29_7_the_answer_of_a_later_route() {
     assert_eq!(
         body_text(&answer),
         concat!(
-            r#"{"available_in":"0.4.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
+            r#"{"available_in":"0.99.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
             r#""contract":"ceyx.error","contract_version":"1.0.0","#,
             r#""message":"This function is not available in this version.","#,
             r#""request_id":"01938f2a-5b6c-7d8e-9f01-23456789abcd","source":"ceyx","status":501,"#,
@@ -197,7 +197,7 @@ fn con_26_7_con_29_4_screens_and_routes_outside_api_say_their_version() {
     assert_eq!(member(&answer, "available_in"), "0.16.0");
     for path in ["/healthz", "/", "/some/screen"] {
         let answer = refused(&table, &head("GET", path, &[]));
-        assert_eq!(member(&answer, "available_in"), "0.4.0", "{path}");
+        assert_eq!(member(&answer, "available_in"), "0.99.0", "{path}");
         assert_eq!(
             header_names(&answer),
             ["Ceyx-Request-Id", "Cache-Control", "Content-Type"]

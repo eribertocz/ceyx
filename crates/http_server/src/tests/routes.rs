@@ -1,6 +1,7 @@
 //! The tests of paths, routes and the table (CON-26.5, CON-27.3).
 
 use super::{HttpMethod, ReleaseVersion, Route, RouteTable, table};
+use crate::version::decimal;
 use crate::{CURRENT_VERSION, PathPattern, RouteFound};
 
 /// The route `find` gives for `method path` in the invented table, as `method pattern`.
@@ -16,9 +17,30 @@ fn found(table: &RouteTable, method: &str, path: &str) -> Option<String> {
     }
 }
 
+/// The manifest of the workspace, the one place where the version is written.
+const WORKSPACE: &str = include_str!("../../../../Cargo.toml");
+
+#[test]
+fn rel_3_1_adm_11_2_the_version_a_server_says_is_that_of_the_workspace() {
+    let package = WORKSPACE
+        .split_once("[workspace.package]")
+        .map(|(_, rest)| rest)
+        .unwrap();
+    let written = package
+        .lines()
+        .find_map(|line| line.strip_prefix("version = "))
+        .unwrap();
+    assert_eq!(CURRENT_VERSION.to_string(), written.trim_matches('"'));
+}
+
+#[test]
+fn con_26_7_each_part_of_a_version_is_read_from_its_digits() {
+    let read = ["0", "4", "16", "307", "65535"].map(decimal);
+    assert_eq!(read, [0, 4, 16, 307, 65_535]);
+}
+
 #[test]
 fn con_26_7_release_versions_are_ordered_and_written() {
-    assert_eq!(CURRENT_VERSION, ReleaseVersion::new(0, 3, 0));
     assert!(ReleaseVersion::new(0, 14, 0) > ReleaseVersion::new(0, 9, 0));
     assert!(ReleaseVersion::new(1, 0, 0) > ReleaseVersion::new(0, 99, 99));
     assert!(ReleaseVersion::new(0, 1, 1) > ReleaseVersion::new(0, 1, 0));
