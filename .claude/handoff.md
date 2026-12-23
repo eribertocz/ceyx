@@ -12,8 +12,8 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 - **Plan:** `spec/status.md`, eight issues (#772 to #779), approved on 2026-12-23 with up to five
   sessions at once.
-- **Started on 2026-12-23:** #799 (replaces #772), #773, #796 (replaces #777), #793 (replaces #778) and #809 (replaces #795); then #803 (replaces #774) and #804 (replaces #775),
-  which need #799; #801 (defects of 0.3.0 the chaos found: feeds and activity log), and #776, which needs #809;
+- **Started on 2026-12-23:** #816 (replaces #799), #773, #796 (replaces #777), #793 (replaces #778) and #809 (replaces #795); then #803 (replaces #774) and #804 (replaces #775),
+  which need #816; #801 (defects of 0.3.0 the chaos found: feeds and activity log), and #810 (replaces #776), which needs #809;
   #805 (metrics and traces, never sent until now), which needs #803;
   #806 (storage at size) and #807 (CI and release), which need the first wave.
 - **Final sketches (FLU-6.6):** the 25 of the direction "Depth" (DSG-12) were approved on 2026-12-23
