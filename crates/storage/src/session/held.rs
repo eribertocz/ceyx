@@ -32,6 +32,9 @@ struct Held {
 pub struct HeldSessions {
     /// The sessions held.
     held: BTreeMap<SequenceName, Held>,
+    /// Whether every session is read again at every request: a feed cannot be followed, so a
+    /// session that ended may not be told of (STO-5.17).
+    read_every_time: bool,
 }
 
 impl HeldSessions {
@@ -41,9 +44,16 @@ impl HeldSessions {
         Self::default()
     }
 
+    /// Reads every session again at every request while `every_time` (STO-5.17): a feed cannot be
+    /// followed. Otherwise a session held is served from memory (STO-7.7).
+    pub fn read_every_time(&mut self, every_time: bool) {
+        self.read_every_time = every_time;
+    }
+
     /// The last step of the sequence of `session` (STO-7.7). A session held, read less than 5
     /// minutes ago and named by no feed record since, is answered from memory, with no storage
-    /// request. Otherwise it is read: forward from the step held, or as the end of its sequence
+    /// request, unless every one is read again ([`HeldSessions::read_every_time`]). Otherwise it
+    /// is read: forward from the step held, or as the end of its sequence
     /// when none is held, at most 3 reads when the list of the store is current (STO-3.5). A
     /// session absent, or whose step does not open, is no longer held.
     ///
@@ -59,7 +69,7 @@ impl HeldSessions {
         let sequence = session.sequence()?;
         let now = steps.clock.monotonic();
         let known = match self.held.get(&sequence) {
-            Some(held) if !held.stale && is_recent(held.since, now) => {
+            Some(held) if !self.read_every_time && !held.stale && is_recent(held.since, now) => {
                 return Ok(SealedRead::Found(held.step.clone()));
             }
             Some(held) => Some(held.step.clone()),

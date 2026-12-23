@@ -4,6 +4,7 @@
 //! runtime of the server.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
 use ceyx_configuration::{Configuration, Secrets};
@@ -20,6 +21,10 @@ use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::{Ports, StartedServer};
 use crate::status::ExitStatus;
 use crate::storage_steps::ProvedStore;
+
+/// How long the threads of the server may take to end once it stopped: a store that no longer
+/// answers may hold one for ever, and the process ends without it (REL-4.5).
+const END_OF_RUNTIME: Duration = Duration::from_secs(2);
 
 /// The store and the ports of the server, which live as long as its process: every request
 /// holds them.
@@ -75,7 +80,14 @@ pub(super) fn start(
         .enable_all()
         .build()
     {
-        Ok(runtime) => runtime.block_on(start_steps(passed, ports, lines)),
+        Ok(runtime) => {
+            let ended = runtime.block_on(start_steps(passed, ports, lines));
+            runtime.shutdown_timeout(END_OF_RUNTIME);
+            match ended? {
+                ExitStatus::Passed => lines.last(LastLine::Passed).map(|()| ExitStatus::Passed),
+                status => Ok(status),
+            }
+        }
         Err(_) => fail(first, &Failure::internal(), lines),
     }
 }
@@ -100,7 +112,7 @@ fn fail(
     lines.verdict(false)
 }
 
-/// The three steps, then the server until it stops.
+/// The three steps, then the server until it stops; its last line is left to its caller.
 ///
 /// # Errors
 ///
@@ -146,7 +158,6 @@ async fn start_steps(
     lines.ok(Step::ServerListen)?;
     lines.flush()?;
     serving.await;
-    lines.last(LastLine::Passed)?;
     Ok(ExitStatus::Passed)
 }
 

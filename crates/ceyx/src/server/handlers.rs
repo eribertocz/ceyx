@@ -82,7 +82,11 @@ impl FeedRoutes {
                 };
                 routes.handle(request).await
             }
-            FeedRoutesKind::Person => person_reply(shared, feed, request).await,
+            FeedRoutesKind::Person => {
+                // Its routes take the sessions held by themselves.
+                drop(shared.held_sessions().await);
+                person_reply(shared, feed, request).await
+            }
             FeedRoutesKind::Library => library_reply(self.ports, feed, request).await,
             FeedRoutesKind::Administration => admin_reply(self.ports, feed, request).await,
         }
@@ -149,7 +153,7 @@ pub(super) async fn valid_session(
 ) -> Result<ValidSession, Failure> {
     let kept = shared.feed.read().await;
     let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
-    let mut memory = shared.memory.lock().await;
+    let mut memory = shared.held_sessions().await;
     let session = shared
         .sessions()
         .of_request(&mut feed, &mut memory, head)
@@ -204,7 +208,7 @@ impl SignOutPorts for ServerPorts {
             let shared = self.0;
             let kept = shared.feed.read().await;
             let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
-            let mut memory = shared.memory.lock().await;
+            let mut memory = shared.held_sessions().await;
             shared
                 .sessions()
                 .sign_out(&mut feed, &mut memory, head)
@@ -256,7 +260,7 @@ impl BackChannelPorts for ServerPorts {
             };
             let kept = shared.feed.read().await;
             let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
-            let mut memory = shared.memory.lock().await;
+            let mut memory = shared.held_sessions().await;
             back_channel.sign_out(&mut feed, &mut memory, &token).await
         })
     }

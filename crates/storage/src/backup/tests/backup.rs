@@ -1,6 +1,8 @@
 //! The backup of a store (STO-11.4, STO-11.9, STO-11.16, STO-11.17), cases 1 to 4 of the issue.
 
-use super::super::{backup_store, verify_archive};
+use std::fmt::Write as _;
+
+use super::super::{archive_in, backup_store, verify_archive, verify_backup};
 use super::memory_store::MemoryStore;
 use super::{
     CHAIN, DRAFT, PLAIN_DRAFT, Ports, TestFolder, code_and_object, content, content_object, edits,
@@ -150,4 +152,39 @@ async fn sto_11_9_a_backup_while_a_writer_adds_steps_is_a_consistent_cut() {
     assert_eq!(names, expected);
     assert!(store.names().contains(&step_object(DRAFT, 5)));
     assert_eq!(verify_archive(&path).await.unwrap().counts().steps, 5);
+}
+
+/// The SHA-256 of the archive of [`full_store`], on every platform and in every version.
+const FULL_ARCHIVE: &str = "c50f390eee04da62ee7bac6c91cec50ff0229fa35f76fc2c7bfdb58a6499af29";
+
+#[tokio::test]
+async fn rel_4_3_test_case_16a_one_store_gives_the_archive_every_platform_and_version_gives() {
+    let (store, _) = full_store().await;
+    let folder = TestFolder::new("pinned");
+    std::fs::create_dir_all(folder.path("backup")).unwrap();
+    let archive = archive_in(&folder.path("backup"));
+    assert_eq!(archive, folder.path("backup").join("ceyx-backup.zip"));
+    let counts = backup_store(&store, &archive).await.unwrap();
+    let digest = ceyx_crypto::sha256(&std::fs::read(&archive).unwrap());
+    let digits = digest.iter().fold(String::new(), |mut text, byte| {
+        let _ = write!(text, "{byte:02x}");
+        text
+    });
+    assert_eq!(digits, FULL_ARCHIVE, "older backups would no longer verify");
+    assert_eq!(verify_backup(&archive).await.unwrap(), counts);
+}
+
+#[tokio::test]
+async fn rel_4_4_a_byte_a_restore_reads_nowhere_makes_the_backup_invalid() {
+    let (store, _) = full_store().await;
+    let folder = TestFolder::new("changed");
+    let archive = folder.path("a.zip");
+    backup_store(&store, &archive).await.unwrap();
+    let mut bytes = std::fs::read(&archive).unwrap();
+    // The time of the first local header: the central directory holds the one that is read.
+    bytes[10] ^= 1;
+    std::fs::write(&archive, bytes).unwrap();
+    assert!(verify_archive(&archive).await.is_ok());
+    let failure = verify_backup(&archive).await.unwrap_err();
+    assert_eq!(code_and_object(&failure), ("CYX_STO_ARCHIVE_INVALID", None));
 }

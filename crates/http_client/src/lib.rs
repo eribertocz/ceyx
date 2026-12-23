@@ -10,6 +10,9 @@
 //! A client trusts the authorities of the platform and, besides, those of
 //! `server.trusted_authorities` ([`HttpClient::trusting`], REL-3.3).
 //!
+//! [`ProbeClient`] is the client of `ceyx probe`: it asks "ready" and nothing else, whatever the
+//! certificate (REL-4.2).
+//!
 //! The client implements `ceyx_telemetry::OtlpSender`: the calls of OTLP leave through this door
 //! as [`OutboundCall::TelemetryExport`] (ADM-6.8, PRF-4.14).
 
@@ -18,6 +21,7 @@ mod body;
 mod call;
 mod client;
 mod outcome;
+mod probe;
 mod request;
 mod telemetry_export;
 mod trust;
@@ -26,6 +30,7 @@ pub use answer::OutboundAnswer;
 pub use call::OutboundCall;
 pub use client::HttpClient;
 pub use outcome::OutboundFailure;
+pub use probe::ProbeClient;
 pub use request::{Method, OutboundRequest};
 pub use trust::ClientRefusal;
 

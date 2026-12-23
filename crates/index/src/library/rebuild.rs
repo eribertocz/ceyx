@@ -51,7 +51,7 @@ impl LibraryIndex {
 /// # Errors
 ///
 /// The failure of storage.
-async fn sequences_under(
+pub(super) async fn sequences_under(
     store: &dyn ObjectStore,
     prefix: &str,
 ) -> Result<BTreeMap<SequenceName, StepNumber>, Failure> {
