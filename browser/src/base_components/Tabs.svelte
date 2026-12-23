@@ -66,7 +66,7 @@
   });
 </script>
 
-<nav aria-label={textIn(catalog, label)}>
+<nav class="ceyx-tabs-line" aria-label={textIn(catalog, label)}>
   <ul class="ceyx-tabs" bind:this={line}>
     {#each tabs as tab (tab.href)}
       <li><Link text={tab.text} href={tab.href} current={tab.href === open} place="tab" /></li>

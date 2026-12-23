@@ -214,6 +214,19 @@
       border-color: Highlight;
     }
 
+    .bar {
+      border-inline-end: var(--stroke-1) solid CanvasText;
+    }
+
+    .card {
+      border: var(--stroke-1) solid CanvasText;
+    }
+
+    .title {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+
     .check {
       forced-color-adjust: none;
       background-color: Highlight;

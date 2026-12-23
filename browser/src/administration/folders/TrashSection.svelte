@@ -56,8 +56,8 @@
       : [
           { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
           { key: "where" as const, header: "trash.where" as const },
-          { key: "since" as const, header: "trash.since" as const, width: "narrow" as const },
-          { key: "until" as const, header: "trash.until" as const, width: "narrow" as const },
+          { key: "since" as const, header: "trash.since" as const },
+          { key: "until" as const, header: "trash.until" as const },
         ],
   );
 

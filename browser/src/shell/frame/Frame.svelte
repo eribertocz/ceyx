@@ -158,6 +158,7 @@
 <style>
   .frame {
     --bar: var(--frame-bar-collapsed);
+    --content: calc(var(--breakpoint-wide) - var(--space-24) * 5);
     position: relative;
     display: grid;
     grid-template-areas:
@@ -201,7 +202,12 @@
     gap: var(--space-16);
     box-sizing: border-box;
     min-block-size: calc(var(--row-comfortable) + var(--space-24));
-    padding: var(--space-8) var(--space-32);
+    padding-block: var(--space-8);
+    /* What it holds starts and ends where the content does (DSG-11.3). */
+    padding-inline: max(
+      var(--space-32),
+      calc((100% - var(--content)) / 2 + var(--space-32))
+    );
   }
 
   .frame[data-place="bottom"] .top {
@@ -261,7 +267,7 @@
     grid-area: content;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: calc(var(--breakpoint-wide) - var(--space-24) * 5);
+    max-inline-size: var(--content);
     margin-inline: auto;
     padding: var(--space-8) var(--space-32) var(--space-48);
   }

@@ -26,7 +26,7 @@
 }
 
 /* The words of the head take the room its acts leave. */
-.ceyx-head > :first-child {
+.ceyx-head > :is(h1, h2, .ceyx-stack):first-child {
   flex: 1 1 calc(var(--space-48) * 4);
   min-inline-size: 0;
 }
@@ -71,7 +71,9 @@
   padding-block: var(--space-12);
 }
 
-.ceyx-lines > * + * {
+/* Named by their elements, as a rule for any neighbor makes every list work out its rows again. */
+.ceyx-lines > div + div,
+.ceyx-lines > li + li {
   border-block-start: var(--stroke-1) solid var(--color-border);
 }
 

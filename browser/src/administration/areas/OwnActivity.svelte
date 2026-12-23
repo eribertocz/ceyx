@@ -148,11 +148,13 @@
     >
       {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
       {#snippet cell(record: ActivityRecordDocument, column: Column)}
-        {#if column === "when"}
+        {#if column === "when" && narrow}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{momentText(record.at, ports.formats)}</span>
-            {#if narrow}<span class="ceyx-second">{textIn(catalog, actText(record.act))}</span>{/if}
+            <span class="ceyx-second">{textIn(catalog, actText(record.act))}</span>
           </span>
+        {:else if column === "when"}
+          <span class="ceyx-text ceyx-strong">{momentText(record.at, ports.formats)}</span>
         {:else if column === "act"}
           <span class="ceyx-text">{textIn(catalog, actText(record.act))}</span>
         {:else if column === "object"}

@@ -113,9 +113,9 @@
 
   /** The part of the width of each kind of column. */
   const WIDTHS: Readonly<Record<ColumnWidth, string>> = {
-    wide: "minmax(0, 2fr)",
-    normal: "minmax(0, 1fr)",
-    narrow: "minmax(0, 0.7fr)",
+    wide: "minmax(calc(var(--space-48) * 3), 2fr)",
+    normal: "minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 1fr)",
+    narrow: "minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 0.7fr)",
   };
 
   const catalog = catalogInUse();

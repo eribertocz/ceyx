@@ -9,7 +9,7 @@
   align-items: center;
   gap: var(--space-4);
   box-sizing: border-box;
-  max-inline-size: 100%;
+  flex: none;
   min-block-size: var(--space-24);
   padding-block: var(--space-2);
   padding-inline: var(--space-12);
@@ -19,6 +19,7 @@
   font-size: var(--font-size-label-font-size);
   font-weight: var(--font-size-panel-title-font-weight);
   line-height: var(--font-size-label-line-height);
+  white-space: nowrap;
 }
 
 .ceyx-chip[data-tone="positive"] {
@@ -37,6 +38,10 @@
 }
 
 .ceyx-chip[data-tone="tag"] {
+  flex: 0 1 auto;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
   padding-block: 0;
   padding-inline-end: 0;
   background-color: var(--color-chip-filter-surface);

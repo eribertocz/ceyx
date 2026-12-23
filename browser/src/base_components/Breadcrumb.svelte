@@ -55,7 +55,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    margin: 0;
+    /* The first name, whose link has room around it, starts where the page does. */
+    margin: 0 0 0 calc(var(--space-4) * -1);
     padding: 0;
     list-style: none;
     color: var(--color-text-muted);

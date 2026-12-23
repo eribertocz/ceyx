@@ -15,6 +15,8 @@ function leave(address: string): void {
 
 void startShell(document, document.body, {
   ...browserEnvironment(),
+  // Whatever serves the preview, the application is served over HTTP/2 (ADM-8.11).
+  timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
   ports: previewPorts(new URLSearchParams(location.search).has("signed-out")),
   leave,
 });

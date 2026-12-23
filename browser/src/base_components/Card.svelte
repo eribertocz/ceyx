@@ -125,6 +125,7 @@
 
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-12);
     min-block-size: calc(var(--space-32) + var(--space-8));
@@ -135,7 +136,9 @@
   }
 
   .head > .title {
-    flex: 1;
+    flex: 1 1 min-content;
+    min-inline-size: min-content;
+    overflow-wrap: break-word;
   }
 
   .foot {

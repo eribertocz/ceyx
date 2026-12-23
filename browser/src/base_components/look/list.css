@@ -115,7 +115,7 @@
   box-sizing: border-box;
   min-inline-size: 0;
   padding-inline-start: calc(var(--space-24) * (var(--level) - 1));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /*
@@ -133,6 +133,22 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The words beside one another under a name stay on its second line. */
+.ceyx-list .cell > .ceyx-stack > .ceyx-second.ceyx-beside {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.ceyx-list .cell > .ceyx-stack > .ceyx-second.ceyx-beside > :last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ceyx-list .cell > .ceyx-chip {
+  padding-inline: var(--space-8);
 }
 
 .ceyx-list .cell.number {

@@ -3,7 +3,8 @@
   kind, kind, last published and the mark `folders.reviewed`; the headers name and last published
   sort. The name of a folder is a Link to its address; the name of an entry is text. Each row ends
   with the menu of its item (NAV-18.4), which Shift+F10 or the Menu key on the row opens too.
-  Under 640 px the row is the name with the kind under it.
+  Under 640 px the row is the name with the kind under it; on a wider screen a list that has less
+  room than that, beside the tree, puts the kind under the name too and keeps its other columns.
 -->
 <script lang="ts">
   import {
@@ -15,6 +16,7 @@
     textIn,
     type Sort,
   } from "../../base_components";
+  import { widthOf } from "../../design_layer";
   import ItemMenu from "./ItemMenu.svelte";
   import { iconOf, keyOf, kindTextOf, nameOf, type LibraryItem } from "./items";
   import { rowMenuButton } from "./keys";
@@ -58,6 +60,10 @@
   const properties: Properties = $props();
 
   const catalog = catalogInUse();
+  /** The width of the list, in CSS px; 0 while the page has not drawn it. */
+  let width = $state(0);
+  /** Whether the kind stands under the name: on a phone, or beside the tree of a small screen. */
+  const isKindUnder = $derived(properties.narrow || (width > 0 && widthOf(width) === "narrow"));
   const columns = $derived(
     properties.narrow
       ? [{ key: "name" as const, header: "folders.name" as const, sortable: true }]
@@ -68,8 +74,17 @@
             sortable: true,
             width: "wide" as const,
           },
-          { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
-          { key: "published" as const, header: "folders.last_published" as const, sortable: true },
+          ...(isKindUnder
+            ? []
+            : [
+                { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
+              ]),
+          {
+            key: "published" as const,
+            header: "folders.last_published" as const,
+            sortable: true,
+            width: isKindUnder ? ("narrow" as const) : ("normal" as const),
+          },
           ...(properties.places === undefined
             ? []
             : [{ key: "reviewed" as const, header: "folders.reviewed" as const }]),
@@ -92,7 +107,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: Shift+F10 and the Menu key open the menu of the row, whose button is the control (NAV-18.4) -->
-<div class="items" onkeydown={onKeyDown}>
+<div class="items" onkeydown={onKeyDown} bind:clientWidth={width}>
   <ListWithColumns
     label={{ key: "folders.list", arguments: { name: properties.folderName } }}
     {columns}
@@ -126,7 +141,7 @@
           {:else}
             <span class="ceyx-strong" data-item={keyOf(item)} tabindex="-1">{nameOf(item)}</span>
           {/if}
-          {#if properties.narrow}
+          {#if isKindUnder}
             <span class="ceyx-second">{textIn(catalog, kindTextOf(item))}</span>
           {/if}
         </span>

@@ -105,13 +105,13 @@
 
 /* The controls of the bar: quiet, in its colors. */
 .ceyx-bar .ceyx-control,
-.ceyx-bar .ceyx-control:hover {
+:is([data-theme="light"], [data-theme="dark"]) .ceyx-bar .ceyx-control:hover:not(:disabled) {
   border-color: transparent;
   background-color: transparent;
   color: inherit;
 }
 
-.ceyx-bar .ceyx-control:hover {
+:is([data-theme="light"], [data-theme="dark"]) .ceyx-bar .ceyx-control:hover:not(:disabled) {
   color: var(--color-bar-selected-text);
 }
 
@@ -120,6 +120,10 @@
 }
 
 @media (forced-colors: active) {
+  .ceyx-bar .ceyx-line {
+    border-color: CanvasText;
+  }
+
   .ceyx-bar,
   .ceyx-hero {
     border: var(--stroke-1) solid CanvasText;

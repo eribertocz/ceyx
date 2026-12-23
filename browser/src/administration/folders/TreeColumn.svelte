@@ -76,7 +76,7 @@
     flex-direction: column;
     gap: var(--space-8);
     box-sizing: border-box;
-    inline-size: var(--frame-bar-expanded);
+    inline-size: calc(var(--frame-bar-expanded) - var(--space-24));
     max-block-size: calc(100dvh - var(--row-comfortable) - var(--space-48));
     overflow-y: auto;
     scrollbar-width: thin;

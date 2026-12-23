@@ -61,6 +61,7 @@
           {
             key: "last_sign_in" as const,
             header: "admin.people.last_sign_in" as const,
+            width: "narrow" as const,
             sortable: true,
           },
           {
