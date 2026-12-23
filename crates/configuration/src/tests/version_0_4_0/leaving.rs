@@ -90,6 +90,7 @@ const GUIDE: &str = include_str!("../../../../../docs/installation.md");
 fn of_the_guide() -> Vec<String> {
     let absolute = if cfg!(windows) { "\"C:/" } else { "\"/" };
     GUIDE
+        .replace("\r\n", "\n")
         .split("```toml\n")
         .skip(1)
         .filter_map(|block| block.split("```").next())
