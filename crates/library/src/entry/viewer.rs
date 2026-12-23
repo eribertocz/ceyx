@@ -106,19 +106,48 @@ impl ListViewer<'_> {
         })
     }
 
-    /// The folder whose entries have the same `may` as those of `folder`: the nearest one, itself
-    /// or above it, that adds grants of its own, or the one at the top. Grants only add going
-    /// down (ROL-3.3), and an entry anywhere in a personal folder is its owner's (ROL-9.1).
-    fn same_access<'f>(&'f self, folder: &'f Folder) -> &'f Folder {
-        let mut at = folder;
-        for _ in 0..self.most {
-            let above = at.parent.as_ref().and_then(|id| self.folders.folder(id));
-            match above.filter(|above| !above.in_trash()) {
-                Some(above) if self.folders.grants(&at.id).is_empty() => at = above,
-                _ => break,
+    /// The folder above `folder` whose entries have the same `may`: `None` at the top and for a
+    /// folder that adds grants of its own. Grants only add going down (ROL-3.3), and an entry
+    /// anywhere in a personal folder is its owner's (ROL-9.1).
+    fn same_access_above(&self, folder: &Folder) -> Option<&Folder> {
+        let above = self.folders.folder(folder.parent.as_ref()?)?;
+        let is_same = !above.in_trash() && self.folders.grants(&folder.id).is_empty();
+        is_same.then_some(above)
+    }
+
+    /// Where the entries of the folder of `entry` are and the `may` of the person on them, worked
+    /// out once for the folders that have the same: each folder climbed keeps it in `known`, so
+    /// the ones beside it climb no further.
+    fn of_folder(
+        &self,
+        entry: &EntryHead,
+        known: &mut HashMap<Identifier, Arc<Placed>>,
+    ) -> Arc<Placed> {
+        let live = self.folders.folder(&entry.folder);
+        let mut at = live.filter(|folder| !folder.in_trash());
+        let mut climbed = vec![&entry.folder];
+        let mut found = None;
+        while let Some(above) = at.and_then(|folder| self.same_access_above(folder))
+            && climbed.len() <= self.most
+        {
+            found = known.get(&above.id).cloned();
+            if found.is_some() {
+                break;
             }
+            climbed.push(&above.id);
+            at = Some(above);
         }
-        at
+        let placed = found.unwrap_or_else(|| {
+            let highest = at.map_or(&entry.folder, |folder| &folder.id);
+            self.work_out(&EntryHead {
+                folder: highest.clone(),
+                ..entry.clone()
+            })
+        });
+        for folder in climbed {
+            known.insert(folder.clone(), Arc::clone(&placed));
+        }
+        placed
     }
 
     /// Where `entry` is and the `may` of the person on it. A lock that broke is not used: the
@@ -133,19 +162,7 @@ impl ListViewer<'_> {
         if let Some(placed) = worked_out.get(&entry.folder) {
             return Arc::clone(placed);
         }
-        let live = self.folders.folder(&entry.folder);
-        let same = live
-            .filter(|folder| !folder.in_trash())
-            .map_or(&entry.folder, |folder| &self.same_access(folder).id);
-        let placed = worked_out.get(same).cloned().unwrap_or_else(|| {
-            self.work_out(&EntryHead {
-                folder: same.clone(),
-                ..entry.clone()
-            })
-        });
-        worked_out.insert(same.clone(), Arc::clone(&placed));
-        worked_out.insert(entry.folder.clone(), Arc::clone(&placed));
-        placed
+        self.of_folder(entry, &mut worked_out)
     }
 }
 
