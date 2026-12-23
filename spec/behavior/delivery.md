@@ -154,7 +154,8 @@ sheet itself belongs to C6 and is not repeated.
   at most 1 MiB. Ceyx trusts them besides the authorities of the platform in every call it makes:
   the issuers, Accipiter, the store, the destinations of OTLP and, from 0.17.0, the backends of
   hosted modules (CON-22.8). It is read in the step `secrets`
-  with the codes of CFG-2.14.
+  with the codes of CFG-2.14; a block that is not a certificate stops the start there with
+  `CYX_ADM_CONFIG_INVALID` at `/server/trusted_authorities`.
 - **REL-3.4.** **An issuer entry** is a table with these keys: `id` (the form of an `id` of
   the contracts, `[a-z][a-z0-9_]{1,63}`; required), `name` (text; without it, the host of `issuer`),
   `issuer`, `client_id`, `client_secret`, `client_key`, `algorithms`, `logout_hint`,
@@ -162,11 +163,15 @@ sheet itself belongs to C6 and is not repeated.
   key of that name under `identity`, and `group_prefix` (0 to 64 characters, empty by default,
   REL-5.3). Two entries with the same `id`, or with the same `issuer`, are a finding at that key of
   the later entry. The rule 2 of CFG-1.9 holds for each entry, its finding at the entry
-  (`/identity/issuers/0`).
+  (`/identity/issuers/0`). An entry that is not a table is a finding at the entry, accepting
+  `client_id`, `id` and `issuer`; a required key left out and an unknown key are each a finding at
+  that key, with `accepted` empty; an `id` out of its form accepts `2` and `64`.
 - **REL-3.5.** **`roles.mapping`** gives a role to a group: `"bi-admins" = "administrator"`, the
   role one of `administrator`, `author` and `reader`; at most 1 000 groups. It adds to the lists of
   CFG-3.7: a group written in both has every role either gives it. SGN-2.1 reads both: an
-  installation where no group gives `administrator` starts, and `ceyx check` passes.
+  installation where no group gives `administrator` starts, and `ceyx check` passes. In "Groups
+  used" (CON-67.3) its groups come after those of the three lists and before the shareable groups,
+  in byte order.
 - **REL-3.6.** **Keys made by the installer.** One secret alone is a list of one. A key of
   `keys.signing` is a block of CFG-3.23 or 64 lowercase hexadecimal digits, which are the 32 bytes
   of an Ed25519 private key (RFC 8032, 5.1.5); its `kid` is made as that of any other.
@@ -176,7 +181,11 @@ sheet itself belongs to C6 and is not repeated.
   `server.development`, `server.listen_address` is an address of `127.0.0.0/8` or `::1`, the
   finding at that key as CFG-1.9, rule 4, says.
 - **REL-3.9.** **Keys that leave.** Each of these is refused as an unknown key (CFG-1.2), with the
-  key that replaces it in `accepted`:
+  JSON Pointer of the key that replaces it in `accepted` (`/server/listen_address` and
+  `/server/listen_port`; `/identity/issuers/0/client_id`). While the file writes one of the keys of
+  `identity`, a missing `identity.issuers` is not one more finding. The keys of `accipiter` are
+  required only when its table is written (CFG-1.3), and `accipiter.address` not even then while
+  the file writes `accipiter.resource`, so a file of 0.3.0 needs nothing more:
 
 | Key of 0.3.0 | Replaced by |
 |---|---|
@@ -203,7 +212,9 @@ sheet itself belongs to C6 and is not repeated.
   and `--to` of `activity verify` stay days.
 - **REL-4.4.** **`ceyx backup verify`** checks a backup without a configuration, a store or the
   network: it takes `--from <folder>` or `--archive <file>`, and its one step is `archive.read`
-  (ADM-7.12), which verifies all that STO-11.10 names. It writes nothing. An archive that is not
+  (ADM-7.12), which verifies all that STO-11.10 names, and that no byte of the file changed: its
+  objects give the same bytes again (STO-11.16), compared piece by piece, never the whole archive
+  in memory. It writes nothing. An archive that is not
   there is `FAIL archive.read CYX_STO_ARCHIVE_INVALID`.
 - **REL-4.5.** **Stopping in time.** With `server.drain` at its default, a server told to stop
   ends within 60 seconds with exit code 0, with streams open, requests in course and a store that
@@ -244,11 +255,14 @@ sheet itself belongs to C6 and is not repeated.
   every other, `/signin/return/<id>`. An answer that arrives at the return address of an entry that
   is not the one of its attempt is refused (`CYX_SIGN_FAILED`), as is any failure of SGN-3.4: so an
   issuer can never have Ceyx send it the code of another (RFC 9700, 4.4). Adding an entry after
-  the first changes no address already registered.
+  the first changes no address already registered. An `<id>` of no entry, or of the first, is an
+  unknown path. An attempt that a server of 0.3.0 began has no `id`: with one entry it is of that
+  entry, with several it is refused.
 - **REL-5.6.** **Later.** A renewal, a sign-out and its `client_id` go to the entry of the
   session. `POST /backchannel-logout` picks the entry whose `issuer` is the `iss` of the token
   before any other check, and refuses a token of none. A session whose issuer is no longer
-  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`).
+  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`). A sign-out without a valid session
+  has no `address` when there are several entries, since none is known to be that person's.
 - **REL-5.7.** **Starting with one down.** The step `identity.discovery` has one problem for each
   entry that fails, at `/identity/issuers/<index>/issuer` or `/client_key`. `ceyx check` fails with
   any. `ceyx serve` goes on when at least one entry passed and every failure is

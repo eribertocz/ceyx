@@ -31,7 +31,8 @@
         "session_ending",
         "session_ended",
         "resync",
-        "library_changed"
+        "library_changed",
+        "read_only_changed"
       ]
     },
     "at": {
@@ -69,6 +70,9 @@
           ]
         }
       }
+    },
+    "read_only": {
+      "type": "boolean"
     }
   },
   "allOf": [
@@ -116,6 +120,30 @@
         "not": {
           "required": [
             "about"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "read_only_changed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "read_only"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "read_only"
           ]
         }
       }
