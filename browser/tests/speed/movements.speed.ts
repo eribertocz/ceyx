@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { figuresOf } from "./figures";
 import { withFixedWork } from "./fixed_work";
-import { judge } from "./judge";
+import { judge, tellWhatBroke } from "./judge";
 import { opened, settled, slowed, traced } from "./phone";
 import { LISTS, MOVEMENTS, type LongList, type Movement } from "./screens";
 import { framesOf, lateFrames, movedOf, together, type Frames, type Moved } from "./trace";
@@ -101,6 +101,8 @@ async function moved(page: Page, movement: Movement): Promise<Moved> {
   }
   return together(all);
 }
+
+tellWhatBroke();
 
 for (const list of LISTS) {
   test(`uxq_5_3_uxq_6_2_a_list_of_10_000_items_scrolls_smoothly: ${list.name}`, async ({

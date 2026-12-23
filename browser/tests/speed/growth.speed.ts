@@ -10,7 +10,7 @@ import { test, type CDPSession, type Page } from "@playwright/test";
 import { controlsOf, shown } from "./controls";
 import { figuresOf } from "./figures";
 import { heapOf, type Memory } from "./heap";
-import { judge } from "./judge";
+import { judge, tellWhatBroke } from "./judge";
 import { opened, settled } from "./phone";
 import { measuredLine, memoryRecord, publishedRecords, recordVerdict } from "./records";
 import { SCREENS } from "./screens";
@@ -69,6 +69,8 @@ async function used(page: Page): Promise<void> {
 
 /** The screens that are not a state of another. */
 const WALKED = SCREENS.filter((screen) => screen.reach === undefined);
+
+tellWhatBroke();
 
 for (const screen of WALKED) {
   test(`uxq_6_2_a_screen_does_not_grow_with_time: ${screen.name}`, async ({ page }) => {
