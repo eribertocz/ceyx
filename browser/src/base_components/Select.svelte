@@ -124,6 +124,12 @@
     text-align: start;
   }
 
+  @media (pointer: coarse) {
+    .select :global(.trigger) {
+      min-block-size: var(--row-comfortable);
+    }
+  }
+
   /*
    * The list is as wide as its trigger, and wider when an option and its mark need more, but never
    * than the window, which it does not leave (UXQ-1.5).
