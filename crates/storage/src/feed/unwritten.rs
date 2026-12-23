@@ -28,8 +28,11 @@ struct InDoubt {
 /// The records kept, in the order they were given.
 #[derive(Default)]
 pub(super) struct Unwritten {
-    /// The records.
+    /// The records of the writes that failed.
     records: Vec<FeedRecord>,
+    /// The records of the write in course that are not in a feed yet. When it is dropped, they
+    /// are here still, and the next one keeps them (STO-3.17).
+    in_course: Vec<FeedRecord>,
     /// The last step sent, when its answer was not known: some of the records may be in it.
     in_doubt: Option<InDoubt>,
 }
@@ -40,14 +43,31 @@ impl Unwritten {
         &self.records
     }
 
+    /// Whether no record waits for the next write.
+    pub(super) fn is_empty(&self) -> bool {
+        self.records.is_empty() && self.in_course.is_empty()
+    }
+
+    /// Takes `records`, those of a write that begins, after keeping those of the one before,
+    /// when it was dropped or failed.
+    pub(super) fn begin(&mut self, records: Vec<FeedRecord>) {
+        let left = std::mem::replace(&mut self.in_course, records);
+        self.keep(left);
+    }
+
+    /// Notes that the first `count` records of the write in course are in a feed.
+    pub(super) fn advance(&mut self, count: usize) {
+        self.in_course.drain(..count.min(self.in_course.len()));
+    }
+
     /// Keeps `records`, at most [`MOST_KEPT`] in all, the last notice of each thing alone. A
     /// sign of life is not kept: it is due again, and says how the server is when it is written
     /// (STO-7.5).
-    pub(super) fn keep(&mut self, records: &[FeedRecord]) {
-        let lasting = |record: &&FeedRecord| !matches!(record, FeedRecord::Alive { .. });
-        for record in records.iter().filter(lasting) {
-            self.records.retain(|kept| !says_again(record, kept));
-            self.records.push(record.clone());
+    pub(super) fn keep(&mut self, records: Vec<FeedRecord>) {
+        let lasting = |record: &FeedRecord| !matches!(record, FeedRecord::Alive { .. });
+        for record in records.into_iter().filter(lasting) {
+            self.records.retain(|kept| !says_again(&record, kept));
+            self.records.push(record);
             if self.records.len() > MOST_KEPT {
                 let least = self.records.iter().position(|kept| !is_of_a_session(kept));
                 self.records.remove(least.unwrap_or(0));
@@ -55,9 +75,14 @@ impl Unwritten {
         }
     }
 
-    /// Notes that the answer of the step `number`, sent with `body`, is not known.
+    /// Notes that the answer of the step `number`, about to be sent with `body`, is not known.
     pub(super) fn doubt(&mut self, number: StepNumber, body: StepBody) {
         self.in_doubt = Some(InDoubt { number, body });
+    }
+
+    /// Notes that the answer of the step in doubt is known.
+    pub(super) fn answered(&mut self) {
+        self.in_doubt = None;
     }
 
     /// Settles the step in doubt, once the end of `feed`, where it was sent, is read: when it is

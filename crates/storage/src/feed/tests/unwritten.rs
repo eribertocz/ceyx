@@ -40,17 +40,17 @@ fn draft_and_work(step: u64) -> [FeedRecord; 2] {
 #[test]
 fn sto_5_14_only_the_last_notice_of_each_thing_is_kept_and_no_sign_of_life() {
     let mut kept = Unwritten::default();
-    kept.keep(&[session_step(1, 2), session_step(2, 2), large_alive()]);
-    kept.keep(&[presence('4', 1), presence('5', 1), announcement(1)]);
-    kept.keep(&draft_and_work(4));
+    kept.keep(vec![session_step(1, 2), session_step(2, 2), large_alive()]);
+    kept.keep(vec![presence('4', 1), presence('5', 1), announcement(1)]);
+    kept.keep(draft_and_work(4).to_vec());
     let last = [
         session_step(1, 3),
         presence('4', 2),
         announcement(1),
         announcement(2),
     ];
-    kept.keep(&last);
-    kept.keep(&draft_and_work(5));
+    kept.keep(last.to_vec());
+    kept.keep(draft_and_work(5).to_vec());
     let expected = [
         vec![session_step(2, 2), presence('5', 1)],
         last.to_vec(),
@@ -63,15 +63,15 @@ fn sto_5_14_only_the_last_notice_of_each_thing_is_kept_and_no_sign_of_life() {
 #[test]
 fn sto_5_10_over_the_bound_the_notices_of_sessions_go_last() {
     let mut kept = Unwritten::default();
-    kept.keep(&[session_step(0, 2), announcement(1)]);
+    kept.keep(vec![session_step(0, 2), announcement(1)]);
     let sessions: Vec<_> = (1..MOST_KEPT)
         .map(|session| session_step(session, 2))
         .collect();
-    kept.keep(&sessions);
+    kept.keep(sessions);
     assert_eq!(kept.records().len(), MOST_KEPT);
     assert_eq!(kept.records()[0], session_step(0, 2));
     assert!(!kept.records().contains(&announcement(1)));
-    kept.keep(&[session_step(MOST_KEPT, 2)]);
+    kept.keep(vec![session_step(MOST_KEPT, 2)]);
     assert_eq!(kept.records().len(), MOST_KEPT);
     assert_eq!(kept.records()[0], session_step(1, 2));
 }
