@@ -70,7 +70,7 @@ fn con_26_5_con_29_2_each_exempt_route_has_the_check_of_its_row() {
         assert_eq!(found, [check_of(route)], "{}", route.label());
         exempt += 1;
     }
-    assert_eq!(exempt, 16 + 52);
+    assert_eq!(exempt, 17 + 52);
 }
 
 #[test]

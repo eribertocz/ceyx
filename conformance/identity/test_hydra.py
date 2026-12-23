@@ -1,8 +1,10 @@
 """The identity conformance tests against Ory Hydra at its pinned version (TST-3.2)."""
 
 import unittest
+import urllib.parse
 
 from conformance.identity import cases, providers, sign_in
+from conformance.identity.server import ACCIPITER_ADDRESS
 
 
 class HydraTest(unittest.TestCase):
@@ -25,6 +27,12 @@ class HydraTest(unittest.TestCase):
 
     def test_tst_3_2_ceyx_check_passes_against_hydra(self):
         cases.check_passes(self, self.run_of_provider)
+
+    def test_sgn_5_1_the_sign_ins_of_these_tests_name_accipiter_in_resource(self):
+        run = self.run_of_provider
+        address = sign_in.start(run.agent())
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(address).query)
+        self.assertEqual(query.get("resource"), [ACCIPITER_ADDRESS])
 
     def test_tst_3_2_a_reader_signs_in_at_hydra_and_signs_out(self):
         cases.signs_in_and_out(self, self.run_of_provider, self.sign_in_as("reader_north"))

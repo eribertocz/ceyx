@@ -5,6 +5,7 @@ mod claim_checks;
 mod claim_times;
 mod display;
 mod display_tokens;
+mod issuers;
 mod memory_store;
 mod person;
 mod record;

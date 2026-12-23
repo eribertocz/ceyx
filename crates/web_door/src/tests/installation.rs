@@ -90,6 +90,41 @@ fn con_43_2_the_scale_and_both_logos_of_a_whole_brand() {
     assert!(!document.development);
 }
 
+/// The document of a server with the issuer entries `more` after the first.
+fn with_entries(more: &str) -> Vec<u8> {
+    let values = values(&format!("{PUBLIC_SERVER}\n{more}"));
+    installation_bytes(&values, &Brand::none())
+}
+
+#[test]
+fn rel_5_8_test_case_29_the_issuers_are_named_in_order_with_no_address_only_when_several() {
+    assert_eq!(read(&with_entries("")).issuers, None);
+    let long = format!("{}.example.org", "a".repeat(63));
+    let bytes = with_entries(&format!(
+        "[[identity.issuers]]\nid = \"partner\"\nname = \"Example Partner\"\n\
+         issuer = \"https://sign-in.example.net/realms/a\"\nclient_id = \"ceyx\"\n\
+         client_secret = {{ env = \"PARTNER\" }}\n\n\
+         [[identity.issuers]]\nid = \"long\"\nissuer = \"https://{long}/realm\"\n\
+         client_id = \"ceyx\"\nclient_secret = {{ env = \"LONG\" }}\n"
+    ));
+    let issuers = read(&bytes).issuers.unwrap();
+    let listed: Vec<(&str, &str)> = issuers
+        .iter()
+        .map(|issuer| (issuer.id.as_str(), issuer.name.as_str()))
+        .collect();
+    let expected = [
+        ("people", "id.example.com"),
+        ("partner", "Example Partner"),
+        ("long", long.as_str()),
+    ];
+    assert_eq!(listed, expected);
+    let text = String::from_utf8(bytes).unwrap();
+    assert!(
+        !text.contains("https://") && !text.contains("sign-in.example.net"),
+        "{text}"
+    );
+}
+
 #[test]
 fn con_43_2_adm_8_8_development_is_the_setting_of_the_server() {
     let document = read(&installation_bytes(

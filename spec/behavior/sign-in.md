@@ -221,11 +221,12 @@ a program identifies itself, and the identity of the public. It builds on sectio
 ## SGN-5 Tokens for Accipiter
 
 - **SGN-5.1.** Ceyx asks for an access token whose audience contains Accipiter's resource
-  identifier, with the scopes of SGN-2.6 and no more: the `scope` of the authorization request
-  is `openid accipiter:discover accipiter:query`, in that order, with `accipiter:background`
-  added by the version that uses it; never `profile` or `email` (SGN-3.7 copies the name and
-  e-mail when the provider gives them). Ceyx does not depend on resource
-  indicators (RFC 8707): the audience is set at the provider. What a missing
+  identifier, with the scopes of SGN-2.6 and no more: the `scope` of the authorization request is
+  `openid accipiter:discover accipiter:query`, in that order, with `accipiter:background` added by
+  the version that uses it; never `profile` or `email` (SGN-3.7 copies the name and e-mail when the
+  provider gives them). The same request sends `resource` (RFC 8707), the value of
+  `accipiter.resource`, when that is an absolute URI without a fragment; a token request never
+  does. A provider that does not know it ignores it (RFC 6749, 3.1). What a missing
   `accipiter:background` takes away is CON-12.6.
 - **SGN-5.2.** At sign-in and after every renewal Ceyx checks, without trusting it for
   anything else, that the access token is one Accipiter will take, in two steps. First by
@@ -459,7 +460,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
 | 53 | Discovery answers 302, or a document whose `issuer` differs by a final `/` | The start: `CYX_SIGN_PROVIDER_UNAVAILABLE` with `retry_after_seconds` 30; nothing stored | SGN-2.2, SGN-3.5 |
 | 54 | The provider declares `authorization_response_iss_parameter_supported: true`; the answer has no `iss` | `CYX_SIGN_FAILED`; no session | SGN-3.4 |
 | 55 | The place asked for is `//other.example/x`, `/\other`, or 2 049 bytes | The place kept is `/` | SGN-3.3 |
-| 56 | A sign-in starts | The `scope` sent is `openid accipiter:discover accipiter:query` | SGN-5.1 |
+| 56 | A sign-in starts with `accipiter.resource` an address; with it `accipiter`; without the table | The `scope` sent is `openid accipiter:discover accipiter:query`; `resource` is that address; absent; absent | SGN-5.1 |
 | 57 | An ID token with `"middle_name": null` and `"updated_at": 1700000000.5`; one with the name `sub` twice | Accepted, both ignored; `CYX_SIGN_FAILED` | SGN-3.6 |
 | 58 | `email` of 321 characters, `name` not in NFC; then a sign-in whose token has no `name` | Signed in; neither member in the record; the record has no `name` | SGN-3.7 |
 | 59 | A person in no configured group signs in; a person signs in twice on one UTC day | No record; one step only | SGN-3.20 |
@@ -477,8 +478,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   token are set by the company's sign-in application when it accepts consent, and can be
   changed at renewal by a token hook. Custom claims of the access token appear under `ext`
   by default. Hydra implements RP-initiated, front-channel and back-channel sign-out.
-- Resource indicators (RFC 8707) in Keycloak are experimental as of 26.8; this is why
-  SGN-5.1 does not depend on them.
+- Resource indicators (RFC 8707): experimental in Keycloak 26.8; Pocket ID 3.3.0 needs them.
 - Accipiter (its specification, read 2026-12-09): the brake counts every `invalid_token`
   answer per network origin and replica, 20 per minute (Accipiter IDN-11.7); a function of a
   later version validates the token before it answers 501 (Accipiter API-2.11); background

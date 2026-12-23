@@ -1,25 +1,38 @@
-//! The fixed return address and the place the person was going to (SGN-3.3).
+//! The fixed return address of each issuer entry and the place the person was going to (SGN-3.3,
+//! REL-5.5).
 
-/// The path of the return address of every attempt (CON-27.3, SGN-3.3).
+use ceyx_contracts::document::Identifier;
+
+/// The path of the return address of the first issuer entry, and the start of that of every other
+/// (CON-27.3, SGN-3.3, REL-5.5).
 const RETURN_PATH: &str = "/signin/return";
 
 /// The longest place kept, in bytes.
 const LONGEST_PLACE: usize = 2_048;
 
-/// The one return address of the configuration: the address of Ceyx, `server.address`, and
-/// the path `/signin/return` (SGN-3.3). The provider's answer never changes it.
+/// The return address of an issuer entry: the address of Ceyx, `server.address`, and the path
+/// `/signin/return` for the first entry, `/signin/return/<id>` for every other (SGN-3.3,
+/// REL-5.5). The provider's answer never changes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReturnAddress(String);
 
 impl ReturnAddress {
-    /// The return address of the server whose address is `server_address`, with or without a
-    /// final `/`.
+    /// The return address of the first issuer entry of the server whose address is
+    /// `server_address`, with or without a final `/`.
     #[must_use]
     pub fn of_server(server_address: &str) -> Self {
         Self(format!(
             "{}{RETURN_PATH}",
             server_address.trim_end_matches('/')
         ))
+    }
+
+    /// The return address of the issuer entry `entry`, not the first, of the server whose address
+    /// is `server_address` (REL-5.5).
+    #[must_use]
+    pub fn of_entry(server_address: &str, entry: &Identifier) -> Self {
+        let Self(first) = Self::of_server(server_address);
+        Self(format!("{first}/{}", entry.as_str()))
     }
 
     /// The address.

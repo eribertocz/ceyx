@@ -184,7 +184,8 @@ sheet itself belongs to C6 and is not repeated.
   JSON Pointer of the key that replaces it in `accepted` (`/server/listen_address` and
   `/server/listen_port`; `/identity/issuers/0/client_id`). While the file writes one of the keys of
   `identity`, a missing `identity.issuers` is not one more finding. The keys of `accipiter` are
-  required only when its table is written (CFG-1.3), so a file of 0.3.0 needs none of them:
+  required only when its table is written (CFG-1.3), and `accipiter.address` not even then while
+  the file writes `accipiter.resource`, so a file of 0.3.0 needs nothing more:
 
 | Key of 0.3.0 | Replaced by |
 |---|---|
@@ -211,7 +212,9 @@ sheet itself belongs to C6 and is not repeated.
   and `--to` of `activity verify` stay days.
 - **REL-4.4.** **`ceyx backup verify`** checks a backup without a configuration, a store or the
   network: it takes `--from <folder>` or `--archive <file>`, and its one step is `archive.read`
-  (ADM-7.12), which verifies all that STO-11.10 names. It writes nothing. An archive that is not
+  (ADM-7.12), which verifies all that STO-11.10 names, and that no byte of the file changed: its
+  objects give the same bytes again (STO-11.16), compared piece by piece, never the whole archive
+  in memory. It writes nothing. An archive that is not
   there is `FAIL archive.read CYX_STO_ARCHIVE_INVALID`.
 - **REL-4.5.** **Stopping in time.** With `server.drain` at its default, a server told to stop
   ends within 60 seconds with exit code 0, with streams open, requests in course and a store that
@@ -254,11 +257,14 @@ sheet itself belongs to C6 and is not repeated.
   every other, `/signin/return/<id>`. An answer that arrives at the return address of an entry that
   is not the one of its attempt is refused (`CYX_SIGN_FAILED`), as is any failure of SGN-3.4: so an
   issuer can never have Ceyx send it the code of another (RFC 9700, 4.4). Adding an entry after
-  the first changes no address already registered.
+  the first changes no address already registered. An `<id>` of no entry, or of the first, is an
+  unknown path. An attempt that a server of 0.3.0 began has no `id`: with one entry it is of that
+  entry, with several it is refused.
 - **REL-5.6.** **Later.** A renewal, a sign-out and its `client_id` go to the entry of the
   session. `POST /backchannel-logout` picks the entry whose `issuer` is the `iss` of the token
   before any other check, and refuses a token of none. A session whose issuer is no longer
-  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`).
+  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`). A sign-out without a valid session
+  has no `address` when there are several entries, since none is known to be that person's.
 - **REL-5.7.** **Starting with one down.** The step `identity.discovery` has one problem for each
   entry that fails, at `/identity/issuers/<index>/issuer` or `/client_key`. `ceyx check` fails with
   any. `ceyx serve` goes on when at least one entry passed and every failure is
@@ -281,16 +287,20 @@ sheet itself belongs to C6 and is not repeated.
   installation. With one issuer the screen is that of NAV-21.14.
 - **REL-6.2.** **Whose person.** Where Administration lists or opens a person and there are
   several issuers, the host of the person's issuer is shown under their name in `text-muted`.
-  Health shows one row for each identity provider, with its `name`.
+  Health then shows one row for each identity provider, with its `name`; with one issuer it stays
+  as it is.
 - **REL-6.3.** **Read-only on every screen** (ADM-6.6). While the server that answers is
-  read-only, every screen inside the frame shows one line across its top, under the notice of
-  development when there is one: the icon `lock`, `frame.read_only`, in the look of a `warning`. It
-  pushes the content down, never covers it, cannot be closed, and is announced once by the polite
-  live region. It goes away by itself when the mode ends. Nothing typed is lost meanwhile.
+  read-only, every screen inside the frame shows one line across the content, right under the top
+  bar, where it stays in sight while the content moves: the icon `lock`, `frame.read_only`, in the
+  look of a `warning`. It pushes the content down, which slides to its place (UXQ-5.1), never covers
+  it at rest, cannot be closed, and is announced once by the polite live region. It goes away by itself when the mode ends. Nothing typed is lost meanwhile.
 - **REL-6.4.** **How the browser knows.** The event `read_only_changed`, with the member
   `read_only`, is sent by a server on each stream it holds when its mode changes, and as the first
-  event of a stream opened while it is read-only; it is not replayed. A stream that opens without
-  it means the server writes. An act refused with `CYX_STO_READ_ONLY` shows the line at once.
+  event of every stream opened, in either mode, so that the browser never guesses; it is not
+  replayed, and it never moves the cursor past an event not yet sent (CON-14.2). Until the first one
+  arrives the line stays as it was; at the start there is none. An act refused with
+  `CYX_STO_READ_ONLY` shows the line at once: another server may have refused it, so the line goes
+  with the next `read_only_changed` that says `false` or the next act a server accepts.
 - **REL-6.5.** **The texts:**
 
 | Key | English | Spanish |
@@ -338,6 +348,8 @@ sheet itself belongs to C6 and is not repeated.
 | 29 | `GET /installation` with one issuer; with two | No `issuers`; the two in order, with no address | REL-5.8 |
 | 30 | The Sign-in screen with 1, 2 and 8 issuers at 390 and 1 440 px | Equal to its images; the keyboard reaches each button in order | REL-6.1 |
 | 31 | The server goes read-only with a screen open, and comes back | The line within 5 seconds, announced once; it goes by itself | REL-6.3, REL-6.4 |
+| 32 | A stream opened on a server that writes; on one that is read-only; one opened again with the cursor of 3 events ago | `read_only_changed` first, with `false`; with `true`; first, and then the 3 events | REL-6.4 |
+| 33 | An act refused by a read-only server while the stream is held by one that writes; then an act accepted | The line at once; it goes | REL-6.4 |
 
 ## Open verification
 
