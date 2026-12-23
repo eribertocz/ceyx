@@ -9,7 +9,7 @@ use std::time::Duration;
 use ceyx_commands::RemovedDays;
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::CURRENT_VERSION;
-use ceyx_index::snapshot::{Readiness, index_content};
+use ceyx_index::snapshot::{IndexToSnapshot, Readiness};
 use ceyx_maintenance::cleaning::{Cleaned, CleaningInputs};
 use ceyx_maintenance::{CleaningBy, Turns};
 use ceyx_storage::bundle::parse_version;
@@ -84,8 +84,8 @@ async fn snapshot(shared: &Shared, turns: &Turns<'_, '_>) -> Result<(), Failure>
     let Some((positions, sessions)) = library.following.for_snapshot(&shared.index)? else {
         return Ok(());
     };
-    let content = index_content(&library.index, &sessions, positions)?;
-    turns.snapshots_turn(&content, records).await.map(|_| ())
+    let source = IndexToSnapshot::new(&library.index, sessions, positions);
+    turns.snapshots_turn(&source, records).await.map(|_| ())
 }
 
 /// The turn of cleaning, and the record of the activity records it removed (CON-15.8); the days
