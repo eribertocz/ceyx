@@ -405,10 +405,9 @@ impl ObjectStore for TestStore {
             if name.as_str().starts_with("registry/") {
                 script.stale_registry = false;
             }
-            if name.as_str().starts_with("feeds/") {
-                script.feed_creates += 1;
-            }
-            (script.failing_feed_create == Some(script.feed_creates))
+            let is_of_a_feed = name.as_str().starts_with("feeds/");
+            script.feed_creates += usize::from(is_of_a_feed);
+            (is_of_a_feed && script.failing_feed_create == Some(script.feed_creates))
                 .then_some(script.writes_before_failing)
         };
         match fails {
