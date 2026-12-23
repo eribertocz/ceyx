@@ -231,8 +231,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.2.** Six sizes and no other, as size/weight: 40/600 main figure; 28/700 screen title;
   18/600 panel title; 15/400 text; 14/400 table value; 12/500 label. No text below 12 px. The px
   values are at the browser's default font size (DSG-4.7).
-- **DSG-4.3.** Figures always tabular (`font-variant-numeric: tabular-nums`) and right-aligned in
-  columns.
+- **DSG-4.3.** Figures are tabular (`font-variant-numeric: tabular-nums`) in columns, right-aligned,
+  and where they change in place. No other text is: it would widen the hyphen of names and words.
 - **DSG-4.4.** Numbers and dates are formatted with `Intl` as DSG-4.5 decides; the minus sign shown
   is U+2212 (DSG-4.6).
 - **DSG-4.5.** Who decides a format. This rule is the only authority; other rules cite it.
