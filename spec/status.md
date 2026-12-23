@@ -30,7 +30,7 @@ Twelve issues, one for each area, medium or large (FLU-4.3): one session, one pu
 | 1 | Checks of the code | #793 (replaces #778) | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
 | 1 | Finish of the interface | #809 (replaces #795) | DSG-11, DSG-12, the finished screens, UXQ-5 and UXQ-6 but UXQ-5.3 and UXQ-6.2 | Large | `spec/depth` | Release of 0.3.0 |
 | 2 | Commands and logs | #803 (replaces #774) | REL-4, REL-2.4, STO-5.17 | Medium | — | #816 |
-| 2 | Sign-in | #804 (replaces #775) | REL-5 | Large | `spec/delivery-contracts` | #816 |
+| 2 | Sign-in | #819 (replaces #804) | REL-5 | Large | `spec/delivery-contracts` | #816 |
 | 2 | Screens | #810 (replaces #776) | REL-6, UXQ | Large | `spec/delivery-contracts` | #816, #809 |
 | 3 | Observability | #805 | ADM-6.4, ADM-6.8 to ADM-6.15, CON-33.4 | Medium | — | #803, #801 |
 | 3 | Storage and library at size | #806 | STO-3.13, STO-11.17, CON-17.9 | Medium | `spec/at-size` | #801, #803, #796 |
