@@ -18,7 +18,7 @@ use super::id::new_shared_folder_id;
 use super::personal::day_of;
 use super::read::{FolderReading, read_tree_again};
 use super::request::{Requester, TreeRequest};
-use super::witness::{ActRecords, Witnesses};
+use super::witness::{ActRecords, MadeOn, Witnesses};
 use crate::trash::trash_time;
 
 /// The times an act that lost its step to another act is checked again on the new tree
@@ -54,6 +54,8 @@ struct TreePlan<'a> {
     levels: usize,
     /// The condemned content.
     condemned: &'a dyn CondemnedContent,
+    /// The step the act is made on, for its record.
+    made_on: &'a MadeOn,
 }
 
 impl ActPlan for TreePlan<'_> {
@@ -71,6 +73,7 @@ impl ActPlan for TreePlan<'_> {
             let tree = read_tree_again(reading, self.tree).await?;
             let Checked { changes, .. } = check(&self.input, &tree, self.request).await?;
             let changed = apply_all(&tree, changes, self.input.reading.forms, self.levels)?;
+            self.made_on.note(tree.state())?;
             Ok(ActState::On {
                 after: tree.last().cloned(),
                 checked: changed,
@@ -100,7 +103,7 @@ const fn recorded(request: &TreeRequest) -> RecordedAct {
 }
 
 /// The record of `request` on the folder `id`, by `requester`, changing what `checked` says
-/// (CON-15.7, CON-15.16).
+/// (CON-15.7, CON-15.16). The version of its object is the step the plan notes in [`MadeOn`].
 fn act_of(
     requester: &Requester<'_>,
     request: &TreeRequest,
@@ -118,7 +121,7 @@ fn act_of(
         object: Some(ActedOn::Item {
             kind: ActivityRecordActedOnKind::Folder,
             id: id.as_str().to_owned(),
-            version: request.on().cloned(),
+            version: None,
         }),
         change: Change {
             before: checked.before,
@@ -165,9 +168,11 @@ pub async fn run_tree_act(
     for _ in 0..MOST_TURNS {
         let tree = Arc::new(read_tree(acts.reading.store, acts.reading.forms).await?);
         let checked = check(&input, &tree, request).await?;
+        let made_on = MadeOn::default();
         let records = ActRecords {
             witnesses: acts.witnesses,
             act: act_of(requester, request, &id, checked),
+            made_on: Some(&made_on),
         };
         let plan = TreePlan {
             input: ActInput { ..input },
@@ -175,6 +180,7 @@ pub async fn run_tree_act(
             request,
             levels: acts.levels,
             condemned: acts.condemned,
+            made_on: &made_on,
         };
         match run_act(writer, &sequence, &plan, &records).await? {
             ActOutcome::Written(_) => return Ok(id),

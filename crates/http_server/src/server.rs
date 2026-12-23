@@ -1,6 +1,7 @@
 //! The server: it listens on its address, serves TLS on every connection (ADM-8.3), HTTP/2
 //! when the client chooses it by ALPN and HTTP/1.1 otherwise (CON-26.2), and answers each
-//! request through its [`Handler`]. It holds the limits on connections of CON-29.13. The body
+//! request through its [`Handler`], on a task of its own, so that it goes to its end when the
+//! client leaves (STO-3.17). It holds the limits on connections of CON-29.13. The body
 //! of an event stream is written message by message, as it comes (CON-33.6).
 
 use std::convert::Infallible;
@@ -25,6 +26,7 @@ use tokio_rustls::TlsAcceptor;
 
 use crate::accept::{ACCEPT_PAUSE, HANDSHAKE_LIMIT, Listener, OPEN_CONNECTIONS, OpenConnection};
 use crate::body::RequestBody;
+use crate::course::Courses;
 use crate::exchange::{Exchange, internal_answer};
 use crate::handler::Handler;
 use crate::reply::EventStream;
@@ -146,7 +148,7 @@ impl Server {
 
 /// Serves `connection`: TLS first, then HTTP/2 when ALPN chose it and HTTP/1.1 otherwise. A
 /// connection that fails its handshake, does not end it before its deadline, or breaks ends
-/// here with no answer, and gives its place back. The library writes no `Date`: time is read
+/// here with no answer, and gives its place back once its requests in course ended (STO-3.17). The library writes no `Date`: time is read
 /// only through the port Clock and randomness (ENG-4.2).
 async fn serve_connection(
     acceptor: TlsAcceptor,
@@ -169,9 +171,13 @@ async fn serve_connection(
     };
     let peer = peer.ip();
     let is_http_2 = stream.get_ref().1.alpn_protocol() == Some(HTTP_2);
+    let courses = Courses::new(place);
     let service = service_fn(move |request: Request<Incoming>| {
         let exchange = Arc::clone(&exchange);
-        async move { Ok::<_, Infallible>(answer(&exchange, request, peer).await) }
+        let course = courses
+            .clone()
+            .run(async move { answer(&exchange, request, peer).await });
+        async move { Ok::<_, Infallible>(response(course.await.unwrap_or_else(internal_answer))) }
     });
     let connection = TokioIo::new(stream);
     let served = if is_http_2 {
@@ -189,15 +195,10 @@ async fn serve_connection(
             .await
     };
     drop(served);
-    drop(place);
 }
 
 /// The answer to `request` from `peer`.
-async fn answer(
-    exchange: &Exchange,
-    request: Request<Incoming>,
-    peer: IpAddr,
-) -> Response<AnswerBody> {
+async fn answer(exchange: &Exchange, request: Request<Incoming>, peer: IpAddr) -> Answer {
     let (parts, incoming) = request.into_parts();
     let head = RequestHead {
         method: parts.method.as_str().to_owned(),
@@ -212,10 +213,9 @@ async fn answer(
             .map(|(name, value)| (name.as_str().to_owned(), value.as_bytes().to_vec()))
             .collect(),
     };
-    let answer = exchange
+    exchange
         .answer(head, RequestBody::incoming(incoming), peer)
-        .await;
-    response(answer)
+        .await
 }
 
 /// The response of `answer`; when one of its lines cannot be written, the answer of an

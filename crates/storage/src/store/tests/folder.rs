@@ -2,6 +2,7 @@
 
 use super::{TestFolder, code_and_wait, name, open};
 use crate::store::{CreateOutcome, FolderUse, ObjectName, ObjectStore, ReadOutcome};
+use crate::tree::{ReadFuture, Several};
 
 /// The texts of `names`.
 fn texts(names: &[ObjectName]) -> Vec<&str> {
@@ -103,6 +104,24 @@ async fn sto_4_9_a_create_makes_each_missing_directory_of_its_name() {
     assert!(folder.path().join("a").join("b").is_dir());
     let read = store.read(&object, 16).await.unwrap();
     assert_eq!(read, ReadOutcome::Found(vec![4, 5]));
+}
+
+#[tokio::test]
+async fn sto_4_9_creates_at_once_in_one_new_directory_all_succeed() {
+    let folder = TestFolder::new(900);
+    let store = open(folder.path(), FolderUse::Command);
+    for round in 0..10 {
+        let names: Vec<ObjectName> = (0..64)
+            .map(|number| name(&format!("new{round}/a/b/{number}")))
+            .collect();
+        let creates = names
+            .iter()
+            .map(|name| -> ReadFuture<'_, _> { store.create(name, vec![1]) });
+        let mut creates = Several::new(creates);
+        while let Some(created) = creates.next().await {
+            assert_eq!(created.unwrap(), CreateOutcome::Created);
+        }
+    }
 }
 
 #[tokio::test]

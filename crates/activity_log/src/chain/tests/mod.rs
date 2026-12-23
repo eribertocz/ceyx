@@ -3,7 +3,9 @@
 
 mod closing;
 mod day_close;
+mod dropped;
 pub(crate) mod memory_store;
+pub(crate) mod slow_store;
 mod writing;
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
