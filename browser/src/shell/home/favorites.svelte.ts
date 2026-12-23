@@ -65,6 +65,7 @@ export class Favorites {
     const reads = await this.#readAll(ids);
     if (reads !== undefined) {
       this.#read = reads;
+      await this.#readMissing("more");
     }
   }
 
@@ -88,9 +89,12 @@ export class Favorites {
     return this.#ids().slice(0, this.#limit);
   }
 
-  /** Reads what was asked for and not read; a failure of the first read shows the Error state. */
+  /**
+   * Reads what was asked for and not read, and then what the list of the person got meanwhile; a
+   * failure of the first read shows the Error state.
+   */
   async #readMissing(why: "load" | "more"): Promise<void> {
-    const missing = this.#asked().filter((id) => !Object.hasOwn(this.#read, id.text));
+    const missing = this.#missing();
     const reads = await this.#readAll(missing);
     if (reads === undefined) {
       this.state = why === "load" ? "failed" : this.state;
@@ -99,6 +103,14 @@ export class Favorites {
     this.#read = { ...this.#read, ...reads };
     this.failure = undefined;
     this.state = "ready";
+    if (this.#missing().length > 0) {
+      await this.#readMissing("more");
+    }
+  }
+
+  /** The favorites asked for and not read. */
+  #missing(): readonly Identifier[] {
+    return this.#asked().filter((id) => !Object.hasOwn(this.#read, id.text));
   }
 
   /** The items `ids` name, read; none when a read failed, with its failure kept. */
