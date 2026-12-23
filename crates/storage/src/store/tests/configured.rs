@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
 use ceyx_configuration::{Configuration, Registry, read};
@@ -325,4 +326,73 @@ async fn adm_7_9_sto_4_19_credentials_obtained_open_the_store_and_write_nothing(
     assert!(opening.obtain_credentials(&lookup).unwrap().await.is_ok());
     assert!(neighbor.received().is_empty());
     assert!(opening.store().is_some());
+}
+
+/// The answers of a proof that passes until the clock, whose `date` is `date`.
+fn proof_dated(date: &'static str) -> Vec<Script> {
+    let mut scripts = passing_scripts();
+    scripts.pop();
+    scripts.push(Script::Answer(404, vec![("date", date)], Vec::new()));
+    scripts
+}
+
+#[tokio::test]
+async fn sto_4_2_a_running_server_proves_object_storage_again_once_it_is_open() {
+    let folder = TestFolder::new(1_577);
+    let keys = folder.path().join("keys");
+    std::fs::write(&keys, format!("{KEY_IDENTIFIER}\n{SECRET_KEY}\n")).unwrap();
+    let mut scripts = passing_scripts();
+    scripts.pop();
+    // The echo of the second proof is the body of the first: other bytes, against STO-4.1.
+    scripts.extend(proof_dated("Thu, 10 Dec 2026 09:00:04 GMT"));
+    let neighbor = Neighbor::start(scripts).await;
+    let mut opening = opening(&object_configuration(&neighbor, &file_credentials(&keys)));
+    assert!(opening.running_proof().is_none());
+    assert!(opening.prove(&no_variable).await.is_ok());
+    let proved = opening.running_proof().unwrap().prove().await;
+    assert_eq!(proved.clock_offset, None);
+    let code = proved.outcome.unwrap_err().code_text();
+    assert_eq!(code, "CYX_STO_NOT_SUPPORTED");
+}
+
+#[tokio::test]
+async fn sto_4_5_adm_6_6_the_proof_of_a_running_server_gives_the_difference_of_the_clocks() {
+    let folder = TestFolder::new(1_578);
+    let keys = folder.path().join("keys");
+    std::fs::write(&keys, format!("{KEY_IDENTIFIER}\n{SECRET_KEY}\n")).unwrap();
+    for (date, seconds, code) in [
+        ("Thu, 10 Dec 2026 09:00:04 GMT", Some(4), None),
+        (
+            "Thu, 10 Dec 2026 09:00:06 GMT",
+            Some(6),
+            Some("CYX_STO_CLOCK_SKEW"),
+        ),
+        ("no date", None, Some("CYX_STO_NOT_SUPPORTED")),
+    ] {
+        let neighbor = Neighbor::start(proof_dated(date)).await;
+        let mut opening = opening(&object_configuration(&neighbor, &file_credentials(&keys)));
+        opening
+            .obtain_credentials(&no_variable)
+            .unwrap()
+            .await
+            .unwrap();
+        let proved = opening.running_proof().unwrap().prove().await;
+        assert_eq!(proved.clock_offset, seconds.map(Duration::from_secs));
+        assert_eq!(
+            proved.outcome.err().map(|failure| failure.code_text()),
+            code
+        );
+    }
+}
+
+#[tokio::test]
+async fn sto_4_2_sto_4_5_a_running_server_proves_its_folder_again_without_a_clock() {
+    let folder = TestFolder::new(1_579);
+    let mut opening = opening(&folder_configuration(folder.path()));
+    opening.open_folder(FolderUse::Command).unwrap().unwrap();
+    let proof = opening.running_proof().unwrap();
+    for _ in 0..2 {
+        let proved = proof.prove().await;
+        assert_eq!((proved.outcome, proved.clock_offset), (Ok(()), None));
+    }
 }

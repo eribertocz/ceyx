@@ -25,6 +25,10 @@ from conformance.identity.providers import (
 ROOT = Path(__file__).resolve().parent.parent.parent
 EXECUTABLE = Path(os.environ.get("CEYX_EXECUTABLE", ROOT / "target" / "debug" / "ceyx"))
 SESSION_KEY = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+# An invented Ed25519 key in PKCS #8, as PEM, that signs the digests of the activity log.
+SIGNING_KEY = ("-----BEGIN PRIVATE KEY-----\n"
+               "MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
+               "-----END PRIVATE KEY-----\n")
 STOP_SECONDS = 15
 
 
@@ -56,7 +60,7 @@ class Server:
         return self.folder / "ceyx.toml"
 
     def configuration_text(self):
-        """The configuration of 0.2.0: the store in the folder, TLS with the certificate of
+        """The configuration of 0.3.0: the store in the folder, TLS with the certificate of
         `localhost`, the provider as issuer, and the readers' group as the role of readers."""
         return (
             f"[storage]\nfolder = '{self.folder / 'store'}'\n\n"
@@ -65,7 +69,8 @@ class Server:
             f'[identity]\nissuer = "{self.issuer}"\nclient_id = "{CLIENT_ID}"\n'
             'client_secret = { env = "CLIENT_SECRET" }\n\n'
             f'[roles]\nreaders = ["{READERS_GROUP}"]\n\n'
-            '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n\n'
+            '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n'
+            'signing = [{ env = "SIGNING_KEY" }]\n\n'
             '[accipiter]\nresource = "https://accipiter.example"\n'
         )
 
@@ -78,6 +83,7 @@ class Server:
             "TLS_KEY": self.authority.server_key.read_text(encoding="utf-8"),
             "CLIENT_SECRET": CLIENT_SECRET,
             "SESSION_KEY": SESSION_KEY,
+            "SIGNING_KEY": SIGNING_KEY,
         }
 
     def check(self):

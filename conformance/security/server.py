@@ -21,6 +21,10 @@ BINARY_VARIABLE = "CEYX_BINARY"
 # Invented secrets of the run (TST-1.5).
 CLIENT_SECRET = "invented-client-secret-of-the-security-run"
 SESSION_KEY = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+# An invented Ed25519 key in PKCS #8, as PEM, that signs the digests of the activity log.
+SIGNING_KEY = ("-----BEGIN PRIVATE KEY-----\n"
+               "MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
+               "-----END PRIVATE KEY-----\n")
 READERS_GROUP = "invented-readers"
 READY_WITHIN_SECONDS = 60
 READY_PAUSE_SECONDS = 0.2
@@ -36,7 +40,7 @@ def free_port():
 
 
 def configuration(folder, port, issuer, key_count, extra=""):
-    """The configuration of 0.2.0 for the store `folder`, the address `port`, `issuer` and
+    """The configuration of 0.3.0 for the store `folder`, the address `port`, `issuer` and
     `key_count` session keys, read from the variables `SESSION_KEY_0`, `SESSION_KEY_1`…"""
     keys = ", ".join(f"{{ env = \"SESSION_KEY_{index}\" }}" for index in range(key_count))
     return (
@@ -46,7 +50,8 @@ def configuration(folder, port, issuer, key_count, extra=""):
         f"[identity]\nissuer = \"{issuer}\"\nclient_id = \"{CLIENT_ID}\"\n"
         "client_secret = { env = \"CLIENT_SECRET\" }\n\n"
         f"[roles]\nreaders = [\"{READERS_GROUP}\"]\n\n"
-        f"[keys]\nsessions = [{keys}]\n\n"
+        f"[keys]\nsessions = [{keys}]\n"
+        "signing = [{ env = \"SIGNING_KEY\" }]\n\n"
         "[accipiter]\nresource = \"https://accipiter.example\"\n"
         f"{extra}"
     )
@@ -114,6 +119,7 @@ class Server:
         )
         for index, key in enumerate(self.keys):
             environment[f"SESSION_KEY_{index}"] = key
+        environment["SIGNING_KEY"] = SIGNING_KEY
         return environment
 
     def __enter__(self):

@@ -55,6 +55,8 @@ struct Door {
     starts: Mutex<Vec<(String, String)>>,
     /// How many futures of the server ended.
     ended: AtomicUsize,
+    /// How many of them proved the store again (STO-4.2).
+    proved: AtomicUsize,
     /// Whether building the server fails.
     fails: bool,
 }
@@ -70,6 +72,10 @@ impl ServerDoor for Door {
         let identity = started.feed.identity().as_str().to_owned();
         self.starts.lock().unwrap().push((identity, name));
         Ok(Box::pin(async move {
+            let proved = started.store.prove(&*started.proof).await;
+            if proved.outcome.is_ok() {
+                self.proved.fetch_add(1, Ordering::SeqCst);
+            }
             drop(started);
             self.ended.fetch_add(1, Ordering::SeqCst);
         }))
@@ -88,7 +94,15 @@ fn free_port() -> u16 {
 /// The configuration of 0.2.0 of the store folder `folder`, its secrets in variables, with
 /// the lines `more` at its end.
 fn configuration(name: &str, folder: &Path, more: &str) -> PathBuf {
-    let text = format!(
+    file(&format!("{name}.toml"), &configuration_text(folder, more))
+}
+
+/// The table `keys` of [`configuration_text`].
+pub(super) const CONFIGURED_KEYS: &str = "[keys]\n";
+
+/// The text of [`configuration`].
+pub(super) fn configuration_text(folder: &Path, more: &str) -> String {
+    format!(
         "[storage]\nfolder = '{}'\n\n\
          [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:{}\"\n\
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
@@ -98,12 +112,11 @@ fn configuration(name: &str, folder: &Path, more: &str) -> PathBuf {
          [accipiter]\nresource = \"https://accipiter.example\"\n{more}",
         folder.display(),
         free_port()
-    );
-    file(&format!("{name}.toml"), &text)
+    )
 }
 
 /// The secrets of [`configuration`].
-fn secrets() -> MemorySource {
+pub(super) fn secrets() -> MemorySource {
     let mut source = MemorySource::with_variable("CLIENT_SECRET", "invented-secret");
     for (name, value) in [
         ("SESSION_KEY", SESSION_KEY),
@@ -161,6 +174,7 @@ fn adm_7_13_every_step_passes_then_the_server_serves_and_ends_with_passed() {
     );
     assert_eq!(status, ExitStatus::Passed);
     assert_eq!(door.ended.load(Ordering::SeqCst), 1);
+    assert_eq!(door.proved.load(Ordering::SeqCst), 1);
     let starts = door.starts.lock().unwrap();
     assert_eq!(starts.len(), 1);
     assert_eq!(starts[0].0, starts[0].1, "server.name is the feed identity");

@@ -57,6 +57,18 @@ pub(crate) enum Step {
     ServerRegister,
     /// The address of the configuration opened (ADM-7.13).
     ServerListen,
+    /// The turn of the cleaning work taken (ADM-7.16).
+    CleanTurn,
+    /// The condemning phase of cleaning (STO-9.5).
+    CleanCondemn,
+    /// The deleting phase of cleaning (STO-9.7).
+    CleanDelete,
+    /// The digest of each day of the range (ADM-7.15).
+    ActivityDays,
+    /// The chains the digests list (ADM-7.15).
+    ActivityChains,
+    /// The signatures of the digests (ADM-7.15).
+    ActivitySignatures,
 }
 
 impl Step {
@@ -85,6 +97,12 @@ impl Step {
             Self::BrandStore => "brand.store",
             Self::ServerRegister => "server.register",
             Self::ServerListen => "server.listen",
+            Self::CleanTurn => "clean.turn",
+            Self::CleanCondemn => "clean.condemn",
+            Self::CleanDelete => "clean.delete",
+            Self::ActivityDays => "activity.days",
+            Self::ActivityChains => "activity.chains",
+            Self::ActivitySignatures => "activity.signatures",
         }
     }
 }
@@ -154,6 +172,13 @@ impl<'output> Lines<'output> {
     /// `ok <step>`.
     pub(crate) fn ok(&mut self, step: Step) -> Result<(), OutputBroken> {
         self.line(&format!("ok {}", step.name()))
+    }
+
+    /// `ok storage.layout changes <held> <written>`: the layout of the store and the one this
+    /// version writes, the one line that carries more after `ok` (ADM-7.18).
+    pub(crate) fn layout_changes(&mut self, held: u32, written: u32) -> Result<(), OutputBroken> {
+        let step = Step::StorageLayout.name();
+        self.line(&format!("ok {step} changes {held} {written}"))
     }
 
     /// `skip <step>`.
@@ -231,6 +256,22 @@ impl<'output> Lines<'output> {
             failure.code_text(),
             object.as_str()
         ))
+    }
+
+    /// `ok <step>` when `names` holds none, else `FAIL <step> <code> <object>` with the code of
+    /// `failure` for each, in their order. Tells whether it printed `ok`.
+    pub(crate) fn listed<'names>(
+        &mut self,
+        step: Step,
+        failure: &Failure,
+        names: impl IntoIterator<Item = &'names ObjectName>,
+    ) -> Result<bool, OutputBroken> {
+        let mut names = names.into_iter().peekable();
+        if names.peek().is_none() {
+            return self.ok(step).map(|()| true);
+        }
+        names.try_for_each(|name| self.failure_at(step, failure, name))?;
+        Ok(false)
     }
 
     /// `FAIL <step> <code>` for the failure of a backup or a restore, followed by the name of

@@ -79,3 +79,48 @@ async fn sgn_4_8_last_used_is_written_at_most_every_5_minutes() {
         .unwrap();
     assert_eq!(due.record().last_used, whole_milliseconds(after_now(300)));
 }
+
+#[tokio::test]
+async fn adm_6_6_sgn_4_8_sto_7_7_a_use_in_read_only_mode_is_kept_then_written_by_the_first_act() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let cookie = cookie_of(&created);
+    let (act, auto) = (with_cookie(&cookie, "act"), with_cookie(&cookie, "auto"));
+    let sessions = setup.sessions();
+    let minute = Duration::from_mins(1);
+    let step = sessions.limits.idle.checked_sub(minute).unwrap();
+    let seconds = i64::try_from(step.as_secs()).unwrap();
+    setup.store.read_only(true);
+    let objects = setup.store.objects();
+    setup.clock.advance(step);
+    let used = sessions.of_request(&mut feed, &mut memory, &act).await;
+    let at_act = whole_milliseconds(after_now(seconds));
+    assert_eq!(used.unwrap().record().last_used, at_act);
+    setup.clock.advance(step);
+    let later = sessions.of_request(&mut feed, &mut memory, &auto).await;
+    assert_eq!(later.unwrap().record().last_used, at_act, "past the end");
+    assert_eq!(setup.store.objects(), objects, "nothing is written");
+    setup.store.read_only(false);
+    let first = sessions.of_request(&mut feed, &mut memory, &act).await;
+    let written = whole_milliseconds(after_now(2 * seconds));
+    assert_eq!(first.unwrap().record().last_used, written);
+    let mut fresh = HeldSessions::new();
+    let read = sessions.of_request(&mut feed, &mut fresh, &auto).await;
+    assert_eq!(read.unwrap().record().last_used, written);
+}
+
+#[tokio::test]
+async fn sgn_4_3_adm_6_6_a_session_not_used_in_read_only_mode_ends_at_its_idle_end() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let act = with_cookie(&cookie_of(&created), "act");
+    let sessions = setup.sessions();
+    setup.store.read_only(true);
+    setup.clock.advance(sessions.limits.idle);
+    let ended = sessions.of_request(&mut feed, &mut memory, &act).await;
+    assert_eq!(ended.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
+}

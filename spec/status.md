@@ -55,7 +55,7 @@ and add at most 2 minutes to a pull request; the nightly run grows by about 90 m
 ## Plan of 0.3.0 (presented 2026-12-19)
 
 Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
-RDM-8.5). 310 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
+RDM-8.5). 311 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a
 copy checks it before each change of this plan. Each issue is one session; the issues of a wave
 touch disjoint files and run at once (FLU-4.4, FLU-4.5); no issue uses what an issue of its own
 wave delivers. The files of a row include the tests that mirror them (`crates/*/tests/`,
@@ -136,7 +136,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Area | Rows | Issue |
 |---|---|---|
 | CI and tools | C1, #622, #643 | Merged or in review: #622, #643 |
-| CI and tools, the rest | C3, C4, C6, R1 (C2 and C7 moved to 0.4.0) | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #769 is merged |
+| CI and tools, the rest | C3, C4, C6, R1 (C2 and C7 moved to 0.4.0) | #757 (replacing #700, which replaced #286, and adding CIN-3.13), once #782 is merged |
 | Workspace | 1 | One issue: what every other line needs first (FLU-4.4) |
 | Configuration | 2 | #610 |
 | Text | 3 | #668 (it replaces #636): rows 7 and 12c need it first (FLU-4.4) |
@@ -148,12 +148,12 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | Entries, the person and import | 14, 15, 18, 19 | #737 (replacing #732, #728, #714 and #696; with the paired branch `spec/library-trash`) |
 | Web door and limits | 11, 11b, 12, 12c, 19 | #722 (replacing #713 and #692) holds 11, 11b and 12; 12c is in #708; 19 is in #737 |
 | Administration routes, events and two versions | 16, 17, 20a, 20b, 21, 10b | #746 (replacing #744 and #716, which replaced #703), once #737 is merged, with the paired branch `spec/administration-schemas` |
-| The index at its size, and its measurements | M1 | #765 (replacing #763), in parallel with #769 |
-| Commands and composition | 22, 23, B9 | #769 (replacing #762, #760, #756 and #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
-| The server and its store | (rules of 0.1.0) | #770 (it replaces #768), once #769 is merged: the hourly proof (STO-4.2) and the read-only mode (ADM-6.6), which no server used |
+| The index at its size, and its measurements | M1 | #765 (replacing #763), in parallel with #780 |
+| Commands and composition | 22, 23, B9 | #780 (replacing #769, #762, #760, #756 and #699), once #746 and #752 are merged, beside #758, whose areas it mounts |
+| The server and its store | (rules of 0.1.0) | #782 (it replaces #770 and #768), with the paired branch `spec/list-limits`: the hourly proof (STO-4.2), the read-only mode (ADM-6.6), and the lists and the trash bin at their limits |
 | Browser components | B2, B5 | #680 (it replaces #669, #665 and #653), which every screen needs first (FLU-4.4) |
 | Browser foundations | B0, B1, B3 | #726 (replacing #717, which replaced #671; with the return of the focus of `Dialog`; the calls of the paired contracts are in #716) |
-| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #769, which mounts them (B9) |
+| Browser screens | B4, B6, B7a, B7b, B8a, B8b, B8c | #752 (replacing #747, #738, #734, #731 and #698); the areas People, Activity and Health and the personal folders (B8c) are in #758 (replacing #749), in parallel with #780, which mounts them (B9) |
 
 | Wave | # | Issue | Rules | Files | Depends on |
 |---|---|---|---|---|---|
@@ -213,7 +213,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | # | Step | Who |
 |---|---|---|
 | R2 | The gates of CIN-4.2: `check_rule_coverage.py --version 0.3.0` passes; every check of CIN-1.4 from 0.3.0 green (`isolation`, `silence`, `upgrade`, `full-matrix` on the last commit) | Specification author |
-| R3 | The reference images of 0.3.0 approved (FLU-6.5) | Maintainer |
-| R4 | The manual checklist TST-2.2 signed, in Spanish and English, for the paths of the library (folders and permissions; import and find), and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
+| R3 | The reference images of 0.3.0 approved (FLU-6.5): approved on 2026-12-22 as functional and provisional (#779) | Maintainer |
+| R4 | Moved to 0.4.0 on 2026-12-22, and said so in the release notes. The manual checklist TST-2.2 signed, in Spanish and English, for the paths of the library (folders and permissions; import and find), and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
 | R5 | `spec/releases/0.3.0.md`: every change of contract, default and rule; first, the new required key `keys.signing` | Specification author |
 | R6 | The tag `v0.3.0` and the release, as "How a version is closed" of `.claude/lessons.md` says | Maintainer |

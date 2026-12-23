@@ -19,9 +19,12 @@ STARTED_JOB = {"name": "lint", "runner_name": "runner 1", "steps": [{"name": "Se
 WAITING_JOB = {"name": "lint", "runner_name": None, "steps": []}
 
 
-def run(identifier, head, created, status="completed", conclusion="cancelled"):
+def run(identifier, head, created, status="completed", conclusion="cancelled",
+        branch="issue-7-invented"):
+    event = "push" if head == MAIN_HEAD else "pull_request"
     return {"id": identifier, "head_sha": head, "created_at": created, "status": status,
-            "conclusion": conclusion, "run_attempt": 1,
+            "conclusion": conclusion, "run_attempt": 1, "event": event,
+            "head_branch": "main" if head == MAIN_HEAD else branch,
             "html_url": f"https://github.invalid/runs/{identifier}"}
 
 
@@ -56,6 +59,34 @@ class ChooseTest(unittest.TestCase):
         pulls = [pull_request(7, HEAD_A), pull_request(8, HEAD_B)]
         self.assertIsNone(requeue.choose([waiting, run_a], dropped_jobs(run_a), pulls,
                                          MAIN_HEAD))
+
+    def test_cin_3_19_cin_3_17_a_run_that_waits_holds_only_the_dropped_runs_of_its_group(self):
+        """A run waiting for a branch `spec/` lets an implementation go, and the other way."""
+        passed_main = run(3, MAIN_HEAD, "2026-12-20T09:00:00Z", conclusion="success")
+        pulls = [pull_request(7, HEAD_A), pull_request(8, HEAD_B)]
+        for dropped_branch, waiting_branch, runs_again in (
+                ("issue-7-invented", "spec/invented", True),
+                ("spec/invented", "issue-7-invented", True),
+                ("spec/invented", "spec/other", False),
+                ("issue-7-invented", "issue-8-invented", False)):
+            with self.subTest(dropped=dropped_branch, waiting=waiting_branch):
+                dropped = run(1, HEAD_A, "2026-12-20T10:00:00Z", branch=dropped_branch)
+                waiting = run(2, HEAD_B, "2026-12-20T10:05:00Z", status="pending",
+                              conclusion=None, branch=waiting_branch)
+                chosen = requeue.choose([waiting, dropped, passed_main], dropped_jobs(dropped),
+                                        pulls, MAIN_HEAD)
+                self.assertEqual(chosen, dropped if runs_again else None)
+
+    def test_cin_3_19_cin_3_17_main_waits_in_the_group_of_the_repository(self):
+        """While an implementation waits, `main` is not re-run and a specification is."""
+        dropped_main = run(1, MAIN_HEAD, "2026-12-20T09:00:00Z")
+        waiting = run(2, HEAD_B, "2026-12-20T10:05:00Z", status="queued", conclusion=None)
+        specification = run(3, HEAD_A, "2026-12-20T10:00:00Z", branch="spec/invented")
+        pulls = [pull_request(7, HEAD_A), pull_request(8, HEAD_B)]
+        jobs = dropped_jobs(dropped_main, specification)
+        self.assertIsNone(requeue.choose([dropped_main, waiting], jobs, pulls, MAIN_HEAD))
+        self.assertEqual(requeue.choose([dropped_main, waiting, specification], jobs, pulls,
+                                        MAIN_HEAD), specification)
 
     def test_cin_3_19_case_36_a_head_pushed_over_is_never_re_run(self):
         """Test case 36: a dropped head that is no longer the head of its pull request."""

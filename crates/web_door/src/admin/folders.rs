@@ -17,11 +17,12 @@ use ceyx_storage::person::read_person;
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::tree::FolderKind;
 
-use super::page::{Cut, Listed, page_reply};
+use super::asker::AdminAsker;
 use super::query::Query;
 use super::routes::AdminRoutes;
 use super::sessions::PEOPLE_PREFIX;
 use crate::activity::refusal::parameter_invalid;
+use crate::page::{Cut, PageEntry, page_reply};
 
 /// The version of `ceyx.admin_personal_folder` written (CON-67.4).
 const PERSONAL_FOLDER_VERSION: &str = "1.0.0";
@@ -39,13 +40,17 @@ const UNUSED: char = '0';
 const USED: char = '1';
 
 impl AdminRoutes<'_, '_> {
-    /// The answer of `GET /admin/personal_folders` (`after`).
+    /// The answer of `GET /admin/personal_folders` (`after`) of `asker`.
     ///
     /// # Errors
     ///
     /// `CYX_HTTP_CURSOR_INVALID` for a cursor of another list; the failure of the index and of
     /// storage.
-    pub(super) async fn personal_folders(&self, target: &str) -> Result<Reply, Failure> {
+    pub(super) async fn personal_folders(
+        &self,
+        asker: &AdminAsker,
+        target: &str,
+    ) -> Result<Reply, Failure> {
         let query = match Query::read(target, &["after"]) {
             Ok(query) => query,
             Err(name) => return Ok(parameter_invalid(&name)),
@@ -67,7 +72,7 @@ impl AdminRoutes<'_, '_> {
                 .personal_folder(&folder.id, owner, last_used_on, unused)
                 .await?;
             let mark = if unused { UNUSED } else { USED };
-            listed.push(Listed {
+            listed.push(PageEntry {
                 key: format!("{mark}{}", last_used_on.as_str()),
                 id: folder.id.as_str().to_owned(),
                 document: write_admin_personal_folder(&document),
@@ -80,8 +85,8 @@ impl AdminRoutes<'_, '_> {
         let cut = Cut {
             keys: self.cursors,
             after: query.get("after"),
-            checked: b"personal_folders",
-            size: PAGE_SIZE,
+            list: asker.list("GET /admin/personal_folders", b""),
+            limit: PAGE_SIZE,
             now,
         };
         page_reply(

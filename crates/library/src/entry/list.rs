@@ -6,17 +6,13 @@ use std::collections::BTreeSet;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::{EntryDocument, EntryStateKind, GrantsGrantsItem};
-use ceyx_index::library::{
-    FolderView, Freshness, IndexedEntry, LibraryIndex, SearchQuery, TextPlace, Viewer,
-};
-use ceyx_roles::{Action, Actions, Asker, Grant, Level, RoleGrants};
+use ceyx_contracts::generated::{EntryDocument, EntryStateKind};
+use ceyx_index::library::{Chooser, EntryHead, FoundEntry, Freshness, LibraryIndex, SearchQuery};
 use ceyx_text::collation::Collation;
 
 use super::document::{Received, deliver};
-use super::place::{EntryPlace, left_of, place_in};
-use super::state::{identity_of, state_of_body};
-use crate::trash::trash_of;
+use super::viewer::ListViewer;
+use crate::trash::EntryTrash;
 
 /// The order of a list (CON-16.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,93 +43,27 @@ pub struct Listed {
     pub document: EntryDocument,
 }
 
-/// The person who asks, as the index applies them (CON-16.4, CON-65.2), with the folders
-/// and grants of the index the answer is made with.
-pub struct ListViewer<'a> {
-    /// The session.
-    asker: Asker<'a>,
-    /// Which group grants which role.
-    roles: &'a RoleGrants,
-    /// The folder tree and the grants of the index.
-    folders: FolderView,
+/// The page of a list to answer: what comes after a place in its order, and how much of it
+/// (CON-31.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ListPage<'a> {
+    /// The order key and the `id` after which it starts, `None` for the first page.
+    pub after: Option<(&'a str, &'a str)>,
+    /// The most entries.
+    pub limit: usize,
 }
 
-impl<'a> ListViewer<'a> {
-    /// The session `asker`, with the folders the index holds now.
-    ///
-    /// # Errors
-    ///
-    /// `CYX_STO_INDEX_BEHIND` when the index is behind (STO-5.10).
-    pub fn new(
-        asker: Asker<'a>,
-        roles: &'a RoleGrants,
-        index: &LibraryIndex,
-        freshness: &dyn Freshness,
-    ) -> Result<Self, Failure> {
-        Ok(Self {
-            asker,
-            roles,
-            folders: index.folder_view(freshness)?,
-        })
-    }
-}
-
-/// The grants of `items` as Roles takes them.
-fn grants_of(items: &[GrantsGrantsItem]) -> Vec<Grant> {
-    items
-        .iter()
-        .filter_map(|item| {
-            Some(Grant {
-                group: item.group.clone(),
-                level: Level::from_name(item.level.as_str())?,
-            })
-        })
-        .collect()
-}
-
-/// Where `entry` is, from what the index holds (STO-5.4).
-fn place_of(entry: &IndexedEntry, folders: &FolderView, roles: &RoleGrants) -> EntryPlace {
-    let folder_of = |id: &Identifier| folders.folder(id);
-    let grants = |id: &Identifier| grants_of(folders.grants(id));
-    let most = folders.folders().count();
-    let live = |id: &Identifier| folders.folder(id).is_some_and(|folder| !folder.in_trash());
-    match trash_of(entry.trash.as_ref(), &entry.folder, folder_of) {
-        Some(trash) => {
-            let left = live(&trash.from)
-                .then(|| place_in(&trash.from, &folder_of, &grants, most))
-                .flatten();
-            EntryPlace::Trash {
-                left: left_of(left, roles),
-                trash,
-            }
-        }
-        None if live(&entry.folder) => place_in(&entry.folder, &folder_of, &grants, most)
-            .map_or(EntryPlace::Nowhere, EntryPlace::Folder),
-        None => EntryPlace::Nowhere,
-    }
-}
-
-impl ListViewer<'_> {
-    /// The `may` of the person on `entry`, from the index.
-    fn may_of(&self, entry: &IndexedEntry, folders: &FolderView) -> Actions {
-        place_of(entry, folders, self.roles).may(&self.asker, self.roles)
-    }
-}
-
-impl Viewer for ListViewer<'_> {
-    fn may_view(&self, entry: &IndexedEntry, folders: &FolderView) -> bool {
-        !self.may_of(entry, folders).is_empty()
-    }
-
-    fn counts_text(&self, entry: &IndexedEntry, place: TextPlace) -> bool {
-        !matches!(place, TextPlace::Search(_))
-            || self.may_of(entry, &self.folders).contains(Action::Edit)
-    }
+/// The entries of a page of a list, in its order, and whether more come after them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ListedPage {
+    /// The entries.
+    pub entries: Vec<Listed>,
+    /// Whether more come after the last one.
+    pub more: bool,
 }
 
 /// Whether `entry` is kept by `filter`, where it is in the trash bin or not (CON-64.5).
-fn kept(entry: &IndexedEntry, place: &EntryPlace, filter: &ListFilter) -> bool {
-    let trash = place.trash();
+fn kept(entry: &EntryHead, trash: Option<&EntryTrash>, filter: &ListFilter) -> bool {
     let folder_matches = filter.folder.as_ref().is_none_or(|folder| match trash {
         Some(trash) => trash.from == *folder,
         None => entry.folder == *folder,
@@ -143,39 +73,44 @@ fn kept(entry: &IndexedEntry, place: &EntryPlace, filter: &ListFilter) -> bool {
         && filter.kind.is_none_or(|kind| kind == entry.kind)
 }
 
-/// `entry` as the person receives it, from the state the index holds.
+/// The key of `entry` in `order` (CON-16.4).
+fn key_of(entry: &FoundEntry, order: ListOrder) -> &str {
+    match order {
+        ListOrder::Name => entry.name(),
+        ListOrder::Changed => entry.changed(),
+    }
+}
+
+/// The place of `entry` in `order`: its key and its `id` (CON-31.2).
+fn place_of(entry: &FoundEntry, order: ListOrder) -> (&str, &str) {
+    (key_of(entry, order), entry.head().id.as_str())
+}
+
+/// `entry` as the person receives it, with its key in `order`.
 fn listed_of(
-    index: &LibraryIndex,
-    entry: &IndexedEntry,
-    place: &EntryPlace,
-    may: &Actions,
+    viewer: &ListViewer<'_>,
+    entry: &FoundEntry,
     order: ListOrder,
-) -> Result<Option<Listed>, Failure> {
-    let Some(state) = index.entry_state(&entry.id)? else {
-        return Ok(None);
-    };
-    let stored = state_of_body(&state.body, &entry.id)?;
-    let identity = identity_of(&state.body)?;
+) -> Result<Listed, Failure> {
+    let placed = viewer.placed(entry.head());
     let document = deliver(
-        &stored,
+        &entry.state()?,
         &Received {
-            identity: &identity,
-            may,
-            trash: place.trash(),
+            identity: &entry.identity()?,
+            may: &placed.may,
+            trash: placed.trash.as_ref(),
             used_in: None,
         },
     )?;
-    let key = match order {
-        ListOrder::Name => entry.name.clone(),
-        ListOrder::Changed => entry.changed.as_str().to_owned(),
-    };
-    Ok(Some(Listed { key, document }))
+    Ok(Listed {
+        key: key_of(entry, order).to_owned(),
+        document,
+    })
 }
 
 /// The order of two entries of a list: by name in `collation`, or newest change first; ties
 /// broken by `id` (CON-16.4).
-#[must_use]
-pub fn order_of(
+fn order_of(
     order: ListOrder,
     collation: &Collation,
     left: (&str, &str),
@@ -188,84 +123,146 @@ pub fn order_of(
     by_key.then_with(|| left.1.cmp(right.1))
 }
 
-/// Sorts `listed` in `order`.
-fn sorted(mut listed: Vec<Listed>, order: ListOrder, collation: &Collation) -> Vec<Listed> {
-    listed.sort_by(|left, right| {
-        order_of(
-            order,
-            collation,
-            (&left.key, left.document.id.as_str()),
-            (&right.key, right.document.id.as_str()),
-        )
-    });
-    listed
+/// The page of a list, chosen in one reading of the index: once it holds enough entries, one
+/// that comes after them in the order is compared once and left, its texts not read. A person
+/// receives a page, however many entries there are (STO-12.5).
+struct PageChooser<'a> {
+    /// The person.
+    viewer: &'a ListViewer<'a>,
+    /// What the list keeps.
+    filter: &'a ListFilter,
+    /// The order.
+    order: (ListOrder, &'a Collation),
+    /// The page.
+    page: ListPage<'a>,
+    /// The entries held: at most twice the page, and once `more`, with the last of the page at
+    /// its place in the order and those before it in no order.
+    held: Vec<FoundEntry>,
+    /// Whether an entry was left: there are more than a page.
+    more: bool,
 }
 
-/// Every entry the person may view that `filter` keeps, whole, in `order` (CON-16.4,
-/// CON-64.5): a person never receives what they may not view, nor a count of it.
+impl PageChooser<'_> {
+    /// How `entry` compares with the place `other` in the order.
+    fn compare(&self, entry: &FoundEntry, other: (&str, &str)) -> Ordering {
+        let (order, collation) = self.order;
+        order_of(order, collation, place_of(entry, order), other)
+    }
+
+    /// The last entry of the page as it is held, once there are more.
+    fn last(&self) -> Option<&FoundEntry> {
+        self.held.get(self.page.limit.checked_sub(1)?)
+    }
+
+    /// Leaves every entry held but those of the page, the last of them at its place.
+    fn cut(&mut self) {
+        let limit = self.page.limit;
+        if self.held.len() <= limit {
+            return;
+        }
+        self.more = true;
+        if let Some(last) = limit.checked_sub(1) {
+            let mut held = std::mem::take(&mut self.held);
+            let order = self.order.0;
+            held.select_nth_unstable_by(last, |left, right| {
+                self.compare(left, place_of(right, order))
+            });
+            self.held = held;
+        }
+        self.held.truncate(limit);
+    }
+
+    /// The page, each entry whole.
+    fn finish(mut self) -> Result<ListedPage, Failure> {
+        self.cut();
+        let mut held = std::mem::take(&mut self.held);
+        let order = self.order.0;
+        held.sort_unstable_by(|left, right| self.compare(left, place_of(right, order)));
+        let entries = held
+            .iter()
+            .map(|entry| listed_of(self.viewer, entry, order))
+            .collect::<Result<_, _>>()?;
+        Ok(ListedPage {
+            entries,
+            more: self.more,
+        })
+    }
+}
+
+impl Chooser for PageChooser<'_> {
+    fn wants(&self, entry: &FoundEntry) -> bool {
+        let placed = self.viewer.placed(entry.head());
+        let after = self.page.after;
+        kept(entry.head(), placed.trash.as_ref(), self.filter)
+            && after.is_none_or(|after| self.compare(entry, after).is_gt())
+            && (!self.more
+                || self
+                    .last()
+                    .is_some_and(|last| self.compare(entry, place_of(last, self.order.0)).is_lt()))
+    }
+
+    fn take(&mut self, entry: FoundEntry) {
+        self.held.push(entry);
+        if self.held.len() > 2 * self.page.limit {
+            self.cut();
+        }
+    }
+}
+
+/// The page `page` of the entries the person may view that `filter` keeps, each whole, in
+/// `order` (CON-16.4, CON-64.5): a person never receives what they may not view, nor a count of
+/// it.
 ///
 /// # Errors
 ///
-/// `CYX_STO_INDEX_BEHIND` when the index is behind (STO-5.10); `CYX_STO_CORRUPT` when a state
-/// is damaged.
+/// `CYX_STO_INDEX_BEHIND` when the index is behind (STO-5.10).
 pub fn list_entries(
-    index: &LibraryIndex,
-    freshness: &dyn Freshness,
+    (index, freshness): (&LibraryIndex, &dyn Freshness),
     viewer: &ListViewer<'_>,
     filter: &ListFilter,
-    order: ListOrder,
-    collation: &Collation,
-) -> Result<Vec<Listed>, Failure> {
-    let mut listed = Vec::new();
-    for entry in index.list(freshness, viewer, None)? {
-        let place = place_of(&entry, &viewer.folders, viewer.roles);
-        if !kept(&entry, &place, filter) {
-            continue;
-        }
-        let may = place.may(&viewer.asker, viewer.roles);
-        listed.extend(listed_of(index, &entry, &place, &may, order)?);
-    }
-    Ok(sorted(listed, order, collation))
+    (order, collation): (ListOrder, &Collation),
+    page: ListPage<'_>,
+) -> Result<ListedPage, Failure> {
+    let mut chooser = PageChooser {
+        viewer,
+        filter,
+        order: (order, collation),
+        page,
+        held: Vec::new(),
+        more: false,
+    };
+    index.list_found(freshness, viewer, filter.folder.as_ref(), &mut chooser)?;
+    chooser.finish()
 }
 
-/// Every entry out of the trash bin the person may view whose name, description or tags match
-/// `query`, or whose tab names and panel titles do for a person who receives the draft, of
-/// `kind` when given, in the order `name` (CON-65.1, CON-65.2).
+/// The page `page` of the entries out of the trash bin the person may view whose name,
+/// description or tags match `query`, or whose tab names and panel titles do for a person who
+/// receives the draft, of `kind` when given, in the order `name` (CON-65.1, CON-65.2).
 ///
 /// # Errors
 ///
 /// As [`list_entries`].
 pub fn search_entries(
-    index: &LibraryIndex,
-    freshness: &dyn Freshness,
+    (index, freshness): (&LibraryIndex, &dyn Freshness),
     viewer: &ListViewer<'_>,
     query: &SearchQuery,
     kind: Option<EntryStateKind>,
     collation: &Collation,
-) -> Result<Vec<Listed>, Failure> {
-    let mut found = Vec::new();
-    let mut after: Option<Identifier> = None;
-    loop {
-        let page = index.search(freshness, viewer, query, &BTreeSet::new(), after.as_ref())?;
-        after = page.entries.last().map(|entry| entry.id.clone());
-        found.extend(page.entries);
-        if !page.more {
-            break;
-        }
-    }
+    page: ListPage<'_>,
+) -> Result<ListedPage, Failure> {
     let filter = ListFilter {
         folder: None,
         kind,
         trash: false,
     };
-    let mut listed = Vec::new();
-    for entry in found {
-        let place = place_of(&entry, &viewer.folders, viewer.roles);
-        if !kept(&entry, &place, &filter) {
-            continue;
-        }
-        let may = place.may(&viewer.asker, viewer.roles);
-        listed.extend(listed_of(index, &entry, &place, &may, ListOrder::Name)?);
-    }
-    Ok(sorted(listed, ListOrder::Name, collation))
+    let mut chooser = PageChooser {
+        viewer,
+        filter: &filter,
+        order: (ListOrder::Name, collation),
+        page,
+        held: Vec::new(),
+        more: false,
+    };
+    index.search_found(freshness, viewer, (query, &BTreeSet::new()), &mut chooser)?;
+    chooser.finish()
 }

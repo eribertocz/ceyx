@@ -1,9 +1,9 @@
 //! `POST /admin/activity/verify` (`from`, `to`, as parameters; no body): the chains of the days
 //! from `from` to `to`, at most 31,
-//! checked as `ceyx activity verify` checks them, on the server that answers, as
+//! checked as `ceyx activity verify` checks them, a day past `keep.activity` by its digest alone, on the server that answers, as
 //! `ceyx.activity_verification` (CON-67.6, CON-15.12). It writes nothing and is not an act.
 
-use ceyx_activity_log::verify::{Finding, FindingKind, verify_days};
+use ceyx_activity_log::verify::{Finding, FindingKind, RecordsKept, verify_days};
 use ceyx_contracts::document::{SafeInteger, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
@@ -40,8 +40,12 @@ impl AdminRoutes<'_, '_> {
             Ok(range) => range,
             Err(invalid) => return Ok(parameter_invalid(invalid.name())),
         };
-        let findings =
-            verify_days(self.store, self.published_keys, range.first(), range.last()).await?;
+        let kept = RecordsKept {
+            days: self.keep_activity_days,
+            now: self.clock.wall_time(),
+        };
+        let (first, last) = (range.first(), range.last());
+        let findings = verify_days(self.store, self.published_keys, first, last, kept).await?;
         let document = verification_document(range.days().len(), findings.first())?;
         let bytes = canonical_bytes(&write_activity_verification(&document));
         Ok(Reply::new(Status::Ok, ReplyBody::Json(bytes)))

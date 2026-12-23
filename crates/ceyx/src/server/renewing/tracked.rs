@@ -9,7 +9,7 @@ use ceyx_clock_and_randomness::{MonotonicInstant, WallTime};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::SessionsSessionKind;
 use ceyx_events::{SessionLifetimes, SessionTimes, has_come};
-use ceyx_sign_in::renewal::{HeldClaim, Renewal, WatchedClaim};
+use ceyx_sign_in::renewal::{HeldClaim, KeptRenewal, Renewal, WatchedClaim};
 use ceyx_sign_in::session::SessionRecord;
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::SessionIdentifier;
@@ -28,6 +28,8 @@ pub(crate) enum Waiting {
     Watching(WatchedClaim),
     /// The pause after a try that could not reach the provider (SGN-5.5).
     Unreachable(HeldClaim),
+    /// The end of the read-only mode, which refused the step of the renewal (ADM-6.6).
+    Unwritten(KeptRenewal),
 }
 
 /// A session this server keeps renewed.
@@ -152,6 +154,7 @@ impl RenewedSessions {
                 let pause = held.pause();
                 (Waiting::Unreachable(held), pause, None)
             }
+            Ok(Renewal::Unwritten(kept)) => (Waiting::Unwritten(kept), LOOK_EVERY, None),
             Ok(Renewal::Ended) => {
                 tracked.remove(&sequence);
                 return Ok(());
@@ -165,8 +168,10 @@ impl RenewedSessions {
         if let Some(kept) = tracked.get_mut(&sequence) {
             kept.waiting = waiting;
             kept.next = now.checked_add(after).unwrap_or(now);
-            if let Some(times) = times {
-                kept.times = times;
+            if let Some((kind, mut times)) = times {
+                // A use kept in memory by the read-only mode is later than the one written.
+                times.last_used = times.last_used.max(kept.times.1.last_used);
+                kept.times = (kind, times);
             }
         }
         Ok(())

@@ -16,6 +16,7 @@
 mod checked;
 mod content;
 mod end;
+mod named;
 mod names;
 mod step;
 mod step_bytes;
@@ -23,6 +24,7 @@ mod write;
 
 pub use content::{ContentName, read_content, write_content};
 pub use end::{end_after, end_of, state_of};
+pub(crate) use named::{first_gap, named_contents};
 pub use names::{SequenceName, StepNumber};
 pub use step::{Step, StepRead, read_step};
 pub use write::{NewStep, StepHolding, StepPlace, StepWriter, WriteOutcome};

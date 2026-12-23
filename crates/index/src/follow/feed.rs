@@ -12,7 +12,7 @@ use super::ports::{Damage, Ports};
 use super::settle::Unsettled;
 
 /// The prefix of the name of a feed, before its feed identity (STO-2.3).
-const FEED_PREFIX: &str = "feeds/";
+pub(super) const FEED_PREFIX: &str = "feeds/";
 
 /// The last sign of life read from a feed (STO-7.5).
 pub(super) struct SignOfLife {
@@ -32,7 +32,10 @@ pub(super) struct Followed {
     pub(super) identity: Uuid,
     /// The feed, `feeds/<identity>`.
     pub(super) sequence: SequenceName,
-    /// The last step read, `None` before its first.
+    /// The number of the last step read, or of the one the follower began after (STO-5.5);
+    /// `None` before its first.
+    pub(super) position: Option<StepNumber>,
+    /// The last step read, `None` until this follower reads one.
     pub(super) last: Option<Step>,
     /// The instant this server first followed it.
     pub(super) since: MonotonicInstant,
@@ -56,6 +59,7 @@ impl Followed {
         Ok(Self {
             identity,
             sequence,
+            position: None,
             last: None,
             since,
             sign: None,
@@ -71,10 +75,8 @@ impl Followed {
 
     /// The number of the step after the last one read, `None` after the last number.
     pub(super) fn next_number(&self) -> Option<StepNumber> {
-        match &self.last {
-            None => Some(StepNumber::FIRST),
-            Some(step) => step.number().next(),
-        }
+        self.position
+            .map_or(Some(StepNumber::FIRST), StepNumber::next)
     }
 }
 
@@ -145,6 +147,7 @@ impl Reading<'_, '_> {
             self.note(feed, record, now);
         }
         feed.ended = records.last().is_some_and(FeedRecord::ends_the_feed);
+        feed.position = Some(step.number());
         feed.last = Some(step);
         true
     }

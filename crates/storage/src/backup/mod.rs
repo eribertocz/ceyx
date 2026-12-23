@@ -9,7 +9,7 @@
 //! the store.
 //!
 //! What is kept (STO-11.16): every step of every sequence but `registry`, the sequences under
-//! `feeds/` and, from 0.2.0, the sealed sequences under `sessions/`, `sign_in_attempts/` and
+//! `feeds/` and, from 0.3.0, `work/`, and, from 0.2.0, the sealed sequences under `sessions/`, `sign_in_attempts/` and
 //! `renewal_claims/` (STO-7.6), and the content objects those steps name; nothing under
 //! `proof/`. An archive holds no sealed step, and a restore refuses one.
 //!
@@ -23,7 +23,6 @@ pub use verify::{VerifiedArchive, verify_archive};
 
 mod cut;
 mod file;
-mod named;
 mod names;
 mod objects;
 mod restore;

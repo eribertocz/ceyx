@@ -91,7 +91,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 - **CON-63.3.** **Order.** `changes` is ordered by the `id` of the folder or entry, then by
   `group`, both in the order of their code points, so the same tree and the same act give the
   same bytes (ENG-4.1).
-- **CON-63.4.** Limits (constants): an access preview is at most 1 MiB; 1 000 changes.
+- **CON-63.4.** Limits (constants): an access preview is at most 2 MiB; 1 000 changes.
 
 ## CON-64 `ceyx.page` and the parameters of a list
 
@@ -113,7 +113,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 |---|---|---|---|
 | `contract`, `contract_version` | string | Yes | `ceyx.page` |
 | `items` | array | Yes | At most 200 documents, each of a contract of CON-64.1; empty when nothing is listed |
-| `after` | string | No | The cursor of the next page (CON-31.2), 1 to 512 characters; absent on the last page |
+| `after` | string | No | The cursor of the next page (CON-31.2), 1 to 2 048 characters; absent on the last page |
 
 - **CON-64.3.** **Query parameters.** A parameter of a list is `name=value` in the query
   string, each at most once, with the values of its rule; a value of a boolean parameter is
@@ -129,7 +129,9 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
   in the `order` `name` (when absent), `changed` or `opened`. Without `trash`, the entries out
   of the trash bin; with it, only those in it, and with `folder` those that came from it
   (`trash.from`).
-- **CON-64.6.** Limits (constants): a page is at most 16 MiB and 200 items.
+- **CON-64.6.** Limits (constants): a page is at most 16 MiB and 200 items. A page ends before
+  the item that would take it past 16 MiB, and `after` gives the rest: fewer items than `limit`
+  never mean that the list ended, only the absence of `after` does.
 
 ## CON-65 Search in 0.3.0
 
@@ -186,3 +188,5 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | 17 | `recover` of one entry of case 15, then `recover_folder` | The entry goes to the personal folder; the folder returns with its sub-folder and the other entry, one record `recover_folder` | CON-66.2, CON-66.3 |
 | 18 | `recover_folder` when a sibling with the same name was created meanwhile | `CYX_LIB_NAME_TAKEN`; nothing recovered | CON-66.3 |
 | 19 | The trash time of the folder of case 15 passes | The folder, its sub-folder and the entries with `with` are removed together | CON-66.4 |
+| 20 | `POST /search?colour=red`; `GET /entries` with `limit` twice | `CYX_HTTP_PARAMETER_INVALID` at `/colour` and at `/limit`; nothing read | CON-31.5, CON-64.3 |
+| 21 | `GET /folders?limit=200` of 200 folders, each with 100 grants to groups of 256 characters of 4 bytes | Pages of at most 16 MiB, each but the last with `after`; the 200 folders once each | CON-64.6 |

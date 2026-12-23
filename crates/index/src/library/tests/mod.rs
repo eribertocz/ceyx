@@ -1,9 +1,10 @@
 //! The tests of the library in the index (STO-5.2, STO-5.4, STO-5.12, STO-5.16), with a store in
-//! memory of their own, one file per part: building from the feeds, the answers, search, and the
-//! start without a snapshot.
+//! memory of their own, one file per part: building from the feeds, the answers, search, what is
+//! held in little memory, and the start without a snapshot.
 
 mod answers;
 mod building;
+mod compact;
 mod search;
 pub(crate) mod start;
 
@@ -15,7 +16,7 @@ use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_contracts::document::{ContractName, Identifier, Node, canonical_bytes};
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::{
-    EntryStateDocument, EntryStateSearch, StepBody, Uuid, read_entry_state, read_grants,
+    Date, EntryStateDocument, EntryStateSearch, StepBody, Uuid, read_entry_state, read_grants,
     write_entry_state, write_grants,
 };
 use ceyx_storage::feed::{FeedRecord, Outcome};
@@ -25,9 +26,13 @@ use ceyx_storage::sequence::{
     WriteOutcome,
 };
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
-use ceyx_storage::tree::{Folder, FolderKind, TreeChange, apply, read_tree, write_parts};
+use ceyx_storage::tree::{
+    Folder, FolderKind, FolderOwner, FolderTrash, TreeChange, apply, read_tree, write_parts,
+};
 
-use super::{FolderView, Freshness, IndexedEntry, LibraryIndex, TextNameForm, TextPlace, Viewer};
+use super::{
+    EntryHead, FolderView, Freshness, IndexedEntry, LibraryIndex, TextNameForm, TextPlace, Viewer,
+};
 use crate::follow::FeedSink;
 
 /// 2026-12-10T09:00:12.500Z in nanoseconds since 1970.
@@ -38,7 +43,7 @@ const WRITER: &str = "01938f2a-0000-7000-8000-000000000077";
 
 /// A store in memory, which can be made to fail.
 #[derive(Default)]
-pub(crate) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>, AtomicBool);
+pub(crate) struct MemoryStore(Mutex<BTreeMap<String, Vec<u8>>>, AtomicBool, AtomicBool);
 
 /// The failure of a store that cannot be reached.
 fn unreachable_store() -> Failure {
@@ -52,6 +57,11 @@ impl MemoryStore {
     /// Makes every read and list fail, or answer again.
     pub(crate) fn fail(&self, failing: bool) {
         self.1.store(failing, Ordering::SeqCst);
+    }
+
+    /// Makes every read of content fail, or answer again.
+    pub(crate) fn fail_content(&self, failing: bool) {
+        self.2.store(failing, Ordering::SeqCst);
     }
 
     /// Fails when the store was made to fail.
@@ -89,6 +99,9 @@ impl ObjectStore for MemoryStore {
     fn read<'a>(&'a self, name: &'a ObjectName, _: u64) -> StoreFuture<'a, ReadOutcome> {
         Box::pin(async move {
             self.answer()?;
+            if name.as_str().starts_with("content/") && self.2.load(Ordering::SeqCst) {
+                return Err(unreachable_store());
+            }
             Ok(self
                 .0
                 .lock()
@@ -197,15 +210,59 @@ impl Ports {
 
     /// Creates the shared folder `id` named `folder_name` at the top of the tree.
     pub(crate) async fn folder(&self, store: &MemoryStore, id: &str, folder_name: &str) -> Step {
-        let forms = TextNameForm::new().unwrap();
-        let on = read_tree(store, &forms).await.unwrap();
-        let change = TreeChange::Create(Folder {
+        let folder = Folder {
             id: identifier(id),
             name: folder_name.to_owned(),
             parent: None,
             kind: FolderKind::Shared,
             trash: None,
-        });
+        };
+        self.create_folder(store, folder).await
+    }
+
+    /// Creates a shared folder, a personal one and one in the trash bin, a step each.
+    pub(crate) async fn folders_of_every_kind(&self, store: &MemoryStore) {
+        let owner = FolderOwner {
+            issuer: "https://login.example.invalid".to_owned(),
+            subject: "a1b2c3d4".to_owned(),
+        };
+        let at = dashboard().changed;
+        let shared = Folder {
+            id: identifier("f_sales"),
+            name: "Sales".to_owned(),
+            parent: None,
+            kind: FolderKind::Shared,
+            trash: None,
+        };
+        let personal = Folder {
+            id: identifier("f_personal"),
+            kind: FolderKind::Personal {
+                owner: owner.clone(),
+                last_used_on: Date::parse("2026-12-10").unwrap(),
+            },
+            ..shared.clone()
+        };
+        let trashed = Folder {
+            id: identifier("f_old"),
+            trash: Some(FolderTrash {
+                since: at.clone(),
+                until: at,
+                from: Some(identifier("f_sales")),
+                with: Some(identifier("f_top")),
+                by: owner,
+            }),
+            ..shared.clone()
+        };
+        for folder in [shared, personal, trashed] {
+            self.create_folder(store, folder).await;
+        }
+    }
+
+    /// Creates `folder` in the tree.
+    async fn create_folder(&self, store: &MemoryStore, folder: Folder) -> Step {
+        let forms = TextNameForm::new().unwrap();
+        let on = read_tree(store, &forms).await.unwrap();
+        let change = TreeChange::Create(folder);
         let changed = apply(&on, change, &forms, 10).unwrap();
         let content = write_parts(store, &changed, &NoneCondemned).await.unwrap();
         self.write(store, "folders", changed.after(), content.holding)
@@ -350,11 +407,11 @@ pub(crate) struct Person {
 }
 
 impl Viewer for Person {
-    fn may_view(&self, entry: &IndexedEntry, _: &FolderView) -> bool {
+    fn may_view(&self, entry: &EntryHead, _: &FolderView) -> bool {
         !self.hidden_folders.contains(&entry.folder.as_str())
     }
 
-    fn counts_text(&self, _: &IndexedEntry, place: TextPlace) -> bool {
+    fn counts_text(&self, _: &EntryHead, place: TextPlace) -> bool {
         !matches!(place, TextPlace::Search(at) if self.removed_texts.contains(&at))
     }
 }

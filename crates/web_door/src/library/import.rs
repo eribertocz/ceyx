@@ -1,16 +1,17 @@
 //! `POST /entries`: the file of an import, or a way of CON-16.11 that comes in a later version
 //! (EXP-7.8, CON-62.5).
 
+use ceyx_activity_log::record::RecordedAct;
 use ceyx_contracts::generated::LibraryRequestRequest as Asked;
 use ceyx_http_server::{InboundRequest, Reply, Status};
 use ceyx_index::library::LibraryIndex;
 use ceyx_library::entry::ListViewer;
-use ceyx_library::import::{ImportRequest, run_import};
+use ceyx_library::import::{ImportFailure, ImportRequest, run_import};
 
 use super::body::read_request;
 use super::entries::{IndexUses, entry_reply};
 use super::parameters::Query;
-use super::person::{ActedOn, LibraryPerson};
+use super::person::LibraryPerson;
 use super::refusal::{Later, import_refused, not_yet_available, parameter_invalid};
 use super::routes::{LibraryRoutes, request_id_of};
 
@@ -83,10 +84,16 @@ impl LibraryRoutes<'_> {
         let asked = ImportRequest { file, folder };
         match run_import(self.acts(), &requester, self.slots, asked, &uses).await {
             Ok(entry) => {
-                self.sessions.acted(ActedOn::Entry(entry.id.clone()));
+                self.entry_acted(&entry);
                 entry_reply(Status::Created, &entry)
             }
-            Err(refusal) => import_refused(refusal),
+            Err(refusal) => {
+                let act = RecordedAct::Import;
+                let failure = self
+                    .refused_in_folder(&requester, act, folder, refusal.failure)
+                    .await;
+                import_refused(ImportFailure { failure, ..refusal })
+            }
         }
     }
 }

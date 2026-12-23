@@ -8,16 +8,19 @@ use ceyx_contracts::generated::{
     EntryStateContentName, EntryStateContract, EntryStateCreated, EntryStateDocument,
     EntryStateKind, EntryStatePerson, EntryStateTrash, Instant,
 };
-use ceyx_library::entry::{entry_body, entry_sequence};
+use ceyx_library::entry::{entry_body, entry_sequence, read_entry};
 use ceyx_library::trash::trash_time;
 use ceyx_storage::act::run_act;
 use ceyx_storage::person::{ForgottenFolder, trash_personal_folder};
 use ceyx_storage::removal::{SequenceState, read_sequence};
 use ceyx_storage::sequence::{NewStep, SequenceName, StepHolding};
-use ceyx_storage::tree::{FolderOwner, TreeAct, TreeChange, read_tree};
+use ceyx_storage::tree::{
+    FolderKind, FolderOwner, HeldTree, RecoveredInto, TreeAct, TreeChange, read_tree,
+    recover_changes, trash_changes,
+};
 
-use super::cleaning::{Unrecorded, turn};
-use super::{NoneCondemned, Server, kept};
+use super::cleaning::{Unrecorded, inputs, turn};
+use super::{NoneCondemned, Server, kept, settings};
 use crate::cleaning::Cleaned;
 
 /// The person of the tests.
@@ -29,7 +32,7 @@ fn ana() -> FolderOwner {
 }
 
 /// A dashboard in the trash bin until `until`, whose first version is the content `digits`.
-fn trashed_dashboard(id: &Identifier, digits: &str, until: &str) -> EntryStateDocument {
+pub(super) fn trashed_dashboard(id: &Identifier, digits: &str, until: &str) -> EntryStateDocument {
     let at = Instant::parse("2026-12-18T09:00:00.000Z").unwrap();
     let person = EntryStatePerson {
         issuer: ana().issuer,
@@ -148,4 +151,129 @@ async fn sto_9_10_con_17_7_a_folder_past_its_time_leaves_the_tree_at_the_delete_
             .folder(&folder_id)
             .is_none()
     );
+}
+
+/// The folder `id` in `parent`, shared.
+fn shared_folder(server: &Server, id: &str, parent: Option<&str>) -> TreeChange {
+    let day = ceyx_library::folder::day_of(server.clock.wall_time()).unwrap();
+    let id = Identifier::parse(id).unwrap();
+    let name = id.as_str().to_owned();
+    let mut folder = ceyx_library::folder::new_personal_folder(id, &ana(), name, day);
+    folder.kind = FolderKind::Shared;
+    folder.parent = parent.and_then(Identifier::parse);
+    TreeChange::Create(folder)
+}
+
+/// Runs `changes` as one act on the tree of `server`.
+async fn change_tree(server: &Server, changes: Vec<TreeChange>) {
+    let act = TreeAct {
+        changes,
+        forms: kept(ceyx_index::library::TextNameForm::new().unwrap()),
+        condemned: kept(NoneCondemned),
+        levels: 8,
+    };
+    let folders = SequenceName::new("folders").unwrap();
+    run_act(server.writer, &folders, &act, &Unrecorded)
+        .await
+        .unwrap();
+}
+
+/// The tree of `server`.
+async fn tree_of(server: &Server) -> HeldTree {
+    let forms = ceyx_index::library::TextNameForm::new().unwrap();
+    read_tree(server.store, &forms).await.unwrap()
+}
+
+/// The folder `f_top`, `f_under` in it, and the entries `d_a` in the first, `d_b` and `d_c` in
+/// the other, all sent to the trash bin for an hour by the deletion of `f_top`.
+async fn a_folder_deleted_with_3_entries(server: &Server) {
+    let folders = vec![
+        shared_folder(server, "f_top", None),
+        shared_folder(server, "f_under", Some("f_top")),
+    ];
+    change_tree(server, folders).await;
+    for (id, folder) in [("d_a", "f_top"), ("d_b", "f_under"), ("d_c", "f_under")] {
+        let id = Identifier::parse(id).unwrap();
+        let mut state = trashed_dashboard(&id, &"cd".repeat(32), "2026-12-18T10:00:00.000Z");
+        state.trash = None;
+        id.as_str().clone_into(&mut state.name);
+        state.folder = Identifier::parse(folder).unwrap();
+        let step = NewStep {
+            holding: StepHolding::State(entry_body(&state).unwrap()),
+            record_id: None,
+            claim: None,
+        };
+        let sequence = entry_sequence(&id).unwrap();
+        server.writer.write(&sequence, None, step).await.unwrap();
+    }
+    let hour = std::time::Duration::from_hours(1);
+    let time = trash_time(server.clock.wall_time(), hour, ana()).unwrap();
+    let top = Identifier::parse("f_top").unwrap();
+    let deleted = trash_changes(&tree_of(server).await, &top, &time).unwrap();
+    change_tree(server, deleted).await;
+}
+
+/// Which of the folders and entries of [`a_folder_deleted_with_3_entries`] are left.
+async fn left(server: &Server) -> Vec<&'static str> {
+    let tree = tree_of(server).await;
+    let mut left = Vec::new();
+    for id in ["f_top", "f_under", "d_a", "d_b", "d_c"] {
+        let named = Identifier::parse(id).unwrap();
+        let entry = read_entry(server.store, &named).await.unwrap();
+        if tree.folder(&named).is_some() || entry.is_some() {
+            left.push(id);
+        }
+    }
+    left
+}
+
+#[tokio::test]
+async fn con_66_4_sto_9_10_case_43_a_folder_goes_with_its_3_entries_in_one_turn() {
+    let server = Server::new().await;
+    a_folder_deleted_with_3_entries(&server).await;
+    server.advance_hours(2);
+    assert!(matches!(turn(&server, &[]).await, Cleaned::Condemned(_)));
+    assert_eq!(left(&server).await.len(), 5);
+    server.advance_hours(25);
+    assert!(matches!(turn(&server, &[]).await, Cleaned::Deleted(_)));
+    assert_eq!(left(&server).await, Vec::<&str>::new());
+}
+
+#[tokio::test]
+async fn con_66_4_con_66_3_what_was_recovered_before_the_delete_turn_stays() {
+    let server = Server::new().await;
+    a_folder_deleted_with_3_entries(&server).await;
+    server.advance_hours(2);
+    assert!(matches!(turn(&server, &[]).await, Cleaned::Condemned(_)));
+    let top = Identifier::parse("f_top").unwrap();
+    let recovered = recover_changes(&tree_of(&server).await, &top, &RecoveredInto::Before).unwrap();
+    change_tree(&server, recovered).await;
+    server.advance_hours(25);
+    assert!(matches!(turn(&server, &[]).await, Cleaned::Deleted(_)));
+    assert_eq!(left(&server).await.len(), 5, "folders and entries");
+}
+
+#[tokio::test]
+async fn con_66_4_con_66_3_sto_9_7_what_is_recovered_during_the_delete_turn_keeps_all_it_had() {
+    let server = Server::new().await;
+    a_folder_deleted_with_3_entries(&server).await;
+    let digits = "cd".repeat(32);
+    let content = format!("content/{digits}/0");
+    server.store.put(&content, b"version".to_vec());
+    server.advance_hours(2);
+    let turns = server.turns(settings());
+    let removable = turns.removable(inputs(&server, &[])).await.unwrap();
+    assert!(removable.names.len() >= 4, "3 entries and their content");
+
+    let top = Identifier::parse("f_top").unwrap();
+    let recovered = recover_changes(&tree_of(&server).await, &top, &RecoveredInto::Before).unwrap();
+    change_tree(&server, recovered).await;
+    let ended = turns
+        .delete_found(inputs(&server, &[]), &removable.names, &removable)
+        .await
+        .unwrap();
+
+    assert_eq!(ended, Cleaned::Deleted(0));
+    assert_eq!(left(&server).await.len(), 5, "folders and entries");
+    assert_eq!(server.store.names(&content).len(), 1);
 }

@@ -4,19 +4,38 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
 
+use ceyx_contracts::error::Failure;
 use ceyx_http_client::OutboundFailure;
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
 use crate::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
+use crate::session::tests::read_only_refusal;
 
 /// A store in memory, whose objects another server can create first.
 #[derive(Default)]
 pub(super) struct MemoryStore(
     Mutex<BTreeMap<String, Vec<u8>>>,
     Mutex<BTreeMap<String, Vec<u8>>>,
+    /// The creates still answered, and how every later one fails; `None` when none does.
+    Mutex<Option<(usize, Failure)>>,
 );
 
 impl MemoryStore {
+    /// Answers `creates` more creates, then refuses every one, as the read-only mode does.
+    pub(super) fn read_only_after(&self, creates: usize) {
+        self.failing_after(creates, read_only_refusal());
+    }
+
+    /// Answers `creates` more creates, then fails every one with `failure`.
+    pub(super) fn failing_after(&self, creates: usize, failure: Failure) {
+        *self.2.lock().unwrap() = Some((creates, failure));
+    }
+
+    /// Refuses no create any more.
+    pub(super) fn writable(&self) {
+        *self.2.lock().unwrap() = None;
+    }
+
     /// The names of the objects that start with `prefix`.
     pub(super) fn names(&self, prefix: &str) -> Vec<String> {
         let objects = self.0.lock().unwrap();
@@ -42,6 +61,12 @@ impl MemoryStore {
 impl ObjectStore for MemoryStore {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
         Box::pin(async move {
+            if let Some((left, failure)) = self.2.lock().unwrap().as_mut() {
+                match left.checked_sub(1) {
+                    Some(fewer) => *left = fewer,
+                    None => return Err(*failure),
+                }
+            }
             let mut objects = self.0.lock().unwrap();
             if let Some(taken) = self.1.lock().unwrap().remove(name.as_str()) {
                 objects.insert(name.as_str().to_owned(), taken);

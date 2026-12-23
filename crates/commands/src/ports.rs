@@ -5,6 +5,7 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_configuration::{Configuration, Secrets};
@@ -12,7 +13,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_http_server::ServerSettings;
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::feed::FeedWriter;
-use ceyx_storage::store::ObjectStore;
+use ceyx_storage::store::{GuardedStore, StoreProof};
 use tokio::net::TcpListener;
 
 /// The ports of a command. The composition root gives the real ones (8.7); tests give
@@ -45,14 +46,20 @@ pub struct StartedServer {
     pub settings: ServerSettings,
     /// The address of the configuration, opened.
     pub listener: TcpListener,
-    /// The store, proved (STO-4.2), with the lock of its folder (STO-4.3).
-    pub store: &'static dyn ObjectStore,
+    /// The store, proved (STO-4.2), with the lock of its folder (STO-4.3), behind the mode of
+    /// the server: every write, those of `feed` included, goes through it (ADM-6.6).
+    pub store: &'static GuardedStore,
+    /// What proves the store again while the server runs, past the mode (STO-4.2, STO-4.5).
+    pub proof: Arc<dyn StoreProof>,
     /// The clock port.
     pub clock: &'static dyn Clock,
     /// The randomness port.
     pub randomness: &'static dyn Randomness,
     /// The feed of the server, its identity registered (STO-5.9).
     pub feed: FeedWriter<'static>,
+    /// The difference of the clocks the step `storage.clock` measured (STO-4.5); zero on a local
+    /// folder, which needs no such check.
+    pub clock_offset: Duration,
 }
 
 /// The future of a server that serves: it ends once the server stopped as ADM-8.6 says.

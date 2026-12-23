@@ -24,11 +24,11 @@ use ceyx_storage::tree::FolderKind;
 use ceyx_text::collation::{Collation, InterfaceLanguage};
 
 use super::asker::{AdminAsker, LiveSession};
-use super::page::{Cut, Listed, page_reply};
 use super::query::Query;
 use super::routes::AdminRoutes;
 use super::sessions::{PEOPLE_PREFIX, session_person};
 use crate::activity::refusal::parameter_invalid;
+use crate::page::{Cut, PageEntry, page_reply};
 
 /// The version of `ceyx.admin_person` written (CON-67.3).
 const ADMIN_PERSON_VERSION: &str = "1.0.0";
@@ -96,7 +96,7 @@ impl AdminRoutes<'_, '_> {
                 .live_sessions(&session_person(&record))
                 .await?;
             let document = self.admin_person(&sequence, &record, &live)?;
-            listed.push(Listed {
+            listed.push(PageEntry {
                 key: order_key(order, &document),
                 id: document.person.clone(),
                 document: write_admin_person(&document),
@@ -116,8 +116,8 @@ impl AdminRoutes<'_, '_> {
         let cut = Cut {
             keys: self.cursors,
             after: query.get("after"),
-            checked: checked.as_bytes(),
-            size: PAGE_SIZE,
+            list: asker.list("GET /admin/people", checked.as_bytes()),
+            limit: PAGE_SIZE,
             now: self.clock.wall_time(),
         };
         page_reply(listed, PageItemContract::CeyxAdminPerson, &cut, &compare)
