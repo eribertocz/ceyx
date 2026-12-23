@@ -49,7 +49,8 @@ export function output(page: Page, name: string) {
 export async function settled(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const isMoving = (movement: Animation): boolean =>
-      movement.playState !== "finished" && movement.effect?.getComputedTiming().endTime !== Infinity;
+      movement.playState !== "finished" &&
+      movement.effect?.getComputedTiming().endTime !== Infinity;
     for (;;) {
       const moving = document.getAnimations().filter(isMoving);
       if (moving.length === 0 && document.querySelector("[data-pressed]") === null) {
