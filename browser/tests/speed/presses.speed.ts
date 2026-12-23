@@ -29,11 +29,13 @@ async function reached(page: Page, screen: Screen): Promise<Control[]> {
 /** Presses `control` of `screen`, just opened: what the press cost. */
 async function pressed(page: Page, screen: Screen, control: Control): Promise<Press> {
   const found = await reached(page, screen);
-  expect(found[control.number], "the screen has the same controls each time").toEqual(control);
+  // A press may change what the control says the next time, as a mark put and taken away does.
+  const { kind } = found[control.number] ?? {};
+  expect(kind, "the screen has the same controls each time").toBe(control.kind);
   await controlOf(page, control.number).scrollIntoViewIfNeeded();
   await settled(page);
   // A long list draws its rows anew when it is scrolled: one of the same kind is found again.
-  const same = (await controlsOf(page)).find(({ kind }) => kind === control.kind);
+  const same = (await controlsOf(page)).find((other) => other.kind === control.kind);
   if (same === undefined) {
     throw new Error(`${control.name} left the page when it was scrolled to`);
   }
