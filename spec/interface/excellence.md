@@ -152,8 +152,10 @@ says how a screen looks, and this section how it behaves in the hand.
   nothing else, and `styles` fails otherwise. So a change of look touches no screen.
 - **UXQ-6.2.** **It does not grow with the data or with time.** A list of 10 000 items keeps at most
   200 rows in the page. After its walk is done 50 times in one window, a screen holds no
-  element that left the page, and its memory is at most 10 % above that after the 5th.
-  Measured every night. [to measure before 0.4.0]
+  element that left the page, and its memory is at most 10 % above that after the 5th, without
+  the code the engine of the browser compiled, which grows with use and not with what Ceyx holds.
+  The whole memory, that code in it, is a record (PRF-8.1). Measured every night.
+  [to measure before 0.4.0]
 - **UXQ-6.3.** **It does not get heavier.** Each screen is a chunk of its own, loaded when it is
   first opened and prepared when a pointer or the focus reaches its link. The bytes of the entry
   chunk and of each screen are committed; a pull request that raises one by more than 2 % says
@@ -188,5 +190,5 @@ says how a screen looks, and this section how it behaves in the hand.
 | 17 | People, Folders and Activity with 10 000 items scrolled for 5 s, the processor slowed 4 times | 60 frames per second; at most 200 rows in the page | UXQ-5.3, UXQ-6.2 |
 | 18 | The five images of each movement in two themes; the same with reduced motion | Equal to the approved ones; only opacity changes | UXQ-5.4 |
 | 19 | The star of a card pressed with a server that answers after 2 s, then one that refuses | Filled in the next frame; empty again, with the notice of the code | UXQ-5.5 |
-| 20 | The walk of each screen done 50 times in one window | No detached element; memory at most 10 % above the 5th | UXQ-6.2 |
+| 20 | The walk of each screen done 50 times in one window | No detached element; memory without compiled code at most 10 % above the 5th | UXQ-6.2 |
 | 21 | A pull request that adds 3 % to a screen without a reason | The check fails and names the screen and its bytes | UXQ-6.3 |
