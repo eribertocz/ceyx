@@ -82,7 +82,8 @@ export function misplaced(): string[] {
       const box = range.getBoundingClientRect();
       // What an ellipsis takes away is not drawn, and its element says where the text ends.
       const own = element.getBoundingClientRect();
-      const isShortened = getComputedStyle(element).textOverflow === "ellipsis";
+      const { textOverflow, webkitLineClamp } = getComputedStyle(element);
+      const isShortened = textOverflow === "ellipsis" || webkitLineClamp !== "none";
       const drawn = isShortened
         ? new DOMRect(own.x, own.y, Math.min(own.width, box.width), own.height)
         : box;

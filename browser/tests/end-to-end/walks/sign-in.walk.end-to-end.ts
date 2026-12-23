@@ -29,6 +29,6 @@ walk("sign-in", async ({ walker, page, t }) => {
       await walker.look(`${state}, with ${String(issuers)} identity providers`);
     }
   }
-  await page.getByRole("radiogroup").getByText("Español").click();
+  await page.getByRole("radiogroup").getByText(t("language.es")).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
 });

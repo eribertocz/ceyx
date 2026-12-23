@@ -118,6 +118,7 @@
 <style>
   .screen {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     min-block-size: 100dvh;
   }
@@ -167,6 +168,7 @@
   .place {
     display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding-block: var(--space-32) calc(var(--space-48) + var(--space-32));
   }

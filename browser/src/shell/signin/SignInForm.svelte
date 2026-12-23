@@ -99,6 +99,7 @@
     flex-direction: column;
     gap: var(--space-24);
     inline-size: min(var(--signin-card-width), 100%);
+    overflow-wrap: anywhere;
   }
 
   .logo {

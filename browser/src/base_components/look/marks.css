@@ -10,6 +10,7 @@
   gap: var(--space-4);
   box-sizing: border-box;
   flex: none;
+  max-inline-size: 100%;
   min-block-size: var(--space-24);
   padding-block: var(--space-2);
   padding-inline: var(--space-12);
@@ -19,7 +20,9 @@
   font-size: var(--font-size-label-font-size);
   font-weight: var(--font-size-panel-title-font-weight);
   line-height: var(--font-size-label-line-height);
-  white-space: nowrap;
+  /* Its words take two lines before they leave what holds it (UXQ-1.5). */
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .ceyx-chip[data-tone="positive"] {
@@ -39,9 +42,6 @@
 
 .ceyx-chip[data-tone="tag"] {
   flex: 0 1 auto;
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
-  white-space: normal;
   padding-block: 0;
   padding-inline-end: 0;
   background-color: var(--color-chip-filter-surface);
