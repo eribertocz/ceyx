@@ -51,14 +51,24 @@ export async function hold(page: Page): Promise<void> {
 
 /** Puts the movements held on `page` at `moment` hundredths of the longest of them. */
 async function showMoment(page: Page, moment: number): Promise<void> {
-  await page.evaluate((part) => {
+  await page.evaluate(async (part) => {
     const movements = window.heldMovements ?? [];
     const endOf = (movement: Animation): number =>
       Number(movement.effect?.getComputedTiming().endTime ?? 0);
     const longest = Math.max(0, ...movements.map(endOf));
+    const now = (longest * part) / 100;
     for (const movement of movements) {
-      movement.currentTime = Math.min((longest * part) / 100, endOf(movement));
+      if (movement.playState === "finished") {
+        continue;
+      }
+      if (now >= endOf(movement)) {
+        movement.finish();
+      } else {
+        movement.currentTime = now;
+      }
     }
+    // What a movement does when it ends is done before the image.
+    await new Promise((next) => requestAnimationFrame(() => setTimeout(next, 0)));
   }, moment);
 }
 
