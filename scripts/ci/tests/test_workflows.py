@@ -452,6 +452,17 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("playwright test --config tests/speed/playwright.config.ts",
                       scripts["scripts"]["speed"])
 
+    def test_prf_9_4_prf_8_3_a_failure_at_night_is_a_red_main(self):
+        red = workflow("red-main.yml")
+        self.assertRegex(red, r"workflows: \[.*\bstorage-load\b.*\]")
+        found = jobs(workflow("storage-load.yml"))
+        for job in ("records", "chaos", "browser-speed"):
+            with self.subTest(job=job):
+                self.assertNotIn("continue-on-error", found[job])
+                self.assertNotIn("|| true", "\n".join(
+                    run for run in run_blocks(found[job]) if "just " in run or "npm " in run
+                    or "check_records.py" in run))
+
     def test_prf_7_2_prf_8_3_a_pull_request_compares_the_counts_with_the_records(self):
         body = jobs(workflow("ci.yml"))["speed-budgets"]
         self.assertEqual(run_blocks(body)[-1], "just records counts")

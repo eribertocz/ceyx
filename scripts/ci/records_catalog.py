@@ -50,6 +50,9 @@ CATALOG = (
           WHOLE, 100),
     Entry("search.heaviest", "The heaviest search, first page", "PRF-8.4", "ms", WHOLE, 100),
     Entry("activity.page", "Opening a page of the activity log", "PRF-8.4", "ms", WHOLE, 100),
+    # It has no bound of its own: a time in the square of the acts of the day shows here (PRF-1.15).
+    Entry("activity.day_close", "Closing the day of the activity log on which the data was made",
+          "PRF-1.15", "ms", WHOLE),
     Entry("act.rename", "Renaming one item, until it is stored", "PRF-8.4", "ms", WHOLE, 300),
     Entry("act.move", "Moving one item, until it is stored", "PRF-8.4", "ms", WHOLE, 300),
     Entry("act.share", "Sharing one folder, until it is stored", "PRF-8.4", "ms", WHOLE, 300),

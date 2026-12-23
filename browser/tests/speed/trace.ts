@@ -41,12 +41,6 @@ export const CATEGORIES = [
 /** The time between two frames of a screen of 60 Hz, in milliseconds. */
 const FRAME = 1_000 / 60;
 
-/** The part of the frames that must come in time (PRF-1.1). */
-const IN_TIME = 0.95;
-
-/** The longest a frame may take, in milliseconds (PRF-1.1). */
-const LONGEST_FRAME = 50;
-
 /** What a press cost. */
 export interface Press {
   /** From the press to the frame that first showed its answer, in milliseconds. */
@@ -129,14 +123,14 @@ export function framesOf(events: readonly TraceEvent[]): Frames {
   };
 }
 
-/** Whether `frames`, over `lasted` milliseconds, are 60 a second as PRF-1.1 defines it. */
-export function isSmooth(frames: Frames, lasted: number): boolean {
-  const expected = lasted / FRAME;
-  return (
-    frames.count >= expected * IN_TIME &&
-    frames.inTime >= IN_TIME &&
-    frames.longest <= LONGEST_FRAME
-  );
+/**
+ * How many in a hundred of the frames of `frames`, over `lasted` milliseconds, did not come in
+ * time (PRF-1.1). A frame that was never drawn is late too: they are counted against those that
+ * a screen of 60 Hz shows in that time.
+ */
+export function lateFrames(frames: Frames, lasted: number): number {
+  const due = Math.max(frames.count, Math.floor(lasted / FRAME));
+  return due === 0 ? 0 : (1 - (frames.count * frames.inTime) / due) * 100;
 }
 
 /** The value of `values` that 95 in a hundred of them do not pass; none for no value. */

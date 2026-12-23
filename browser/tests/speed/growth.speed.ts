@@ -7,6 +7,7 @@
 import { test, type CDPSession, type Page } from "@playwright/test";
 
 import { controlOf, controlsOf } from "./controls";
+import { figuresOf } from "./figures";
 import { judge } from "./judge";
 import { opened, settled } from "./phone";
 import { SCREENS } from "./screens";
@@ -17,15 +18,24 @@ const WALKS = 50;
 /** The walk whose memory the last is compared with. */
 const FIRST_KEPT = 5;
 
-/** How much the memory may grow. */
-const GROWTH = 1.1;
-
 /** The type of a node that is an element (DOM, `Node.ELEMENT_NODE`). */
 const ELEMENT = 1;
 
-/** The memory of the page once what nothing holds was let go, in bytes. */
-async function memory(session: CDPSession): Promise<number> {
-  await session.send("HeapProfiler.collectGarbage");
+/**
+ * How many times what nothing holds is let go before the memory is read. For about a second after
+ * a screen is left its last work still holds it; the value no longer moves from the fourth on.
+ */
+const COLLECTIONS = 5;
+
+/** The time between two of them, in milliseconds. */
+const APART = 300;
+
+/** The memory of `page` once what nothing holds was let go, in bytes. */
+async function memory(page: Page, session: CDPSession): Promise<number> {
+  for (let collection = 0; collection < COLLECTIONS; collection += 1) {
+    await page.waitForTimeout(APART);
+    await session.send("HeapProfiler.collectGarbage");
+  }
   const { usedSize } = await session.send("Runtime.getHeapUsage");
   return usedSize;
 }
@@ -71,20 +81,21 @@ for (const screen of WALKED) {
       await used(page);
       await gone(page, away);
       if (walk === FIRST_KEPT) {
-        kept = await memory(session);
+        kept = await memory(page, session);
       }
     }
-    const last = await memory(session);
+    const last = await memory(page, session);
     const { detachedNodes } = await session.send("DOM.getDetachedDomNodes");
-    // An empty text that marks a place in the page is no element.
+    // An empty text that marks a place in the page is no element, and a `template` never was in
+    // it: Svelte reads its markup in one.
     const names = detachedNodes
-      .filter(({ treeNode }) => treeNode.nodeType === ELEMENT)
+      .filter(({ treeNode }) => treeNode.nodeType === ELEMENT && treeNode.nodeName !== "TEMPLATE")
       .map(({ treeNode }) => [treeNode.nodeName, ...(treeNode.attributes ?? [])].join(" "));
-    const megabytes = (bytes: number): string => `${(bytes / 1e6).toFixed(2)} MB`;
-    const measured = `${megabytes(kept)} after 5 walks, ${megabytes(last)} after ${String(WALKS)}`;
-    judge(`browser.growth.${screen.name}`, measured, [
-      ...(last <= kept * GROWTH ? [] : ["at most 10 % above the 5th walk"]),
-      ...names.map((name) => `${name} not held after it left the page`),
-    ]);
+    for (const name of names) {
+      console.log(`  held after it left the page: ${name}`);
+    }
+    judge(
+      figuresOf("growth", screen.name, { memory: (last / kept) * 100, detached: names.length }),
+    );
   });
 }

@@ -8,15 +8,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { controlOf, controlsOf, type Control } from "./controls";
 import { opened, settled, slowed, traced } from "./phone";
-import { SCREENS, type Screen } from "./screens";
+import { figuresOf } from "./figures";
 import { judge } from "./judge";
+import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
-
-/** The longest first answer, at the 95th percentile, in milliseconds (PRF-8.5). */
-const ANSWERED = 100;
-
-/** The longest task of the main thread, in milliseconds (PRF-3.26). */
-const LONGEST_TASK = 50;
 
 /** How long after a press what it does is watched, in milliseconds. */
 const WATCHED = 600;
@@ -48,11 +43,6 @@ async function pressed(page: Page, screen: Screen, control: Control): Promise<Pr
 /** How many times each control is pressed, each on the screen opened anew. */
 const TIMES = 3;
 
-/** `value` milliseconds, written. */
-function ms(value: number): string {
-  return `${value.toFixed(0)} ms`;
-}
-
 for (const screen of SCREENS) {
   test(`prf_8_5_uxq_1_3_every_press_is_answered_at_once: ${screen.name}`, async ({ page }) => {
     await slowed(page);
@@ -61,7 +51,6 @@ for (const screen of SCREENS) {
     const controls = await reached(page, screen);
     expect(controls.length, "a screen has something to press").toBeGreaterThan(0);
     const presses: Press[] = [];
-    const problems: string[] = [];
     for (const control of controls) {
       const own: Press[] = [];
       for (let time = 0; time < TIMES; time += 1) {
@@ -70,22 +59,18 @@ for (const screen of SCREENS) {
       presses.push(...own);
       const answered = own.map((press) => press.answered.toFixed(0)).join(", ");
       const longestTask = Math.max(...own.map((press) => press.longestTask));
-      console.log(`  ${control.name}: ${answered} ms, longest task ${ms(longestTask)}`);
-      if (longestTask > LONGEST_TASK) {
-        problems.push(`no task over ${ms(LONGEST_TASK)} after ${control.name}`);
-      }
-      if (own.some((press) => !press.isVisible)) {
-        problems.push(`a visible answer to ${control.name}`);
-      }
-    }
-    const answered = percentile95(presses.map((press) => press.answered)) ?? Infinity;
-    if (answered > ANSWERED) {
-      problems.unshift(`answered in ${ms(ANSWERED)} at the 95th percentile`);
+      const unanswered = own.filter((press) => !press.isVisible).length;
+      const silent = unanswered === 0 ? "" : `, ${String(unanswered)} without a visible answer`;
+      console.log(
+        `  ${control.name}: ${answered} ms, longest task ${longestTask.toFixed(0)} ms${silent}`,
+      );
     }
     judge(
-      `browser.press.${screen.name}`,
-      `${String(presses.length)} presses, p95 ${ms(answered)}`,
-      problems,
+      figuresOf("press", screen.name, {
+        answered: percentile95(presses.map((press) => press.answered)) ?? Infinity,
+        longest_task: Math.max(...presses.map((press) => press.longestTask)),
+        unanswered: presses.filter((press) => !press.isVisible).length,
+      }),
     );
   });
 }

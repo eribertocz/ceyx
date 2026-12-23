@@ -136,24 +136,40 @@ class RecordsTest(unittest.TestCase):
         status, output = self.run_check("compare", "night")
         self.assertEqual(status, 1)
         self.assertIn("act.rename is over its bound 300.0 ms", output)
-        self.repository.write("records/defects.json", '{"act.rename": 796}\n')
+        self.repository.write("records/defects.json", '{"act.rename": {"issue": 796, "value": 400.0}}\n')
         self.run_check("write-page")
         status, output = self.run_check("compare", "night")
         self.assertEqual(status, 0, output)
-        self.assertIn("over its bound 300.0 ms (defect #796)", output)
+        self.assertIn("over its bound 300.0 ms (defect #796, found at 400.0 ms)", output)
         self.assertIn("300.0 ms, not reached: #796", self.read("records/README.md"))
 
+    def test_prf_8_3_prf_8_6_an_open_defect_more_than_15_percent_worse_fails(self):
+        for value, expected in ((459.0, 0), (461.0, 1)):
+            self.repository.write("records/records.json", '{"records": []}\n')
+            self.repository.write("records/defects.json", json.dumps(
+                {"act.rename": {"issue": 796, "value": 400.0}}))
+            self.run_check("propose", *PROPOSED, measured=printed({TIME: value}))
+            status, output = self.run_check("compare", "night")
+            self.assertEqual(status, expected, output)
+        self.assertIn("act.rename is more than 15 % worse than its open defect, 400.0 ms", output)
+
     def test_prf_8_6_the_page_says_what_is_not_reached_and_a_defect_names_a_measurement(self):
-        self.repository.write("records/defects.json", '{"browser.press.Home": 796}\n')
+        self.repository.write("records/defects.json", json.dumps(
+            {"browser.press.Home, a search.answered": {"issue": 795, "value": 120}}))
         self.assertEqual(self.run_check("page")[0], 1)
         self.run_check("write-page")
         self.assertIn("## Not reached yet", self.read("records/README.md"))
-        self.assertIn("- `browser.press.Home`: #796\n", self.read("records/README.md"))
-        for wrong in ('{"invented": 796}', '{"act.rename": "soon"}'):
-            self.repository.write("records/defects.json", wrong)
+        page = self.read("records/README.md")
+        self.assertIn("No version is released while this\nlist has a line.", page)
+        self.assertIn("- `browser.press.Home, a search.answered`: 120, #795\n", page)
+        held = {"issue": 796, "value": 1.0}
+        for wrong in ({"invented": held}, {"browser.scroll.*.rows": held}, {"browser.press": held},
+                      {"act.rename": 796}, {"act.rename": {"issue": 796}},
+                      {"act.rename": {"issue": "soon", "value": 1.0}}):
+            self.repository.write("records/defects.json", json.dumps(wrong))
             status, output = self.run_check("page")
             self.assertEqual(status, 1)
-            self.assertIn("is no measurement, or names no issue", output)
+            self.assertRegex(output, "is no measurement|does not hold its issue and its first value")
 
     def test_prf_8_3_only_a_better_value_enters_the_records(self):
         self.run_check("propose", *PROPOSED, measured=printed({TIME: 9.0, COUNT: 12.0}))
@@ -171,6 +187,8 @@ class RecordsTest(unittest.TestCase):
             "start.empty": 1_000, "index.memory_per_item": MEMORY_BOUND,
             "tenth.index.memory_per_item": MEMORY_BOUND})
         self.assertEqual(sum(entry.unit == "requests" for entry in CATALOG), 14)
+        without = {entry.name for entry in CATALOG if entry.bound is None and entry.is_time}
+        self.assertEqual(without, {"activity.day_close"})
 
 
 class PublishedRecordsTest(unittest.TestCase):

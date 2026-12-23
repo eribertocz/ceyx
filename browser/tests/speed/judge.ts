@@ -1,12 +1,15 @@
 /// <reference lib="esnext.disposable" />
-/** The end of each measurement: its line printed, and its test failed when its verdict does. */
+/** The end of each measurement: its lines printed, and its test failed when a verdict does. */
 import { expect } from "@playwright/test";
 
-import { openDefects, verdictOf } from "./verdict";
+import { openDefects, verdictOf, type Figure } from "./verdict";
 
-/** Prints what the measurement `name` measured, and fails its test for `problems` (PRF-8.6). */
-export function judge(name: string, measured: string, problems: readonly string[]): void {
-  const verdict = verdictOf(name, measured, problems, openDefects());
-  console.log(verdict.line);
-  expect(verdict.failures, verdict.line).toEqual([]);
+/** Prints what was measured, and fails the test for each of `figures` that does not pass. */
+export function judge(figures: readonly Figure[]): void {
+  const verdicts = figures.map((figure) => verdictOf(figure, openDefects()));
+  for (const verdict of verdicts) {
+    console.log(verdict.line);
+  }
+  const failed = verdicts.filter((verdict) => !verdict.passes).map((verdict) => verdict.line);
+  expect(failed).toEqual([]);
 }

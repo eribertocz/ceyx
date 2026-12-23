@@ -7,8 +7,10 @@ page `records/README.md`, written from it.
     check_records.py compare RUN FILE    fails when a value is worse than its record allows
                                          (PRF-8.3): a count more than 1 %, a time more than 15 %;
                                          over its bound, unless `records/defects.json` names the
-                                         open defect (PRF-8.6); without a record; not measured;
-                                         or when the page is not the one of the records
+                                         open defect (PRF-8.6), and even then when it is more than
+                                         15 % worse than the value the defect was found with;
+                                         without a record; not measured; or when the page is not
+                                         the one of the records
     check_records.py page                fails when the page is not the one of the records
     check_records.py write-page          writes the page
     check_records.py propose FILE --commit COMMIT --day DAY --machine MACHINE
@@ -33,8 +35,9 @@ RECORDS = "records/records.json"
 PAGE = "records/README.md"
 DEFECTS = "records/defects.json"
 NIGHT = "night"
-# The names of what is measured in the browser (`browser/tests/speed/`), which keeps no record.
-BROWSER = "browser."
+# The names of what is measured in the browser, which keeps no record: one exact measurement each.
+# `browser/tests/speed/verdict.test.ts` checks that it is one of those made there.
+BROWSER = re.compile(r"^browser\.(press|scroll|movement|growth)\.[A-Z][A-Za-z ,]*\.[a-z_]+$")
 COUNT_TOLERANCE = 0.01
 TIME_TOLERANCE = 0.15
 LOWER = "lower"
@@ -62,8 +65,10 @@ DEFECTS_HEAD = """
 ## Not reached yet
 
 These measurements are over their bound. Each is an open defect, printed every night with its
-value until it is repaired; no bound is raised for it. The names that start with `browser.` are
-what a person feels, measured in the browser by `npm --prefix browser run speed`.
+value until it is repaired; no bound is raised for it, and it fails the night when it is more
+than 15 % worse than the value here, the first one measured. No version is released while this
+list has a line. The names that start with `browser.` are what a person feels, measured in the
+browser by `npm --prefix browser run speed`.
 
 """
 
@@ -95,12 +100,16 @@ def read_json(root, relative):
 
 
 def read_defects(root):
-    """Return the issue of each open defect, by the name of the measurement it holds."""
+    """Return each open defect, its issue and its first value, by the name of its measurement."""
     defects = read_json(root, DEFECTS)
     catalog = {entry.name for entry in CATALOG}
-    for name, issue in defects.items():
-        if name not in catalog and not name.startswith(BROWSER) or type(issue) is not int:
-            raise RecordsError(f"{DEFECTS}: {name} is no measurement, or names no issue")
+    for name, defect in defects.items():
+        if name not in catalog and not BROWSER.match(name):
+            raise RecordsError(f"{DEFECTS}: {name} is no measurement")
+        if (not isinstance(defect, dict) or set(defect) != {"issue", "value"}
+                or type(defect["issue"]) is not int or type(defect["value"]) not in (int, float)
+                or not math.isfinite(defect["value"])):
+            raise RecordsError(f"{DEFECTS}: {name} does not hold its issue and its first value")
     return defects
 
 
@@ -162,8 +171,12 @@ def judge(entry, measured, record, defects):
             problems.append(f"is {change:.1%} worse than its record {written(best, unit)}")
     if entry.bound is not None and value > entry.bound:
         line += f", over its bound {written(entry.bound, unit)}"
-        if entry.name in defects:
-            line += f" (defect #{defects[entry.name]})"
+        defect = defects.get(entry.name)
+        if defect is not None:
+            found = written(defect["value"], unit)
+            line += f" (defect #{defect['issue']}, found at {found})"
+            if value > defect["value"] * (1 + TIME_TOLERANCE):
+                problems.append(f"is more than 15 % worse than its open defect, {found}")
         else:
             problems.append(f"is over its bound {written(entry.bound, unit)}")
     return line, f"{entry.name} {' and '.join(problems)}" if problems else None
@@ -200,7 +213,7 @@ def page_of(root):
             continue
         bound = "—" if entry.bound is None else written(entry.bound, entry.unit)
         if entry.name in defects:
-            bound += f", not reached: #{defects[entry.name]}"
+            bound += f", not reached: #{defects[entry.name]['issue']}"
         data = record["data"]
         size = (f"{data['items']:,} items in {data['folders']:,} folders".replace(",", " ")
                 if data["items"] else "None")
@@ -213,7 +226,8 @@ def defects_of(defects):
     """Return the part of the page that says which bounds are not reached yet (PRF-8.6)."""
     if not defects:
         return ""
-    lines = [f"- `{name}`: #{issue}" for name, issue in sorted(defects.items())]
+    lines = [f"- `{name}`: {defect['value']:g}, #{defect['issue']}"
+             for name, defect in sorted(defects.items())]
     return DEFECTS_HEAD + "\n".join(lines) + "\n"
 
 

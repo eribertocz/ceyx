@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { eventsOf, framesOf, isSmooth, percentile95, pressOf, type TraceEvent } from "./trace";
+import { eventsOf, framesOf, lateFrames, percentile95, pressOf, type TraceEvent } from "./trace";
 
 /** A timing of an input event of the press `interactionId`. */
 function timing(ts: number, duration: number, interactionId: number, draws = true): TraceEvent {
@@ -53,20 +53,21 @@ describe("the frames of a movement", () => {
     const wavering = refreshes(300).map((at, index) => at + (index % 2) * 0.6);
     const measured = framesOf(frames(wavering));
     expect(measured).toMatchObject({ count: 299, inTime: 1 });
-    expect(isSmooth(measured, 299 * (1_000 / 60))).toBe(true);
+    expect(lateFrames(measured, 299 * (1_000 / 60))).toBeCloseTo(0);
   });
 
   test("uxq_5_3_prf_1_1_one_in_ten_missed_or_one_of_60_ms_is_not", () => {
     const missing = refreshes(300).filter((_, index) => index % 10 !== 5);
-    expect(framesOf(frames(missing)).inTime).toBeLessThan(0.95);
+    expect(lateFrames(framesOf(frames(missing)), 5_000)).toBeGreaterThan(5);
     const stopped = refreshes(300).map((at, index) => (index > 150 ? at + 60 : at));
     const measured = framesOf(frames(stopped));
     expect(measured.inTime).toBeGreaterThan(0.95);
-    expect(isSmooth(measured, 5_000)).toBe(false);
+    expect(measured.longest).toBeCloseTo(60 + 1_000 / 60);
   });
 
-  test("uxq_5_3_a_movement_that_draws_no_frame_is_not_smooth", () => {
-    expect(isSmooth(framesOf([]), 5_000)).toBe(false);
+  test("uxq_5_3_a_frame_that_was_never_drawn_is_late", () => {
+    expect(lateFrames(framesOf([]), 5_000)).toBe(100);
+    expect(lateFrames(framesOf(frames(refreshes(151))), 5_000)).toBeCloseTo(50, 0);
   });
 });
 
