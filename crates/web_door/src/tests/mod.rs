@@ -7,6 +7,7 @@ mod checks;
 mod development;
 mod exempt;
 mod files;
+mod groups;
 mod installation;
 mod limits;
 mod published;

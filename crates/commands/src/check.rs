@@ -9,14 +9,17 @@ mod identity;
 use std::path::Path;
 
 use ceyx_configuration::{
-    Configuration, Registry, SecretSource, Secrets, effective_text, read_file, read_secrets,
+    Configuration, Finding, SecretSource, Secrets, effective_text, read_file, read_secrets,
+    read_trusted_authorities,
 };
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::store::{FolderUse, named_store};
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::Ports;
+use crate::reach::Reach;
 use crate::status::ExitStatus;
+use crate::storage_commands::Inputs;
 use crate::storage_steps::{run_storage_steps, skip_storage_steps};
 
 /// The steps after `configuration`, each printing `skip` when `configuration` failed.
@@ -30,10 +33,9 @@ const AFTER_CONFIGURATION: [Step; 7] = [
     Step::Brand,
 ];
 
-/// Runs `ceyx check` on the configuration at `path`, read with `registry`, its secrets read
-/// from `secrets`, its store opened and its identity provider called with `ports`. With
-/// `print`, the effective configuration follows the last line when the step `configuration`
-/// passed.
+/// Runs `ceyx check` on the configuration at `path`, read, its store opened and its identity
+/// provider called as `inputs` says. With `print`, the effective configuration follows the last
+/// line when the step `configuration` passed.
 ///
 /// # Errors
 ///
@@ -41,12 +43,10 @@ const AFTER_CONFIGURATION: [Step; 7] = [
 pub(crate) fn check(
     path: &Path,
     print: bool,
-    registry: &Registry,
-    secrets: &dyn SecretSource,
-    ports: &Ports<'_>,
+    inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let configuration = match read_file(path, registry) {
+    let configuration = match read_file(path, inputs.registry) {
         Ok(configuration) => {
             lines.ok(Step::Configuration)?;
             configuration
@@ -61,32 +61,50 @@ pub(crate) fn check(
         }
     };
     let named = named_store(&configuration);
-    let (read, storage_passed) = match read_secrets(&configuration, secrets) {
-        Ok(read) => {
+    let (read, reach) = secrets_and_reach(&configuration, inputs.secrets, inputs.ports);
+    let (secrets, storage_passed) = match read {
+        Ok(secrets) => {
             lines.ok(Step::Secrets)?;
-            (
-                Some(read),
-                run_storage_steps(named, FolderUse::Command, ports, lines)?.is_some(),
-            )
+            let proved = run_storage_steps(named, FolderUse::Command, &reach, lines)?;
+            (Some(secrets), proved.is_some())
         }
-        Err(refusal) => {
-            lines.problems(Step::Secrets, refusal.findings())?;
+        Err(findings) => {
+            lines.problems(Step::Secrets, &findings)?;
             skip_storage_steps(&named, lines)?;
             (None, false)
         }
     };
-    let identity_passed = identity::identity_discovery(
-        &configuration,
-        read.as_ref(),
-        ports.identity_provider,
-        lines,
-    )?;
+    let provider = reach.provider();
+    let identity_passed =
+        identity::identity_discovery(&configuration, secrets.as_ref(), provider.as_deref(), lines)?;
     let brand_passed = brand::brand(&configuration, lines)?;
     let status = lines.verdict(storage_passed && identity_passed && brand_passed)?;
     if print {
         lines.text(&effective_text(&configuration))?;
     }
     Ok(status)
+}
+
+/// The secrets of `configuration` read from `source`, or the findings of the step `secrets`; and
+/// what the steps after it reach the world through with `ports`. Those steps run whether or not
+/// `secrets` passed (ADM-2.3), so they trust the authorities of the configuration whenever these
+/// can be read, whatever other secret failed (REL-3.3).
+fn secrets_and_reach<'run, 'lookup>(
+    configuration: &Configuration,
+    source: &dyn SecretSource,
+    ports: &'run Ports<'lookup>,
+) -> (Result<Secrets, Vec<Finding>>, Reach<'run, 'lookup>) {
+    let authorities = read_trusted_authorities(configuration, source).unwrap_or_default();
+    let secrets =
+        read_secrets(configuration, source).map_err(|refusal| refusal.findings().to_vec());
+    match Reach::trusting(ports, &authorities) {
+        Ok(reach) => (secrets, reach),
+        Err(finding) => {
+            let mut findings = secrets.err().unwrap_or_default();
+            findings.push(finding);
+            (Err(findings), Reach::of_the_platform(ports))
+        }
+    }
 }
 
 /// The step `identity.discovery` of `ceyx check`, for `ceyx serve` (ADM-7.13): runs when

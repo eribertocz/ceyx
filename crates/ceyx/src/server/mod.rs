@@ -83,8 +83,6 @@ pub(crate) struct WebServer {
     pub(crate) clock: Arc<dyn Clock>,
     /// The randomness port.
     pub(crate) randomness: Arc<dyn Randomness>,
-    /// The calls to the identity provider (SGN-2.2).
-    pub(crate) calls: Arc<dyn ProviderCalls>,
     /// The signal to stop, made when the server starts to serve.
     pub(crate) signal: Box<dyn Fn() -> StopSignal + Sync>,
 }
@@ -98,6 +96,7 @@ impl ServerDoor for WebServer {
             listener,
             store,
             proof,
+            calls,
             clock,
             randomness,
             feed,
@@ -106,6 +105,7 @@ impl ServerDoor for WebServer {
         let lasting = Lasting {
             store,
             proof,
+            calls,
             clock,
             randomness,
             feed,
@@ -138,6 +138,8 @@ struct Lasting {
     store: &'static GuardedStore,
     /// The proof of the store, for the life of the server (STO-4.2).
     proof: Arc<dyn StoreProof>,
+    /// The calls to the identity provider (SGN-2.2).
+    calls: Arc<dyn ProviderCalls>,
     /// The clock port.
     clock: &'static dyn Clock,
     /// The randomness port.
@@ -154,7 +156,7 @@ struct Lasting {
 ///
 /// # Errors
 ///
-/// `CYX_INTERNAL` when a key the registry of 0.3.0 requires or gives a default is missing, or a
+/// `CYX_INTERNAL` when a key the registry of 0.4.0 requires or gives a default is missing, or a
 /// secret is not of its form, which the configuration refuses before a server starts.
 fn shared_state(
     lasting: Lasting,
@@ -186,7 +188,7 @@ fn shared_state(
         randomness: lasting.randomness,
         server,
         grants: RoleGrants::from_configuration(configuration),
-        calls: Arc::clone(&door.calls),
+        calls: lasting.calls,
         provider: ProviderHolder::new(),
         issuer: KnownIssuer::default(),
         index: SessionIndex::new(),

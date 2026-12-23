@@ -3,52 +3,55 @@
 
 use std::path::Path;
 
-use ceyx_configuration::{
-    Configuration, Finding, Registry, SecretSource, Secrets, read_file, read_secrets,
-};
+use ceyx_configuration::{Configuration, Finding, Secrets, read_file, read_secrets};
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
+use crate::reach::Reach;
 use crate::status::ExitStatus;
+use crate::storage_commands::Inputs;
 
-/// Reads the configuration at `path` with `registry` and its secrets from `secrets`, printing
-/// `ok configuration` and `ok secrets`. When a step fails, prints its `FAIL` lines and
-/// `not run`, and answers the status of a command that could not run.
-///
-/// # Errors
-///
-/// [`OutputBroken`] as soon as a line cannot be written.
-pub(crate) fn read_configuration(
-    path: &Path,
-    registry: &Registry,
-    secrets: &dyn SecretSource,
-    lines: &mut Lines<'_>,
-) -> Result<Result<Configuration, ExitStatus>, OutputBroken> {
-    read_configuration_and_secrets(path, registry, secrets, lines)
-        .map(|read| read.map(|(configuration, _)| configuration))
+/// What the two steps gave.
+pub(crate) struct ReadInputs<'run, 'lookup> {
+    /// The configuration.
+    pub(crate) configuration: Configuration,
+    /// Its secrets.
+    pub(crate) secrets: Secrets,
+    /// The ports of the command and the client of its calls.
+    pub(crate) reach: Reach<'run, 'lookup>,
 }
 
-/// [`read_configuration`], giving also the secrets read.
+/// Reads the configuration at `path` and its secrets as `inputs` says, printing
+/// `ok configuration` and `ok secrets`. When a step fails, prints its `FAIL` lines and
+/// `not run`, and answers the status of a command that could not run. A trusted authority that
+/// is not a certificate is a failure of `secrets` (REL-3.3).
 ///
 /// # Errors
 ///
 /// [`OutputBroken`] as soon as a line cannot be written.
-pub(crate) fn read_configuration_and_secrets(
+pub(crate) fn read_inputs<'run, 'lookup>(
     path: &Path,
-    registry: &Registry,
-    source: &dyn SecretSource,
+    inputs: &Inputs<'run, 'lookup>,
     lines: &mut Lines<'_>,
-) -> Result<Result<(Configuration, Secrets), ExitStatus>, OutputBroken> {
-    let configuration = match read_file(path, registry) {
+) -> Result<Result<ReadInputs<'run, 'lookup>, ExitStatus>, OutputBroken> {
+    let configuration = match read_file(path, inputs.registry) {
         Ok(configuration) => configuration,
         Err(refusal) => return not_run(Step::Configuration, refusal.findings(), lines).map(Err),
     };
     lines.ok(Step::Configuration)?;
-    let secrets = match read_secrets(&configuration, source) {
+    let secrets = match read_secrets(&configuration, inputs.secrets) {
         Ok(secrets) => secrets,
         Err(refusal) => return not_run(Step::Secrets, refusal.findings(), lines).map(Err),
     };
+    let reach = match Reach::trusting(inputs.ports, secrets.trusted_authorities()) {
+        Ok(reach) => reach,
+        Err(finding) => return not_run(Step::Secrets, &[finding], lines).map(Err),
+    };
     lines.ok(Step::Secrets)?;
-    Ok(Ok((configuration, secrets)))
+    Ok(Ok(ReadInputs {
+        configuration,
+        secrets,
+        reach,
+    }))
 }
 
 /// The `FAIL` lines of `findings` for `step`, then `not run`: the command could not run.

@@ -1,18 +1,21 @@
 //! Secrets: their references in the file and their reading (CFG-1.4, ADM-2.1), and the forms
-//! of those of 0.2.0 and 0.3.0 (`form`, CFG-2.14, CFG-3.23, CFG-3.24, CFG-3.25).
+//! of those of 0.2.0 to 0.4.0 (`form`, CFG-2.14, CFG-3.23, CFG-3.24, CFG-3.25, REL-3.6); and the
+//! trusted authorities (`authorities`, REL-3.3).
 
+mod authorities;
 mod der;
 mod form;
 mod pem;
+mod reading;
 
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::configuration::Configuration;
-use crate::finding::{ConfigurationCode, ConfigurationRefusal, Finding};
 use crate::key::KeyPath;
-use crate::kind::Value;
+
+pub use authorities::{TrustedAuthorities, read_trusted_authorities};
+pub use reading::read_secrets;
 
 /// Where a secret is read from: `{ file = "<path>" }` or `{ env = "<NAME>" }` (CFG-1.4).
 /// It is never the secret itself.
@@ -181,6 +184,15 @@ impl fmt::Debug for SecretValue {
     }
 }
 
+/// How Ceyx proves itself to the identity provider of an issuer entry (REL-3.4, SGN-2.3).
+#[derive(Debug)]
+pub enum ClientProofSecret {
+    /// The client secret (CFG-3.2).
+    Secret(SecretValue),
+    /// The client key: one PKCS #8 `PRIVATE KEY` block (CFG-3.25).
+    Key(SecretValue),
+}
+
 /// The secrets of a configuration, by the key that references them.
 #[derive(Debug, Default)]
 pub struct Secrets {
@@ -188,6 +200,10 @@ pub struct Secrets {
     single: BTreeMap<KeyPath, SecretValue>,
     /// The secrets of each key that holds a list of them, in its order (CFG-3.24).
     lists: BTreeMap<KeyPath, Vec<SecretValue>>,
+    /// The proof of each issuer entry, by its index (REL-3.4).
+    client_proofs: BTreeMap<usize, ClientProofSecret>,
+    /// The trusted authorities (REL-3.3).
+    trusted_authorities: TrustedAuthorities,
 }
 
 impl Secrets {
@@ -263,111 +279,28 @@ impl Secrets {
     pub fn list(&self, path: &KeyPath) -> Option<&[SecretValue]> {
         self.lists.get(path).map(Vec::as_slice)
     }
-}
 
-/// Reads every secret the configuration references, from `source`, the items of a list of
-/// secrets included. A file that cannot be read or a variable that is not set or is not valid
-/// Unicode is a finding `CYX_ADM_SECRET_UNREADABLE` at its key or item; all of them are
-/// reported (ADM-2.1). A value keeps its exact bytes except one final `\n` or `\r\n`, which
-/// is removed. A secret read whose key gives it a form and that fails it is a finding
-/// `CYX_ADM_CONFIG_INVALID` at its key or item, with `accepted` empty (CFG-2.14, CFG-3.23,
-/// CFG-3.24, CFG-3.25).
-///
-/// ```
-/// use std::path::Path;
-///
-/// use ceyx_configuration::{
-///     KeyDefault, KeyPath, KeySpec, Registry, SecretSource, ValueKind, read, read_secrets,
-/// };
-///
-/// /// Every variable holds its own name, and no file can be read.
-/// struct Names;
-///
-/// impl SecretSource for Names {
-///     fn read_file(&self, _: &Path) -> Option<Vec<u8>> {
-///         None
-///     }
-///
-///     fn read_variable(&self, name: &str) -> Option<String> {
-///         Some(name.to_owned())
-///     }
-/// }
-///
-/// let path = KeyPath::parse("example.key").unwrap();
-/// let kind = ValueKind::Secret;
-/// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
-/// let registry = Registry::new(vec![key], Vec::new()).unwrap();
-/// let configuration = read("[example]\nkey = { env = 'KEY' }\n", &registry).unwrap();
-/// let secrets = read_secrets(&configuration, &Names).unwrap();
-/// assert_eq!(secrets.get(&path).unwrap().expose(), b"KEY");
-/// let configuration = read("[example]\nkey = { file = '/key.pem' }\n", &registry).unwrap();
-/// let refusal = read_secrets(&configuration, &Names).unwrap_err();
-/// assert_eq!(refusal.findings()[0].code().as_str(), "CYX_ADM_SECRET_UNREADABLE");
-/// assert_eq!(refusal.findings()[0].place(), "/example/key");
-/// ```
-///
-/// # Errors
-///
-/// The refusal holding every secret that cannot be read and every one that fails its form.
-pub fn read_secrets(
-    configuration: &Configuration,
-    source: &dyn SecretSource,
-) -> Result<Secrets, ConfigurationRefusal> {
-    let mut secrets = Secrets::default();
-    let mut findings = Vec::new();
-    for (path, value) in configuration.values() {
-        match value {
-            Value::Secret(reference) => {
-                if let Some(secret) = read_one(reference, source, path.pointer(), &mut findings) {
-                    findings.extend(form::secret_finding(path, secret.expose()));
-                    secrets.single.insert(path.clone(), secret);
-                }
-            }
-            Value::List(items) => {
-                let read: Vec<SecretValue> = items
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, item)| match item {
-                        Value::Secret(reference) => {
-                            let place = format!("{}/{index}", path.pointer());
-                            read_one(reference, source, place, &mut findings)
-                        }
-                        _ => None,
-                    })
-                    .collect();
-                if read.is_empty() || read.len() != items.len() {
-                    continue;
-                }
-                let values: Vec<&[u8]> = read.iter().map(SecretValue::expose).collect();
-                findings.extend(form::list_findings(path, &values));
-                secrets.lists.insert(path.clone(), read);
-            }
-            _ => {}
-        }
+    /// The proof of the issuer entry `index` of `identity.issuers`, from 0 (REL-3.4).
+    ///
+    /// ```
+    /// assert!(ceyx_configuration::Secrets::default().client_proof(0).is_none());
+    /// ```
+    #[must_use]
+    pub fn client_proof(&self, index: usize) -> Option<&ClientProofSecret> {
+        self.client_proofs.get(&index)
     }
-    match ConfigurationRefusal::from_findings(findings) {
-        Some(refusal) => Err(refusal),
-        None => Ok(secrets),
-    }
-}
 
-/// The secret of `reference` read from `source`, or `None` after adding to `findings` the
-/// finding `CYX_ADM_SECRET_UNREADABLE` at `place`.
-fn read_one(
-    reference: &SecretReference,
-    source: &dyn SecretSource,
-    place: String,
-    findings: &mut Vec<Finding>,
-) -> Option<SecretValue> {
-    let bytes = reference.read(source);
-    if bytes.is_none() {
-        findings.push(Finding::new(
-            ConfigurationCode::SecretUnreadable,
-            place,
-            Vec::new(),
-        ));
+    /// The authorities Ceyx trusts besides those of the platform (REL-3.3): none when the
+    /// configuration names none.
+    ///
+    /// ```
+    /// let secrets = ceyx_configuration::Secrets::default();
+    /// assert_eq!(secrets.trusted_authorities().certificates().count(), 0);
+    /// ```
+    #[must_use]
+    pub const fn trusted_authorities(&self) -> &TrustedAuthorities {
+        &self.trusted_authorities
     }
-    bytes.map(|bytes| SecretValue(without_final_line_end(bytes)))
 }
 
 /// `bytes` without one final `\r\n` or `\n`.

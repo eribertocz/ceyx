@@ -20,7 +20,7 @@ use ceyx_telemetry::Metrics;
 
 use super::clean::StopsAnswering;
 use super::store_cases::{block, step_object};
-use super::version_0_3_0::{SIGNING_KEY, configuration_0_3_0, run_0_3_0};
+use super::version_0_4_0::{SIGNING_KEY, configuration_0_4_0, run_0_4_0};
 use super::{Outcome, store_folder};
 use crate::ExitStatus;
 use crate::activity::print_steps;
@@ -92,7 +92,7 @@ impl Log {
             }
         });
         Self {
-            configuration: configuration_0_3_0(name, &folder, ""),
+            configuration: configuration_0_4_0(name, &folder, ""),
             folder,
             store,
         }
@@ -138,7 +138,7 @@ impl Log {
 
 /// Runs `ceyx activity verify --config <configuration>` with `more`, at the time of `clock`.
 fn run_on(configuration: &Path, clock: ManualClock, more: &[&str]) -> Outcome {
-    run_0_3_0(
+    run_0_4_0(
         &["activity", "verify"],
         configuration,
         Arc::new(clock),
@@ -388,7 +388,7 @@ fn adm_7_15_nothing_is_verified_without_a_configuration() {
 fn adm_7_15_a_store_that_stops_answering_at_any_request_fails_the_first_step() {
     let log = Log::of_days("activity-stops", 2, SIGNING_KEY);
     let text = std::fs::read_to_string(&log.configuration).unwrap();
-    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
     let mut source = super::serve::secrets();
     source
         .variables

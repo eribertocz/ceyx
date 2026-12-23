@@ -4,11 +4,10 @@
 use std::sync::Arc;
 
 use ceyx_contracts::error::Failure;
-use ceyx_http_client::HttpClient;
 use ceyx_storage::store::{FolderUse, NamedStore, ObjectStore, StoreOpening};
 
 use crate::lines::Step;
-use crate::ports::Ports;
+use crate::reach::Reach;
 
 /// The step that opens `named`: `storage.folder` for a local folder, `storage.credentials` for
 /// object storage.
@@ -27,21 +26,21 @@ pub(crate) const fn opening_step(named: &NamedStore) -> Step {
 /// The failure of the step that opens the store.
 pub(crate) async fn open_store(
     named: NamedStore,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
 ) -> Result<Arc<dyn ObjectStore>, Failure> {
     let http = match &named {
         NamedStore::Folder(_) => None,
-        NamedStore::ObjectStorage(_) => Some(Arc::new(HttpClient::new(Arc::clone(&ports.clock))?)),
+        NamedStore::ObjectStorage(_) => Some(reach.http()?),
     };
     let mut opening = StoreOpening::new(
         named,
-        Arc::clone(&ports.clock),
-        Arc::clone(&ports.randomness),
+        Arc::clone(&reach.ports.clock),
+        Arc::clone(&reach.ports.randomness),
         http,
     );
     if let Some(opened) = opening.open_folder(FolderUse::Command) {
         opened?;
-    } else if let Some(obtaining) = opening.obtain_credentials(ports.variable) {
+    } else if let Some(obtaining) = opening.obtain_credentials(reach.ports.variable) {
         obtaining.await?;
     }
     opening.store().ok_or_else(Failure::internal)

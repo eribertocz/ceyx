@@ -12,6 +12,9 @@ use crate::signature_algorithm::SignatureAlgorithm;
 /// The value of `use` of every published key: it signs (RFC 7517, section 4.2).
 const SIGNATURE_USE: &str = "sig";
 
+/// The bytes of an Ed25519 private key (RFC 8032, 5.1.5).
+const ED25519_LENGTH: usize = 32;
+
 /// A private key of Ed25519 or P-256 with which Ceyx signs, found by its `kid`: the JWK
 /// thumbprint of its public key (RFC 7638, SHA-256, base64url without padding), never
 /// configured (CFG-3.23). Its private bytes cannot be read back, and its `Debug` shows only
@@ -44,6 +47,27 @@ impl SigningKey {
             SignatureAlgorithm::EdDsa | SignatureAlgorithm::Es256 => Ok(Self(key)),
             SignatureAlgorithm::Rs256 | SignatureAlgorithm::Ps256 => Err(KeyNotAccepted),
         }
+    }
+
+    /// The Ed25519 key of the 64 lowercase hexadecimal digits `digits`, which write the 32 bytes of
+    /// its private key (RFC 8032, 5.1.5), as an installer makes it (REL-3.6).
+    ///
+    /// ```
+    /// use ceyx_crypto::{SignatureAlgorithm, SigningKey};
+    ///
+    /// let digits = b"9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
+    /// let key = SigningKey::from_hexadecimal(digits).expect("a key");
+    /// assert_eq!(key.algorithm(), SignatureAlgorithm::EdDsa);
+    /// assert_eq!(key.key_identifier(), "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k");
+    /// assert!(SigningKey::from_hexadecimal(b"9d61").is_err());
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`KeyNotAccepted`] when `digits` are not 64 lowercase hexadecimal digits.
+    pub fn from_hexadecimal(digits: &[u8]) -> Result<Self, KeyNotAccepted> {
+        let private_key = private_key_of(digits).ok_or(KeyNotAccepted)?;
+        ClientKey::from_ed25519(&private_key).map(Self)
     }
 
     /// The algorithm the key signs with: `EdDSA` or `ES256`.
@@ -169,6 +193,24 @@ pub fn public_key_set(keys: &[SigningKey]) -> Node {
         String::from("keys"),
         Node::List(keys.iter().map(SigningKey::public_json_web_key).collect()),
     )])
+}
+
+/// The 32 bytes the 64 lowercase hexadecimal digits `digits` write, or `None` when they are not.
+fn private_key_of(digits: &[u8]) -> Option<[u8; ED25519_LENGTH]> {
+    let value = |digit: u8| match digit {
+        b'0'..=b'9' => Some(digit - b'0'),
+        b'a'..=b'f' => Some(digit - b'a' + 10),
+        _ => None,
+    };
+    let (pairs, rest) = digits.as_chunks::<2>();
+    if !rest.is_empty() || pairs.len() != ED25519_LENGTH {
+        return None;
+    }
+    let mut key = [0; ED25519_LENGTH];
+    for (byte, [high, low]) in key.iter_mut().zip(pairs) {
+        *byte = value(*high)? << 4 | value(*low)?;
+    }
+    Some(key)
 }
 
 /// The member `name` with the string `value`.

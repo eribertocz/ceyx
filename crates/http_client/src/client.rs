@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, TimeLimitExpired, within};
+use ceyx_configuration::TrustedAuthorities;
 use ceyx_contracts::error::Failure;
 use hyper::Request;
 use hyper::body::{Body, Incoming};
@@ -19,6 +20,7 @@ use crate::body::RequestBody;
 use crate::call::OutboundCall;
 use crate::outcome::OutboundFailure;
 use crate::request::OutboundRequest;
+use crate::trust::{ClientRefusal, tls_settings};
 
 /// The limit of connecting to any neighbor (PRF-4.2): the connection timer of `hyper`, which
 /// ENG-4.2 exempts; it counts within the limit of the call.
@@ -29,23 +31,36 @@ const CONNECT_LIMIT: Duration = Duration::from_secs(2);
 pub struct HttpClient {
     /// The clock the limits of the calls count on.
     clock: Arc<dyn Clock>,
-    /// The client of `hyper`, over TLS with the system's roots or plain HTTP.
+    /// The client of `hyper`, over TLS with the authorities it trusts or plain HTTP.
     client: Client<HttpsConnector<HttpConnector>, RequestBody>,
 }
 
 impl HttpClient {
-    /// A client whose calls count their limits on `clock`.
+    /// A client whose calls count their limits on `clock`, which trusts the authorities of the
+    /// platform only.
     ///
     /// # Errors
     ///
-    /// `CYX_INTERNAL` when the system's roots cannot be loaded.
+    /// `CYX_INTERNAL` when the platform has no authority.
     pub fn new(clock: Arc<dyn Clock>) -> Result<HttpClient, Failure> {
+        Self::trusting(clock, &TrustedAuthorities::default()).map_err(|_| Failure::internal())
+    }
+
+    /// A client whose calls count their limits on `clock`, which trusts the authorities of the
+    /// platform and, besides, `authorities` (REL-3.3).
+    ///
+    /// # Errors
+    ///
+    /// The [`ClientRefusal`] that says what no client can be built with.
+    pub fn trusting(
+        clock: Arc<dyn Clock>,
+        authorities: &TrustedAuthorities,
+    ) -> Result<HttpClient, ClientRefusal> {
         let mut http_connector = HttpConnector::new();
         http_connector.enforce_http(false);
         http_connector.set_connect_timeout(Some(CONNECT_LIMIT));
         let connector = HttpsConnectorBuilder::new()
-            .with_provider_and_native_roots(rustls::crypto::aws_lc_rs::default_provider())
-            .map_err(|_| Failure::internal())?
+            .with_tls_config(tls_settings(authorities)?)
             .https_or_http()
             .enable_all_versions()
             .wrap_connector(http_connector);

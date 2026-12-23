@@ -121,7 +121,7 @@ pub(crate) fn signed_in(now: WallTime) -> Result<SessionRecord, Failure> {
     })
 }
 
-/// The grants of a configuration of 0.2.0 that makes `bi-authors` authors. Only its roles are
+/// The grants of a configuration of 0.4.0 that makes `bi-authors` authors. Only its roles are
 /// read; its other sections are those any valid configuration needs.
 ///
 /// # Errors
@@ -138,13 +138,14 @@ fn grants() -> Result<RoleGrants, Failure> {
          [server]\naddress = \"https://ceyx.example.com\"\n\
          tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
          tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n\n\
-         [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"{CLIENT_ID}\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"https://id.example.com\"\nclient_id = \"{CLIENT_ID}\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example.com\"\n\n\
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.com\"\n\n\
          [roles]\nauthors = [\"{GROUP}\"]\nreaders = [\"everyone\"]\n"
     );
     let configuration =
-        read(&text, &Registry::installation_0_2_0()).map_err(|_| Failure::internal())?;
+        read(&text, &Registry::installation_0_4_0()).map_err(|_| Failure::internal())?;
     Ok(RoleGrants::from_configuration(&configuration))
 }

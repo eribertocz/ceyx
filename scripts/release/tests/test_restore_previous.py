@@ -62,12 +62,26 @@ class RestorePreviousTest(unittest.TestCase):
         self.assertEqual(previous, f"[storage]\nfolder = '{folder}'\n")
         current = (self.work / "current.toml").read_text(encoding="utf-8")
         self.assertTrue(current.startswith(f"[storage]\nfolder = '{self.work / 'current-store'}'\n"))
-        for table in ("[server]", "[identity]", "[keys]", "[accipiter]"):
+        for table in ("[server]", "[[identity.issuers]]", "[keys]", "[accipiter]"):
             self.assertIn(table, current)
         self.assertIn('tls_certificate = { env = "TLS_CERTIFICATE" }', current)
-        self.assertIn('signing = [{ env = "SIGNING_KEY" }]', current)
+        self.assertIn('signing = { env = "SIGNING_KEY" }', current)
 
-    def test_sto_11_11_an_archive_of_0_2_0_is_restored_by_0_3_0(self):
+    def test_rel_3_9_sto_11_11_an_archive_of_0_3_0_is_restored_by_0_4_0(self):
+        """0.4.0 refuses the keys that left, and 0.3.0 those that replace them, so each reads its
+        own configuration."""
+        steps = restore_previous.plan("old/ceyx", "0.3.0", "new/ceyx", self.work)
+        self.assertEqual([step.name for step in steps], ["ceyx backup", "ceyx restore", "ceyx storage check"])
+        previous = (self.work / "previous.toml").read_text(encoding="utf-8")
+        current = (self.work / "current.toml").read_text(encoding="utf-8")
+        for left in ('listen = "127.0.0.1:8443"', "[identity]\n", "resource = "):
+            self.assertIn(left, previous)
+            self.assertNotIn(left, current)
+        for entered in ("listen_port = 8443", "[[identity.issuers]]\n", "[accipiter]\naddress = "):
+            self.assertIn(entered, current)
+            self.assertNotIn(entered, previous)
+
+    def test_sto_11_11_an_archive_of_0_2_0_is_restored_by_this_version(self):
         """0.2.0 refuses the key that 0.3.0 requires, so each reads its own configuration."""
         steps = restore_previous.plan("old/ceyx", "0.2.0", "new/ceyx", self.work)
         self.assertEqual([step.name for step in steps], ["ceyx backup", "ceyx restore", "ceyx storage check"])
@@ -75,7 +89,7 @@ class RestorePreviousTest(unittest.TestCase):
         current = (self.work / "current.toml").read_text(encoding="utf-8")
         self.assertIn('sessions = [{ env = "SESSION_KEY" }]', previous)
         self.assertNotIn("signing", previous)
-        self.assertIn('signing = [{ env = "SIGNING_KEY" }]', current)
+        self.assertIn('signing = { env = "SIGNING_KEY" }', current)
 
     def test_sto_11_11_a_restore_that_fails_fails_and_stops(self):
         recorder = Recorder({"restore --config": 1})

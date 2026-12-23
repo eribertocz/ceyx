@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
 
 use crate::forms::{
-    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PREFIX, STANDARD_OUTPUT,
-    shareable_group_kinds,
+    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_GROUP, LONGEST_PREFIX, LONGEST_VERSION,
+    STANDARD_OUTPUT, issuer_entry_keys, shareable_group_kinds,
 };
 use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
 use crate::registry::Registry;
@@ -31,6 +31,11 @@ const STORAGE_NAME_PATTERN: &str = "^[a-z0-9.-]{1,63}$";
 const COLOR_PATTERN: &str = "^#[0-9a-f]{6}$";
 /// The pattern of the name of an environment variable (CFG-1.4).
 const VARIABLE_PATTERN: &str = "^[A-Z_][A-Z0-9_]*$";
+
+/// The pattern of a version (CFG-1.7).
+const VERSION_PATTERN: &str = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$";
+/// The pattern of an identifier (CON-1.6).
+const IDENTIFIER_PATTERN: &str = "^[a-z][a-z0-9_]{1,63}$";
 
 /// The schema of the configuration of `registry` as JSON text in canonical form (CON-1.5),
 /// exactly as ADM-7.8 says: one member per table, one per key, `required` left out when
@@ -68,6 +73,11 @@ pub fn schema_text(registry: &Registry) -> String {
 
 /// The schema of a table of `keys`.
 fn table_node(keys: &[&KeySpec]) -> Node {
+    Node::Object(table_members(keys))
+}
+
+/// The members of the schema of a table of `keys`.
+fn table_members(keys: &[&KeySpec]) -> Vec<(String, Node)> {
     let properties = keys
         .iter()
         .map(|spec| (spec.path.key().to_owned(), key_node(spec)))
@@ -83,7 +93,7 @@ fn table_node(keys: &[&KeySpec]) -> Node {
         .map(|spec| spec.path.key())
         .collect();
     push_required(&mut members, &required);
-    Node::Object(members)
+    members
 }
 
 /// The schema of the key `spec`: that of its kind, with `default` when it is a constant.
@@ -104,17 +114,15 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
             member("minimum", integer(*least)),
             member("maximum", integer(*most)),
         ],
-        ValueKind::Text { least, most } => vec![
-            member("type", text("string")),
-            member("minLength", integer(i64::from(*least))),
-            member("maxLength", integer(i64::from(*most))),
-        ],
+        ValueKind::Text { least, most } => text_members(*least, *most),
         ValueKind::Duration { .. } => string_pattern(DURATION_PATTERN),
         ValueKind::Size { .. } => string_pattern(SIZE_PATTERN),
         ValueKind::Choice(words) => vec![member("enum", words_node(words))],
         ValueKind::List { item, least, most } => list_members(item, *least, *most),
         ValueKind::Subset(words) => subset_members(words),
-        ValueKind::ListeningAddress | ValueKind::Network => vec![member("type", text("string"))],
+        ValueKind::ListeningAddress | ValueKind::Network | ValueKind::IpAddress => {
+            vec![member("type", text("string"))]
+        }
         ValueKind::Color => string_pattern(COLOR_PATTERN),
         ValueKind::Secret => secret_members(),
         ValueKind::Path => path_members(),
@@ -126,11 +134,10 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
         } => string_pattern(HTTPS_PATTERN),
         ValueKind::Destination {
             standard_output: true,
-        } => {
-            let standard_output = Node::Object(vec![member("const", text(STANDARD_OUTPUT))]);
-            let otlp = Node::Object(string_pattern(HTTPS_PATTERN));
-            vec![member("anyOf", Node::List(vec![standard_output, otlp]))]
-        }
+        } => any_of(
+            vec![member("const", text(STANDARD_OUTPUT))],
+            string_pattern(HTTPS_PATTERN),
+        ),
         ValueKind::Credentials => credentials_members(),
         ValueKind::Bucket | ValueKind::Region => string_pattern(STORAGE_NAME_PATTERN),
         ValueKind::Prefix => vec![
@@ -138,7 +145,53 @@ fn kind_members(kind: &ValueKind) -> Vec<(String, Node)> {
             member("maxLength", integer(i64::from(LONGEST_PREFIX))),
         ],
         ValueKind::ShareableGroup => shareable_group_members(),
+        ValueKind::PathOrSecret => any_of(path_members(), secret_members()),
+        ValueKind::Secrets { most } => {
+            any_of(secret_members(), list_members(&ValueKind::Secret, 1, *most))
+        }
+        ValueKind::Mapping { words, most } => mapping_members(words, *most),
+        ValueKind::IssuerEntry => table_members(&issuer_entry_keys().iter().collect::<Vec<_>>()),
+        ValueKind::Version => version_members(),
+        ValueKind::Identifier => string_pattern(IDENTIFIER_PATTERN),
     }
+}
+
+/// The members of the schema of a text of `least` to `most` characters.
+fn text_members(least: u32, most: u32) -> Vec<(String, Node)> {
+    vec![
+        member("type", text("string")),
+        member("minLength", integer(i64::from(least))),
+        member("maxLength", integer(i64::from(most))),
+    ]
+}
+
+/// The members of the schema of a version (CFG-1.7).
+fn version_members() -> Vec<(String, Node)> {
+    let mut members = string_pattern(VERSION_PATTERN);
+    members.push(member("maxLength", integer(i64::from(LONGEST_VERSION))));
+    members
+}
+
+/// The members of the schema of a value that is of `first` or of `second`.
+fn any_of(first: Vec<(String, Node)>, second: Vec<(String, Node)>) -> Vec<(String, Node)> {
+    let kinds = vec![Node::Object(first), Node::Object(second)];
+    vec![member("anyOf", Node::List(kinds))]
+}
+
+/// The members of the schema of a table that gives one of `words` to each of at most `most`
+/// groups (REL-3.5).
+fn mapping_members(words: &[&str], most: u32) -> Vec<(String, Node)> {
+    let group = vec![
+        member("minLength", integer(1)),
+        member("maxLength", integer(i64::from(LONGEST_GROUP))),
+    ];
+    let word = vec![member("enum", words_node(words))];
+    vec![
+        member("type", text("object")),
+        member("maxProperties", integer(i64::from(most))),
+        member("propertyNames", Node::Object(group)),
+        member("additionalProperties", Node::Object(word)),
+    ]
 }
 
 /// The members of the schema of a list of `least` to `most` items of the kind `item`;
@@ -263,6 +316,19 @@ fn value_node(value: &Value) -> Node {
             member("group", text(shareable.group())),
             member("name", text(shareable.name())),
         ]),
+        Value::Mapping(mapping) => Node::Object(
+            mapping
+                .iter()
+                .map(|(group, word)| member(group, text(word)))
+                .collect(),
+        ),
+        Value::IssuerEntry(entry) => Node::Object(
+            entry
+                .members()
+                .iter()
+                .map(|(name, value)| member(name, value_node(value)))
+                .collect(),
+        ),
     }
 }
 

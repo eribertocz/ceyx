@@ -43,14 +43,14 @@ fn table_of(routes: Vec<Route>) -> RouteTable {
 }
 
 /// An invented table with the routes of the real table the tests name, each of a version
-/// after this one: its screens, `/assets/{file}` and `/healthz` from 0.4.0.
+/// after this one: its screens, `/assets/{file}` and `/healthz` from 0.99.0.
 fn table() -> RouteTable {
     RouteTable::new(
         vec![
             route(
                 HttpMethod::Get,
                 "/api/v1/folders",
-                ReleaseVersion::new(0, 4, 0),
+                ReleaseVersion::new(0, 99, 0),
             ),
             route(
                 HttpMethod::Get,
@@ -60,10 +60,10 @@ fn table() -> RouteTable {
             route(
                 HttpMethod::Get,
                 "/assets/{file}",
-                ReleaseVersion::new(0, 4, 0),
+                ReleaseVersion::new(0, 99, 0),
             ),
             route(HttpMethod::Get, "/public", ReleaseVersion::new(0, 16, 0)),
-            route(HttpMethod::Get, "/healthz", ReleaseVersion::new(0, 4, 0)),
+            route(HttpMethod::Get, "/healthz", ReleaseVersion::new(0, 99, 0)),
             route(
                 HttpMethod::Get,
                 "/program/v1/folders",
@@ -80,7 +80,7 @@ fn table() -> RouteTable {
                 ReleaseVersion::new(0, 10, 0),
             ),
         ],
-        ReleaseVersion::new(0, 4, 0),
+        ReleaseVersion::new(0, 99, 0),
     )
     .unwrap()
 }
