@@ -176,7 +176,10 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   and the second is checked against the first. A move that would put a folder inside itself
   is `CYX_LIB_FOLDER_CYCLE`; one that would pass the depth limit is `CYX_LIB_DEPTH`.
   Two moves that would make a cycle only together are ordered by the tree: the second
-  answers `CYX_LIB_FOLDER_CYCLE`, never `CYX_STO_CONFLICT`.
+  answers `CYX_LIB_FOLDER_CYCLE`, never `CYX_STO_CONFLICT`. An act that loses its step to an act on
+  another folder is checked again and tried again, each time after a random wait that doubles,
+  until its request ends; it then answers `CYX_STO_UNAVAILABLE`, with nothing done. Nobody is told
+  that somebody changed a folder that nobody changed.
 - **CON-17.10.** The acts on a folder, each made on a state (`on`) and recorded (CON-15.8):
 
 | Act | Action | Input |
@@ -346,6 +349,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 32 | From 0.15.0: each way of CON-16.11 through the program door with `ceyx:edit` | A draft; the answer's `draft.identity` is accepted as `base` of an edit | CON-16.11, CON-16.13 |
 | 33 | From 0.16.0: a dashboard with a public link goes to the trash bin | Its public link stops within 5 seconds on every server | CON-16.8 |
 | 34 | From 0.5.0: a group loses "Edit" and one second later a member publishes | Refused: the grants were read from storage | CON-16.21 |
+| 35 | Three people act without pause on three folders, with a store that takes 900 ms more | Every act is done, or answers `CYX_STO_UNAVAILABLE` with nothing done; never `CYX_STO_CONFLICT` | CON-17.9 |
 
 ## Verification
 

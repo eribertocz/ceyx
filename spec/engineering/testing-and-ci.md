@@ -356,9 +356,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `concurrency` group for the whole repository, without cancelling the run in progress: one
   run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
   from the wait in this way reports as cancelled, never as failed. The workflow `requeue`
-  re-runs the dropped runs (CIN-3.19); until it is merged, the specification author re-runs
-  them at each check-in, one at a time, `main` first. The release workflow (CIN-4) waits in
-  the same group.
+  re-runs the dropped runs (CIN-3.19). The release workflow (CIN-4) waits in the same group.
+  `preview-publish` has a group of its own: it only uploads files, for about a minute.
   One exception: a run for a branch `spec/` has a group of its own, `specification`, so a run
   of a minute never waits behind one of half an hour; at most two runs take runners at once.
 - **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
@@ -370,9 +369,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
 
 - **CIN-3.19.** **Dropped runs are queued again.** The workflow `requeue` is the one workflow
   outside the group of CIN-3.17, with a group of its own that cancels its older run. It starts
-  when a run of `ci` ends, with the token of the workflow and only the permission
-  `actions: write`, and does nothing while a run of `ci` waits in the same group. Otherwise it re-runs one
-  dropped run (a run of `ci` that reports cancelled and whose jobs never started): that of the
+  when a run of `ci` or of `release` ends, with the token of the workflow and only the permission
+  `actions: write`, and does nothing while a run of either waits in the same group. Otherwise it
+  re-runs one dropped run (one of the two that reports cancelled and whose jobs never started; for
+  one commit, that of `ci` first): that of the
   last commit of `main` when it has no run that passed or that is in progress, else that of the
   head of the open pull request whose head was pushed first, among the heads with no other
   run. A head that is no longer the head of its pull request is never re-run. It writes one
@@ -385,8 +385,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `vX.Y.Z` on a commit of `main`, which creates its tag. No workflow creates tags or releases.
 - **CIN-4.2.** Before tagging: every gate of the version green on that commit (RDM-3), which
   includes `rule-coverage` over the whole scope of the version, the last `full-matrix`,
-  `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; its
-  reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); from
+  `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; no
+  known defect in `records/defects.json`; its reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); from
   0.7.0, the observation with people done and its stopping notes closed (TST-2.6); the
   release notes written, with every change of contract, default and rule.
 - **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main`
@@ -494,5 +494,6 @@ This chapter defines no error code.
 | 33 | A pull request that changes only `spec/status.md` and `.github/approved-issues.txt` | Kind `text`: only the checks of CIN-3.9 run, `full-matrix` is skipped | CIN-3.9 |
 | 34 | The end-to-end matrix of a pull request of kind `full` | Four parts run at once; the check `full-matrix end-to-end` passes only when the four passed, and fails when one fails | CIN-3.18 |
 | 35 | A run of `ci` ends; the head of pull request A was dropped, then B was dropped; nothing waits | `requeue` re-runs the run of A only; when that one ends, the run of B | CIN-3.19 |
+| 35a | The `ci` of a pull request passed and its `release` was dropped; `main` passed | `requeue` re-runs that `release` | CIN-3.19 |
 | 36 | A run of `ci` ends while another waits; a dropped head that was pushed over since | `requeue` re-runs nothing; the old head is never re-run | CIN-3.19 |
 | 37 | The last commit of `main` was dropped and a pull request head too | The run of `main` first | CIN-3.19 |

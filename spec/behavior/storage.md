@@ -173,7 +173,9 @@ the measurement (STO-8 to STO-12).
   (create, rename, move, delete, reassign) is one step of it, so two such acts never both
   succeed on the same state. The step is refused when it would give two folders of one parent
   the same name (CNV-4.2), make a cycle or pass the depth of CON-17. Every step holds the whole
-  tree, its folders in parts named as content (CON-49).
+  tree, its folders in parts named as content (CON-49). A part a server has verified never changes,
+  so while it holds that part it does not read it again: an act reads the last step and the parts
+  that changed since.
 - **STO-3.14.** Every rule that spans more than one item names the sequence that decides it:
 
 | Invariant | Decided by |
@@ -468,6 +470,7 @@ the measurement (STO-8 to STO-12).
 | 39 | 1 000 requests on a held session | No storage request | STO-7.7 |
 | 40 | Every feed record | Identifiers and numbers only | STO-5.15 |
 | 41 | The step of a feed that tells of a sign-out is damaged; the session is used on another server 11 seconds later; a folder is opened there | 401; the folder answers; Health names the feed and the step; the server stays ready | STO-5.17 |
+| 42 | A tree of 10 000 folders held by a server; one folder is renamed | The act reads the last step and no part it holds; it writes one part | STO-3.13 |
 
 ## To verify
 
