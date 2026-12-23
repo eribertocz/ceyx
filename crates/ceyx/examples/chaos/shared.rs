@@ -39,6 +39,10 @@ const LATE: [&str; 4] = [
 const UNCLEAR: [&str; 2] = ["no answer", "CYX_STO_UNAVAILABLE"];
 
 /// The code of an act whose step others took each time it was tried (STO-3.3).
+///
+/// `TREE_ACTS_REFUSED_FOR_NOW`: an act on folders gets it though nobody touched its folder, for
+/// every act on folders is a step of one sequence. The night accepts that until the library tries
+/// such an act again; `is_of_the_tree` and its test leave with that change.
 const STEP_TAKEN: &str = "CYX_STO_CONFLICT";
 
 /// Whether another act may have come first on the state an act names.
