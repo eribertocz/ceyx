@@ -13,6 +13,8 @@
     "noUnusedParameters": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
+    // Three declarations inside Ark UI and Zag, read with the components, do not compile. Those of
+    // Ceyx are checked without this option by the script `declarations` of `package.json`.
     "skipLibCheck": true,
     "noEmit": true,
     "allowJs": true,
