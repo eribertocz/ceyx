@@ -233,12 +233,14 @@ sheet itself belongs to C6 and is not repeated.
   only, Ceyx runs whole: it writes in `storage.folder` and in no other place, a temporary folder
   included, except the archive of `ceyx backup`.
 - **REL-4.9.** **What each metric counts** (ADM-6.11). A storage request is one call as it leaves:
-  each page of a list, each retry and each call of a proof; on a folder, one operation. The
-  answers 404 and 412 are `ok`; a call that ends without a clear answer is `unavailable`. A
-  conflict is a step this server wanted to write and another writer had created. A sign-in is each
-  return, and each start that fails. A maintenance turn is one this server took, or one that
-  failed. An import is each request with valid parameters. A counter without labels is sent from
-  the start, as 0; one with labels, from its first event.
+  each page of a list, each retry and each call of a proof; on a folder, one operation. The answers
+  404 and 412 are `ok`; a call that ends without a clear answer is `unavailable`, and one this
+  server leaves before its answer is `cancelled`. A conflict is a step this server wanted to write
+  and another writer had created. A sign-in is each return, and each start that fails. A
+  maintenance turn is one this server took, or one that failed. An import is each request with
+  valid parameters. The records of the activity log are those of acts and refusals, not the marks
+  the log writes of itself. A counter without labels is sent from the start, as 0; one with labels,
+  from its first event.
 
 ## REL-5 Several issuers
 
