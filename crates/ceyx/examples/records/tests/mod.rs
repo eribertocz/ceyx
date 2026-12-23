@@ -1,17 +1,23 @@
 //! The tests of the records (PRF-8): the data and the counts, on data small enough for a test,
 //! and how a value is made of its runs and printed.
 
+use std::sync::Arc;
 use std::time::Duration;
 
+use ceyx_clock_and_randomness::{SystemClock, new_identifier};
+use ceyx_crypto::SystemRandomness;
 use ceyx_index::library::LibraryIndex;
 use ceyx_library::entry::read_entry;
 use ceyx_storage::store::ObjectStore;
 
 use crate::counts::{count_requests, memory_per_item};
 use crate::data::DataSize;
+use crate::day::day_closes;
 use crate::heaviest::heaviest_word;
 use crate::library_data::LibraryData;
 use crate::measured::{Measured, RUNS, percentile_95};
+use crate::opened::{Ports, open_server};
+use crate::store_copy::copy;
 
 /// Data of the form of the records, small: 3 personal folders and 40 shared ones of 5 items, 10
 /// of them in one.
@@ -27,6 +33,14 @@ async fn small() -> LibraryData {
 /// How many objects `data` holds under `prefix`.
 async fn objects(data: &LibraryData, prefix: &str) -> usize {
     data.store.list(prefix).await.unwrap().len()
+}
+
+/// A new folder of this machine.
+fn new_folder() -> std::path::PathBuf {
+    let name = new_identifier(&SystemClock, &SystemRandomness).unwrap();
+    let folder = std::env::temp_dir().join(format!("records-test-{}", name.hyphenated()));
+    std::fs::create_dir(&folder).unwrap();
+    folder
 }
 
 #[tokio::test]
@@ -45,6 +59,38 @@ async fn prf_8_4_the_data_has_its_items_and_one_large_folder() {
         in_large += usize::from(state.folder == data.large);
     }
     assert_eq!(in_large, 10);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn prf_8_2_without_a_store_the_data_is_copied_to_a_folder() {
+    let data = small().await;
+    let folder = new_folder();
+    let ports = Ports {
+        clock: Arc::new(SystemClock),
+        randomness: Arc::new(SystemRandomness),
+    };
+    let text = format!("[storage]\nfolder = '{}'\n", folder.display());
+    let opened = open_server(&text, &ports, &|_| None).await.unwrap();
+    let entries = objects(&data, "entries/").await;
+    copy(data.store, &opened.store).await.unwrap();
+    let copied = opened.store.list("entries/").await.unwrap();
+    assert_eq!(copied.len(), entries);
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
+async fn prf_1_15_the_day_of_the_data_is_closed_once_in_each_run() {
+    let data = small().await;
+    let measured = day_closes(data.store, &SystemClock, &SystemRandomness).await;
+    let line = measured.unwrap().line();
+    assert!(line.starts_with("activity.day_close "), "{line}");
+    assert_eq!(
+        line.split_once(" runs ").unwrap().1.split(' ').count(),
+        RUNS
+    );
+    // Only what the last run wrote is left.
+    assert_eq!(objects(&data, "activity/digests/").await, 1);
+    assert_eq!(objects(&data, "work/day_close/").await, 1);
 }
 
 #[tokio::test]

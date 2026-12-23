@@ -9,8 +9,8 @@
 //! median of 5 runs.
 //!
 //! - `library_data`: the data, from a fixed seed, by the code of the rows of STO-12.
-//! - `counts` and `counted_store`: the requests and the memory.
-//! - `site`: the store and the servers; `heaviest`: the heaviest search; `times`: the times.
+//! - `counts` and `counted_store`: the requests and the memory; `day`: the close of a day.
+//! - `store_copy` and `site`: the store and the servers; `heaviest`: the heaviest search; `times`: the times.
 //! - `measured`: a value, and the line it is printed as.
 //!
 //! It is given no way to try again: a slow value is printed as it was (PRF-7.6).
@@ -20,6 +20,7 @@ mod counts;
 #[path = "../../../maintenance/examples/library_load/data.rs"]
 #[cfg_attr(test, expect(dead_code, reason = "the tests have a size of their own"))]
 mod data;
+mod day;
 mod heaviest;
 #[path = "../chaos/installation/mod.rs"]
 #[expect(
@@ -51,6 +52,7 @@ mod run;
 mod seeded;
 #[cfg(not(test))]
 mod site;
+mod store_copy;
 #[path = "../../../maintenance/examples/library_load/texts.rs"]
 mod texts;
 #[cfg(not(test))]

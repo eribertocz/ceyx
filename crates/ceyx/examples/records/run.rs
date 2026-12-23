@@ -13,12 +13,15 @@ use ceyx_storage::store::ObjectStore;
 
 use crate::counts::{count_requests, memory_per_item};
 use crate::data::DataSize;
+use crate::day::day_closes;
 use crate::heaviest::heaviest_word;
+use crate::library::kept;
 use crate::library_data::LibraryData;
 use crate::measured::Measured;
 use crate::opened::{Ports, open_server};
-use crate::site::{Site, copy};
-use crate::times::{Asked, first_starts, index_starts, requests};
+use crate::site::Site;
+use crate::store_copy::copy;
+use crate::times::{Asked, at_rest, first_starts, index_starts, requests};
 
 /// The argument of the run of a pull request.
 const COUNTS: &str = "counts";
@@ -138,6 +141,10 @@ async fn night() -> Result<(), String> {
     print(&format!("the heaviest search finds {found} items"));
     drop(index);
     let (site, store) = filled(&run, &data, clock).await?;
+    let own: &'static Arc<dyn ObjectStore> = kept(Arc::clone(&store));
+    let day = day_closes(&**own, kept(SystemClock), kept(SystemRandomness)).await;
+    print_all(&[day.map_err(told)?]);
+    at_rest(&site, &store).await?;
     let (starts, served) = index_starts(&site, &store).await?;
     print_all(&starts);
     let asked = Asked {
@@ -146,8 +153,7 @@ async fn night() -> Result<(), String> {
         folders: data.folders,
         word,
     };
-    print_all(&requests(&site, &served, &asked).await?);
-    Ok(())
+    requests(&site, &served, &asked, &|measured| print(&measured.line())).await
 }
 
 /// The site of the run `run`, its store holding `data`.

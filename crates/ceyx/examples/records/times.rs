@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ceyx_contracts::document::Identifier;
+use ceyx_contracts::error::Failure;
 use ceyx_http_client::Method;
 use ceyx_storage::store::ObjectStore;
 
@@ -23,8 +24,9 @@ const REQUESTS: usize = 100;
 /// The steps of the snapshots (STO-5.5): without them, a server builds its index again.
 const SNAPSHOTS: &str = "work/snapshots/";
 
-/// How long a server that is ready may take to write a snapshot: it looks every 30 seconds.
-const SNAPSHOT_WAIT: Duration = Duration::from_mins(3);
+/// How long a server that is ready may take to write a snapshot. It looks every 30 seconds, and
+/// takes the turn of the activity log first (CON-53.4).
+const SNAPSHOT_WAIT: Duration = Duration::from_mins(10);
 
 /// How often a snapshot is looked for.
 const LOOK_EVERY: Duration = Duration::from_millis(500);
@@ -61,13 +63,44 @@ pub(crate) async fn first_starts(
     Ok(Measured::times("start.empty", &runs))
 }
 
+/// The code of `failure`.
+fn told(failure: Failure) -> String {
+    failure.code_text().to_owned()
+}
+
 /// Removes every snapshot of `store`, so that the next server builds its index again.
 async fn without_snapshots(store: &dyn ObjectStore) -> Result<(), String> {
-    let told = |failure: ceyx_contracts::error::Failure| failure.code_text().to_owned();
     for name in store.list(SNAPSHOTS).await.map_err(told)? {
         store.delete(&name).await.map_err(told)?;
     }
     Ok(())
+}
+
+/// Waits until a server of `site` that runs wrote a snapshot in `store`.
+///
+/// # Errors
+///
+/// The code of a failure of the store, or that none did in the time it has.
+async fn snapshot_written(site: &Site, store: &dyn ObjectStore) -> Result<(), String> {
+    let start = site.now();
+    while store.list(SNAPSHOTS).await.map_err(told)?.is_empty() {
+        if site.since(start) > SNAPSHOT_WAIT {
+            return Err("no server wrote a snapshot".to_owned());
+        }
+        site.wait(LOOK_EVERY).await;
+    }
+    Ok(())
+}
+
+/// Leaves the installation of `site` as one at rest, with a snapshot: no time measured after
+/// holds the work a server does once.
+///
+/// # Errors
+///
+/// Why a server did not start, or that it wrote no snapshot.
+pub(crate) async fn at_rest(site: &Site, store: &Arc<dyn ObjectStore>) -> Result<(), String> {
+    let _server = site.serve().await?;
+    snapshot_written(site, &**store).await
 }
 
 /// The time the index needs to load at the start of a server of `site`, without a snapshot and
@@ -90,17 +123,7 @@ pub(crate) async fn index_starts(
         without.push(served.ready_after);
         last = Some(served);
     }
-    let start = site.now();
-    while store
-        .list(SNAPSHOTS)
-        .await
-        .is_ok_and(|names| names.is_empty())
-    {
-        if site.since(start) > SNAPSHOT_WAIT {
-            return Err("no server wrote a snapshot".to_owned());
-        }
-        site.wait(LOOK_EVERY).await;
-    }
+    snapshot_written(site, &**store).await?;
     for _ in 0..RUNS {
         drop(last.take());
         let served = site.serve().await?;
@@ -200,8 +223,8 @@ async fn runs_of<Asking: Future<Output = Result<Duration, String>>>(
     Ok(Measured::times(name, &runs))
 }
 
-/// The times of what a person asks of the server `served` of `site`: what they read, then what
-/// they change.
+/// Measures what a person asks of the server `served` of `site`, what they read and then what
+/// they change, and gives each value to `tell` as soon as it has it.
 ///
 /// # Errors
 ///
@@ -210,37 +233,48 @@ pub(crate) async fn requests(
     site: &Site,
     served: &Served,
     asked: &Asked,
-) -> Result<Vec<Measured>, String> {
+    tell: &(dyn Fn(&Measured) + Sync),
+) -> Result<(), String> {
     let session = served.browser.sign_in("measurer", &[ADMINISTRATORS]).await;
     let person = Person {
         site,
         browser: &served.browser,
         session: session.ok_or("the administrator could not sign in")?,
     };
-    let mut measured = reads(&person, asked).await?;
-    measured.extend(acts(&person, asked).await?);
-    Ok(measured)
+    reads(&person, asked, tell).await?;
+    acts(&person, asked, tell).await
 }
 
-/// The times of what `person` reads.
-async fn reads(person: &Person<'_>, asked: &Asked) -> Result<Vec<Measured>, String> {
+/// Measures what `person` reads.
+async fn reads(
+    person: &Person<'_>,
+    asked: &Asked,
+    tell: &(dyn Fn(&Measured) + Sync),
+) -> Result<(), String> {
     let folder = format!("/entries?folder={}&limit=200", asked.large.as_str());
     let folder = runs_of("folder.first_page", |_| {
         person.read(Method::Get, &folder, None, 200)
     });
+    tell(&folder.await?);
     let search = runs_of("search.heaviest", |_| {
         let word = vec![with_text("text", &asked.word)];
         let body = library_request("search", word);
         person.read(Method::Post, "/search", Some(body), 50)
     });
+    tell(&search.await?);
     let activity = runs_of("activity.page", |_| {
         person.read(Method::Get, "/activity?limit=200", None, 200)
     });
-    Ok(vec![folder.await?, search.await?, activity.await?])
+    tell(&activity.await?);
+    Ok(())
 }
 
-/// The times of what `person` changes: an item renamed and moved, and a folder shared.
-async fn acts(person: &Person<'_>, asked: &Asked) -> Result<Vec<Measured>, String> {
+/// Measures what `person` changes: an item renamed and moved, and a folder shared.
+async fn acts(
+    person: &Person<'_>,
+    asked: &Asked,
+    tell: &(dyn Fn(&Measured) + Sync),
+) -> Result<(), String> {
     let entry = |number: usize| -> Result<String, String> {
         let entry = asked.entries.get(number).ok_or("too few items")?;
         Ok(format!("/entries/{}", entry.as_str()))
@@ -254,17 +288,20 @@ async fn acts(person: &Person<'_>, asked: &Asked) -> Result<Vec<Measured>, Strin
         let name = with_text("name", &format!("Measured {number}"));
         person.act(&entry(number)?, "rename", vec![name]).await
     });
+    tell(&rename.await?);
     let moved = runs_of("act.move", |number| async move {
         let into = with_text("folder", folder(number)?);
         person.act(&entry(number)?, "move", vec![into]).await
     });
+    tell(&moved.await?);
     let share = runs_of("act.share", |number| async move {
         let path = format!("/folders/{}", folder(number)?);
         person
             .act(&path, "set_grants", vec![grants_of(number)])
             .await
     });
-    Ok(vec![rename.await?, moved.await?, share.await?])
+    tell(&share.await?);
+    Ok(())
 }
 
 /// The member `grants` of the request `number`: one grant, to a team.
