@@ -77,7 +77,7 @@ fn con_14_10_the_longest_event_is_within_2_kib() {
 }
 
 #[test]
-fn con_14_11_the_events_are_the_four_of_0_2_0_and_library_changed_of_0_3_0() {
+fn con_14_11_the_events_are_the_four_of_0_2_0_the_one_of_0_3_0_and_the_one_of_0_4_0() {
     let names: Vec<&str> = EventEvent::ALL.iter().map(|event| event.as_str()).collect();
     assert_eq!(
         names,
@@ -86,7 +86,8 @@ fn con_14_11_the_events_are_the_four_of_0_2_0_and_library_changed_of_0_3_0() {
             "session_ending",
             "session_ended",
             "resync",
-            "library_changed"
+            "library_changed",
+            "read_only_changed"
         ]
     );
 }

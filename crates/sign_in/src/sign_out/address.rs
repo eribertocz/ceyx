@@ -12,14 +12,17 @@ use crate::attempt::ProviderMetadata;
 /// The longest `address` of `ceyx.sign_out`, in characters (CON-45.9).
 const LONGEST_ADDRESS: usize = 2_048;
 
-/// What the address of the provider's sign-out is made of (SGN-7.1, SGN-2.3).
+/// What the address of the sign-out at the provider of one issuer entry is made of (SGN-7.1,
+/// SGN-2.3, REL-5.6).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignOutSettings {
-    /// The client identifier of Ceyx, `identity.client_id`.
+    /// The issuer of the entry, which the sessions it is for are of.
+    pub issuer: String,
+    /// The client identifier of Ceyx at the provider, the `client_id` of the entry.
     pub client_id: String,
     /// The public address of Ceyx, `server.address`.
     pub public_address: String,
-    /// Whether the provider accepts `logout_hint`, `identity.logout_hint` (SGN-2.3).
+    /// Whether the provider accepts `logout_hint`, as the entry says (SGN-2.3).
     pub accepts_logout_hint: bool,
 }
 
@@ -56,14 +59,14 @@ pub fn provider_sign_out_address(
 
 /// The answer of `POST /signout` (CON-45.6): the session cookie cleared in every case; 200 with
 /// `ceyx.sign_out` in `contract_version` (CON-45.9), whose `address` is the provider's sign-out
-/// when `provider` names its `end_session_endpoint`, with `logout_hint` only for a session that
-/// was valid; no `address` without that endpoint or without `provider`, when discovery failed.
+/// when `provider`, the one of the entry of the session, names its `end_session_endpoint`, with
+/// `logout_hint` only for a session that was valid; no `address` without that endpoint or without
+/// `provider`: discovery failed, or no session says which entry of several it is (REL-5.6).
 /// A failure of storage is answered as it is.
 #[must_use]
 pub fn sign_out_reply(
     signed_out: Result<SignedOut, Failure>,
-    provider: Option<&ProviderMetadata>,
-    settings: &SignOutSettings,
+    provider: Option<(&ProviderMetadata, &SignOutSettings)>,
     contract_version: &str,
 ) -> Reply {
     let cleared = SetCookie::Clear(CookieName::Session);
@@ -72,9 +75,10 @@ pub fn sign_out_reply(
         Ok(SignedOut::Ended { sid, .. }) => sid,
         Ok(SignedOut::NoSession) => None,
     };
-    let address = provider
-        .and_then(ProviderMetadata::end_session_endpoint)
-        .and_then(|endpoint| provider_sign_out_address(endpoint, settings, sid.as_deref()));
+    let address = provider.and_then(|(metadata, settings)| {
+        let endpoint = metadata.end_session_endpoint()?;
+        provider_sign_out_address(endpoint, settings, sid.as_deref())
+    });
     let document = SignOutDocument {
         address,
         contract: SignOutContract::CeyxSignOut,

@@ -4,7 +4,7 @@
 //! The body is read only by this module: it never leaves the sealed step.
 
 use ceyx_clock_and_randomness::WallTime;
-use ceyx_contracts::document::{Node, SafeInteger};
+use ceyx_contracts::document::{Identifier, Node, SafeInteger};
 use ceyx_contracts::generated::StepBody;
 use ceyx_storage::sequence::{NewStep, StepHolding};
 
@@ -24,10 +24,13 @@ const VERSION: &str = "1.0.0";
 /// Nanoseconds in a millisecond.
 const NANOSECONDS_PER_MILLISECOND: i128 = 1_000_000;
 
-/// The attempt the server keeps: its `nonce`, its PKCE verifier, the SHA-256 of its cookie,
+/// The attempt the server keeps: the issuer entry it is at, its `nonce`, its PKCE verifier, the SHA-256 of its cookie,
 /// the place the person was going to and its expiry.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct AttemptRecord {
+    /// The `id` of the issuer entry the attempt is at (REL-5.4): the only thing that says which
+    /// issuer an answer is of. `None` in an attempt a server of 0.3.0 kept, which had one issuer.
+    pub(super) entry: Option<Identifier>,
     /// The `nonce` (SGN-3.16).
     pub(super) nonce: SecretText,
     /// The PKCE verifier.
@@ -44,7 +47,7 @@ impl AttemptRecord {
     /// The state step that holds the record.
     pub(super) fn step(&self) -> Option<NewStep> {
         let milliseconds = i64::try_from(self.expires.unix_milliseconds()).ok()?;
-        let fields = vec![
+        let mut fields = vec![
             text("contract", ATTEMPT_CONTRACT),
             text("contract_version", VERSION),
             text("cookie", &hexadecimal(&self.cookie_digest)),
@@ -52,10 +55,13 @@ impl AttemptRecord {
                 "expires".to_owned(),
                 Node::Integer(SafeInteger::new(milliseconds)?),
             ),
+        ];
+        fields.extend(self.entry.as_ref().map(|id| text("issuer", id.as_str())));
+        fields.extend([
             text("nonce", self.nonce.expose()),
             text("place", self.place.as_str()),
             text("verifier", self.verifier.expose()),
-        ];
+        ]);
         Some(state_step(ATTEMPT_CONTRACT, fields))
     }
 
@@ -78,7 +84,13 @@ impl AttemptRecord {
             return None;
         };
         (body.contract == ATTEMPT_CONTRACT && body.contract_version == VERSION).then_some(())?;
+        let entry = match field("issuer") {
+            None => None,
+            Some(Node::Text(id)) => Some(Identifier::parse(id)?),
+            Some(_) => return None,
+        };
         Some(Self {
+            entry,
             nonce: SecretText::new(text_of("nonce")?),
             verifier: SecretText::new(text_of("verifier")?),
             cookie_digest: digest_of(&text_of("cookie")?)?,

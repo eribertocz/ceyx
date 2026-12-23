@@ -10,7 +10,7 @@ use ceyx_crypto::SystemRandomness;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 use ceyx_web_door::sign_out::SignOutPorts;
 
-use super::{Provider, built, configuration, folder, free_port};
+use super::{ISSUER, Provider, built, configuration, folder, free_port};
 use crate::server::handlers::ServerPorts;
 
 /// A provider that answers as [`Provider`] while it is up, and 503 while it is down.
@@ -56,16 +56,16 @@ fn adm_6_1_a_failed_read_of_the_issuer_fails_until_one_passes_then_keeps_it() {
     let calls: Arc<dyn ProviderCalls> = Arc::clone(&provider) as _;
     let (shared, _) = built(&folder, &text, &clock, randomness, calls);
     let ports = ServerPorts(shared);
-    assert!(block_on(shared.issuer.refresh(&shared.issuer_source())).is_err());
-    assert!(block_on(ports.provider()).is_none());
-    assert!(!shared.issuer.is_loaded());
+    assert!(block_on(shared.refresh_issuer(0)).is_err());
+    assert!(block_on(ports.provider(ISSUER)).is_none());
+    assert!(!shared.issuers.is_loaded());
     provider.up.store(true, Ordering::SeqCst);
-    assert!(block_on(shared.issuer.refresh(&shared.issuer_source())).is_ok());
-    assert!(shared.issuer.is_loaded());
+    assert!(block_on(shared.refresh_issuer(0)).is_ok());
+    assert!(shared.issuers.is_loaded());
     provider.up.store(false, Ordering::SeqCst);
     clock.advance(Duration::from_hours(24));
-    assert!(block_on(shared.issuer.refresh(&shared.issuer_source())).is_ok());
-    assert!(block_on(ports.provider()).is_some());
+    assert!(block_on(shared.refresh_issuer(0)).is_ok());
+    assert!(block_on(ports.provider(ISSUER)).is_some());
 }
 
 #[test]
@@ -82,5 +82,5 @@ fn adm_7_13_a_server_whose_client_proves_itself_with_a_key_reads_it_from_its_pem
     )));
     let randomness: &'static dyn Randomness = Box::leak(Box::new(SystemRandomness));
     let (shared, _) = built(&folder, &text, &clock, randomness, super::provider());
-    assert_eq!(shared.values.identity.client.client_id(), "ceyx");
+    assert_eq!(shared.values.entries[0].identity.client.client_id(), "ceyx");
 }

@@ -31,11 +31,14 @@ impl Sessions<'_> {
     /// for the idle time there, and the act is answered (ADM-6.6). The first act after the mode
     /// writes its own use, since the recorded one is 5 minutes old or more.
     ///
+    /// A session whose issuer is no longer configured is ended here, on every server (REL-5.6).
+    ///
     /// # Errors
     ///
     /// `CYX_SIGN_REQUIRED` without a cookie, or for an identifier no server gave;
     /// `CYX_SIGN_SESSION_ENDED` for a session that ended, by time as [`Sessions::limits`] says
-    /// or otherwise, or whose stored step does not open or holds no session (SGN-4.3, SGN-4.9); the failure of storage, unchanged.
+    /// or otherwise, whose stored step does not open or holds no session, or whose issuer is not
+    /// configured (SGN-4.3, SGN-4.9, REL-5.6); the failure of storage, unchanged.
     pub async fn of_request(
         &self,
         feed: &mut FeedWriter<'_>,
@@ -56,6 +59,13 @@ impl Sessions<'_> {
         }
         let wall_time = self.steps.clock.wall_time();
         if self.limits.ended_by_time(&record, wall_time) {
+            return Err(ended());
+        }
+        if !self.issuers.holds(record.entry.person.issuer()) {
+            // Refused whether or not the step that ends it can be written now: a failure leaves
+            // it to the next use, which is refused the same.
+            let session = ValidSession::new(identifier, record, step);
+            let _ = self.end(feed, memory, &session).await;
             return Err(ended());
         }
         let now = whole_milliseconds(wall_time);

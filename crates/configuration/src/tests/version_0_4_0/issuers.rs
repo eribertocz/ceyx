@@ -1,5 +1,4 @@
-//! The issuer entries of `identity.issuers` (REL-3.4) and the one entry a server takes until it
-//! signs people in with several.
+//! The issuer entries of `identity.issuers` (REL-3.4, REL-5.1).
 
 use super::{ENTRY, changed, effective, file, key, one, read_0_4_0, value};
 use crate::{IssuerEntry, Value};
@@ -106,13 +105,18 @@ fn rel_3_4_test_case_10_there_are_from_1_to_8_entries() {
     assert_eq!(written(&[]), one("/identity/issuers", &[]));
     let eight = entries(8);
     let eight: Vec<&str> = eight.iter().map(String::as_str).collect();
-    let refused = written(&eight);
-    assert_eq!(refused, one("/identity/issuers/1", &[]), "one is served");
+    assert_eq!(written(&eight), []);
 }
 
 #[test]
-fn rel_3_4_a_second_valid_entry_is_refused_until_a_server_signs_in_with_several() {
-    assert_eq!(written(&[ENTRY, SECOND]), one("/identity/issuers/1", &[]));
+fn rel_5_1_several_valid_entries_are_accepted_in_their_order() {
+    let line = format!("issuers = [{{ {ENTRY} }}, {{ {SECOND} }}]");
+    let configuration = read_0_4_0(&file(&[("identity", &line)])).unwrap();
+    let ids: Vec<&str> = configuration
+        .issuers()
+        .map(|entry| entry.id().as_str())
+        .collect();
+    assert_eq!(ids, ["people", "partner"]);
 }
 
 #[test]

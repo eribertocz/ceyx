@@ -31,7 +31,7 @@ mod verify;
 
 pub use asker::{AdminAsker, AdminFuture, AdminSessions, LiveSession};
 pub use groups::NamedGroups;
-pub use health::{DamageFound, HealthFuture, HealthPorts, Observed, ServerAlive};
+pub use health::{DamageFound, HealthFuture, HealthPorts, Observed, ProviderObserved, ServerAlive};
 pub use routes::AdminRoutes;
 
 #[cfg(test)]

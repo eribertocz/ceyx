@@ -8,7 +8,7 @@ use ceyx_http_server::{
 };
 use ceyx_index::session::SessionIndex;
 use ceyx_roles::RoleGrants;
-use ceyx_sign_in::session::{SessionLimits, Sessions, ValidSession};
+use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits, Sessions, ValidSession};
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
@@ -46,6 +46,8 @@ pub struct MeRoutes<'a, 'feed> {
     pub memory: &'a tokio::sync::Mutex<HeldSessions>,
     /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
     pub session_limits: SessionLimits,
+    /// The issuers configured, those a session may be of (REL-5.6).
+    pub issuers: &'a ConfiguredIssuers,
     /// The form of CNV-4.2 of the names of folders, to read the tree (STO-3.13).
     pub forms: &'a dyn NameForm,
     /// Which group grants which role, to know what the person may see (ROL-1.2, CON-19.4).
@@ -67,6 +69,7 @@ impl MeRoutes<'_, '_> {
             },
             index: self.index,
             limits: self.session_limits,
+            issuers: self.issuers,
         }
     }
 

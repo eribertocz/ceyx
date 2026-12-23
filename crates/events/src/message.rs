@@ -75,6 +75,7 @@ impl Event {
             detail: self.detail.clone(),
             event: self.event,
             id: self.cursor.text(),
+            read_only: None,
         })
     }
 

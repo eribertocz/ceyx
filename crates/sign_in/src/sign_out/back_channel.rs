@@ -38,15 +38,16 @@ pub struct BackChannel<'a> {
     pub sessions: Sessions<'a>,
     /// The logout tokens the server has seen (CON-45.8).
     pub seen: &'a SeenLogoutTokens,
-    /// The configured issuer and client, the keys of the issuer and now (SGN-7.2).
+    /// The issuer entry the token's `iss` names, the keys of its issuer and now (SGN-7.2,
+    /// REL-5.6).
     pub expectations: LogoutTokenExpectations<'a>,
 }
 
 impl BackChannel<'_> {
     /// Signs out what `token` names (SGN-7.2): once [`read_logout_token`] accepts it and its
-    /// pair (`iss`, `jti`) was not seen within 10 minutes, every live session of its `sid`, or
-    /// of its person when it has no `sid`, found in the index (SGN-4.10), is ended by the name
-    /// of its sequence, followed by its notice in `feed`. When a session cannot be ended, the
+    /// pair (`iss`, `jti`) was not seen within 10 minutes, every live session of its issuer with
+    /// its `sid`, or of its person when it has no `sid`, found in the index (SGN-4.10), is ended by
+    /// the name of its sequence, followed by its notice in `feed` (REL-5.6). When a session cannot be ended, the
     /// pair is forgotten, so the same token is read again.
     ///
     /// # Errors
@@ -71,6 +72,13 @@ impl BackChannel<'_> {
         let mut person = None;
         for sequence in named? {
             let entry = self.sessions.index.entry(&sequence)?;
+            // Two issuers may give one `sid`: only the sessions of the token's own end (REL-5.6).
+            if entry
+                .as_ref()
+                .is_none_or(|entry| entry.person.issuer() != token.issuer)
+            {
+                continue;
+            }
             match end_named(&self.sessions, feed, memory, &sequence).await {
                 Ok(ended) => {
                     sessions += usize::from(ended);

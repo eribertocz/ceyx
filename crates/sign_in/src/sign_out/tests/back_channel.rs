@@ -6,7 +6,8 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_http_server::{Reply, ReplyBody, Status};
-use ceyx_storage::session::HeldSessions;
+use ceyx_index::session::SessionPerson;
+use ceyx_storage::session::{HeldSessions, SessionIdentifier};
 
 use super::super::{BackChannelOutcome, SEEN_FOR, SeenLogoutTokens, back_channel_reply};
 use super::tokens::{OF_PERSON, OTHER_AUDIENCE, OTHER_SID, VALID};
@@ -180,4 +181,47 @@ fn con_45_7_the_answers_of_the_back_channel() {
         Reply::back_channel_failure(invalid),
         Reply::failure(invalid)
     );
+}
+
+#[tokio::test]
+async fn rel_5_6_test_case_26_a_sid_that_a_session_of_another_issuer_also_has_ends_only_its_own() {
+    let setup = Setup::new();
+    let mut feed = setup.feed().await;
+    let mut memory = HeldSessions::new();
+    let own = setup.create(&mut feed, &mut memory).await;
+    let mut other = setup
+        .create(&mut feed, &mut memory)
+        .await
+        .session
+        .record()
+        .clone();
+    other.entry.person = SessionPerson::new(
+        "https://partner.example.invalid".to_owned(),
+        other.entry.person.subject().to_owned(),
+    );
+    let sequence = SessionIdentifier::from_bytes([7; 32]).sequence().unwrap();
+    let step = other.step().unwrap();
+    let steps = setup.sessions().steps;
+    steps.write(&sequence, None, step).await.unwrap().unwrap();
+    setup
+        .index
+        .created(sequence.clone(), other.entry.clone())
+        .unwrap();
+    for (token, ended) in [(VALID, 2), (OF_PERSON, 0)] {
+        let seen = SeenLogoutTokens::new();
+        let back_channel = super::super::BackChannel {
+            seen: &seen,
+            ..setup.back_channel()
+        };
+        let outcome = back_channel
+            .sign_out(&mut feed, &mut memory, &secret(token))
+            .await;
+        assert!(
+            matches!(outcome, Ok(BackChannelOutcome::Ended { sessions, .. }) if sessions == ended),
+            "{outcome:?}"
+        );
+    }
+    let index = &setup.index;
+    assert_eq!(index.entry(&own.session.sequence().unwrap()).unwrap(), None);
+    assert_eq!(index.entry(&sequence).unwrap(), Some(other.entry));
 }
