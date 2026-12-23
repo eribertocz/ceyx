@@ -29,6 +29,7 @@ export default defineConfig({
       maxDiffPixels: 0,
       animations: "disabled",
       caret: "hide",
+      stylePath: fileURLToPath(new URL("image/still.css", import.meta.url)),
       scale: "css",
     },
   },
