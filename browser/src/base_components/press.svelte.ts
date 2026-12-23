@@ -2,7 +2,7 @@
  * The state Pressed of a control (DSG-6.3): `selection` behind it for `duration.touch` after it
  * is pressed, then its look before.
  */
-import { PRESS_DURATION } from "./timing";
+import { TOUCH_DURATION } from "./timing";
 
 /** Whether a control shows that it was just pressed, and the act that starts it. */
 export class Pressed {
@@ -17,6 +17,6 @@ export class Pressed {
     this.shown = true;
     this.#ending = setTimeout(() => {
       this.shown = false;
-    }, PRESS_DURATION);
+    }, TOUCH_DURATION);
   }
 }

@@ -360,7 +360,7 @@ class PaletteCheckTest(unittest.TestCase):
         tokens = REPOSITORY / check_palette.TOKENS
         document = json.loads(tokens.read_text(encoding="utf-8"))
         lines, problems = check_palette.check(document, self.root)
-        self.assertEqual(len([line for line in lines if line.startswith("DSG-2.4 ")]), 260)
+        self.assertEqual(len([line for line in lines if line.startswith("DSG-2.4 ")]), 296)
         self.assertEqual([problem for problem in problems if problem.startswith("DSG-2.4:")], [])
 
     def test_dsg_3_2_dsg_3_12_the_tokens_document_passes_and_its_sheet_is_the_approved(self):

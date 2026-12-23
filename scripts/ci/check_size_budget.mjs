@@ -1,18 +1,21 @@
 // @ts-check
 /**
- * The check `size-budget` (ENG-7.4, PRF-3.16): every chunk of the build of the browser
- * application is within its budget.
+ * The check `size-budget` (ENG-7.4, PRF-3.16, UXQ-6.3): every chunk of the build of the browser
+ * application is within its budget, and no screen gets heavier without a reason.
  *
  * The build is read through its Vite manifest, `manifest.json` of the build folder. A chunk is an
  * entry of the manifest whose `file` is a script; its files are that script, its `css` and its
- * `assets`. A chunk's size is the sum of the sizes of its files, each compressed with Brotli at
- * quality 11 by `zlib` of Node; 1 KB is 1 000 bytes. A font file (`.woff2`, `.woff`, `.ttf`,
+ * `assets`. A chunk's size is the sum of the sizes of the files the browser loads when it starts:
+ * its own and those of the chunks it imports, without those of the entry, which is already there;
+ * each compressed with Brotli at quality 11 by `zlib` of Node; 1 KB is 1 000 bytes. A font file (`.woff2`, `.woff`, `.ttf`,
  * `.otf`) is never counted: the browser fetches it only when a character of its `unicode-range`
  * is drawn, not when the chunk starts. The budgets are the rows of
  * `size_budgets.json`, next to this file: each names the rule of its chunk, the manifest key of
- * the chunk's source (`source`) and its budget in bytes. The check fails when a chunk is over its
- * budget, when a chunk of the build is named by no row, and when a row names a chunk the build
- * does not have.
+ * the chunk's source (`source`), its budget in bytes, when it has one, and `bytes`, its size when
+ * the row was last written. The check fails when a chunk is over its budget; when it is more than
+ * 2 % over its `bytes`, unless the row has `raised`, with the new size (`to`) and the reason
+ * (`why`), and the chunk is not more than 2 % over that; when a chunk of the build is named by no
+ * row and is part of none that is; and when a row names a chunk the build does not have.
  *
  * Prints one line per problem and exits with the status 1 when there is one; prints nothing and
  * exits with 0 otherwise.
@@ -27,13 +30,18 @@ import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
 
 const RULE = "PRF-3.16";
+const RULE_GROWTH = "UXQ-6.3";
+/** How much bigger than the size written a chunk may be, without a reason. */
+const GROWTH = 1.02;
+const ENTRY = "index.html";
 const DEFAULT_BUDGETS = fileURLToPath(new URL("size_budgets.json", import.meta.url));
 const SCRIPT = /\.m?js$/;
 const FONT = /\.(woff2|woff|ttf|otf)$/;
 
 /**
- * @typedef {{ rule: string, chunk: string, source: string, budget_bytes: number }} Budget
- * @typedef {{ file: string, css?: string[], assets?: string[] }} ManifestEntry
+ * @typedef {{ rule: string, chunk: string, source: string, budget_bytes?: number,
+ *   bytes?: number, raised?: { to: number, why: string } }} Budget
+ * @typedef {{ file: string, css?: string[], assets?: string[], imports?: string[] }} ManifestEntry
  */
 
 /**
@@ -47,14 +55,61 @@ function compressedSize(bytes) {
 }
 
 /**
- * Returns the counted files of one chunk: its script, its style sheets and its assets that are
- * not fonts, each once.
- * @param {ManifestEntry} entry
+ * Returns the keys of the chunks loaded when the chunk `source` starts: itself and those it
+ * imports, at any depth, without the entry unless it is the entry.
+ * @param {Map<string, ManifestEntry>} chunks
+ * @param {string} source
  * @returns {string[]}
  */
-function chunkFiles(entry) {
-  const files = [entry.file, ...(entry.css ?? []), ...(entry.assets ?? [])];
+function loadedWith(chunks, source) {
+  const loaded = new Set([source]);
+  for (const key of loaded) {
+    for (const imported of chunks.get(key)?.imports ?? []) {
+      if (imported !== ENTRY && chunks.has(imported)) {
+        loaded.add(imported);
+      }
+    }
+  }
+  return [...loaded];
+}
+
+/**
+ * Returns the counted files of the chunks `entries`: their scripts, style sheets and assets that
+ * are not fonts, each once.
+ * @param {(ManifestEntry | undefined)[]} entries
+ * @returns {string[]}
+ */
+function chunkFiles(entries) {
+  const files = entries.flatMap((entry) =>
+    entry === undefined ? [] : [entry.file, ...(entry.css ?? []), ...(entry.assets ?? [])],
+  );
   return [...new Set(files)].filter((file) => !FONT.test(file));
+}
+
+/**
+ * Returns the problems of a chunk of `size` bytes against its row `budget`.
+ * @param {Budget} budget
+ * @param {number} size
+ * @returns {string[]}
+ */
+function problemsOf(budget, size) {
+  const problems = [];
+  if (budget.budget_bytes !== undefined && size > budget.budget_bytes) {
+    problems.push(
+      `${budget.rule}: chunk ${budget.source} is ${size} bytes with Brotli, ` +
+        `more than its budget of ${budget.budget_bytes}`,
+    );
+  }
+  const { bytes, raised } = budget;
+  const isRaised = raised !== undefined && raised.why.trim() !== "";
+  const written = isRaised ? raised.to : bytes;
+  if (written !== undefined && size > written * GROWTH) {
+    problems.push(
+      `${RULE_GROWTH}: chunk ${budget.source} is ${size} bytes with Brotli, more than 2 % over ` +
+        `the ${written} written in its row; say in its \`raised\` the new size and why`,
+    );
+  }
+  return problems;
 }
 
 /**
@@ -75,25 +130,19 @@ function chunksOf(manifest) {
 export function findProblems(buildFolder, budgets) {
   const manifest = JSON.parse(readFileSync(join(buildFolder, "manifest.json"), "utf8"));
   const chunks = chunksOf(manifest);
-  const named = new Set(budgets.map((budget) => budget.source));
+  const named = new Set(budgets.flatMap((budget) => loadedWith(chunks, budget.source)));
   const problems = [...chunks.keys()]
     .filter((source) => !named.has(source))
     .map((source) => `${RULE}: chunk ${source} is named by no row of the budgets`);
   for (const budget of budgets) {
-    const entry = chunks.get(budget.source);
-    if (entry === undefined) {
+    if (!chunks.has(budget.source)) {
       problems.push(`${budget.rule}: chunk ${budget.source} is not in the build`);
       continue;
     }
-    const size = chunkFiles(entry)
+    const size = chunkFiles(loadedWith(chunks, budget.source).map((key) => chunks.get(key)))
       .map((file) => compressedSize(readFileSync(join(buildFolder, file))))
       .reduce((total, fileSize) => total + fileSize, 0);
-    if (size > budget.budget_bytes) {
-      problems.push(
-        `${budget.rule}: chunk ${budget.source} is ${size} bytes with Brotli, ` +
-          `more than its budget of ${budget.budget_bytes}`,
-      );
-    }
+    problems.push(...problemsOf(budget, size));
   }
   return problems;
 }

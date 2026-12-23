@@ -52,9 +52,10 @@
   failure={properties.failure}
   onDismiss={properties.onDismiss}
 >
-  <div class="rows" {@attach markLanguages}>
+  <div class="ceyx-lines" {@attach markLanguages}>
     <Row stacked={properties.stacked}>
       <SegmentedControl
+        labelLook="strong"
         label="preferences.language"
         options={LANGUAGE_CHOICES}
         value={properties.language}
@@ -69,6 +70,7 @@
       }}
     >
       <Select
+        labelLook="strong"
         label="preferences.formats"
         options={properties.locales}
         value={properties.formats}

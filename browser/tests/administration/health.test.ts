@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, test } from "vitest";
 
 import { Administration, type AdministrationPorts } from "../../src/administration";
-import State from "../../src/administration/health/State.svelte";
 import { hrefOf } from "../../src/router";
 import { healthOf, server } from "./administration";
 import { Library, type Sent } from "./library";
@@ -119,10 +118,9 @@ describe("the cards of Health (NAV-15.8, ADM-3.12)", () => {
         "triangle-exclamation-point",
         "warning",
       ]);
-      // On the phone the mark is on the second line, beside the version, in the size of a label.
+      // On the phone the mark is on the second line, beside the version.
       const mark = marks[0]?.closest("[data-tone]");
-      expect(mark?.hasAttribute("data-small")).toBe(width === 390);
-      expect(mark?.previousElementSibling?.textContent).toBe(
+      expect(mark?.previousElementSibling?.textContent).toContain(
         width === 390 ? "0.3.0" : "e5".repeat(32),
       );
       cleanup();
@@ -205,20 +203,33 @@ describe("the cards of Health (NAV-15.8, ADM-3.12)", () => {
   });
 });
 
-describe("a state in the size of a label (NAV-15.8, NAV-15.9)", () => {
-  test("nav_15_8_a_small_state_keeps_its_icon_and_its_text", () => {
-    render(State, {
-      props: {
-        state: { tone: "warning", text: "admin.health.configuration_differs" },
-        small: true,
-      },
-    });
-    expect(stateOf(document.body, "Its configuration differs")).toEqual([
-      "triangle-exclamation-point",
-      "warning",
-    ]);
-    const state = screen.getByText("Its configuration differs").closest("[data-tone]");
-    expect(state?.hasAttribute("data-small")).toBe(true);
+describe("the summary of Health (NAV-21.12, navigation-depth test case 12)", () => {
+  /** The summary: its text and its icon. */
+  async function summary(text: string): Promise<(string | null | undefined)[]> {
+    const said = await screen.findByText(text);
+    const row = said.closest("[data-part='summary']");
+    return [row?.querySelector("[data-icon]")?.getAttribute("data-icon")];
+  }
+
+  test("nav_21_12_the_test_case_12_everything_works_and_when_it_was_read", async () => {
+    draw();
+    expect(await summary("Everything works")).toEqual(["circle-check"]);
+    const row = screen.getByText("Everything works").closest("[data-part='summary']");
+    expect(within(row as HTMLElement).getByRole("button", { name: "Refresh" })).toBeTruthy();
+  });
+
+  test("nav_21_12_the_test_case_12_how_many_need_attention_with_the_worst_icon", async () => {
+    const servers = [server("ceyx-a", "d4"), server("ceyx-b", "e5"), server("ceyx-c", "d4")];
+    draw(healthOf({ configurations_differ: true, servers, read_only: true }));
+    expect(await summary("2 things need attention")).toEqual(["triangle-exclamation-point"]);
+    cleanup();
+    const storage = {
+      state: "unreachable",
+      last_proof_at: "2026-12-18T09:59:50Z",
+      clock_offset_seconds: 1,
+    };
+    draw(healthOf({ storage }));
+    expect(await summary("1 thing needs attention")).toEqual(["circle-exclamation-point"]);
   });
 });
 

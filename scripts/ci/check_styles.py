@@ -15,6 +15,16 @@ It reads the rules of the `<style>` blocks of every `.svelte` file and of every 
   pair (foreground, background) is not declared in `$extensions.ceyx.pairs` of every theme
   (DSG-2.4). A rule that sets one side only uses no pair.
 
+- when a style moves something (`transition`, `animation`, `view-transition-name`, `@keyframes`,
+  `@view-transition`, `@starting-style`) or a script or a component does (`.animate(`,
+  `startViewTransition`, `svelte/animate`, `svelte/motion`, `svelte/transition`) outside the one
+  grammar of movement, the folder `movement/` of the base components (UXQ-5.1). A `transition`
+  or an `animation` of `none` moves nothing. The scripts of the door `design_layer/` and of
+  `router/`, which only name what they stop, are not read for it;
+- when a style of a screen, a `.svelte` or `.css` file of `shell/` or `administration/`, sets a
+  property that is not one of layout: the look lives in the design layer and in the base
+  components (UXQ-6.1).
+
 Literal values in a style are the work of `browser/scripts/check-design-literals.mjs`
 (DSG-1.3, ENG-3.15), which `boundaries` also runs.
 
@@ -28,6 +38,8 @@ from repository_files import files_under, read_text, report, repository_root
 
 RULE_PROPERTIES = "DSG-1.4"
 RULE_PAIRS = "DSG-2.4"
+RULE_MOVEMENT = "UXQ-5.1"
+RULE_LAYOUT = "UXQ-6.1"
 TOKENS = "contracts/design-tokens/ceyx.design_tokens.json"
 THEMES = ("light", "dark", "high-contrast-light", "high-contrast-dark")
 TYPOGRAPHY_PARTS = ("font-family", "font-size", "font-weight", "letter-spacing", "line-height")
@@ -35,8 +47,33 @@ PER_DENSITY = ("row", "panel-header")
 FOREGROUND_PROPERTIES = ("color", "fill", "stroke", "border-color", "outline-color")
 BACKGROUND_PROPERTIES = ("background", "background-color")
 
+SOURCES = "browser/src"
+MOVEMENT_FOLDER = SOURCES + "/base_components/movement/"
+SCREEN_FOLDERS = (SOURCES + "/shell/", SOURCES + "/administration/")
+# The scripts that name a movement only to stop it, or to say what the browser may do.
+NOT_READ_FOR_MOVEMENT = (SOURCES + "/design_layer/", SOURCES + "/router/")
+MOVING_PROPERTY = re.compile(r"(?:-webkit-)?(?:transition|animation|view-transition)(?:-[a-z-]+)?")
+MOVING_RULE = re.compile(r"@(?:-webkit-)?(?:keyframes|view-transition|starting-style)\b")
+MOVING_SCRIPT = re.compile(
+    r"\.animate\s*\(|\bstartViewTransition\b|[\"']svelte/(?:animate|motion|transition)[\"']"
+    r"|\bstyle:(?:transition|animation)[\w-]*"
+)
+# The properties of layout, the only ones a screen sets: where a thing is, how much room it has
+# and what it does with what does not fit (UXQ-6.1).
+LAYOUT_PROPERTIES = re.compile(
+    r"display|position|float|clear|box-sizing|z-index|order|contain|isolation|visibility"
+    r"|(?:min-|max-)?(?:inline-size|block-size|width|height)|aspect-ratio"
+    r"|(?:margin|padding|inset|scroll-margin|scroll-padding)(?:-(?:block|inline)(?:-(?:start|end))?)?"
+    r"|flex(?:-[a-z]+)?|grid(?:-[a-z-]+)?|gap|row-gap|column-gap"
+    r"|(?:align|justify|place)-(?:content|items|self)"
+    r"|overflow(?:-[a-z]+)?|overscroll-behavior(?:-[a-z]+)?|scrollbar-(?:width|gutter)|scroll-snap-[a-z]+"
+    r"|text-align|text-overflow|white-space|overflow-wrap|list-style|object-(?:fit|position)"
+    r"|pointer-events|--[\w-]+"
+)
+
 COMMENT = re.compile(r"/\*.*?\*/|<!--.*?-->", re.DOTALL)
 STYLE_BLOCK = re.compile(r"<style[^>]*>(.*?)</style>", re.DOTALL)
+LINE_COMMENT = re.compile(r"(?<![:\w])//[^\n]*")
 RULE_BODY = re.compile(r"\{([^{}]*)\}")
 DECLARATION = re.compile(r"(--[\w-]+|[a-z-]+)\s*:\s*([^;]*)")
 VARIABLE = re.compile(r"var\(\s*(--[\w-]+)")
@@ -83,9 +120,14 @@ def declared_pairs(document):
     return set.intersection(*sets)
 
 
+def blank(comment):
+    """Return spaces in the place of `comment`, a match, so that every line keeps its number."""
+    return re.sub(r"[^\n]", " ", comment.group(0))
+
+
 def styles_of(relative, text):
     """Return the parts of a file that hold rules, each as its offset and its text."""
-    readable = COMMENT.sub(lambda comment: re.sub(r"[^\n]", " ", comment.group(0)), text)
+    readable = COMMENT.sub(blank, text)
     if relative.endswith(".css"):
         return readable, [(0, readable)]
     return readable, [(match.start(1), match.group(1)) for match in STYLE_BLOCK.finditer(readable)]
@@ -140,14 +182,54 @@ def file_problems(relative, text, properties, colors, pairs):
     return problems
 
 
+def movement_problems(relative, text, rules):
+    """Return the movements of one file outside the one grammar of movement (UXQ-5.1)."""
+    if relative.startswith(MOVEMENT_FOLDER):
+        return []
+    readable = LINE_COMMENT.sub(blank, COMMENT.sub(blank, text))
+    found = [
+        (line, name)
+        for line, declarations in rules
+        for name, value in declarations
+        if MOVING_PROPERTY.fullmatch(name) and value != "none"
+    ]
+    patterns = [] if relative.endswith(".ts") else [MOVING_RULE]
+    if not relative.startswith(NOT_READ_FOR_MOVEMENT) and not relative.endswith(".css"):
+        patterns.append(MOVING_SCRIPT)
+    for pattern in patterns:
+        for match in pattern.finditer(readable):
+            found.append((readable.count("\n", 0, match.start()) + 1, match.group(0)))
+    return [
+        f"{RULE_MOVEMENT}: {relative}:{line}: {name} moves something outside {MOVEMENT_FOLDER}"
+        for line, name in sorted(found)
+    ]
+
+
+def layout_problems(relative, rules):
+    """Return the properties a screen sets that are not of layout (UXQ-6.1)."""
+    if not relative.startswith(SCREEN_FOLDERS):
+        return []
+    return [
+        f"{RULE_LAYOUT}: {relative}:{line}: a screen sets {name}, which is not layout"
+        for line, declarations in rules
+        for name, _ in declarations
+        if not LAYOUT_PROPERTIES.fullmatch(name)
+    ]
+
+
 def find_problems(root):
     """Return one line per problem found in the repository at `root`."""
     document = json.loads(read_text(root, TOKENS))
     properties, colors = generated_properties(document)
     pairs = declared_pairs(document)
     problems = []
-    for relative in files_under(root, "browser/src", [".svelte", ".css"]):
-        problems += file_problems(relative, read_text(root, relative), properties, colors, pairs)
+    for relative in files_under(root, SOURCES, [".svelte", ".css", ".ts"]):
+        text = read_text(root, relative)
+        rules = [] if relative.endswith(".ts") else rules_of(relative, text)
+        problems += movement_problems(relative, text, rules)
+        if not relative.endswith(".ts"):
+            problems += file_problems(relative, text, properties, colors, pairs)
+            problems += layout_problems(relative, rules)
     return problems
 
 

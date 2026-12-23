@@ -1,16 +1,14 @@
 <!--
-  The frame of the areas (NAV-15.2): inside the frame of the application, the `h1`
-  `screen.administration`, then a `navigation` landmark named `admin.areas`: at 1 024 px or more a
-  list of Links at the start side, one per area the person may see; under 1 024 px a Select of the
-  same areas above the content, which changes the address. The open area has an `h2` with its
-  name, then its content.
+  The frame of the areas (NAV-15.2, NAV-21.9): inside the frame of the application, the `h1`
+  `screen.administration`, then the areas the person may see as tabs over the content, in the
+  landmark `admin.areas`; then the open area, named by its `h2`. When the open area changes, only
+  its content comes in: the tabs stay, and their mark slides (UXQ-5.1).
 -->
 <script lang="ts">
-  import { onMount, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
 
-  import { Link, Select, catalogInUse, textIn } from "../../base_components";
-  import { widthOf } from "../../design_layer";
-  import { AREA_TEXTS, areasHeld, chosenArea, type Area } from "./areas";
+  import { Tabs, catalogInUse, screenArrives, textIn } from "../../base_components";
+  import { AREA_TEXTS, areasHeld, type Area } from "./areas";
   import type { AdministrationPorts } from "./ports";
 
   /** The properties of the frame of the areas. */
@@ -19,6 +17,8 @@
     ports: AdministrationPorts;
     /** The area open. */
     area: Area;
+    /** The area whose content is drawn. */
+    drawn: Area;
     /** Its content. */
     children: Snippet;
   }
@@ -26,115 +26,34 @@
   const properties: Properties = $props();
 
   const catalog = catalogInUse();
-  let viewportWidth = $state(globalThis.innerWidth);
-  let heading: HTMLElement | undefined = $state();
-  const wide = $derived(widthOf(viewportWidth) === "computer" || widthOf(viewportWidth) === "wide");
   const areas = $derived(areasHeld(properties.ports.areas));
+  let isFirst = true;
 
-  onMount(() => {
-    heading?.focus();
-  });
+  /** The content of an area opened after the first comes in. */
+  function arrives(content: HTMLElement): void {
+    if (!isFirst) {
+      screenArrives(content);
+    }
+    isFirst = false;
+  }
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
-<div class="administration">
-  <h1 class="title" tabindex="-1" bind:this={heading}>
-    {textIn(catalog, "screen.administration")}
-  </h1>
-  <div class="body" data-wide={wide ? "" : undefined}>
-    <nav class="areas" aria-label={textIn(catalog, "admin.areas")}>
-      {#if wide}
-        <ul class="links">
-          {#each areas as area (area)}
-            <li class="link">
-              <Link
-                text={AREA_TEXTS[area]}
-                href={properties.ports.areaHref(area)}
-                current={area === properties.area}
-              />
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <Select
-          label="admin.areas"
-          options={areas.map((area) => ({ value: area, text: AREA_TEXTS[area] }))}
-          value={properties.area}
-          onChoose={(value) =>
-            properties.ports.open(
-              properties.ports.areaHref(chosenArea(value, properties.ports.areas, properties.area)),
-            )}
-        />
-      {/if}
-    </nav>
-    <section class="area" aria-labelledby="area-heading">
-      <h2 class="heading" id="area-heading">{textIn(catalog, AREA_TEXTS[properties.area])}</h2>
+<div class="ceyx-screen">
+  <h1 class="ceyx-title" tabindex="-1">{textIn(catalog, "screen.administration")}</h1>
+  <Tabs
+    label="admin.areas"
+    tabs={areas.map((area) => ({ href: properties.ports.areaHref(area), text: AREA_TEXTS[area] }))}
+    open={properties.ports.areaHref(properties.area)}
+  />
+  {#key properties.drawn}
+    <section aria-labelledby="area-heading" use:arrives>
       {@render properties.children()}
     </section>
-  </div>
+  {/key}
 </div>
 
 <style>
-  .administration {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
+  section {
     min-inline-size: 0;
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
-  }
-
-  .title:focus {
-    outline: none;
-  }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .body[data-wide] {
-    flex-direction: row;
-    gap: var(--space-24);
-  }
-
-  .areas {
-    flex: none;
-  }
-
-  .body[data-wide] .areas {
-    inline-size: var(--frame-bar-expanded);
-  }
-
-  .links {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .area {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-panel-title-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-panel-title-line-height);
   }
 </style>

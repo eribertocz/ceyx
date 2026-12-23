@@ -2,6 +2,7 @@
  * The menu of a person in the area People (NAV-15.4): their sessions; their activity, when the area
  * Activity is among those the administrator may see (ADM-3.1); and forgetting them.
  */
+import type { IconName } from "../../icons";
 import type { TextKey } from "../../texts";
 import type { AdminPerson, PersonalFolder } from "./person";
 
@@ -14,16 +15,34 @@ export interface PersonMenuItem {
   readonly value: PersonAct;
   /** Its text. */
   readonly text: TextKey;
+  /** Its icon. */
+  readonly icon: IconName;
+  /** Whether it takes something away (DSG-12.6). */
+  readonly removes?: boolean;
+  /** Whether a separator stands before it. */
+  readonly separated?: boolean;
 }
 
 /** The items of the menu for an administrator who may see `areas`, in their order. */
 export function personMenu(areas: readonly string[]): readonly PersonMenuItem[] {
   return [
-    { value: "sessions", text: "admin.people.sessions" },
+    { value: "sessions", text: "admin.people.sessions", icon: "monitor" },
     ...(areas.includes("activity")
-      ? [{ value: "activity" as const, text: "admin.people.activity" as const }]
+      ? [
+          {
+            value: "activity" as const,
+            text: "admin.people.activity" as const,
+            icon: "activity" as const,
+          },
+        ]
       : []),
-    { value: "forget", text: "admin.people.forget" },
+    {
+      value: "forget",
+      text: "admin.people.forget",
+      icon: "user-x",
+      removes: true,
+      separated: true,
+    },
   ];
 }
 

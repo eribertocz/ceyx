@@ -18,7 +18,6 @@ import {
   type Called,
   type EventDocument,
   type InstallationDocument,
-  type PersonRecord,
   ServerCalls,
 } from "../server_client/calls/index";
 import { Announcer } from "./announce";
@@ -26,14 +25,9 @@ import { navigationProtocol, type TimelineEntry } from "./frame/connection";
 import { retryingListener } from "./frame/retrying";
 import { addressReads, followAddresses } from "./frame/screens";
 import { mountRoot } from "./Mount.svelte";
+import { CallsOfRecord, personOf, type RootHolder } from "./person";
 import { appearanceOf, applyAppearance } from "./preferences/appearance";
-import { PreferencesEditor } from "./preferences/editor";
-import {
-  LiveCatalog,
-  liveRootProperties,
-  type LiveRootProperties,
-} from "./preferences/live.svelte";
-import type { PreferencesSource } from "./preferences/source";
+import { LiveCatalog, liveRootProperties } from "./preferences/live.svelte";
 import { heldOf, type SignedIn } from "./properties";
 import { APPLICATION_VERSION, ReloadOffer } from "./reload";
 import { Session, eventOf, type SessionOptions } from "./session";
@@ -102,55 +96,6 @@ export type StopShell = () => void;
 /** Removes nothing: the Shell drew nothing. */
 const NOTHING_DRAWN: StopShell = () => undefined;
 
-/** The `formats` locales `called` offers; none when the capabilities cannot be read. */
-function offeredLocales(called: Called<CapabilitiesDocument>): readonly string[] {
-  return called.kind === "document" ? called.value.languages.locales : [];
-}
-
-/**
- * The preferences of the person in `page`, read through `calls` and applied to the document and
- * to `catalog` under the appearance the system asks for, and to the theme of `root` once drawn.
- */
-function personPreferences(
-  page: Document,
-  calls: ServerCalls,
-  environment: ShellEnvironment,
-  installation: InstallationDocument,
-  catalog: LiveCatalog,
-  root: RootHolder,
-) {
-  const editor = new PreferencesEditor((change) => record.change(change), {
-    applied: (preferences) => {
-      const appearance = appearanceOf(preferences, environment.system, installation.language);
-      applyAppearance(page.documentElement, appearance);
-      catalog.use(appearance.language);
-      if (root.properties !== undefined) {
-        root.properties.theme = appearance.theme;
-      }
-    },
-  });
-  const record = calls.person({
-    changed: (state) => {
-      editor.held(state);
-      if (root.properties !== undefined) {
-        root.properties.person = state.person;
-      }
-    },
-    failed: (failure) => editor.failed(failure),
-  });
-  const capabilities = calls.capabilities();
-  const source: PreferencesSource = {
-    editor,
-    sessions: {
-      list: () => calls.sessions("auto"),
-      end: (session) => calls.endSession(session, "act"),
-    },
-    locales: async () => offeredLocales(await capabilities.ask("auto")),
-    installationLocale: installation.locale,
-  };
-  return { record, source, capabilities };
-}
-
 /** "Sign out": goes to the address of its answer, or else to `/` (NAV-1.9). */
 function signOutOf(calls: ServerCalls, environment: ShellEnvironment): () => void {
   return () => {
@@ -204,35 +149,11 @@ function startSignIn(
 
 /** The person's preferences and what they apply to, made before the person is known. */
 interface PersonStart {
-  readonly person: ReturnType<typeof personPreferences>;
+  readonly person: ReturnType<typeof personOf>;
   readonly catalog: LiveCatalog;
   readonly root: RootHolder;
   /** The reload offer (ADM-11.2). */
   readonly reload: ReloadOffer;
-}
-
-/** The properties of the root once drawn, which a change of preference reaches. */
-interface RootHolder {
-  properties?: LiveRootProperties;
-}
-
-/**
- * The calls whose person's record is always `record`: the read of `GET /me` that tells whether
- * the person is signed in is the read of their preferences, sent once.
- */
-class CallsOfRecord extends ServerCalls {
-  readonly #record: PersonRecord;
-
-  /** The calls sent through `ports`, with `record` as the person's record. */
-  constructor(ports: Ports, record: PersonRecord) {
-    super(ports);
-    this.#record = record;
-  }
-
-  /** The person's record given at construction, whatever listener is asked for. */
-  override person(): PersonRecord {
-    return this.#record;
-  }
 }
 
 /**
@@ -306,8 +227,9 @@ function startSignedIn(
       }, formats),
     ),
     announcer,
-    changePerson: (change) => {
-      person.record.change(change);
+    lists: person.lists,
+    replaceSearch: (text) => {
+      router.replace({ screen: "search", text });
     },
     open: (href) => {
       router.open(href);
@@ -378,7 +300,7 @@ export async function startShell(
   applyAppearance(page.documentElement, initial);
   const catalog = new LiveCatalog(initial.language);
   const root: RootHolder = {};
-  const person = personPreferences(page, calls, environment, installation, catalog, root);
+  const person = personOf(page, calls, environment.system, installation, catalog, root);
   const recorded = new CallsOfRecord(environment.ports, person.record);
   const signIn = await signInOf(recorded, environment, installation);
   if (signIn !== undefined) {

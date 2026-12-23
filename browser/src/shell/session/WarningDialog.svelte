@@ -18,7 +18,10 @@
 </script>
 
 {#if timeLeft !== undefined}
-  <Dialog kind="alertdialog" title={timeLeft} open onClose={() => undefined}>
-    <Button text="common.continue" onActivate={() => session.continue()} />
+  <Dialog kind="alertdialog" icon="clock" title={timeLeft} open>
+    {#snippet children()}{/snippet}
+    {#snippet buttons()}
+      <Button text="common.continue" emphasis="primary" onActivate={() => session.continue()} />
+    {/snippet}
   </Dialog>
 {/if}

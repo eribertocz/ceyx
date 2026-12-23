@@ -28,6 +28,14 @@ function resolved(path: string, specifier: string): string {
 /** The parts of Administration the entry chunk holds (PRF-3.24). */
 const IN_THE_ENTRY = ["folders/", "areas/areas"] as const;
 
+/** The screens the root loads when they first open, each a chunk of its own (UXQ-6.3). */
+const SCREENS = "browser/src/shell/screens/";
+
+/** Whether `path` is a screen that is a chunk of its own. */
+function isScreen(path: string): boolean {
+  return path.startsWith(SCREENS) && path.endsWith("Screen.svelte");
+}
+
 /** The files `text` imports at once, as it names them: neither a type nor a chunk of its own. */
 function importedAtOnce(text: string): string[] {
   return [...text.matchAll(/(?:import|export)\s+(?!type\b)[^;]*?from\s+["'](\.[^"']*)["']/gu)].map(
@@ -40,7 +48,7 @@ describe("the chunk of Administration (NAV-15.10)", () => {
     const files = await fileSystem();
     const administration = "browser/src/administration";
     const importers = sourcesUnder(files, "browser/src")
-      .filter((path) => !path.startsWith(`${administration}/`))
+      .filter((path) => !path.startsWith(`${administration}/`) && !isScreen(path))
       .filter((path) => {
         const text = new TextDecoder().decode(files.readFileSync(inRepository(path)));
         return importedAtOnce(text).some((specifier) => {
@@ -51,6 +59,17 @@ describe("the chunk of Administration (NAV-15.10)", () => {
           return !isPart && (target === administration || target.startsWith(`${administration}/`));
         });
       });
+    expect(importers).toEqual([]);
+  });
+
+  test("uxq_6_3_no_file_imports_a_screen_at_once", async () => {
+    const files = await fileSystem();
+    const sources = sourcesUnder(files, "browser/src");
+    expect(sources.filter(isScreen)).toHaveLength(7);
+    const importers = sources.filter((path) => {
+      const text = new TextDecoder().decode(files.readFileSync(inRepository(path)));
+      return importedAtOnce(text).some((specifier) => isScreen(resolved(path, specifier)));
+    });
     expect(importers).toEqual([]);
   });
 

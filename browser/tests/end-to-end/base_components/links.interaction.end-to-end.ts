@@ -186,8 +186,11 @@ test.describe("the state Empty inside a dialog (DSG-6.3, design system test case
     const empty = dialog.locator("[data-state='empty']");
     await expect(empty).toHaveText(t("common.no_results"));
     await expect(empty.locator("button, a[href]")).toHaveCount(0);
-    await expect(dialog.getByRole("button")).toHaveCount(1);
-    const close = dialog.getByRole("button", { name: t("common.close") });
+    // The Close of its corner and the one of its Buttons, and nothing else.
+    const close = dialog.getByRole("button", { name: t("common.close") }).first();
+    await expect(dialog.getByRole("button")).toHaveCount(
+      await dialog.getByRole("button", { name: t("common.close") }).count(),
+    );
     await close.focus();
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();

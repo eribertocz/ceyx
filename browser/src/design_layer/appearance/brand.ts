@@ -1,8 +1,8 @@
 /**
  * The brand scale of the installation (CON-43.1, DSG-2.2) in place of the blue scale. The scale
  * has nine steps, light to dark, as the blue scale of DSG-2.6; each role of DSG-2.3 that the
- * blue scale gives in a theme (`action`, `focus`, `selection` and the two colors of
- * `chip-filter`) takes the brand step of the same number (DSG-2.5). `text-on-action` and the
+ * blue scale gives in a theme (`action`, `focus`, `selection`, the two colors of `chip-filter`
+ * and, from DSG-12.1, those of the bar and of the hero) takes the brand step of the same number (DSG-2.5). `text-on-action` and the
  * high-contrast surface of `chip-filter` are not blue steps, so they stay. The brand was
  * accepted by the server (DSG-2.5); nothing else changes with it.
  */
@@ -10,9 +10,20 @@
 import { THEMES, customPropertyName, type Theme } from "../tokens";
 
 /** The roles of DSG-2.3 that take a step of the blue scale in some theme. */
-type BrandRole = "action" | "focus" | "selection" | "chip-filter-surface" | "chip-filter-text";
+type BrandRole =
+  | "action"
+  | "focus"
+  | "selection"
+  | "chip-filter-surface"
+  | "chip-filter-text"
+  | "bar-surface"
+  | "bar-glow"
+  | "bar-text"
+  | "bar-selected-surface"
+  | "hero-surface"
+  | "hero-glow";
 
-/** The step of the blue scale (1 to 9) of each role, per theme, as DSG-2.3 gives them. */
+/** The step of the blue scale (1 to 9) of each role, per theme, as DSG-2.3 and DSG-12.1 give them. */
 const BLUE_STEPS: Readonly<Record<Theme, Readonly<Partial<Record<BrandRole, number>>>>> = {
   light: {
     action: 6,
@@ -20,6 +31,12 @@ const BLUE_STEPS: Readonly<Record<Theme, Readonly<Partial<Record<BrandRole, numb
     selection: 1,
     "chip-filter-surface": 1,
     "chip-filter-text": 8,
+    "bar-surface": 9,
+    "bar-glow": 8,
+    "bar-text": 2,
+    "bar-selected-surface": 7,
+    "hero-surface": 9,
+    "hero-glow": 6,
   },
   dark: {
     action: 4,
@@ -27,9 +44,25 @@ const BLUE_STEPS: Readonly<Record<Theme, Readonly<Partial<Record<BrandRole, numb
     selection: 9,
     "chip-filter-surface": 9,
     "chip-filter-text": 2,
+    "bar-glow": 9,
+    "bar-selected-surface": 7,
+    "hero-surface": 9,
+    "hero-glow": 7,
   },
-  "high-contrast-light": { action: 7, focus: 7, selection: 1, "chip-filter-text": 7 },
-  "high-contrast-dark": { action: 3, focus: 3, selection: 9, "chip-filter-text": 3 },
+  "high-contrast-light": {
+    action: 7,
+    focus: 7,
+    selection: 1,
+    "chip-filter-text": 7,
+    "bar-selected-surface": 1,
+  },
+  "high-contrast-dark": {
+    action: 3,
+    focus: 3,
+    selection: 9,
+    "chip-filter-text": 3,
+    "bar-selected-surface": 9,
+  },
 };
 
 /** The number of steps of a scale (DSG-2.5). */

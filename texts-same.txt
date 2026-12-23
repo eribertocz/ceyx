@@ -5,3 +5,4 @@ es frame.product_name
 es common.error
 es language.es
 es language.en
+es admin.folders.level

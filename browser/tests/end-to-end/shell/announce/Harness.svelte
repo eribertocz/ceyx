@@ -51,4 +51,9 @@
     color: var(--color-text);
     font-family: var(--font-family-interface);
   }
+
+  button {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+  }
 </style>

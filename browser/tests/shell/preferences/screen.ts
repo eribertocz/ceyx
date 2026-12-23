@@ -3,6 +3,7 @@
 import { render } from "@testing-library/svelte";
 import { vi } from "vitest";
 
+import { ServerCalls } from "../../../src/server_client/calls/index";
 import type {
   Called,
   Ending,
@@ -14,9 +15,12 @@ import type {
   SessionsDocument,
 } from "../../../src/server_client/calls/index";
 import { Root } from "../../../src/shell";
+import { Announcer } from "../../../src/shell/announce";
+import { ListsShown } from "../../../src/shell/person_lists.svelte";
 import type { RootProperties } from "../../../src/shell/properties";
 import { PreferencesEditor } from "../../../src/shell/preferences/editor";
 import { LiveCatalog } from "../../../src/shell/preferences/live.svelte";
+import { Library } from "../../administration/library";
 
 /** The installation of these tests. */
 export const INSTALLATION: InstallationDocument = {
@@ -124,8 +128,8 @@ function renderRoot(properties: RootProperties) {
   return render(Root, { props: properties });
 }
 
-/** The root drawn at `/preferences` with `options`, its record already read. */
-export function drawPreferences(options: ScreenOptions = {}): DrawnScreen {
+/** The root drawn at `/preferences` with `options`, its record read and its chunk loaded. */
+export async function drawPreferences(options: ScreenOptions = {}): Promise<DrawnScreen> {
   windowOf(options.width ?? 1440);
   const writes: PersonChange[] = [];
   const ended: string[] = [];
@@ -149,6 +153,15 @@ export function drawPreferences(options: ScreenOptions = {}): DrawnScreen {
     path: "/preferences",
     catalog,
     onSignOut: () => undefined,
+    signedIn: {
+      calls: new ServerCalls(new Library([]).ports()),
+      announcer: new Announcer(() => undefined),
+      lists: new ListsShown(() => undefined),
+      replaceSearch: () => undefined,
+      open: () => undefined,
+      again: () => undefined,
+      now: () => 0,
+    },
     preferences: {
       editor,
       sessions: {
@@ -162,5 +175,6 @@ export function drawPreferences(options: ScreenOptions = {}): DrawnScreen {
       installationLocale: INSTALLATION.locale,
     },
   });
+  await view.findByRole("heading", { level: 1 });
   return { view, editor, writes, ended, catalog };
 }

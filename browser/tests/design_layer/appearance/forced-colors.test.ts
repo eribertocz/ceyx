@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import { designStylesheet, forcedColorsStylesheet } from "../../../src/design_layer";
+import {
+  TOKENS_DOCUMENT,
+  designStylesheet,
+  forcedColorsStylesheet,
+} from "../../../src/design_layer";
 
 /** The system colors of CSS Color 4 that DSG-1.7 names. */
 const SYSTEM_COLORS = [
@@ -29,7 +33,7 @@ describe("forced colors (DSG-1.7)", () => {
 
   test("dsg_1_7_every_color_is_a_system_color", () => {
     const colors = declaredValues(forcedColorsStylesheet)
-      .filter((declaration) => !/^(outline-offset|box-shadow)/.test(declaration))
+      .filter((declaration) => !/^(outline-offset|box-shadow|--shadow-)/.test(declaration))
       .map((declaration) =>
         declaration.replace(/^[a-z0-9-]+: /, "").replace(/^var\(--stroke-focus\) solid /, ""),
       );
@@ -53,6 +57,14 @@ describe("forced colors (DSG-1.7)", () => {
       "--color-action: LinkText",
       "--color-focus: Highlight",
       "--color-selection: Highlight",
+      "--color-bar-surface: Canvas",
+      "--color-bar-glow: Canvas",
+      "--color-bar-text: CanvasText",
+      "--color-bar-selected-surface: Canvas",
+      "--color-bar-selected-text: CanvasText",
+      "--color-hero-surface: Canvas",
+      "--color-hero-glow: Canvas",
+      "--color-hero-text: CanvasText",
       "color: LinkText",
       "background-color: ButtonFace",
       "color: ButtonText",
@@ -62,6 +74,14 @@ describe("forced colors (DSG-1.7)", () => {
     ]) {
       expect(values).toContain(expected);
     }
+  });
+
+  test("dsg_1_7_dsg_12_2_no_shadow_of_the_tokens_is_drawn", () => {
+    const names = Object.keys(TOKENS_DOCUMENT.light.shadow);
+    const values = declaredValues(forcedColorsStylesheet);
+    expect(values.filter((each) => each.startsWith("--shadow-"))).toEqual(
+      names.map((name) => `--shadow-${name}: none`),
+    );
   });
 
   test("dsg_1_7_text_on_an_action_takes_canvas", () => {

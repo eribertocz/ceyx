@@ -9,7 +9,7 @@ import type { ENGLISH_LIBRARY } from "../english/library";
  * ones.
  */
 export const SPANISH_LIBRARY: Readonly<Record<keyof typeof ENGLISH_LIBRARY, string>> = {
-  "screen.folders": "Carpetas",
+  "screen.folders": "Tableros",
   "screen.trash": "Papelera",
   "frame.search": "Buscar",
   "frame.pinned": "Fijados",
@@ -24,7 +24,6 @@ export const SPANISH_LIBRARY: Readonly<Record<keyof typeof ENGLISH_LIBRARY, stri
   "search.count":
     "{count, plural, one {# resultado mostrado} many {# resultados mostrados} other {# resultados mostrados}}",
   "search.empty": "Nada coincide con «{text}». Revise la ortografía o busque menos palabras.",
-  "search.back": "Volver al inicio",
   "kind.folder": "Carpeta",
   "kind.dashboard": "Tablero",
   "kind.pattern": "Patrón",
