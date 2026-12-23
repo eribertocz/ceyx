@@ -56,6 +56,9 @@ const WAYS: Readonly<Record<string, Way>> = {
   radio: { key: "ArrowRight", back: "ArrowLeft", widget: "[role='radiogroup']" },
 };
 
+/** A dialog of either kind. */
+const DIALOG = "[role='dialog'], [role='alertdialog']";
+
 /** Whether the focus of the keyboard is on `element`, or on the item its widget says. */
 function hasTheFocus(element: Element): boolean {
   const { activeElement } = document;
@@ -109,6 +112,10 @@ export class Keyboard implements Hand {
   /** Brings the focus to `control` as a person does: by Tab, then by the arrows of its widget. */
   async #reach(control: Locator): Promise<void> {
     await expect(control).toBeVisible();
+    // A dialog takes the focus as it opens: a person goes on from there, and never before.
+    if (await control.evaluate((element, dialog) => element.closest(dialog) !== null, DIALOG)) {
+      await expect.poll(() => control.evaluate(isInWidget, DIALOG)).toBe(true);
+    }
     const way = WAYS[await roleOf(control)];
     if (way?.widget !== undefined) {
       const { widget } = way;

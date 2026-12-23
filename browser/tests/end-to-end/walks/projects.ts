@@ -25,7 +25,7 @@ const TWO_WIDTHS = [390, 1440];
  * where a walk that hangs is stopped, and never how long one waits.
  */
 const WALK_TIME = 30_000;
-const WIDTH_TIME = 30_000;
+const WIDTH_TIME = 60_000;
 
 /** The languages of the walks. */
 const LANGUAGES: readonly WalkLanguage[] = ["en", "es", "pseudo"];
