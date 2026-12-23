@@ -10,6 +10,7 @@ mod configuration_hash;
 mod door;
 #[cfg(test)]
 mod embedding;
+mod fail_closed;
 mod files;
 mod folder_access;
 mod following;
@@ -28,6 +29,7 @@ mod settings;
 mod shared;
 mod sign_of_life;
 mod stop;
+mod technical_log;
 mod turns;
 mod watched_store;
 
@@ -35,7 +37,7 @@ mod watched_store;
 mod tests;
 
 use std::future::Future;
-use std::pin::Pin;
+use std::pin::{Pin, pin};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -54,7 +56,7 @@ use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::HeldSessions;
 use ceyx_storage::store::{GuardedStore, StoreProof};
-use ceyx_telemetry::Metrics;
+use ceyx_telemetry::{LogLines, Metrics};
 use ceyx_web_door::route_table;
 use tokio::net::TcpListener;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
@@ -68,6 +70,7 @@ use renewing::{RenewedSessions, keep_renewing};
 use rounds::{follow_feeds, keep_issuers};
 use settings::ServerValues;
 use shared::Shared;
+use technical_log::TechnicalLog;
 use turns::take_turns;
 use watched_store::WatchedStore;
 
@@ -84,6 +87,8 @@ pub(crate) struct WebServer {
     pub(crate) randomness: Arc<dyn Randomness>,
     /// The signal to stop, made when the server starts to serve.
     pub(crate) signal: Box<dyn Fn() -> StopSignal + Sync>,
+    /// Makes the subscriber given the one of the process, which writes the technical log.
+    pub(crate) install_log: fn(LogLines),
 }
 
 impl ServerDoor for WebServer {
@@ -113,6 +118,9 @@ impl ServerDoor for WebServer {
                 clock_offset,
             },
         };
+        let (log, lines) =
+            TechnicalLog::open(&configuration, &secrets, &self.clock, &self.randomness)?;
+        (self.install_log)(lines);
         let shared = shared_state(lasting, &configuration, &secrets, self)?;
         let door = web_door(shared, &configuration)?
             .with_activity(&secrets)?
@@ -127,7 +135,13 @@ impl ServerDoor for WebServer {
                 metrics: shared.metrics.clone(),
             },
         );
-        Ok(Box::pin(serve(shared, server, listener, (self.signal)())))
+        Ok(Box::pin(serve(
+            shared,
+            server,
+            listener,
+            (self.signal)(),
+            log,
+        )))
     }
 }
 
@@ -209,25 +223,30 @@ fn shared_state(
 /// Serves `server` on `listener` with the rounds of `shared` until `signal`, then stops it
 /// (ADM-8.6). The files of its browser application are stored first, so that no server alive
 /// ever meets a version whose files it cannot serve (STO-11.7, CON-59.3); when they cannot be,
-/// the rounds try again before the server is ready. From the signal on, the server answers
+/// the rounds try again before the server is ready. The signal is waited for from the start,
+/// so that a store that does not answer never delays it. From it on, the server answers
 /// "not ready" and accepts no connection.
 async fn serve(
     shared: &'static Shared,
     server: Server,
     listener: TcpListener,
     signal: impl Future<Output = ()>,
+    log: TechnicalLog,
 ) {
-    let is_stored = store_bundles(shared).await.is_ok();
+    let mut signal = pin!(async {
+        signal.await;
+        shared.stopping.store(true, Ordering::SeqCst);
+    });
+    let is_stored = tokio::select! {
+        biased;
+        () = &mut signal => return stop::stop(shared, &log).await,
+        stored = store_bundles(shared) => stored.is_ok(),
+    };
     tokio::spawn(follow_feeds(shared, is_stored));
     tokio::spawn(take_turns(shared));
     tokio::spawn(keep_proving(shared));
     tokio::spawn(keep_issuers(shared));
     tokio::spawn(keep_renewing(shared));
-    server
-        .serve(listener, async {
-            signal.await;
-            shared.stopping.store(true, Ordering::SeqCst);
-        })
-        .await;
-    stop::stop(shared).await;
+    server.serve(listener, signal).await;
+    stop::stop(shared, &log).await;
 }

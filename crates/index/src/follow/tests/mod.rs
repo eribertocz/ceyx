@@ -8,6 +8,7 @@ mod begin;
 mod behind;
 mod life;
 mod reading;
+mod standing;
 
 use std::collections::BTreeMap;
 use std::future::{Future, poll_fn};
@@ -74,6 +75,16 @@ impl MemoryStore {
             .unwrap()
             .objects
             .insert(name.to_owned(), bytes);
+    }
+
+    /// Removes the object `name`.
+    pub(super) fn remove(&self, name: &str) {
+        self.0.lock().unwrap().objects.remove(name);
+    }
+
+    /// The bytes stored under `name`.
+    pub(super) fn get(&self, name: &str) -> Vec<u8> {
+        self.0.lock().unwrap().objects[name].clone()
     }
 
     /// Keeps the next create aside, answered "created", for [`Self::create_held_first`].

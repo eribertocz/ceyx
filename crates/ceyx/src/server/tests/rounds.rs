@@ -14,6 +14,7 @@ use super::{built, configuration, folder, free_port, provider};
 use crate::server::rounds::{follow_feeds, keep_issuers};
 use crate::server::shared::Shared;
 use crate::server::stop::stop;
+use crate::server::technical_log::TechnicalLog;
 
 /// A server state of the store folder `name`, and its manual clock.
 fn state(name: &str) -> (&'static Shared, Arc<ManualClock>) {
@@ -96,7 +97,8 @@ fn adm_8_6_stopping_waits_for_the_request_in_course_then_leaves() {
                 clock.advance(Duration::from_millis(50));
             }
         };
-        tokio::join!(stop(shared), advance);
+        let log = TechnicalLog::default();
+        tokio::join!(stop(shared, &log), advance);
     });
     assert!(block_on(shared.feed.read()).is_none());
 }

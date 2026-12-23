@@ -9,7 +9,7 @@ use super::{lines_of, one_line};
 fn assert_left_out(line: &str, member: &str) {
     assert!(!line.contains(&format!("\"{member}\"")), "{line}");
     assert!(!line.contains("MARKED"), "{line}");
-    assert!(line.contains("\"event\":\"x\""), "{line}");
+    assert!(line.contains("\"message\":\"x\""), "{line}");
 }
 
 #[test]
@@ -68,7 +68,7 @@ fn adm_6_3_other_fields_and_message_dropped() {
     let line = one_line(|| {
         error!(event = "x", token = "MARKED-3", password = %"MARKED-4", "message MARKED-5 {}", "MARKED-6");
     });
-    for word in ["MARKED", "token", "password", "message"] {
+    for word in ["MARKED", "token", "password", "event"] {
         assert!(!line.contains(word), "{line}");
     }
 }

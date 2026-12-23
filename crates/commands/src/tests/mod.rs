@@ -8,6 +8,7 @@ mod brand_files;
 mod check;
 mod clean;
 mod delivery;
+mod delivery_commands;
 mod identity;
 mod issuers;
 mod layout;
@@ -337,4 +338,26 @@ fn absent_file(name: &str) -> PathBuf {
     let path = file(name, "");
     std::fs::remove_file(&path).unwrap();
     path
+}
+
+/// The lines `ceyx serve` wrote as records in `output`, as the text any other command would print.
+/// Each is one JSON object with `timestamp`, `level` and `message` alone, of level `error` for
+/// `FAIL`, `failed` and `not run` and `info` for the rest (REL-4.7).
+fn messages(output: &str) -> String {
+    let mut text = String::new();
+    for line in output.split_inclusive('\n') {
+        let (timestamp, rest) = line
+            .strip_prefix("{\"timestamp\":\"")
+            .and_then(|rest| rest.split_once("\",\"level\":\""))
+            .unwrap_or_else(|| panic!("{line}"));
+        assert_eq!(timestamp, "2026-12-10T09:00:00.000Z", "{line}");
+        let (level, rest) = rest.split_once("\",\"message\":\"").unwrap();
+        let message = rest.strip_suffix("\"}\n").unwrap();
+        assert!(!message.contains(['"', '\\']), "{line}");
+        let failed = message.starts_with("FAIL ") || ["failed", "not run"].contains(&message);
+        assert_eq!(level, if failed { "error" } else { "info" }, "{line}");
+        text.push_str(message);
+        text.push('\n');
+    }
+    text
 }

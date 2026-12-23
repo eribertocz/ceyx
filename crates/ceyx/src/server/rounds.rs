@@ -19,6 +19,7 @@ use ceyx_storage::sequence::StepPlace;
 use ceyx_storage::store::is_read_only;
 use tokio::task::JoinSet;
 
+use super::fail_closed::NamedSteps;
 use super::handlers::ServerPorts;
 use super::index_start::{begin, store_bundles};
 use super::shared::{Shared, feed_left};
@@ -95,6 +96,8 @@ struct Rounds<'view> {
     condemned_due: bool,
     /// The versions alive when the stored files of the application were last read.
     versions: Vec<Version>,
+    /// The steps a feed could not be followed past that the technical log named (STO-5.17).
+    named: NamedSteps,
 }
 
 impl Rounds<'_> {
@@ -108,6 +111,7 @@ impl Rounds<'_> {
         let _ = write_sign_of_life(shared).await;
         let followed = self.follower.round(&Sinks(shared)).await;
         shared.library.following.reached(&self.follower);
+        self.named.log(&shared.not_followed());
         let positions = self.follower.positions();
         let held = [
             followed,
@@ -234,6 +238,7 @@ pub(crate) async fn follow_feeds(shared: &'static Shared, mut is_stored: bool) {
                         follower,
                         condemned_due: false,
                         versions: Vec::new(),
+                        named: NamedSteps::default(),
                     };
                     begun.run().await;
                     rounds = Some(begun);

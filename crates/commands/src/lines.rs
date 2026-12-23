@@ -1,11 +1,15 @@
-//! The lines a command prints on standard output (ADM-7.6).
+//! The lines a command prints on standard output (ADM-7.6), as text or, for `ceyx serve`, each
+//! as one record of the technical log (REL-4.7).
 
 use std::io::Write;
+use std::sync::Arc;
 
+use ceyx_clock_and_randomness::Clock;
 use ceyx_configuration::Finding;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_storage::backup::ArchiveFailure;
 use ceyx_storage::store::ObjectName;
+use ceyx_telemetry::{RecordLevel, text_line};
 
 use crate::status::ExitStatus;
 
@@ -161,12 +165,26 @@ pub(crate) struct OutputBroken;
 pub(crate) struct Lines<'output> {
     /// Standard output.
     output: &'output mut dyn Write,
+    /// The clock of the records, for `ceyx serve`; `None` for lines of text.
+    records: Option<Arc<dyn Clock>>,
 }
 
 impl<'output> Lines<'output> {
-    /// The lines written to `output`.
+    /// The lines written to `output` as text.
     pub(crate) fn new(output: &'output mut dyn Write) -> Self {
-        Self { output }
+        Self {
+            output,
+            records: None,
+        }
+    }
+
+    /// The lines written to `output` as records of the technical log, their time read from
+    /// `clock` (REL-4.7).
+    pub(crate) fn records(output: &'output mut dyn Write, clock: Arc<dyn Clock>) -> Self {
+        Self {
+            output,
+            records: Some(clock),
+        }
     }
 
     /// `ok <step>`.
@@ -344,8 +362,26 @@ impl<'output> Lines<'output> {
         self.output.flush().map_err(|_| OutputBroken)
     }
 
-    /// `line` and one line feed, in one write.
+    /// `line` and one line feed, in one write: as text, or as a record of level `error` for a
+    /// failure and `info` for the rest (REL-4.7).
     fn line(&mut self, line: &str) -> Result<(), OutputBroken> {
-        self.text(&format!("{line}\n"))
+        let Some(clock) = &self.records else {
+            return self.text(&format!("{line}\n"));
+        };
+        let level = if is_failure(line) {
+            RecordLevel::Error
+        } else {
+            RecordLevel::Info
+        };
+        let record = text_line(clock.wall_time(), level, line);
+        self.text(&format!("{record}\n"))
     }
+}
+
+/// Whether `line` says that a step or the command failed (REL-4.7).
+fn is_failure(line: &str) -> bool {
+    line.starts_with("FAIL ")
+        || [LastLine::Failed, LastLine::NotRun]
+            .iter()
+            .any(|last| last.text() == line)
 }
