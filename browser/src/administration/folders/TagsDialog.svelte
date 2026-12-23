@@ -88,6 +88,7 @@
   <div class="new">
     <TextField
       label="dialog.tags.new"
+      first
       value={typed}
       limit={LONGEST_TAG}
       status={full ? "disabled" : "enabled"}

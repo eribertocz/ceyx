@@ -29,9 +29,20 @@
     status?: FieldState;
     /** The name of the value in its form. */
     name?: string | undefined;
+    /** Whether it takes the first focus of its dialog, while it can be typed in. */
+    first?: boolean;
   }
 
-  const { label, value, onInput, limit, error, status = "enabled", name }: Properties = $props();
+  const {
+    label,
+    value,
+    onInput,
+    limit,
+    error,
+    status = "enabled",
+    name,
+    first = false,
+  }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
@@ -53,6 +64,7 @@
     type="text"
     {value}
     maxlength={limit}
+    data-first-focus={first && status !== "disabled" ? "" : undefined}
     disabled={status === "disabled"}
     readonly={status === "read-only"}
     aria-disabled={status === "disabled" ? "true" : undefined}

@@ -81,6 +81,9 @@ export async function openDialog(page: Page, t: TextOf, name: DialogName): Promi
       break;
     case "tags":
       await choose(page, t, "Budget review", t("item.tags"));
+      // With its text selected: under forced colors a field shows its caret in some runs.
+      await page.getByRole("dialog").getByRole("textbox").fill("costs");
+      await page.getByRole("dialog").getByRole("textbox").selectText();
       break;
     case "delete":
       await choose(page, t, "North region", t("item.delete"));
