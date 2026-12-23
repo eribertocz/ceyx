@@ -82,6 +82,7 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 | Trash bin; recover | `trash-2`; `undo-2` |
 | Rename; tags; move | `pencil`; `tag`; `folder-input` |
 | Who can view, edit and manage; People | `users` |
+| Reassign a personal folder | `folder-output` |
 | Reviewed (CON-16.12) | `badge-check` |
 | The menu of an item; More (NAV-2.1) | `ellipsis` |
 | A closed and an open branch of a tree; between folders of a breadcrumb | `chevron-right`, `chevron-down`; `chevron-right` |

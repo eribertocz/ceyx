@@ -26,7 +26,8 @@ company's identity provider, and the language. Its texts are in
      "No role" (`text-muted`, the icon `lock`). The polite live region of NAV-6.9 announces it
      once; it never takes the focus.
   3. **The button**, the Primary Button of DSG-10.5 across the card: `signin.button`, with the
-     icon `log-in`; after "Could not sign in" its text is `common.retry`. It goes to
+     icon `log-in`; after "Could not sign in" its text is `common.retry` and its icon
+     `refresh-cw`, those of every "Retry". It goes to
      `GET /signin` with the place of CON-45.1, the current path. From the press until the page
      leaves it is busy (DSG-10.5). During "Too many attempts" it is disabled until the count
      reaches 0. With "No role" there is no button.
