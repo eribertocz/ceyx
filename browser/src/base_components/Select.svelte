@@ -65,7 +65,7 @@
     {disabled}
     lazyMount
     value={[value]}
-    positioning={{ placement: "bottom-start", sameWidth: true, gutter: 4 }}
+    positioning={{ placement: "bottom-start", gutter: 4 }}
     onValueChange={(details) => {
       const [chosen] = details.value;
       if (chosen !== undefined) {
@@ -99,9 +99,11 @@
   /* Over the bars and over the headers of the lists that come after it. */
   .select :global([data-part="positioner"]) {
     --z-index: var(--layer-2) !important;
+    min-inline-size: 100% !important;
   }
 
   .select {
+    position: relative;
     display: inline-flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -118,7 +120,10 @@
     inline-size: 100%;
   }
 
-  /* The list is as wide as its trigger, and wider when an option and its mark need more. */
+  /*
+   * The list is as wide as its trigger, and wider when an option and its mark need more, but never
+   * than the window, which it does not leave (UXQ-1.5).
+   */
   .select :global(.list) {
     flex-direction: column;
     gap: var(--space-2);
@@ -127,6 +132,7 @@
     box-sizing: border-box;
     inline-size: max-content;
     min-inline-size: 100%;
+    max-inline-size: calc(100dvw - var(--space-32));
     padding: var(--space-8);
   }
 

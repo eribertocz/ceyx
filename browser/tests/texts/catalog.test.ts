@@ -98,6 +98,21 @@ describe("the catalogs of es and en", () => {
     }
   });
 
+  test("rel_6_5_the_texts_of_the_screens_of_a_delivery_are_those_of_the_table", () => {
+    const said = (["signin.choose", "signin.with", "frame.read_only"] as const).map((key) => [
+      catalogOf("en").texts[key],
+      catalogOf("es").texts[key],
+    ]);
+    expect(said).toEqual([
+      ["Choose your account", "Elija su cuenta"],
+      ["Sign in with {name}", "Entrar con {name}"],
+      [
+        "Ceyx is read-only now: nothing can be saved",
+        "Ceyx está en modo de solo lectura: no se puede guardar nada",
+      ],
+    ]);
+  });
+
   test("eng_3_17_a_key_is_in_one_table_only", async () => {
     const tables = await Promise.all(SCREEN_TABLES.map(tableTexts));
     const keys = [...(await screenTexts()), ...(await componentTexts()), ...tables.flat()].map(

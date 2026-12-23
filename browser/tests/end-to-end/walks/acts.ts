@@ -99,3 +99,20 @@ export function meaningOf({ icon, text }: Act): Meaning | undefined {
   const meaning = MEANINGS[icon];
   return meaning?.texts.includes(text) === true ? meaning : undefined;
 }
+
+/** Each text that has two icons in `lists`, with the two places that differ (UXQ-1.7). */
+export function twoIcons(lists: Readonly<Record<string, readonly Act[]>>): string[] {
+  const first = new Map<string, { readonly icon: string; readonly place: string }>();
+  const found: string[] = [];
+  for (const [place, acts] of Object.entries(lists)) {
+    for (const { icon, text } of acts.filter((act) => act.icon !== "none")) {
+      const known = first.get(text);
+      if (known === undefined) {
+        first.set(text, { icon, place });
+      } else if (known.icon !== icon) {
+        found.push(`"${text}" has ${known.icon} in ${known.place} and ${icon} in ${place}`);
+      }
+    }
+  }
+  return found;
+}

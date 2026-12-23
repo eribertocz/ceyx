@@ -41,7 +41,11 @@
 
   const properties: Properties = $props();
 
+  /** The width under which the day and the mark take a line each, in CSS px. */
+  const NARROWEST = 360;
+
   const catalog = catalogInUse();
+  let viewportWidth = $state(globalThis.innerWidth);
   const formats = $derived(properties.ports.formats);
   const columns = $derived([
     { key: "owner" as const, header: "admin.people.owner" as const },
@@ -49,7 +53,18 @@
       ? []
       : [{ key: "last_used" as const, header: "admin.people.last_used" as const }]),
   ]);
+
+  /** The lines of a row on a phone: the name, whose person it is, the day and the mark. */
+  const lines = $derived.by(() => {
+    if (!properties.narrow) {
+      return 2;
+    }
+    const isNarrowest = viewportWidth < NARROWEST;
+    return (properties.ports.severalIssuers ? 3 : 2) + (isNarrowest ? 1 : 0);
+  });
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} />
 
 {#snippet lastUsed(folder: PersonalFolder)}
   <span class="ceyx-beside">
@@ -77,6 +92,7 @@
       items={properties.list.items}
       keyOf={folderKey}
       loading={properties.list.state === "loading"}
+      {lines}
     >
       {#snippet lead()}<Tile icon="folder-lock" tone="folder" />{/snippet}
       {#snippet acts(folder: PersonalFolder)}

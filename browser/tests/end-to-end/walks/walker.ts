@@ -37,6 +37,9 @@ const HEIGHT = 900;
 /** The width of the window of a walk between two measures: a computer. */
 const COMPUTER = 1440;
 
+/** The other width whose acts are committed: a phone. */
+const PHONE = 390;
+
 /** How the application is opened. */
 export interface Opening {
   /** The address of the screen. */
@@ -70,6 +73,11 @@ function textsIn(language: WalkLanguage): TextOf {
   };
 }
 
+/** What tells `act` from the others. */
+function keyOf({ icon, text }: Act): string {
+  return `${icon} ${text}`;
+}
+
 /** A screen open in a browser, and what its walk found so far. */
 export class Walker {
   readonly page: Page;
@@ -77,6 +85,8 @@ export class Walker {
   readonly #t: TextOf;
   readonly #found: string[] = [];
   readonly #acts = new Map<string, Act>();
+  /** The acts read at the other widths, which are of the list of some screen. */
+  readonly #others = new Map<string, Act>();
 
   /** The walker of `page`, with `options`. */
   constructor(page: Page, options: WalkOptions) {
@@ -142,7 +152,8 @@ export class Walker {
     }
     for (const control of await this.page.evaluate(readControls)) {
       for (const act of actsOf(control)) {
-        this.#acts.set(JSON.stringify(act), act);
+        const acts = width === PHONE || width === COMPUTER ? this.#acts : this.#others;
+        acts.set(keyOf(act), act);
       }
     }
   }
@@ -289,6 +300,8 @@ export class Walker {
     if (screen !== undefined && this.#options.language === "en") {
       writeFileSync(testInfo.outputPath("acts.json"), JSON.stringify(read, undefined, 2));
       expect(read).toEqual(ACTS[screen]);
+      const listed = new Set(Object.values(ACTS).flatMap((acts) => acts.map(keyOf)));
+      expect([...this.#others.values()].filter((act) => !listed.has(keyOf(act)))).toEqual([]);
     }
   }
 

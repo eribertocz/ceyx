@@ -1,11 +1,13 @@
 /*
  * The look of a List with columns (DSG-10.3, DSG-11.2, DSG-11.3): its header, which stays in sight
- * under the top bar, its rows of one height, and the controls at the end of each on one axis.
+ * under the top bar, its rows of one height, that of its lines, and the controls at the end of each on one axis.
  */
 
 .ceyx-list {
   --template: minmax(0, 1fr);
-  --height: calc(var(--row) + var(--space-16) + var(--space-4));
+  --lines: 2;
+  --line: calc(var(--space-16) + var(--space-4));
+  --height: calc(var(--row) + var(--line) * (var(--lines) - 1));
   font-family: var(--font-size-text-font-family);
   font-size: var(--font-size-text-font-size);
   line-height: var(--font-size-text-line-height);
@@ -31,7 +33,6 @@
 
 .ceyx-list .head {
   position: sticky;
-  inset-block-start: var(--over, 0);
   z-index: var(--layer-1);
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background-color: var(--color-surface);
@@ -147,8 +148,13 @@
   text-overflow: ellipsis;
 }
 
+/* A chip whose words are wider than its column takes two lines, and never the next column. */
 .ceyx-list .cell > .ceyx-chip {
+  flex: 0 1 auto;
+  min-inline-size: 0;
   padding-inline: var(--space-8);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .ceyx-list .cell.number {

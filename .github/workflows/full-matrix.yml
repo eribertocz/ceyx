@@ -108,6 +108,8 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - env:
           PART: ${{ matrix.part }}
+          # UXQ-1.1: the walks at the nine widths, in the three browsers and the pseudo-language.
+          CEYX_WALKS: every
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/4"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is

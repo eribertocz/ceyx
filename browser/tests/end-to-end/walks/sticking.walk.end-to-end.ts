@@ -5,13 +5,13 @@ import { expect, test } from "./walker";
 
 /** The screens with a part that sticks, each with a company long enough to scroll. */
 const SCREENS = [
-  { at: "/folders" },
-  { at: "/administration/folders" },
-  { at: "/administration/activity" },
-  { at: "/preferences" },
+  { at: "/folders", scene: "admin-folders" },
+  { at: "/admin/folders", scene: "admin-folders" },
+  { at: "/admin/activity", scene: "admin-activity" },
+  { at: "/preferences", scene: "admin-folders" },
 ];
 
-for (const { at } of SCREENS) {
+for (const { at, scene } of SCREENS) {
   for (const is of [[], ["development", "read-only"]] as const) {
     const state = is.length === 0 ? "as_usual" : "under_the_read_only_line";
     test(`uxq_1_5_what_sticks_on${at.replaceAll("/", "_")}_is_never_covered_${state}`, async ({
@@ -19,15 +19,15 @@ for (const { at } of SCREENS) {
       page,
     }) => {
       for (const width of [390, 834, 1440]) {
-        await walker.open({ at, is, width });
+        await walker.open({ at, scene, is, width });
         await walker.rest();
         await page.setViewportSize({ width, height: 320 });
-        const covered = await page.evaluate(async () => {
+        const { found, sticking } = await page.evaluate(async () => {
           const drawn = () => new Promise((resolve) => requestAnimationFrame(resolve));
-          const found: string[] = [];
           const sticking = [...document.querySelectorAll<HTMLElement>("main *")].filter(
             (part) => getComputedStyle(part).position === "sticky" && part.checkVisibility(),
           );
+          const found: string[] = [];
           for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 40) {
             scrollTo({ top: y, behavior: "instant" });
             await drawn();
@@ -41,9 +41,12 @@ for (const { at } of SCREENS) {
               }
             }
           }
-          return found;
+          return { found, sticking: sticking.length };
         });
-        expect(covered).toEqual([]);
+        expect(found).toEqual([]);
+        if (width === 1440) {
+          expect(sticking).toBeGreaterThan(0);
+        }
       }
     });
   }

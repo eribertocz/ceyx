@@ -94,6 +94,7 @@
       sort={sortOf(properties.order)}
       onSort={(next) => properties.onOrder(orderOf(next.column))}
       loading={properties.list.state === "loading"}
+      lines={properties.ports.severalIssuers ? 3 : 2}
     >
       {#snippet lead(person: AdminPerson)}<Initials name={personText(person)} />{/snippet}
       {#snippet acts(person: AdminPerson)}
