@@ -300,7 +300,8 @@ class Backup(LivedIn):
 
 class ReadOnlyServer(Server):
     """A server that can write in the folder of its store and nowhere else: a mount namespace of its
-    own where every file system is read only but that folder, temporary folders included."""
+    own where every file system is read only but that folder, temporary folders included. One that
+    cannot be made read only is accepted when the user of the server cannot write in it."""
 
     def launch(self):
         store = str(self.store)
@@ -308,7 +309,8 @@ class ReadOnlyServer(Server):
             'set -e; mount --make-rprivate /; mount --bind "$1" "$1"; '
             'awk \'{print $2}\' /proc/self/mounts | sort -u | while read -r at; do '
             'at=$(printf "%b" "$at"); case "$at" in "$1"|/proc|/proc/*|/dev|/dev/*|/sys|/sys/*) ;; '
-            '*) mount -o remount,bind,ro "$at" ;; esac; done; '
+            '*) mount -o remount,bind,ro "$at" 2>/dev/null || '
+            '! setpriv --reuid "$3" --regid "$4" --clear-groups test -w "$at" ;; esac; done; '
             'for at in /dev/shm /dev/mqueue; do if mountpoint -q "$at"; then mount -o remount,bind,ro "$at"; fi; done; '
             'if touch "$2" 2>/dev/null; then echo "$2 can be written" >&2; exit 90; fi; '
             'shift 2; cd /; exec setpriv --reuid "$1" --regid "$2" --clear-groups "${@:3}"'

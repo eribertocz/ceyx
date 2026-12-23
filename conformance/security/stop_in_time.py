@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 from conformance.security.case import SESSION_COOKIE, Attempt
 from conformance.security.isolation import EventStream
@@ -20,6 +21,7 @@ from conformance.security.provider import Provider
 STREAMS = 100
 # The most streams of one session (CON-14.10).
 STREAMS_PER_SESSION = 4
+OPENED_AT_ONCE = 20
 STOP_WITHIN_SECONDS = 60
 READY_WITHIN_SECONDS = 60
 # Longer than a request to the store waits for its first answer, so that the server meets the
@@ -78,7 +80,9 @@ class StopInTime(unittest.TestCase):
     def test_rel_4_5_case_19_100_streams_and_a_silent_store_end_within_60_seconds(self):
         self.stack.enter_context(self.server)
         people = [self.person(number) for number in range(STREAMS // STREAMS_PER_SESSION)]
-        streams = [EventStream(person) for person in people for _ in range(STREAMS_PER_SESSION)]
+        # Several at once: a name with two addresses makes each connection wait on some platforms.
+        with ThreadPoolExecutor(OPENED_AT_ONCE) as opening:
+            streams = list(opening.map(EventStream, people * STREAMS_PER_SESSION))
         self.assertEqual([stream.response.status for stream in streams], [200] * STREAMS)
 
         self.store.answering.clear()
