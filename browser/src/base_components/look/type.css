@@ -105,10 +105,11 @@
   color: inherit;
 }
 
+/* As a selected thing under forced colors (DSG-1.7): `HighlightText` on `Highlight` is not read. */
 @media (forced-colors: active) {
   .ceyx-match {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    color: HighlightText;
+    outline: var(--stroke-2) solid Highlight;
+    background-color: Canvas;
+    color: CanvasText;
   }
 }
