@@ -59,7 +59,7 @@ test.describe("the controls of the rows (DSG-11.1, DSG-11.2, components test cas
     test.describe(name, () => {
       test.use({ hasTouch });
 
-      test(`dsg_11_1_dsg_11_2_the_test_case_19_quiet_menus_on_one_axis_4_px_apart_${name}`, async ({
+      test("dsg_11_1_dsg_11_2_the_test_case_19_quiet_menus_on_one_axis_4_px_apart", async ({
         page,
       }) => {
         await openStill(page, "admin-people", width);
@@ -144,19 +144,19 @@ test.describe("where one is (DSG-11.4, components test case 21)", () => {
     ["admin-people", 2],
     ["admin-health", 2],
   ] as const) {
-    test(`dsg_11_4_the_test_case_21_one_place_is_selected_in_each_list_of_${scene}`, async ({
-      page,
-    }) => {
-      await openStill(page, scene, 1440);
-      const places = page.locator(
-        ".ceyx-place[aria-current], [role='treeitem'][aria-selected='true']",
-      );
-      await expect(places).toHaveCount(lists);
-      for (const link of await page.locator(".ceyx-place").all()) {
-        expect(await styleOf(link, "textDecorationLine")).toBe("none");
-        const isCurrent = (await link.getAttribute("aria-current")) !== null;
-        expect(await styleOf(link, "fontWeight")).toBe(isCurrent ? "600" : "400");
-      }
+    test.describe(`on the screen ${scene}`, () => {
+      test("dsg_11_4_the_test_case_21_one_place_is_selected_in_each_list", async ({ page }) => {
+        await openStill(page, scene, 1440);
+        const places = page.locator(
+          ".ceyx-place[aria-current], [role='treeitem'][aria-selected='true']",
+        );
+        await expect(places).toHaveCount(lists);
+        for (const link of await page.locator(".ceyx-place").all()) {
+          expect(await styleOf(link, "textDecorationLine")).toBe("none");
+          const isCurrent = (await link.getAttribute("aria-current")) !== null;
+          expect(await styleOf(link, "fontWeight")).toBe(isCurrent ? "600" : "400");
+        }
+      });
     });
   }
 });
