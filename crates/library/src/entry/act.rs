@@ -207,6 +207,7 @@ async fn write_act(
     let records = ActRecords {
         witnesses: acts.witnesses,
         act: act_of(requester, request, planned),
+        made_on: None,
     };
     let plan = EntryPlan {
         request,
