@@ -5,7 +5,7 @@ walk("search", async ({ walker, page, t }) => {
   await walker.open({ at: "/?search=", delay: 600 });
   await walker.rest();
   await walker.look("with no text");
-  const field = page.getByRole("searchbox", { name: t("frame.search") });
+  const field = page.getByRole("searchbox", { name: t("search.label") });
   await field.pressSequentially("bud");
   await expect(page.getByRole("table")).toBeVisible();
   await walker.rest();

@@ -82,7 +82,7 @@
         <Icon name="chevron-down" />
       </Select.Trigger>
     </Select.Control>
-    <Select.Positioner>
+    <Select.Positioner style="min-width: var(--reference-width)">
       <Select.Content class="ceyx-layer ceyx-grows list">
         {#each collection.items as item (item.value)}
           <Select.Item class="ceyx-option" {item}>
@@ -99,11 +99,9 @@
   /* Over the bars and over the headers of the lists that come after it. */
   .select :global([data-part="positioner"]) {
     --z-index: var(--layer-2) !important;
-    min-inline-size: 100% !important;
   }
 
   .select {
-    position: relative;
     display: inline-flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -118,6 +116,12 @@
   .select :global(.trigger) {
     justify-content: space-between;
     inline-size: 100%;
+    /* A long value takes the lines it needs, and never leaves its trigger (UXQ-1.5). */
+    block-size: auto;
+    min-block-size: var(--row);
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+    text-align: start;
   }
 
   /*
