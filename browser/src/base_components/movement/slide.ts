@@ -1,6 +1,7 @@
 /**
  * What slides from its old place to the new one (UXQ-5.1): the mark of the chosen item in tabs and
- * segmented controls, and the content when the bar at the side expands or contracts. And the
+ * segmented controls, and the content when the bar at the side expands or contracts, or when a line
+ * over it comes or goes. And the
  * content of another screen, which fades and rises 8 px while the bars stay.
  */
 import { EASING_ENTER, EASING_MOVE, OPEN_DURATION, RISE } from "../timing";
@@ -25,22 +26,32 @@ export function slideMark(mark: Element, old: Place): void {
   });
 }
 
-/** What slides sideways, and where its start edge was in the window. */
+/** What slides to its new place, and where its edge was in the window. */
 export interface Slide {
   readonly element: HTMLElement;
   readonly old: number;
 }
 
-/** Each of `slides` slides sideways from where it was to where it is now: the last to end. */
-export function slideFrom(slides: readonly Slide[]): Animation | undefined {
+/** The edge that says where something is: its start edge sideways, or its top. */
+export type SlideEdge = "left" | "top";
+
+/**
+ * Each of `slides` slides from where its `edge` was to where it is now, sideways unless the edge is
+ * its top: the last to end.
+ */
+export function slideFrom(
+  slides: readonly Slide[],
+  edge: SlideEdge = "left",
+): Animation | undefined {
+  const axis = edge === "left" ? "X" : "Y";
   let sliding: Animation | undefined;
   for (const { element, old } of slides) {
     for (const running of element.getAnimations?.() ?? []) {
       running.cancel();
     }
-    const by = old - element.getBoundingClientRect().left;
+    const by = old - element.getBoundingClientRect()[edge];
     if (by !== 0) {
-      const from = { transform: `translateX(${String(by)}px)` };
+      const from = { transform: `translate${axis}(${String(by)}px)` };
       const way = { duration: OPEN_DURATION, easing: EASING_MOVE };
       sliding = play(element, { from, to: { transform: "none" }, ...way });
     }

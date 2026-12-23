@@ -14,11 +14,12 @@
   import type { AdministrationPorts } from "../areas/ports";
   import DamageFound from "./DamageFound.svelte";
   import Lines from "./Lines.svelte";
+  import Providers from "./Providers.svelte";
   import { HealthReading } from "./reading.svelte";
   import Servers from "./Servers.svelte";
   import State from "./State.svelte";
   import Summary from "./Summary.svelte";
-  import { CARD_ICONS, HEALTH_CARDS, linesOf, stateOf, type HealthCard } from "./view";
+  import { CARD_ICONS, HEALTH_CARDS, linesOf, providersOf, stateOf, type HealthCard } from "./view";
 
   /** The properties of the area Health. */
   interface Properties {
@@ -69,6 +70,8 @@
               <Servers {health} {narrow} {formats} />
             {:else if card === "damage"}
               <DamageFound {health} {narrow} {formats} />
+            {:else if card === "identity_provider" && providersOf(health).length > 0}
+              <Providers providers={providersOf(health)} {formats} />
             {:else}
               <Lines lines={linesOf(health, formats)[card]} />
             {/if}

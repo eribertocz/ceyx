@@ -46,6 +46,7 @@
   const countdown = new Countdown(notice?.kind === "too-many-attempts" ? notice.seconds : 0);
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
+  let returns = $state(0);
   const width = $derived(widthOf(viewportWidth));
   const halves = $derived(width === "computer" || width === "wide");
   const announcer = new Announcer(() => undefined);
@@ -55,6 +56,11 @@
     document.documentElement.lang = catalog.language;
   });
 
+  /** The browser brought back the page it kept as it left: no button is busy any more. */
+  function onPageShow(event: PageTransitionEvent): void {
+    returns += event.persisted ? 1 : 0;
+  }
+
   onMount(() => {
     if (notice !== undefined) {
       announcer.error("sign-in", titleOf(notice));
@@ -63,7 +69,7 @@
   });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
+<svelte:window bind:innerWidth={viewportWidth} onpageshow={onPageShow} />
 
 <div
   class="screen ceyx-page"
@@ -94,13 +100,16 @@
       />
     </header>
     <main class="place">
-      <SignInForm
-        {brand}
-        name={properties.installation.name}
-        {notice}
-        seconds={countdown.seconds}
-        onSignIn={properties.values.onSignIn}
-      />
+      {#key returns}
+        <SignInForm
+          {brand}
+          name={properties.installation.name}
+          issuers={properties.installation.issuers ?? []}
+          {notice}
+          seconds={countdown.seconds}
+          onSignIn={properties.values.onSignIn}
+        />
+      {/key}
     </main>
   </div>
   <LiveRegion {announcer} />

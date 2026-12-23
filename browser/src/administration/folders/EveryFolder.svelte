@@ -17,6 +17,7 @@
   } from "../../base_components";
   import type { FolderDocument } from "../../server_client/calls/index";
   import { LEVEL_TEXTS } from "./grants";
+  import Issuer from "./Issuer.svelte";
   import ItemMenu from "./ItemMenu.svelte";
   import { folderItem, iconOf, type LibraryItem } from "./items";
   import { rowMenuButton } from "./keys";
@@ -155,6 +156,9 @@
           <span class="ceyx-hidden">
             {textIn(catalog, { key: "admin.folders.depth", arguments: { level: String(level) } })}
           </span>
+          {#if folder.owner !== undefined}
+            <Issuer id={folder.owner} ports={properties.ports} />
+          {/if}
           {#if properties.narrow}{@render who(folder)}{/if}
         </span>
       {:else}

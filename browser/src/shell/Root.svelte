@@ -5,8 +5,9 @@
   opens (UXQ-6.3); or the notice screen "Not found" (NAV-1.3), also for a screen the person's
   capabilities do not hold (NAV-1.2). A read of an address that fails shows the Error state in the
   place of its screen; until an address is read, the screen before it stays. The bars hold the
-  pinned items (NAV-16.4), and the one polite live region is under the screen (NAV-6.9);
-  Preferences draws its own. After a navigation the content of the new screen comes in (UXQ-5.1)
+  pinned items (NAV-16.4), and the one polite live region is under the screen (NAV-6.9).
+  While the server is read-only the frame says so on every screen, and the
+  live region says it once (REL-6.3). After a navigation the content of the new screen comes in (UXQ-5.1)
   and the focus goes to its heading (NAV-6.2), or to the field of Search (NAV-21.4). Over it, the
   session warning (SGN-4.7), and the reload offer, when an answer carried another version
   (ADM-11.2). The catalog is the one it is first given; a catalog that follows the language redraws
@@ -87,6 +88,7 @@
           person: properties.person,
           held: properties.held,
           formats,
+          severalIssuers: (properties.installation.issuers?.length ?? 0) > 1,
           showPath: (shown) => (path = shown),
         }),
   );
@@ -113,6 +115,7 @@
     help: properties.installation.help,
     development: properties.installation.development,
     connection: connectionOf(properties.protocol),
+    readOnly: properties.readOnly?.shown ?? false,
     onSignOut: properties.onSignOut,
   });
   /** What the address read, when it is what it names now. */
@@ -121,6 +124,12 @@
       ? properties.shown
       : undefined,
   );
+
+  $effect(() => {
+    if (properties.readOnly?.shown === true) {
+      untrack(() => signedIn?.announcer.say("frame.read_only"));
+    }
+  });
 
   $effect.pre(() => {
     const { person } = properties;
@@ -234,7 +243,7 @@
       {@render drawn(screen, contextOf(signedIn))}
     {/key}
   {/if}
-  {#if signedIn !== undefined && screen !== "preferences"}
+  {#if signedIn !== undefined}
     <LiveRegion announcer={signedIn.announcer} />
   {/if}
 {/snippet}

@@ -29,6 +29,7 @@ import { CallsOfRecord, personOf, type RootHolder } from "./person";
 import { appearanceOf, applyAppearance } from "./preferences/appearance";
 import { LiveCatalog, liveRootProperties } from "./preferences/live.svelte";
 import { heldOf, type SignedIn } from "./properties";
+import { ReadOnlyMode } from "./read_only";
 import { APPLICATION_VERSION, ReloadOffer } from "./reload";
 import { Session, eventOf, type SessionOptions } from "./session";
 import { signInValuesOf, type SignInValues } from "./signin";
@@ -154,6 +155,8 @@ interface PersonStart {
   readonly root: RootHolder;
   /** The reload offer (ADM-11.2). */
   readonly reload: ReloadOffer;
+  /** Whether the server that answers is read-only (REL-6.4). */
+  readonly readOnly: ReadOnlyMode;
 }
 
 /**
@@ -168,24 +171,30 @@ function historyOf(environment: ShellEnvironment): HistoryPort {
     : memoryHistory({ path, query });
 }
 
-/** The session part, which also hears the capabilities change (CON-12.3). */
+/** The session part, whose stream the rest of the Shell hears too (CON-12.3, REL-6.4). */
 class HearingSession extends Session {
-  /** What asks for the capabilities again. */
-  readonly #changed: (event: EventDocument) => void;
+  /** What hears each event too, in the order of the stream. */
+  readonly #hearer: (event: EventDocument) => void;
+  /** The end of the reading of the last message, so that the events are told in their order. */
+  #read: Promise<void> = Promise.resolve();
 
-  /** The session part of `options`, telling `changed` of each event of the stream. */
-  constructor(options: SessionOptions, changed: (event: EventDocument) => void) {
+  /** The session part of `options`, telling `hearer` of each event of its stream. */
+  constructor(options: SessionOptions, hearer: (event: EventDocument) => void) {
     super(options);
-    this.#changed = changed;
+    this.#hearer = hearer;
   }
 
   /** Hears `message` as the session part does, and tells its event. */
   override async heard(message: StreamMessage): Promise<void> {
     await super.heard(message);
-    const event = await eventOf(message);
-    if (event !== undefined) {
-      this.#changed(event);
-    }
+    const reading = eventOf(message);
+    this.#read = this.#read.then(async () => {
+      const event = await reading;
+      if (event !== undefined) {
+        this.#hearer(event);
+      }
+    });
+    await this.#read;
   }
 }
 
@@ -200,7 +209,7 @@ function startSignedIn(
   installation: InstallationDocument,
   start: PersonStart,
 ): StopShell {
-  const { person, catalog, root, reload } = start;
+  const { person, catalog, root, reload, readOnly } = start;
   const preferences = person.source.editor.view.preferences;
   const keep = (called: Called<CapabilitiesDocument>): void => {
     properties.held = heldOf(called.kind === "document" ? called.value : undefined);
@@ -212,7 +221,10 @@ function startSignedIn(
       place: () => location.pathname + location.search,
       leave: environment.leave,
     },
-    (event) => void person.capabilities.heard(event)?.then(keep),
+    (event) => {
+      readOnly.heard(event);
+      void person.capabilities.heard(event)?.then(keep);
+    },
   );
   const router = new Router(historyOf(environment));
   const announcer = new Announcer(() => {
@@ -250,6 +262,7 @@ function startSignedIn(
     onSignOut: signOutOf(calls, environment),
     session,
     reload,
+    readOnly,
     fragment: environment.fragment ?? "",
     signedIn,
     ...(state === undefined ? {} : { preferences: person.source, person: state.person }),
@@ -270,7 +283,8 @@ function startSignedIn(
 /**
  * Starts the Shell in `target`, inside `page`, with `environment`, and returns what removes it.
  * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Every call hears the
- * version of the server that answers, for the reload offer (ADM-11.2). Signed in, the session
+ * version of the server that answers, for the reload offer (ADM-11.2), and the outcome of
+ * each act, for the read-only line (REL-6.4). Signed in, the session
  * part reads the event stream and draws the session warning (SGN-4.7).
  */
 export async function startShell(
@@ -281,11 +295,17 @@ export async function startShell(
   const reload = new ReloadOffer(APPLICATION_VERSION, () => {
     given.leave(location.pathname + location.search + location.hash);
   });
+  const readOnly = new ReadOnlyMode();
   const environment: ShellEnvironment = {
     ...given,
-    ports: versionHeardPorts(given.ports, (version) => {
-      reload.heard(version);
-    }),
+    ports: {
+      ...versionHeardPorts(given.ports, (version) => {
+        reload.heard(version);
+      }),
+      acted: (outcome) => {
+        readOnly.acted(outcome);
+      },
+    },
   };
   const calls = new ServerCalls(environment.ports);
   const read = await calls.installation();
@@ -311,5 +331,6 @@ export async function startShell(
     catalog,
     root,
     reload,
+    readOnly,
   });
 }
