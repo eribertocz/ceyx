@@ -42,12 +42,21 @@ export function controlsOf(page: Page): Promise<Control[]> {
       "[role=combobox]",
       "[role=option]",
     ].join(",");
+    /** Whether `element` is in a box that leaves nothing in sight: it is read, and not pressed. */
+    const isOnlyRead = (element: Element): boolean => {
+      const holder = element.parentElement;
+      if (holder === null) {
+        return false;
+      }
+      const isBox = getComputedStyle(holder).display !== "contents";
+      return (isBox && holder.getBoundingClientRect().width <= 1) || isOnlyRead(holder);
+    };
     const isShown = (element: Element): boolean => {
       const { width, right, bottom } = element.getBoundingClientRect();
       // A link that waits outside the page until it has the focus is no press of a finger.
       const isInPage = right + scrollX > 0 && bottom + scrollY > 0;
       const visible = { visibilityProperty: true, opacityProperty: true };
-      return element.checkVisibility(visible) && width > 1 && isInPage;
+      return element.checkVisibility(visible) && width > 1 && isInPage && !isOnlyRead(element);
     };
     for (const marked of document.querySelectorAll(`[${mark}]`)) {
       marked.removeAttribute(mark);

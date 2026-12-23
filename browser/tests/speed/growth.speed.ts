@@ -60,6 +60,7 @@ async function used(page: Page): Promise<void> {
   for (const control of await controlsOf(page)) {
     if (control.opens) {
       await (await shown(page, control)).click();
+      await settled(page);
       await page.keyboard.press("Escape");
       await settled(page);
     }
