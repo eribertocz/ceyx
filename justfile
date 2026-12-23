@@ -181,6 +181,36 @@ storage-load:
 library-load:
     cargo run --locked --release -p ceyx-maintenance --example library_load
 
+# PRF-8.2: every record measured on this machine, each value printed beside the published one, on
+# the S3-compatible store of the environment or, without one, on a folder of this machine. With
+# `counts`, as the check `speed-budgets` runs it, only what does not depend on the load of the
+# machine, which fails when it is worse than its record (PRF-8.3); without it, the servers hold
+# the browser application, as a release does.
+records run="night":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target
+    if [ "{{run}}" = night ]; then
+        npm --prefix browser ci --no-audit --no-fund
+        npm --prefix browser run build
+        export CEYX_APPLICATION="{{justfile_directory()}}/target/browser"
+    fi
+    cargo build --locked --release -p ceyx --example records
+    target/release/examples/records "{{run}}" | tee target/records.txt
+    if [ "{{run}}" = night ]; then
+        python3 scripts/ci/check_records.py show target/records.txt
+    else
+        python3 scripts/ci/check_records.py compare counts target/records.txt
+    fi
+
+# PRF-9: a night of 60 minutes that breaks three servers over the store of the environment
+# (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the job `chaos` of the workflow
+# `storage-load` runs it. `just chaos --seed <seed>` breaks the same things in the same order as the
+# night that printed that seed, and `--minutes <minutes>` lasts another time.
+chaos *arguments:
+    cargo build --locked --release -p ceyx --example chaos
+    target/release/examples/chaos {{arguments}}
+
 # TST-2.5 kind 16, CIN-2.1, ADM-11.4: the last release, built from its tag, and this version on
 # one S3-compatible store, as the job `upgrade` of the workflow `storage-load` runs it. It needs
 # Docker, for the store, and the packages of `conformance/requirements.txt`.

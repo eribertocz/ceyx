@@ -125,7 +125,8 @@ FULL_MATRIX_JOBS = ["full-matrix-end-to-end-part", "full-matrix-end-to-end",
                     "full-matrix-conformance"]
 CI_TRIGGERS = ("\non:\n  pull_request:\n    types: [opened, edited, synchronize, reopened]\n"
                "  push:\n    branches: [main]\n\npermissions:\n")
-OTHER_CHECKS = ["contracts", "conformance", "security", "image", "interaction", "accessibility"]
+OTHER_CHECKS = ["contracts", "conformance", "security", "image", "interaction", "accessibility",
+                "speed-budgets"]
 GUARD_IF = "    if: ${{ github.event_name == 'pull_request' }}\n"
 GUARD_PERMISSIONS = ("    permissions:\n      contents: read\n      issues: read\n"
                      "      pull-requests: read\n")
@@ -136,7 +137,8 @@ FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_reques
                   "!contains(needs.*.result, 'cancelled') }}\n")
 NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
                      "garbage.yml": ["garbage"],
-                     "storage-load.yml": ["storage-load", "session-load", "library-load", "upgrade"]}
+                     "storage-load.yml": ["storage-load", "session-load", "library-load", "records",
+                                          "chaos", "browser-speed", "upgrade"]}
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
             "needs.previous.outputs.passed != 'true' }}\n")
@@ -149,7 +151,7 @@ CARGO_JOBS = {"lint": "Cargo.lock", "test": "Cargo.lock", "dependencies": "Cargo
               "coverage": "Cargo.lock", "dependency-graph": "Cargo.lock",
               "error-registry": "Cargo.lock", "ci-scripts": "Cargo.lock', 'fuzz/Cargo.lock",
               "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock", "conformance": "Cargo.lock",
-              "security": "Cargo.lock"}
+              "security": "Cargo.lock", "speed-budgets": "Cargo.lock"}
 NPM_JOBS = ("format", "test", "coverage", "types", "size-budget", "image", "interaction",
             "accessibility", "preview", "full-matrix-end-to-end-part")
 # CIN-3.18: the end-to-end cases run in four parallel parts; the last job, which keeps the name
@@ -434,6 +436,26 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(run_blocks(body)[-1], "just upgrade")
         self.assertEqual(recipes()["upgrade"], UPGRADE)
         self.assertNotIn('run "upgrade"', "\n".join(recipes()["check"]))
+
+    def test_prf_8_3_prf_9_1_the_records_the_chaos_and_the_browser_run_at_night(self):
+        text = workflow("storage-load.yml")
+        for path in ("crates/ceyx/examples/**", "browser/tests/speed/**", "records/**"):
+            self.assertIn(f"      - {path}\n", text)
+        found = jobs(text)
+        records = run_blocks(found["records"])
+        self.assertIn("just records", records)
+        self.assertIn("python3 scripts/ci/check_records.py compare night target/records.txt", records)
+        self.assertIn("just chaos", run_blocks(found["chaos"]))
+        self.assertIn(IN_CONTAINER, found["browser-speed"])
+        self.assertEqual(run_blocks(found["browser-speed"])[-1], "npm --prefix browser run speed")
+        scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))
+        self.assertIn("playwright test --config tests/speed/playwright.config.ts",
+                      scripts["scripts"]["speed"])
+
+    def test_prf_7_2_prf_8_3_a_pull_request_compares_the_counts_with_the_records(self):
+        body = jobs(workflow("ci.yml"))["speed-budgets"]
+        self.assertEqual(run_blocks(body)[-1], "just records counts")
+        self.assertNotIn("check_records.py show", run_blocks(body))
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("ci.yml"))
@@ -826,7 +848,7 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIn(NPM_CACHE, found[job])
         for job, body in found.items():
             uses_cargo = re.search(r"cargo (build|test)|just (lint|test|coverage|dependencies|"
-                                   r"dependency-graph|error-registry|ci-scripts|fuzz)", body)
+                                   r"dependency-graph|error-registry|ci-scripts|fuzz|records)", body)
             uses_npm = re.search(r"npm --prefix browser (ci|run)|"
                                  r"just (format|types|size-budget|test|coverage)", body)
             with self.subTest(job=job):
