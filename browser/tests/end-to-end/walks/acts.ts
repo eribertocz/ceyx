@@ -72,7 +72,7 @@ export const MEANINGS: Readonly<Record<string, Meaning>> = {
   house: { means: "Home", texts: ["Home"] },
   keyboard: { means: "the keyboard", texts: ["Keyboard shortcuts"] },
   "layout-dashboard": { means: "dashboards", texts: ["Dashboards"] },
-  "log-in": { means: "signs in", texts: ["Retry", "Sign in", "Sign in with {name}"] },
+  "log-in": { means: "signs in", texts: ["Sign in", "Sign in with {name}"] },
   "log-out": { means: "signs out", texts: ["Sign out"] },
   monitor: { means: "the sessions of a person", texts: ["See sessions", "Your sessions"] },
   "panel-left-close": { means: "makes the bar narrow", texts: ["Collapse the bar"] },

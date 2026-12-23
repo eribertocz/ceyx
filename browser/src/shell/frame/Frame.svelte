@@ -77,6 +77,8 @@
   let isMoving = $state(false);
   let sliding: Animation | undefined;
   let top: HTMLElement | undefined = $state();
+  /** The height of the top bar with its lines, which wrap on a phone; 0 until it is drawn. */
+  let topHeight = $state(0);
   let content: HTMLElement | undefined = $state();
   let isReadOnly = $state(untrack(() => properties.readOnly ?? false));
   let isPushed = $state(false);
@@ -165,6 +167,7 @@
   data-moving={isMoving ? "" : undefined}
   data-read-only={isReadOnly ? "" : undefined}
   data-pushed={isPushed ? "" : undefined}
+  style:--over={topHeight > 0 ? `${String(topHeight)}px` : undefined}
 >
   <div class="bypass ceyx-layer">
     <Link text="frame.skip_link" href={`#${CONTENT}`} />
@@ -174,6 +177,7 @@
     data-scrolled={scrolled > 0 ? "" : undefined}
     {...{ [COVERS_ATTRIBUTE]: "top" }}
     bind:this={top}
+    bind:offsetHeight={topHeight}
   >
     <div class="row">
       {#if barPlace === "bottom"}
@@ -222,6 +226,7 @@
 
 <style>
   .frame {
+    /* What sticks under the top bar sticks at its height, its lines counted (UXQ-1.5). */
     --over: calc(var(--row-comfortable) + var(--space-24));
     --bar: var(--frame-bar-collapsed);
     --content: calc(var(--breakpoint-wide) - var(--space-24) * 5);
@@ -282,7 +287,7 @@
     padding-inline: var(--space-16);
   }
 
-  /* The line ends where the content does. What sticks under the top bar sticks under it too. */
+  /* The line ends where the content does. */
   .told {
     padding-block-end: var(--space-8);
     padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
@@ -290,10 +295,6 @@
 
   .frame[data-place="bottom"] .told {
     padding-inline: var(--space-16);
-  }
-
-  .frame[data-read-only] {
-    --over: calc(var(--row-comfortable) * 2 + var(--space-32));
   }
 
   /* The content is pushed, and not the window scrolled with it, while the line comes or goes. */

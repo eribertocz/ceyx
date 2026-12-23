@@ -47,6 +47,6 @@
   }
 
   .heading {
-    scroll-margin-block-start: calc(var(--space-48) * 2);
+    scroll-margin-block-start: calc(var(--over) + var(--space-24) + var(--space-4));
   }
 </style>
