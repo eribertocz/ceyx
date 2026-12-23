@@ -11,7 +11,11 @@
       "rule": "UXQ-6.3",
       "chunk": "Sign-in",
       "source": "src/shell/signin/SignIn.svelte",
-      "bytes": 2586
+      "bytes": 2586,
+      "raised": {
+        "to": 2915,
+        "why": "One button for each identity provider when there are several (REL-6.1)."
+      }
     },
     {
       "rule": "UXQ-6.3",
@@ -42,7 +46,11 @@
       "chunk": "Administration",
       "source": "src/shell/screens/AdministrationScreen.svelte",
       "budget_bytes": 100000,
-      "bytes": 24431
+      "bytes": 24431,
+      "raised": {
+        "to": 25418,
+        "why": "Whose person each one is, and the providers in Health, when there are several (REL-6.2); Enter submits, and what is typed is never lost (UXQ-1.6, UXQ-1.9)."
+      }
     },
     {
       "rule": "PRF-3.24",
