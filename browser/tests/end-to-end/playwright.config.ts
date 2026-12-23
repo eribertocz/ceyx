@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { matrixProjects } from "./matrix";
 import { testPageAddress } from "./server";
-import { walkProjects } from "./walks/projects";
+import { withWalks } from "./walks/projects";
 
 const browserFolder = fileURLToPath(new URL("../..", import.meta.url));
 const resultsFolder = fileURLToPath(new URL("../../../target/end-to-end", import.meta.url));
@@ -33,7 +33,7 @@ export default defineConfig({
     },
   },
   use: { baseURL: testPageAddress, trace: "off" },
-  projects: [...matrixProjects(), ...walkProjects()],
+  projects: withWalks(matrixProjects()),
   webServer: {
     command: "npx vite --config tests/end-to-end/vite.config.ts",
     cwd: browserFolder,

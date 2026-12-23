@@ -47,10 +47,24 @@ function walksIn(
 }
 
 /** The projects of the walks of this run. */
-export function walkProjects(): Project<PlaywrightTestOptions & WalkOptions>[] {
+function walkProjects(): Project<PlaywrightTestOptions & WalkOptions>[] {
   return process.env["CEYX_WALKS"] === "every"
-    ? browsers.flatMap((browser) =>
-        LANGUAGES.map((language) => walksIn(browser, language, EVERY_WIDTH)),
+    ? LANGUAGES.flatMap((language) =>
+        browsers.map((browser) => walksIn(browser, language, EVERY_WIDTH)),
       )
     : [walksIn("chromium", "en", TWO_WIDTHS)];
+}
+
+/**
+ * The projects `others` with those of the walks among them, evenly: the night is done in parts that
+ * follow this order (CIN-3.18), and a walk takes longer than most tests.
+ */
+export function withWalks(others: readonly Project[]): Project[] {
+  const walks = walkProjects();
+  const every = others.length / walks.length;
+  return others.flatMap((project, index) => {
+    const isPlace = Math.floor((index + 1) / every) > Math.floor(index / every);
+    const walk = walks[Math.floor((index + 1) / every) - 1];
+    return isPlace && walk !== undefined ? [project, walk] : [project];
+  });
 }
