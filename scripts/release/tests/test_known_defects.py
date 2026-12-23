@@ -10,7 +10,8 @@ from unittest import mock
 
 from scripts.release import known_defects
 
-DEFECT = '{"browser.press.Folders.answered": {"issue": 822, "value": 118.4}}\n'
+DEFECT = ('{"browser.press.Folders.answered":'
+          ' {"issue": 822, "value": 118.4, "fixed_work": 200.0}}\n')
 NAMED = "CIN-4.2: the known defect browser.press.Folders.answered (#822) in records/defects.json"
 
 
