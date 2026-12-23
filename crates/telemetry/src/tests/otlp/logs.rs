@@ -106,6 +106,10 @@ fn time_fields(nanoseconds: u64) -> [Vec<u8>; 2] {
     })
 }
 
+/// The latest time of a record: 64 bits of nanoseconds, down to the 100 nanoseconds in which
+/// Windows counts, so that the four platforms send the same bytes (ENG-4.1).
+const LATEST_NANOSECONDS: u64 = 18_446_744_073_709_551_600;
+
 #[tokio::test]
 async fn rel_4_6_the_times_of_a_record_are_those_of_its_line_as_far_as_otlp_holds_them() {
     let harness = Harness::logs(&[]);
@@ -119,7 +123,7 @@ async fn rel_4_6_the_times_of_a_record_are_those_of_its_line_as_far_as_otlp_hold
     harness.advance_five_seconds().await;
     let calls = harness.calls();
     assert_eq!(calls.len(), 2);
-    for (call, time) in calls.iter().zip([start, u64::MAX]) {
+    for (call, time) in calls.iter().zip([start, LATEST_NANOSECONDS]) {
         for field in time_fields(time) {
             assert!(holds(&call.1, &field), "{time}");
         }

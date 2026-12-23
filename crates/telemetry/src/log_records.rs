@@ -29,8 +29,13 @@ fn severity_of(level: Level) -> Option<(Severity, &'static str)> {
     }
 }
 
-/// The latest time an OTLP record can hold: 64 bits of nanoseconds since 1970.
-const LATEST_TIME: WallTime = WallTime::from_unix_nanoseconds(u64::MAX as i128);
+/// The nanoseconds of the step of the coarsest `SystemTime` of the four platforms, that of
+/// Windows.
+const SYSTEM_TIME_STEP: u64 = 100;
+/// The latest time an OTLP record can hold, 64 bits of nanoseconds since 1970, down to the step
+/// that every platform keeps: the record has the same bytes on the four (ENG-4.1).
+const LATEST_TIME: WallTime =
+    WallTime::from_unix_nanoseconds((u64::MAX - u64::MAX % SYSTEM_TIME_STEP) as i128);
 
 /// Emits through `logger` the record of an event of `level` at `wall_time` with `members`: its
 /// attributes are the members in the order of ADM-6.9, its times the time of the line
