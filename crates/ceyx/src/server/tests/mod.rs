@@ -15,6 +15,7 @@ mod library_events;
 mod maintenance;
 mod pki;
 mod read_only;
+mod read_only_streams;
 mod readiness;
 mod renewal;
 mod rounds;
