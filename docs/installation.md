@@ -4,7 +4,7 @@ This guide is a deliverable of every release (ADM-9.1). It states no rule of its
 number and every requirement in it cites the rule of the specification it comes from. Each
 part enters the guide in the version whose rules it describes, and the guide is complete in
 0.20.0 (ADM-9.2). This edition covers 0.4.0: the configuration and its secrets, the keys of
-Ceyx, the identity provider and the proxy.
+Ceyx, the identity provider, the proxy, the service manager, the technical log and the backups.
 
 ## Contents
 
@@ -13,6 +13,8 @@ Ceyx, the identity provider and the proxy.
 3. [The identity provider](#3-the-identity-provider)
 4. [The proxy](#4-the-proxy)
 5. [Checking the installation](#5-checking-the-installation)
+6. [Running Ceyx as a service](#6-running-ceyx-as-a-service)
+7. [Backups](#7-backups)
 
 ## 1. The configuration
 
@@ -360,3 +362,108 @@ Write the configuration of 0.4.0 of each server before its upgrade
 file of the other (REL-3.9). Servers of 0.3.0 and of 0.4.0 may serve one store at once while they
 are replaced one by one (STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair`
 only after the last server of 0.3.0 stopped (ADM-7.16, ADM-7.9).
+
+## 6. Running Ceyx as a service
+
+A service manager starts `ceyx serve --config <file>` and watches the process. `ceyx version`
+prints the version of the program (REL-4.1).
+
+### What it can write
+
+Ceyx writes in `storage.folder` and in no other place, temporary folders included (REL-4.8). Give
+the user that runs it that folder alone, and make the rest read only. With `systemd`:
+
+```ini
+[Unit]
+Description=Ceyx
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/ceyx/ceyx serve --config /etc/ceyx/ceyx.toml
+User=ceyx
+Restart=on-failure
+TimeoutStopSec=60
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/ceyx
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`ceyx backup` writes one file more, where you ask for it ([Backups](#7-backups)).
+
+### Whether it is ready
+
+`ceyx probe --config <file>` asks the server that runs on this machine with the same configuration
+whether it is ready. It prints `passed` and ends with 0, or `failed` and 1, within 5 seconds and
+without saying why (REL-4.2). It reads only where the server listens, and no secret, so a monitor
+can run it as another user. From another machine, ask `GET /readyz` (ADM-6.1).
+
+### Stopping
+
+Send `SIGTERM` or `SIGINT`; on Windows, Ctrl-C or Ctrl-Break (ADM-7.14). The server answers "not
+ready", gives the requests in course `server.drain`, 30 seconds by default, to finish (ADM-8.6), and
+ends with exit code 0 within 60 seconds, even when the store no longer answers (REL-4.5).
+
+Make the service manager wait those 60 seconds before it kills the process (`TimeoutStopSec` above).
+When you raise `server.drain`, raise that wait by as much: with `server.drain = "90s"`, 120 seconds
+(REL-4.5).
+
+### Exit codes
+
+Every command ends with 0 when every step passed, 1 when a check or a step failed, and 2 when it
+could not run: its arguments, its configuration or a secret (ADM-7.2).
+
+### The technical log
+
+`ceyx serve` writes to standard output only, one JSON object in each line and nothing else
+(REL-4.7). Each line has `timestamp` (UTC), `level` (`error`, `warn` or `info`) and `message`, and some
+have `request_id`, `code`, `place`, `neighbor_code` and `neighbor_status` (REL-4.6):
+
+```json
+{"timestamp":"2026-12-10T09:00:00.000Z","level":"info","message":"ok server.listen"}
+{"timestamp":"2026-12-10T09:02:11.480Z","level":"warn","message":"feed_not_followed","code":"CYX_STO_CORRUPT","place":"feeds/01938f2a-0000-7000-8000-0000000000aa/000000000/000000000007"}
+{"timestamp":"2026-12-10T18:00:00.000Z","level":"info","message":"passed"}
+```
+
+The steps of the start and the last line, `passed`, `failed` or `not run`, are such lines too. When
+`observability.logs` names an OTLP destination, the records go there, and only the steps of the start
+and the last line stay on standard output (REL-4.7, ADM-6.8). The other commands print plain text
+(ADM-7.6).
+
+A script that read `time`, `event` or the levels `warning` and `information` of 0.3.0 reads
+`timestamp`, `message`, `warn` and `info` from 0.4.0 on (REL-4.6).
+
+`feed_not_followed` says that one stored object is damaged. The server goes on: it stays ready, and
+reads sessions, folders and access from storage at each request, which is slower, so that nobody
+keeps an access that ended (STO-5.17). Health names the same object. With every server stopped, run
+`ceyx storage check`, and then with `--repair --confirm` (ADM-7.9).
+
+## 7. Backups
+
+`ceyx backup --config <file> --to <folder>` writes `ceyx-backup.zip` into a folder that exists; with
+`--archive <file>` you choose the file (REL-4.3). It runs while the servers serve (STO-11.4), and
+never writes over a file: a second backup into the same folder is refused with
+`CYX_STO_ARCHIVE_EXISTS`, so give each backup a folder of its own.
+
+```sh
+folder=/backup/ceyx/$(date -u +%F)
+mkdir -p "$folder"
+ceyx backup --config /etc/ceyx/ceyx.toml --to "$folder"
+ceyx backup verify --from "$folder"
+```
+
+- **What it holds:** what Ceyx stores, but no session and no secret (STO-11.4). Keep the
+  configuration and its secrets apart: without them a restored store does not start, and without the
+  old keys of `keys.signing` the days they signed no longer verify (SGN-11.2).
+- **Checking a copy:** `ceyx backup verify --from <folder>` needs no configuration, no store and no
+  network, so any machine can check a copy where it is kept (REL-4.4). It ends with 1 when anything in
+  the file changed.
+- **Restoring:** `ceyx restore --config <file> --from <folder> --confirm` verifies the whole archive
+  first and writes only into an empty store (STO-11.10). Without `--confirm` it shows what it would do
+  and writes nothing (ADM-7.4).
+- A backup made on one platform is restored on any other (STO-11.16).
