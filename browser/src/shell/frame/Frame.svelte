@@ -1,20 +1,31 @@
 <!--
-  The frame of 0.2.0 (NAV-2.1, NAV-2.3, NAV-2.7): the skip link, first stop of the keyboard
-  (NAV-6.1); the top bar, a `banner` that starts with the logo or name (ADM-10.3), says so in
-  development mode (ADM-8.8) and ends with the person's menu (NAV-1.5); the bar, on the left from
-  640 px and at the bottom under it; and `main`, which holds the screen, or the notice of a
-  connection too old for Ceyx in its place (ADM-8.11). The expanded left bar stays expanded while
-  the frame is open, and is not kept. The frame of 0.3.0 gives its own bar, the search field of
-  its top bar and the items of the person's menu (NAV-16.2); without them it is the frame of 0.2.0.
+  The frame (NAV-2.1, NAV-2.3, NAV-2.7, NAV-21.1, NAV-21.2, DSG-12.3): the skip link, first stop of
+  the keyboard (NAV-6.1); the top bar, a `banner` that stays in sight while the content moves under
+  it, with the place of the screen shown, the Search field and the person's menu (NAV-1.5), and
+  under 640 px the logo in the place of the first two; it says so in development mode (ADM-8.8);
+  the bar, on the left from 640 px and at the bottom under it; and `main`, which holds the screen,
+  or the notice of a connection too old for Ceyx in its place (ADM-8.11). The width the person
+  chose for the left bar holds while the window is open, and is not kept; when it changes, the
+  content slides to its new place (UXQ-5.1).
 -->
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
 
-  import { Link, catalogInUse, keepFocusClear, textIn } from "../../base_components";
+  import {
+    Breadcrumb,
+    Chip,
+    Link,
+    catalogInUse,
+    keepFocusClear,
+    slideFrom,
+    textIn,
+    type PathFolder,
+    type Shown,
+  } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import Bar from "./Bar.svelte";
-  import { barPlaceOf, type BarPlace, type BarWidth } from "./bars";
-  import type { BrandMark } from "./brand";
+  import { barPlaceOf, barWidthOf, type BarContents, type BarWidth } from "./bars";
+  import type { BarBrand, BrandMark } from "./brand";
   import type { Connection } from "./connection";
   import Logo from "./Logo.svelte";
   import type { PersonMenuItem } from "./menu";
@@ -22,8 +33,16 @@
 
   /** The properties of the frame. */
   interface Properties {
-    /** What stands for the company. */
+    /** What stands for the company in the theme in use. */
     brand: BrandMark;
+    /** What stands for the company on the bar. */
+    barBrand: BarBrand;
+    /** What the bars lead to. */
+    contents: BarContents;
+    /** The place of the screen shown, the screen itself last (NAV-21.1). */
+    place: readonly PathFolder<Shown>[];
+    /** The name of the person, whose initials their menu shows. */
+    person: string | undefined;
     /** The help address of the configuration, if any. */
     help: string | undefined;
     /** Whether the installation is in development mode. */
@@ -34,9 +53,7 @@
     onSignOut: () => void;
     /** The screen. */
     children: Snippet;
-    /** The bar of 0.3.0, drawn at its place and width; the bar of 0.2.0 when absent. */
-    bar?: Snippet<[BarPlace, BarWidth, (width: BarWidth) => void]> | undefined;
-    /** The search field of the top bar of 0.3.0, drawn from 640 px (NAV-16.2). */
+    /** The Search field of the top bar; none on a screen that has its own (NAV-21.1). */
     search?: Snippet | undefined;
     /** The items of the person's menu; those of 0.2.0 when absent. */
     menuItems?: readonly PersonMenuItem[] | undefined;
@@ -49,33 +66,70 @@
 
   const catalog = catalogInUse();
   let viewportWidth = $state(globalThis.innerWidth);
-  let barWidth: BarWidth = $state("collapsed");
-  const place = $derived(barPlaceOf(widthOf(viewportWidth)));
+  let scrolled = $state(0);
+  let chosen: BarWidth | undefined = $state();
+  let isMoving = $state(false);
+  let sliding: Animation | undefined;
+  let top: HTMLElement | undefined = $state();
+  let content: HTMLElement | undefined = $state();
+  const screenWidth = $derived(widthOf(viewportWidth));
+  const barPlace = $derived(barPlaceOf(screenWidth));
+  const barWidth = $derived(barWidthOf(screenWidth, chosen));
 
-  $effect(() => {
-    if (place === "bottom") {
-      return keepFocusClear(document.documentElement);
+  $effect(() => (barPlace === "bottom" ? keepFocusClear(document.documentElement) : undefined));
+
+  /**
+   * The left bar takes `width` at once, and the content slides from where it is to its new place;
+   * until it is there the bar keeps its whole width under it.
+   */
+  async function resize(width: BarWidth): Promise<void> {
+    const slides = [top, content]
+      .filter((part) => part !== undefined)
+      .map((element) => ({ element, old: element.getBoundingClientRect().left }));
+    chosen = width;
+    isMoving = true;
+    await tick();
+    const slide = slideFrom(slides);
+    sliding = slide;
+    const end = (): void => {
+      if (sliding === slide) {
+        isMoving = false;
+      }
+    };
+    if (slide === undefined) {
+      end();
+      return;
     }
-    return undefined;
-  });
+    slide.addEventListener("finish", end);
+  }
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
+<svelte:window bind:innerWidth={viewportWidth} bind:scrollY={scrolled} />
 
-<div class="frame" data-place={place}>
-  <div class="bypass">
+<div
+  class="frame ceyx-page"
+  data-place={barPlace}
+  data-width={barPlace === "left" ? barWidth : undefined}
+  data-moving={isMoving ? "" : undefined}
+>
+  <div class="bypass ceyx-layer">
     <Link text="frame.skip_link" href={`#${CONTENT}`} />
   </div>
-  <header class="top">
-    <Logo brand={properties.brand} />
-    {#if properties.development}
-      <p class="development">{textIn(catalog, "frame.development")}</p>
+  <header class="top ceyx-top" data-scrolled={scrolled > 0 ? "" : undefined} bind:this={top}>
+    {#if barPlace === "bottom"}
+      <Logo brand={properties.brand} />
+    {:else}
+      <span class="place"><Breadcrumb path={properties.place} /></span>
     {/if}
-    {#if properties.search !== undefined && place === "left"}
-      {@render properties.search()}
+    {#if properties.development}
+      <Chip text="frame.development" icon="triangle-exclamation-point" tone="warning" />
+    {/if}
+    {#if properties.search !== undefined && barPlace === "left"}
+      <span class="search">{@render properties.search()}</span>
     {/if}
     <span class="menu">
       <PersonMenu
+        person={properties.person}
         help={properties.help}
         onSignOut={properties.onSignOut}
         items={properties.menuItems}
@@ -83,15 +137,17 @@
     </span>
   </header>
   <div class="bar">
-    {#if properties.bar === undefined}
-      <Bar {place} width={barWidth} onWidth={(width) => (barWidth = width)} />
-    {:else}
-      {@render properties.bar(place, barWidth, (width) => (barWidth = width))}
-    {/if}
+    <Bar
+      place={barPlace}
+      width={barWidth}
+      contents={properties.contents}
+      brand={properties.barBrand}
+      onWidth={(width) => void resize(width)}
+    />
   </div>
-  <main class="content" id={CONTENT}>
+  <main class="content" id={CONTENT} bind:this={content}>
     {#if properties.connection === "too-old"}
-      <h1 class="title">{textIn(catalog, "frame.connection_too_old.title")}</h1>
+      <h1 class="ceyx-title">{textIn(catalog, "frame.connection_too_old.title")}</h1>
       <p>{textIn(catalog, "frame.connection_too_old.action")}</p>
     {:else}
       {@render properties.children()}
@@ -101,39 +157,32 @@
 
 <style>
   .frame {
+    --bar: var(--frame-bar-collapsed);
+    position: relative;
     display: grid;
     grid-template-areas:
-      "bypass bypass"
-      "top top"
+      "bar top"
       "bar content";
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto 1fr;
+    grid-template-columns: var(--bar) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     min-block-size: 100dvh;
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    font-family: var(--font-family-interface);
-    font-size: var(--font-size-text-font-size);
-    line-height: var(--font-size-text-line-height);
+    overflow-x: clip;
+  }
+
+  .frame[data-width="expanded"] {
+    --bar: var(--frame-bar-expanded);
   }
 
   .frame[data-place="bottom"] {
-    grid-template-areas:
-      "bypass"
-      "top"
-      "content"
-      "bar";
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "top" "content";
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .bypass {
-    grid-area: bypass;
-    position: absolute;
+    position: fixed;
     inset-block-start: var(--space-8);
     inset-inline-start: var(--space-8);
     padding: var(--space-8);
-    background-color: var(--color-surface-raised-2);
-    color: var(--color-text);
     z-index: var(--layer-2);
     transform: translateY(-200%);
   }
@@ -144,52 +193,81 @@
 
   .top {
     grid-area: top;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--layer-1);
     display: flex;
     align-items: center;
     gap: var(--space-16);
-    padding: var(--space-8) var(--space-16);
-    border-block-end: var(--stroke-1) solid var(--color-border);
-    background-color: var(--color-surface-raised-1);
-    color: var(--color-text);
+    box-sizing: border-box;
+    min-block-size: calc(var(--row-comfortable) + var(--space-24));
+    padding: var(--space-8) var(--space-32);
   }
 
-  .development {
-    margin: 0;
-    padding: var(--space-4) var(--space-8);
-    border: var(--stroke-1) solid var(--color-warning);
-    border-radius: var(--radius-control);
-    background-color: var(--color-warning-surface);
-    color: var(--color-text);
+  .frame[data-place="bottom"] .top {
+    min-block-size: calc(var(--row-comfortable) + var(--space-16));
+    padding-inline: var(--space-16);
+  }
+
+  .place {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+
+  .search {
+    flex: 0 1 calc(var(--frame-bar-expanded) + var(--space-48) * 2);
+    min-inline-size: calc(var(--space-48) * 3);
+    margin-inline-start: auto;
   }
 
   .menu {
+    flex: none;
     margin-inline-start: auto;
+  }
+
+  .search + .menu {
+    margin-inline-start: 0;
   }
 
   .bar {
     grid-area: bar;
-    display: flex;
-  }
-
-  .frame[data-place="bottom"] .bar {
-    position: sticky;
-    inset-block-end: 0;
+    position: relative;
     z-index: var(--layer-1);
   }
 
-  .bar > :global(nav) {
-    flex: 1;
+  /* While the content slides it is over the bar, which is still whole under it. */
+  .frame[data-moving] .bar {
+    z-index: var(--layer-0);
+    inline-size: var(--frame-bar-expanded);
+  }
+
+  .frame[data-moving] :is(.top, .content) {
+    position: relative;
+    z-index: var(--layer-1);
+    background-color: var(--color-surface-sunken);
+  }
+
+  .frame[data-moving] .top {
+    position: sticky;
+  }
+
+  .frame[data-place="bottom"] .bar {
+    position: fixed;
+    grid-area: auto;
+    inset-inline: var(--space-12);
+    inset-block-end: max(var(--space-12), env(safe-area-inset-bottom));
   }
 
   .content {
     grid-area: content;
-    padding: var(--space-24);
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: calc(var(--breakpoint-wide) - var(--space-24) * 5);
+    margin-inline: auto;
+    padding: var(--space-8) var(--space-32) var(--space-48);
   }
 
-  .title {
-    margin-block: 0 var(--space-16);
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
+  .frame[data-place="bottom"] .content {
+    padding: var(--space-8) var(--space-16) calc(var(--space-48) * 2 + var(--space-24));
   }
 </style>

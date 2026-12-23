@@ -7,7 +7,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { english } from "../../administration/ports.svelte";
 import { invented, start, stopAll } from "./application";
 
-vi.mock("../../../src/administration/areas", () => {
+vi.mock("../../../src/shell/screens/AdministrationScreen.svelte", () => {
   throw new TypeError("Failed to fetch dynamically imported module");
 });
 
@@ -20,6 +20,7 @@ afterEach(() => {
 test("err_5_4_administration_that_does_not_load_says_so_and_retry_loads_the_page_again", async () => {
   const reload = vi.fn();
   vi.stubGlobal("location", {
+    toString: () => "https://ceyx.invalid/admin",
     origin: "https://ceyx.invalid",
     pathname: "/admin",
     search: "",

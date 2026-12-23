@@ -1,6 +1,7 @@
 /**
  * What the one polite live region of a screen holds (NAV-6.9): the last thing it said, each said
- * once (NAV-6.2, ERR-5.6), and the notices shown in it, which stay until they are dismissed. The
+ * once (NAV-6.2, ERR-5.6), the notices shown in it, which stay until they are dismissed, and the
+ * one of the last act, whose place the next one takes (NAV-21.6). The
  * content is a value: every change gives a new one, or the same one when nothing changes.
  */
 import type { Text } from "../../base_components";
@@ -47,12 +48,19 @@ export interface RegionContent {
   readonly spoken: Spoken | undefined;
   /** The notices shown, in the order they were first shown. */
   readonly notices: readonly ShownNotice[];
+  /** What the last act did, until it leaves (NAV-21.6). */
+  readonly act: ShownNotice | undefined;
   /** The identities of the errors already said (ERR-5.6). */
   readonly announcedErrors: readonly string[];
 }
 
 /** The region of a screen that has said nothing and shows no notice. */
-export const EMPTY_REGION: RegionContent = { spoken: undefined, notices: [], announcedErrors: [] };
+export const EMPTY_REGION: RegionContent = {
+  spoken: undefined,
+  notices: [],
+  act: undefined,
+  announcedErrors: [],
+};
 
 /** `content` once it has said `words`. */
 export function say(content: RegionContent, words: Words): RegionContent {
@@ -92,7 +100,16 @@ export function showNotice(content: RegionContent, notice: ShownNotice): RegionC
   return { ...content, notices };
 }
 
-/** `content` without the notice `identity`, which the person dismissed. */
+/** `content` showing `act`, what an act just did, in the place of the one before it (NAV-21.6). */
+export function showAct(content: RegionContent, act: ShownNotice): RegionContent {
+  return { ...content, act };
+}
+
+/** `content` without the notice `identity`, dismissed or left. */
 export function dismissNotice(content: RegionContent, identity: string): RegionContent {
-  return { ...content, notices: content.notices.filter((each) => each.identity !== identity) };
+  return {
+    ...content,
+    notices: content.notices.filter((each) => each.identity !== identity),
+    act: content.act?.identity === identity ? undefined : content.act,
+  };
 }

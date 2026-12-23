@@ -3,7 +3,7 @@
 // DSG-10.4 (components test case 6).
 import type { Locator, Page } from "@playwright/test";
 
-import { PRESS_DURATION } from "../../../src/base_components/timing";
+import { TOUCH_DURATION } from "../../../src/base_components/timing";
 import { expect, openFixture, test } from "./gallery";
 
 /** The moment the clock of the page starts from, before it stands still. */
@@ -57,7 +57,7 @@ test.describe("the states every component has (DSG-6.3)", () => {
     expect(await styleOf(button, "background-color")).toBe(
       await tokenColor(page, "--color-selection"),
     );
-    await page.clock.runFor(PRESS_DURATION);
+    await page.clock.runFor(TOUCH_DURATION);
     await expect(button).not.toHaveAttribute("data-pressed", "");
   });
 

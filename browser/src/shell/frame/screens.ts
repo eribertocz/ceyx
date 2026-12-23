@@ -1,6 +1,6 @@
 /**
  * The screens the frame holds and the screen each address names, as the router reads it (NAV-1.7,
- * NAV-16.1, NAV-15.1): Home is `/`, Preferences `/preferences`, Folders `/folders`, the Trash bin
+ * NAV-16.1, NAV-15.1): Home is `/`, Search `/?search=<text>` (NAV-21.4), Preferences `/preferences`, Folders `/folders`, the Trash bin
  * `/trash`, Administration `/admin` and one's own activity `/activity`; any other address names
  * the notice screen "Not found" (NAV-1.3), and so does one of a screen the person's capabilities
  * do not hold (NAV-1.2). It also follows the addresses the router shows (NAV-1.7, NAV-16.1).
@@ -21,6 +21,7 @@ import type { LiveRootProperties } from "../preferences/live.svelte";
 /** The screens drawn inside the frame. */
 export const FRAMED_SCREENS = [
   "home",
+  "search",
   "preferences",
   "folders",
   "trash",
@@ -39,9 +40,9 @@ export function screenOf(path: string, query = ""): PathScreen {
   return addressOf(path, query).screen;
 }
 
-/** The search text of `address`, when it is Home with one (NAV-17.3). */
+/** The search text of `address`, when it is Search (NAV-21.4). */
 export function searchOf(address: Address): string | undefined {
-  return address.screen === "home" ? address.search : undefined;
+  return address.screen === "search" ? address.text : undefined;
 }
 
 /**
@@ -85,7 +86,8 @@ export interface Followed {
 
 /**
  * Follows the addresses of the router in the properties of the root: each one shown is read for
- * what it shows, a later address replacing a read still running; and a press on a link of the
+ * what it shows, a later address replacing a read still running, and what the one before it showed
+ * stays until then; and a press on a link of the
  * page to an address of a screen opens it without loading the page (NAV-1.7). A link to a part of
  * the page shown is left to the browser, and the part of another page is told to the root, which
  * goes there once it is drawn (NAV-16.2).
@@ -107,7 +109,6 @@ export function followAddresses({ target, router, reads, properties }: Following
     properties.path = path;
     properties.query = query;
     properties.fragment = "";
-    properties.shown = undefined;
     again();
   });
   const pressed = (event: MouseEvent): void => {

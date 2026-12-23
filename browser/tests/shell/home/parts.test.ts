@@ -1,24 +1,16 @@
 // @vitest-environment jsdom
-// The parts of Home of 0.3.0 one by one (NAV-17.2, NAV-17.3, NAV-12.2, NAV-16.3): what a failed
-// read shows, what an item leads to, Favorites and the results of a search in pages, and a page
+// The parts of Home of 0.3.0 one by one (NAV-17.2, NAV-12.2, NAV-16.3): what a failed
+// read shows, what an item leads to, and a page of Favorites
 // that fails after the first.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
-import type { Text } from "../../../src/base_components";
 import { ServerCalls } from "../../../src/server_client/calls/index";
-import type { Words } from "../../../src/shell/announce";
-import { Favorites, SearchResults, homeHref, readItem } from "../../../src/shell/home";
+import { Favorites, homeHref, readItem } from "../../../src/shell/home";
 import { shownHomeFailure } from "../../../src/shell/home/failure";
 import { homeFolder, homeIcon, homeKind } from "../../../src/shell/home/items";
 import { HomeFolderNames, placeText } from "../../../src/shell/home/names.svelte";
-import Home from "../../../src/shell/Home.svelte";
 import { Library, entry, errorAnswer, folder } from "../../administration/library";
-import { english, id } from "../../administration/ports.svelte";
-
-afterEach(() => {
-  cleanup();
-});
+import { id } from "../../administration/ports.svelte";
 
 /** A library of `count` dashboards in Finance. */
 function library(count: number): Library {
@@ -111,7 +103,7 @@ describe("the items of Home (NAV-16.3)", () => {
   });
 });
 
-describe("pages that fail after the first (NAV-17.2, NAV-17.3)", () => {
+describe("pages that fail after the first (NAV-17.2)", () => {
   test("nav_17_2_a_next_page_of_favorites_that_fails_keeps_what_was_read", async () => {
     const shelf = library(25);
     const ids = shelf.entries.map((each) => id(String(each["id"])));
@@ -127,70 +119,16 @@ describe("pages that fail after the first (NAV-17.2, NAV-17.3)", () => {
     expect(favorites.failure?.cause).toBe("connection.lost");
   });
 
-  test("nav_17_3_a_next_page_of_results_that_fails_keeps_what_was_read", async () => {
-    const shelf = library(60);
-    const results = new SearchResults(new ServerCalls(shelf.ports()), "sales");
-    expect(await results.load()).toBe(50);
-    shelf.refuse(
-      () => true,
-      () => "network",
-    );
-    expect(await results.more()).toBe(0);
-    expect(results.state).toBe("ready");
-    expect(results.items).toHaveLength(50);
-  });
-
-  test("nav_17_3_the_results_load_more_say_their_count_and_a_failed_search_offers_retry", async () => {
-    globalThis.innerWidth = 1440;
-    const shelf = library(60);
-    shelf.refuse(
-      (request) => request.path === "/search",
-      () => "network",
-      1,
-    );
-    const said: string[] = [];
-    render(Home, {
-      props: {
-        source: {
-          calls: new ServerCalls(shelf.ports()),
-          favorites: () => [],
-          search: "sales",
-          formats: "en-US",
-          say: (words: Text | Words) =>
-            said.push(
-              typeof words === "object" && "kind" in words
-                ? String(Reflect.get(words, "heading") ?? "")
-                : english(words),
-            ),
-          open: () => undefined,
-        },
-      },
-    });
-    await fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    await screen.findByRole("link", { name: "Sales 00" });
-    await fireEvent.click(screen.getByRole("button", { name: "Load 50 more" }));
-    await waitFor(() => expect(said).toContain("60 results shown"));
-    expect(screen.queryByRole("button", { name: /^Load/ })).toBeNull();
-  });
-
-  test("nav_17_3_escape_on_home_without_a_search_opens_nothing", async () => {
-    const opened: string[] = [];
-    render(Home, {
-      props: {
-        source: {
-          calls: new ServerCalls(library(1).ports()),
-          favorites: () => [id("d_00")],
-          search: undefined,
-          formats: "en-US",
-          say: () => undefined,
-          open: (href: string) => opened.push(href),
-        },
-      },
-    });
-    const box = screen.getByRole("searchbox");
-    await fireEvent.input(box, { target: { value: "x" } });
-    await fireEvent.keyDown(box, { key: "Escape" });
-    expect(opened).toEqual([]);
-    expect((await screen.findByRole("article")).querySelector(".menu")).toBeNull();
+  test("nav_21_5_a_list_that_changes_is_read_only_for_what_is_new_and_only_once_it_was_read", async () => {
+    const shelf = library(2);
+    let ids = [id("d_00")];
+    const favorites = new Favorites(new ServerCalls(shelf.ports()), () => ids);
+    await favorites.follow();
+    expect(shelf.received).toHaveLength(0);
+    await favorites.load();
+    ids = [id("d_00"), id("d_01")];
+    await favorites.follow();
+    expect(shelf.sent("GET", "/entries/d_00")).toHaveLength(1);
+    expect(shelf.sent("GET", "/entries/d_01")).toHaveLength(1);
   });
 });

@@ -5,20 +5,25 @@
   `h1` of the screen; what to do; and the Link `notice.go_home` to `/` (NAV-1.7).
 -->
 <script lang="ts">
-  import { Link, catalogInUse, textIn } from "../../base_components";
+  import { Link, Tile, catalogInUse, textIn } from "../../base_components";
 
   const catalog = catalogInUse();
 </script>
 
-<h1 class="title">{textIn(catalog, "notice.not_found.title")}</h1>
-<p>{textIn(catalog, "notice.not_found.action")}</p>
-<p><Link text="notice.go_home" href="/" /></p>
+<div class="notice ceyx-panel">
+  <Tile icon="search" size="large" tone="folder" />
+  <h1 class="ceyx-title">{textIn(catalog, "notice.not_found.title")}</h1>
+  <p class="ceyx-muted">{textIn(catalog, "notice.not_found.action")}</p>
+  <p class="ceyx-text"><Link text="notice.go_home" href="/" /></p>
+</div>
 
 <style>
-  .title {
-    margin: 0;
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
+  .notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-48) var(--space-24);
+    text-align: center;
   }
 </style>

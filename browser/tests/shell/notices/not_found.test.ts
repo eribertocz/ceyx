@@ -225,7 +225,7 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
     const left: string[] = [];
     stops.push(
       await startShell(document, document.body, {
-        ports: testServerPorts(),
+        ports: { ...testServerPorts(), wait: () => new Promise((done) => setTimeout(done, 0)) },
         timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
         system: { prefersDark: false, prefersMoreContrast: false },
         path: "/nothing-here",
@@ -236,7 +236,9 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
     const link = await main.findByRole("link", { name: "Go to Home" });
     expect(await fireEvent.click(link)).toBe(false);
     await waitFor(() => {
-      expect(main.getByRole("heading", { level: 1 }).textContent).toBe("Home");
+      expect(main.getByRole("heading", { level: 1 }).textContent?.trim()).toBe(
+        "What do you want to find?",
+      );
     });
     expect(left).toEqual([]);
   });

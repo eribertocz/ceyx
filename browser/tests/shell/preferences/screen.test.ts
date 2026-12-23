@@ -10,7 +10,7 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { catalogOf } from "../../../src/texts";
-import { SESSIONS, drawPreferences, handleOf, personState } from "./screen";
+import { SESSIONS, type DrawnScreen, drawPreferences, handleOf, personState } from "./screen";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -22,7 +22,7 @@ afterEach(() => {
 const SPANISH = catalogOf("es").texts;
 
 /** The polite live region of the screen (NAV-6.9). */
-function liveRegion(view: ReturnType<typeof drawPreferences>["view"]): HTMLElement {
+function liveRegion(view: DrawnScreen["view"]): HTMLElement {
   const region = view.getByRole("main").querySelector<HTMLElement>('[aria-live="polite"]');
   if (region === null) {
     throw new Error("the screen has no live region");
@@ -31,9 +31,7 @@ function liveRegion(view: ReturnType<typeof drawPreferences>["view"]): HTMLEleme
 }
 
 /** The rows of the sessions of the screen drawn in `view`, once listed. */
-async function sessionRows(
-  view: ReturnType<typeof drawPreferences>["view"],
-): Promise<HTMLElement[]> {
+async function sessionRows(view: DrawnScreen["view"]): Promise<HTMLElement[]> {
   const card = view.getByRole("heading", { name: "Your sessions" }).closest("section");
   if (card === null) {
     return [];
@@ -55,7 +53,7 @@ function controlNames(main: HTMLElement): string[] {
 
 describe("the order of the screen (NAV-14.2, navigation-preferences test case 2)", () => {
   test("nav_14_2_one_h1_three_h2_and_the_controls_in_order", async () => {
-    const { view } = drawPreferences();
+    const { view } = await drawPreferences();
     const main = view.getByRole("main");
     await waitFor(() =>
       expect(within(main).getAllByRole("button", { name: "End session" })).toHaveLength(2),
@@ -82,41 +80,43 @@ describe("the order of the screen (NAV-14.2, navigation-preferences test case 2)
     expect(names.slice(6)).toEqual(["End session", "End session"]);
   });
 
-  test("nav_14_2_the_person_card_shows_the_initials_the_name_and_the_email", () => {
-    const { view } = drawPreferences();
+  test("nav_14_2_the_person_card_shows_the_initials_the_name_and_the_email", async () => {
+    const { view } = await drawPreferences();
     const main = view.getByRole("main");
     expect(within(main).getByText("MR")).toBeTruthy();
     expect(within(main).getByText("Mariana Rojas")).toBeTruthy();
     expect(within(main).getByText("mariana.rojas@andina.example")).toBeTruthy();
   });
 
-  test("nav_14_2_without_a_name_the_email_alone", () => {
-    const { view } = drawPreferences({ state: personState({}, { email: "solo@andina.example" }) });
+  test("nav_14_2_without_a_name_the_email_alone", async () => {
+    const { view } = await drawPreferences({
+      state: personState({}, { email: "solo@andina.example" }),
+    });
     const main = view.getByRole("main");
     expect(within(main).getByText("solo@andina.example")).toBeTruthy();
     expect(within(main).queryByText("MR")).toBeNull();
   });
 
-  test("nav_14_2_without_a_name_and_without_an_email_no_card_of_the_person", () => {
-    const { view } = drawPreferences({ state: personState({}, {}) });
+  test("nav_14_2_without_a_name_and_without_an_email_no_card_of_the_person", async () => {
+    const { view } = await drawPreferences({ state: personState({}, {}) });
     const cards = view.getByRole("main").querySelectorAll("section");
     expect(cards).toHaveLength(3);
   });
 
-  test("nav_14_2_the_languages_are_each_written_in_their_own_language_and_lang", () => {
-    const { view } = drawPreferences();
+  test("nav_14_2_the_languages_are_each_written_in_their_own_language_and_lang", async () => {
+    const { view } = await drawPreferences();
     const group = view.getByRole("radiogroup", { name: "Language" });
     expect(within(group).getByText("English").closest("[lang]")?.getAttribute("lang")).toBe("en");
     expect(within(group).getByText("Español").closest("[lang]")?.getAttribute("lang")).toBe("es");
   });
 
-  test("nav_14_2_the_formats_example_follows_the_chosen_format", () => {
-    const { view } = drawPreferences({ state: personState({ formats: "es-ES" }) });
+  test("nav_14_2_the_formats_example_follows_the_chosen_format", async () => {
+    const { view } = await drawPreferences({ state: personState({ formats: "es-ES" }) });
     expect(view.getByText("Example: 1.234.567,89 · 18/12/2026")).toBeTruthy();
   });
 
-  test("nav_14_2_the_theme_is_a_radiogroup_of_three_previews_with_the_chosen_one_checked", () => {
-    const { view } = drawPreferences({ state: personState({ theme: "dark" }) });
+  test("nav_14_2_the_theme_is_a_radiogroup_of_three_previews_with_the_chosen_one_checked", async () => {
+    const { view } = await drawPreferences({ state: personState({ theme: "dark" }) });
     const group = view.getByRole("radiogroup", { name: "Theme" });
     const radios = within(group).getAllByRole("radio");
     expect(radios.map((radio) => radio.closest("label")?.textContent?.trim())).toEqual([
@@ -132,8 +132,8 @@ describe("the order of the screen (NAV-14.2, navigation-preferences test case 2)
     expect(radios[1]?.closest("label")?.querySelector('[data-icon="check"]')).not.toBeNull();
   });
 
-  test("nav_14_2_each_theme_name_has_its_icon_sun_moon_and_monitor", () => {
-    const { view } = drawPreferences();
+  test("nav_14_2_each_theme_name_has_its_icon_sun_moon_and_monitor", async () => {
+    const { view } = await drawPreferences();
     const radios = within(view.getByRole("radiogroup", { name: "Theme" })).getAllByRole("radio");
     expect(
       radios.map((radio) =>
@@ -144,15 +144,15 @@ describe("the order of the screen (NAV-14.2, navigation-preferences test case 2)
 });
 
 describe("the rows (NAV-14.3)", () => {
-  test("nav_14_3_from_640_px_the_control_is_at_the_end_of_the_row", () => {
-    const { view } = drawPreferences({ width: 640 });
+  test("nav_14_3_from_640_px_the_control_is_at_the_end_of_the_row", async () => {
+    const { view } = await drawPreferences({ width: 640 });
     const rows = view.getByRole("main").querySelectorAll(".row");
     expect(rows.length).toBe(5);
     expect([...rows].every((row) => !row.hasAttribute("data-stacked"))).toBe(true);
   });
 
-  test("nav_14_3_under_640_px_each_control_is_under_its_label", () => {
-    const { view } = drawPreferences({ width: 390 });
+  test("nav_14_3_under_640_px_each_control_is_under_its_label", async () => {
+    const { view } = await drawPreferences({ width: 390 });
     const rows = view.getByRole("main").querySelectorAll(".row");
     expect([...rows].every((row) => row.hasAttribute("data-stacked"))).toBe(true);
   });
@@ -160,7 +160,7 @@ describe("the rows (NAV-14.3)", () => {
 
 describe("saving a change (NAV-14.4, navigation-preferences test cases 4 and 5)", () => {
   test("nav_14_4_language_changed_to_espanol_redraws_the_screen_in_spanish_without_a_reload", async () => {
-    const { view, editor, writes } = drawPreferences();
+    const { view, editor, writes } = await drawPreferences();
     const banner = view.getByRole("banner");
     await fireEvent.click(view.getByText("Español"));
     await tick();
@@ -176,14 +176,16 @@ describe("saving a change (NAV-14.4, navigation-preferences test cases 4 and 5)"
     await tick();
     expect(region.textContent?.trim()).toBe(SPANISH["preferences.saved"]);
     expect(within(region).getAllByText(SPANISH["preferences.saved"])).toHaveLength(1);
-    expect(main.querySelector(".saved")?.textContent?.trim()).toBe(SPANISH["preferences.saved"]);
+    expect(main.querySelector(".ceyx-head .ceyx-chip")?.textContent?.trim()).toBe(
+      SPANISH["preferences.saved"],
+    );
     editor.held(personState({ language: "es" }));
     await tick();
     expect(within(region).getAllByText(SPANISH["preferences.saved"])).toHaveLength(1);
   });
 
   test("nav_14_4_saved_stays_until_the_next_change", async () => {
-    const { view, editor } = drawPreferences();
+    const { view, editor } = await drawPreferences();
     await fireEvent.click(
       within(view.getByRole("radiogroup", { name: "Theme" })).getAllByRole(
         "radio",
@@ -191,18 +193,20 @@ describe("saving a change (NAV-14.4, navigation-preferences test cases 4 and 5)"
     );
     editor.held(personState({ theme: "dark" }));
     await tick();
-    expect(view.getByRole("main").querySelector(".saved")?.textContent?.trim()).toBe("Saved");
+    expect(view.getByRole("main").querySelector(".ceyx-head .ceyx-chip")?.textContent?.trim()).toBe(
+      "Saved",
+    );
     await fireEvent.click(
       within(view.getByRole("radiogroup", { name: "Theme" })).getAllByRole(
         "radio",
       )[0] as HTMLElement,
     );
     await tick();
-    expect(view.getByRole("main").querySelector(".saved")).toBeNull();
+    expect(view.getByRole("main").querySelector(".ceyx-head .ceyx-chip")).toBeNull();
   });
 
   test("nav_14_4_a_change_the_server_refuses_is_undone_with_an_error_notice_in_its_card", async () => {
-    const { view, editor } = drawPreferences({ state: personState({ theme: "light" }) });
+    const { view, editor } = await drawPreferences({ state: personState({ theme: "light" }) });
     const theme = view.getByRole("radiogroup", { name: "Theme" });
     await fireEvent.click(within(theme).getAllByRole("radio")[1] as HTMLElement);
     await tick();
@@ -220,7 +224,7 @@ describe("saving a change (NAV-14.4, navigation-preferences test cases 4 and 5)"
         "negative",
       );
     }
-    expect(view.getByRole("main").querySelector(".saved")).toBeNull();
+    expect(view.getByRole("main").querySelector(".ceyx-head .ceyx-chip")).toBeNull();
     expect(liveRegion(view).textContent?.trim()).toBe(
       "The connection was lost. Ceyx tries again when it returns.",
     );
@@ -229,7 +233,7 @@ describe("saving a change (NAV-14.4, navigation-preferences test cases 4 and 5)"
 
 describe("the sessions (NAV-14.5, navigation-preferences test case 6)", () => {
   test("nav_14_5_one_row_per_session_the_current_marked_this_device_without_a_button", async () => {
-    const { view } = drawPreferences();
+    const { view } = await drawPreferences();
     const rows = await sessionRows(view);
     expect(rows).toHaveLength(3);
     expect(within(rows[0] as HTMLElement).getByText("Computer")).toBeTruthy();
@@ -242,7 +246,7 @@ describe("the sessions (NAV-14.5, navigation-preferences test case 6)", () => {
   });
 
   test("nav_14_5_each_row_has_the_icon_of_its_device_kind", async () => {
-    const { view } = drawPreferences();
+    const { view } = await drawPreferences();
     const rows = await sessionRows(view);
     expect(
       rows.map((row) => row.querySelector(".device [data-icon]")?.getAttribute("data-icon")),
@@ -251,14 +255,14 @@ describe("the sessions (NAV-14.5, navigation-preferences test case 6)", () => {
 
   test("nav_14_5_a_session_of_an_unknown_device_kind_has_no_icon", async () => {
     const unknown = { ...(SESSIONS[2] as (typeof SESSIONS)[number]), device: "unknown" as const };
-    const { view } = drawPreferences({ sessions: [unknown] });
+    const { view } = await drawPreferences({ sessions: [unknown] });
     const rows = await sessionRows(view);
     expect(within(rows[0] as HTMLElement).getByText("Unknown device")).toBeTruthy();
     expect(rows[0]?.querySelector(".device [data-icon]")).toBeNull();
   });
 
   test("nav_14_5_end_session_on_the_phone_leaves_session_ended_in_its_place", async () => {
-    const { view, ended } = drawPreferences();
+    const { view, ended } = await drawPreferences();
     const rows = await sessionRows(view);
     const phone = rows[1] as HTMLElement;
     await fireEvent.click(within(phone).getByRole("button", { name: "End session" }));
@@ -270,8 +274,8 @@ describe("the sessions (NAV-14.5, navigation-preferences test case 6)", () => {
 });
 
 describe("the index (NAV-14.6, navigation-preferences test case 7)", () => {
-  test("nav_14_6_from_1024_px_a_navigation_named_sections_links_to_the_three_h2", () => {
-    const { view } = drawPreferences({ width: 1024 });
+  test("nav_14_6_from_1024_px_a_navigation_named_sections_links_to_the_three_h2", async () => {
+    const { view } = await drawPreferences({ width: 1024 });
     const index = view.getByRole("navigation", { name: "Sections" });
     const links = within(index).getAllByRole("link");
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
@@ -286,8 +290,8 @@ describe("the index (NAV-14.6, navigation-preferences test case 7)", () => {
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual(["true", null, null]);
   });
 
-  test("nav_14_6_nav_14_3_at_390_px_no_index_and_each_control_under_its_label", () => {
-    const { view } = drawPreferences({ width: 390 });
+  test("nav_14_6_nav_14_3_at_390_px_no_index_and_each_control_under_its_label", async () => {
+    const { view } = await drawPreferences({ width: 390 });
     expect(view.queryByRole("navigation", { name: "Sections" })).toBeNull();
     expect(
       [...view.getByRole("main").querySelectorAll(".row")].every((row) =>
@@ -298,8 +302,8 @@ describe("the index (NAV-14.6, navigation-preferences test case 7)", () => {
 });
 
 describe("the look of the screen (NAV-14.1)", () => {
-  test("nav_14_1_the_screen_is_inside_the_frame_with_its_cards_in_one_column", () => {
-    const { view } = drawPreferences({ width: 1440 });
+  test("nav_14_1_the_screen_is_inside_the_frame_with_its_cards_in_one_column", async () => {
+    const { view } = await drawPreferences({ width: 1440 });
     const main = view.getByRole("main");
     const column = main.querySelector(".column");
     expect(column).not.toBeNull();
@@ -309,8 +313,8 @@ describe("the look of the screen (NAV-14.1)", () => {
 });
 
 describe("headings and landmarks (NAV-6.6, navigation test case 35)", () => {
-  test("nav_6_6_the_preferences_screen_has_one_h1_no_skipped_level_banner_navigation_main", () => {
-    const { view } = drawPreferences({ width: 1024 });
+  test("nav_6_6_the_preferences_screen_has_one_h1_no_skipped_level_banner_navigation_main", async () => {
+    const { view } = await drawPreferences({ width: 1024 });
     const levels = view.getAllByRole("heading").map((heading) => Number(heading.tagName.slice(1)));
     expect(levels.filter((level) => level === 1)).toHaveLength(1);
     expect(
@@ -324,7 +328,7 @@ describe("headings and landmarks (NAV-6.6, navigation test case 35)", () => {
 
 describe("the focus after a session is ended (DSG-5.8, design-system test case 25)", () => {
   test("dsg_5_8_ending_the_focused_last_session_moves_the_focus_to_the_session_before_it", async () => {
-    const { view } = drawPreferences();
+    const { view } = await drawPreferences();
     const rows = await sessionRows(view);
     const last = rows[2] as HTMLElement;
     const button = within(last).getByRole("button", { name: "End session" });
@@ -336,14 +340,14 @@ describe("the focus after a session is ended (DSG-5.8, design-system test case 2
     );
   });
 
-  test("dsg_5_8_the_sessions_of_the_test_are_this_device_and_two_others", () => {
+  test("dsg_5_8_the_sessions_of_the_test_are_this_device_and_two_others", async () => {
     expect(SESSIONS.filter((session) => session.current)).toHaveLength(1);
   });
 });
 
 describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)", () => {
   test("nav_14_4_high_contrast_reduced_motion_and_density_are_saved_when_chosen", async () => {
-    const { view, writes } = drawPreferences({ state: personState({ density: "compact" }) });
+    const { view, writes } = await drawPreferences({ state: personState({ density: "compact" }) });
     await fireEvent.click(
       within(view.getByRole("radiogroup", { name: "High contrast" })).getByText("On"),
     );
@@ -365,7 +369,7 @@ describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)"
       configurable: true,
       value: () => undefined,
     });
-    const { view, writes } = drawPreferences();
+    const { view, writes } = await drawPreferences();
     const formats = view.getByRole("combobox", { name: "Number and date formats" });
     await waitFor(() => {
       expect(view.getAllByRole("option", { hidden: true }).length).toBeGreaterThan(1);
@@ -385,7 +389,7 @@ describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)"
   });
 
   test("nav_14_4_the_error_notice_of_each_card_closes", async () => {
-    const { view, editor } = drawPreferences({ ending: { kind: "unreachable" } });
+    const { view, editor } = await drawPreferences({ ending: { kind: "unreachable" } });
     for (const card of ["Language and formats", "Appearance"] as const) {
       const section = view.getByRole("heading", { name: card }).closest("section");
       const choice = card === "Appearance" ? "Dark" : "Español";
@@ -404,7 +408,7 @@ describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)"
   });
 
   test("nav_14_5_the_error_notice_of_the_sessions_closes", async () => {
-    const { view } = drawPreferences({ ending: { kind: "unreachable" } });
+    const { view } = await drawPreferences({ ending: { kind: "unreachable" } });
     const rows = await sessionRows(view);
     await fireEvent.click(
       within(rows[1] as HTMLElement).getByRole("button", { name: "End session" }),
@@ -429,7 +433,7 @@ describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)"
 
 describe("the section in view is marked as current (NAV-14.6)", () => {
   test("nav_14_6_scrolled_to_the_end_the_last_section_is_current_and_at_the_top_the_first", async () => {
-    const { view } = drawPreferences({ width: 1440 });
+    const { view } = await drawPreferences({ width: 1440 });
     const index = view.getByRole("navigation", { name: "Sections" });
     const links = within(index).getAllByRole("link");
     vi.stubGlobal("innerHeight", 800);

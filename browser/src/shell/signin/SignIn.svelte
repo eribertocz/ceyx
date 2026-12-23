@@ -1,28 +1,26 @@
 <!--
-  The Sign-in screen (NAV-13): the screen a person sees before signing in. The language switch is
-  outside the card, in the top corner at the end of the reading direction, `space.24` from both
-  edges (`space.12` under 640 px), after the icon `globe`, the first stop of the keyboard (NAV-13.3, NAV-13.6). The card
-  is centered across with its center at 45 % of the height, `signin.card.width` wide and never
-  wider than the screen less `space.16` on each side (NAV-13.2). With the installation's logo in
-  the card, the signature of Ceyx is centered under it (NAV-13.4). The polite live region
-  of the screen (NAV-6.9) announces the notice once. A choice of language draws the screen again in that
-  language at once, and is never stored (NAV-13.3).
+  The Sign-in screen (NAV-13, NAV-21.14): the screen a person sees before signing in. From 1 024 px
+  it has two halves: at the start side the hero, with the mark of Ceyx, `frame.product_name`, the
+  `h2` `signin.panel` and a drawing of a dashboard; at the end side the language switch in its
+  corner, the first stop of the keyboard (NAV-13.3, NAV-13.6), and the form in the middle. Under
+  1 024 px the hero is a band on top with the mark and `frame.product_name`. The polite live region
+  of the screen (NAV-6.9) announces the notice once. A choice of language draws the screen again in
+  that language at once, and is never stored (NAV-13.3).
 -->
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { SegmentedControl, provideCatalog, textIn } from "../../base_components";
+  import { PanelDrawing, SegmentedControl, provideCatalog, textIn } from "../../base_components";
   import { widthOf, type Theme } from "../../design_layer";
   import type { InstallationDocument } from "../../server_client/calls/index";
   import { brandOf } from "../frame/brand";
-  import { Icon } from "../../icons";
-  import Backdrop from "./Backdrop.svelte";
+  import Mark from "../frame/Mark.svelte";
   import { SwitchableCatalog } from "./catalog.svelte";
   import { Countdown } from "./countdown.svelte";
   import { Announcer, LiveRegion } from "../announce";
   import { SWITCH_OPTIONS, markLanguages, titleOf } from "./screen";
   import type { SignInValues } from "./values";
-  import SignInCard from "./SignInCard.svelte";
+  import SignInForm from "./SignInForm.svelte";
 
   /** The properties of the Sign-in screen. */
   interface Properties {
@@ -36,15 +34,14 @@
 
   const properties: Properties = $props();
 
-  /** The address of the mark of Ceyx (`reference/ceyx-mark.svg`). */
-  const MARK = new URL("./ceyx-mark.svg", import.meta.url).href;
-
   const catalog = new SwitchableCatalog(properties.values.language);
   provideCatalog(catalog);
   const notice = properties.values.notice;
   const countdown = new Countdown(notice?.kind === "too-many-attempts" ? notice.seconds : 0);
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
+  const width = $derived(widthOf(viewportWidth));
+  const halves = $derived(width === "computer" || width === "wide");
   const announcer = new Announcer(() => undefined);
 
   $effect(() => {
@@ -61,119 +58,101 @@
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<div class="screen" data-width={widthOf(viewportWidth)} data-part="sign-in">
-  <Backdrop />
-  <header class="switch" {@attach markLanguages}>
-    <span class="globe"><Icon name="globe" /></span>
-    <SegmentedControl
-      label="signin.language"
-      options={SWITCH_OPTIONS}
-      value={catalog.language}
-      onChoose={(language) => {
-        catalog.choose(language);
-      }}
-    />
-  </header>
-  <main class="place">
-    <div class="stack">
-      <SignInCard
+<div
+  class="screen ceyx-page"
+  data-width={width}
+  data-halves={halves ? "" : undefined}
+  data-part="sign-in"
+>
+  <div class="hero ceyx-hero" data-part="hero">
+    <div class="product">
+      <Mark />
+      <p class="ceyx-heading">{textIn(catalog, "frame.product_name")}</p>
+    </div>
+    {#if halves}
+      <h2 class="ceyx-hero-title">{textIn(catalog, "signin.panel")}</h2>
+      <PanelDrawing />
+    {/if}
+  </div>
+  <div class="side">
+    <header class="switch" {@attach markLanguages}>
+      <SegmentedControl
+        label="signin.language"
+        labelLook="hidden"
+        options={SWITCH_OPTIONS}
+        value={catalog.language}
+        onChoose={(language) => {
+          catalog.choose(language);
+        }}
+      />
+    </header>
+    <main class="place">
+      <SignInForm
         {brand}
         name={properties.installation.name}
         {notice}
         seconds={countdown.seconds}
-        mark={MARK}
         onSignIn={properties.values.onSignIn}
       />
-      {#if brand.kind === "logo"}
-        <p class="signature" data-part="signature">
-          <img class="signature-mark" src={MARK} alt="" />
-          <span>{textIn(catalog, "frame.product_name")}</span>
-        </p>
-      {/if}
-    </div>
-  </main>
+    </main>
+  </div>
   <LiveRegion {announcer} />
 </div>
 
 <style>
   .screen {
-    position: relative;
-    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: auto 1fr;
     min-block-size: 100dvh;
-    background-color: var(--color-surface-dimmed);
-    font-family: var(--font-size-text-font-family);
   }
 
-  :global([data-theme^="high-contrast"]) .screen {
-    background-color: var(--color-surface);
+  .screen[data-halves] {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
   }
 
-  @media (forced-colors: active) {
-    .screen {
-      background-color: var(--color-surface);
-    }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-32);
+    padding: var(--space-16) var(--space-24);
+  }
+
+  .screen[data-halves] .hero {
+    padding: var(--space-48);
+  }
+
+  .product {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-24);
+  }
+
+  .screen[data-width="narrow"] .side {
+    padding: var(--space-16);
   }
 
   .switch {
     display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    position: absolute;
-    inset-block-start: var(--space-24);
-    inset-inline-end: var(--space-24);
-    z-index: var(--layer-1);
-  }
-
-  .screen[data-width="narrow"] .switch {
-    inset-block-start: var(--space-12);
-    inset-inline-end: var(--space-12);
-  }
-
-  .globe {
-    display: inline-flex;
-    color: var(--color-text-muted);
-  }
-
-  .switch :global(.label) {
-    position: absolute;
-    inline-size: var(--stroke-1);
-    block-size: var(--stroke-1);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    justify-content: flex-end;
   }
 
   .place {
-    position: relative;
     display: grid;
+    flex: 1;
     place-items: center;
-    box-sizing: border-box;
-    min-block-size: 100dvh;
-    padding-block-end: 10dvh;
+    padding-block: var(--space-32) calc(var(--space-48) + var(--space-32));
   }
 
-  .stack {
-    position: relative;
-    inline-size: min(var(--signin-card-width), 100% - 2 * var(--space-16));
-  }
-
-  .signature {
-    position: absolute;
-    inset-block-start: calc(100% + var(--space-24));
-    inset-inline: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-8);
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .signature-mark {
-    inline-size: var(--icon-20);
-    block-size: var(--icon-20);
+  .screen:not([data-halves]) .place {
+    place-items: start center;
+    padding-block-start: var(--space-48);
   }
 </style>

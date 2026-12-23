@@ -10,7 +10,7 @@ import {
   dismissNotice,
   say,
   sayError,
-  showNotice,
+  showAct,
   type RegionContent,
   type ShownNotice,
   type Words,
@@ -72,9 +72,9 @@ export class Announcer {
     this.content = say(this.content, words);
   }
 
-  /** Shows `shown`, in the place of the notice about the same thing (NAV-19.8, NAV-20.3). */
+  /** Shows what an act did, in the place of the act before it (NAV-21.6, NAV-19.8, NAV-20.3). */
   notice(shown: ShownNotice): void {
-    this.content = showNotice(this.content, shown);
+    this.content = showAct(this.content, shown);
   }
 
   /** The person dismissed the notice `identity` (NAV-6.9). */
