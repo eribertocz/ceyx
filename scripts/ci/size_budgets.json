@@ -4,13 +4,58 @@
       "rule": "PRF-3.17",
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
-      "budget_bytes": 200000
+      "budget_bytes": 200000,
+      "bytes": 190619
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Sign-in",
+      "source": "src/shell/signin/SignIn.svelte",
+      "bytes": 2540
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Home",
+      "source": "src/shell/screens/HomeScreen.svelte",
+      "bytes": 11707
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Search",
+      "source": "src/shell/screens/SearchScreen.svelte",
+      "bytes": 2838
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Dashboards",
+      "source": "src/shell/screens/FoldersScreen.svelte",
+      "bytes": 14608
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Trash bin",
+      "source": "src/shell/screens/TrashScreen.svelte",
+      "bytes": 4296
     },
     {
       "rule": "PRF-3.24",
-      "chunk": "Administration, with one's own activity",
-      "source": "src/administration/areas/index.ts",
-      "budget_bytes": 100000
+      "chunk": "Administration",
+      "source": "src/shell/screens/AdministrationScreen.svelte",
+      "budget_bytes": 100000,
+      "bytes": 24324
+    },
+    {
+      "rule": "PRF-3.24",
+      "chunk": "One's own activity",
+      "source": "src/shell/screens/ActivityScreen.svelte",
+      "budget_bytes": 100000,
+      "bytes": 3541
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Preferences",
+      "source": "src/shell/screens/PreferencesScreen.svelte",
+      "bytes": 4543
     }
   ]
 }

@@ -145,7 +145,7 @@
       onWidth={(width) => void resize(width)}
     />
   </div>
-  <main class="content" id={CONTENT} bind:this={content}>
+  <main class="content" class:ceyx-page={isMoving} id={CONTENT} bind:this={content}>
     {#if properties.connection === "too-old"}
       <h1 class="ceyx-title">{textIn(catalog, "frame.connection_too_old.title")}</h1>
       <p>{textIn(catalog, "frame.connection_too_old.action")}</p>
@@ -178,17 +178,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Over the window until it has the focus. */
   .bypass {
     position: fixed;
-    inset-block-start: var(--space-8);
+    inset-block-start: calc(var(--space-48) * -2);
     inset-inline-start: var(--space-8);
     padding: var(--space-8);
     z-index: var(--layer-2);
-    transform: translateY(-200%);
   }
 
   .bypass:focus-within {
-    transform: none;
+    inset-block-start: var(--space-8);
   }
 
   .top {
@@ -244,7 +244,6 @@
   .frame[data-moving] :is(.top, .content) {
     position: relative;
     z-index: var(--layer-1);
-    background-color: var(--color-surface-sunken);
   }
 
   .frame[data-moving] .top {

@@ -105,6 +105,10 @@
   border-radius: var(--radius-panel);
 }
 
+.ceyx-skeleton[data-shape="round"] {
+  border-radius: var(--radius-full);
+}
+
 @media (forced-colors: active) {
   .ceyx-panel,
   .ceyx-inset,

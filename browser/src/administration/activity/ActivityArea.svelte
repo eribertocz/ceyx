@@ -122,7 +122,7 @@
   <Filters {filters} onFilter={filter} />
   {#if memory.person !== undefined}
     <div class="ceyx-acts person">
-      <span class="ceyx-strong of" tabindex="-1" bind:this={heading}>
+      <span class="ceyx-strong" tabindex="-1" bind:this={heading}>
         {textIn(catalog, {
           key: "activity.person",
           arguments: { name: personText(memory.person) },
@@ -191,9 +191,5 @@
 <style>
   .person {
     align-items: center;
-  }
-
-  .of:focus {
-    outline: none;
   }
 </style>

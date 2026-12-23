@@ -25,7 +25,7 @@
 
 <div class="summary ceyx-panel" data-part="summary">
   {#if summary === undefined}
-    <span class="ceyx-skeleton round"></span>
+    <span class="ceyx-skeleton round" data-shape="round"></span>
     <span class="words"><span class="ceyx-skeleton line"></span></span>
   {:else}
     <Tile icon={STATE_ICONS[summary.tone]} tone={summary.tone} size="large" shape="round" />
@@ -70,7 +70,6 @@
     flex: none;
     inline-size: calc(var(--space-48) + var(--space-8));
     block-size: calc(var(--space-48) + var(--space-8));
-    border-radius: var(--radius-full);
   }
 
   .line {
