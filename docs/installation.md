@@ -3,7 +3,7 @@
 This guide is a deliverable of every release (ADM-9.1). It states no rule of its own: every
 number and every requirement in it cites the rule of the specification it comes from. Each
 part enters the guide in the version whose rules it describes, and the guide is complete in
-0.20.0 (ADM-9.2). This edition covers 0.3.0: the configuration and its secrets, the keys of
+0.20.0 (ADM-9.2). This edition covers 0.4.0: the configuration and its secrets, the keys of
 Ceyx, the identity provider and the proxy.
 
 ## Contents
@@ -35,12 +35,16 @@ read (CFG-1.4):
 - `{ env = "<NAME>" }`: the value of an environment variable, whose name is made of capital
   letters, digits and underscores and does not start with a digit.
 
+For `server.tls_certificate` and `server.tls_key`, an absolute path written alone is the same as
+`{ file = "<path>" }` (REL-3.2). For `keys.sessions` and `keys.signing`, one secret alone is a
+list of one (REL-3.6).
+
 Ceyx never prints or logs a secret (PRI-15, ADM-6.3).
 
-### A minimal configuration of 0.3.0
+### A minimal configuration of 0.4.0
 
 The tables `storage`, `server`, `identity`, `keys` and `accipiter` are required (CFG-1.9). With a
-local folder as the store, a configuration of 0.3.0 can be as small as this:
+local folder as the store, a configuration of 0.4.0 can be as small as this:
 
 ```toml
 [storage]
@@ -48,6 +52,64 @@ folder = "/srv/ceyx"
 
 [server]
 address = "https://ceyx.example.com"
+tls_certificate = "/run/ceyx/certificate.pem"
+tls_key = "/run/ceyx/key.pem"
+
+[[identity.issuers]]
+id = "people"
+issuer = "https://id.example.com"
+client_id = "ceyx"
+client_secret = { env = "CEYX_CLIENT_SECRET" }
+
+[keys]
+sessions = { env = "CEYX_SESSION_KEY" }
+signing = { file = "/run/ceyx/signing.key" }
+
+[accipiter]
+address = "https://accipiter.example.com"
+
+[roles.mapping]
+ceyx-authors = "author"
+everyone = "reader"
+```
+
+### Where the server listens
+
+The server listens on the IP address `server.listen_address` and the port `server.listen_port`,
+by default `127.0.0.1` and 8443: only this machine reaches it. To answer other machines, write
+the address of the one interface it must use, or `0.0.0.0` or `::` for every one (REL-3.1). In
+development mode the address is always one of this machine (REL-3.8).
+
+### The authorities Ceyx trusts
+
+Ceyx trusts the certificate authorities of the platform in every call it makes: to the identity
+provider, to Accipiter, to the store and to the destinations of OTLP. When one of them has a
+certificate signed by an authority of your company, name a file in `server.trusted_authorities`:
+1 to 200 PEM `CERTIFICATE` blocks, at most 1 MiB. Ceyx trusts them besides those of the platform
+(REL-3.3).
+
+### From a configuration of 0.3.0
+
+These keys of 0.3.0 leave in 0.4.0. Each is refused, with the key that replaces it (REL-3.9), so
+the server does not start until the file is changed:
+
+| Key of 0.3.0 | Replaced by |
+|---|---|
+| `server.listen` | `server.listen_address` and `server.listen_port` |
+| `identity.issuer`, `identity.client_id`, `identity.client_secret`, `identity.client_key`, `identity.algorithms`, `identity.logout_hint`, `identity.groups_claim`, `identity.groups_from` | The same name in the first entry of `identity.issuers`, which also needs an `id` |
+
+`accipiter.address` is required from 0.4.0 (CFG-4.1), and `accipiter.resource`, when it is left
+out, has its value (REL-3.1). Every other key of 0.3.0 stays as it is.
+
+One file of 0.3.0:
+
+```toml
+[storage]
+folder = "/srv/ceyx"
+
+[server]
+address = "https://ceyx.example.com"
+listen = "0.0.0.0:8443"
 tls_certificate = { file = "/run/ceyx/certificate.pem" }
 tls_key = { file = "/run/ceyx/key.pem" }
 
@@ -55,13 +117,47 @@ tls_key = { file = "/run/ceyx/key.pem" }
 issuer = "https://id.example.com"
 client_id = "ceyx"
 client_secret = { env = "CEYX_CLIENT_SECRET" }
+groups_claim = "roles"
 
 [keys]
 sessions = [{ env = "CEYX_SESSION_KEY" }]
 signing = [{ file = "/run/ceyx/signing.pem" }]
 
 [accipiter]
-resource = "https://accipiter.example.com"
+resource = "ceyx-accipiter"
+
+[roles]
+authors = ["ceyx-authors"]
+readers = ["everyone"]
+```
+
+The same installation in 0.4.0:
+
+```toml
+[storage]
+folder = "/srv/ceyx"
+
+[server]
+address = "https://ceyx.example.com"
+listen_address = "0.0.0.0"
+listen_port = 8443
+tls_certificate = { file = "/run/ceyx/certificate.pem" }
+tls_key = { file = "/run/ceyx/key.pem" }
+
+[[identity.issuers]]
+id = "people"
+issuer = "https://id.example.com"
+client_id = "ceyx"
+client_secret = { env = "CEYX_CLIENT_SECRET" }
+groups_claim = "roles"
+
+[keys]
+sessions = [{ env = "CEYX_SESSION_KEY" }]
+signing = [{ file = "/run/ceyx/signing.pem" }]
+
+[accipiter]
+address = "https://accipiter.example.com"
+resource = "ceyx-accipiter"
 
 [roles]
 authors = ["ceyx-authors"]
@@ -91,18 +187,21 @@ or an environment variable readable only by the user that runs Ceyx.
 of 0.2.0 has no such key: add it before the upgrade, or `ceyx serve` does not start. With these
 keys Ceyx signs the daily digest of the activity log (SGN-11.1).
 
-- Each one is a PEM file of at most 64 KiB with exactly one `PRIVATE KEY` block (PKCS #8):
-  Ed25519 or P-256. No key is repeated (CFG-3.23).
+- Each one is a PEM file of at most 64 KiB with exactly one `PRIVATE KEY` block (PKCS #8), Ed25519
+  or P-256 (CFG-3.23), or 64 lowercase hexadecimal digits, the 32 bytes of an Ed25519 private key
+  (REL-3.6). No key is repeated (CFG-3.23).
 - The first key of the list signs; the others are only published, at `/.well-known/ceyx-keys`
   (CFG-3.23, SGN-11.1).
 - To replace a key, add the new key after the old one first, so that it is published before it
   is used; then put it first. Keep the old key in the list for as long as a digest signed with it
   is kept (SGN-11.2, `keep.activity`, CFG-6.1).
 
-This command makes an Ed25519 key in that form:
+Each of these commands makes an Ed25519 key, the first as a PEM block and the second as
+hexadecimal digits:
 
 ```sh
 openssl genpkey -algorithm ed25519 -out /run/ceyx/signing.pem
+openssl rand -hex 32 > /run/ceyx/signing.key
 ```
 
 ### The TLS certificate and key
@@ -117,17 +216,18 @@ Ceyx serves HTTP/2 and HTTP/1.1 over TLS (ADM-8.11), so `server.tls_certificate`
 
 ### The key of the client
 
-When Ceyx proves itself to the identity provider with a key rather than a secret,
-`identity.client_key` is a PEM file of at most 64 KiB with exactly one `PRIVATE KEY` block
+When Ceyx proves itself to the identity provider with a key rather than a secret, the
+`client_key` of the issuer entry is a PEM file of at most 64 KiB with exactly one `PRIVATE KEY` block
 (PKCS #8): RSA of 2 048 to 8 192 bits, P-256 or Ed25519 (CFG-3.25, SGN-2.12). Register its
 public key with the provider.
 
 ## 3. The identity provider
 
 Ceyx signs people in with OpenID Connect, as a confidential client of the company's identity
-provider (SGN-1.1). It trusts only the configured issuer, `identity.issuer`, compared by exact
-text (SGN-1.4), and reads the provider's addresses and keys from its discovery document
-(SGN-2.2).
+provider (SGN-1.1). The provider is an entry of `identity.issuers`: a table with an `id` of 2 to 64
+lower-case letters, digits and `_` that starts with a letter, and the keys below (REL-3.4). Ceyx
+trusts only the configured `issuer`, compared by exact text (SGN-1.4), and reads the provider's
+addresses and keys from its discovery document (SGN-2.2).
 
 ### The client
 
@@ -136,11 +236,11 @@ Register one client for Ceyx at the provider:
 - **Kind:** a confidential web client that uses the authorization code flow with PKCE `S256`
   (SGN-1.1, SGN-3.1). When the provider offers pushed authorization requests, Ceyx uses them
   (SGN-3.4).
-- **Identifier:** the value of `identity.client_id` (CFG-3.1 to CFG-3.6).
-- **Proof of the client:** exactly one of the two (CFG-1.9):
-  - `identity.client_secret`: the client secret, sent as `client_secret_basic` (SGN-2.3);
-  - `identity.client_key`: a private key, sent as `private_key_jwt` (SGN-2.12, CFG-3.25).
-- **Signature of the ID token:** one of the algorithms of `identity.algorithms`, from `RS256`,
+- **Identifier:** the value of `client_id` (REL-3.4, CFG-3.1 to CFG-3.6).
+- **Proof of the client:** exactly one of the two (REL-3.4, CFG-1.9):
+  - `client_secret`: the client secret, sent as `client_secret_basic` (SGN-2.3);
+  - `client_key`: a private key, sent as `private_key_jwt` (SGN-2.12, CFG-3.25).
+- **Signature of the ID token:** one of the algorithms of `algorithms`, from `RS256`,
   `PS256`, `ES256` and `EdDSA` (CFG-3.3, SGN-2.3).
 - **Scopes:** allow `openid`, `accipiter:discover` and `accipiter:query` (SGN-5.1, SGN-2.6).
 
@@ -161,13 +261,15 @@ CFG-1.9).
 Ceyx gives roles from the groups of a person, never from anything else (SGN-2.1, PRI-7).
 Configure the provider to send the groups of each person:
 
-- `identity.groups_claim` names the claim that holds them (CFG-3.1 to CFG-3.6);
-- `identity.groups_from` says where Ceyx reads it: `id_token`, in the ID token, or `userinfo`,
+- `groups_claim` of the entry names the claim that holds them (CFG-3.1 to CFG-3.6);
+- `groups_from` of the entry says where Ceyx reads it: `id_token`, in the ID token, or `userinfo`,
   from the user information endpoint, which the discovery document must then name (SGN-2.4,
   SGN-3.21).
 
-The groups of each role are in `roles.administrators`, `roles.authors` and `roles.readers`
-(CFG-3.7, SGN-2.1). A person in no configured group does not get in (PRI-6).
+`roles.mapping` gives a role, `administrator`, `author` or `reader`, to each group it names
+(REL-3.5). The lists `roles.administrators`, `roles.authors` and `roles.readers` do the same
+(CFG-3.7, SGN-2.1); a group written in both has every role either gives it, and the highest
+applies (REL-3.5, SGN-6.2). A person in no configured group does not get in (PRI-6).
 
 ### Refresh tokens
 
@@ -185,7 +287,7 @@ lasts is set by `session.idle` and `session.longest` (CFG-3.10 to CFG-3.13, SGN-
   https://ceyx.example.com/
   ```
 
-  Set `identity.logout_hint` to `true` only when the provider accepts the parameter
+  Set `logout_hint` of the entry to `true` only when the provider accepts the parameter
   `logout_hint` (SGN-2.3).
 - **Back-channel sign-out:** to end the sessions of Ceyx when a person signs out at the
   provider, register the back-channel logout address, the public address followed by
@@ -205,7 +307,7 @@ below hold.
 - Ceyx serves TLS 1.3; TLS 1.2 only with `server.tls_1_2` set to `true` (ADM-8.3, CFG-2.1 to
   CFG-2.4, CFG-2.10 to CFG-2.13).
 - Ceyx serves TLS even behind a proxy (ADM-8.11): the proxy connects to Ceyx over HTTPS, at
-  `server.listen`, and trusts its certificate.
+  `server.listen_address` and `server.listen_port` (REL-3.1), and trusts its certificate.
 - Outside development mode, Ceyx refuses to start with a public address that is not `https`
   (ADM-8.3, CFG-1.9).
 
@@ -251,8 +353,10 @@ only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks i
 document (`identity.discovery`, SGN-2.2, SGN-2.12). Run it after each change of the
 configuration, then start the server with `ceyx serve` (ADM-7.13).
 
-### Upgrading from 0.2.0
+### Upgrading from 0.3.0
 
-Servers of 0.2.0 and of 0.3.0 may serve one store at once while they are replaced one by one
-(STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair` only after the last server
-of 0.2.0 stopped (ADM-7.16, ADM-7.9).
+Write the configuration of 0.4.0 of each server before its upgrade
+([from a configuration of 0.3.0](#from-a-configuration-of-030)): neither version starts with the
+file of the other (REL-3.9). Servers of 0.3.0 and of 0.4.0 may serve one store at once while they
+are replaced one by one (STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair`
+only after the last server of 0.3.0 stopped (ADM-7.16, ADM-7.9).
