@@ -12,8 +12,11 @@ walk("trash", async ({ walker, page, t }) => {
   await expect(page.locator("[data-part='act']")).toContainText(
     t("trash.recovered", { name: "Draft of the plan" }),
   );
+  // The notice goes by itself, and stays while a person is on it.
+  const show = page.locator("[data-part='act']").getByRole("link");
+  await show.focus();
   await walker.look("an item recovered");
-  await page.locator("[data-part='act']").getByRole("link").click();
+  await show.click();
   await expect(page.getByRole("heading", { level: 1, name: "Sales" })).toBeVisible();
   await walker.failsThenRetries(() =>
     page

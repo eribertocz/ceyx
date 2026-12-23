@@ -42,6 +42,8 @@ const MOST_STEPS = 200;
 interface Way {
   /** The key that goes to the next one. */
   readonly key: string;
+  /** The key that goes back, for a widget that stops at its end, as the radio buttons of WebKit. */
+  readonly back?: string;
   /** The widget the arrows move in, which Tab reaches first; none for a stop of its own. */
   readonly widget?: string;
 }
@@ -51,7 +53,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   menuitem: { key: "ArrowDown", widget: "[role='menu']" },
   option: { key: "ArrowDown", widget: "[role='listbox'], [role='combobox']" },
   treeitem: { key: "ArrowDown", widget: "[role='tree']" },
-  radio: { key: "ArrowRight", widget: "[role='radiogroup']" },
+  radio: { key: "ArrowRight", back: "ArrowLeft", widget: "[role='radiogroup']" },
 };
 
 /** Whether the focus of the keyboard is on `element`, or on the item its widget says. */
@@ -112,16 +114,21 @@ export class Keyboard implements Hand {
       const { widget } = way;
       await this.#step("Tab", () => control.evaluate(isInWidget, widget));
     }
-    await this.#step(way?.key ?? "Tab", () => control.evaluate(hasTheFocus));
+    await this.#step(way?.key ?? "Tab", () => control.evaluate(hasTheFocus), way?.back);
   }
 
-  /** Presses `key` until `isThere`. */
-  async #step(key: string, isThere: () => Promise<boolean>): Promise<void> {
+  /** Presses `key` until `isThere`, and `back` from where `key` moves the focus no more. */
+  async #step(key: string, isThere: () => Promise<boolean>, back?: string): Promise<void> {
+    let pressed = key;
     for (let step = 0; step < MOST_STEPS; step += 1) {
       if (await isThere()) {
         return;
       }
-      await this.#page.keyboard.press(key);
+      const before = await this.#page.evaluateHandle(() => document.activeElement);
+      await this.#page.keyboard.press(pressed);
+      if (back !== undefined && (await before.evaluate((old) => old === document.activeElement))) {
+        pressed = back;
+      }
     }
     throw new Error(`${String(MOST_STEPS)} presses of ${key} do not reach the control`);
   }
