@@ -21,6 +21,8 @@
     value: string;
     /** What is done when the value is typed. */
     onInput: (value: string) => void;
+    /** What Enter does: it submits what the field is of, such as the act of its dialog. */
+    onEnter?: (() => void) | undefined;
     /** The most characters it takes, if it has a limit. */
     limit?: number | undefined;
     /** What to change, when the value cannot be used. */
@@ -31,7 +33,16 @@
     name?: string | undefined;
   }
 
-  const { label, value, onInput, limit, error, status = "enabled", name }: Properties = $props();
+  const {
+    label,
+    value,
+    onInput,
+    onEnter,
+    limit,
+    error,
+    status = "enabled",
+    name,
+  }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
@@ -60,6 +71,12 @@
     aria-describedby={described === "" ? undefined : described}
     oninput={(event) => {
       onInput(event.currentTarget.value);
+    }}
+    onkeydown={(event) => {
+      // Enter while a word is being composed ends the word, and nothing else.
+      if (event.key === "Enter" && !event.isComposing) {
+        onEnter?.();
+      }
     }}
   />
   {#if limitSaid && limit !== undefined}
