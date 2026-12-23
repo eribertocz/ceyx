@@ -7,6 +7,9 @@ walk("folders", async ({ walker, page, t }) => {
   await walker.open({ at: "/folders", scene: "folders", delay: 600 });
   await walker.rest();
   await walker.look("the top level");
+  await walker.open({ at: "/folders/f_sales", scene: "folders", delay: 600, width: 390 });
+  await walker.rest();
+  await walker.lookHere("a folder on a phone");
   await walker.open({ at: "/folders/f_sales", scene: "folders", delay: 600 });
   await walker.rest();
   const row = page.getByRole("button", { name: t("item.menu", { name: "Budget review" }) });
