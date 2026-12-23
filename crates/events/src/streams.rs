@@ -51,6 +51,8 @@ pub(crate) struct Held {
     pub(crate) is_read_only: bool,
     /// The number of the next stream.
     next_stream: u64,
+    /// Whether the server is stopping: every stream ends (CON-33.4).
+    closing: bool,
 }
 
 /// The event streams of one server (CON-14.1): one per Ceyx session and window, at most 4 per
@@ -169,6 +171,19 @@ impl EventStreams {
         Ok(())
     }
 
+    /// Ends every stream with the comment `: closing`, and each one opened from now on after its
+    /// first events: the server is stopping, and the receiver goes to another one (CON-33.4,
+    /// ADM-8.6). A broken lock leaves them to the end of their connections.
+    pub fn close(&self) {
+        let Ok(mut held) = self.lock() else { return };
+        held.closing = true;
+        for session in held.sessions.values() {
+            for sender in session.streams.values() {
+                let _closed = sender.send(StreamNote::Closing);
+            }
+        }
+    }
+
     /// Reads again every session noted since the last call (CON-14.12), from the step its
     /// streams reached: a step that ends it sends `session_ended` on each stream and closes them;
     /// one that holds another role or other groups sends `capabilities_changed`; any other only
@@ -236,6 +251,9 @@ impl EventStreams {
         let mut held = self.lock()?;
         let number = held.next_stream;
         held.next_stream = number.wrapping_add(1);
+        if held.closing {
+            let _closed = sender.send(StreamNote::Closing);
+        }
         let session = held
             .sessions
             .entry(sequence.clone())

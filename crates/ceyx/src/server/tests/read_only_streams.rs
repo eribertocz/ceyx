@@ -81,7 +81,7 @@ fn rel_6_4_test_case_31_the_streams_of_the_read_only_server_are_told_and_those_o
         assert_eq!(opened.modes().await, [true, false]);
         assert_eq!(untold.modes().await, [false]);
         for server in [&failing, &healthy] {
-            server.shared.stopping.store(true, Ordering::SeqCst);
+            server.shared.begin_stopping();
         }
     });
 }

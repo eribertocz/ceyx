@@ -10,6 +10,7 @@
 //! `a/b/c` of a bucket, after its prefix, or the file `c` in the directories `a/b` of a folder.
 //! [`prove_store`] proves a store at start (STO-4.2); a running server proves it again with its
 //! [`StoreProof`], and its [`GuardedStore`] refuses every write while that proof fails (ADM-6.6).
+//! A store that reaches storage counts each of its requests in its [`StoreTelemetry`].
 
 mod credential_source;
 mod failures;
@@ -38,6 +39,7 @@ mod signature;
 mod signing_keys;
 mod static_keys;
 mod store_opening;
+mod telemetry;
 mod temporary_name;
 mod temporary_set;
 mod token_file;
@@ -65,6 +67,7 @@ pub use s3_location::{Addressing, S3Location};
 pub use s3_store::S3Store;
 pub use static_keys::StaticKeys;
 pub use store_opening::StoreOpening;
+pub use telemetry::StoreTelemetry;
 pub use token_service::TokenServiceAddress;
 pub use web_identity::WebIdentity;
 
@@ -109,6 +112,12 @@ pub trait ObjectStore: Send + Sync {
 
     /// Deletes the object `name`; the delete of an absent name succeeds.
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()>;
+
+    /// Where the store counts its requests, its conflicts and its void steps (ADM-6.4); a store
+    /// over another one gives that of the other. `None` when it counts nothing.
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        None
+    }
 }
 
 #[cfg(test)]

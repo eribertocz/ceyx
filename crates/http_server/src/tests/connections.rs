@@ -111,6 +111,7 @@ pub(super) async fn start_serving(
         clock: Arc::new(clock.clone()),
         randomness: Arc::new(ScriptedRandomness::new(vec![9; 10_000])),
         metrics: Metrics::disabled(),
+        tracer: ceyx_telemetry::RequestTracer::disabled(),
     };
     let mut server = Server::new(settings, parts);
     server.open_connections = open_connections;
@@ -188,6 +189,7 @@ async fn con_29_13_a_server_holds_at_most_4096_connections() {
         clock: Arc::new(server.clock.clone()),
         randomness: Arc::new(ScriptedRandomness::new(Vec::new())),
         metrics: Metrics::disabled(),
+        tracer: ceyx_telemetry::RequestTracer::disabled(),
     };
     assert_eq!(
         Server::new(settings, parts).open_connections,

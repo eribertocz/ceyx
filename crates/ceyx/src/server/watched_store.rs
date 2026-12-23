@@ -13,7 +13,9 @@ use ceyx_contracts::generated::Instant;
 use ceyx_crypto::sha256;
 use ceyx_storage::sequence::{SequenceName, read_step};
 use ceyx_storage::session::is_sealed;
-use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
+use ceyx_storage::store::{
+    CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, StoreTelemetry,
+};
 use ceyx_web_door::admin::DamageFound;
 
 /// The prefix of the name of a content object (STO-2.3).
@@ -103,6 +105,9 @@ impl ObjectStore for WatchedStore {
 
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
         self.inner.delete(name)
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        self.inner.telemetry()
     }
 }
 

@@ -311,7 +311,7 @@ fn fails_then_recovers(name: &str, fail: fn(&Faulty), mend: fn(&Faulty), seconds
         assert_eq!(after.storage.2, 0);
         let created = save(&server, &cookie, "Finance").await;
         assert!(created.contains("body: Json("), "{created}");
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -351,7 +351,7 @@ fn adm_6_7_sto_11_3_test_case_15_a_store_out_of_reach_is_not_read_only() {
         store.unreachable.store(false, Ordering::SeqCst);
         proved_after(&server, &store, Duration::from_mins(1), false).await;
         assert!(ServerReadiness(server.shared).is_ready());
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -378,7 +378,7 @@ fn adm_6_6_sgn_4_8_sto_7_7_a_session_used_in_read_only_mode_outlives_its_idle_ti
         let (_, written) = store.take_written();
         let sessions = written.iter().filter(|name| name.starts_with(SESSIONS));
         assert_eq!(sessions.count(), 1, "the first act writes: {written:?}");
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -401,7 +401,7 @@ fn sto_4_2_sto_4_16_adm_6_7_test_case_6b_a_proof_that_decided_nothing_is_made_af
             }
             store.unreachable.store(false, Ordering::SeqCst);
         }
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -422,7 +422,7 @@ fn sto_5_13_sto_4_2_the_proof_of_an_idle_server_costs_two_creates_an_hour() {
         proved_after(&server, &store, Duration::from_mins(55), false).await;
         let (proofs, _) = store.take_written();
         assert_eq!(proofs.len(), 2, "one proof in the hour");
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -499,6 +499,6 @@ fn adm_6_6_sgn_5_4_a_renewal_that_cannot_be_written_is_written_after_the_mode() 
             .iter()
             .filter(|name| name.starts_with("renewal_claims/"));
         assert_eq!(claims.count(), 1, "the provider is asked once: {written:?}");
-        shared.stopping.store(true, Ordering::SeqCst);
+        shared.begin_stopping();
     });
 }

@@ -15,6 +15,7 @@ mod issuers;
 mod library;
 mod library_events;
 mod maintenance;
+mod observability;
 mod pki;
 mod read_only;
 mod read_only_streams;
@@ -22,7 +23,6 @@ mod readiness;
 mod renewal;
 mod rounds;
 mod stopping;
-mod technical_log;
 mod watched_store;
 
 use std::collections::BTreeMap;
@@ -40,6 +40,7 @@ use ceyx_storage::store::{
     FolderUse, GuardedStore, NamedStore, ObjectStore, StoreOpening, StoreProof,
 };
 
+use super::observability::Observability;
 use super::proving::StorageProved;
 use super::shared::Shared;
 use super::{Lasting, StopSignal, WebServer, shared_state};
@@ -220,6 +221,13 @@ fn built_on(
             clock_offset: Duration::ZERO,
         },
     };
-    let shared = shared_state(lasting, &configuration, &secrets, &door).unwrap();
+    let shared = shared_state(
+        lasting,
+        &configuration,
+        &secrets,
+        &door,
+        &Observability::default(),
+    )
+    .unwrap();
     (shared, configuration)
 }

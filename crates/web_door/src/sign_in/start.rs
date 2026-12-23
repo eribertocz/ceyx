@@ -4,6 +4,7 @@
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::{InboundRequest, Reply, ReplyBody, Status};
 use ceyx_sign_in::attempt::KeptPlace;
+use ceyx_telemetry::Outcome;
 
 use super::arrival::arrives_from_another_site;
 use super::entries::{SignInEntry, entry_to_start};
@@ -36,7 +37,10 @@ impl SignInRoutes<'_, '_> {
         };
         match self.started(entry, request).await {
             Ok(reply) => reply,
-            Err(failure) => failure_page(failure, request.request_id),
+            Err(failure) => {
+                self.refusals.signed_in(Outcome::Error(failure.class()));
+                failure_page(failure, request.request_id)
+            }
         }
     }
 

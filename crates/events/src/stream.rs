@@ -15,7 +15,7 @@ use crate::cursor::EventCursor;
 use crate::lifetimes::{
     SessionEnd, SessionLifetimes, SessionTimes, ending_detail, has_come, until,
 };
-use crate::message::{Event, KEEP_ALIVE};
+use crate::message::{CLOSING, Event, KEEP_ALIVE};
 
 /// The time between two comment lines (CON-33.3).
 pub const KEEP_ALIVE_PERIOD: Duration = Duration::from_secs(20);
@@ -46,6 +46,8 @@ pub(crate) enum StreamNote {
     Reached(EventCursor, SessionTimes),
     /// The session ended: send `session_ended` and close (SGN-4.3, CON-14.12).
     Ended(EventCursor),
+    /// The server is stopping: send the comment `: closing` and close (CON-33.4).
+    Closing,
 }
 
 /// What a stream holds while it is open.
@@ -162,6 +164,10 @@ impl Stream {
             Some(StreamNote::Ended(cursor)) => {
                 self.send(&Event::plain(EventEvent::SessionEnded, cursor))
                     .await;
+                Turn::Closed
+            }
+            Some(StreamNote::Closing) => {
+                self.write(CLOSING.to_vec()).await;
                 Turn::Closed
             }
             None => Turn::Closed,

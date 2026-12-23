@@ -82,7 +82,7 @@ impl Proving {
 pub(crate) async fn keep_proving(shared: &'static Shared) {
     let mut wait = PROOF_EVERY;
     loop {
-        shared.clock.sleep(wait).await;
+        shared.pause(wait).await;
         if shared.is_stopping() {
             return;
         }
