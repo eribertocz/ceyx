@@ -9,7 +9,8 @@ use ceyx_clock_and_randomness::MonotonicInstant;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_index::library::{FolderView, StoredAccess};
 use ceyx_storage::sequence::StepPlace;
-use tokio::sync::Mutex as AsyncMutex;
+use ceyx_storage::session::HeldSessions;
+use tokio::sync::{Mutex as AsyncMutex, MutexGuard};
 
 use super::following::behind;
 use super::shared::Shared;
@@ -95,12 +96,13 @@ impl Shared {
         self.library.following.not_followed(self.clock.monotonic())
     }
 
-    /// Makes the sessions held read again at every request while a feed cannot be followed, and
-    /// served from memory otherwise (STO-5.17, STO-7.7). Every request asks for it before its
-    /// session is looked at.
-    pub(super) async fn check_sessions_again(&self) {
-        let every_time = !self.not_followed().is_empty();
-        self.memory.lock().await.read_every_time(every_time);
+    /// The sessions held in memory, to look for the session of a request: each is read again at
+    /// every request while a feed cannot be followed, and served from memory otherwise (STO-5.17,
+    /// STO-7.7).
+    pub(super) async fn held_sessions(&self) -> MutexGuard<'_, HeldSessions> {
+        let mut sessions = self.memory.lock().await;
+        sessions.read_every_time(!self.not_followed().is_empty());
+        sessions
     }
 
     /// Reads from storage the folder tree and the grants a request is decided with, while a feed

@@ -106,6 +106,8 @@ fn sto_5_17_test_case_41_a_session_ended_in_a_damaged_step_is_refused_after_11_s
         second.clock.advance(Duration::from_secs(1));
         let refused = answer(&second, "/api/v1/folders", &cookie).await;
         assert!(refused.contains("CYX_SIGN_SESSION_ENDED"), "{refused}");
+        let refused = answer(&second, "/api/v1/me", &cookie).await;
+        assert!(refused.contains("CYX_SIGN_SESSION_ENDED"), "{refused}");
         let ports = ServerPorts(second.shared);
         let observed = ports.observed().await.unwrap();
         let named: Vec<_> = observed
@@ -151,5 +153,15 @@ fn sto_5_17_the_folders_and_the_grants_come_from_storage_while_the_index_is_not_
         }
         rounds(&second, 1).await;
         assert!(second.shared.not_followed().is_empty());
+    });
+}
+
+#[test]
+fn sto_5_17_a_health_check_waits_for_no_session() {
+    let (server, _) = server(&folder("fail-closed-health"), ADMINISTRATORS, false);
+    block_on(async {
+        let _held = server.shared.memory.lock().await;
+        let alive = answer(&server, "/healthz", "").await;
+        assert!(alive.contains("outcome: Ok(Ok)"), "{alive}");
     });
 }

@@ -164,7 +164,7 @@ impl AdminSessions for ServerPorts {
             let ended = {
                 let kept = shared.feed.read().await;
                 let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
-                let mut memory = shared.memory.lock().await;
+                let mut memory = shared.held_sessions().await;
                 shared
                     .sessions()
                     .end_named(&mut feed, &mut memory, sequence)

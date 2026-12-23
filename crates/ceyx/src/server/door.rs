@@ -84,8 +84,7 @@ impl Readiness for ServerReadiness {
     }
 }
 
-/// The web door, counting each request while it is answered (ADM-8.6), its session read again
-/// while a feed cannot be followed (STO-5.17).
+/// The web door, counting each request while it is answered (ADM-8.6).
 pub(crate) struct CountedDoor {
     /// The door.
     door: WebDoor,
@@ -114,7 +113,6 @@ impl Handler for CountedDoor {
     fn handle(&self, request: InboundRequest) -> ReplyFuture<'_> {
         let in_course = InCourse::start(self.shared);
         Box::pin(async move {
-            self.shared.check_sessions_again().await;
             let reply = self.door.handle(request).await;
             drop(in_course);
             reply
