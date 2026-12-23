@@ -178,8 +178,10 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   Two moves that would make a cycle only together are ordered by the tree: the second
   answers `CYX_LIB_FOLDER_CYCLE`, never `CYX_STO_CONFLICT`. An act that loses its step to an act on
   another folder is checked again and tried again, each time after a random wait that doubles,
-  until its request ends; it then answers `CYX_STO_UNAVAILABLE`, with nothing done. Nobody is told
-  that somebody changed a folder that nobody changed.
+  until 30 seconds after it began, an attempt under way going to its end; it then answers
+  `CYX_STO_UNAVAILABLE`, with nothing done. So is the step of the tree an import, a move or the act
+  that forgets a person writes on its way. Nobody is told that somebody changed a folder that nobody
+  changed.
 - **CON-17.10.** The acts on a folder, each made on a state (`on`) and recorded (CON-15.8):
 
 | Act | Action | Input |
