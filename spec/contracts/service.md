@@ -211,7 +211,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `library_changed` | What a folder the person may view holds, or the folder itself, changed (CON-14.13) | Feed | Yes | A list or a tree of that folder says that it changed and offers to load it again; it never loads again by itself |
 | `session_ending` | The person's session is about to end | Session record (CON-14.8) | No | The warning of SGN-4.7; unsaved work is not lost |
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
-| `read_only_changed` | The server that holds the stream became read-only, or left that mode (from 0.4.0) | The stream itself | No | Shows the line of REL-6.3, or takes it away |
+| `read_only_changed` | Whether the server that holds the stream is read-only: first in every stream, and when it changes (from 0.4.0) | The stream itself | No | Shows the line of REL-6.3, or takes it away |
 | `resync` | Events were missed and cannot be replayed | The stream itself | No | Asks again for everything it shows that an event could have changed |
 
 - **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session,
