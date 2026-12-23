@@ -31,6 +31,8 @@ pub(super) enum Planted {
     HonorsEnded,
     /// The records of the acts are not kept.
     NoRecords,
+    /// Every change finds a stored object that is damaged.
+    Damaged,
     /// One server is never ready again once it was killed.
     NeverReady,
 }
@@ -239,6 +241,9 @@ impl World for Small {
             let mut stored = self.stored();
             if stored.is_broken(server) {
                 return Outcome::Unknown("no answer".to_owned());
+            }
+            if self.planted == Planted::Damaged && matches!(act, Act::Change { .. }) {
+                return Outcome::Unknown("CYX_STO_CORRUPT".to_owned());
             }
             let item = match stored.acted(act, self.planted) {
                 Ok(item) => item,

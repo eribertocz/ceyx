@@ -7,8 +7,10 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::{ManualClock, WallTime};
 
 use super::small::{Planted, Small};
+use crate::ledger::{Item, ItemKind, Shape};
 use crate::night::{Ended, run};
-use crate::shared::Shared;
+use crate::shared::{Company, Shared};
+use crate::world::{Act, Change, Outcome};
 
 /// The instant the nights start: 2026-12-23T03:00:00Z.
 const START: i128 = 1_797_994_800_000_000_000;
@@ -90,6 +92,46 @@ fn prf_9_3_a_session_honored_after_it_ended_fails_the_night() {
         Planted::HonorsEnded,
         "of the session of visitor"
     ));
+}
+
+#[test]
+fn prf_9_3_a_damaged_object_fails_the_night() {
+    assert!(fails_with(Planted::Damaged, "answered \"CYX_STO_CORRUPT\""));
+}
+
+/// What is wrong in the refusal of a new name to an item of `kind`, asked alone, because its step
+/// was taken each time it was tried.
+fn wrong_in_a_step_taken(kind: ItemKind) -> Vec<String> {
+    let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(START)));
+    let world = Small::new(Arc::clone(&clock) as _, Planted::Nothing);
+    let shared = Shared::new(Arc::new(world), clock);
+    let item = Item {
+        id: "item".to_owned(),
+        identity: "state".to_owned(),
+        shape: Shape {
+            kind,
+            name: "One".to_owned(),
+            place: None,
+            tags: Vec::new(),
+            in_trash: false,
+        },
+    };
+    let act = Act::Change {
+        item,
+        change: Change::Rename("Other".to_owned()),
+    };
+    let taken = Outcome::Refused("CYX_STO_CONFLICT".to_owned());
+    assert_eq!(shared.note(&act, taken, Company::Alone), None);
+    shared.take_problems()
+}
+
+#[test]
+fn prf_9_3_only_an_act_on_folders_may_lose_its_step_to_another_item() {
+    assert_eq!(
+        wrong_in_a_step_taken(ItemKind::Folder),
+        Vec::<String>::new()
+    );
+    assert_eq!(wrong_in_a_step_taken(ItemKind::Entry).len(), 1);
 }
 
 #[test]

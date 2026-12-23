@@ -10,7 +10,7 @@ use ceyx_clock_and_randomness::{Clock, MonotonicInstant};
 use tokio::sync::RwLock;
 
 use crate::installation::session::Session;
-use crate::ledger::{Item, Ledger, Shape};
+use crate::ledger::{Item, ItemKind, Ledger, Shape};
 use crate::world::{Act, Outcome, World};
 
 /// How long after an act ended a right or a session the servers may still honor it (STO-5.10).
@@ -31,8 +31,15 @@ const LATE: [&str; 4] = [
     "CYX_LIB_NOT_FOUND",
     "CYX_LIB_STATE_CHANGED",
     "CYX_LIB_WRONG_STATE",
-    "CYX_STO_CONFLICT",
+    STEP_TAKEN,
 ];
+
+/// The answers without a clear outcome the breakages explain: the store did not say, or nobody
+/// did. Any other, as a stored object that is damaged, is a defect.
+const UNCLEAR: [&str; 2] = ["no answer", "CYX_STO_UNAVAILABLE"];
+
+/// The code of an act whose step others took each time it was tried (STO-3.3).
+const STEP_TAKEN: &str = "CYX_STO_CONFLICT";
 
 /// Whether another act may have come first on the state an act names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -182,6 +189,7 @@ impl Shared {
                     unanswered
                 });
                 let is_explained = EXPLAINED.contains(&code.as_str())
+                    || (code == STEP_TAKEN && is_of_the_tree(act))
                     || (is_late && (had_unanswered || company == Company::Raced));
                 if !is_explained {
                     self.wrong(format!("{act:?} refused with {code:?}"));
@@ -190,6 +198,9 @@ impl Shared {
             }
             Outcome::Unknown(code) => {
                 self.count(&format!("unknown {code}"));
+                if !UNCLEAR.contains(&code.as_str()) {
+                    self.wrong(format!("{act:?} answered {code:?}"));
+                }
                 let asked = shape_asked(act);
                 self.ledger(|ledger| match act {
                     Act::Create { .. } => ledger.unanswered_creation(asked),
@@ -225,6 +236,16 @@ impl Shared {
     /// Forgets `session`, which ended and was refused by every server.
     pub(crate) fn forget(&self, session: &Session) {
         held(&self.sessions).retain(|(_, found, _)| found != session);
+    }
+}
+
+/// Whether `act` is a step of the one sequence of the tree of folders (CON-17.9), which it shares
+/// with the acts on every other folder: one of them may take its step at any time.
+fn is_of_the_tree(act: &Act) -> bool {
+    match act {
+        Act::Create { kind, .. } => *kind == ItemKind::Folder,
+        Act::Change { item, .. } => item.shape.kind == ItemKind::Folder,
+        Act::Share { .. } => false,
     }
 }
 
