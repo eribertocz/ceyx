@@ -1,5 +1,6 @@
 <!--
-  The lines of a card of Health (NAV-15.8): each field with its text and its value.
+  The lines of a card of Health (NAV-15.8): the main figure over its text
+  (NAV-21.12), then each other field with its text and its value.
 -->
 <script lang="ts">
   import { catalogInUse, shownIn, textIn } from "../../base_components";
@@ -16,36 +17,30 @@
   const catalog = catalogInUse();
 </script>
 
-<dl class="lines">
-  {#each lines as line (line.label)}
-    <div class="line">
-      <dt class="label">{textIn(catalog, line.label)}</dt>
-      <dd class="value">{shownIn(catalog, line.value)}</dd>
+{#each lines.filter((line) => line.isFigure === true) as line (line.label)}
+  <dl class="figure">
+    <dt class="ceyx-second">{textIn(catalog, line.label)}</dt>
+    <dd class="ceyx-figure">{shownIn(catalog, line.value)}</dd>
+  </dl>
+{/each}
+<dl class="ceyx-lines">
+  {#each lines.filter((line) => line.isFigure !== true) as line (line.label)}
+    <div>
+      <dt class="words ceyx-second">{textIn(catalog, line.label)}</dt>
+      <dd class="value ceyx-strong">{shownIn(catalog, line.value)}</dd>
     </div>
   {/each}
 </dl>
 
 <style>
-  .lines {
+  .figure {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
+    flex-direction: column-reverse;
     margin: 0;
-  }
-
-  .line {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    column-gap: var(--space-16);
-  }
-
-  .label {
-    color: var(--color-text-muted);
   }
 
   .value {
     margin: 0;
-    font-variant-numeric: tabular-nums;
+    text-align: end;
   }
 </style>

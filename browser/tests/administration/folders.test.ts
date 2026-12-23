@@ -81,7 +81,8 @@ describe("the tree (NAV-18.1)", () => {
 function rowTexts(view: BoundQueries): string[] {
   const table = view.getByRole("table");
   return [...table.querySelectorAll("[role='row'][aria-rowindex]")].map(
-    (row) => row.querySelector("[role='cell'] .text")?.firstElementChild?.textContent?.trim() ?? "",
+    (row) =>
+      row.querySelector("[role='cell'] a, [role='cell'] [data-item]")?.textContent?.trim() ?? "",
   );
 }
 
@@ -110,11 +111,17 @@ describe("the tree and the open folder (NAV-18.1, NAV-18.2)", () => {
   });
 
   test("nav_18_1_the_test_case_3_under_1024_px_no_tree_its_folders_first_and_the_breadcrumb", async () => {
-    const { view } = await drawAt(threeLevels(), "f_sales", 900);
+    const { view: medium, test } = await drawAt(threeLevels(), "f_sales", 900);
     await waitFor(() => expect(rowTexts(screen)[0]).toContain("North"));
-    expect(view.queryByRole("tree")).toBeNull();
+    expect(medium.queryByRole("tree")).toBeNull();
+    // From 640 px the path is that of the top bar (NAV-21.1).
+    expect(medium.queryByRole("navigation", { name: "Folder path" })).toBeNull();
+    expect(test.paths.at(-1)).toEqual(["Dashboards", "Sales"]);
+    cleanup();
+    const { view } = await drawAt(threeLevels(), "f_sales", 390);
+    await waitFor(() => expect(rowTexts(screen)[0]).toContain("North"));
     const crumbs = view.getByRole("navigation", { name: "Folder path" });
-    expect(within(crumbs).getByRole("link", { name: "Folders" }).getAttribute("href")).toBe(
+    expect(within(crumbs).getByRole("link", { name: "Dashboards" }).getAttribute("href")).toBe(
       "/folders",
     );
   });
@@ -124,7 +131,7 @@ describe("the tree and the open folder (NAV-18.1, NAV-18.2)", () => {
     expect(first.view.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("North");
     cleanup();
     const top = await drawAt(threeLevels(), undefined);
-    expect(top.view.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Folders");
+    expect(top.view.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Dashboards");
   });
 
   test("nav_18_2_the_test_case_4_a_folder_the_person_may_only_view", async () => {
@@ -383,9 +390,10 @@ describe("the states of Folders (NAV-18.5, NAV-18.7)", () => {
       expect(found).not.toBeNull();
       return found;
     });
-    expect(state?.textContent).toContain(
-      "Request identifier: 0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e03",
-    );
+    expect(state?.textContent).toContain("Request identifier:");
+    expect(
+      within(state as HTMLElement).getByText("0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e03"),
+    ).toBeTruthy();
     expect(await view.findByRole("tree")).toBeTruthy();
   });
 

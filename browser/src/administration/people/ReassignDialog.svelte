@@ -11,13 +11,13 @@
     Dialog,
     EmptyState,
     ErrorState,
+    Initials,
     ListWithColumns,
     LoadMore,
     SearchField,
   } from "../../base_components";
   import { countOf } from "../folders/dates";
   import DialogButtons from "../folders/DialogButtons.svelte";
-  import { nothingToDo } from "../folders/items";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import type { FolderPorts } from "../folders/ports";
   import { ActRun } from "../folders/run.svelte";
@@ -40,11 +40,6 @@
   }
 
   const properties: Properties = $props();
-
-  /** The Empty state of the list, never drawn: "No results" takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: { cause: "common.no_results", action: "common.retry", onAction: nothingToDo },
-  } as const;
 
   const formats = $derived(properties.ports.formats);
   const people = untrack(() => peopleList(properties.ports.calls, "name", properties.known));
@@ -96,6 +91,7 @@
     key: "admin.people.reassign.title",
     arguments: { name: personText(properties.folder.owner) },
   }}
+  icon="users"
   open={true}
   onClose={() => properties.onClose(false)}
 >
@@ -117,23 +113,23 @@
   {:else}
     <ListWithColumns
       label="admin.area.people"
+      look="inside"
       columns={[{ key: "name", header: "admin.people.name" }]}
       items={rows}
       keyOf={personKey}
       selected={chosen === undefined ? [] : [personKey(chosen)]}
       loading={people.state === "loading"}
-      rowsInView={5}
-      {...EMPTY_STATE}
     >
+      {#snippet lead(person: AdminPerson)}<Initials name={personText(person)} />{/snippet}
       {#snippet cell(person: AdminPerson)}
-        <span class="person">
+        <span class="ceyx-stack">
           <Checkbox
             label={{ content: personText(person) }}
             checked={chosen?.person === person.person}
             onChange={(checked) => (chosen = checked ? person : undefined)}
           />
           {#if person.name !== undefined && person.email !== undefined}
-            <span class="email">{person.email}</span>
+            <span class="ceyx-second email">{person.email}</span>
           {/if}
         </span>
       {/snippet}
@@ -146,32 +142,23 @@
       />
     {/if}
   {/if}
-  <DialogButtons
-    act={chosen === undefined
-      ? "admin.people.reassign"
-      : { key: "admin.people.reassign.confirm", arguments: { name: personText(chosen) } }}
-    enabled={chosen !== undefined}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void act()}
-    onCancel={() => properties.onClose(false)}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      act={chosen === undefined
+        ? "admin.people.reassign"
+        : { key: "admin.people.reassign.confirm", arguments: { name: personText(chosen) } }}
+      enabled={chosen !== undefined}
+      sending={run.sending}
+      refusal={run.atTop}
+      onAct={() => void act()}
+      onCancel={() => properties.onClose(false)}
+    />
+  {/snippet}
 </Dialog>
 
 <style>
-  .person {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-12);
-    min-inline-size: 0;
-  }
-
+  /* Under its name, past the box of the Checkbox. */
   .email {
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-    text-overflow: ellipsis;
+    padding-inline-start: var(--space-32);
   }
 </style>

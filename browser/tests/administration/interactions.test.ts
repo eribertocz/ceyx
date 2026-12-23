@@ -4,7 +4,7 @@
 // the tree is read, the cards, the Trash bin in pages and failing, the area Folders and its acts,
 // the area Library in pages, and one's own activity filtered, in pages, failing and at 390 px.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   Administration,
@@ -19,6 +19,10 @@ import { hrefOf } from "../../src/router";
 import { readFolder } from "./documents";
 import { Library, PERSON, entry, errorAnswer, folder } from "./library";
 import { TestPorts } from "./ports.svelte";
+
+beforeEach(() => {
+  stubResizeObserver();
+});
 
 afterEach(async () => {
   cleanup();
@@ -109,7 +113,6 @@ describe("Cancel closes every dialog and sends nothing (NAV-19.1)", () => {
     const library = sales();
     await drawFolders(library, "f_sales");
     await screen.findByText("Budget review");
-    stubResizeObserver();
     for (const act of ["Rename", "Tags", "Move", "Move to the trash bin"]) {
       await choose("Budget review", act);
       await cancel();
@@ -162,7 +165,6 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
   });
 
   test("nav_19_6_a_refused_change_of_grants_stays_with_its_text", async () => {
-    stubResizeObserver();
     const library = sales();
     await drawFolders(library, "f_company", 390);
     await choose("Sales", "Who can view, edit and manage");
@@ -170,8 +172,14 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
     expect(within(dialog).queryByRole("table")).toBeNull();
     const levels = within(dialog).getAllByRole("combobox", { name: /Level/ });
     expect(levels.length).toBe(2);
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
-    await within(dialog).findByRole("button", { name: "Apply the change" });
+    await chooseOption(levels[0] ?? dialog, "Can manage");
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getByRole("button", { name: "Apply the change" })
+          .getAttribute("aria-disabled"),
+      ).toBeNull(),
+    );
     library.refuse(
       (request) => request.path.endsWith("/acts"),
       () => errorAnswer("CYX_LIB_GROUP_UNKNOWN", "invalid_document", 400),
@@ -197,7 +205,6 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
     await choose("Budget review", "Move");
     const dialog = await screen.findByRole("dialog");
     await fireEvent.click(within(dialog).getByRole("treeitem", { name: /^Company/ }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
     await waitFor(() => expect(dialog.textContent).toContain("No one gains or loses access."));
     expect(test.said).toContain("No one gains or loses access.");
     library.refuse(
@@ -206,17 +213,22 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
     );
     await fireEvent.click(within(dialog).getByRole("button", { name: "Move here" }));
     await waitFor(() => expect(dialog.textContent).toContain("Error"));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "Move here" }));
+    const again = within(dialog).getByRole("button", { name: "Move here" });
+    await fireEvent.click(again);
+    await waitFor(() => expect(again.getAttribute("aria-busy")).toBeNull());
     library.refusals.length = 0;
     await fireEvent.click(within(dialog).getByRole("treeitem", { name: /^Company/ }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Move here" }).getAttribute("aria-disabled"),
+      ).toBeNull(),
+    );
     library.refuse(
       (request) => request.path.endsWith("/acts"),
       () => "network",
       1,
     );
     await fireEvent.click(within(dialog).getByRole("treeitem", { name: /^Company/ }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
     await waitFor(() => expect(dialog.textContent).toContain("The connection was lost."));
   });
 
@@ -259,8 +271,26 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
 });
 
 describe("the cards (NAV-18.3, NAV-18.6)", () => {
+  test("nav_21_5_the_star_of_a_card_adds_its_item_to_the_favorites_and_takes_it_out", async () => {
+    const visit = new VisitView();
+    visit.view = "cards";
+    const library = sales();
+    library.entries[1] = entry("d_plan", "Plan", "f_sales", ["view"]);
+    const test = await drawFolders(library, "f_sales", 1440, visit);
+    const cards = await screen.findAllByRole("article");
+    expect(
+      within(cards[2] ?? document.body).queryByRole("button", { name: /favorites/ }),
+    ).toBeNull();
+    const card = cards[1] ?? document.body;
+    await fireEvent.click(within(card).getByRole("button", { name: "Add to favorites" }));
+    expect(test.changes.at(-1)?.favorites?.map((each) => each.text)).toEqual(["d_budget"]);
+    const full = await within(card).findByRole("button", { name: "Remove from favorites" });
+    expect(full.querySelector("[data-full]")).not.toBeNull();
+    await fireEvent.click(full);
+    expect(test.changes.at(-1)?.favorites).toEqual([]);
+  });
+
   test("nav_18_6_cards_of_folders_and_entries_with_their_place_one_column_at_390_px", async () => {
-    stubResizeObserver();
     const visit = new VisitView();
     visit.view = "cards";
     await drawFolders(sales(), "f_sales", 390, visit);
@@ -382,6 +412,36 @@ describe("the Trash bin in pages and failing (NAV-20.1, NAV-20.4)", () => {
     );
   }
 
+  test("dsg_5_8_the_focus_goes_to_the_next_row_then_to_the_heading_and_nowhere_once_gone", async () => {
+    globalThis.innerWidth = 1440;
+    const library = trashOf(3);
+    const { unmount } = render(TrashView, { props: { ports: new TestPorts(library).ports } });
+    /** Presses Recover in the first row, with the focus on it. */
+    async function recoverFirst(): Promise<void> {
+      const [recover] = await screen.findAllByRole("button", { name: "Recover" });
+      recover?.focus();
+      await fireEvent.click(recover ?? document.body);
+    }
+    await recoverFirst();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Recover" })).toHaveLength(2));
+    await waitFor(() => expect(document.activeElement?.textContent).toContain("Recover"));
+    await recoverFirst();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Recover" })).toHaveLength(1));
+    await recoverFirst();
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"));
+    cleanup();
+    unmount();
+    const other = trashOf(1);
+    render(TrashView, { props: { ports: new TestPorts(other).ports } });
+    await screen.findByRole("button", { name: "Recover" });
+    other.held.add(String(other.entries[0]?.["id"]).replace(/^/u, "/entries/") + "/acts");
+    await recoverFirst();
+    cleanup();
+    other.release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
+  });
+
   test("nav_20_1_a_section_in_pages_with_load_more_and_a_failed_section_retries", async () => {
     const library = trashOf(60);
     library.refuse(
@@ -402,10 +462,9 @@ describe("the Trash bin in pages and failing (NAV-20.1, NAV-20.4)", () => {
           .getAttribute("aria-rowcount"),
       ).toBe("60"),
     );
-    await fireEvent.click(
-      screen.getAllByRole("button", { name: "Actions for Old 00" })[0] ?? document.body,
-    );
-    await fireEvent.click(await screen.findByRole("menuitem", { name: "Recover" }));
+    const [recover] = screen.getAllByRole("button", { name: "Recover" });
+    recover?.focus();
+    await fireEvent.click(recover ?? document.body);
     await waitFor(() =>
       expect(
         screen
@@ -453,7 +512,6 @@ describe("the area Folders and its acts (NAV-15.3)", () => {
       ),
     );
     const test = new TestPorts(library);
-    stubResizeObserver();
     render(Administration, { props: { ports: administrationPorts(test), area: "folders" } });
     await fireEvent.click(await screen.findByRole("button", { name: "New folder" }));
     let dialog = await screen.findByRole("dialog");
@@ -463,11 +521,7 @@ describe("the area Folders and its acts (NAV-15.3)", () => {
     });
     await fireEvent.click(within(dialog).getByRole("button", { name: "Create the folder" }));
     await waitFor(() => expect(test.said).toContain("Folder Archive created."));
-    const tree = await screen.findByRole("tree");
-    await fireEvent.keyDown(within(tree).getByRole("treeitem", { name: /^Company/ }), {
-      key: "ArrowRight",
-    });
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: /^Sales/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Sales" }));
     await screen.findByText("Budget review");
     await fireEvent.click(screen.getByRole("button", { name: "Load 50 more" }));
     await choose("Budget review", "Rename");
@@ -490,8 +544,7 @@ describe("the area Folders and its acts (NAV-15.3)", () => {
     await cancel();
   });
 
-  test("nav_15_3_at_390_px_the_tree_is_above_the_list_and_a_failed_read_retries", async () => {
-    stubResizeObserver();
+  test("nav_15_3_nav_21_10_at_390_px_a_folder_opens_in_place_and_a_failed_read_retries", async () => {
     globalThis.innerWidth = 390;
     const library = sales();
     library.refuse(
@@ -507,9 +560,7 @@ describe("the area Folders and its acts (NAV-15.3)", () => {
     const test = new TestPorts(library);
     render(Administration, { props: { ports: administrationPorts(test), area: "folders" } });
     await fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    const tree = await screen.findByRole("tree");
-    expect(document.querySelector(".area[data-stacked]")).not.toBeNull();
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: /^Company/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Company" }));
     await fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Sales", { selector: "span" })).toBeTruthy();
     cleanup();
@@ -517,23 +568,9 @@ describe("the area Folders and its acts (NAV-15.3)", () => {
     render(Administration, {
       props: { ports: administrationPorts(new TestPorts(empty)), area: "folders" },
     });
-    await fireEvent.click(
-      within(await screen.findByRole("tree")).getByRole("treeitem", { name: /^Empty/ }),
-    );
+    await fireEvent.click(await screen.findByRole("button", { name: "Empty" }));
     expect(await screen.findByText("This folder is empty.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "New folder" })).toBeNull();
-  });
-
-  test("nav_15_2_under_1024_px_the_select_changes_the_address", async () => {
-    stubResizeObserver();
-    globalThis.innerWidth = 900;
-    const test = new TestPorts(sales());
-    render(Administration, { props: { ports: administrationPorts(test), area: "library" } });
-    await chooseOption(
-      screen.getByRole("combobox", { name: /Areas of administration/ }),
-      "Folders",
-    );
-    expect(test.opened).toEqual(["/admin/folders"]);
   });
 });
 
@@ -578,7 +615,6 @@ describe("one's own activity filtered and in pages (NAV-15.7, NAV-15.9)", () => 
   }
 
   test("nav_15_7_load_more_a_range_and_an_act_chosen_and_a_failure_retried", async () => {
-    stubResizeObserver();
     globalThis.innerWidth = 1440;
     const library = sales();
     library.records = records(55);

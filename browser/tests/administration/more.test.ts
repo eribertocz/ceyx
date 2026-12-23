@@ -7,7 +7,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { Administration, type AdministrationPorts, type Area } from "../../src/administration";
-import { chosenArea } from "../../src/administration/areas/areas";
 import { ItemActions } from "../../src/administration/folders/actions.svelte";
 import { ActRun } from "../../src/administration/folders/run.svelte";
 import FolderView from "../../src/administration/folders/FolderView.svelte";
@@ -147,11 +146,7 @@ describe("Escape closes every dialog (NAV-19.1)", () => {
       now: () => 0,
     };
     render(Administration, { props: { ports, area: "folders" } });
-    const tree = await screen.findByRole("tree");
-    await fireEvent.keyDown(within(tree).getByRole("treeitem", { name: /^Company/ }), {
-      key: "ArrowRight",
-    });
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: /^Sales/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Sales" }));
     await screen.findByText("Budget review");
     await choose("Budget review", "Rename");
     await escape();
@@ -237,15 +232,15 @@ describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
     expect(within(table).getAllByRole("columnheader")).toHaveLength(1);
     expect(table.textContent).toContain("Can edit");
     const [ownLevel] = within(dialog).getAllByRole("combobox", { name: /Level/ });
-    await chooseOption(ownLevel ?? dialog, "Can manage");
     library.refuse(
       (request) => request.path.endsWith("/acts"),
       () => errorAnswer("CYX_LIB_GROUP_UNKNOWN", "invalid_document", 400),
       1,
     );
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
+    await chooseOption(ownLevel ?? dialog, "Can manage");
     await waitFor(() => expect(dialog.textContent).toContain("This group is not declared."));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
+    await chooseOption(ownLevel ?? dialog, "Can view");
+    await chooseOption(ownLevel ?? dialog, "Can manage");
     await waitFor(() => expect(dialog.textContent).toContain("Can edit to Can manage"));
     expect(dialog.textContent).toContain("And 3 more changes not listed.");
     expect(library.sent("POST", "/folders/f_sales/acts")[0]?.body["grants"]).toEqual([
@@ -275,7 +270,6 @@ describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
       target: { value: "audit" },
     });
     await fireEvent.click(within(dialog).getByRole("button", { name: "Add the group" }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
     await waitFor(() => expect(library.sent("POST", "/folders/f_sales/acts")).toHaveLength(1));
     expect(library.sent("POST", "/folders/f_sales/acts")[0]?.body["grants"]).toEqual([
       { group: "sales", level: "edit" },
@@ -295,7 +289,6 @@ describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
     await choose("Budget review", "Move");
     const dialog = await screen.findByRole("dialog");
     await fireEvent.click(within(dialog).getByRole("treeitem", { name: /^Company/ }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
     await waitFor(() => expect(dialog.textContent).toContain("Can view to Can edit"));
     expect(dialog.textContent).toContain("Budget review");
   });
@@ -317,8 +310,6 @@ describe("an area not drawn in 0.3.0 (NAV-15.1)", () => {
       },
     });
     expect(screen.getByRole("heading", { level: 2 }).textContent?.trim()).toBe("People");
-    expect(chosenArea("people", ["people"], "folders")).toBe("people");
-    expect(chosenArea("health", ["people"], "people")).toBe("people");
   });
 });
 
@@ -334,8 +325,12 @@ describe("the small parts of the logic (NAV-18, NAV-19, NAV-20)", () => {
     expect(nothingToDo()).toBeUndefined();
     expect(new ItemActions(new TestPorts(new Library([])).ports, () => undefined).close()).toBe("");
     const acts: string[] = [];
-    whenAct([{ value: "rename", text: "item.rename" }], "rename", (act) => acts.push(act));
-    whenAct([{ value: "rename", text: "item.rename" }], "publish", (act) => acts.push(act));
+    whenAct([{ value: "rename", text: "item.rename", icon: "pencil" }], "rename", (act) =>
+      acts.push(act),
+    );
+    whenAct([{ value: "rename", text: "item.rename", icon: "pencil" }], "publish", (act) =>
+      acts.push(act),
+    );
     expect(acts).toEqual(["rename"]);
     const north = folderItem(await folderOf("f_north", "North", ["view"]));
     expect(mayMoveInto(north, sales)).toBe(true);
@@ -436,8 +431,8 @@ describe("the small parts of the logic (NAV-18, NAV-19, NAV-20)", () => {
     expect(folderOfEntry(loose)).toBeUndefined();
     expect(libraryActs(loose, "all", () => "/folders")).toEqual([]);
     expect(libraryActs(budget, "trash", (each) => `/folders/${each.text}`)).toEqual([
-      { href: "/folders/f_sales", text: "admin.library.open_folder" },
-      { value: "recover", text: "admin.library.recover" },
+      { href: "/folders/f_sales", text: "admin.library.open_folder", icon: "folder" },
+      { value: "recover", text: "admin.library.recover", icon: "undo-2" },
     ]);
     expect(trashDate(entryItem(budget), "until", "en-US")).toBe("");
   });

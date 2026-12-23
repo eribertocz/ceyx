@@ -1,13 +1,14 @@
 /**
  * One's own activity (NAV-15.7, CON-67.9): the list and the filters of NAV-15.6 without "who", the
- * filter by person, verify and download: `GET /activity` on the person's own records, newest
- * first, in pages, filtered by the range, the act and the outcome. Each change of a filter reads
+ * filter by person, verify and download: `GET /activity` with `person`, the person of the session,
+ * so that an administrator sees there only what they did (NAV-21.13); newest first, in pages, filtered by the range, the act and the outcome. Each change of a filter reads
  * the first page again.
  */
 import type {
   ActivityAct,
   ActivityRecordDocument,
   DeliveredOutcome,
+  PersonIdentity,
   ServerCalls,
 } from "../../server_client/calls/index";
 import { PAGE_SIZE, PagedList } from "../folders/paged.svelte";
@@ -57,17 +58,27 @@ export interface ActivityFilters {
 /** The filters when the screen opens: today, every act, every outcome. */
 export const FIRST_FILTERS: ActivityFilters = { range: "today", act: "all", outcome: "all" };
 
-/** The list of the person's own records with `filters`, at `now`, in `timeZone`. */
+/** Whose records are listed, and when. */
+export interface OwnReading {
+  /** The person of the session. */
+  readonly person: PersonIdentity;
+  /** The instant now. */
+  readonly now: () => number;
+  /** The time zone of the device. */
+  readonly timeZone: string;
+}
+
+/** The list of the person's own records with `filters`, as `reading` says. */
 export function ownActivity(
   calls: ServerCalls,
   filters: ActivityFilters,
-  now: () => number,
-  timeZone: string,
+  reading: OwnReading,
 ): PagedList<ActivityRecordDocument> {
   return new PagedList((after) =>
     calls.activity(
       {
-        ...rangeOf(filters.range, now(), timeZone),
+        person: reading.person,
+        ...rangeOf(filters.range, reading.now(), reading.timeZone),
         ...(filters.act === "all" ? {} : { act: filters.act }),
         ...(filters.outcome === "all" ? {} : { outcome: filters.outcome }),
         limit: PAGE_SIZE,

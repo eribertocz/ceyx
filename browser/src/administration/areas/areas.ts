@@ -40,8 +40,3 @@ export function firstArea(held: readonly string[]): Area | undefined {
 export function shownArea(name: string, held: readonly string[]): Area | undefined {
   return isArea(name) && held.includes(name) ? name : undefined;
 }
-
-/** The area `value` names among those `held`, or `current` when it names none. */
-export function chosenArea(value: string, held: readonly string[], current: Area): Area {
-  return shownArea(value, held) ?? current;
-}

@@ -7,6 +7,7 @@
   import { untrack } from "svelte";
 
   import { Dialog, TextField, type Text } from "../../base_components";
+  import type { IconName } from "../../icons";
   import DialogButtons from "./DialogButtons.svelte";
   import { ActRun } from "./run.svelte";
   import type { Called } from "../../server_client/calls/index";
@@ -19,6 +20,8 @@
   interface Properties {
     /** Its title, the act and the name of the item. */
     title: Text;
+    /** The icon of its act. */
+    icon: IconName;
     /** The text of its Primary Button. */
     act: Text;
     /** The name the field holds when it opens. */
@@ -48,7 +51,7 @@
   }
 </script>
 
-<Dialog title={properties.title} open={true} onClose={properties.onClose}>
+<Dialog icon={properties.icon} title={properties.title} open={true} onClose={properties.onClose}>
   <TextField
     label="dialog.name"
     value={name}
@@ -59,12 +62,14 @@
       run.clear();
     }}
   />
-  <DialogButtons
-    act={properties.act}
-    enabled={typed !== ""}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void act()}
-    onCancel={properties.onClose}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      act={properties.act}
+      enabled={typed !== ""}
+      sending={run.sending}
+      refusal={run.atTop}
+      onAct={() => void act()}
+      onCancel={properties.onClose}
+    />
+  {/snippet}
 </Dialog>

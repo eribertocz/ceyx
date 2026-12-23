@@ -1,5 +1,6 @@
 <!--
-  One's own activity at `/activity` (NAV-15.7, NAV-15.9): the `h1` `screen.activity`; the Select
+  One's own activity at `/activity` (NAV-15.7, NAV-15.9): the `h1`
+  `screen.activity`, with `activity.own.what` under it; the Select
   `activity.range`, the Select `activity.act` and the Segmented control `activity.outcome`; then a
   List with columns of the person's own records, newest first, with "Load more": when, act, on,
   outcome and from. With none, `activity.empty`. Under 640 px a row is the moment with the act under
@@ -9,11 +10,14 @@
   import { onMount, untrack } from "svelte";
 
   import {
+    Chip,
+    EmptyState,
     ErrorState,
     ListWithColumns,
     LoadMore,
     SegmentedControl,
     Select,
+    Tile,
     catalogInUse,
     textIn,
   } from "../../base_components";
@@ -32,7 +36,7 @@
   } from "./activity.svelte";
   import type { AdministrationPorts } from "./ports";
   import { RANGES, deviceTimeZone } from "./range";
-  import { actText, doorText, objectText, outcomeText } from "./records";
+  import { actIcon, actText, doorText, objectText, outcomeLook, outcomeText } from "./records";
 
   /** A column of the list. */
   type Column = "when" | "act" | "object" | "outcome" | "door";
@@ -49,7 +53,7 @@
   const ports = untrack(() => properties.ports);
   const timeZone = deviceTimeZone();
   let filters: ActivityFilters = $state(FIRST_FILTERS);
-  let list = $state(ownActivity(ports.calls, FIRST_FILTERS, ports.now, timeZone));
+  let list = $state(listOf(FIRST_FILTERS));
   let viewportWidth = $state(globalThis.innerWidth);
   let heading: HTMLElement | undefined = $state();
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
@@ -57,11 +61,11 @@
     narrow
       ? [{ key: "when" as const, header: "activity.when" as const }]
       : [
-          { key: "when" as const, header: "activity.when" as const },
+          { key: "when" as const, header: "activity.when" as const, width: "wide" as const },
           { key: "act" as const, header: "activity.act" as const },
           { key: "object" as const, header: "activity.object" as const },
           { key: "outcome" as const, header: "activity.outcome" as const },
-          { key: "door" as const, header: "activity.door" as const },
+          { key: "door" as const, header: "activity.door" as const, width: "narrow" as const },
         ],
   );
   const RANGE_TEXTS = {
@@ -75,6 +79,11 @@
     reload();
   });
 
+  /** The list `next` filters, of the person of the session alone (NAV-21.13). */
+  function listOf(next: ActivityFilters) {
+    return ownActivity(ports.calls, next, { person: ports.self, now: ports.now, timeZone });
+  }
+
   /** Reads the first page of the list again. */
   function reload(): void {
     void list.load();
@@ -83,16 +92,21 @@
   /** Filters the list with `next`, reading its first page again. */
   function filter(next: ActivityFilters): void {
     filters = next;
-    list = ownActivity(ports.calls, next, ports.now, timeZone);
+    list = listOf(next);
     reload();
   }
 </script>
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<div class="screen">
-  <h1 class="title" tabindex="-1" bind:this={heading}>{textIn(catalog, "screen.activity")}</h1>
-  <div class="filters">
+<div class="ceyx-screen">
+  <div class="ceyx-stack">
+    <h1 class="ceyx-title" tabindex="-1" bind:this={heading}>
+      {textIn(catalog, "screen.activity")}
+    </h1>
+    <p class="ceyx-muted">{textIn(catalog, "activity.own.what")}</p>
+  </div>
+  <div class="ceyx-filters">
     <Select
       label="activity.range"
       options={RANGES.map((range) => ({ value: range, text: RANGE_TEXTS[range] }))}
@@ -123,7 +137,7 @@
   {#if list.state === "failed" && list.failure !== undefined}
     <ErrorState cause={list.failure.cause} requestId={list.failure.requestId} onRetry={reload} />
   {:else if list.state === "ready" && list.items.length === 0}
-    <p class="line">{textIn(catalog, "activity.empty")}</p>
+    <EmptyState place="list" icon="clock" cause="activity.empty" />
   {:else}
     <ListWithColumns
       label="screen.activity"
@@ -131,23 +145,25 @@
       items={list.items}
       keyOf={(record: ActivityRecordDocument) => record.record_id}
       loading={list.state === "loading"}
-      empty={{ cause: "activity.empty", action: "common.retry", onAction: reload }}
     >
+      {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
       {#snippet cell(record: ActivityRecordDocument, column: Column)}
         {#if column === "when"}
-          <span class="stack">
-            <span>{momentText(record.at, ports.formats)}</span>
-            {#if narrow}<span class="under">{textIn(catalog, actText(record.act))}</span>{/if}
+          <span class="ceyx-stack">
+            <span class="ceyx-strong">{momentText(record.at, ports.formats)}</span>
+            {#if narrow}<span class="ceyx-second">{textIn(catalog, actText(record.act))}</span>{/if}
           </span>
         {:else if column === "act"}
-          {textIn(catalog, actText(record.act))}
+          <span class="ceyx-text">{textIn(catalog, actText(record.act))}</span>
         {:else if column === "object"}
           {@const object = objectText(record)}
-          {#if object !== undefined}{textIn(catalog, object)}{/if}
+          {#if object !== undefined}
+            <span class="ceyx-second">{textIn(catalog, object)}</span>
+          {/if}
         {:else if column === "outcome"}
-          {textIn(catalog, outcomeText(record))}
+          <Chip text={outcomeText(record)} {...outcomeLook(record)} />
         {:else}
-          {textIn(catalog, doorText(record))}
+          <span class="ceyx-second">{textIn(catalog, doorText(record))}</span>
         {/if}
       {/snippet}
     </ListWithColumns>
@@ -160,46 +176,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .screen {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
-  }
-
-  .title:focus {
-    outline: none;
-  }
-
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-16);
-  }
-
-  .stack {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .under,
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .under {
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-</style>

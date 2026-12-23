@@ -126,7 +126,7 @@ describe("the list of people (NAV-15.4, ADM-3.7)", () => {
     expect(rowOf(table, "third@example.invalid")).toContain("Reader");
     expect(within(table).getByText("bare")).toBeTruthy();
     expect(library.sent("GET", "/admin/people")[0]?.query.get("order")).toBe("name");
-    const [area] = Array.from(document.querySelectorAll("section .area"));
+    const [area] = Array.from(document.querySelectorAll("section .ceyx-part"));
     expect(area === undefined ? ["no area"] : elementsOutsideTheCatalog(area)).toEqual([]);
     expect(elementsWithoutAName(document.body)).toEqual([]);
   });
@@ -224,7 +224,7 @@ describe("the sessions of a person (NAV-15.4, ADM-3.7, SGN-4.6)", () => {
     );
     expect(document.activeElement?.textContent).toContain("End session");
     const reads = library.sent("GET", "/admin/people").length;
-    await fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0] ?? dialog);
     await waitFor(() => expect(library.sent("GET", "/admin/people").length).toBeGreaterThan(reads));
     await waitFor(() =>
       expect(document.activeElement?.getAttribute("aria-label")).toBe("Actions for Ana Ruiz"),
@@ -246,7 +246,7 @@ describe("the sessions of a person (NAV-15.4, ADM-3.7, SGN-4.6)", () => {
     expect(await within(dialog).findByText(english("connection.lost"))).toBeTruthy();
     expect(within(dialog).getAllByRole("button", { name: "End session" })).toHaveLength(2);
     const reads = library.sent("GET", "/admin/people").length;
-    await fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0] ?? dialog);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(library.sent("GET", "/admin/people")).toHaveLength(reads);
   });
@@ -311,6 +311,19 @@ describe("forgetting a person (NAV-15.4, ADM-3.7, CON-19.3)", () => {
     await waitFor(() =>
       expect(document.activeElement?.getAttribute("aria-label")).toBe("Actions for Ana Ruiz"),
     );
+  });
+
+  test("dsg_12_6_the_test_case_27_forgetting_takes_away_starts_on_cancel_and_is_answered", async () => {
+    const library = company();
+    draw(library);
+    await choose("People", "Ana Ruiz", "Forget this person");
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Forget Ana Ruiz" });
+    expect(confirm.dataset["emphasis"]).toBe("negative");
+    expect(dialog.querySelector("[data-first-focus]")?.textContent?.trim()).toBe("Cancel");
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(library.received.some((request) => request.path.endsWith("/forget"))).toBe(false);
   });
 });
 
@@ -401,17 +414,23 @@ describe("the personal folders (NAV-15.4, ADM-3.7, ROL-8.3)", () => {
   });
 });
 
+/** The names of the folders of the area Folders, in their order, once `name` is one of them. */
+async function foldersShown(name: string): Promise<(string | undefined)[]> {
+  await screen.findByRole("button", { name });
+  return [...document.querySelectorAll("[data-item]")].map((each) => each.textContent?.trim());
+}
+
 describe("the personal folders of the area Folders (NAV-15.3, ADM-3.5)", () => {
-  test("nav_15_3_adm_3_5_the_tree_holds_the_personal_folders_of_everyone_after_the_shared", async () => {
+  test("nav_15_3_nav_21_10_adm_3_5_the_list_holds_the_personal_folders_of_everyone_after_the_shared", async () => {
     const library = company();
     const { test } = draw(library, "folders");
-    const tree = await screen.findByRole("tree");
-    expect(
-      within(tree)
-        .getAllByRole("treeitem")
-        .map((each) => each.textContent?.trim()),
-    ).toEqual(["Mariana Rojas", "Sales", "Ana Ruiz", "Luis Peña"]);
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: "Ana Ruiz" }));
+    expect(await foldersShown("Ana Ruiz")).toEqual([
+      "Mariana Rojas",
+      "Sales",
+      "Ana Ruiz",
+      "Luis Peña",
+    ]);
+    await fireEvent.click(screen.getByRole("button", { name: "Ana Ruiz" }));
     await waitFor(() =>
       expect(library.sent("GET", "/entries").at(-1)?.query.get("folder")).toBe("p_ana"),
     );
@@ -422,13 +441,12 @@ describe("the personal folders of the area Folders (NAV-15.3, ADM-3.5)", () => {
 describe("a folder created at the top in Administration (NAV-15.3, ADM-3.5)", () => {
   test("nav_15_3_a_folder_created_at_the_top_is_in_the_tree_before_the_folders_of_others", async () => {
     draw(company(), "folders");
-    await screen.findByRole("tree");
+    await foldersShown("Sales");
     await fireEvent.click(screen.getByRole("button", { name: "New folder" }));
     const dialog = await screen.findByRole("dialog");
     await fireEvent.input(within(dialog).getByRole("textbox"), { target: { value: "Plans" } });
     await fireEvent.click(within(dialog).getByRole("button", { name: "Create the folder" }));
-    await screen.findByRole("treeitem", { name: "Plans" });
-    expect(screen.getAllByRole("treeitem").map((each) => each.textContent?.trim())).toEqual([
+    expect(await foldersShown("Plans")).toEqual([
       "Mariana Rojas",
       "Sales",
       "Plans",
@@ -448,7 +466,7 @@ describe("the tree of Administration that cannot be read (NAV-15.3, NAV-15.9)", 
     );
     draw(library, "folders");
     await fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("tree")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Ana Ruiz" })).toBeTruthy();
   });
 });
 

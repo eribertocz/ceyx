@@ -30,17 +30,15 @@
 </script>
 
 <AreasFrame ports={properties.ports} area={properties.area}>
-  {#key properties.area}
-    {#if properties.area === "folders"}
-      <FoldersArea ports={properties.ports} />
-    {:else if properties.area === "people"}
-      <PeopleArea ports={properties.ports} {memory} />
-    {:else if properties.area === "library"}
-      <LibraryArea ports={properties.ports} />
-    {:else if properties.area === "activity"}
-      <ActivityArea ports={properties.ports} {memory} />
-    {:else}
-      <HealthArea ports={properties.ports} />
-    {/if}
-  {/key}
+  {#if properties.area === "folders"}
+    <FoldersArea ports={properties.ports} known={memory.people} />
+  {:else if properties.area === "people"}
+    <PeopleArea ports={properties.ports} {memory} />
+  {:else if properties.area === "library"}
+    <LibraryArea ports={properties.ports} />
+  {:else if properties.area === "activity"}
+    <ActivityArea ports={properties.ports} {memory} />
+  {:else}
+    <HealthArea ports={properties.ports} />
+  {/if}
 </AreasFrame>

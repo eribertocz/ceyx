@@ -1,6 +1,7 @@
 <!--
   Delete (NAV-19.8): the text `dialog.delete.entry` or, for a folder, `dialog.delete.folder`, and
-  the Primary Button `dialog.delete.confirm`, which sends `delete` or `delete_folder` (CON-17.7).
+  the Primary Button `dialog.delete.confirm`, which sends `delete` or `delete_folder` (CON-17.7),
+  drawn as what takes something away, with the first focus on Cancel (DSG-12.6).
 -->
 <script lang="ts">
   import { Dialog, catalogInUse, textIn } from "../../base_components";
@@ -40,27 +41,26 @@
 
 <Dialog
   title={{ key: "dialog.delete.title", arguments: { name: nameOf(properties.item) } }}
+  icon="trash"
+  removes={true}
   open={true}
   onClose={properties.onClose}
 >
-  <p class="text">
+  <p class="ceyx-muted">
     {textIn(
       catalog,
       properties.item.kind === "folder" ? "dialog.delete.folder" : "dialog.delete.entry",
     )}
   </p>
-  <DialogButtons
-    act="dialog.delete.confirm"
-    enabled={true}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void act()}
-    onCancel={properties.onClose}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      removes={true}
+      act="dialog.delete.confirm"
+      enabled={true}
+      sending={run.sending}
+      refusal={run.atTop}
+      onAct={() => void act()}
+      onCancel={properties.onClose}
+    />
+  {/snippet}
 </Dialog>
-
-<style>
-  .text {
-    margin: 0;
-  }
-</style>

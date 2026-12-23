@@ -6,10 +6,17 @@
   Under 640 px the row is the name with the kind under it.
 -->
 <script lang="ts">
-  import { ListWithColumns, Link, catalogInUse, textIn, type Sort } from "../../base_components";
-  import { Icon } from "../../icons";
+  import {
+    Chip,
+    Link,
+    ListWithColumns,
+    Tile,
+    catalogInUse,
+    textIn,
+    type Sort,
+  } from "../../base_components";
   import ItemMenu from "./ItemMenu.svelte";
-  import { iconOf, keyOf, kindTextOf, nameOf, nothingToDo, type LibraryItem } from "./items";
+  import { iconOf, keyOf, kindTextOf, nameOf, type LibraryItem } from "./items";
   import { rowMenuButton } from "./keys";
   import type { ItemAct } from "./menu";
   import type { PersonLists, Places } from "./ports";
@@ -45,23 +52,23 @@
     /** What is done when an act of a menu is chosen. */
     onAct: (item: LibraryItem, act: ItemAct) => void;
     /** Whether the entries are being read, so that the list shows its skeleton. */
-    loading?: boolean;
+    loading: boolean;
   }
 
   const properties: Properties = $props();
-
-  /** The Empty state of the list, never drawn: the folder's line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: { cause: "folders.empty", action: "folders.import", onAction: nothingToDo },
-  } as const;
 
   const catalog = catalogInUse();
   const columns = $derived(
     properties.narrow
       ? [{ key: "name" as const, header: "folders.name" as const, sortable: true }]
       : [
-          { key: "name" as const, header: "folders.name" as const, sortable: true },
-          { key: "kind" as const, header: "folders.kind" as const },
+          {
+            key: "name" as const,
+            header: "folders.name" as const,
+            sortable: true,
+            width: "wide" as const,
+          },
+          { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
           { key: "published" as const, header: "folders.last_published" as const, sortable: true },
           ...(properties.places === undefined
             ? []
@@ -94,42 +101,44 @@
     {sort}
     onSort={(next) => properties.onOrder(next.column === "published" ? "changed" : "name")}
     selected={properties.selected}
-    loading={properties.loading ?? false}
-    {...EMPTY_STATE}
+    loading={properties.loading}
   >
+    {#snippet lead(item)}
+      <Tile icon={iconOf(item)} tone={item.kind === "folder" ? "folder" : "item"} />
+    {/snippet}
+    {#snippet acts(item)}
+      <ItemMenu
+        {item}
+        parentMay={properties.parentMay}
+        lists={properties.lists}
+        onAct={properties.onAct}
+      />
+    {/snippet}
     {#snippet cell(item, column)}
       {#if column === "name"}
-        <span class="name">
-          <Icon name={iconOf(item)} />
-          <span class="text">
-            {#if item.kind === "folder" && properties.places !== undefined}
-              <Link
-                text={{ content: nameOf(item) }}
-                href={properties.places.folder(item.folder.id)}
-              />
-            {:else}
-              <span data-item={keyOf(item)} tabindex="-1">{nameOf(item)}</span>
-            {/if}
-            {#if properties.narrow}
-              <span class="under">{textIn(catalog, kindTextOf(item))}</span>
-            {/if}
-          </span>
+        <span class="ceyx-stack">
+          {#if item.kind === "folder" && properties.places !== undefined}
+            <Link
+              text={{ content: nameOf(item) }}
+              href={properties.places.folder(item.folder.id)}
+              names="row"
+            />
+          {:else}
+            <span class="ceyx-strong" data-item={keyOf(item)} tabindex="-1">{nameOf(item)}</span>
+          {/if}
+          {#if properties.narrow}
+            <span class="ceyx-second">{textIn(catalog, kindTextOf(item))}</span>
+          {/if}
         </span>
-        <ItemMenu
-          {item}
-          parentMay={properties.parentMay}
-          lists={properties.lists}
-          onAct={properties.onAct}
-        />
       {:else if column === "kind"}
-        {textIn(catalog, kindTextOf(item))}
+        <span class="ceyx-second">{textIn(catalog, kindTextOf(item))}</span>
       {:else if column === "published"}
         {@const published = publishedText(item)}
-        {#if published !== undefined}{textIn(catalog, published)}{/if}
+        {#if published !== undefined}
+          <span class="ceyx-second">{textIn(catalog, published)}</span>
+        {/if}
       {:else if item.kind === "entry" && item.entry.endorsed !== undefined}
-        <span class="reviewed">
-          <Icon name="badge-check" />{textIn(catalog, "folders.reviewed")}
-        </span>
+        <Chip text="folders.reviewed" icon="badge-check" tone="positive" />
       {/if}
     {/snippet}
   </ListWithColumns>
@@ -137,40 +146,6 @@
 
 <style>
   .items {
-    display: flex;
-    flex-direction: column;
     min-inline-size: 0;
-  }
-
-  .name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
-  }
-
-  .text {
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .text > :global(.ceyx-link) {
-    block-size: var(--space-24);
-  }
-
-  .under {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .reviewed {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
   }
 </style>

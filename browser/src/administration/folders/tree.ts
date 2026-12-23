@@ -180,3 +180,25 @@ export async function readEveryFolder(calls: ServerCalls): Promise<TreeReading> 
   } while (after !== undefined);
   return { kind: "read", folders };
 }
+
+/** A folder in the order of the tree, with its depth, from 1 at the top. */
+export interface PlacedFolder {
+  /** The folder. */
+  readonly folder: FolderDocument;
+  /** Its depth. */
+  readonly level: number;
+}
+
+/** Every folder of `tree` in its order, each before those under it (NAV-21.10). */
+export function foldersInOrder(tree: FolderTree): readonly PlacedFolder[] {
+  const placed: PlacedFolder[] = [];
+  const left: PlacedFolder[] = tree.roots.map((folder) => ({ folder, level: 1 })).reverse();
+  for (let next = left.pop(); next !== undefined; next = left.pop()) {
+    placed.push(next);
+    const under = tree.children.get(next.folder.id.text) ?? [];
+    for (const folder of [...under].reverse()) {
+      left.push({ folder, level: next.level + 1 });
+    }
+  }
+  return placed;
+}

@@ -1,12 +1,16 @@
 <!--
   The people of the area People (NAV-15.4, NAV-15.9): a List with columns, name with the e-mail
   under it, role, groups, last sign-in and sessions alive; the headers name and last sign-in sort.
-  Each row ends its name with its menu. With no one, `admin.people.empty`. Under 640 px a row is
+  Each row starts with the initials of the person, has their role as a chip (NAV-21.11) and
+  ends with its menu. With no one, `admin.people.empty`. Under 640 px a row is
   the name with the role under it, and the menu keeps only its acts.
 -->
 <script lang="ts">
   import {
+    Chip,
+    EmptyState,
     ErrorState,
+    Initials,
     ListWithColumns,
     LoadMore,
     MenuButton,
@@ -16,7 +20,6 @@
   import type { PeopleOrder } from "../../server_client/calls/administration";
   import type { AdministrationPorts } from "../areas/ports";
   import { countOf } from "../folders/dates";
-  import { nothingToDo } from "../folders/items";
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
   import { orderOf, sortOf, type PeopleColumn } from "./listing.svelte";
   import { personKey, personMenu, whenPersonAct, type PersonAct } from "./menu";
@@ -40,14 +43,14 @@
 
   const properties: Properties = $props();
 
-  /** The Empty state of the list, never drawn: its line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: { cause: "admin.people.empty", action: "common.retry", onAction: nothingToDo },
-  } as const;
-
   const catalog = catalogInUse();
   const formats = $derived(properties.ports.formats);
-  const name = { key: "name", header: "admin.people.name", sortable: true } as const;
+  const name = {
+    key: "name",
+    header: "admin.people.name",
+    sortable: true,
+    width: "wide",
+  } as const;
   const columns = $derived(
     properties.narrow
       ? [name]
@@ -60,7 +63,12 @@
             header: "admin.people.last_sign_in" as const,
             sortable: true,
           },
-          { key: "sessions" as const, header: "admin.people.sessions_alive" as const },
+          {
+            key: "sessions" as const,
+            header: "admin.people.sessions_alive" as const,
+            width: "narrow" as const,
+            isNumber: true,
+          },
         ],
   );
 </script>
@@ -72,9 +80,9 @@
     onRetry={() => void properties.list.load()}
   />
 {:else if properties.list.state === "ready" && properties.list.items.length === 0}
-  <p class="line">{textIn(catalog, "admin.people.empty")}</p>
+  <EmptyState place="list" icon="users" cause="admin.people.empty" />
 {:else}
-  <div class="list">
+  <div class="ceyx-part">
     <ListWithColumns
       label="admin.area.people"
       {columns}
@@ -83,34 +91,35 @@
       sort={sortOf(properties.order)}
       onSort={(next) => properties.onOrder(orderOf(next.column))}
       loading={properties.list.state === "loading"}
-      {...EMPTY_STATE}
     >
+      {#snippet lead(person: AdminPerson)}<Initials name={personText(person)} />{/snippet}
+      {#snippet acts(person: AdminPerson)}
+        <MenuButton
+          text={{ key: "admin.people.menu", arguments: { name: personText(person) } }}
+          icon="ellipsis"
+          look="quiet"
+          acts={personMenu(properties.ports.areas)}
+          onAct={(value) => whenPersonAct(value, (act) => properties.onAct(person, act))}
+        />
+      {/snippet}
       {#snippet cell(person: AdminPerson, column: PeopleColumn)}
         {#if column === "name"}
-          <span class="name" data-row={personKey(person)}>
-            <span class="text">
-              <span class="short">{personText(person)}</span>
-              {#if properties.narrow}
-                <span class="under short">{textIn(catalog, roleText(person))}</span>
-              {:else if person.name !== undefined && person.email !== undefined}
-                <span class="under short">{person.email}</span>
-              {/if}
-            </span>
-            <MenuButton
-              text={{ key: "admin.people.menu", arguments: { name: personText(person) } }}
-              icon="ellipsis"
-              acts={personMenu(properties.ports.areas)}
-              onAct={(value) => whenPersonAct(value, (act) => properties.onAct(person, act))}
-            />
+          <span class="ceyx-stack">
+            <span class="ceyx-strong">{personText(person)}</span>
+            {#if properties.narrow}
+              <span class="ceyx-second">{textIn(catalog, roleText(person))}</span>
+            {:else if person.name !== undefined && person.email !== undefined}
+              <span class="ceyx-second">{person.email}</span>
+            {/if}
           </span>
         {:else if column === "role"}
-          {textIn(catalog, roleText(person))}
+          <Chip text={roleText(person)} />
         {:else if column === "groups"}
-          <span class="short">{groupsText(person, catalog.pluralLanguage)}</span>
+          <span class="ceyx-second">{groupsText(person, catalog.pluralLanguage)}</span>
         {:else if column === "last_sign_in"}
-          {dayText(person.last_sign_in, formats)}
+          <span class="ceyx-second">{dayText(person.last_sign_in, formats)}</span>
         {:else}
-          {countOf(person.sessions_alive, formats).shown}
+          <span class="ceyx-second">{countOf(person.sessions_alive, formats).shown}</span>
         {/if}
       {/snippet}
     </ListWithColumns>
@@ -123,43 +132,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
-  }
-
-  .text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-
-  .short {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .under,
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .under {
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-</style>
