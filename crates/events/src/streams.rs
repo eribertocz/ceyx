@@ -14,7 +14,7 @@ use crate::changes::{Change, changes_after};
 use crate::cursor::EventCursor;
 use crate::lifetimes::{SessionLifetimes, SessionTimes, has_come};
 use crate::log::{HeldSession, SessionAt, SessionLog};
-use crate::read_only::opened_read_only;
+use crate::read_only::mode_at_opening;
 use crate::replay::first_events;
 use crate::stream::{Stream, StreamNote, StreamSink};
 
@@ -92,8 +92,8 @@ impl EventStreams {
 
     /// Opens a stream for the valid session of `sequence`, whose messages go to `sink`, for a
     /// receiver that gave `last_event_id` (CON-33.2; `None` without the header, an empty value
-    /// when it cannot be read). The stream first sends `read_only_changed` while the server is
-    /// read-only (REL-6.4), then what [`first_events`] gives, then
+    /// when it cannot be read). The stream first sends `read_only_changed` with the mode of
+    /// the server (REL-6.4), then what [`first_events`] gives, then
     /// `session_ending` when its warning is due (CON-14.8). It runs until the session ends or
     /// the answer closes.
     ///
@@ -117,9 +117,7 @@ impl EventStreams {
         let mut first = first_events(log, &sequence, &current, last_event_id).await?;
         let (sender, inbox) = unbounded_channel();
         let (number, is_read_only) = self.register(&sequence, current.clone(), sender)?;
-        if is_read_only {
-            first.insert(0, opened_read_only(&current, last_event_id));
-        }
+        first.insert(0, mode_at_opening(is_read_only, &current, last_event_id));
         let stream = Stream {
             sink,
             inbox,

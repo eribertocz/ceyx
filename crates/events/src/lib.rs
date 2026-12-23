@@ -24,8 +24,8 @@
 //! ([`EventStreams::library_acted`]).
 //!
 //! From 0.4.0 a stream also carries `read_only_changed`: each stream a server holds when its
-//! mode changes ([`EventStreams::read_only_changed`]), and first of all one that opens while it
-//! is read-only (REL-6.4).
+//! mode changes ([`EventStreams::read_only_changed`]), and first of all every one that opens,
+//! in either mode (REL-6.4).
 //!
 //! A stream reads its session through [`SessionLog`] and never writes a step, so it never moves
 //! "last used" and does not keep a session alive (CON-33.5). Time comes from the clock port

@@ -74,6 +74,7 @@ pub(crate) fn installation_bytes(values: &InstallationValues, brand: &Brand) -> 
         contract_version: document_version(ContractMajor::NEWEST).to_owned(),
         development: values.development,
         help: values.help.clone(),
+        issuers: None,
         language: values.language,
         locale: values.locale.clone(),
         logo_dark: brand.logo_dark_path(),
