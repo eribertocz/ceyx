@@ -72,14 +72,14 @@ fn rel_6_4_test_case_31_the_streams_of_the_read_only_server_are_told_and_those_o
         healthy.clock.advance(Duration::from_hours(1));
         healthy.round().await;
         assert!(!healthy.shared.proving.is_read_only());
-        assert_eq!(told.modes().await, [true]);
+        assert_eq!(told.modes().await, [false, true]);
         let opened = stream(&failing, &cookie).await;
         assert_eq!(opened.modes().await, [true]);
         store.creates_twice.store(false, Ordering::SeqCst);
         proved_after(&failing, &store, Duration::from_mins(1), false).await;
-        assert_eq!(told.modes().await, [true, false]);
+        assert_eq!(told.modes().await, [false, true, false]);
         assert_eq!(opened.modes().await, [true, false]);
-        assert_eq!(untold.modes().await, Vec::<bool>::new());
+        assert_eq!(untold.modes().await, [false]);
         for server in [&failing, &healthy] {
             server.shared.stopping.store(true, Ordering::SeqCst);
         }

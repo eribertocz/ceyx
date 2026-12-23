@@ -1,5 +1,5 @@
 //! The read-only mode of the server that holds the streams (ADM-6.6, REL-6.4): each stream open
-//! when the mode changes is told, and one that opens while it is read-only is told first.
+//! when the mode changes is told, and every one that opens is told first, in either mode.
 
 use ceyx_contracts::error::Failure;
 use ceyx_storage::sequence::StepNumber;
@@ -33,13 +33,17 @@ impl EventStreams {
     }
 }
 
-/// The first event of a stream that opens while the server is read-only (REL-6.4), for the session
-/// `current` and a receiver that gave `last_event_id`. Its `id` is the cursor the receiver gave, or
+/// The first event of every stream (REL-6.4), which says whether the server is read-only, for the
+/// session `current` and a receiver that gave `last_event_id`. Its `id` is the cursor the receiver gave, or
 /// the first step when it cannot be read, so that a receiver cut off right after it still gets
 /// what it missed (CON-14.2).
-pub(crate) fn opened_read_only(current: &HeldSession, last_event_id: Option<&[u8]>) -> Event {
+pub(crate) fn mode_at_opening(
+    is_read_only: bool,
+    current: &HeldSession,
+    last_event_id: Option<&[u8]>,
+) -> Event {
     let cursor = last_event_id.map_or(EventCursor::at(current.number), |text| {
         EventCursor::read(text).unwrap_or(EventCursor::at(StepNumber::FIRST))
     });
-    Event::read_only_changed(true, cursor)
+    Event::read_only_changed(is_read_only, cursor)
 }

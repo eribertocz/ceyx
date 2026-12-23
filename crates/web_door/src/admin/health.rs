@@ -164,6 +164,7 @@ pub(super) fn health_document(
         damaged: damaged.map(integer).transpose()?,
         feeds_lag_seconds: integer(observed.feeds_lag_seconds)?,
         identity_provider: HealthIdentityProvider { checked_at, state },
+        identity_providers: None,
         index: HealthIndex {
             entries: integer(index.0)?,
             memory_bytes: integer(index.1)?,
