@@ -9,6 +9,7 @@ from conformance.security.case import SecurityCase
 from conformance.security.server import BINARY_VARIABLE, CLIENT_SECRET, STOP_WITHIN_SECONDS, Server
 
 SECRET_FROM_ENVIRONMENT = 'client_secret = { env = "CLIENT_SECRET" }'
+ENTRY = "[[identity.issuers]]\n"
 READERS = "[roles]\nreaders = ["
 
 
@@ -39,7 +40,7 @@ class RefusedConfigurations(SecurityCase):
         self.refused("http", lambda text: text.replace('issuer = "https://', 'issuer = "http://'))
 
     def test_sgn_1_3_row_20_hs256(self):
-        self.refused("hs256", lambda text: text.replace("[identity]\n", '[identity]\nalgorithms = ["HS256"]\n'))
+        self.refused("hs256", lambda text: text.replace(ENTRY, f'{ENTRY}algorithms = ["HS256"]\n'))
 
     def test_sgn_1_3_row_20_a_secret_in_the_file(self):
         written = f'client_secret = "{CLIENT_SECRET}"'
