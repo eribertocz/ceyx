@@ -104,6 +104,11 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | credentials | `{"anyOf":[{"enum":["environment","web_identity","instance"]},{"type":"object","additionalProperties":false,"required":["file"],"properties":{"file":{"type":"string","minLength":1}}}]}` |
 | bucket, region | `{"type":"string","pattern":"^[a-z0-9.-]{1,63}$"}` |
 | prefix | `{"type":"string","maxLength":256}` |
+| IP address | `{"type":"string"}` |
+| path or secret | `{"anyOf":[<the schema of a path>,<the schema of a secret>]}` |
+| secret or list of secrets | `{"anyOf":[<the schema of a secret>,<the schema of the list>]}` |
+| roles by group | `{"type":"object","maxProperties":1000,"propertyNames":{"minLength":1,"maxLength":256},"additionalProperties":{"enum":["administrator","author","reader"]}}` |
+| issuer entry | An object with `additionalProperties` false, `required` and the schema of each key of REL-3.4, with its default |
 
 - **ADM-7.9.** **The steps of `ceyx storage check`**, in this order: `configuration`, `secrets`,
   `storage.folder` (a local folder only, opened without the lock, STO-4.3),

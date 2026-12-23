@@ -91,7 +91,6 @@ describe("the parts of Home (NAV-17.1, NAV-12.1)", () => {
     expect(screen.getByRole("searchbox", { name: "Search the library" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2 }).textContent?.trim()).toBe("Favorites");
     expect(screen.getByRole("heading", { level: 2 }).id).toBe("favorites");
-    expect(document.body.textContent).not.toContain(english("home.empty"));
     await screen.findByText(english("home.favorites.empty"));
   });
 

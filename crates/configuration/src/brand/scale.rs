@@ -28,6 +28,14 @@ pub type BrandScale = [BrandColor; STEPS];
 /// The scale of the brand color `color` (DSG-2.5): the lightness of the blue scale, the hue of
 /// `color`, and chroma multiplied by the chroma of `color` ÷ 0.175 (at most 1.25), each step
 /// brought inside sRGB and rounded. Same color, same bytes.
+///
+/// ```
+/// use ceyx_configuration::brand::{BrandColor, STEPS, brand_scale};
+///
+/// let scale = brand_scale(BrandColor::new(0x1f, 0x5f, 0xbf));
+/// assert_eq!(scale[0].to_string(), "#e9f1fc");
+/// assert_eq!(scale[STEPS - 1].to_string(), "#102d59");
+/// ```
 #[must_use]
 pub fn brand_scale(color: BrandColor) -> BrandScale {
     scale_of(color.oklab().oklch())

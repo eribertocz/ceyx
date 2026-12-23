@@ -8,7 +8,7 @@
   that language at once, and is never stored (NAV-13.3).
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
 
   import {
     PanelDrawing,
@@ -40,9 +40,9 @@
 
   const properties: Properties = $props();
 
-  const catalog = new SwitchableCatalog(properties.values.language);
+  const catalog = new SwitchableCatalog(untrack(() => properties.values.language));
   provideCatalog(catalog);
-  const notice = properties.values.notice;
+  const notice = untrack(() => properties.values.notice);
   const countdown = new Countdown(notice?.kind === "too-many-attempts" ? notice.seconds : 0);
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);

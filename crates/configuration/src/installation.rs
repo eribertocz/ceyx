@@ -37,6 +37,14 @@ impl Registry {
     /// The registry of this version of Ceyx, 0.1.0: the keys of CFG-2.9 and CFG-5, the rules
     /// of CFG-1.8 in their order, and the table `storage` required. Each other table of CFG-2
     /// to CFG-9 enters with the version that uses it.
+    ///
+    /// ```
+    /// use ceyx_configuration::Registry;
+    ///
+    /// let registry = Registry::installation();
+    /// assert_eq!(registry.required_tables(), ["storage"]);
+    /// assert!(registry.keys().iter().any(|key| key.path.as_str() == "storage.bucket"));
+    /// ```
     #[must_use]
     pub fn installation() -> Self {
         let mut keys = [observability_keys(), storage_keys(), storage_bounded_keys()].concat();
@@ -60,6 +68,14 @@ impl Registry {
     /// CFG-1.8, then those of CFG-1.9 and CFG-3.11, in their order; and the tables `storage`,
     /// `server`, `identity`, `keys` and `accipiter` required. The rules that only Crypto can
     /// check, the key of the first certificate (CFG-2.14), are not in it.
+    ///
+    /// ```
+    /// use ceyx_configuration::Registry;
+    ///
+    /// let registry = Registry::installation_0_2_0();
+    /// assert_eq!(registry.required_tables(), ["accipiter", "identity", "keys", "server", "storage"]);
+    /// assert!(registry.keys().iter().any(|key| key.path.as_str() == "identity.issuer"));
+    /// ```
     #[must_use]
     pub fn installation_0_2_0() -> Self {
         Self::of_version(

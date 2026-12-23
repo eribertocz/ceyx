@@ -12,7 +12,7 @@ afterEach(() => {
 test("dsg_10_3_each_element_is_watched_until_it_is_stopped", () => {
   const watched: Element[] = [];
   let change = (): void => undefined;
-  const stopped = vi.fn();
+  const stopped = vi.fn<() => void>();
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -28,7 +28,7 @@ test("dsg_10_3_each_element_is_watched_until_it_is_stopped", () => {
     },
   );
   const [one, other] = [document.createElement("div"), document.createElement("div")];
-  const act = vi.fn();
+  const act = vi.fn<() => void>();
   const stop = whenResized([one, other], act);
   expect(watched).toEqual([one, other]);
   expect(act).not.toHaveBeenCalled();

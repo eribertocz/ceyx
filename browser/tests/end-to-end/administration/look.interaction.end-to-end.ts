@@ -255,7 +255,7 @@ test("dsg_12_2_the_test_case_25_the_shadow_or_the_border_of_a_card_a_menu_and_a_
     // Under forced colors the browser draws the border in the color of the system.
     if (!isBare) {
       const border = await styleOf(surface, "borderTopColor");
-      expect(/, 0\)$/u.test(border)).toBe(theme === "light");
+      expect(border.endsWith(", 0)")).toBe(theme === "light");
     }
   };
   await check(page.locator(".ceyx-panel").first());

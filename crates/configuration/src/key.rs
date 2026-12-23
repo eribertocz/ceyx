@@ -17,6 +17,14 @@ pub struct KeyPath {
 
 impl KeyPath {
     /// The key `table.key`, or `None` when `text` is not in that form.
+    ///
+    /// ```
+    /// use ceyx_configuration::KeyPath;
+    ///
+    /// assert_eq!(KeyPath::parse("storage.bucket"), KeyPath::from_parts("storage", "bucket"));
+    /// assert_eq!(KeyPath::parse("storage"), None);
+    /// assert_eq!(KeyPath::parse("Storage.bucket"), None);
+    /// ```
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let (table, key) = text.split_once('.')?;
@@ -24,6 +32,13 @@ impl KeyPath {
     }
 
     /// The key `key` of the table `table`, or `None` when either is not a name.
+    ///
+    /// ```
+    /// use ceyx_configuration::KeyPath;
+    ///
+    /// assert_eq!(KeyPath::from_parts("server", "tls_1_2").unwrap().as_str(), "server.tls_1_2");
+    /// assert_eq!(KeyPath::from_parts("server", "tls__key"), None);
+    /// ```
     #[must_use]
     pub fn from_parts(table: &str, key: &str) -> Option<Self> {
         (is_name(table) && is_name(key)).then(|| Self {
@@ -44,24 +59,48 @@ impl KeyPath {
     }
 
     /// The text of the path, `table.key`.
+    ///
+    /// ```
+    /// use ceyx_configuration::KeyPath;
+    ///
+    /// assert_eq!(KeyPath::parse("storage.bucket").unwrap().as_str(), "storage.bucket");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.text
     }
 
     /// The table, first part of the path.
+    ///
+    /// ```
+    /// use ceyx_configuration::KeyPath;
+    ///
+    /// assert_eq!(KeyPath::parse("storage.bucket").unwrap().table(), "storage");
+    /// ```
     #[must_use]
     pub fn table(&self) -> &str {
         &self.table
     }
 
     /// The key inside the table, second part of the path.
+    ///
+    /// ```
+    /// use ceyx_configuration::KeyPath;
+    ///
+    /// assert_eq!(KeyPath::parse("storage.bucket").unwrap().key(), "bucket");
+    /// ```
     #[must_use]
     pub fn key(&self) -> &str {
         &self.key
     }
 
     /// The JSON Pointer of the key, `/table/key`: the place of its findings.
+    ///
+    /// ```
+    /// use ceyx_configuration::KeyPath;
+    ///
+    /// assert_eq!(KeyPath::parse("storage.bucket").unwrap().pointer(), "/storage/bucket");
+    /// ```
     #[must_use]
     pub fn pointer(&self) -> String {
         pointer(&[&self.table, &self.key])

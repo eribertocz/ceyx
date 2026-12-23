@@ -17,6 +17,12 @@ impl Level {
     pub const ALL: [Self; 3] = [Self::View, Self::Edit, Self::Manage];
 
     /// The name of the level in the contracts (CON-17.8).
+    ///
+    /// ```
+    /// use ceyx_roles::Level;
+    ///
+    /// assert_eq!(Level::Manage.name(), "manage");
+    /// ```
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -27,6 +33,13 @@ impl Level {
     }
 
     /// The level named `name`, or `None`.
+    ///
+    /// ```
+    /// use ceyx_roles::Level;
+    ///
+    /// assert_eq!(Level::from_name("edit"), Some(Level::Edit));
+    /// assert_eq!(Level::from_name("owner"), None);
+    /// ```
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|level| level.name() == name)

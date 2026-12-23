@@ -238,7 +238,7 @@ describe("the list in pages (NAV-18.3, NAV-12.3)", () => {
   });
 
   test("nav_18_3_a_list_answered_after_its_screen_left_draws_nothing", async () => {
-    const observed = vi.fn();
+    const observed = vi.fn<() => void>();
     vi.stubGlobal(
       "ResizeObserver",
       class {

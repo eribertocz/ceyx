@@ -249,7 +249,7 @@ describe("the notice (NAV-13.2, SGN-10.1, ERR-1.7, ERR-5.2, test case 3)", () =>
 
 describe("the button (NAV-13.2, DSG-10.5, test case 4)", () => {
   test("nav_13_2_pressed_twice_one_navigation_busy_from_the_first_press", async () => {
-    const onSignIn = vi.fn();
+    const onSignIn = vi.fn<() => void>();
     const view = await drawSignIn({ onSignIn });
     const button = view.getByRole("button", { name: "Sign in" });
     expect(button.dataset["emphasis"]).toBe("primary");

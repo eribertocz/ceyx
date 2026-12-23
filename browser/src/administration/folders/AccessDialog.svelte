@@ -67,10 +67,17 @@
   let grants: readonly Grant[] = $state(untrack(() => grantsOf(properties.item)));
   let group = $state("");
   let level: GrantLevel = $state("view");
-  const run = new ActRun(["grants"], properties.readAgain);
-  const tried = new TriedAct<AccessPreviewDocument>(["grants"], properties.readAgain, (answer) => {
-    sayPreview(previewOf(answer), properties.ports.voice.say);
-  });
+  const run = new ActRun(
+    ["grants"],
+    untrack(() => properties.readAgain),
+  );
+  const tried = new TriedAct<AccessPreviewDocument>(
+    ["grants"],
+    untrack(() => properties.readAgain),
+    (answer) => {
+      sayPreview(previewOf(answer), properties.ports.voice.say);
+    },
+  );
 
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
   /** The refusal of what was tried that names the group, under its field. */

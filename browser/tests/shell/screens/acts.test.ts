@@ -5,11 +5,16 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import type { FolderPorts } from "../../../src/administration/folders/ports";
 import { Announcer } from "../../../src/shell/announce";
 import { ListsShown } from "../../../src/shell/person_lists.svelte";
 import { screenPorts } from "../../../src/shell/properties";
 import { ServerCalls } from "../../../src/server_client/calls/index";
-import type { EntryDocument, PersonDocument } from "../../../src/server_client/calls/index";
+import type {
+  EntryDocument,
+  PersonChange,
+  PersonDocument,
+} from "../../../src/server_client/calls/index";
 import { errorAnswer, PERSON, type Library, type Received } from "../../administration/library";
 import { english } from "../../administration/ports.svelte";
 import { ADMINISTRATOR, applicationPorts, invented, start, stopAll } from "./application";
@@ -327,17 +332,17 @@ describe("the places of the items (NAV-16.3)", () => {
       {
         calls,
         announcer,
-        lists: new ListsShown(vi.fn()),
-        replaceSearch: vi.fn(),
-        open: vi.fn(),
-        again: vi.fn(),
+        lists: new ListsShown(vi.fn<(change: PersonChange) => void>()),
+        replaceSearch: vi.fn<(text: string) => void>(),
+        open: vi.fn<(href: string) => void>(),
+        again: vi.fn<() => void>(),
         now: () => 0,
       },
       {
         person: { id: PERSON } as unknown as PersonDocument,
         held: { may: [], areas: [] },
         formats: "en-US",
-        showPath: vi.fn(),
+        showPath: vi.fn<FolderPorts["showPath"]>(),
       },
     );
     expect(ports.places.entry({ id: { text: "v_one" } } as unknown as EntryDocument)).toBe(

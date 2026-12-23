@@ -103,7 +103,7 @@ describe("the Sign-in screen in place of the frame (NAV-1.8, NAV-13)", () => {
   });
 
   test("nav_13_2_the_button_goes_to_get_signin_with_the_current_path", async () => {
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     stops.push(
       await startShell(document, document.body, environment(NOT_SIGNED_IN, [], ["en"], "", leave)),
     );

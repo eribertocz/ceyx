@@ -17,6 +17,12 @@ impl Role {
 
     /// The key of the table `roles` of the configuration that lists the groups of this role
     /// (CFG-3.7).
+    ///
+    /// ```
+    /// use ceyx_roles::Role;
+    ///
+    /// assert_eq!(Role::Author.configuration_key(), "authors");
+    /// ```
     #[must_use]
     pub const fn configuration_key(self) -> &'static str {
         match self {

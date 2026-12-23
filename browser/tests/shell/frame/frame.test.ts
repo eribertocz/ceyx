@@ -468,7 +468,7 @@ describe("the start of the Shell (NAV-1.1)", () => {
 
 describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", () => {
   test("nav_1_9_sign_out_goes_to_the_address_of_the_answer_or_else_to_the_root_or_stays", async () => {
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     const signOuts = [
       () => Promise.reject(new TypeError("offline")),
       () =>
@@ -516,7 +516,7 @@ describe("sign out from the person's menu (NAV-1.9, navigation test case 44)", (
 
 describe("the environment of the browser (NAV-1.1)", () => {
   test("nav_1_1_the_browser_gives_its_timeline_appearance_path_and_way_to_leave", () => {
-    const replace = vi.fn();
+    const replace = vi.fn<(address: string) => void>();
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("dark") }));
     vi.stubGlobal("location", { pathname: "/preferences", replace });
     const given = browserEnvironment();
