@@ -119,6 +119,24 @@ them are listed in TST-1.7.
   link": it helps the maintainer review and is never an authority; an implementer does not
   need to open it. A reference image changes only in a pull request that shows the old and the
   new side by side, approved by the maintainer.
+- **FLU-6.6.** **No screen without the maintainer's yes.** The maintainer approves the sketch of
+  every screen a person can see (a page, a dialog, a panel, a message that covers a screen, and
+  each redesign of one) before its issue is approved (FLU-4.9). The specification author presents
+  it as an HTML page that opens on a phone, at 390 and 1 440 px, light and dark, and says which of
+  the two kinds it is:
+  - **Functional:** it works and its look is provisional. The author says so in those words, and
+    names the version and the issue that will bring the same screen to its final quality, already
+    written in the plan. A look at it and a yes are enough.
+  - **Final:** the quality of chapter 29. It needs an explicit yes to that sketch, by name.
+  With the sketch the author names every library the screen runs in the browser beyond Svelte,
+  the framework of them all: what it does there, its version, its license, its weight in the page
+  and the alternative (for example, the library of a text editor for YAML). The maintainer
+  approves it or asks for another, and the sketch uses the one approved. A screen of HTML, CSS and
+  our own code alone names none. A library changed or added later is presented again.
+  A yes to something else, a merge or silence is not an approval. The specification author writes
+  each answer in the issue of the screen, with its kind, its date and what was shown. Without it
+  the issue is not approved, the work does not start and the version is not released. A
+  functional screen whose later issue is dropped or moved is presented again.
 
 ## FLU-7 Doubts of the implementer
 

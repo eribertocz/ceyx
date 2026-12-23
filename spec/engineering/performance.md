@@ -162,7 +162,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-4.7 | Storage: a list | 10 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
 | PRF-4.8 | Accipiter's receipt keys | 5 s | `unavailable`, `CYX_RCT_KEYS_UNAVAILABLE` |
 | PRF-4.9 | The identity provider (SGN-2.2) | 5 s | `unavailable`, `CYX_SIGN_PROVIDER_UNAVAILABLE` |
-| PRF-4.10 | The relay to a hosted module (CON-22) | 10 s | `timeout`, `CYX_ADM_CALL_TIMEOUT` |
+| PRF-4.10 | The relay to a hosted module (CON-22) | 10 s for a whole answer; for a stream, 10 s until it starts, 30 s without a byte and 15 min in all | `timeout`, `CYX_HOST_MODULE_TIMEOUT` |
 | PRF-4.11 | One whole `ceyx.panel_request` call, waiting in the queue of PRF-6.15 included | 120 s | Each answer still pending ends as `timeout`, `CYX_ADM_CALL_TIMEOUT`; its request is cancelled in Accipiter |
 
 - **PRF-4.12.** A create in storage whose time limit expired may have succeeded: it is never
