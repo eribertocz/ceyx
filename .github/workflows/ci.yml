@@ -580,6 +580,15 @@ jobs:
         if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-fuzz --version 0.13.2
       - run: just ci-scripts
+      # Also after a failure of the step before it, so that one run names every failure. The release
+      # workflow runs them too; here none is seen for the first time at a release.
+      - name: Tests of the release scripts
+        if: ${{ !cancelled() }}
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps \
+            -r conformance/requirements.txt
+          .venv/bin/python -m unittest discover -s scripts/release/tests -t .
   size-budget:
     name: size-budget
     needs: changes

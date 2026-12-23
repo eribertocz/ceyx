@@ -1048,6 +1048,13 @@ class WorkflowsTest(unittest.TestCase):
                 with self.subTest(job=job, command=command):
                     self.assertIn(f"{also}        run: {command}\n", found[job])
 
+    def test_tst_1_8_every_pull_request_runs_the_tests_of_the_release_scripts(self):
+        body = jobs(workflow("ci.yml"))["ci-scripts"]
+        self.assertIn("      - name: Tests of the release scripts\n"
+                      "        if: ${{ !cancelled() }}\n", body)
+        self.assertIn(".venv/bin/python -m unittest discover -s scripts/release/tests -t .",
+                      run_blocks(body)[-1])
+
     def test_cfs_1_3_every_case_of_the_suite_runs_though_one_fails(self):
         for name, job in (("full-matrix.yml", "conformance"),
                           ("ci.yml", "full-matrix-conformance")):
