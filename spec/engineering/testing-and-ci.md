@@ -200,13 +200,13 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; compatibility with the last release (CON-1.11, CON-1.15) | Yes |
 | `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.5.0 |
 | `security` | TST-2.5 kind 3 | Yes, from 0.2.0 |
-| `isolation`, `silence` | TST-2.5 kinds 4 and 5 | Yes, from 0.3.0 |
+| `isolation`, `silence` | TST-2.5 kinds 4 and 5, as cases of the job `security` | Yes, from 0.3.0 |
 | `receipt` | TST-2.5 kind 6 | Yes, from 0.5.0 |
 | `parity` | TST-2.5 kind 7 | Yes, from 0.10.0 |
 | `image`, `interaction`, `accessibility` | TST-2.5 kinds 9 to 11, as CIN-1.2 | Yes, from 0.2.0 |
 | `palette` | The checks of DSG-3.5 on the values of the design tokens, in the four themes; this check is the authority on whether a color passes | Yes, from 0.2.0 |
 | `size-budget` | ENG-7.4, PRF-3.16 to PRF-3.25 | Yes |
-| `speed-budgets` | PRF-7.2 | Yes, each count from the version of its target (PRF-1.2) |
+| `speed-budgets` | PRF-7.2 | Yes, from 0.4.0, and each count from the version of its target (PRF-1.2) |
 | `platforms` | The server on the four platforms, same bytes (ENG-4.1) | Yes |
 | `rule-coverage` | On a pull request: every rule its issue names has a test or a case that cites it and passes, every test cites a rule that exists, and no rule that had a test on `main` lost it. The whole scope of the version is checked at the release gate (CIN-4.2) | Yes |
 | `spec-structure` | CIN-1.5 | Yes |
@@ -234,10 +234,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.5.0 | TST-2.5 kind 14 |
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
-| `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target | PRF-7.3 |
+| `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target, the first in 0.5.0 | PRF-7.3 |
 | `soak` | Nightly for 4 h, from 0.7.0; for 24 h on the commit to be released | PRF-7.4 |
-| `upgrade` | Before each release, from 0.3.0 | TST-2.5 kind 16 |
-| `upstream-watch` | Daily | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
+| `upgrade` | Nightly, from 0.3.0, as a job of `storage-load` | TST-2.5 kind 16 |
+| `upstream-watch` | Daily, from 0.5.0, the first version that consumes Accipiter's contracts | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
 
 ## CIN-3 Rules of CI
 
@@ -327,18 +327,21 @@ what a product with an interface adds: image tests, real browsers, accessibility
   in 0.2.0, cases that only the whole matrix runs passed every check of their pull requests
   and failed afterwards in the nightly run, which gates the release (CIN-4.2).
 
-- **CIN-3.13.** **The full matrix after CI.** On a pull request, `full-matrix` starts only when
-  every check of CIN-1.4 has passed on the same commit; when one fails, it does not start and
-  the pull request cannot be merged (CIN-3.12). So the half hour of the whole matrix, and its
-  macOS and Windows runners, are never spent on a commit that a quicker check already refuses.
+- **CIN-3.13.** **The full matrix after the browser checks.** On a pull request, `full-matrix`
+  starts only when every check of CIN-1.4 has passed on the same commit, except the five that
+  take longest and test nothing the matrix runs: `security`, `coverage`, `fuzz`, `test` and
+  `platforms`, which run beside it. When a check it waits for fails, it does not start; when
+  any check fails, the pull request cannot be merged (CIN-3.12). So the matrix is never spent on
+  a commit a browser check or a quick check refuses, nor waits for the slowest (on #751, 8 min
+  38 s for `security`; now about 3 min 19 s).
 - **CIN-3.14.** **Caches.** Every job restores its build caches: the Cargo registry and target
   directory, the npm cache and the browsers of the end-to-end tests. Each cache is keyed by the
   lock files, the toolchain and the platform. A cache only saves time: a run with an empty
   cache gives the same result, and the nightly runs of CIN-2.1 start from empty caches once a
   week.
 - **CIN-3.15.** **Time limits.** Every job has a time limit: 40 minutes for a check of CIN-1.4
-  and 60 for a leg of `full-matrix`. A job past its limit fails and frees its runner; it is
-  repaired as any failure (TST-1.3), never retried in place.
+  and for a leg of `full-matrix` on a pull request, 60 for a nightly leg. A job past its limit
+  fails and frees its runner; it is repaired as any failure (TST-1.3), never retried in place.
 - **CIN-3.16.** **Shared runners.** The modules of the platform share one pool of hosted
   runners, about 20 jobs at a time, 5 of them on macOS. The times of the nightly runs of CIN-2.1
   are told to `ornis` on #614, so that no two modules start their heaviest runs in the same
@@ -356,6 +359,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   re-runs the dropped runs (CIN-3.19); until it is merged, the specification author re-runs
   them at each check-in, one at a time, `main` first. The release workflow (CIN-4) waits in
   the same group.
+  One exception: a run for a branch `spec/` has a group of its own, `specification`, so a run
+  of a minute never waits behind one of half an hour; at most two runs take runners at once.
 - **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
   its cases in four parallel parts of the test runner (`--shard=1/4` to `4/4`), each on its own
   runner, and one last job named `full-matrix end-to-end` passes only when all four passed, so
@@ -366,7 +371,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **CIN-3.19.** **Dropped runs are queued again.** The workflow `requeue` is the one workflow
   outside the group of CIN-3.17, with a group of its own that cancels its older run. It starts
   when a run of `ci` ends, with the token of the workflow and only the permission
-  `actions: write`, and does nothing while a run of `ci` waits. Otherwise it re-runs one
+  `actions: write`, and does nothing while a run of `ci` waits in the same group. Otherwise it re-runs one
   dropped run (a run of `ci` that reports cancelled and whose jobs never started): that of the
   last commit of `main` when it has no run that passed or that is in progress, else that of the
   head of the open pull request whose head was pushed first, among the heads with no other

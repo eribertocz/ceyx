@@ -92,6 +92,10 @@ NO_PREVIEW_SECRET = '[ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCO
 # CIN-3.17: one group for the whole repository; a run in progress is never cancelled.
 ONE_GROUP = "concurrency:\n  group: ${{ github.repository }}\n  cancel-in-progress: false\n"
 CONCURRENCY = "\n" + ONE_GROUP
+# CIN-3.17: only `ci` has two groups; a run for a branch `spec/` is in `specification`.
+CI_CONCURRENCY = CONCURRENCY.replace(
+    "${{ github.repository }}",
+    "${{ startsWith(github.head_ref, 'spec/') && 'specification' || github.repository }}")
 JOB_CONCURRENCY = "".join(f"    {line}\n" for line in ONE_GROUP.splitlines())
 # These run on the end of another run or on the closing of a pull request: each is in the group
 # through its job, so that a run whose job does not run takes no place in the wait.
@@ -110,7 +114,9 @@ FULL_MATRIX_TRIGGERS = (
     "  workflow_dispatch:\n"
     "\npermissions:\n"
 )
-# CIN-3.13: the jobs of `ci` that wait for every other check; CIN-3.18: the end-to-end leg runs in
+# CIN-3.13: the checks that run beside the full matrix, which waits for every other one.
+BESIDE_FULL_MATRIX = {"security", "coverage", "fuzz", "test", "platforms"}
+# CIN-3.13: the jobs of `ci` that wait for the other checks; CIN-3.18: the end-to-end leg runs in
 # four parts, and one last job keeps the name of the check.
 FULL_MATRIX_LEGS = {"full-matrix-end-to-end-part":
                     "full-matrix end-to-end part ${{ matrix.part }} of 4",
@@ -130,7 +136,7 @@ FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_reques
                   "!contains(needs.*.result, 'cancelled') }}\n")
 NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
                      "garbage.yml": ["garbage"],
-                     "storage-load.yml": ["storage-load", "session-load", "library-load"]}
+                     "storage-load.yml": ["storage-load", "session-load", "library-load", "upgrade"]}
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
             "needs.previous.outputs.passed != 'true' }}\n")
@@ -201,6 +207,15 @@ UPLOAD_PART_IMAGES = UPLOAD_IMAGES.replace("name: image\n",
                                            "name: image-part-${{ matrix.part }}\n")
 RECIPES = {
     "rule-coverage-version": ["python3 scripts/ci/check_rule_coverage.py --version {{version}}"],
+}
+# TST-2.5 kind 16: a job of the nightly workflow `storage-load`, by its recipe.
+UPGRADE = ["python3 conformance/upgrade/build.py target/upgrade",
+           "python3 -m unittest discover -s conformance/upgrade -t ."]
+# TST-2.5 kinds 3 to 5: one step of the job `security` runs every case of its folder.
+SECURITY_CASES = "python -m unittest discover -s conformance/security -t ."
+SECURITY_CHECKS = {
+    "isolation": "test_isolation.py",
+    "silence": "test_silence.py",
 }
 
 
@@ -402,6 +417,24 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(folder=folder):
                 self.assertNotIn(folder, ignored)
 
+    def test_tst_2_5_cin_1_4_isolation_and_silence_are_cases_of_the_job_security(self):
+        body = jobs(workflow("ci.yml"))["security"]
+        self.assertEqual(run_blocks(body)[-2:], ["cargo build --locked -p ceyx", SECURITY_CASES])
+        for check, file in SECURITY_CHECKS.items():
+            with self.subTest(check=check):
+                self.assertTrue((ROOT / "conformance" / "security" / file).is_file())
+
+    def test_tst_2_5_cin_2_1_upgrade_is_a_job_of_storage_load_against_the_last_release(self):
+        text = workflow("storage-load.yml")
+        self.assertIn("\non:\n  schedule:\n    - cron: ", text)
+        self.assertIn("      - conformance/upgrade/**\n", text)
+        body = jobs(text)["upgrade"]
+        self.assertIn("    name: upgrade\n", body)
+        self.assertIn("          fetch-depth: 0\n", body)
+        self.assertEqual(run_blocks(body)[-1], "just upgrade")
+        self.assertEqual(recipes()["upgrade"], UPGRADE)
+        self.assertNotIn('run "upgrade"', "\n".join(recipes()["check"]))
+
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("ci.yml"))
         for check, command in GUARDS.items():
@@ -479,7 +512,15 @@ class WorkflowsTest(unittest.TestCase):
                         self.assertIn(JOB_CONCURRENCY, body, job)
                 else:
                     self.assertEqual(text.count("concurrency:"), 1)
-                    self.assertIn(CONCURRENCY + "\njobs:\n", text)
+                    expected = CI_CONCURRENCY if path.name == "ci.yml" else CONCURRENCY
+                    self.assertIn(expected + "\njobs:\n", text)
+
+    def test_cin_3_17_a_specification_branch_queues_apart_only_in_ci(self):
+        self.assertIn("'specification'", workflow("ci.yml"))
+        for name in LINTED_WORKFLOWS:
+            if name != "ci.yml":
+                with self.subTest(workflow=name):
+                    self.assertNotIn("'specification'", workflow(name))
 
     def test_cin_3_19_requeue_starts_when_ci_ends_in_a_group_of_its_own(self):
         text = workflow(REQUEUE)
@@ -691,10 +732,12 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertEqual(changed_paths.kind_of_change(event, ["spec/02-principles.md"]),
                                  changed_paths.FULL)
 
-    def test_cin_3_13_the_full_matrix_starts_only_after_every_other_check_passed(self):
+    def test_cin_3_13_the_full_matrix_starts_after_every_check_but_the_five_slowest(self):
         """Test case 29: a pull request whose `lint` fails does not start `full-matrix`."""
         found = jobs(workflow("ci.yml"))
-        others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_JOBS))
+        self.assertLessEqual(BESIDE_FULL_MATRIX, set(found))
+        others = ", ".join(job for job in found if job not in BESIDE_FULL_MATRIX
+                           and job not in ("timing", *FULL_MATRIX_JOBS))
         for job in FULL_MATRIX_LEGS:
             with self.subTest(job=job):
                 self.assertIn(f"    needs: [{others}]\n" + FULL_MATRIX_IF, found[job])
@@ -714,7 +757,8 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertEqual(part.count("--shard="), 1)
                 self.assertEqual(run_blocks(part)[-2:], FULL_MATRIX_PART_COMMANDS)
                 self.assertIn("          PART: ${{ matrix.part }}\n", part)
-                self.assertIn("    timeout-minutes: 60\n", part)
+                limit = 40 if name == "ci.yml" else 60
+                self.assertIn(f"    timeout-minutes: {limit}\n", part)
                 self.assertNotIn("--grep", part)
                 self.assertNotIn("--project", part)
                 last = found[prefix + "end-to-end"]
@@ -809,8 +853,7 @@ class WorkflowsTest(unittest.TestCase):
         """Test case 30: a job that runs past its limit fails and its runner is freed."""
         found = jobs(workflow("ci.yml"))
         for job, body in found.items():
-            limit = {"changes": 5, "timing": 5, "full-matrix-end-to-end": 5}.get(
-                job, 60 if job in FULL_MATRIX_LEGS else 40)
+            limit = {"changes": 5, "timing": 5, "full-matrix-end-to-end": 5}.get(job, 40)
             with self.subTest(job=job):
                 self.assertIn(f"\n    timeout-minutes: {limit}\n", body)
                 self.assertNotIn("continue-on-error", body)

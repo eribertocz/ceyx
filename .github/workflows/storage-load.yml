@@ -4,8 +4,9 @@
 # workflow or a program: the job `storage-load` runs the rows of storage
 # (`crates/activity_log/examples/storage_load/`), the job `session-load` those of sessions,
 # STO-12.12 and STO-12.14, with the test identity provider in the program
-# (`crates/sign_in/examples/session_load/`), and the job `library-load` those of the library and
-# of the index, STO-12.19 (`crates/maintenance/examples/library_load/`). Each job has its own
+# (`crates/sign_in/examples/session_load/`), the job `library-load` those of the library and of
+# the index, STO-12.19 (`crates/maintenance/examples/library_load/`), and the job `upgrade` the
+# check of that name (TST-2.5 kind 16, ADM-11.4, `conformance/upgrade/`). Each job has its own
 # store.
 #
 # The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
@@ -30,6 +31,7 @@ on:
       - crates/activity_log/examples/storage_load/**
       - crates/sign_in/examples/session_load/**
       - crates/maintenance/examples/library_load/**
+      - conformance/upgrade/**
 
 permissions:
   contents: read
@@ -331,3 +333,53 @@ jobs:
       - name: Stop SeaweedFS
         if: always()
         run: docker rm --force seaweedfs > /dev/null 2>&1 || true
+
+  upgrade:
+    name: upgrade
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
+    # TST-2.5 kind 16, ADM-11.4, TST-3.3: the last release, built from its tag, which is why the
+    # job fetches the history and its tags, and the version under test, on one store. The cases
+    # start the store, SeaweedFS 4.57 pinned by the digest of its image, with a certificate and
+    # keys made for the run, and remove it when they end.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the builds
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-upgrade-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-upgrade-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - name: Install the packages of the schemas
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - run: just upgrade

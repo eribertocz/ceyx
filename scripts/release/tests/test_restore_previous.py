@@ -67,6 +67,16 @@ class RestorePreviousTest(unittest.TestCase):
         self.assertIn('tls_certificate = { env = "TLS_CERTIFICATE" }', current)
         self.assertIn('signing = [{ env = "SIGNING_KEY" }]', current)
 
+    def test_sto_11_11_an_archive_of_0_2_0_is_restored_by_0_3_0(self):
+        """0.2.0 refuses the key that 0.3.0 requires, so each reads its own configuration."""
+        steps = restore_previous.plan("old/ceyx", "0.2.0", "new/ceyx", self.work)
+        self.assertEqual([step.name for step in steps], ["ceyx backup", "ceyx restore", "ceyx storage check"])
+        previous = (self.work / "previous.toml").read_text(encoding="utf-8")
+        current = (self.work / "current.toml").read_text(encoding="utf-8")
+        self.assertIn('sessions = [{ env = "SESSION_KEY" }]', previous)
+        self.assertNotIn("signing", previous)
+        self.assertIn('signing = [{ env = "SIGNING_KEY" }]', current)
+
     def test_sto_11_11_a_restore_that_fails_fails_and_stops(self):
         recorder = Recorder({"restore --config": 1})
         failure = restore_previous.execute(self.plan(), recorder)
