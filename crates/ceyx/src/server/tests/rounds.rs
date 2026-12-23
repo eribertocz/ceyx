@@ -11,7 +11,7 @@ use ceyx_clock_and_randomness::{ManualClock, Randomness, WallTime};
 use ceyx_crypto::SystemRandomness;
 
 use super::{built, configuration, folder, free_port, provider};
-use crate::server::rounds::{follow_feeds, keep_issuer};
+use crate::server::rounds::{follow_feeds, keep_issuers};
 use crate::server::shared::Shared;
 use crate::server::stop::stop;
 use crate::server::technical_log::TechnicalLog;
@@ -77,10 +77,10 @@ fn adm_6_1_following_the_feeds_notes_a_complete_round_until_stopping() {
 #[test]
 fn adm_6_1_keeping_the_issuer_loads_it_until_stopping() {
     let (shared, clock) = state("rounds-issuer");
-    run_until(shared, &clock, keep_issuer(shared), |shared| {
-        shared.issuer.is_loaded()
+    run_until(shared, &clock, keep_issuers(shared), |shared| {
+        shared.issuers.is_loaded()
     });
-    assert!(shared.issuer.is_loaded());
+    assert!(shared.issuers.is_loaded());
 }
 
 #[test]

@@ -8,7 +8,7 @@ use ceyx_storage::session::HeldSessions;
 use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
 use super::super::Sessions;
-use super::{Setup, cookie_of, limits, randomness, with_cookie};
+use super::{Setup, cookie_of, issuers, limits, randomness, with_cookie};
 
 #[tokio::test]
 async fn sgn_4_5_an_ended_session_is_refused_with_session_ended() {
@@ -46,6 +46,7 @@ async fn sgn_4_10_another_server_reads_a_held_session_again_on_its_feed_step() {
         steps: setup.steps_on(&setup.store, &setup.keys),
         index: &other_index,
         limits: limits(),
+        issuers: issuers(),
     };
     let view = SealedView::new(&setup.store, &setup.keys, &other_randomness);
     let identity = Uuid::parse("01938f2a-0000-7000-8000-0000000000bb").unwrap();

@@ -23,7 +23,7 @@ use ceyx_http_server::{
 use ceyx_index::session::{SessionEntry, SessionIndex, SessionPerson};
 use ceyx_roles::{Groups, Role};
 use ceyx_sign_in::attempt::SecretText;
-use ceyx_sign_in::session::{SessionRecord, SessionTokens};
+use ceyx_sign_in::session::{ConfiguredIssuers, SessionRecord, SessionTokens};
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::person::read_person;
 use ceyx_storage::session::{
@@ -67,6 +67,8 @@ struct Server {
     feed_randomness: ScriptedRandomness,
     /// The index of sessions.
     index: SessionIndex,
+    /// The issuers configured.
+    issuers: ConfiguredIssuers,
     /// The sessions held in memory.
     memory: tokio::sync::Mutex<HeldSessions>,
     /// The form of the names of folders.
@@ -148,6 +150,7 @@ impl Server {
             randomness: ScriptedRandomness::new(varied.collect()),
             feed_randomness: ScriptedRandomness::new(vec![0x5a; 4_096]),
             index: SessionIndex::new(),
+            issuers: ConfiguredIssuers::new([ISSUER.to_owned()]),
             memory: tokio::sync::Mutex::new(HeldSessions::new()),
             forms: ceyx_index::library::TextNameForm::new().unwrap(),
             roles: roles(),
@@ -182,6 +185,7 @@ impl Server {
                 longest: std::time::Duration::from_hours(7 * 24),
                 screen_longest: None,
             },
+            issuers: &self.issuers,
             forms: &self.forms,
             roles: &self.roles,
         }

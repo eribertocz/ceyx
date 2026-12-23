@@ -36,6 +36,8 @@ pub(crate) enum Waiting {
 struct Tracked {
     /// Its identifier, as its cookie carries it (SGN-4.1); never written anywhere (SGN-1.3).
     identifier: SessionIdentifier,
+    /// Its issuer, which says whose provider renews it (REL-5.6).
+    issuer: String,
     /// Its kind and its times, as the last request or renewal that met it read them.
     times: (SessionsSessionKind, SessionTimes),
     /// What its renewal waits for.
@@ -44,10 +46,12 @@ struct Tracked {
     next: MonotonicInstant,
 }
 
-/// One session to look at now: its identifier and what its renewal waits for.
+/// One session to look at now: its identifier, its issuer and what its renewal waits for.
 pub(crate) struct Looked {
     /// The identifier.
     pub(crate) identifier: SessionIdentifier,
+    /// The issuer.
+    pub(crate) issuer: String,
     /// What its renewal waits for.
     pub(crate) waiting: Waiting,
 }
@@ -101,6 +105,7 @@ impl RenewedSessions {
         } else {
             let kept = Tracked {
                 identifier: identifier.clone(),
+                issuer: record.entry.person.issuer().to_owned(),
                 times,
                 waiting: Waiting::Due,
                 next: now,
@@ -128,6 +133,7 @@ impl RenewedSessions {
             .filter(|kept| now.duration_since(kept.next).is_some())
             .map(|kept| Looked {
                 identifier: kept.identifier.clone(),
+                issuer: kept.issuer.clone(),
                 waiting: kept.waiting.clone(),
             })
             .collect()

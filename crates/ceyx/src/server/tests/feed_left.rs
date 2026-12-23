@@ -6,7 +6,7 @@ use ceyx_http_server::RequestHead;
 use ceyx_sign_in::attempt::SecretText;
 use ceyx_web_door::sign_out::{BackChannelPorts, SignOutPorts};
 
-use super::door::{answer, door, get};
+use super::door::{TOKEN_ISSUER, answer, door, get};
 use crate::server::handlers::ServerPorts;
 use crate::server::shared::Shared;
 
@@ -66,5 +66,5 @@ fn adm_7_14_a_logout_token_that_is_not_one_is_refused_while_the_feed_is_held() {
         !format!("{outcome:?}").contains("STO_UNAVAILABLE"),
         "{outcome:?}"
     );
-    assert!(block_on(ports.provider()).is_some());
+    assert!(block_on(ports.provider(TOKEN_ISSUER)).is_some());
 }

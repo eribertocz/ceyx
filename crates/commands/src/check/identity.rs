@@ -1,4 +1,5 @@
-//! The step `identity.discovery` of `ceyx check` (ADM-2.3, SGN-2.2, SGN-2.12): the issuer
+//! The step `identity.discovery` of `ceyx check` (ADM-2.3, SGN-2.2, SGN-2.12), over every issuer
+//! entry, with one problem for each that fails (REL-5.7): its issuer
 //! reachable and its discovery document valid and, for a client key, the method and the
 //! algorithm of the client assertion offered by the provider, and the user information
 //! endpoint when groups come from it (SGN-3.21).
@@ -9,7 +10,7 @@ use ceyx_configuration::{ClientProofSecret, Configuration, IssuerEntry, Secrets}
 use ceyx_contracts::document::{
     DocumentLimits, MaxDepth, MaxDocumentBytes, Node, read_json_object,
 };
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode};
 use ceyx_sign_in::attempt::{
     GroupsSource, MOST_ANSWER_BYTES, ProviderCalls, ProviderFuture, ProviderRequest, discover,
 };
@@ -18,8 +19,8 @@ use super::client_key::client_key_algorithm;
 use crate::lines::{Lines, OutputBroken, Problem, Step};
 use crate::runtime::on_current_thread;
 
-/// The place of the issuer entry a server signs people in with: the first (REL-3.4).
-const ENTRY: &str = "/identity/issuers/0";
+/// The start of the place of an issuer entry, before its number (REL-3.4).
+const ENTRIES: &str = "/identity/issuers";
 
 /// The choice of `groups_from` that reads the groups from the user information
 /// endpoint (SGN-3.21).
@@ -65,8 +66,20 @@ impl ProviderCalls for KeepingDocument<'_> {
     }
 }
 
-/// Runs `identity.discovery` when `configuration` names an issuer, and tells whether it
-/// passed; prints nothing and passes when it names none (ADM-7.6). With a client key, the
+/// What the step `identity.discovery` found of the issuer entries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum IdentityOutcome {
+    /// Every entry passed.
+    Passed,
+    /// One entry at least passed, and every other failed with `CYX_SIGN_PROVIDER_UNAVAILABLE`:
+    /// `ceyx check` fails, and `ceyx serve` goes on (REL-5.7).
+    SomeUnavailable,
+    /// No entry passed, or one failed in another way.
+    Failed,
+}
+
+/// Runs `identity.discovery` on each entry `configuration` has, in their order, and tells what it
+/// found; prints nothing and passes when it has none (ADM-7.6). With a client key, the
 /// provider's methods and algorithms are compared with it; `secrets` is `None` when the step
 /// `secrets` failed, and then only the method is compared.
 ///
@@ -78,22 +91,45 @@ pub(super) fn identity_discovery(
     secrets: Option<&Secrets>,
     provider: Option<&dyn ProviderCalls>,
     lines: &mut Lines<'_>,
-) -> Result<bool, OutputBroken> {
-    let Some(entry) = configuration.issuers().next() else {
-        return Ok(true);
+) -> Result<IdentityOutcome, OutputBroken> {
+    let entries = configuration.issuers().count();
+    if entries == 0 {
+        return Ok(IdentityOutcome::Passed);
+    }
+    let problems: Vec<Problem> = configuration
+        .issuers()
+        .enumerate()
+        .filter_map(|numbered| entry_problem(numbered, secrets, provider))
+        .collect();
+    if problems.is_empty() {
+        lines.ok(Step::IdentityDiscovery)?;
+        return Ok(IdentityOutcome::Passed);
+    }
+    let unavailable = RetryAfterErrorCode::SIGN_PROVIDER_UNAVAILABLE.as_str();
+    let only_unavailable = problems.iter().all(|problem| problem.code == unavailable);
+    let outcome = if only_unavailable && problems.len() < entries {
+        IdentityOutcome::SomeUnavailable
+    } else {
+        IdentityOutcome::Failed
     };
-    let problem = match provider {
-        None => Some(at("issuer", &Failure::internal(), Vec::new())),
-        Some(calls) => match read_document(calls, entry.issuer(), groups_source(entry)) {
-            Err(failure) => Some(at("issuer", &failure, Vec::new())),
-            Ok(document) => client_key_problem(entry, secrets, &document),
-        },
+    lines.problem_lines(Step::IdentityDiscovery, problems)?;
+    Ok(outcome)
+}
+
+/// The problem of the entry `numbered`, its number and itself, or `None` when it passes.
+fn entry_problem(
+    numbered: (usize, &IssuerEntry),
+    secrets: Option<&Secrets>,
+    provider: Option<&dyn ProviderCalls>,
+) -> Option<Problem> {
+    let (index, entry) = numbered;
+    let at_issuer = |failure: &Failure| at(index, "issuer", failure, Vec::new());
+    let Some(calls) = provider else {
+        return Some(at_issuer(&Failure::internal()));
     };
-    match problem {
-        None => lines.ok(Step::IdentityDiscovery).map(|()| true),
-        Some(problem) => lines
-            .problem_lines(Step::IdentityDiscovery, vec![problem])
-            .map(|()| false),
+    match read_document(calls, entry.issuer(), groups_source(entry)) {
+        Err(failure) => Some(at_issuer(&failure)),
+        Ok(document) => client_key_problem(numbered, secrets, &document),
     }
 }
 
@@ -107,11 +143,11 @@ fn groups_source(entry: &IssuerEntry) -> GroupsSource {
     }
 }
 
-/// The problem of `failure` at the key `key` of the entry, accepting `accepted`.
-fn at(key: &str, failure: &Failure, accepted: Vec<String>) -> Problem {
+/// The problem of `failure` at the key `key` of the entry `index`, accepting `accepted`.
+fn at(index: usize, key: &str, failure: &Failure, accepted: Vec<String>) -> Problem {
     Problem {
         code: failure.code_text(),
-        place: format!("{ENTRY}/{key}"),
+        place: format!("{ENTRIES}/{index}/{key}"),
         accepted,
     }
 }
@@ -136,21 +172,22 @@ fn read_document(
     keeping.document.into_inner().ok_or_else(Failure::internal)
 }
 
-/// The problem of SGN-2.12 at the client key of `entry`, when Ceyx proves itself there
+/// The problem of SGN-2.12 at the client key of the entry `numbered`, its number and itself, when Ceyx proves itself there
 /// with a client key and `document` lists methods without `private_key_jwt`, or
 /// algorithms without that of the key; `None` otherwise. The problem accepts the algorithms of
 /// `document` that a client key gives, in its order, each once.
 fn client_key_problem(
-    entry: &IssuerEntry,
+    numbered: (usize, &IssuerEntry),
     secrets: Option<&Secrets>,
     document: &[u8],
 ) -> Option<Problem> {
+    let (index, entry) = numbered;
     entry.client_key()?;
     let members = members(document);
     let methods = listed(&members, METHODS);
     let algorithms = listed(&members, ALGORITHMS);
     let method_refused = methods.is_some_and(|methods| !methods.contains(&PRIVATE_KEY_JWT));
-    let algorithm = match secrets.and_then(|secrets| secrets.client_proof(0)) {
+    let algorithm = match secrets.and_then(|secrets| secrets.client_proof(index)) {
         Some(ClientProofSecret::Key(key)) => client_key_algorithm(key.expose()),
         Some(ClientProofSecret::Secret(_)) | None => None,
     };
@@ -168,7 +205,7 @@ fn client_key_problem(
         }
     }
     let invalid = Failure::new(ErrorCode::ADM_CONFIG_INVALID);
-    Some(at("client_key", &invalid, accepted))
+    Some(at(index, "client_key", &invalid, accepted))
 }
 
 /// The members of the JSON object `document`, which [`discover`] already read as one.

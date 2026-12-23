@@ -17,6 +17,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from conformance.security import pki
+
 HERE = Path(__file__).resolve().parent
 
 KEYCLOAK_IMAGE = (
@@ -99,21 +101,16 @@ def make_authority(folder):
     authority_key = folder / "authority.key"
     request = folder / "server.csr"
     extensions = folder / "server.ext"
-    curve = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes"]
-    run(["openssl", "req", "-x509", *curve, "-keyout", str(authority_key),
-         "-out", str(authority.certificate), "-days", "2",
-         "-subj", "/CN=Invented test authority",
-         "-addext", "basicConstraints=critical,CA:TRUE",
-         "-addext", "keyUsage=critical,keyCertSign"])
-    run(["openssl", "req", *curve, "-keyout", str(authority.server_key),
-         "-out", str(request), "-subj", "/CN=localhost"])
+    pki.make_authority("Invented test authority", authority_key, authority.certificate)
+    pki.request("localhost", authority.server_key, request)
     extensions.write_text(
         "subjectAltName=DNS:localhost,IP:127.0.0.1\n"
         "extendedKeyUsage=serverAuth\n"
-        "basicConstraints=critical,CA:FALSE\n",
+        "basicConstraints=critical,CA:FALSE\n"
+        "authorityKeyIdentifier=keyid\n",
         encoding="utf-8",
     )
-    run(["openssl", "x509", "-req", "-in", str(request), "-CA", str(authority.certificate),
+    run(["openssl", "x509", "-req", pki.DIGEST, "-in", str(request), "-CA", str(authority.certificate),
          "-CAkey", str(authority_key), "-CAcreateserial", "-days", "2",
          "-extfile", str(extensions), "-out", str(authority.server_certificate)])
     for path in folder.iterdir():
@@ -137,8 +134,9 @@ def start_keycloak(authority):
     return provider
 
 
-def start_hydra(authority):
-    """Starts Hydra with `hydra/hydra.yml` and a store in memory, and registers the client."""
+def start_hydra(authority, return_path=""):
+    """Starts Hydra with `hydra/hydra.yml` and a store in memory, and registers the client, whose
+    return address ends with `return_path`: that of an issuer entry after the first (REL-5.5)."""
     name = "ceyx-conformance-hydra"
     run(["docker", "run", "--detach", "--rm", "--name", name, "--network", "host",
          "--volume", f"{authority.folder}:/etc/x509:ro",
@@ -151,16 +149,16 @@ def start_hydra(authority):
         f"https://localhost:{HYDRA_ADMIN_PORT}",
     )
     wait_for_discovery(provider, authority)
-    register_hydra_client(provider, authority)
+    register_hydra_client(provider, authority, RETURN_ADDRESS + return_path)
     return provider
 
 
-def register_hydra_client(provider, authority):
-    """Registers the client `ceyx` at Hydra through its admin API."""
+def register_hydra_client(provider, authority, return_address):
+    """Registers the client `ceyx` at Hydra through its admin API, with `return_address`."""
     client = {
         "client_id": CLIENT_ID,
         "client_secret": CLIENT_SECRET,
-        "redirect_uris": [RETURN_ADDRESS],
+        "redirect_uris": [return_address],
         "post_logout_redirect_uris": [SERVER_ADDRESS + "/"],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],

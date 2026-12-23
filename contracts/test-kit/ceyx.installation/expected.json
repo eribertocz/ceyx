@@ -22,5 +22,13 @@
   "weight_500.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/typeface/0/weight"
+  },
+  "one_issuer.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/issuers"
+  },
+  "issuer_id_upper_case.json": {
+    "code": "CYX_CON_ID_INVALID",
+    "pointer": "/issuers/1/id"
   }
 }

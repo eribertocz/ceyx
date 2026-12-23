@@ -13,7 +13,8 @@
 //! [`Sessions::of_request`] finds the session of a request by its cookie alone, from memory
 //! when held (SGN-4.10), and refuses a request without a valid session with `not_signed_in`:
 //! `CYX_SIGN_SESSION_ENDED` for a session that ended, by time ([`SessionLimits`], SGN-4.3,
-//! SGN-4.9) or otherwise, `CYX_SIGN_REQUIRED` otherwise (SGN-4.5).
+//! SGN-4.9) or otherwise, `CYX_SIGN_REQUIRED` otherwise (SGN-4.5). A session whose issuer is no
+//! longer configured ends at its next use ([`ConfiguredIssuers`], REL-5.6).
 //! Only an act of the person ([`session_use`]) moves "last used" (SGN-4.8). "Now" comes from the
 //! clock port (SGN-1.6).
 //!
@@ -23,6 +24,7 @@ mod create;
 mod device;
 mod end;
 mod header;
+mod issuers;
 mod limits;
 mod record;
 mod request;
@@ -31,6 +33,7 @@ mod usage;
 
 pub use create::{CreatedSession, NewSession};
 pub use device::device_kind;
+pub use issuers::ConfiguredIssuers;
 pub use limits::SessionLimits;
 pub use record::{SessionRecord, SessionTokens};
 pub use sessions::{Sessions, ValidSession};

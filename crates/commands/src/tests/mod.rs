@@ -10,6 +10,7 @@ mod clean;
 mod delivery;
 mod delivery_commands;
 mod identity;
+mod issuers;
 mod layout;
 mod lines;
 mod restore;

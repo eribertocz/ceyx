@@ -9,19 +9,19 @@ use ceyx_crypto::{JsonWebKeySet, SignatureAlgorithm};
 
 use super::check::IdTokenRefusal;
 use super::claim_checks::check_logout_claims;
-use super::claims::Claims;
-use super::validation::{ExpectedNonce, IdTokenExpectations, verified_claims};
-use crate::attempt::SecretText;
+use super::claims::{Claim, Claims};
+use super::validation::{ExpectedNonce, IdTokenExpectations, MOST_TOKEN_BYTES, verified_claims};
+use crate::attempt::{SecretText, from_base64url};
 
 /// What a logout token is checked against: the configuration, the keys of the issuer and the
 /// instant (SGN-7.2).
 #[derive(Clone, Copy, Debug)]
 pub struct LogoutTokenExpectations<'a> {
-    /// The configured issuer, `identity.issuer` (SGN-3.12).
+    /// The issuer of the entry the token is of (SGN-3.12).
     pub issuer: &'a str,
-    /// The client identifier of Ceyx, `identity.client_id` (SGN-3.13).
+    /// The client identifier of Ceyx at that entry (SGN-3.13).
     pub client_id: &'a str,
-    /// The signature algorithms the configuration accepts, `identity.algorithms` (SGN-3.10).
+    /// The signature algorithms the entry accepts (SGN-3.10).
     pub algorithms: &'a [SignatureAlgorithm],
     /// The keys of the issuer (SGN-3.11).
     pub keys: &'a JsonWebKeySet,
@@ -48,6 +48,28 @@ impl CheckedLogoutToken {
 impl fmt::Debug for CheckedLogoutToken {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("CheckedLogoutToken(..)")
+    }
+}
+
+/// The `iss` the logout token `token` states, not verified: it only picks the issuer entry the
+/// token is then checked against, its signature and its `iss` included (REL-5.6). `None` when the
+/// token is over 16 KiB, is not in compact form, or its payload is not a JSON object whose `iss` is
+/// a text: such a token is of no issuer.
+#[must_use]
+pub fn stated_issuer(token: &SecretText) -> Option<String> {
+    let token = token.expose();
+    if token.len() > MOST_TOKEN_BYTES {
+        return None;
+    }
+    let mut parts = token.split('.');
+    let (Some(_), Some(payload), Some(_), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return None;
+    };
+    match Claims::read(&from_base64url(payload)?)?.text("iss") {
+        Claim::Present(issuer) => Some(issuer.to_owned()),
+        Claim::Absent | Claim::Other => None,
     }
 }
 

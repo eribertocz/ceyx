@@ -6,14 +6,14 @@
 //! counts a request toward the requests of its person (ADM-5.6).
 
 use ceyx_activity_log::record::{Act, Ended};
-use ceyx_contracts::error::{ErrorClass, Failure};
+use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure};
 use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
 };
 use ceyx_index::library::TextNameForm;
 use ceyx_limits::{PersonKey, Requester};
 use ceyx_sign_in::attempt::{ProviderMetadata, SecretText};
-use ceyx_sign_in::id_token::LogoutTokenExpectations;
+use ceyx_sign_in::id_token::{LogoutTokenExpectations, stated_issuer};
 use ceyx_sign_in::session::ValidSession;
 use ceyx_sign_in::sign_out::{BackChannel, BackChannelOutcome, SignedOut};
 use ceyx_web_door::capabilities::{RoleFuture, RoleOfRequest};
@@ -30,7 +30,7 @@ use super::shared::{Shared, feed_left};
 /// Which routes a [`FeedRoutes`] serves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FeedRoutesKind {
-    /// `GET /signin` and `GET /signin/return` (SGN-3).
+    /// `GET /signin` and the return address of every issuer entry (SGN-3, REL-5.5).
     SignIn,
     /// `GET` and `PATCH /me`, `GET /me/sessions` and `DELETE /me/sessions/{session}` (CON-19).
     Person,
@@ -68,15 +68,14 @@ impl FeedRoutes {
                     randomness: shared.randomness,
                     server: shared.server.clone(),
                     calls: shared.calls.as_ref(),
-                    provider: &shared.provider,
-                    identity: &shared.values.identity,
-                    attempts: &shared.values.attempts,
+                    entries: &shared.values.entries,
                     limits: &shared.values.limits,
                     grants: &shared.grants,
                     index: &shared.index,
                     feed,
                     memory: &shared.memory,
                     session_limits: shared.values.session_limits,
+                    issuers: &shared.values.issuers,
                     recorder: &shared.recorder,
                     refusals: &shared.metrics,
                 };
@@ -112,6 +111,7 @@ async fn person_reply(
         feed,
         memory: &shared.memory,
         session_limits: shared.values.session_limits,
+        issuers: &shared.values.issuers,
         forms: &forms,
         roles: &shared.grants,
     };
@@ -216,18 +216,13 @@ impl SignOutPorts for ServerPorts {
         })
     }
 
-    fn provider(&self) -> SignOutFuture<'_, Option<ProviderMetadata>> {
+    fn provider<'port>(
+        &'port self,
+        issuer: &'port str,
+    ) -> SignOutFuture<'port, Option<ProviderMetadata>> {
         Box::pin(async move {
-            let shared = self.0;
-            if shared
-                .issuer
-                .refresh(&shared.issuer_source())
-                .await
-                .is_err()
-            {
-                return None;
-            }
-            shared.issuer.metadata().await
+            let index = self.0.entry_of(issuer)?;
+            self.0.refresh_issuer(index).await.ok()?.metadata().await
         })
     }
 
@@ -237,16 +232,24 @@ impl SignOutPorts for ServerPorts {
 }
 
 impl BackChannelPorts for ServerPorts {
+    /// The entry whose issuer the token states is picked before anything else, and nothing is asked
+    /// of any provider for a token of none (REL-5.6).
     fn sign_out(
         &self,
         token: SecretText,
     ) -> SignOutFuture<'_, Result<BackChannelOutcome, Failure>> {
         Box::pin(async move {
             let shared = self.0;
-            shared.issuer.refresh(&shared.issuer_source()).await?;
-            let issuer = shared.issuer.held().await;
+            let kept = shared.feed.read().await;
+            let feed = kept.as_ref().ok_or_else(feed_left)?;
+            let refused = || Failure::new(ErrorCode::SIGN_TOKEN_INVALID);
+            let index = stated_issuer(&token)
+                .and_then(|issuer| shared.entry_of(&issuer))
+                .ok_or_else(refused)?;
+            let entry = shared.values.entries.get(index).ok_or_else(refused)?;
+            let issuer = shared.refresh_issuer(index).await?.held().await;
             let read = issuer.as_ref().ok_or_else(Failure::internal)?;
-            let identity = &shared.values.identity;
+            let identity = &entry.identity;
             let back_channel = BackChannel {
                 sessions: shared.sessions(),
                 seen: &shared.seen,
@@ -258,8 +261,7 @@ impl BackChannelPorts for ServerPorts {
                     now: shared.clock.wall_time(),
                 },
             };
-            let kept = shared.feed.read().await;
-            let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
+            let mut feed = feed.lock().await;
             let mut memory = shared.held_sessions().await;
             back_channel.sign_out(&mut feed, &mut memory, &token).await
         })
