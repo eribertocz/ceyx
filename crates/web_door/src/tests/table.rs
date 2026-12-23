@@ -64,9 +64,9 @@ fn sample_path(route: &Route) -> String {
 }
 
 #[test]
-fn con_26_5_the_table_holds_134_routes() {
+fn con_26_5_the_table_holds_135_routes() {
     let table = route_table().unwrap();
-    assert_eq!(table.routes().len(), 134);
+    assert_eq!(table.routes().len(), 135);
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn con_26_5_every_route_of_the_specification_is_in_the_table() {
             count += 1;
         }
     }
-    assert_eq!(count, 52 + 17);
+    assert_eq!(count, 52 + 18);
 }
 
 #[test]
@@ -142,5 +142,5 @@ fn con_27_3_con_26_7_each_route_outside_api_comes_in_the_version_of_its_row() {
             count += 1;
         }
     }
-    assert_eq!(count, 16);
+    assert_eq!(count, 17);
 }

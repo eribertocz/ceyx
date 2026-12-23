@@ -12,12 +12,13 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
 use ceyx_http_client::HttpClient;
 use ceyx_index::session::SessionIndex;
-use ceyx_sign_in::session::{SessionLimits, Sessions};
+use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits, Sessions};
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::session::{SealedSteps, SessionKeys};
 use ceyx_storage::store::{ObjectStore, StoreOpening, named_store};
 
 use crate::delayed_store::DelayedStore;
+use crate::installation::ISSUER;
 
 /// The hexadecimal digits of the key, in order.
 const DIGITS: &[u8; 16] = b"0123456789abcdef";
@@ -80,6 +81,8 @@ pub(crate) struct Server {
     pub(crate) keys: SessionKeys,
     /// The index of sessions of the server.
     pub(crate) index: SessionIndex,
+    /// The issuers configured.
+    issuers: ConfiguredIssuers,
     /// The ports of the run.
     pub(crate) ports: Ports,
 }
@@ -105,6 +108,7 @@ impl Server {
             identity: identity(ports)?,
             keys: SessionKeys::from_configured(&[key.0.as_bytes()])?,
             index: SessionIndex::new(),
+            issuers: ConfiguredIssuers::new([ISSUER.to_owned()]),
             ports: ports.clone(),
         })
     }
@@ -126,6 +130,7 @@ impl Server {
             steps: self.steps(),
             index: &self.index,
             limits: LIMITS,
+            issuers: &self.issuers,
         }
     }
 

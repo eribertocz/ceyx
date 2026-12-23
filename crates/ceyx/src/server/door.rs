@@ -1,4 +1,4 @@
-//! The web door of the server with a handler for every route up to 0.3.0 that another module
+//! The web door of the server with a handler for every route up to 0.4.0 that another module
 //! serves (CON-27, CON-26.7), the limit of the requests of each person (ADM-5.1, ADM-5.6), the
 //! key set of `keys.signing` (SGN-11.1), and the count of the requests in course around it
 //! (ADM-8.6).
@@ -60,8 +60,12 @@ const ADMINISTRATION_ROUTES: [(HttpMethod, &str); 3] = [
     (Delete, "/api/v1/admin/…"),
 ];
 
-/// The routes of sign-in (SGN-3).
-const SIGN_IN_ROUTES: [(HttpMethod, &str); 2] = [(Get, "/signin"), (Get, "/signin/return")];
+/// The routes of sign-in (SGN-3, REL-5.5).
+const SIGN_IN_ROUTES: [(HttpMethod, &str); 3] = [
+    (Get, "/signin"),
+    (Get, "/signin/return"),
+    (Get, "/signin/return/{issuer}"),
+];
 
 /// The default of `limits.requests_per_minute` and of `limits.program_requests_per_minute`
 /// (CFG-7.1, CFG-7.2), for a configuration that does not hold the key.
@@ -80,7 +84,7 @@ impl Readiness for ServerReadiness {
         let library = &shared.library;
         let index_current = library.start.readiness() == Ok(IndexReadiness::Ready)
             && library.following.behind(shared.clock.monotonic()).is_ok();
-        index_current && shared.issuer.is_loaded() && !shared.is_stopping()
+        index_current && shared.issuers.is_loaded() && !shared.is_stopping()
     }
 }
 
@@ -120,7 +124,7 @@ impl Handler for CountedDoor {
     }
 }
 
-/// The door of `shared` and `configuration`, with every handler up to 0.3.0.
+/// The door of `shared` and `configuration`, with every handler up to 0.4.0.
 ///
 /// # Errors
 ///

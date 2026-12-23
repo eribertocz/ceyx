@@ -54,7 +54,7 @@ fn adm_6_1_test_case_9_not_ready_while_loading_behind_without_keys_or_stopping()
         .enable_all()
         .build()
         .unwrap()
-        .block_on(shared.issuer.refresh(&shared.issuer_source()))
+        .block_on(shared.refresh_issuer(0))
         .unwrap();
     assert!(readiness.is_ready());
     clock.advance(Duration::from_secs(10));
@@ -85,7 +85,7 @@ fn request(route: ceyx_http_server::Route) -> InboundRequest {
 }
 
 #[test]
-fn adm_7_13_con_26_7_every_route_up_to_0_3_0_has_its_handler() {
+fn adm_7_13_con_26_7_every_route_up_to_0_4_0_has_its_handler() {
     let clock = manual_clock();
     let (shared, configuration) = state("handlers", &clock);
     let secrets = read_secrets(&configuration, &secrets()).unwrap();
@@ -99,9 +99,7 @@ fn adm_7_13_con_26_7_every_route_up_to_0_3_0_has_its_handler() {
         .unwrap();
     shared.library.start.loaded().unwrap();
     shared.library.following.completed_at(clock.monotonic());
-    runtime
-        .block_on(shared.issuer.refresh(&shared.issuer_source()))
-        .unwrap();
+    runtime.block_on(shared.refresh_issuer(0)).unwrap();
     let table = route_table().unwrap();
     let served: Vec<_> = table
         .routes()
@@ -109,7 +107,7 @@ fn adm_7_13_con_26_7_every_route_up_to_0_3_0_has_its_handler() {
         .filter(|route| route.from <= CURRENT_VERSION)
         .cloned()
         .collect();
-    assert_eq!(served.len(), 31);
+    assert_eq!(served.len(), 32);
     for route in served {
         let label = route.label();
         let reply = runtime.block_on(door.handle(request(route)));
@@ -145,9 +143,7 @@ fn adm_6_1_alive_and_ready_answer_200_and_not_ready_503_with_no_body() {
     assert_eq!(ask("/readyz"), not_ready);
     shared.library.start.loaded().unwrap();
     shared.library.following.completed_at(clock.monotonic());
-    runtime
-        .block_on(shared.issuer.refresh(&shared.issuer_source()))
-        .unwrap();
+    runtime.block_on(shared.refresh_issuer(0)).unwrap();
     assert_eq!(ask("/readyz"), ok());
     shared.stopping.store(true, Ordering::SeqCst);
     assert_eq!(ask("/readyz"), not_ready);

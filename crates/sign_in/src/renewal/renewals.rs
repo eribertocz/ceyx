@@ -5,35 +5,30 @@ use ceyx_contracts::error::Failure;
 use ceyx_crypto::{JsonWebKeySet, SignatureAlgorithm};
 use ceyx_roles::RoleGrants;
 use ceyx_storage::feed::FeedWriter;
-use ceyx_storage::sequence::Step;
-use ceyx_storage::session::{
-    ClaimOutcome, HeldSessions, SessionIdentifier, TokenGeneration, claim_renewal, takes_over,
-};
+use ceyx_storage::session::{HeldSessions, SessionIdentifier};
 
-use super::claim::claim_step;
-use super::due::{access_token_sendable, renewal_due};
-use super::end::{Current, current, end_session};
 use super::outcome::{HeldClaim, Renewal, WatchedClaim};
-use super::pauses::retry_pause;
-use crate::attempt::{
-    ClientIdentity, GroupsSource, ProviderCalls, ProviderMetadata, RefreshAnswer, refresh,
-};
-use crate::session::{SessionRecord, Sessions};
+use super::parts::RenewalStart;
+use crate::attempt::{ClientIdentity, GroupsSource, ProviderCalls, ProviderMetadata};
+use crate::session::Sessions;
 
-/// What a renewal needs of the configuration of the installation.
+/// What a renewal needs of the configuration: the issuer entry of the session and the roles.
 #[derive(Clone, Copy, Debug)]
 pub struct RenewalSettings<'a> {
-    /// The signature algorithms the configuration accepts, `identity.algorithms` (SGN-3.10).
+    /// The signature algorithms the entry accepts (SGN-3.10).
     pub algorithms: &'a [SignatureAlgorithm],
-    /// The claim of the groups, `identity.groups_claim` (SGN-2.4).
+    /// The claim of the groups of the entry (SGN-2.4).
     pub groups_claim: &'a str,
-    /// Where the groups are read, `identity.groups_from` (SGN-2.4).
+    /// Where the groups of the entry are read (SGN-2.4).
     pub groups_from: GroupsSource,
+    /// What is written before each group the entry sends, its `group_prefix` (REL-5.3).
+    pub group_prefix: &'a str,
     /// The roles the groups give (SGN-6.2).
     pub grants: &'a RoleGrants,
 }
 
-/// The renewals of one server: its sessions, its provider, its keys and Ceyx as its client.
+/// The renewals of one server at one issuer entry: its sessions, the provider of the entry, its
+/// keys and Ceyx as its client.
 pub struct Renewals<'a> {
     /// The sessions of the server, with its clock and randomness ports (SGN-1.6).
     pub sessions: Sessions<'a>,
@@ -65,22 +60,8 @@ impl Renewals<'_> {
         memory: &mut HeldSessions,
         identifier: &SessionIdentifier,
     ) -> Result<Renewal, Failure> {
-        let Current::Live(step, record) = current(&self.sessions, memory, identifier).await? else {
-            return Ok(Renewal::Ended);
-        };
-        if !renewal_due(&record.tokens, self.sessions.steps.clock.wall_time()) {
-            return Ok(Renewal::NotDue);
-        }
-        let generation = record.tokens.generation;
-        self.claim(
-            feed,
-            memory,
-            identifier,
-            (generation, None),
-            (step, record),
-            0,
-        )
-        .await
+        let start = self.start_renew(feed, memory, identifier).await?;
+        self.ask_and_keep(feed, memory, identifier, start).await
     }
 
     /// Waits for the result of the claim `watched` of another server (SGN-5.4): the session
@@ -97,19 +78,8 @@ impl Renewals<'_> {
         identifier: &SessionIdentifier,
         watched: WatchedClaim,
     ) -> Result<Renewal, Failure> {
-        memory.read_again(identifier)?;
-        let Current::Live(step, record) = current(&self.sessions, memory, identifier).await? else {
-            return Ok(Renewal::Ended);
-        };
-        if record.tokens.generation > watched.generation {
-            return Ok(Renewal::Renewed(*record));
-        }
-        if !takes_over(watched.since, self.sessions.steps.clock.monotonic()) {
-            return Ok(Renewal::Watching(watched));
-        }
-        let claim = (watched.generation, Some(watched.claim));
-        self.claim(feed, memory, identifier, claim, (step, record), 0)
-            .await
+        let start = self.start_watch(feed, memory, identifier, watched).await?;
+        self.ask_and_keep(feed, memory, identifier, start).await
     }
 
     /// Tries again the renewal of the claim `held`, after its pause, while the provider could
@@ -127,91 +97,23 @@ impl Renewals<'_> {
         identifier: &SessionIdentifier,
         held: HeldClaim,
     ) -> Result<Renewal, Failure> {
-        let Current::Live(step, record) = current(&self.sessions, memory, identifier).await? else {
-            return Ok(Renewal::Ended);
-        };
-        if record.tokens.generation > held.generation {
-            return Ok(Renewal::Renewed(*record));
-        }
-        let claim = (held.generation, Some(held.claim));
-        let session = (step, record);
-        self.claim(feed, memory, identifier, claim, session, held.failures)
-            .await
+        let start = self.start_retry(feed, memory, identifier, held).await?;
+        self.ask_and_keep(feed, memory, identifier, start).await
     }
 
-    /// Claims the renewal of generation `claim.0` after the claim step `claim.1` (STO-7.2), the
-    /// session's last step and the record it holds being `session`, after `failures` tries that
-    /// could not reach the provider; renews when this server created the claim.
-    async fn claim(
+    /// What `start` leaves to do, done with the sessions held.
+    async fn ask_and_keep(
         &self,
         feed: &mut FeedWriter<'_>,
         memory: &mut HeldSessions,
         identifier: &SessionIdentifier,
-        claim: (TokenGeneration, Option<Step>),
-        session: (Step, Box<SessionRecord>),
-        failures: u32,
+        start: RenewalStart,
     ) -> Result<Renewal, Failure> {
-        let (generation, after) = claim;
-        let steps = &self.sessions.steps;
-        let new_step = claim_step(steps.clock.wall_time()).ok_or_else(Failure::internal)?;
-        match claim_renewal(steps, identifier, generation, after.as_ref(), new_step).await? {
-            ClaimOutcome::Renew(claimed) => {
-                let held = HeldClaim {
-                    generation,
-                    claim: claimed,
-                    failures,
-                    pause: std::time::Duration::ZERO,
-                };
-                self.refresh_held(feed, memory, identifier, held, session)
-                    .await
-            }
-            ClaimOutcome::Watch(taken) => Ok(Renewal::Watching(WatchedClaim {
-                generation,
-                claim: taken,
-                since: steps.clock.monotonic(),
-            })),
-            ClaimOutcome::NotOpened => {
-                end_session(&self.sessions, feed, memory, identifier, session.0).await
-            }
-        }
-    }
-
-    /// Refreshes the tokens of the session whose last step and record are `session`, under the
-    /// claim `held` this server created (SGN-5.5): the provider refuses, and the session ends; it
-    /// cannot be reached, and the session goes on while its access token is valid, to be tried
-    /// again after the next pause; it answers, and the session is renewed.
-    async fn refresh_held(
-        &self,
-        feed: &mut FeedWriter<'_>,
-        memory: &mut HeldSessions,
-        identifier: &SessionIdentifier,
-        held: HeldClaim,
-        session: (Step, Box<SessionRecord>),
-    ) -> Result<Renewal, Failure> {
-        let (step, record) = session;
-        let Some(refresh_token) = &record.tokens.refresh_token else {
-            return end_session(&self.sessions, feed, memory, identifier, step).await;
-        };
-        let steps = &self.sessions.steps;
-        let ports = (steps.clock, steps.randomness);
-        let answer = refresh(self.calls, self.provider, self.client, refresh_token, ports).await?;
-        match answer {
-            RefreshAnswer::Tokens(answer) => {
-                self.renewed(feed, memory, identifier, (step, *record), answer)
-                    .await
-            }
-            RefreshAnswer::Unreachable
-                if access_token_sendable(&record.tokens, steps.clock.wall_time()) =>
-            {
-                let failures = held.failures.saturating_add(1);
-                Ok(Renewal::Unreachable(HeldClaim {
-                    failures,
-                    pause: retry_pause(failures, steps.randomness)?,
-                    ..held
-                }))
-            }
-            RefreshAnswer::Refused | RefreshAnswer::Unreachable => {
-                end_session(&self.sessions, feed, memory, identifier, step).await
+        match start {
+            RenewalStart::Answered(renewal) => Ok(*renewal),
+            RenewalStart::Ask(claimed) => {
+                let asked = self.ask(*claimed).await?;
+                self.keep(feed, memory, identifier, asked).await
             }
         }
     }

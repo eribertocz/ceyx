@@ -15,7 +15,7 @@ use ceyx_index::follow::Follower;
 use ceyx_index::session::{
     SESSION_BODY_VERSION, SESSION_CONTRACT, SealedView, SessionEntry, SessionIndex, SessionPerson,
 };
-use ceyx_sign_in::session::{SessionLimits, Sessions};
+use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits, Sessions};
 use ceyx_storage::feed::{FeedRecord, FeedWriter, Layout, Version};
 use ceyx_storage::sequence::{NewStep, SequenceName, StepHolding, WriteOutcome};
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionIdentifier, SessionKeys};
@@ -26,6 +26,9 @@ const SESSION_KEY: &[u8] = b"202122232425262728292a2b2c2d2e2f3031323334353637383
 
 /// The feed identity of the second server.
 const SECOND: &str = "01938f2a-0000-7000-8000-0000000000bb";
+
+/// The issuer of the people, the only one configured.
+const ISSUER: &str = "https://issuer.example";
 
 /// How long after its end a session may still be honored (STO-5.10).
 const FAIL_CLOSED: Duration = Duration::from_secs(10);
@@ -98,7 +101,7 @@ fn sign_of_life() -> FeedRecord {
 /// Creates the live session `number` with `steps`, announced and done in `feed`.
 async fn create(steps: &SealedSteps<'_>, feed: &mut FeedWriter<'_>, number: u8) -> SequenceName {
     let entry = SessionEntry {
-        person: SessionPerson::new("https://issuer.example".to_owned(), "ada".to_owned()),
+        person: SessionPerson::new(ISSUER.to_owned(), "ada".to_owned()),
         sid: None,
         kind: SessionsSessionKind::Person,
         started: steps.clock.wall_time(),
@@ -224,7 +227,7 @@ fn sealed<'a>(
 /// The first server on `store`, its feed started and its first sign of life written.
 async fn start<'a>(
     store: &'a Reached<'a>,
-    index: &'a SessionIndex,
+    (index, issuers): (&'a SessionIndex, &'a ConfiguredIssuers),
     (keys, clock): (&'a SessionKeys, &'a ManualClock),
 ) -> First<'a> {
     let version = Version::parse("0.4.0").unwrap();
@@ -236,6 +239,7 @@ async fn start<'a>(
         sessions: Sessions {
             steps: sealed(store, (keys, clock), feed.identity().clone()),
             index,
+            issuers,
             limits: SessionLimits {
                 idle: Duration::from_hours(2),
                 longest: Duration::from_hours(12),
@@ -257,7 +261,8 @@ async fn sto_5_9_sto_5_10_sessions_ended_by_a_server_whose_feed_was_closed_are_r
     let clock = ManualClock::new(WallTime::from_unix_nanoseconds(1_796_893_200_000_000_000));
     let keys = SessionKeys::from_configured(&[SESSION_KEY]).unwrap();
     let index = SessionIndex::new();
-    let mut first = start(&first_store, &index, (&keys, &clock)).await;
+    let issuers = ConfiguredIssuers::new([ISSUER.to_owned()]);
+    let mut first = start(&first_store, (&index, &issuers), (&keys, &clock)).await;
     let old = first.feed.identity().clone();
     let (ended_while_cut, ended_after) = (first.create(1).await, first.create(2).await);
     let own = Uuid::parse(SECOND).unwrap();

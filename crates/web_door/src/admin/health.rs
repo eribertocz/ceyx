@@ -11,12 +11,13 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use ceyx_contracts::document::{SafeInteger, canonical_bytes};
+use ceyx_contracts::document::{Identifier, SafeInteger, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     HealthContract, HealthDamageItem, HealthDocument, HealthIdentityProvider,
-    HealthIdentityProviderState, HealthIndex, HealthLimits, HealthServersItem, HealthStorage,
-    HealthStorageState, Instant, write_health,
+    HealthIdentityProviderState, HealthIdentityProvidersItem, HealthIdentityProvidersItemState,
+    HealthIndex, HealthLimits, HealthServersItem, HealthStorage, HealthStorageState, Instant,
+    write_health,
 };
 use ceyx_http_server::{Reply, ReplyBody, Status};
 
@@ -55,12 +56,24 @@ pub struct DamageFound {
     pub finding: String,
 }
 
+/// The identity provider of an issuer entry, as Health lists it (REL-5.8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProviderObserved {
+    /// The `id` of the entry.
+    pub id: Identifier,
+    /// The name of the entry.
+    pub name: String,
+    /// Whether the last read of its discovery document reached it (ADM-6.1).
+    pub state: HealthIdentityProviderState,
+    /// When that read was made.
+    pub checked_at: Instant,
+}
+
 /// What the server tells Health, read when the route is asked.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Observed {
-    /// The identity provider: whether the last read of its discovery document reached it, and
-    /// when (ADM-6.1).
-    pub identity_provider: (HealthIdentityProviderState, Instant),
+    /// The identity provider of each issuer entry, in the order of the configuration (REL-5.8).
+    pub identity_providers: Vec<ProviderObserved>,
     /// The state of storage, the last proof (STO-4.2) and the offset of the clock in whole
     /// seconds (STO-4.5).
     pub storage: (HealthStorageState, Instant, i64),
@@ -130,6 +143,40 @@ pub(super) fn configurations_differ(servers: &[ServerAlive]) -> bool {
     })
 }
 
+/// `damage` as the items of `damage`: the newest first, at most [`MOST_DAMAGE`] (CON-67.5).
+fn damage_items(mut damage: Vec<DamageFound>) -> Vec<HealthDamageItem> {
+    damage.sort_by(|left, right| right.found_at.as_str().cmp(left.found_at.as_str()));
+    damage.truncate(MOST_DAMAGE);
+    damage
+        .into_iter()
+        .map(|found| HealthDamageItem {
+            finding: found.finding,
+            found_at: found.found_at,
+            sequence: found.sequence,
+        })
+        .collect()
+}
+
+/// `providers` as the items of `identity_providers`, in their order (REL-5.8).
+fn providers_items(providers: Vec<ProviderObserved>) -> Vec<HealthIdentityProvidersItem> {
+    providers
+        .into_iter()
+        .map(|provider| HealthIdentityProvidersItem {
+            checked_at: provider.checked_at,
+            id: provider.id,
+            name: provider.name,
+            state: match provider.state {
+                HealthIdentityProviderState::Reachable => {
+                    HealthIdentityProvidersItemState::Reachable
+                }
+                HealthIdentityProviderState::Unreachable => {
+                    HealthIdentityProvidersItemState::Unreachable
+                }
+            },
+        })
+        .collect()
+}
+
 /// `ceyx.health` of `observed`, the index of `index` (entries, bytes) and the count `damaged` of
 /// the last finished verification.
 ///
@@ -144,26 +191,24 @@ pub(super) fn health_document(
     let mut servers = observed.servers;
     servers.sort_by(|left, right| left.name.cmp(&right.name));
     servers.truncate(MOST_SERVERS);
-    let mut damage = observed.damage;
-    damage.sort_by(|left, right| right.found_at.as_str().cmp(left.found_at.as_str()));
-    damage.truncate(MOST_DAMAGE);
-    let (state, checked_at) = observed.identity_provider;
+    let first = observed
+        .identity_providers
+        .first()
+        .map(|provider| HealthIdentityProvider {
+            checked_at: provider.checked_at.clone(),
+            state: provider.state,
+        })
+        .ok_or_else(Failure::internal)?;
     let (storage_state, last_proof_at, offset) = observed.storage;
     Ok(HealthDocument {
         configurations_differ: configurations_differ(&servers),
         contract: HealthContract::CeyxHealth,
         contract_version: HEALTH_VERSION.to_owned(),
-        damage: damage
-            .into_iter()
-            .map(|found| HealthDamageItem {
-                finding: found.finding,
-                found_at: found.found_at,
-                sequence: found.sequence,
-            })
-            .collect(),
+        damage: damage_items(observed.damage),
         damaged: damaged.map(integer).transpose()?,
         feeds_lag_seconds: integer(observed.feeds_lag_seconds)?,
-        identity_provider: HealthIdentityProvider { checked_at, state },
+        identity_provider: first,
+        identity_providers: Some(providers_items(observed.identity_providers)),
         index: HealthIndex {
             entries: integer(index.0)?,
             memory_bytes: integer(index.1)?,

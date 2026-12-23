@@ -6,9 +6,10 @@ use super::{SESSION_KEY, Secrets, configuration_text, folder, secrets};
 use crate::server::configuration_hash::configuration_hash;
 
 /// The hash of the configuration of the tests with `from` written as `to`, its secrets those of
-/// the tests with `session_key` as `SESSION_KEY`.
-fn hash(from: &str, to: &str, session_key: &'static str) -> String {
-    let folder = folder("configuration-hash");
+/// the tests with `session_key` as `SESSION_KEY`, in the folder `name`, which no other test has:
+/// each hash empties it.
+fn hash_in(name: &str, (from, to): (&str, &str), session_key: &'static str) -> String {
+    let folder = folder(name);
     let text = configuration_text(&folder, 8443);
     assert!(text.contains(from), "{from}");
     let configuration = read(&text.replace(from, to), &Registry::installation_0_4_0()).unwrap();
@@ -21,6 +22,8 @@ fn hash(from: &str, to: &str, session_key: &'static str) -> String {
 
 #[test]
 fn sto_7_5_the_hash_leaves_out_the_name_and_tells_a_setting_and_a_key_apart() {
+    let hash =
+        |from, to, session_key| hash_in("configuration-hash-setting", (from, to), session_key);
     let same = hash("[server]\n", "[server]\n", SESSION_KEY);
     assert_eq!(
         same,
@@ -72,6 +75,7 @@ fn sto_7_5_the_hash_tells_each_source_of_credentials_and_each_kind_of_value_apar
 
 #[test]
 fn rel_3_4_rel_3_5_sto_7_5_the_hash_tells_an_issuer_entry_and_a_mapped_role_apart() {
+    let hash = |from, to, session_key| hash_in("configuration-hash-entry", (from, to), session_key);
     let entry = "client_id = \"ceyx\"\n";
     let mapping = |role: &str| format!("[roles.mapping]\nstaff = \"{role}\"\n\n[keys]\n");
     let mut hashes = vec![

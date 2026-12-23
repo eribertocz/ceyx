@@ -246,18 +246,22 @@ Register one client for Ceyx at the provider:
 - **Signature of the ID token:** one of the algorithms of `algorithms`, from `RS256`,
   `PS256`, `ES256` and `EdDSA` (CFG-3.3, SGN-2.3).
 - **Scopes:** allow `openid`, `accipiter:discover` and `accipiter:query` (SGN-5.1, SGN-2.6).
+- **Accipiter:** a provider that gives these scopes only to a request that names Accipiter in
+  `resource` (RFC 8707) knows it by the value of `accipiter.resource`, which Ceyx sends when it is an
+  absolute URI without a fragment (SGN-5.1).
 
 ### The return address
 
-The only return address of Ceyx is the public address followed by `/signin/return`
-(SGN-3.3). With the configuration above:
+The return address of the first entry of `identity.issuers` is the public address followed by
+`/signin/return` (SGN-3.3, REL-5.5). With the configuration above:
 
 ```text
 https://ceyx.example.com/signin/return
 ```
 
 The public address is `server.address`; outside development mode it is `https` (ADM-8.3,
-CFG-1.9).
+CFG-1.9). Every entry after the first has its own return address
+([a second identity provider](#a-second-identity-provider)).
 
 ### The groups claim
 
@@ -299,6 +303,54 @@ lasts is set by `session.idle` and `session.longest` (CFG-3.10 to CFG-3.13, SGN-
   ```text
   https://ceyx.example.com/backchannel-logout
   ```
+
+### A second identity provider
+
+One installation can sign in the people of up to eight identity providers at the same time, such as
+two companies that share it (REL-3.1, REL-5.1). Add one entry to `identity.issuers` for each, after
+the first:
+
+```text
+[[identity.issuers]]
+id = "partner"
+name = "Example Partner"
+issuer = "https://id.partner.example.com"
+client_id = "ceyx"
+client_secret = { file = "/run/ceyx/partner-client-secret" }
+group_prefix = "partner/"
+
+[roles.mapping]
+"partner/analysts" = "author"
+"partner/everyone" = "reader"
+```
+
+- **Its return address** is the public address followed by `/signin/return/` and the `id` of the
+  entry (REL-5.5). Register it, and only it, with the client of that provider:
+
+  ```text
+  https://ceyx.example.com/signin/return/partner
+  ```
+
+  Add new entries after those you have, and keep the first one first: then no address already
+  registered changes (REL-5.5). The addresses after sign-out and of the back-channel sign-out are
+  the same for every provider.
+- **Its name** is what people read when they choose where to sign in; without `name` it is the host
+  of `issuer` (REL-3.4, REL-5.8).
+- **Its groups.** Each provider chooses the names of the groups it sends. If the administrators of the
+  second provider must not give roles in your installation by naming a group as one of yours, set
+  `group_prefix`: it is written before every group of that provider, before any role is worked out
+  (REL-5.3). With the entry above, a group `admins` of the partner is `partner/admins`, and gives
+  nothing until `roles` names it so. Write the prefix also in the groups of `roles` that are meant
+  for its people. An entry without a prefix can bring a group of any name, those that start with the
+  prefix of another included: leave it out only for a provider you trust with every role.
+- **Its people** are other people, even with the name, the e-mail or the `sub` of somebody at another
+  provider: each has their own roles, preferences and personal folder (REL-5.2).
+
+A provider that does not answer changes nothing for the people of the others (REL-5.1). `ceyx check`
+fails when any provider fails, and says which; `ceyx serve` writes the same lines and starts when at
+least one passed and the others are only unavailable, and reads those again until they answer
+(REL-5.7). Health shows the state of each (REL-5.8). When you take an entry away and restart, the
+sessions of its people end at their next use (REL-5.6).
 
 ## 4. The proxy
 
@@ -346,14 +398,14 @@ When Ceyx sits behind a proxy, list the proxies it trusts for the client's addre
 ### Health checks
 
 `GET /healthz` answers when the process is alive and `GET /readyz` when the server is ready,
-the identity keys loaded included; neither needs a sign-in (ADM-6.1). A proxy that balances
+the identity keys of at least one provider loaded included; neither needs a sign-in (ADM-6.1). A proxy that balances
 several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-6.1).
 
 ## 5. Checking the installation
 
 `ceyx check` validates a configuration without starting, one line per check and the detail
 only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
-document (`identity.discovery`, SGN-2.2, SGN-2.12). Run it after each change of the
+document (`identity.discovery`, SGN-2.2, SGN-2.12), that of every entry (REL-5.7). Run it after each change of the
 configuration, then start the server with `ceyx serve` (ADM-7.13).
 
 ### Upgrading from 0.3.0

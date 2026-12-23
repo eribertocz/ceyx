@@ -5,14 +5,16 @@ use ceyx_roles::{Groups, Role};
 
 use super::renewals::Renewals;
 use crate::attempt::{GroupsSource, SecretText, TokenAnswer, read_user_information};
-use crate::id_token::{ExpectedNonce, IdTokenExpectations, ValidatedIdToken, validate_id_token};
+use crate::id_token::{
+    ExpectedNonce, IdTokenExpectations, ValidatedIdToken, prefixed_groups, validate_id_token,
+};
 use crate::session::SessionRecord;
 
 impl Renewals<'_> {
     /// The role and groups of the person of `record` after a renewal that answered `answer`,
     /// or `None` when the session must end (SGN-1.2): an ID token that fails a check or names
     /// another person (SGN-6.5); groups that cannot be read (SGN-6.6); groups that give no role
-    /// any more (SGN-4.3, ROL-8.2).
+    /// any more (SGN-4.3, ROL-8.2). The groups have the prefix of the entry (REL-5.3).
     pub(super) async fn person_after(
         &self,
         record: &SessionRecord,
@@ -33,6 +35,7 @@ impl Renewals<'_> {
                     .groups(claim)
             }
         };
+        let groups = prefixed_groups(groups, self.settings.group_prefix);
         let role = self.settings.grants.role_of(&groups).ok()?;
         Some((role, groups))
     }
