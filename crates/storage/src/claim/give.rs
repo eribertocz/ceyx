@@ -8,6 +8,7 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 
 use super::body::{ClaimState, claim_body, claim_state_of};
 use super::name::ClaimName;
+use crate::removal::end_reason_of;
 use crate::sequence::{
     NewStep, SequenceName, Step, StepHolding, StepPlace, StepRead, StepWriter, WriteOutcome,
     end_of, read_step, state_of,
@@ -120,6 +121,9 @@ async fn reading(
     // or is still pending. The other way round its claim would look over.
     let sequence = item_sequence(&holder)?;
     let last = end_of(store, &sequence).await?;
+    if is_gone(last.as_ref())? {
+        return Ok(Reading::Free);
+    }
     let named = named_in(store, &sequence, last, &place_of(&step)).await?;
     if holders.holds(&holder, claim).await? {
         return Ok(Reading::Held);
@@ -133,12 +137,27 @@ async fn reading(
     })
 }
 
+/// Whether the sequence of an item, whose last step is `last`, ended: the item is gone, its
+/// claims are over, and no step follows that one (CON-61.1, CON-61.3).
+///
+/// # Errors
+///
+/// As [`end_reason_of`].
+fn is_gone(last: Option<&Step>) -> Result<bool, Failure> {
+    last.map_or(Ok(false), |step| {
+        end_reason_of(step).map(|reason| reason.is_some())
+    })
+}
+
 /// Settles the pending claim `claim` of `holder`: a void step that names it in the holder's
 /// sequence, after its last step (STO-3.12 step 2, STO-3.11). "Create" decides between it and
 /// a late step of the holder; the claim is read again either way.
 async fn settle(writer: &StepWriter<'_>, holder: &Identifier, claim: &Step) -> Result<(), Failure> {
     let sequence = item_sequence(holder)?;
     let last = end_of(writer.store, &sequence).await?;
+    if is_gone(last.as_ref())? {
+        return Ok(());
+    }
     let step = NewStep {
         holding: StepHolding::Void(place_of(claim)),
         record_id: None,
