@@ -42,7 +42,10 @@
   let tags: readonly string[] = $state(untrack(() => tagsOf(properties.item)));
   let typed = $state("");
   const full = $derived(tagsFull(tags));
-  const run = new ActRun(["tags"], () => properties.readAgain());
+  const run = new ActRun(
+    ["tags"],
+    untrack(() => properties.readAgain),
+  );
 
   /** Adds the tag typed, when it can be added. */
   function add(): void {
