@@ -4,6 +4,10 @@
     "lib": ["ES2023", "ESNext.Disposable", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["."],
+  "include": [
+    ".",
+    "../../src/design_layer/typeface/fontsource.d.ts",
+    "../../src/base_components/stylesheets.d.ts"
+  ],
   "exclude": []
 }

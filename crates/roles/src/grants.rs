@@ -26,6 +26,22 @@ pub struct RoleGrants {
 impl RoleGrants {
     /// The grants of the table `roles` of `configuration`; a key left out grants its role to
     /// no group.
+    ///
+    /// ```
+    /// # use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    /// use ceyx_configuration::read;
+    /// use ceyx_roles::RoleGrants;
+    ///
+    /// # let path = KeyPath::parse("roles.readers").unwrap();
+    /// # let kind = ValueKind::List { item: Box::new(ValueKind::Text { least: 1, most: 256 }), least: 1, most: 9 };
+    /// # let key = KeySpec { path, kind, default: KeyDefault::Optional };
+    /// # let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let file = "[roles]\nreaders = ['staff']\n";
+    /// let configuration = read(file, &registry).unwrap();
+    /// let grants = RoleGrants::from_configuration(&configuration);
+    /// assert!(grants.only_reader("staff"));
+    /// assert_ne!(grants, RoleGrants::default());
+    /// ```
     #[must_use]
     pub fn from_configuration(configuration: &Configuration) -> Self {
         Self {
@@ -46,6 +62,24 @@ impl RoleGrants {
     /// The highest role among the roles `groups` grant (ROL-1.4, SGN-6.2), each group matched
     /// by exact text (SGN-6.1); [`NoRole`] when none grants one (ROL-1.3).
     ///
+    /// ```
+    /// # use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    /// use ceyx_configuration::read;
+    /// use ceyx_contracts::document::Node;
+    /// use ceyx_roles::{Groups, NoRole, Role, RoleGrants};
+    ///
+    /// # let path = KeyPath::parse("roles.authors").unwrap();
+    /// # let kind = ValueKind::List { item: Box::new(ValueKind::Text { least: 1, most: 256 }), least: 1, most: 9 };
+    /// # let key = KeySpec { path, kind, default: KeyDefault::Optional };
+    /// # let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let file = "[roles]\nauthors = ['staff']\n";
+    /// let configuration = read(file, &registry).unwrap();
+    /// let grants = RoleGrants::from_configuration(&configuration);
+    /// let staff = Groups::from_claim(Some(&Node::List(vec![Node::Text("staff".to_owned())])));
+    /// assert_eq!(grants.role_of(&staff), Ok(Role::Author));
+    /// assert_eq!(grants.role_of(&Groups::default()), Err(NoRole));
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`NoRole`] when no group of `groups` is given a role.
@@ -61,6 +95,22 @@ impl RoleGrants {
     }
 
     /// Whether `group`, by exact text, is given the role Reader and no higher role (CON-17.3).
+    ///
+    /// ```
+    /// # use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    /// use ceyx_configuration::read;
+    /// use ceyx_roles::RoleGrants;
+    ///
+    /// # let path = KeyPath::parse("roles.readers").unwrap();
+    /// # let kind = ValueKind::List { item: Box::new(ValueKind::Text { least: 1, most: 256 }), least: 1, most: 9 };
+    /// # let key = KeySpec { path, kind, default: KeyDefault::Optional };
+    /// # let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let file = "[roles]\nreaders = ['staff']\n";
+    /// let configuration = read(file, &registry).unwrap();
+    /// let grants = RoleGrants::from_configuration(&configuration);
+    /// assert!(grants.only_reader("staff"));
+    /// assert!(!grants.only_reader("Staff"));
+    /// ```
     #[must_use]
     pub fn only_reader(&self, group: &str) -> bool {
         Role::ALL

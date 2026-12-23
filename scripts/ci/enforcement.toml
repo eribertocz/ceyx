@@ -34,7 +34,7 @@ test = "scripts/ci/tests/test_check_size.py::SizeCheckTest::test_eng_3_5_file_of
 [types]
 workflow = ".github/workflows/ci.yml"
 job = "types"
-version = "0.4.0"
+test = "scripts/ci/tests/test_workflows.py::BrowserChecksTest::test_tst_1_8_eng_3_11_a_wrong_property_of_a_component_fails_types"
 
 [test]
 workflow = ".github/workflows/ci.yml"
@@ -105,17 +105,17 @@ version = "0.10.0"
 [image]
 workflow = ".github/workflows/ci.yml"
 job = "image"
-issue = 778
+test = "browser/tests/end-to-end/image/planted-violation.end-to-end.ts::tst_1_8_tst_2_1_image_refuses_a_screen_with_one_pixel_changed"
 
 [interaction]
 workflow = ".github/workflows/ci.yml"
 job = "interaction"
-issue = 778
+test = "browser/tests/end-to-end/interaction/planted-violation.end-to-end.ts::tst_1_8_tst_2_5_interaction_refuses_a_control_the_keyboard_does_not_press"
 
 [accessibility]
 workflow = ".github/workflows/ci.yml"
 job = "accessibility"
-issue = 778
+test = "browser/tests/end-to-end/accessibility/planted-violation.end-to-end.ts::tst_1_8_tst_2_5_accessibility_refuses_a_button_without_a_name"
 
 [palette]
 workflow = ".github/workflows/ci.yml"
@@ -153,7 +153,8 @@ job = "error-registry"
 test = "crates/contracts/src/error/tests.rs::err_4_2_err_4_1_the_check_finds_codes_outside_the_registry"
 
 [texts]
-issue = 778
+workflow = ".github/workflows/ci.yml"
+job = "texts"
 test = "scripts/ci/tests/test_check_texts.py::TextsCheckTest::test_eng_3_17_key_missing_in_a_language_fails"
 
 [scope]

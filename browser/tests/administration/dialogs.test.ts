@@ -131,7 +131,7 @@ describe("what every dialog does (NAV-19.1, NAV-19.3)", () => {
       () => errorAnswer("CYX_LIB_STATE_CHANGED", "conflict", 409),
       1,
     );
-    await await drawAt(library, "f_sales");
+    await drawAt(library, "f_sales");
     const dialog = await dialogOf(screen, "Budget review", "Rename");
     const reads = library.sent("GET", "/entries/d_budget").length;
     await fireEvent.click(within(dialog).getByRole("button", { name: "Rename" }));
@@ -145,7 +145,7 @@ describe("what every dialog does (NAV-19.1, NAV-19.3)", () => {
       (request) => request.path.endsWith("/acts"),
       () => errorAnswer("CYX_ADM_TOO_MANY_REQUESTS", "too_many_requests", 429, 3),
     );
-    await await drawAt(library, "f_sales");
+    await drawAt(library, "f_sales");
     const dialog = await dialogOf(screen, "Budget review", "Rename");
     await fireEvent.click(within(dialog).getByRole("button", { name: "Rename" }));
     await waitFor(() =>
@@ -195,7 +195,7 @@ describe("new folder, tags and delete (NAV-19.2, NAV-19.4, NAV-19.8)", () => {
 
   test("nav_19_1_while_the_act_is_sent_a_second_press_does_nothing", async () => {
     const library = sales();
-    await await drawAt(library, "f_sales");
+    await drawAt(library, "f_sales");
     const dialog = await dialogOf(screen, "Budget review", "Rename");
     library.held.add("/entries/d_budget/acts");
     const button = within(dialog).getByRole("button", { name: "Rename" });
@@ -298,7 +298,7 @@ describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7,
   test("nav_19_5_the_test_case_14_a_folder_cannot_be_moved_into_itself_or_under_it", async () => {
     const library = sales();
     library.folders.push(folder("f_east", "East", ["view", "folders"], { parent: "f_north" }));
-    await await drawAt(library, "f_sales");
+    await drawAt(library, "f_sales");
     const dialog = await dialogOf(screen, "North", "Move");
     const names = within(dialog)
       .getAllByRole("treeitem")
@@ -361,7 +361,7 @@ describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7,
       level: "view",
     }));
     library.folders[0] = { ...library.folders[0], grants };
-    await await drawAt(library, "f_company");
+    await drawAt(library, "f_company");
     const dialog = await dialogOf(screen, "Sales", "Who can view, edit and manage");
     expect(
       within(dialog).getByRole("textbox", { name: /Group/ }).getAttribute("aria-disabled"),
@@ -398,7 +398,7 @@ describe("the preview, import and the phone (NAV-19.7, NAV-19.9, NAV-19.10)", ()
 
   test("nav_19_10_the_test_case_22_a_dialog_at_390_px_is_a_sheet", async () => {
     const library = sales();
-    await await drawAt(library, "f_sales", 390);
+    await drawAt(library, "f_sales", 390);
     const dialog = await dialogOf(screen, "Budget review", "Rename");
     expect(dialog.closest("[data-sheet]")).not.toBeNull();
   });

@@ -3,6 +3,8 @@
   the Primary Button `dialog.delete.confirm`, which sends `delete` or `delete_folder` (CON-17.7).
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import { Dialog, catalogInUse, textIn } from "../../base_components";
   import { plainAct } from "./acts";
   import DialogButtons from "./DialogButtons.svelte";
@@ -27,7 +29,10 @@
   const properties: Properties = $props();
 
   const catalog = catalogInUse();
-  const run = new ActRun([], properties.readAgain);
+  const run = new ActRun(
+    [],
+    untrack(() => properties.readAgain),
+  );
 
   /** Sends the deletion, once. */
   async function act(): Promise<void> {

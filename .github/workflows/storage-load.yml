@@ -41,10 +41,11 @@ on:
 permissions:
   contents: read
 
-# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
-# in progress is never cancelled; while it runs only the newest waiting run is kept.
+# CIN-3.17: one run at a time, in a group of its own, so that a measurement of one to two hours
+# never holds the checks of a pull request. A run in progress is never cancelled; while it runs
+# only the newest waiting run is kept.
 concurrency:
-  group: ${{ github.repository }}
+  group: storage-load
   cancel-in-progress: false
 
 jobs:

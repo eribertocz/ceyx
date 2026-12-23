@@ -26,6 +26,15 @@ pub struct PersonKey {
 
 impl PersonKey {
     /// The person `subject` of `issuer`.
+    ///
+    /// ```
+    /// use ceyx_limits::PersonKey;
+    ///
+    /// let person = PersonKey::new("https://id.example.com", "ana");
+    /// assert_eq!(person, PersonKey::new("https://id.example.com", "ana"));
+    /// assert_ne!(person, PersonKey::new("https://other.example.com", "ana"));
+    /// assert_eq!(format!("{person:?}"), "PersonKey");
+    /// ```
     #[must_use]
     pub fn new(issuer: &str, subject: &str) -> Self {
         Self {
@@ -47,6 +56,14 @@ pub struct DeclaredProgram(String);
 
 impl DeclaredProgram {
     /// The program named `name`.
+    ///
+    /// ```
+    /// use ceyx_limits::DeclaredProgram;
+    ///
+    /// let program = DeclaredProgram::new("reports");
+    /// assert_eq!(program, DeclaredProgram::new("reports"));
+    /// assert_eq!(format!("{program:?}"), "DeclaredProgram");
+    /// ```
     #[must_use]
     pub fn new(name: &str) -> Self {
         Self(name.to_owned())
@@ -136,6 +153,21 @@ pub struct RequestLimiter {
 
 impl RequestLimiter {
     /// The counts of the limits `limits`, with no request counted yet.
+    ///
+    /// ```
+    /// use std::num::NonZeroU32;
+    ///
+    /// use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
+    /// use ceyx_limits::{PersonKey, RequestLimiter, RequestLimits, Requester};
+    ///
+    /// let limiter = RequestLimiter::new(RequestLimits { person: 1, program: 1 });
+    /// let now = ManualClock::new(WallTime::from_unix_nanoseconds(0)).monotonic();
+    /// let ana = Requester::Person(PersonKey::new("https://id.example.com", "ana"));
+    /// let luis = Requester::Person(PersonKey::new("https://id.example.com", "luis"));
+    /// assert!(limiter.count(&ana, now, NonZeroU32::MIN).is_ok());
+    /// assert!(limiter.count(&luis, now, NonZeroU32::MIN).is_ok());
+    /// assert!(limiter.count(&ana, now, NonZeroU32::MIN).is_err());
+    /// ```
     #[must_use]
     pub fn new(limits: RequestLimits) -> Self {
         Self {
@@ -146,6 +178,26 @@ impl RequestLimiter {
 
     /// Counts at `now` one request of `requester`, against this server's share of its limit
     /// when `servers_alive` servers are alive (ADM-5.3).
+    ///
+    /// ```
+    /// use std::num::NonZeroU32;
+    /// use std::time::Duration;
+    ///
+    /// use ceyx_clock_and_randomness::{Clock, ManualClock, WallTime};
+    /// use ceyx_limits::{PersonKey, RequestLimiter, RequestLimits, Requester};
+    ///
+    /// let limiter = RequestLimiter::new(RequestLimits { person: 1, program: 1 });
+    /// let ana = Requester::Person(PersonKey::new("https://id.example.com", "ana"));
+    /// let clock = ManualClock::new(WallTime::from_unix_nanoseconds(0));
+    /// let count = || limiter.count(&ana, clock.monotonic(), NonZeroU32::MIN);
+    /// assert_eq!(count(), Ok(()));
+    /// clock.advance(Duration::from_secs(20));
+    /// let refusal = count().unwrap_err();
+    /// assert_eq!(refusal.code_text(), "CYX_ADM_TOO_MANY_REQUESTS");
+    /// assert_eq!(refusal.retry_after_seconds().unwrap().get(), 40);
+    /// clock.advance(Duration::from_secs(40));
+    /// assert_eq!(count(), Ok(()));
+    /// ```
     ///
     /// # Errors
     ///

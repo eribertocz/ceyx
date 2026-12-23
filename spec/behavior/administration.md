@@ -333,7 +333,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   checks of 8.2 against requests forged from another site (SGN-4.5).
 - **ADM-8.6.** Stopping: on the signal to stop, the server answers "not ready", writes "leaving"
   (STO-7.8), finishes the requests in course for up to 30 seconds [Default], closes its streams
-  with a message that makes the browser reconnect to another server (CON-14), closes its chain
+  with a message that makes the browser reconnect to another server (CON-33.4), closes its chain
   of the activity log (STO-8.3), and ends. An export still running is ended with an explicit
   error (EXP-6.4). No act is left half done (STO-1.7).
 - **ADM-8.7.** Static files of the browser application carry their hash in their name and are

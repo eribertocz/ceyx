@@ -34,6 +34,7 @@ check:
     run "boundaries"
     run "rule-coverage"
     run "error-registry"
+    run "texts"
     run "types"
     run "spec-structure"
     run "ci-scripts"
@@ -48,9 +49,12 @@ format:
 
 # ENG-3.3, ENG-3.5, ENG-3.8: clippy pedantic as errors, functions of at most 50 lines and at most
 # two booleans in a type or among the parameters of a function (`clippy.toml`). TST-1.3: no test
-# skipped or retried in its code. ENG-5.8: every public function of Contracts has an example.
+# skipped or retried in its code. ENG-5.8: every public function of the modules it names has an
+# example. ENG-3.3, ENG-3.11, ENG-1.2: `oxlint` over the browser application, warnings as errors.
 lint:
     cargo clippy --all-targets --locked -- -D warnings
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run lint
     python3 scripts/ci/check_skips.py
     python3 scripts/ci/check_examples.py
 
@@ -116,7 +120,11 @@ error-registry:
 rule-coverage-version version:
     python3 scripts/ci/check_rule_coverage.py --version {{version}}
 
-# ENG-3.11: TypeScript in strict mode.
+# ENG-3.17, ENG-3.14: the text catalog against itself, the code and the registry of codes.
+texts:
+    python3 scripts/ci/check_texts.py
+
+# ENG-3.11: TypeScript in strict mode, the components included (`svelte-check`), without a warning.
 types:
     node --version
     npm --prefix browser ci --no-audit --no-fund

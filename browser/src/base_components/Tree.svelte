@@ -172,7 +172,7 @@
           {/if}
         </li>
       {:else}
-        <li class="item loading" role="none" aria-hidden="true" style:--level={row.level}>
+        <li class="item loading" aria-hidden="true" style:--level={row.level}>
           <span class="skeleton"></span>
         </li>
       {/if}

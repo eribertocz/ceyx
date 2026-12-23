@@ -38,6 +38,15 @@ pub struct Collation(CollatorBorrowed<'static>);
 impl Collation {
     /// The collation of `language` (CNV-4.3).
     ///
+    /// ```
+    /// use ceyx_text::collation::{Collation, InterfaceLanguage};
+    ///
+    /// let collation = Collation::of(InterfaceLanguage::English).unwrap();
+    /// let mut names = ["Item 10", "zeta", "Éclair", "Item 2"];
+    /// names.sort_by(|left, right| collation.compare(left, right));
+    /// assert_eq!(names, ["Éclair", "Item 2", "Item 10", "zeta"]);
+    /// ```
+    ///
     /// # Errors
     ///
     /// `CYX_INTERNAL` when the compiled data holds no collation for the language.
@@ -50,6 +59,16 @@ impl Collation {
     }
 
     /// The order of `left` and `right` in a list (CNV-4.3).
+    ///
+    /// ```
+    /// use std::cmp::Ordering;
+    ///
+    /// use ceyx_text::collation::{Collation, InterfaceLanguage};
+    ///
+    /// let spanish = Collation::of(InterfaceLanguage::Spanish).unwrap();
+    /// assert_eq!(spanish.compare("Item 2", "Item 10"), Ordering::Less);
+    /// assert_eq!(spanish.compare("ñu", "nz"), Ordering::Greater);
+    /// ```
     #[must_use]
     pub fn compare(&self, left: &str, right: &str) -> Ordering {
         self.0.compare(left, right)
