@@ -7,7 +7,8 @@
 //! announcements by reading their step, by "done" `abandoned`, or after 30 seconds by a void
 //! step (STO-5.8); it closes the feed of a server silent for more than 90 seconds and stops
 //! reading a feed that ended (STO-5.9); it says which servers are alive, with their version and
-//! hash of roles and keys ([`Follower::alive`], STO-7.5, STO-7.8) and whether the index is behind ([`Follower::behind`], STO-5.10). Every
+//! hash of roles and keys ([`Follower::alive`], STO-7.5, STO-7.8) and whether the index is behind ([`Follower::behind`], STO-5.10),
+//! and which feeds it cannot follow past a step ([`Follower::stopped_feeds`], STO-5.17). Every
 //! duration is measured on the monotonic time of this server's clock, never with an instant
 //! read from a step. When to go round is the caller's.
 //!
@@ -24,6 +25,7 @@ mod close;
 mod feed;
 mod ports;
 mod settle;
+mod standing;
 
 use std::time::Duration;
 
@@ -39,6 +41,9 @@ use close::{STALE_AFTER, close_stale};
 use feed::{Followed, Reading};
 use ports::{Damage, Ports, index_behind};
 use settle::Unsettled;
+use standing::Standing;
+
+pub use standing::StoppedFeed;
 
 /// The name of the registry (STO-2.3).
 const REGISTRY: &str = "registry";
@@ -77,6 +82,8 @@ pub struct Follower<'a> {
     /// The number of the last step of the registry read, or of the one the follower began after;
     /// `None` before its first.
     registry: Option<StepNumber>,
+    /// How far the registry was read.
+    registry_standing: Standing,
     /// The feeds followed, in the order the registry gave them.
     feeds: Vec<Followed>,
     /// The announcements not yet settled.
@@ -103,6 +110,7 @@ impl<'a> Follower<'a> {
                 own,
             },
             registry: None,
+            registry_standing: Standing::new(clock.monotonic()),
             feeds: Vec::new(),
             unsettled: Unsettled::default(),
             complete: None,
@@ -124,12 +132,13 @@ impl<'a> Follower<'a> {
         let started = self.ports.clock.monotonic();
         self.feeds.retain(|feed| !feed.finished);
         let mut damage = Damage::default();
-        self.read_registry(&mut damage).await?;
+        self.read_registry(&mut damage, started).await?;
         let mut reading = Reading {
             ports: &self.ports,
             unsettled: &mut self.unsettled,
             sink,
             damage: &mut damage,
+            started,
         };
         let read = read_feeds(self.ports.store, &self.feeds).await;
         for (feed, read) in self.feeds.iter_mut().zip(read) {
@@ -191,8 +200,12 @@ impl<'a> Follower<'a> {
 
     /// Reads the steps of the registry after the last one read, while one is found; each new
     /// feed identity is followed from its step 1 (STO-5.9). A damaged step stops the reading
-    /// there (STO-3.7).
-    async fn read_registry(&mut self, damage: &mut Damage) -> Result<(), Failure> {
+    /// there (STO-3.7), where the registry stands (STO-5.17). The round started at `started`.
+    async fn read_registry(
+        &mut self,
+        damage: &mut Damage,
+        started: MonotonicInstant,
+    ) -> Result<(), Failure> {
         let registry = SequenceName::new(REGISTRY)?;
         loop {
             let after = self.registry;
@@ -201,10 +214,17 @@ impl<'a> Follower<'a> {
             };
             let step = match read_step(self.ports.store, &registry, next).await {
                 Ok(StepRead::Found(step)) => step,
-                Ok(StepRead::Absent) => return Ok(()),
-                Err(failure) => return damage.absorb(failure),
+                Ok(StepRead::Absent) => {
+                    self.registry_standing.read_whole(started);
+                    return Ok(());
+                }
+                Err(failure) => {
+                    self.registry_standing.stopped(Some(next));
+                    return damage.absorb(failure);
+                }
             };
             let Ok(identity) = read_registry_step(&step) else {
+                self.registry_standing.stopped(Some(next));
                 damage.mark();
                 return Ok(());
             };

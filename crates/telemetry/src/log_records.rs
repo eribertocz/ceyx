@@ -14,7 +14,7 @@ use tracing::Level;
 use crate::exporters::QueuedLog;
 use crate::members::RecordMembers;
 use crate::queue::Queue;
-use crate::time::format_time;
+use crate::time::within_years;
 
 /// The scope of every log record, span and metric (ADM-6.9).
 pub(crate) const SCOPE: &str = "ceyx";
@@ -29,16 +29,17 @@ fn severity_of(level: Level) -> Option<(Severity, &'static str)> {
     }
 }
 
-/// The instant 1970-01-01T00:00:00Z, which OTLP writes as a time of zero: an absent time.
-const ABSENT_TIME: WallTime = WallTime::from_unix_nanoseconds(0);
+/// The nanoseconds of the step of the coarsest `SystemTime` of the four platforms, that of
+/// Windows.
+const SYSTEM_TIME_STEP: u64 = 100;
+/// The latest time an OTLP record can hold, 64 bits of nanoseconds since 1970, down to the step
+/// that every platform keeps: the record has the same bytes on the four (ENG-4.1).
+const LATEST_TIME: WallTime =
+    WallTime::from_unix_nanoseconds((u64::MAX - u64::MAX % SYSTEM_TIME_STEP) as i128);
 
 /// Emits through `logger` the record of an event of `level` at `wall_time` with `members`: its
-/// attributes are the members in the order of ADM-6.9, its times the wall time when inside the
-/// years of `time`, and it has no body.
-///
-/// When `time` is left out, both times are absent: the library requires an observed time and
-/// would otherwise write its own, so the record gets the epoch, which OTLP sends as zero, that
-/// is, as no time.
+/// attributes are the members in the order of ADM-6.9, its times the time of the line
+/// as far as OTLP holds it, and it has no body.
 pub(crate) fn emit_record(
     logger: &SdkLogger,
     level: Level,
@@ -49,16 +50,13 @@ pub(crate) fn emit_record(
         return;
     };
     let mut record = logger.create_log_record();
-    let inside_years = format_time(wall_time).is_some();
-    if inside_years && let Some(time) = wall_time.system_time() {
+    if let Some(time) = within_years(wall_time).min(LATEST_TIME).system_time() {
         record.set_timestamp(time);
         record.set_observed_timestamp(time);
-    } else if let Some(absent) = ABSENT_TIME.system_time() {
-        record.set_observed_timestamp(absent);
     }
     record.set_severity_number(severity);
     record.set_severity_text(severity_text);
-    record.add_attribute("event", members.event);
+    record.add_attribute("message", members.event);
     let texts = [
         ("request_id", members.request_id),
         ("code", members.code),

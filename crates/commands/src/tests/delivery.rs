@@ -9,7 +9,7 @@ use ceyx_sign_in::attempt::ProviderCalls;
 
 use super::identity::FakeProvider;
 use super::serve::{configuration_text, secrets};
-use super::{file, ports, store_folder, words};
+use super::{file, messages, ports, store_folder, words};
 use crate::{ExitStatus, run};
 
 /// A text no output may hold.
@@ -29,8 +29,8 @@ impl SecretSource for Files {
 }
 
 /// Runs `command` with the words `more` on the configuration at `path`, its files those of
-/// `files` and its provider one whose discovery document is valid; gives the output and the
-/// status.
+/// `files` and its provider one whose discovery document is valid; gives the output, or the
+/// messages of the records of `serve`, and the status.
 fn run_on(command: &str, path: &Path, more: &[&str], files: &Files) -> (String, ExitStatus) {
     let mut arguments = words(&[command, "--config"]);
     arguments.push(path.as_os_str().to_owned());
@@ -49,7 +49,11 @@ fn run_on(command: &str, path: &Path, more: &[&str], files: &Files) -> (String, 
         &ports,
         &mut output,
     );
-    (String::from_utf8(output).unwrap(), status)
+    let output = String::from_utf8(output).unwrap();
+    if command == "serve" {
+        return (messages(&output), status);
+    }
+    (output, status)
 }
 
 /// The configuration `name` of 0.4.0 with `from` written as `to`.

@@ -7,9 +7,14 @@ use std::time::Duration;
 
 use super::left_feed::leave;
 use super::shared::Shared;
+use super::technical_log::TechnicalLog;
 
 /// How often the requests in course are counted while they finish.
 const COUNT_EVERY: Duration = Duration::from_millis(50);
+
+/// How long the end of the feed and of the chain may take after the drain: with the 30 seconds of
+/// `server.drain` and the end of the process, within the 60 seconds of REL-4.5.
+const END_LIMIT: Duration = Duration::from_secs(20);
 
 /// Waits for the signal to stop: `SIGTERM` or `SIGINT` (ADM-7.14). When they cannot be
 /// listened to, `SIGINT` alone, as the runtime gives it.
@@ -54,8 +59,10 @@ pub(crate) async fn signal_to_stop() {
 /// the requests in course finish for up to `server.drain`; then the feed, once no request holds
 /// it, ends with "leaving", after which no request writes it; then the chain of the activity
 /// log is closed by its one writer, the recorder. What cannot be done within the drain is left: the other servers close a
-/// silent feed (STO-5.9), and the day-close work a chain left open (STO-8.3).
-pub(crate) async fn stop(shared: &'static Shared) {
+/// silent feed (STO-5.9), and the day-close work a chain left open (STO-8.3). After the drain,
+/// what the store does not answer within [`END_LIMIT`] is left too, so that the process ends in
+/// the time of REL-4.5. `log`, the technical log, sends what it still holds meanwhile.
+pub(crate) async fn stop(shared: &'static Shared, log: &TechnicalLog) {
     let drain = shared.values.drain;
     let started = shared.clock.monotonic();
     let elapsed = || {
@@ -69,6 +76,15 @@ pub(crate) async fn stop(shared: &'static Shared) {
         shared.clock.sleep(COUNT_EVERY).await;
     }
     let remaining = drain.saturating_sub(elapsed());
+    tokio::select! {
+        ((), ()) = async { tokio::join!(end_writing(shared, remaining), log.stop()) } => {}
+        () = shared.clock.sleep(remaining + END_LIMIT) => {}
+    }
+}
+
+/// Ends what the server writes: its feed, taken within `remaining` once no request holds it, with
+/// "leaving", then the chain of the activity log.
+async fn end_writing(shared: &'static Shared, remaining: Duration) {
     let feed = tokio::select! {
         mut held = shared.feed.write() => held.take(),
         () = shared.clock.sleep(remaining) => None,

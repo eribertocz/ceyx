@@ -7,6 +7,7 @@ mod building;
 mod compact;
 mod search;
 pub(crate) mod start;
+mod stored_access;
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -62,6 +63,11 @@ impl MemoryStore {
     /// Makes every read of content fail, or answer again.
     pub(crate) fn fail_content(&self, failing: bool) {
         self.2.store(failing, Ordering::SeqCst);
+    }
+
+    /// Stores `bytes` under `name`, as a step no writer of the test made.
+    pub(crate) fn put(&self, name: &str, bytes: Vec<u8>) {
+        self.0.lock().unwrap().insert(name.to_owned(), bytes);
     }
 
     /// Fails when the store was made to fail.

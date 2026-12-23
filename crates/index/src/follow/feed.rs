@@ -10,6 +10,7 @@ use super::FeedSink;
 use super::ahead::{Ended, FeedRead, read_feeds};
 use super::ports::{Damage, Ports};
 use super::settle::Unsettled;
+use super::standing::Standing;
 
 /// The prefix of the name of a feed, before its feed identity (STO-2.3).
 pub(super) const FEED_PREFIX: &str = "feeds/";
@@ -45,6 +46,8 @@ pub(super) struct Followed {
     pub(super) ended: bool,
     /// Whether it ended and a round found no step after its end: it is no longer read.
     pub(super) finished: bool,
+    /// How far it was read (STO-5.17).
+    pub(super) standing: Standing,
 }
 
 impl Followed {
@@ -65,6 +68,7 @@ impl Followed {
             sign: None,
             ended: false,
             finished: false,
+            standing: Standing::new(since),
         })
     }
 
@@ -90,6 +94,8 @@ pub(super) struct Reading<'a, 'p> {
     pub(super) sink: &'a dyn FeedSink,
     /// Whether a damaged step was found.
     pub(super) damage: &'a mut Damage,
+    /// The start of the round.
+    pub(super) started: MonotonicInstant,
 }
 
 impl Reading<'_, '_> {
@@ -109,7 +115,8 @@ impl Reading<'_, '_> {
 
     /// Takes the steps `read` of `feed`, in number order, each handed to the sink. A damaged
     /// step stops the taking there, to be read again at the next round (STO-3.7); the steps
-    /// read after it are dropped. An ended feed with no step after its end is finished.
+    /// read after it are dropped, and the feed stands there
+    /// (STO-5.17). An ended feed with no step after its end is finished.
     ///
     /// # Errors
     ///
@@ -121,9 +128,15 @@ impl Reading<'_, '_> {
             }
         }
         match read.ended {
-            Ended::Absent => feed.finished = feed.ended,
-            Ended::LastNumber => {}
-            Ended::Damaged => self.damage.mark(),
+            Ended::Absent => {
+                feed.finished = feed.ended;
+                feed.standing.read_whole(self.started);
+            }
+            Ended::LastNumber => feed.standing.read_whole(self.started),
+            Ended::Damaged => {
+                feed.standing.stopped(feed.next_number());
+                self.damage.mark();
+            }
             Ended::Failed(failure) => return Err(failure),
         }
         Ok(())
@@ -134,6 +147,7 @@ impl Reading<'_, '_> {
     /// nothing taken, when its body is damaged (CON-39.3).
     pub(super) fn accept(&mut self, feed: &mut Followed, step: Step) -> bool {
         let Ok(records) = read_feed_step(&step) else {
+            feed.standing.stopped(Some(step.number()));
             self.damage.mark();
             return false;
         };
