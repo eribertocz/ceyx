@@ -26,6 +26,16 @@ impl Registry {
     /// with its rules and required tables; the table `keys` requires `sessions` and
     /// `signing`. Whether two shareable groups have one name compared as CNV-4.2 says is
     /// checked through Text, not here.
+    ///
+    /// ```
+    /// use ceyx_configuration::Registry;
+    ///
+    /// let has_groups = |registry: Registry| {
+    ///     registry.keys().iter().any(|key| key.path.as_str() == "roles.shareable_groups")
+    /// };
+    /// assert!(has_groups(Registry::installation_0_3_0()));
+    /// assert!(!has_groups(Registry::installation_0_2_0()));
+    /// ```
     #[must_use]
     pub fn installation_0_3_0() -> Self {
         let keys = [keys_of_0_2_0(), library_keys(), bounded_keys()].concat();
