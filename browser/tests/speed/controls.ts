@@ -5,6 +5,8 @@
  */
 import type { Locator, Page } from "@playwright/test";
 
+import { settled } from "./phone";
+
 /** The attribute that numbers the controls found. */
 const MARK = "data-speed-control";
 
@@ -16,6 +18,8 @@ export interface Control {
   readonly kind: string;
   /** Its name in the report. */
   readonly name: string;
+  /** Whether it opens a menu or a list. */
+  readonly opens: boolean;
 }
 
 /**
@@ -51,7 +55,7 @@ export function controlsOf(page: Page): Promise<Control[]> {
     const layers = [...document.querySelectorAll("[role=menu],[role=dialog],[role=alertdialog]")];
     const layer = layers.filter(isShown).at(-1) ?? document.body;
     const kinds = new Set<string>();
-    const found: { number: number; kind: string; name: string }[] = [];
+    const found: { number: number; kind: string; name: string; opens: boolean }[] = [];
     for (const element of layer.querySelectorAll(PRESSED)) {
       if (!isShown(element) || element.matches(":disabled, [aria-disabled=true]")) {
         continue;
@@ -68,7 +72,8 @@ export function controlsOf(page: Page): Promise<Control[]> {
       kinds.add(kind);
       const number = found.length;
       element.setAttribute(mark, String(number));
-      found.push({ number, kind, name: `${component ?? role} "${text.slice(0, 40)}"` });
+      const name = `${component ?? role} "${text.slice(0, 40)}"`;
+      found.push({ number, kind, name, opens: element.hasAttribute("aria-haspopup") });
     }
     return found;
   }, MARK);
@@ -77,4 +82,18 @@ export function controlsOf(page: Page): Promise<Control[]> {
 /** The control numbered `number` on `page`. */
 export function controlOf(page: Page, number: number): Locator {
   return page.locator(`[${MARK}="${String(number)}"]`);
+}
+
+/**
+ * Brings `control` of `page` into the window, and gives what is there to press. A long list draws
+ * its rows anew when it is scrolled, so one of the same kind is found again.
+ */
+export async function shown(page: Page, control: Control): Promise<Locator> {
+  await controlOf(page, control.number).scrollIntoViewIfNeeded();
+  await settled(page);
+  const same = (await controlsOf(page)).find(({ kind }) => kind === control.kind);
+  if (same === undefined) {
+    throw new Error(`${control.name} left the page when it was scrolled to`);
+  }
+  return controlOf(page, same.number);
 }

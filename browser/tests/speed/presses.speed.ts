@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { controlOf, controlsOf, type Control } from "./controls";
+import { controlsOf, shown, type Control } from "./controls";
 import { opened, settled, slowed, traced } from "./phone";
 import { figuresOf } from "./figures";
 import { judge } from "./judge";
@@ -32,14 +32,7 @@ async function pressed(page: Page, screen: Screen, control: Control): Promise<Pr
   // A press may change what the control says the next time, as a mark put and taken away does.
   const { kind } = found[control.number] ?? {};
   expect(kind, "the screen has the same controls each time").toBe(control.kind);
-  await controlOf(page, control.number).scrollIntoViewIfNeeded();
-  await settled(page);
-  // A long list draws its rows anew when it is scrolled: one of the same kind is found again.
-  const same = (await controlsOf(page)).find((other) => other.kind === control.kind);
-  if (same === undefined) {
-    throw new Error(`${control.name} left the page when it was scrolled to`);
-  }
-  const target = controlOf(page, same.number);
+  const target = await shown(page, control);
   const events = await traced(page, WATCHED, async () => {
     await target.tap({ noWaitAfter: true });
     // A press may take longer than it is watched: its answer is waited for, however late.
