@@ -87,6 +87,7 @@ impl Installation {
             algorithms: &[SignatureAlgorithm::EdDsa],
             groups_claim: GROUPS_CLAIM,
             groups_from: GroupsSource::IdToken,
+            group_prefix: "",
             grants: &self.grants,
         }
     }

@@ -13,7 +13,7 @@ export function dateText(instant: string, formats: string): string {
 }
 
 /** The moment `instant`, to the minute, in hours of 24, in `formats` (NAV-14.5). */
-export function momentText(instant: string, formats: string): string {
+export function momentText(instant: string | number, formats: string): string {
   return new Intl.DateTimeFormat(formats, {
     year: "numeric",
     month: "2-digit",
@@ -21,7 +21,7 @@ export function momentText(instant: string, formats: string): string {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).format(Date.parse(instant));
+  }).format(typeof instant === "string" ? Date.parse(instant) : instant);
 }
 
 /** `count` written in `formats`, as a count of a message (DSG-4.5). */

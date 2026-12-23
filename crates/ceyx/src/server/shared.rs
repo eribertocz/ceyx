@@ -1,6 +1,6 @@
 //! What every request and every round of one server share, for the life of its process: the
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
-//! held in memory and those kept renewed, the issuer, the event streams, the recorder of the
+//! held in memory and those kept renewed, the issuers, the event streams, the recorder of the
 //! activity log, the metrics, the servers alive and the state of the library.
 
 use std::sync::Arc;
@@ -21,10 +21,9 @@ use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps};
 use ceyx_telemetry::Metrics;
-use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::sync::{Mutex as AsyncMutex, RwLock, watch};
 
-use super::issuer::{IssuerSource, KnownIssuer};
+use super::issuer::{IssuerSource, KnownIssuer, KnownIssuers};
 use super::library_state::LibraryState;
 use super::proving::Proving;
 use super::renewing::RenewedSessions;
@@ -61,10 +60,8 @@ pub(crate) struct Shared {
     pub(crate) grants: RoleGrants,
     /// The calls to the identity provider (SGN-2.2).
     pub(crate) calls: Arc<dyn ProviderCalls>,
-    /// The provider as the attempts of sign-in know it (SGN-2.2).
-    pub(crate) provider: ProviderHolder,
-    /// The issuer as the rest of the server knows it (SGN-2.2).
-    pub(crate) issuer: KnownIssuer,
+    /// The issuers as the server knows them apart from the attempts of sign-in (SGN-2.2).
+    pub(crate) issuers: KnownIssuers,
     /// The index of sessions (SGN-4.10).
     pub(crate) index: SessionIndex,
     /// The feed of the server.
@@ -111,17 +108,39 @@ impl Shared {
             steps: self.sealed_steps(),
             index: &self.index,
             limits: self.values.session_limits,
+            issuers: &self.values.issuers,
         }
     }
 
-    /// Where the issuer is read from.
-    pub(crate) fn issuer_source(&self) -> IssuerSource<'_> {
-        IssuerSource {
+    /// The place among the entries of the one whose issuer is `issuer`, by exact text, or `None`
+    /// when none is (SGN-1.4, REL-5.6).
+    pub(crate) fn entry_of(&self, issuer: &str) -> Option<usize> {
+        self.values
+            .entries
+            .iter()
+            .position(|entry| entry.identity.issuer == issuer)
+    }
+
+    /// Reads the issuer of the entry `index` again when it is due (SGN-2.2, [`KnownIssuer::refresh`]).
+    ///
+    /// # Errors
+    ///
+    /// The failure of the read, when nothing is held after it; `CYX_INTERNAL` when there is no such
+    /// entry.
+    pub(crate) async fn refresh_issuer(&self, index: usize) -> Result<&KnownIssuer, Failure> {
+        let known = self.issuers.of(index).ok_or_else(Failure::internal)?;
+        let entry = self
+            .values
+            .entries
+            .get(index)
+            .ok_or_else(Failure::internal)?;
+        let source = IssuerSource {
             calls: self.calls.as_ref(),
-            issuer: &self.values.identity.issuer,
-            groups_from: self.values.identity.groups_from,
+            issuer: &entry.identity.issuer,
+            groups_from: entry.identity.groups_from,
             clock: self.clock,
-        }
+        };
+        known.refresh(&source).await.map(|()| known)
     }
 
     /// The start of the last complete round, `None` before the first.

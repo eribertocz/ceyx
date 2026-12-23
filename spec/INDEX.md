@@ -22,6 +22,7 @@ Where every chapter and every rule lives.
 | 10.2 | Layout of a dashboard: sizes of every panel, and print | [`interface/layout.md`](interface/layout.md) |
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
 | 10.4 | Navigation (continued): the Administration screen and one's own activity | [`interface/navigation-administration.md`](interface/navigation-administration.md) |
+| 10.4 | Screens and navigation (continued): the finished screens of 0.4.0 | [`interface/navigation-depth.md`](interface/navigation-depth.md) |
 | 10.4 | Screens and navigation (continued): Folders, the menu of an item, its dialogs and the Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) |
 | 10.4 | Screens and navigation (continued): the addresses, the bars and Home of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) |
 | 10.4 | Navigation (continued): the Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) |
@@ -309,6 +310,7 @@ Where every chapter and every rule lives.
 | NAV-18 | Folders | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-18.1, NAV-18.2, NAV-18.3, NAV-18.4, NAV-18.5, NAV-18.6, NAV-18.7 |
 | NAV-19 | The dialogs of an item | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-19.1, NAV-19.2, NAV-19.3, NAV-19.4, NAV-19.5, NAV-19.6, NAV-19.7, NAV-19.8, NAV-19.9, NAV-19.10 |
 | NAV-20 | The Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-20.1, NAV-20.2, NAV-20.3, NAV-20.4 |
+| NAV-21 | The finished screens | [`interface/navigation-depth.md`](interface/navigation-depth.md) | NAV-21.1, NAV-21.2, NAV-21.3, NAV-21.4, NAV-21.5, NAV-21.6, NAV-21.7, NAV-21.8, NAV-21.9, NAV-21.10, NAV-21.11, NAV-21.12, NAV-21.13, NAV-21.14, NAV-21.15, NAV-21.16 |
 | PRF-1 | Speed budgets | [`engineering/performance.md`](engineering/performance.md) | PRF-1.1, PRF-1.2, PRF-1.3, PRF-1.4, PRF-1.5, PRF-1.6, PRF-1.7, PRF-1.8, PRF-1.9, PRF-1.10, PRF-1.11, PRF-1.12, PRF-1.13, PRF-1.14, PRF-1.15, PRF-1.16 |
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |
@@ -336,7 +338,7 @@ Where every chapter and every rule lives.
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13 |

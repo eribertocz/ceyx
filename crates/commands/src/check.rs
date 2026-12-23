@@ -15,6 +15,8 @@ use ceyx_configuration::{
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::store::{FolderUse, named_store};
 
+pub(crate) use identity::IdentityOutcome;
+
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::Ports;
 use crate::reach::Reach;
@@ -75,8 +77,9 @@ pub(crate) fn check(
         }
     };
     let provider = reach.provider();
-    let identity_passed =
+    let identity =
         identity::identity_discovery(&configuration, secrets.as_ref(), provider.as_deref(), lines)?;
+    let identity_passed = identity == IdentityOutcome::Passed;
     let brand_passed = brand::brand(&configuration, lines)?;
     let status = lines.verdict(storage_passed && identity_passed && brand_passed)?;
     if print {
@@ -108,7 +111,7 @@ fn secrets_and_reach<'run, 'lookup>(
 }
 
 /// The step `identity.discovery` of `ceyx check`, for `ceyx serve` (ADM-7.13): runs when
-/// `configuration` names an issuer and tells whether it passed.
+/// `configuration` names an issuer and tells what it found of its entries (REL-5.7).
 ///
 /// # Errors
 ///
@@ -118,7 +121,7 @@ pub(crate) fn identity_step(
     secrets: Option<&Secrets>,
     provider: Option<&dyn ProviderCalls>,
     lines: &mut Lines<'_>,
-) -> Result<bool, OutputBroken> {
+) -> Result<IdentityOutcome, OutputBroken> {
     identity::identity_discovery(configuration, secrets, provider, lines)
 }
 

@@ -226,10 +226,12 @@ are in 8.5 and 8.6.
     minute and one open confirmation per piece;
   - `title` changes only the title of the frame and of the piece's own entry;
   - `open` takes only a `ceyx.reference` (CON-25.6); an address of any scheme is refused.
-- **CON-22.10.** Limits of the channel. Constants: a message 256 KiB; `id` 64 characters;
+- **CON-22.10.** Limits of the channel. Constants: a message 256 KiB, not counting the
+  `body` of a `request` or of an `answer`; `id` 64 characters;
   depth 8; a route 512 characters; 8 requests open at once per piece. Configurable
   [Default]: the body of a `request` 1 MiB; 50 messages per second per piece. The times of
-  the relay (connect, whole answer, silence in a stream) are those of PRF-4. Over a size
+  the relay (connect, whole answer, silence and length of a stream) are those of PRF-4. An open
+  stream counts among the 8 requests. Over a size
   limit the answer is `CYX_HOST_REQUEST_TOO_LARGE`; over a rate,
   `CYX_HOST_TOO_MANY_MESSAGES`; over a time, `CYX_HOST_MODULE_TIMEOUT`.
 - **CON-22.11.** What a module does with a statement. It checks the signature against Ceyx's
@@ -259,7 +261,7 @@ are in 8.5 and 8.6.
 
 | Group | Tokens | Values in |
 |---|---|---|
-| `color` | The semantic roles; the declared pairs of text and surface | DSG-2.3, DSG-2.4 |
+| `color` | The semantic roles; the declared pairs of text and surface | DSG-2.3, DSG-2.4, DSG-12.1 |
 | `color.chart` | Categorical, sequential and diverging palettes; states; highlight and dimmed | DSG-3, DSG-6.2 |
 | `pattern` | The patterns that tell series apart without color | VIS-14.7 |
 | `font` | Families (interface, content set, fallback), the six sizes with their weight and line height | DSG-4.2, DSG-4.8, DSG-5.10 |
@@ -267,10 +269,11 @@ are in 8.5 and 8.6.
 | `radius` | Controls, panels, marks, full | DSG-5.2, DSG-5.10 |
 | `stroke` | Stroke widths; the focus ring and its offset | DSG-5.5, DSG-5.10 |
 | `layer` | The three layers | DSG-5.3 |
+| `shadow` | The three shadows, per theme, from 0.4.0 | DSG-12.2 |
 | `mark` | Smallest and largest bar thickness | DSG-5.10 |
 | `map` | The colors of the base map | DSG-5.10, MAP-3.1 |
 | `grid` | The row height and gap of the dashboard grid | DSG-5.10, LAY-1.1 |
-| `duration`, `easing`, `delay` | The three durations; `enter`, `exit`, `move`; `feedback`, `rest`, `long-wait` | DSG-7.1, DSG-5.10 |
+| `duration`, `easing`, `delay` | The three durations; `enter`, `exit`, `move`; `feedback`, `rest`, `long-wait`, `notice` | DSG-7.1, DSG-5.10 |
 | `row`, `panel-header` | Heights per density | DSG-5.4, DSG-5.10 |
 | `breakpoint` | The screen widths | DSG-5.6, DSG-5.10 |
 | `icon` | The three icon sizes | DSG-8.1, DSG-5.10 |
@@ -279,7 +282,7 @@ are in 8.5 and 8.6.
   `contracts/design-tokens/ceyx.design_tokens.json`. It has one group per theme (`light`, `dark`, `high-contrast-light`, `high-contrast-dark`)
   holding what changes with the theme: `color`, with the roles of DSG-2.3 (a pair "a / b" as two
   tokens, `<role>-surface` and `<role>-text`), `color.chart.<palette>.<slot>` (DSG-3.1), `color.chart.<palette>.outline.<slot>` for the
-  slots that have an outline step (DSG-3.6), and
+  slots that have an outline step (DSG-3.6), `shadow` (DSG-12.2), and
   `map` (DSG-5.10), whose tokens are aliases of that theme's roles where DSG-5.10 says so. Each
   theme group declares in `$extensions.ceyx.pairs` the pairs of DSG-2.4, each with
   `foreground`, `background` and `kind` (`text`, `large_text` or `mark`). Every other group is at
@@ -386,7 +389,7 @@ are in 8.5 and 8.6.
 | 22 | The tokens document against the design system | Every value DSG names is a token and the reverse, in the four themes and two densities | CON-23.1, CON-23.4 |
 | 23 | The theme or density changes while a piece is open | `theme` carries the new values; the piece follows | CON-23.3 |
 | 24 | A token removed between two releases of one major version | CI fails | CON-23.3 |
-| 25 | The pairs of the file of 0.2.0 in the four themes | 65 pairs per theme, 260 in all, each passing DSG-2.1 or DSG-1.5 | CON-23.5, DSG-2.4 |
+| 25 | The pairs of the file of 0.4.0 in the four themes | 74 pairs per theme, 296 in all, each passing DSG-2.1 or DSG-1.5 | CON-23.5, DSG-2.4 |
 | 26 | The file of 0.2.0 holds a token of `pattern` (VIS-14.7) | The test of CON-23.4 fails: its rule enters in 0.6.0 | CON-23.5 |
 | 25 | One module answers the search after 2 seconds, another fails | The first is added when it answers; the second is named in one line | CON-24.3 |
 | 26 | A search entry with an unknown field or a title of 201 characters | Dropped; the others show | CON-24.4 |
@@ -405,6 +408,15 @@ are in 8.5 and 8.6.
   scripts, style sheets and fonts under the headers of CON-20.9 (`Access-Control-Allow-Origin:
   null` with `Cross-Origin-Resource-Policy: same-origin`), and a source with a path in the
   policy matches the mount address.
-- With Mergus's specification author (RDM-5.11, through the maintainer): that Mergus
-  accepts the sandboxed frame as the only way inside Ceyx, the request relay instead of
-  direct calls, and the signed statement as "the host's answer" of MG-REQ-1410.
+- With Mergus (RDM-5.11). It accepted on 2026-12-22 the sandboxed frame, the relay and the signed
+  statement. It tried CON-20.9 in Chromium only: module scripts and styles load, browser storage
+  is blocked. Firefox and WebKit are still to be tried, fonts and copying included.
+- To write before 0.17.0, answered to Mergus on 2026-12-22: signed statements, good and bad, in
+  the test kit, one per refusal of CON-22.11 (if possible for Mergus 1.1). The icons
+  of its sections, in the set of the application: `heart-pulse`, `map`, `play`,
+  `triangle-exclamation-point`, `file-up`, `settings`, `layers`, `badge-check`.
+- To receive from Mergus: its trial in Firefox and WebKit (its 0.10, 2026-12-31), and the
+  measured size of the piece with its map and editor (its 0.11, 2027-01-05), against CON-21.2.
+- To write before 0.19.0: the field of the manifest that names the path giving the entries of a
+  module's tree in the explorer (WSP-1.2), which Ceyx draws.
+- To consider after 0.17.0: message kinds to choose a file and to save one.

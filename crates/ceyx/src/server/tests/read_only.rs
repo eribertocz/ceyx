@@ -230,12 +230,7 @@ async fn work(server: &Running) {
     turns_once(server.shared).await;
     server.round().await;
     tokio::spawn(take_turns(server.shared));
-    server
-        .shared
-        .issuer
-        .refresh(&server.shared.issuer_source())
-        .await
-        .unwrap();
+    server.shared.refresh_issuer(0).await.unwrap();
 }
 
 /// The answer of `server` to the creation of the folder `name`.
@@ -454,11 +449,7 @@ async fn due_session(shared: &Shared) -> SequenceName {
         .unwrap()
         .unwrap();
     *shared.memory.lock().await = HeldSessions::new();
-    shared
-        .issuer
-        .refresh(&shared.issuer_source())
-        .await
-        .unwrap();
+    shared.refresh_issuer(0).await.unwrap();
     sequence
 }
 

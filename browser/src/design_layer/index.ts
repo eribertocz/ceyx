@@ -16,7 +16,12 @@ export { initialFormats, initialLanguage, type InterfaceLanguage } from "./langu
 export { densityStylesheet } from "./layout/density";
 export { SCREEN_WIDTHS, widthOf, type ScreenWidth } from "./layout/width";
 export { mayFlash, needsPauseControl, type Movement } from "./motion/flashing";
-export { motionOf, reducedMotionStylesheet, type Motion } from "./motion/reduced-motion";
+export {
+  motionIsReduced,
+  motionOf,
+  reducedMotionStylesheet,
+  type Motion,
+} from "./motion/reduced-motion";
 export { designStylesheet } from "./stylesheet";
 export {
   DENSITIES,

@@ -12,13 +12,13 @@ use ceyx_contracts::error::Failure;
 use ceyx_crypto::SignatureAlgorithm;
 use ceyx_events::SessionLifetimes;
 use ceyx_sign_in::attempt::{
-    AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ReturnAddress, SecretText,
-    StartLimits,
+    AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ResourceIndicator, ReturnAddress,
+    SecretText, StartLimits,
 };
-use ceyx_sign_in::session::SessionLimits;
+use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits};
 use ceyx_sign_in::sign_out::SignOutSettings;
 use ceyx_storage::session::SessionKeys;
-use ceyx_web_door::sign_in::IdentitySettings;
+use ceyx_web_door::sign_in::{IdentitySettings, ProviderHolder, SignInEntry};
 
 use super::client_key::client_key;
 
@@ -26,20 +26,19 @@ use super::client_key::client_key;
 /// endpoint (SGN-3.21).
 const USER_INFORMATION: &str = "userinfo";
 
-/// The place among the issuer entries of the one the server signs people in with: the first
-/// (REL-3.4).
-const SERVED_ENTRY: usize = 0;
-
 /// The settings of the server, read once at start.
 pub(crate) struct ServerValues {
-    /// The issuer of people and Ceyx as its client (SGN-2.3, SGN-2.4).
-    pub(crate) identity: IdentitySettings,
-    /// The attempts of sign-in (SGN-3.2, SGN-3.3).
-    pub(crate) attempts: AttemptSettings,
+    /// The issuer entries people sign in with, in the order of the configuration, each with its
+    /// provider as the attempts of sign-in know it (REL-5.1, SGN-2.2).
+    pub(crate) entries: Vec<SignInEntry>,
+    /// The name of each entry, in the same order (REL-3.4).
+    pub(crate) names: Vec<String>,
+    /// The issuers of the entries, those a session may be of (REL-5.6).
+    pub(crate) issuers: ConfiguredIssuers,
     /// The limits of starting a sign-in (SGN-3.19).
     pub(crate) limits: Mutex<StartLimits>,
-    /// The address of the provider's sign-out (SGN-7.1).
-    pub(crate) sign_out: SignOutSettings,
+    /// The address of the sign-out of the provider of each entry, in the same order (SGN-7.1).
+    pub(crate) sign_out: Vec<SignOutSettings>,
     /// The keys of `keys.sessions` (SGN-4.12).
     pub(crate) keys: SessionKeys,
     /// The times of a session (SGN-2.10).
@@ -107,25 +106,34 @@ impl ServerValues {
         let address = configuration
             .address(&key("server", "address")?)
             .ok_or_else(Failure::internal)?;
-        let entry = configuration
+        let of_every_entry = EverySignIn {
+            address,
+            resource: configuration
+                .text(&key("accipiter", "resource")?)
+                .and_then(ResourceIndicator::new),
+            life: duration(configuration, "sign_in", "attempt_life")?,
+        };
+        let entries = configuration
             .issuers()
-            .nth(SERVED_ENTRY)
-            .ok_or_else(Failure::internal)?;
+            .enumerate()
+            .map(|(index, entry)| sign_in_entry(entry, index, secrets, &of_every_entry))
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
-            identity: identity(entry, secrets)?,
-            attempts: AttemptSettings {
-                return_address: ReturnAddress::of_server(address),
-                life: duration(configuration, "sign_in", "attempt_life")?,
-            },
+            entries,
+            names: configuration
+                .issuers()
+                .map(|entry| entry.name().to_owned())
+                .collect(),
+            issuers: ConfiguredIssuers::new(
+                configuration
+                    .issuers()
+                    .map(|entry| entry.issuer().to_owned()),
+            ),
             limits: Mutex::new(StartLimits::new(
                 count(configuration, "starts_per_address")?,
                 count(configuration, "pending_attempts")?,
             )),
-            sign_out: SignOutSettings {
-                client_id: entry.client_id().to_owned(),
-                public_address: address.to_owned(),
-                accepts_logout_hint: entry.accepts_logout_hint(),
-            },
+            sign_out: sign_out(configuration, address),
             keys: session_keys(secrets)?,
             lifetimes: SessionLifetimes {
                 idle: duration(configuration, "session", "idle")?,
@@ -147,15 +155,71 @@ impl ServerValues {
     }
 }
 
-/// The settings of the issuer of people `entry`, the served one, Ceyx proved by its client secret
-/// or its client key.
+/// What the address of the sign-out at the provider of each entry of `configuration` is made of,
+/// for the server whose address is `address` (SGN-7.1).
+fn sign_out(configuration: &Configuration, address: &str) -> Vec<SignOutSettings> {
+    configuration
+        .issuers()
+        .map(|entry| SignOutSettings {
+            issuer: entry.issuer().to_owned(),
+            client_id: entry.client_id().to_owned(),
+            public_address: address.to_owned(),
+            accepts_logout_hint: entry.accepts_logout_hint(),
+        })
+        .collect()
+}
+
+/// What the sign-ins at every entry have the same.
+struct EverySignIn<'a> {
+    /// The public address of the server (SGN-3.3).
+    address: &'a str,
+    /// Accipiter, when its name is an address (SGN-5.1).
+    resource: Option<ResourceIndicator>,
+    /// How long an attempt is kept (SGN-3.2).
+    life: Duration,
+}
+
+/// The entry `entry`, at `index` of `identity.issuers`, with what is `the_same` for every entry: its return address is `/signin/return` for the first, and
+/// `/signin/return/<id>` for every other (REL-5.5).
 ///
 /// # Errors
 ///
-/// `CYX_INTERNAL` when `secrets` hold no proof or an algorithm is not one Crypto knows, which the
+/// Those of [`identity`].
+fn sign_in_entry(
+    entry: &IssuerEntry,
+    index: usize,
+    secrets: &Secrets,
+    the_same: &EverySignIn<'_>,
+) -> Result<SignInEntry, Failure> {
+    let return_address = if index == 0 {
+        ReturnAddress::of_server(the_same.address)
+    } else {
+        ReturnAddress::of_entry(the_same.address, entry.id())
+    };
+    Ok(SignInEntry {
+        identity: identity(entry, secrets.client_proof(index))?,
+        attempts: AttemptSettings {
+            entry: entry.id().clone(),
+            return_address,
+            resource: the_same.resource.clone(),
+            life: the_same.life,
+        },
+        provider: ProviderHolder::new(),
+    })
+}
+
+/// The settings of the issuer of people `entry`, Ceyx proved by `proof`, its client secret or its
+/// client key.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` without a proof, or when an algorithm is not one Crypto knows, which the
 /// configuration refuses before a server starts.
-fn identity(entry: &IssuerEntry, secrets: &Secrets) -> Result<IdentitySettings, Failure> {
-    let proof = match secrets.client_proof(SERVED_ENTRY) {
+fn identity(
+    entry: &IssuerEntry,
+    proof: Option<&ClientProofSecret>,
+) -> Result<IdentitySettings, Failure> {
+    let proof = match proof {
         Some(ClientProofSecret::Secret(secret)) => ClientProof::Secret(SecretText::new(
             String::from_utf8(secret.expose().to_vec()).map_err(|_| Failure::internal())?,
         )),
@@ -179,6 +243,7 @@ fn identity(entry: &IssuerEntry, secrets: &Secrets) -> Result<IdentitySettings, 
         algorithms,
         groups_from,
         groups_claim: entry.groups_claim().to_owned(),
+        group_prefix: entry.group_prefix().to_owned(),
     })
 }
 

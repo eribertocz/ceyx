@@ -1,6 +1,7 @@
 //! The person of a validated ID token, their name and e-mail for display, and their role,
 //! worked out before any session exists (SGN-3.7, SGN-3.8).
 
+use ceyx_contracts::document::Node;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_roles::{Groups, Role, RoleGrants};
 
@@ -53,7 +54,7 @@ pub struct SignedInPerson {
     identity: PersonIdentity,
     /// The highest role their groups give.
     role: Role,
-    /// Their groups, as the provider sent them.
+    /// Their groups, as the provider sent them, with the prefix of its entry (REL-5.3).
     groups: Groups,
     /// Their name, for display only (SGN-3.7).
     name: Option<String>,
@@ -74,7 +75,8 @@ impl SignedInPerson {
         self.role
     }
 
-    /// The groups of the person, as the provider sent them (SGN-6.1).
+    /// The groups of the person, as the provider sent them, with the prefix of its entry (SGN-6.1,
+    /// REL-5.3).
     #[must_use]
     pub const fn groups(&self) -> &Groups {
         &self.groups
@@ -118,6 +120,21 @@ impl ValidatedIdToken {
     pub fn groups(&self, claim: &str) -> Groups {
         Groups::from_claim(self.claim(claim))
     }
+}
+
+/// `groups`, the groups a person brings, each with `prefix`, the `group_prefix` of the issuer entry
+/// that sent them, written before it (REL-5.3): what roles and grants are worked out from, so that
+/// an issuer with a prefix gives nothing by the name it chooses for a group.
+#[must_use]
+pub fn prefixed_groups(groups: Groups, prefix: &str) -> Groups {
+    if prefix.is_empty() {
+        return groups;
+    }
+    let items = groups
+        .iter()
+        .map(|group| Node::Text(format!("{prefix}{group}")))
+        .collect();
+    Groups::from_claim(Some(&Node::List(items)))
 }
 
 /// The person of the validated token `token`, with their name and e-mail for display and the

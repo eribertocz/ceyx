@@ -57,6 +57,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|
 | `contract`, `contract_version` | string | `ceyx.health` |
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
+| `identity_providers` | array of 1 to 8 objects | From 0.4.0: one for each entry of `identity.issuers`, in its order: `id`, `name` (1 to 253 characters), `state` and `checked_at` as above (REL-5.8); `identity_provider` describes the first |
 | `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
 | `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name`. `name` is `server.name` for the server that answers and the feed identity (CFG-2.15) for each other server |
@@ -89,7 +90,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
   is missing on that folder (CON-16.11, CON-17.10). A `{person}` or `{session}` that does not
   exist answers 404 `CYX_HTTP_ROUTE_NOT_FOUND`.
 - **CON-67.9.** **One's own activity.** A person reads their own records at the screen
-  `/activity` (NAV-15.7), from `GET /activity` without `person`, which needs `own_activity`
+  `/activity` (NAV-15.7), from `GET /activity` with `person`, themselves, which needs `own_activity`
   (CON-15.5).
 - **CON-67.10.** **The contracts of this chapter.** `ceyx.admin_person`,
   `ceyx.admin_personal_folder`, `ceyx.health` and `ceyx.activity_verification` enter the closed

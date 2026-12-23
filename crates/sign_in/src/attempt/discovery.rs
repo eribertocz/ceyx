@@ -14,7 +14,7 @@ const DISCOVERY_PATH: &str = "/.well-known/openid-configuration";
 /// The PKCE method Ceyx uses (SGN-3.1).
 const PKCE_METHOD: &str = "S256";
 
-/// Where the groups of a person are read at sign-in, `identity.groups_from` (SGN-2.4).
+/// Where the groups of a person are read at sign-in, the `groups_from` of the entry (SGN-2.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GroupsSource {
     /// From the ID token, `id_token` [Default].

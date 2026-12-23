@@ -195,11 +195,7 @@ fn sgn_5_3_sgn_5_5_a_session_met_is_renewed_tried_again_and_ended_when_refused()
             std::thread::sleep(TURN_PAUSE);
         }
         assert_eq!(provider.calls(), 0, "no issuer yet");
-        shared
-            .issuer
-            .refresh(&shared.issuer_source())
-            .await
-            .unwrap();
+        shared.refresh_issuer(0).await.unwrap();
         until(&clock, || provider.calls() == 1).await;
         assert_eq!(
             shared.renewing.count(),

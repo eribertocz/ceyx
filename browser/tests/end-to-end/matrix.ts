@@ -67,14 +67,27 @@ function browsersOf(kind: Kind): readonly Browser[] {
  */
 const REFERENCES = "{testDir}/{testFileDir}/references/{arg}/{projectName}{ext}";
 
+/**
+ * Whether a project draws the films of the movements, the files `<name>.film.end-to-end.ts`
+ * (UXQ-5.4): the image projects of the light and of the dark theme, in one language, since a
+ * movement is the same in both.
+ */
+function drawsFilms(kind: Kind, appearance: Appearance, language: Language): boolean {
+  return kind === "image" && ["light", "dark"].includes(appearance) && language === "en";
+}
+
 /** The patterns of the test files a kind runs: its own folder, and its files in the others. */
-function testFilesOf(kind: Kind): string[] {
-  return [`${kind}/**/*.end-to-end.ts`, `*/**/*.${kind}.end-to-end.ts`];
+function testFilesOf(kind: Kind, appearance: Appearance, language: Language): string[] {
+  return [
+    `${kind}/**/*.end-to-end.ts`,
+    `*/**/*.${kind}.end-to-end.ts`,
+    ...(drawsFilms(kind, appearance, language) ? ["*/**/*.film.end-to-end.ts"] : []),
+  ];
 }
 
 /**
- * The project every other one depends on: it copies the icons into `src/icons/svg/` before the
- * test page is first asked for, as the build does (technology 9.4).
+ * The project every other one depends on: it checks the icons the server of the test page copied
+ * into `src/icons/svg/` before it served it, as the build does (technology 9.4).
  */
 const iconsProject: Project = { name: "icons", testDir: "./page", testMatch: "icons.setup.ts" };
 
@@ -94,7 +107,7 @@ function kindProjects(): Project[] {
         languages.map((language) => ({
           name: `${kind}-${browser}-${appearance}-${language}`,
           testDir: ".",
-          testMatch: testFilesOf(kind),
+          testMatch: testFilesOf(kind, appearance, language),
           dependencies: [iconsProject.name ?? ""],
           snapshotPathTemplate: REFERENCES,
           use: {

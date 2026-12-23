@@ -50,7 +50,7 @@ describe("the Primary emphasis (DSG-10.5)", () => {
     expect(rule).toContain("border-color: transparent;");
     const contrast = ruleOf(
       controlSheet,
-      '[data-theme^="high-contrast"]\n  .ceyx-control[data-emphasis',
+      '[data-theme^="high-contrast"]\n  .ceyx-control:is([data-emphasis="primary"]',
     );
     expect(contrast).toContain("border-color: var(--color-border-control);");
   });
@@ -92,10 +92,11 @@ describe("the busy state (DSG-10.5)", () => {
     });
     await fireEvent.click(view.getByRole("button"));
     expect(view.getByRole("button").querySelector('[data-icon="loader-circle"]')).not.toBeNull();
-    const buttonSource = await sourceOf("Button.svelte");
-    expect(buttonSource).toContain("animation: turn var(--duration-move) linear infinite;");
-    expect(buttonSource).toMatch(
-      /\[data-motion="reduced"\]\) \.turning \{\s*animation: turn var\(--duration-move\) linear infinite !important;/u,
+    expect(view.container.querySelector(".ceyx-turning")).not.toBeNull();
+    const movement = await sourceOf("movement/movement.css");
+    expect(movement).toContain("animation: ceyx-turn var(--duration-move) linear infinite;");
+    expect(movement).toMatch(
+      /\[data-motion="reduced"\] \.ceyx-turning \{\s*animation: ceyx-turn var\(--duration-move\) linear infinite !important;/u,
     );
   });
 

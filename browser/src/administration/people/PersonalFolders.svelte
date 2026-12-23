@@ -7,16 +7,18 @@
 -->
 <script lang="ts">
   import {
+    Chip,
+    EmptyState,
     ErrorState,
     ListWithColumns,
     LoadMore,
     MenuButton,
+    Tile,
     catalogInUse,
     textIn,
   } from "../../base_components";
   import type { FolderPorts } from "../folders/ports";
   import { countOf } from "../folders/dates";
-  import { nothingToDo } from "../folders/items";
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
   import { folderKey } from "./menu";
   import { dayText, personText, type PersonalFolder } from "./person";
@@ -38,34 +40,33 @@
 
   const properties: Properties = $props();
 
-  /** The Empty state of the list, never drawn: its line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: {
-      cause: "admin.people.personal_folders.empty",
-      action: "common.retry",
-      onAction: nothingToDo,
-    },
-  } as const;
-
   const catalog = catalogInUse();
   const formats = $derived(properties.ports.formats);
   const columns = $derived([
     { key: "owner" as const, header: "admin.people.owner" as const },
     ...(properties.narrow
       ? []
-      : [{ key: "last_used" as const, header: "admin.people.last_used" as const }]),
+      : [
+          {
+            key: "last_used" as const,
+            header: "admin.people.last_used" as const,
+            hasFigures: true,
+          },
+        ]),
   ]);
 </script>
 
 {#snippet lastUsed(folder: PersonalFolder)}
-  <span class="used">
-    <span>{dayText(folder.last_used, formats)}</span>
-    {#if folder.unused}<span class="unused">{textIn(catalog, "admin.people.unused")}</span>{/if}
+  <span class="ceyx-beside">
+    <span class="ceyx-second">{dayText(folder.last_used, formats)}</span>
+    {#if folder.unused}
+      <Chip text="admin.people.unused" icon="triangle-exclamation-point" tone="warning" />
+    {/if}
   </span>
 {/snippet}
 
-<div class="section">
-  <h3 class="heading">{textIn(catalog, "admin.people.personal_folders")}</h3>
+<div class="ceyx-part">
+  <h3 class="ceyx-heading">{textIn(catalog, "admin.people.personal_folders")}</h3>
   {#if properties.list.state === "failed" && properties.list.failure !== undefined}
     <ErrorState
       cause={properties.list.failure.cause}
@@ -73,7 +74,7 @@
       onRetry={() => void properties.list.load()}
     />
   {:else if properties.list.state === "ready" && properties.list.items.length === 0}
-    <p class="line">{textIn(catalog, "admin.people.personal_folders.empty")}</p>
+    <EmptyState place="list" icon="folder-lock" cause="admin.people.personal_folders.empty" />
   {:else}
     <ListWithColumns
       label="admin.people.personal_folders"
@@ -81,24 +82,22 @@
       items={properties.list.items}
       keyOf={folderKey}
       loading={properties.list.state === "loading"}
-      {...EMPTY_STATE}
     >
+      {#snippet lead()}<Tile icon="folder-lock" tone="folder" />{/snippet}
+      {#snippet acts(folder: PersonalFolder)}
+        <MenuButton
+          text={{ key: "admin.people.menu", arguments: { name: personText(folder.owner) } }}
+          icon="ellipsis"
+          look="quiet"
+          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "users" }]}
+          onAct={() => properties.onReassign(folder)}
+        />
+      {/snippet}
       {#snippet cell(folder: PersonalFolder, column: Column)}
         {#if column === "owner"}
-          {@const name = personText(folder.owner)}
-          <span class="name" data-row={folderKey(folder)}>
-            <span class="text">
-              <span class="short">{name}</span>
-              {#if properties.narrow}
-                <span class="under">{@render lastUsed(folder)}</span>
-              {/if}
-            </span>
-            <MenuButton
-              text={{ key: "admin.people.menu", arguments: { name } }}
-              icon="ellipsis"
-              acts={[{ value: "reassign", text: "admin.people.reassign" }]}
-              onAct={() => properties.onReassign(folder)}
-            />
+          <span class="ceyx-stack">
+            <span class="ceyx-strong">{personText(folder.owner)}</span>
+            {#if properties.narrow}{@render lastUsed(folder)}{/if}
           </span>
         {:else}
           {@render lastUsed(folder)}
@@ -114,66 +113,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-12);
-    min-inline-size: 0;
-  }
-
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-text-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-text-line-height);
-  }
-
-  .name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
-  }
-
-  .text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-
-  .short {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .used {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-  }
-
-  .unused {
-    padding-inline: var(--space-8);
-    border-radius: var(--radius-full);
-    background-color: var(--color-warning-surface);
-    color: var(--color-warning);
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .under,
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .under {
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-</style>

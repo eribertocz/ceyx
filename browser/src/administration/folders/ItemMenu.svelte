@@ -30,6 +30,7 @@
   <MenuButton
     text={{ key: "item.menu", arguments: { name: nameOf(item) } }}
     icon="ellipsis"
+    look="quiet"
     acts={entries}
     onAct={(value) => whenAct(entries, value, (act) => onAct(item, act))}
   />

@@ -1,0 +1,185 @@
+/*
+ * The links of a list of places (DSG-11.4, DSG-11.5): the bars, the areas of Administration and
+ * the index of Preferences. The list says they are links, so none is underlined; each has the
+ * height of DSG-5.4; and the one shown, with `aria-current`, is drawn as Selected, with its text
+ * in the bold weight. The icons of one bar have one size and one center line.
+ */
+
+.ceyx-place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--row);
+  padding-inline: var(--space-8);
+  border: var(--stroke-2) solid transparent;
+  border-radius: var(--radius-control);
+  color: inherit;
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  line-height: var(--font-size-text-line-height);
+  text-align: start;
+  text-decoration-line: none;
+}
+
+.ceyx-place .text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ceyx-place:hover {
+  background-color: var(--color-surface-sunken);
+}
+
+.ceyx-place:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+.ceyx-place[aria-current],
+.ceyx-place[aria-current]:hover {
+  background-color: var(--color-selection);
+  color: var(--color-text);
+  font-weight: var(--font-size-panel-title-font-weight);
+}
+
+.ceyx-place[aria-current] > .icon {
+  color: var(--color-action);
+}
+
+/* In the bar at the side: in the colors of the bar, and an icon alone when it is contracted. */
+.ceyx-place[data-place="bar"] {
+  block-size: var(--row-comfortable);
+}
+
+.ceyx-place[data-place="bar"]:hover {
+  background-color: transparent;
+  color: var(--color-bar-selected-text);
+}
+
+.ceyx-place[data-place="bar"]:focus-visible {
+  outline-color: var(--color-bar-text);
+}
+
+.ceyx-place[data-place="bar"][aria-current] {
+  background-color: var(--color-bar-selected-surface);
+  color: var(--color-bar-selected-text);
+}
+
+.ceyx-place[data-place="bar"][aria-current] > .icon {
+  color: inherit;
+}
+
+.ceyx-place[data-collapsed] .text {
+  position: absolute;
+  inline-size: var(--stroke-1);
+  block-size: var(--stroke-1);
+  clip-path: inset(50%);
+}
+
+/* In the bar of a phone: the icon over its text. */
+.ceyx-place[data-place="bottom"] {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  block-size: 100%;
+  padding-inline: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-label-font-size);
+  font-weight: var(--font-size-label-font-weight);
+  line-height: var(--font-size-label-line-height);
+}
+
+.ceyx-place[data-place="bottom"] .text {
+  max-inline-size: 100%;
+}
+
+.ceyx-place[data-place="bottom"][aria-current] {
+  color: var(--color-text);
+  font-weight: var(--font-size-panel-title-font-weight);
+}
+
+/*
+ * A tab: its mark is an element of its own, which slides from the old one to the new one
+ * (UXQ-5.1). It is the selection behind the text and the line under it.
+ */
+.ceyx-place[data-place="tab"] {
+  flex: none;
+  padding-inline: var(--space-16);
+  color: var(--color-text-muted);
+}
+
+.ceyx-place[data-place="tab"][aria-current],
+.ceyx-place[data-place="tab"][aria-current]:hover {
+  background-color: transparent;
+  color: var(--color-text);
+}
+
+.ceyx-place > .mark {
+  transform-origin: top left;
+  position: absolute;
+  inset: calc(var(--stroke-2) * -1);
+  z-index: -1;
+  border-radius: var(--radius-control);
+  border-block-end: var(--stroke-2) solid var(--color-action);
+  background-color: var(--color-selection);
+}
+
+.ceyx-tabs-line {
+  border-block-end: var(--stroke-1) solid var(--color-border);
+}
+
+.ceyx-tabs {
+  display: flex;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  isolation: isolate;
+  /* The room of the focus ring, which what scrolls sideways would cut. */
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+[data-theme^="high-contrast"] .ceyx-place[aria-current]:not([data-place="tab"]) {
+  border-color: var(--color-action);
+}
+
+[data-theme^="high-contrast"] .ceyx-place > .mark {
+  border: var(--stroke-2) solid var(--color-action);
+}
+
+@media (pointer: coarse) {
+  .ceyx-place {
+    min-block-size: var(--row-comfortable);
+  }
+}
+
+@media (forced-colors: active) {
+  .ceyx-place[aria-current],
+  .ceyx-place[aria-current]:hover {
+    border-color: Highlight;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .ceyx-place:not([aria-current]) {
+    border-color: Canvas;
+    color: LinkText;
+  }
+
+  .ceyx-place > .mark {
+    display: none;
+  }
+
+  .ceyx-place:focus-visible,
+  .ceyx-place[data-place="bar"]:focus-visible {
+    outline-color: Highlight;
+  }
+}

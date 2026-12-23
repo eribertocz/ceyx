@@ -10,7 +10,9 @@ use super::{
     parameter, parameters, query_of,
 };
 use crate::attempt::encoding::base64;
-use crate::attempt::{ClientIdentity, ClientProof, KeptPlace, SCOPE, SecretText};
+use crate::attempt::{
+    ClientIdentity, ClientProof, KeptPlace, ResourceIndicator, SCOPE, SecretText,
+};
 
 /// The members of a discovery document that offers pushed authorization requests.
 fn pushed() -> String {
@@ -38,8 +40,78 @@ async fn sgn_5_1_test_case_56_the_scopes_are_openid_and_those_of_accipiter_and_n
     let query = query_of(started.address.as_str());
     assert_eq!(SCOPE, "openid accipiter:discover accipiter:query");
     assert_eq!(parameter(&query, "scope"), Some(SCOPE));
-    assert_eq!(parameter(&query, "resource"), None);
     assert_eq!(parameter(&query, "audience"), None);
+}
+
+/// The `resource` of the request of a sign-in while `accipiter.resource` is `text`, or while the
+/// table `accipiter` is not written.
+async fn resource_sent(text: Option<&str>) -> Option<String> {
+    let mut setup = Setup::new("");
+    setup.settings.resource = text.and_then(ResourceIndicator::new);
+    let started = setup.start("/").await;
+    parameter(&query_of(started.address.as_str()), "resource").map(str::to_owned)
+}
+
+#[tokio::test]
+async fn sgn_5_1_test_case_56_the_resource_is_sent_only_when_it_is_an_address() {
+    let address = "https://accipiter.example.com/api?part=a%20b";
+    assert_eq!(resource_sent(Some(address)).await.as_deref(), Some(address));
+    assert_eq!(resource_sent(Some("accipiter")).await, None);
+    assert_eq!(resource_sent(None).await, None);
+}
+
+#[tokio::test]
+async fn sgn_5_1_the_resource_is_in_the_pushed_request() {
+    let mut setup = Setup::new(&pushed());
+    setup.settings.resource = ResourceIndicator::new("https://accipiter.example.com");
+    setup.provider.answer(
+        PUSHED,
+        201,
+        r#"{"request_uri":"urn:invented","expires_in":60}"#,
+    );
+    let started = setup.start("/").await;
+    let query = query_of(started.address.as_str());
+    assert_eq!(parameter(&query, "resource"), None);
+    let requests = setup.provider.requests();
+    let body = parameters(std::str::from_utf8(&requests[0].body).unwrap());
+    assert_eq!(
+        parameter(&body, "resource"),
+        Some("https://accipiter.example.com")
+    );
+}
+
+#[test]
+fn sgn_5_1_a_resource_is_an_absolute_uri_without_a_fragment() {
+    for text in [
+        "https://accipiter.example.com",
+        "https://[2001:db8::1]:8443/a",
+        "urn:example:accipiter",
+        "a+b-c.d1:e",
+    ] {
+        let resource = ResourceIndicator::new(text);
+        assert_eq!(resource.as_ref().map(ResourceIndicator::as_str), Some(text));
+    }
+    for text in [
+        "",
+        "accipiter",
+        "accipiter.example.com/api",
+        "//accipiter.example.com",
+        ":accipiter",
+        "1a:b",
+        "a_b:c",
+        "https://accipiter.example.com#part",
+        "https://accipiter.example.com/#",
+        "https://accipiter.example.com/a b",
+        "https://accipiter.example.com/a\nb",
+        "https://accipiter.example.com/ñ",
+        "https://accipiter.example.com/\"",
+        "https://accipiter.example.com/%2",
+        "https://accipiter.example.com/%zz",
+        "https://accipiter.example.com/[a]",
+        "urn:[a]",
+    ] {
+        assert_eq!(ResourceIndicator::new(text), None, "{text}");
+    }
 }
 
 #[tokio::test]

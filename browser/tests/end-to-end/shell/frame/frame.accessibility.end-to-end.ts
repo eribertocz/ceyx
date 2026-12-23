@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
+import { settled } from "../../base_components/gallery";
 import { answerLogo, expect, openFrame, test } from "./frame";
 
 /** The rule set of WCAG 2.2 at level AA, as the tags of the automatic checker. */
@@ -13,6 +14,7 @@ const LOGO = `/brand/${"f".repeat(64)}`;
 
 /** What the automatic checker finds on the page, or inside `layer` alone. */
 async function violations(page: Page, layer?: string) {
+  await settled(page);
   const checker = new AxeBuilder({ page }).withTags(wcagLevelAa);
   const results = await (layer === undefined ? checker : checker.include(layer)).analyze();
   return results.violations.map((violation) => ({
@@ -35,7 +37,7 @@ for (const width of [1024, 390]) {
       development: true,
     });
     await expect(page.getByRole("banner")).toHaveCount(1);
-    await expect(page.getByRole("navigation")).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: t("frame.bar.label") })).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(page.getByRole("heading")).toHaveText([t("screen.home")]);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -48,13 +50,16 @@ test("nav_6_1_the_skip_link_comes_first_in_reading_order", async ({ page, t }) =
   await expect(page.locator("body")).toMatchAriaSnapshot(`
     - link "${t("frame.skip_link")}"
     - banner:
-      - text: Acme
+      - navigation "${t("component.breadcrumb")}":
+        - list:
+          - listitem: ${t("screen.home")}
       - button "${t("frame.menu.label")}"
     - navigation "${t("frame.bar.label")}":
-      - button "${t("frame.bar.expand")}"
+      - text: Acme
       - list:
         - listitem:
           - link "${t("screen.home")}"
+      - button "${t("frame.bar.collapse")}"
     - main:
       - heading "${t("screen.home")}" [level=1]
   `);

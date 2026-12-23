@@ -65,7 +65,7 @@
     { key: "size", header: "preferences.density" },
   ] as const;
   const empty = {
-    cause: "home.empty",
+    cause: "home.favorites.empty",
     action: "notice.go_home",
     onAction: () => (last = "go home"),
   } as const;
@@ -143,7 +143,6 @@
     {sort}
     onSort={(next) => (sort = next)}
     selected={["item-2"]}
-    rowsInView={5}
     {empty}
   >
     {#snippet cell(item, column)}

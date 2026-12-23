@@ -38,9 +38,11 @@ class FormAction(HTMLParser):
             self.action = attributes.get("action")
 
 
-def start(agent):
-    """Navigates to `/signin`; gives the address of the provider it redirects to."""
-    answer = agent.navigate(SERVER_ADDRESS + "/signin")
+def start(agent, entry=""):
+    """Navigates to `/signin`, naming the issuer entry `entry` when given (REL-5.4); gives the
+    address of the provider it redirects to."""
+    query = f"?issuer={entry}" if entry else ""
+    answer = agent.navigate(SERVER_ADDRESS + "/signin" + query)
     if answer.status not in REDIRECTIONS or not answer.location:
         raise SignInError(f"/signin answered {answer.status}: {answer.text()[:500]}")
     return answer.location
@@ -59,9 +61,10 @@ def follow(agent, address, stop_at):
     raise SignInError(f"no redirection to {stop_at} after {MOST_STEPS} steps")
 
 
-def keycloak(agent, person, password):
-    """Signs `person` in at Keycloak through its login form; gives the return address."""
-    page = login_page(agent, start(agent))
+def keycloak(agent, person, password, entry=""):
+    """Signs `person` in at Keycloak, at the issuer entry `entry` when given, through its login
+    form; gives the return address."""
+    page = login_page(agent, start(agent, entry))
     parser = FormAction(KEYCLOAK_FORM)
     parser.feed(page.text())
     if page.status != 200 or not parser.action:
@@ -87,10 +90,10 @@ def login_page(agent, authorization):
     raise SignInError(f"the login page still redirects after {MOST_STEPS} steps")
 
 
-def hydra(agent, provider, person):
-    """Signs `person` in at Hydra, accepting its login and consent challenges; gives the
+def hydra(agent, provider, person, entry=""):
+    """Signs `person` in at Hydra, at the issuer entry `entry` when given, accepting its login and consent challenges; gives the
     return address."""
-    login = follow(agent, start(agent), "https://login.invalid/login")
+    login = follow(agent, start(agent, entry), "https://login.invalid/login")
     accepted = accept(agent, provider, "login", challenge(login, "login_challenge"),
                       {"subject": person})
     consent_address = follow(agent, accepted, "https://login.invalid/consent")

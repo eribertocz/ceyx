@@ -15,11 +15,14 @@ pub enum AttemptRefusal {
     StateExpired,
     /// The stored step of the attempt does not open, or holds no attempt (STO-7.6).
     NotOpened,
+    /// The answer arrived at the return address of an issuer entry that is not the one of its
+    /// attempt (REL-5.5, RFC 9700 section 4.4).
+    ReturnAddressDifferent,
     /// The request sends no cookie of the attempt.
     CookieAbsent,
     /// The cookie sent is not the attempt's.
     CookieDifferent,
-    /// The answer's `iss` is not the configured issuer (SGN-3.4).
+    /// The answer's `iss` is not the issuer of the entry of the attempt (SGN-3.4).
     IssuerDifferent,
     /// The answer has no `iss`, which the provider states in every answer (RFC 9207).
     IssuerAbsent,
@@ -40,6 +43,7 @@ impl AttemptRefusal {
             Self::StateUsed => "state_used",
             Self::StateExpired => "state_expired",
             Self::NotOpened => "attempt_not_opened",
+            Self::ReturnAddressDifferent => "return_address_different",
             Self::CookieAbsent => "cookie_absent",
             Self::CookieDifferent => "cookie_different",
             Self::IssuerDifferent => "issuer_different",
