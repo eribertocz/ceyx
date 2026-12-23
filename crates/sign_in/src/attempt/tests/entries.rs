@@ -2,6 +2,7 @@
 //! REL-5.5): an answer that arrived at the return address of another is refused before any call.
 
 use ceyx_contracts::document::Node;
+use ceyx_contracts::error::Failure;
 use ceyx_http_server::{CookieValue, SetCookie};
 use ceyx_storage::session::{AttemptState, SealedSteps};
 
@@ -129,6 +130,25 @@ async fn rel_5_4_an_attempt_of_0_3_0_is_of_the_only_entry_and_of_none_of_several
         let arrived = (FIRST_ENTRY, ISSUER, is_only_entry);
         assert_eq!(arrived_at(&setup, arrived, (answer, cookie)).await, refusal);
     }
+}
+
+#[tokio::test]
+async fn rel_5_5_sgn_1_2_a_defect_of_the_server_accepts_no_answer() {
+    let setup = Setup::new("");
+    let started = setup.start("/").await;
+    std::thread::scope(|scope| {
+        let broken = scope.spawn(|| {
+            let _limits = setup.limits.lock().unwrap();
+            panic!("the lock breaks");
+        });
+        assert!(broken.join().is_err());
+    });
+    let (answer, cookie) = answer_to(&started, None);
+    let failure = setup.attempts().finish(&answer, Some(&cookie)).await;
+    assert_eq!(
+        failure.unwrap_err(),
+        FinishFailure::Failed(Failure::internal())
+    );
 }
 
 #[test]

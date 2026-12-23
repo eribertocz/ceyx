@@ -57,6 +57,8 @@ fn sgn_3_2_a_step_whose_body_is_not_an_attempt_holds_none() {
     let refused = [
         not_an_object,
         with_field(body.clone(), "nonce", &number),
+        with_field(body.clone(), "issuer", &number),
+        with_field(body.clone(), "issuer", &Node::Text("No id".to_owned())),
         with_field(body.clone(), "expires", &Node::Text("soon".to_owned())),
         with_field(body.clone(), "cookie", &Node::Text("abcd".to_owned())),
         with_field(body, "cookie", &Node::Text("zz".repeat(32))),

@@ -17,6 +17,11 @@ fn found(table: &RouteTable, method: &str, path: &str) -> Option<String> {
 }
 
 #[test]
+fn con_26_7_the_version_of_this_build_is_that_of_its_package() {
+    assert_eq!(CURRENT_VERSION.to_string(), env!("CARGO_PKG_VERSION"));
+}
+
+#[test]
 fn con_26_7_release_versions_are_ordered_and_written() {
     assert_eq!(CURRENT_VERSION, ReleaseVersion::new(0, 4, 0));
     assert!(ReleaseVersion::new(0, 14, 0) > ReleaseVersion::new(0, 9, 0));
