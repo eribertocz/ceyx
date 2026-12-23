@@ -85,21 +85,19 @@ The addresses and the bars are NAV-16; the acts and their answers are CON-16 and
   `dialog.tags.full` under it. The Primary Button `dialog.tags.save` sends `set_tags` with the
   whole list. Done: `dialog.tags.saved`.
 - **NAV-19.5.** **Move.** A Tree of the folders, as NAV-18.1, without the item itself and, for a
-  folder, without the folders under it. The Primary Button `dialog.move.check` is enabled when
-  the folder chosen is not the current one and its `may` holds the action of the move
-  (NAV-18.4); otherwise the line `dialog.move.not_allowed` is under the tree. It sends the act
-  with `try` (CON-17.4) and shows what it would change (NAV-19.7); then the Primary Button is
-  `dialog.move.confirm`, which sends the act without `try`. Choosing another folder goes back to
-  `dialog.move.check`. Done: `dialog.moved`.
+  folder, without the folders under it. When the folder
+  chosen is not the current one and its `may` holds the action of the move (NAV-18.4), the act is
+  sent with `try` (CON-17.4) and the dialog shows what it would change (NAV-19.7, NAV-21.7);
+  otherwise the line `dialog.move.not_allowed` is under the tree. The Primary Button
+  `dialog.move.confirm` sends the act without `try`. Done: `dialog.moved`.
 - **NAV-19.6.** **Who can view, edit and manage** (ROL-3.7). A List with columns of the folder's
   `effective` (CON-17.8): group, level (`access.level.*`) and where it comes from (`access.here`,
   or `access.from` with the name of that folder). Under it the folder's own `grants`, each a row
   with its group, a Select of the level and an Icon button `access.remove`; then the Text field
   `access.group`, a Select `access.level` and the Button `access.add`. At 100 grants the field is
-  disabled with `access.full`. The Primary Button `dialog.access.check` sends `set_grants` with
-  the whole list and `try`, and shows what it would change (NAV-19.7); then
-  `dialog.access.confirm` sends it without `try`. Any change to the list goes back to
-  `dialog.access.check`. Done: `dialog.access.saved`.
+  disabled with `access.full`. Any change to the list sends `set_grants` with
+  the whole list and `try`, and shows what it would change (NAV-19.7, NAV-21.7); the Primary
+  Button `dialog.access.confirm` sends it without `try`. Done: `dialog.access.saved`.
 - **NAV-19.7.** **See before doing** (CON-17.4). The answer of `try`, `ceyx.access_preview`, is shown in the
   dialog, above its Buttons, as three lists, each with its heading and only when it has rows:
   `preview.gain` (only `after`), `preview.lose` (only `before`) and `preview.change` (both). A
@@ -195,12 +193,10 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | `dialog.tags.save` | Save the tags | Guardar las etiquetas | NAV-19.4 |
 | `dialog.tags.saved` | Tags of {name} saved. | Se guardaron las etiquetas de {name}. | NAV-19.4 |
 | `dialog.move.title` | Move {name} | Mover {name} | NAV-19.5 |
-| `dialog.move.check` | See what changes | Ver qué cambia | NAV-19.5 |
 | `dialog.move.confirm` | Move here | Mover aquí | NAV-19.5 |
 | `dialog.move.not_allowed` | You cannot move it into this folder. | No puede moverlo a esta carpeta. | NAV-19.5 |
 | `dialog.moved` | {name} moved to {folder}. | {name} se movió a {folder}. | NAV-19.5 |
 | `dialog.access.title` | Who can view, edit and manage {name} | Quién puede ver, editar y administrar {name} | NAV-19.6 |
-| `dialog.access.check` | See what changes | Ver qué cambia | NAV-19.6 |
 | `dialog.access.confirm` | Apply the change | Aplicar el cambio | NAV-19.6 |
 | `dialog.access.saved` | Access to {name} changed. | Se cambió el acceso a {name}. | NAV-19.6 |
 | `access.group` | Group | Grupo | NAV-19.6 |
@@ -260,7 +256,7 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | 12 | A 21st tag; a tag typed twice with another case | The field disabled with "An item has at most 20 tags."; the second not added | NAV-19.4 |
 | 13 | Move into a folder where `finance` has `view`, then Move here | `try` first: "1 group gains access", `finance`, "Can view"; then the act without `try`; the entry in its new folder | NAV-19.5, NAV-19.7 |
 | 14 | Move of a folder | Neither it nor the folders under it can be chosen | NAV-19.5 |
-| 15 | Who can view, edit and manage: a group added, checked, then its level changed | "See what changes" again before "Apply the change" | NAV-19.6 |
+| 15 | Who can view, edit and manage: a group added, checked, then its level changed | `try` sent again; "Apply the change" disabled until its answer | NAV-19.6 |
 | 16 | A preview with 1 000 changes and `changes_omitted` 12 | "And 12 more changes not listed." | NAV-19.7 |
 | 17 | Delete of a folder, then Undo | `delete_folder`; then `recover_folder`; the folder and its content back | NAV-19.8, NAV-20.3 |
 | 18 | Import of a file into a folder | `POST /entries`; the place of the new entry; "… imported as a draft." | NAV-19.9 |

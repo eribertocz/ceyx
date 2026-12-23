@@ -298,8 +298,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 ## DSG-5 Space, shape, layers
 - **DSG-5.1.** Spacing: 2, and multiples of 4: 4, 8, 12, 16, 24, 32, 48.
 - **DSG-5.2.** Radius: 4 chart marks, 6 controls, 12 panels, full for chips.
-- **DSG-5.3.** Layers: 0 panel (border only), 1 menus and notices, 2 dialogs. In the dark theme a
-  higher layer is a lighter surface (DSG-2.3), not a stronger shadow.
+- **DSG-5.3.** Layers: 0 panel, 1 menus and notices, 2 dialogs. Dark: a higher layer is a lighter surface.
 - **DSG-5.4.** Two densities, chosen by each person (`preferences.density`, CON-19.6):
   comfortable (row 44 px) and compact (row 32 px). Every pointer target is at least 24 × 24 CSS px, or has 24 px between
   its center and the center of the next target, in both densities. On a coarse pointer (`pointer:
@@ -339,6 +338,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `delay.feedback` | 200 ms (no "updating" mark before it, DSH-6.1) |
 | `delay.rest` | 300 ms (pointer at rest before a tooltip or a preview) |
 | `delay.long-wait` | 10 s (DSH-6.1) |
+| `delay.notice` | 6 s (what was done stays in sight, NAV-21.6) |
 | `row` per density | 44 px comfortable, 32 px compact (minimums, DSG-4.7) |
 | `panel-header` per density | 44 px comfortable, 32 px compact (minimums) |
 | `breakpoint` | 640, 1024, 1440 px (DSG-5.6) |
