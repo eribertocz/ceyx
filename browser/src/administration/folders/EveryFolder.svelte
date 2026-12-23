@@ -176,6 +176,8 @@
   .line {
     inline-size: calc(var(--space-48) * 3);
     max-inline-size: 100%;
+    /* The line of the text it stands for, so that nothing moves when the text comes (UXQ-1.2). */
     block-size: var(--space-12);
+    margin-block: var(--space-4);
   }
 </style>

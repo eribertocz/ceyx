@@ -57,7 +57,7 @@
 <style>
   .index {
     position: sticky;
-    inset-block-start: calc(var(--space-48) * 2);
+    inset-block-start: calc(var(--over) + var(--space-24) + var(--space-4));
     align-self: start;
   }
 

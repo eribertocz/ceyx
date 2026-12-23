@@ -49,6 +49,8 @@ export class SlowServer {
   readonly left: string[] = [];
   /** How long each answer takes, in milliseconds. */
   delay: number;
+  /** How many requests have no answer yet, the event stream not counted. */
+  awaited = 0;
 
   /** The person's sessions that were not ended, by their handle. */
   readonly #sessions = new Map(SESSIONS.map((each) => [each.handle, each]));
@@ -71,7 +73,7 @@ export class SlowServer {
     return {
       ...this.#company,
       wait: browserPorts().wait,
-      fetch: (url, init) => this.#answer(url, init),
+      fetch: (url, init) => this.#count(url, init),
     };
   }
 
@@ -94,12 +96,22 @@ export class SlowServer {
     this.#release();
   }
 
-  /** Answers one request. */
-  async #answer(url: string, init: RequestInit): Promise<Response> {
-    const { method = "GET" } = init;
+  /** Answers one request, which is awaited until then. */
+  async #count(url: string, init: RequestInit): Promise<Response> {
     if (url.endsWith("/events")) {
       return this.#company.fetch(url, init);
     }
+    this.awaited += 1;
+    try {
+      return await this.#answer(url, init);
+    } finally {
+      this.awaited -= 1;
+    }
+  }
+
+  /** Answers one request that is not the event stream. */
+  async #answer(url: string, init: RequestInit): Promise<Response> {
+    const { method = "GET" } = init;
     this.received.push({ method, path: new URL(url, location.origin).pathname });
     if (this.delay > 0) {
       await new Promise((resolve) => {

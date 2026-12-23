@@ -3,7 +3,6 @@
 // finds, it says all together when the walk ends, each with the state of the screen it was in.
 import { type Locator, type Page, type TestInfo } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import { catalogOf, formatText, type TextKey } from "../../../src/texts";
 import { pseudoCatalog } from "../../../src/texts/pseudo";
@@ -27,7 +26,7 @@ export interface WalkOptions {
 }
 
 /** The address of the application of the walks on the server of the test page. */
-const APPLICATION = `/@fs${fileURLToPath(new URL("application.html", import.meta.url))}`;
+const APPLICATION = "/application.html";
 
 /** The most a walk takes, in milliseconds. */
 const WALK_TIME = 90_000;
@@ -105,6 +104,16 @@ export class Walker {
 
   /** Waits until nothing the screen reads is awaited and nothing moves. */
   async rest(): Promise<void> {
+    await this.page.evaluate(async () => {
+      const drawn = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      // An answer may ask for more, so that nothing is awaited in two drawings that follow.
+      for (let still = 0; still < 2; still += 1) {
+        await drawn();
+        if ((globalThis as Walked).server.awaited > 0) {
+          still = -1;
+        }
+      }
+    });
     await expect(this.page.locator("[aria-busy='true']")).toHaveCount(0);
     await this.page.evaluate(() => document.fonts.ready);
     await settled(this.page);
