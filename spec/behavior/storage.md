@@ -200,6 +200,14 @@ the measurement (STO-8 to STO-12).
   within 10 seconds of its announcement. After that it abandons the act, writes "done" with
   outcome `abandoned`, and starts once more from step 1; a second failure answers
   `CYX_STO_UNAVAILABLE`.
+- **STO-3.17.** **An act goes to its end.** A request that may write, once its body is read, is
+  finished by the server even when the person closes the page, goes away or stops waiting: the
+  record, the announcement, the step and "done" are written, and only the answer is lost. Such a
+  request is still in course (ADM-8.6) and holds the place of its connection (CON-29.13); one
+  connection has at most 100 requests in course [Default], those left included, and the next
+  ones wait. A writer that several acts share (a feed, a chain of the activity log) depends on
+  none of them: after a write that ended without its answer known, for whatever reason, it reads
+  the end of its sequence before the next step (STO-3.9), and loses no record that waited.
 
 ## STO-5 Lists and search without a database
 
@@ -471,6 +479,8 @@ the measurement (STO-8 to STO-12).
 | 39 | 1 000 requests on a held session | No storage request | STO-7.7 |
 | 40 | Every feed record | Identifiers and numbers only | STO-5.15 |
 | 41 | The step of a feed that tells of a sign-out is damaged; the session is used on another server 11 seconds later; a folder is opened there | 401; the folder answers; Health names the feed and the step; the server stays ready | STO-5.17 |
+| 42 | The store takes 5 seconds to create a step; the person closes the connection meanwhile, during the record, the announcement and the step in turn | The act is done, its record says so, another server shows it; the next act on that server is done | STO-3.17 |
+| 43 | One connection that asks for 300 acts and leaves each at once; then the connection closes | Never more than 100 at once; its place is free when the last one ends | STO-3.17, CON-29.13 |
 
 ## To verify
 
