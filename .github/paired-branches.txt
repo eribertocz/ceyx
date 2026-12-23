@@ -42,6 +42,8 @@
 778 spec/browser-lint
 779 spec/depth
 793 spec/browser-lint
-795 spec/depth
+809 spec/depth
 801 spec/log-and-feeds
 804 spec/delivery-contracts
+806 spec/at-size
+810 spec/delivery-contracts
