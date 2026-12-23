@@ -1,7 +1,7 @@
 //! Stopping a server (ADM-8.6, ADM-7.14): the signal to stop, then "not ready", the requests in
 //! course given up to `server.drain` to finish, "leaving" written as the last record of the feed
-//! (STO-7.8), the event streams ended (CON-33.4), the chain of the activity log closed (STO-8.3), and
-//! the telemetry sent (ADM-6.12).
+//! (STO-7.8), the event streams ended (CON-33.4), the chain of the activity log closed (STO-8.3),
+//! and the telemetry sent (ADM-6.12).
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;

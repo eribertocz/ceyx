@@ -169,7 +169,7 @@ struct Lasting {
 }
 
 /// What the server shares, for the life of its process: `lasting`, the settings of
-/// `configuration` and `secrets`, with the ports of `door` shared, the recorder of the activity
+/// `configuration` and `secrets`, with the ports of `door` shared, and the recorder of the activity
 /// log. The server counts in the metrics of `observability`, which reads its gauges, and
 /// its store with it from now on.
 ///
