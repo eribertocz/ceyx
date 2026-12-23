@@ -35,7 +35,6 @@ export async function prepareFilm(page: Page): Promise<void> {
         window.heldMovements.push(movement);
       }
     };
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (...given) {
       const movement = animate.apply(this, given);
@@ -73,7 +72,7 @@ async function showMoment(page: Page, moment: number): Promise<void> {
       const { effect } = movement;
       const kept = frames.get(movement);
       if (kept !== undefined && effect instanceof KeyframeEffect) {
-        effect.setKeyframes(kept.map(({ computedOffset: _, ...frame }) => frame));
+        effect.setKeyframes(kept);
         for (const property of ["opacity", "transform", "scale", "display"]) {
           (effect.target as HTMLElement | null)?.style.removeProperty(property);
         }
@@ -157,7 +156,11 @@ async function allStarted(page: Page): Promise<void> {
       ) {
         return movement;
       }
-      const frames = effect.getKeyframes().map(({ computedOffset: _, ...frame }) => frame);
+      const frames = effect
+        .getKeyframes()
+        .map((frame) =>
+          Object.fromEntries(Object.entries(frame).filter(([name]) => name !== "computedOffset")),
+        );
       // What leaves the page is in it until its movement ends.
       const shown = frames.find(
         (frame) => frame["display"] !== undefined && frame["display"] !== "none",

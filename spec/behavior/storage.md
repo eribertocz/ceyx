@@ -200,6 +200,14 @@ the measurement (STO-8 to STO-12).
   within 10 seconds of its announcement. After that it abandons the act, writes "done" with
   outcome `abandoned`, and starts once more from step 1; a second failure answers
   `CYX_STO_UNAVAILABLE`.
+- **STO-3.17.** **An act goes to its end.** A request that may write, once its body is read, is
+  finished by the server even when the person closes the page, goes away or stops waiting: the
+  record, the announcement, the step and "done" are written, and only the answer is lost. Such a
+  request is still in course (ADM-8.6) and holds the place of its connection (CON-29.13); one
+  connection has at most 100 requests in course [Default], those left included, and the next
+  ones wait. A writer that several acts share (a feed, a chain of the activity log) depends on
+  none of them: after a write that ended without its answer known, for whatever reason, it reads
+  the end of its sequence before the next step (STO-3.9), and loses no record that waited.
 
 ## STO-5 Lists and search without a database
 
@@ -254,7 +262,9 @@ the measurement (STO-8 to STO-12).
   its first object and no list is needed. A feed ends with the record "leaving" (STO-7.8). A feed
   whose last sign of life a server saw more than 90 seconds ago is closed by that server: it
   creates the feed's next object with the record "closed". A server that finds its own feed
-  closed has written nothing since: it takes a new identity, registers again and goes on. A feed
+  closed has written nothing since: it takes a new identity, registers again and goes on. It looks
+  for that each time it does not know the end of its feed, also after a write that failed, so that
+  no step ever follows "closed" or "leaving". A feed
   that ended or was closed is no longer followed once read to its end.
 - **STO-5.10.** **Fail closed.** A server whose last complete round started more than 10 seconds
   ago [Default] answers `CYX_STO_INDEX_BEHIND` to everything STO-5.4 lets the index decide, and
@@ -279,6 +289,10 @@ the measurement (STO-8 to STO-12).
 - **STO-5.14.** **Writing in groups.** A feed object carries every record the server had waiting,
   at most 1 000 records and 1 MiB, and a server writes at most one feed object every 50 ms.
   A record is written when its object's "create" has answered.
+  The records of a write that failed are kept, but for the sign of life, and written before the
+  next ones, at the next round at the latest, in the feed that is open then: a record that arrives
+  twice changes nothing (STO-5.8), and one that is lost leaves an ended session or an access taken
+  away alive on the other servers.
 - **STO-5.15.** Each feed record holds a kind of a closed list (`announcement`, `done`, `notice`,
   `alive`, `leaving`, `closed`), identifiers and numbers. It never holds a name, a title or a
   text (STO-10.3).
@@ -288,10 +302,13 @@ the measurement (STO-8 to STO-12).
   "rebuilding the index". STO-12 bounds the time.
 - **STO-5.17.** **A feed that cannot be followed.** A round that stops at a step it cannot read
   (damaged, or of a form the server does not know) is complete for the other feeds and not for
-  that one. While a feed has stood at such a step for more than the time of STO-5.10, the server
+  that one; the registry counts as a feed. While a feed has stood at such a step for more than the
+  time of STO-5.10, counted from the start of the last round that read it to its end, the server
   no longer trusts its index for what must fail closed: whether a session, a public link or a
-  grant is valid is read from storage at each request, and Health and the technical log name the
-  feed and the step. So one damaged object neither stops the servers nor keeps alive a session
+  grant is valid is read from storage at each request (the folder tree and its grants too; the
+  folder an entry is in still comes from the index in a list or a search), and Health and the
+  technical log name the feed and the step: one record for each step, `warn`, `message`
+  `feed_not_followed`, `code` `CYX_STO_CORRUPT` and, in `place`, the name of its object. So one damaged object neither stops the servers nor keeps alive a session
   that ended.
 
 ## STO-6 Drafts
@@ -465,6 +482,8 @@ the measurement (STO-8 to STO-12).
 | 39 | 1 000 requests on a held session | No storage request | STO-7.7 |
 | 40 | Every feed record | Identifiers and numbers only | STO-5.15 |
 | 41 | The step of a feed that tells of a sign-out is damaged; the session is used on another server 11 seconds later; a folder is opened there | 401; the folder answers; Health names the feed and the step; the server stays ready | STO-5.17 |
+| 42 | The store takes 5 seconds to create a step; the person closes the connection meanwhile, during the record, the announcement and the step in turn | The act is done, its record says so, another server shows it; the next act on that server is done | STO-3.17 |
+| 43 | One connection that asks for 300 acts and leaves each at once; then the connection closes | Never more than 100 at once; its place is free when the last one ends | STO-3.17, CON-29.13 |
 
 ## To verify
 

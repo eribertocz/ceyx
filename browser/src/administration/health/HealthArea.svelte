@@ -20,7 +20,7 @@
   import State from "./State.svelte";
   import Summary from "./Summary.svelte";
   import Waiting from "./Waiting.svelte";
-  import { CARD_ICONS, HEALTH_CARDS, linesOf, providersOf, stateOf, type HealthCard } from "./view";
+  import { CARD_ICONS, CARD_TITLES, HEALTH_CARDS, linesOf, providersOf, stateOf, type HealthCard } from "./view";
 
   /** The properties of the area Health. */
   interface Properties {
@@ -61,7 +61,7 @@
       {#key health === undefined}
         {#each HEALTH_CARDS as card (card)}
           <div class="place" class:whole={wide.includes(card)} data-card={card}>
-            <Card title={`admin.health.${card}`} level={3} icon={CARD_ICONS[card]}>
+            <Card title={CARD_TITLES[card]} level={3} icon={CARD_ICONS[card]}>
               {#snippet state()}
                 {@const shown = health === undefined ? undefined : stateOf(health, card)}
                 {#if shown !== undefined}<State state={shown} />{/if}

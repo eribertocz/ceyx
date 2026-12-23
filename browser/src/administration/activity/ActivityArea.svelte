@@ -64,7 +64,7 @@
   let heading: HTMLElement | undefined = $state();
   let viewportWidth = $state(globalThis.innerWidth);
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
-  const when = { key: "when", header: "activity.when", width: "wide" } as const;
+  const when = { key: "when", header: "activity.when", width: "wide", hasFigures: true } as const;
   const columns = $derived(
     narrow
       ? [when]

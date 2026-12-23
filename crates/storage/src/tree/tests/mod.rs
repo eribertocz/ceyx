@@ -232,6 +232,7 @@ fn con_50_4_a_folder_whose_part_would_pass_64_mb_is_refused_with_too_many() {
     }
     let on = HeldTree {
         last: None,
+        state: None,
         folders,
         parts: BTreeMap::new(),
     };
@@ -269,6 +270,7 @@ fn three_levels() -> HeldTree {
     ];
     HeldTree {
         last: None,
+        state: None,
         folders: folders
             .into_iter()
             .map(|folder| (folder.id.as_str().to_owned(), folder))

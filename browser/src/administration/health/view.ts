@@ -93,6 +93,17 @@ export const CARD_ICONS = {
 /** A card of Health. */
 export type HealthCard = keyof typeof CARD_ICONS;
 
+/** The title of each card. */
+export const CARD_TITLES = {
+  identity_provider: "admin.health.identity_provider",
+  storage: "admin.health.storage",
+  servers: "admin.health.servers",
+  feeds: "admin.health.feeds",
+  index: "admin.health.index",
+  damage: "admin.health.damage",
+  limits: "admin.health.limits",
+} as const satisfies Readonly<Record<HealthCard, TextKey>>;
+
 /** The cards, in their order. */
 export const HEALTH_CARDS: readonly HealthCard[] = [
   "identity_provider",

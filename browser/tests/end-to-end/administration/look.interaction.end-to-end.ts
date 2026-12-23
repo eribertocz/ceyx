@@ -59,7 +59,7 @@ test.describe("the controls of the rows (DSG-11.1, DSG-11.2, components test cas
     test.describe(name, () => {
       test.use({ hasTouch });
 
-      test(`dsg_11_1_dsg_11_2_the_test_case_19_quiet_menus_on_one_axis_4_px_apart_${name}`, async ({
+      test("dsg_11_1_dsg_11_2_the_test_case_19_quiet_menus_on_one_axis_4_px_apart", async ({
         page,
       }) => {
         await openStill(page, "admin-people", width);
@@ -144,19 +144,19 @@ test.describe("where one is (DSG-11.4, components test case 21)", () => {
     ["admin-people", 2],
     ["admin-health", 2],
   ] as const) {
-    test(`dsg_11_4_the_test_case_21_one_place_is_selected_in_each_list_of_${scene}`, async ({
-      page,
-    }) => {
-      await openStill(page, scene, 1440);
-      const places = page.locator(
-        ".ceyx-place[aria-current], [role='treeitem'][aria-selected='true']",
-      );
-      await expect(places).toHaveCount(lists);
-      for (const link of await page.locator(".ceyx-place").all()) {
-        expect(await styleOf(link, "textDecorationLine")).toBe("none");
-        const isCurrent = (await link.getAttribute("aria-current")) !== null;
-        expect(await styleOf(link, "fontWeight")).toBe(isCurrent ? "600" : "400");
-      }
+    test.describe(`on the screen ${scene}`, () => {
+      test("dsg_11_4_the_test_case_21_one_place_is_selected_in_each_list", async ({ page }) => {
+        await openStill(page, scene, 1440);
+        const places = page.locator(
+          ".ceyx-place[aria-current], [role='treeitem'][aria-selected='true']",
+        );
+        await expect(places).toHaveCount(lists);
+        for (const link of await page.locator(".ceyx-place").all()) {
+          expect(await styleOf(link, "textDecorationLine")).toBe("none");
+          const isCurrent = (await link.getAttribute("aria-current")) !== null;
+          expect(await styleOf(link, "fontWeight")).toBe(isCurrent ? "600" : "400");
+        }
+      });
     });
   }
 });
@@ -255,7 +255,7 @@ test("dsg_12_2_the_test_case_25_the_shadow_or_the_border_of_a_card_a_menu_and_a_
     // Under forced colors the browser draws the border in the color of the system.
     if (!isBare) {
       const border = await styleOf(surface, "borderTopColor");
-      expect(/, 0\)$/u.test(border)).toBe(theme === "light");
+      expect(border.endsWith(", 0)")).toBe(theme === "light");
     }
   };
   await check(page.locator(".ceyx-panel").first());
@@ -373,18 +373,52 @@ test("dsg_10_3_what_opens_is_over_what_follows_and_a_header_over_its_rows", asyn
     .getByRole("table", { name: t("admin.area.people") })
     .getByRole("button", { name: t("admin.people.menu", { name: "third@example.invalid" }) })
     .click();
-  await settled(page);
+  // What opens is drawn first and placed beside its button right after.
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
   for (const item of await page.getByRole("menuitem").all()) {
-    expect(await isOnTop(item)).toBe(true);
+    await expect.poll(() => isOnTop(item)).toBe(true);
   }
   await openStill(page, "admin-activity", 1440);
   await page.getByRole("combobox", { name: t("activity.act") }).click();
-  await settled(page);
-  expect(await isOnTop(page.getByRole("option").nth(5))).toBe(true);
+  await expect.poll(() => isOnTop(page.getByRole("option").nth(5))).toBe(true);
   await openStill(page, "admin-folders-long", 1440);
   await page.evaluate(() => {
     scrollTo(0, 500);
   });
   await settled(page);
   expect(await isOnTop(page.getByRole("columnheader", { name: t("folders.name") }))).toBe(true);
+});
+
+test("dsg_10_3_a_menu_stands_at_the_edge_its_button_has_at_rest_also_while_a_press_shrinks_it", async ({
+  page,
+  t,
+}) => {
+  for (const [width, name] of [
+    [390, "frame.more"],
+    [1440, "frame.menu.label"],
+  ] as const) {
+    await openStill(page, "home", width);
+    await page.addStyleTag({ content: ".ceyx-presses { scale: 0.9 !important; }" });
+    const button = page.getByRole("button", { name: t(name) });
+    await button.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await settled(page);
+    const [place] = await boxesOf(page.locator("[data-component='menu-button']", { has: button }));
+    const [box] = await boxesOf(menu);
+    const room = width - 8;
+    const edge = Math.min(place?.right ?? 0, room);
+    expect(Math.abs((box?.right ?? 0) - edge)).toBeLessThanOrEqual(1);
+  }
+  await openStill(page, "admin-activity", 1440);
+  await page.addStyleTag({ content: ".ceyx-presses { scale: 0.9 !important; }" });
+  await page.getByRole("combobox", { name: t("activity.act") }).click();
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  await settled(page);
+  const control = page.locator("[data-scope='select'][data-part='control']", {
+    has: page.getByRole("combobox", { name: t("activity.act") }),
+  });
+  const [[place], [box]] = [await boxesOf(control), await boxesOf(list)];
+  expect(Math.abs((box?.left ?? 0) - (place?.left ?? 0))).toBeLessThanOrEqual(1);
 });

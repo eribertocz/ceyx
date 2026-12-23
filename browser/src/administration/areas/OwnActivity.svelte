@@ -59,9 +59,14 @@
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
   const columns = $derived(
     narrow
-      ? [{ key: "when" as const, header: "activity.when" as const }]
+      ? [{ key: "when" as const, header: "activity.when" as const, hasFigures: true }]
       : [
-          { key: "when" as const, header: "activity.when" as const, width: "wide" as const },
+          {
+            key: "when" as const,
+            header: "activity.when" as const,
+            width: "wide" as const,
+            hasFigures: true,
+          },
           { key: "act" as const, header: "activity.act" as const },
           { key: "object" as const, header: "activity.object" as const },
           { key: "outcome" as const, header: "activity.outcome" as const },

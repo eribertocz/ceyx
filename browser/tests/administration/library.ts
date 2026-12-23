@@ -265,9 +265,7 @@ export class Library {
         "f_made",
         String(request.body["name"]),
         ["view", "favorites", "folders", "create"],
-        {
-          ...(typeof request.body["parent"] === "string" ? { parent: request.body["parent"] } : {}),
-        },
+        typeof request.body["parent"] === "string" ? { parent: request.body["parent"] } : {},
       );
       this.folders.push(made);
       return json(made, 201);

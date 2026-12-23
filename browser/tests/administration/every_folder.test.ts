@@ -3,7 +3,7 @@
 // access to each, read only for the rows that stay in view, at most 4 at a time, and kept until the
 // folder or one above it changes; and a personal folder given to another person from its menu.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { Administration, type AdministrationPorts } from "../../src/administration";
 import { folderTreeOf, foldersInOrder } from "../../src/administration/folders/tree";
@@ -202,7 +202,9 @@ describe("the reads of who has access (NAV-21.10, navigation-depth test case 11)
     expect(reads(library)).toEqual(["f_20", "f_21", "f_22", "f_23"]);
     library.release();
     await vi.waitFor(() => expect(reads(library)).toHaveLength(10));
-    await vi.waitFor(() => expect(access.of(folders[29] ?? expect.fail())).toHaveLength(1));
+    const [last] = folders.slice(29);
+    assert(last !== undefined);
+    await vi.waitFor(() => expect(access.of(last)).toHaveLength(1));
     access.view(folders.slice(20, 30));
     await vi.advanceTimersByTimeAsync(REST_DELAY);
     expect(reads(library)).toHaveLength(10);

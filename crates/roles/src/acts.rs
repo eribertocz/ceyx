@@ -55,6 +55,18 @@ fn folders_on(asker: &Asker<'_>, parent: Parent<'_>) -> bool {
 /// parent, moving it also on the new parent, creating one on the folder it is created in
 /// (ROL-9.3); at the top level only an administrator holds it, and a personal folder is
 /// changed only as ROL-10 says (ROL-9.4).
+///
+/// ```
+/// use ceyx_roles::{Acting, Action, Actions, Asker, FolderAct, Groups, Parent, Person, Role, may_act};
+///
+/// let person =
+///     Person { issuer: "https://id.example.com".to_owned(), subject: "ana".to_owned() };
+/// let groups = Groups::default();
+/// let asker = Asker { person: &person, role: Role::Author, groups: &groups, acting: Acting::Person };
+/// let may = Actions::of([Action::Folders]);
+/// assert!(may_act(&asker, FolderAct::Create { parent: Parent::Folder(&may) }));
+/// assert!(!may_act(&asker, FolderAct::Create { parent: Parent::Top }));
+/// ```
 #[must_use]
 pub fn may_act(asker: &Asker<'_>, act: FolderAct<'_>) -> bool {
     match act {

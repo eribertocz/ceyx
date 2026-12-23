@@ -22,6 +22,7 @@
   } from "./catalog/segmented";
   import Select from "./Select.svelte";
   import { slideMark, type Place } from "./movement";
+  import { whenResized } from "./resized";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** An option of the control. */
@@ -77,23 +78,21 @@
     const measured = copy;
     const hidden = measured?.parentElement ?? undefined;
     const room = hidden === undefined ? undefined : boxAbove(hidden);
-    if (measured === undefined || room === undefined || typeof ResizeObserver === "undefined") {
+    if (measured === undefined || room === undefined) {
       return undefined;
     }
     const check = (): void => {
       fits = fitsSideBySide(measured.getBoundingClientRect().width, contentWidth(room));
     };
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const stop = whenResized([measured, room], () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(check);
     });
-    observer.observe(measured);
-    observer.observe(room);
     check();
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      stop();
     };
   });
 

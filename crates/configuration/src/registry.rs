@@ -59,6 +59,16 @@ pub struct Registry {
 impl Registry {
     /// The registry of `keys` and `cross_rules`, which requires no table.
     ///
+    /// ```
+    /// use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, RegistryError, ValueKind};
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let key = KeySpec { path: path.clone(), kind: ValueKind::Boolean, default: KeyDefault::Optional };
+    /// assert!(Registry::new(vec![key.clone()], Vec::new()).is_ok());
+    /// let repeated = Registry::new(vec![key.clone(), key], Vec::new());
+    /// assert_eq!(repeated.unwrap_err(), RegistryError::RepeatedPath(path));
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`RegistryError`] when a path is repeated, a default is not a valid value of its own
@@ -112,12 +122,30 @@ impl Registry {
     }
 
     /// The keys, ordered by path.
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    ///
+    /// let key = |path| KeySpec {
+    ///     path: KeyPath::parse(path).unwrap(),
+    ///     kind: ValueKind::Boolean,
+    ///     default: KeyDefault::Optional,
+    /// };
+    /// let registry = Registry::new(vec![key("b.key"), key("a.key")], Vec::new()).unwrap();
+    /// assert_eq!(registry.keys(), [key("a.key"), key("b.key")]);
+    /// ```
     #[must_use]
     pub fn keys(&self) -> &[KeySpec] {
         &self.keys
     }
 
     /// The tables the file must hold, in byte order (CFG-1.8, ADM-7.8).
+    ///
+    /// ```
+    /// use ceyx_configuration::Registry;
+    ///
+    /// assert_eq!(Registry::installation().required_tables(), ["storage"]);
+    /// ```
     #[must_use]
     pub fn required_tables(&self) -> &[&'static str] {
         &self.required_tables

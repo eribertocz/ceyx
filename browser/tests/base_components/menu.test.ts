@@ -84,4 +84,31 @@ describe("the menu of an item (NAV-18.4)", () => {
     await tick();
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
   });
+
+  test("dsg_10_3_arrow_down_opens_the_menu_and_another_key_does_not", async () => {
+    const view = render(ItemMenu);
+    const button = view.getByRole("button", { name: "Actions for Budget review" });
+    await fireEvent.keyDown(button, { key: "a" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.keyDown(button, { key: "ArrowDown" });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("dsg_10_3_a_second_press_closes_the_menu", async () => {
+    const view = render(ItemMenu);
+    const button = view.getByRole("button", { name: "Actions for Budget review" });
+    await fireEvent.pointerDown(button);
+    await fireEvent.click(button, { detail: 1 });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.click(button, { detail: 1 });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("uxq_1_3_a_page_nobody_sees_opens_the_menu_without_waiting_for_a_paint", async () => {
+    const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const view = render(ItemMenu);
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    expect(await view.findByRole("menuitem", { name: "Rename", hidden: true })).toBeTruthy();
+    seen.mockRestore();
+  });
 });

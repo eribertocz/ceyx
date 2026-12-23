@@ -25,7 +25,7 @@ const OF_THE_PAGE = [
 
 /** Takes from `copy` what makes it something of the page, and gives it the value of `original`. */
 function quiet(copy: Element, original: Element | undefined): void {
-  for (const attribute of [...copy.getAttributeNames()]) {
+  for (const attribute of copy.getAttributeNames()) {
     if (OF_THE_PAGE.includes(attribute) || attribute.startsWith("aria-")) {
       copy.removeAttribute(attribute);
     }

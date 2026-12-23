@@ -16,6 +16,13 @@ pub struct SealingKey(LessSafeKey);
 impl SealingKey {
     /// The key of `bytes`.
     ///
+    /// ```
+    /// use ceyx_crypto::SealingKey;
+    ///
+    /// let key = SealingKey::from_bytes([7; 32]).unwrap();
+    /// assert_eq!(format!("{key:?}"), "SealingKey(..)");
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`Failure::internal`] when the library refuses the key.
@@ -42,6 +49,17 @@ pub struct NotOpened;
 /// `plaintext` sealed under `key`, bound to `associated_data`: the 12 bytes of a nonce taken
 /// from `randomness`, then the ciphertext, then the 16-byte tag (STO-7.6). Its length is always
 /// `plaintext.len() + 28`.
+///
+/// ```
+/// use ceyx_clock_and_randomness::ScriptedRandomness;
+/// use ceyx_crypto::{SealingKey, seal};
+///
+/// let key = SealingKey::from_bytes([7; 32]).unwrap();
+/// let randomness = ScriptedRandomness::new(vec![1; 12]);
+/// let sealed = seal(&key, &randomness, b"step", b"plaintext").unwrap();
+/// assert_eq!(sealed[..12], [1; 12]);
+/// assert_eq!(sealed.len(), b"plaintext".len() + 28);
+/// ```
 ///
 /// # Errors
 ///
@@ -71,6 +89,17 @@ pub fn seal(
 }
 
 /// The plaintext of `sealed`, the bytes [`seal`] gave under `key` and `associated_data`.
+///
+/// ```
+/// use ceyx_clock_and_randomness::ScriptedRandomness;
+/// use ceyx_crypto::{NotOpened, SealingKey, open, seal};
+///
+/// let key = SealingKey::from_bytes([7; 32]).unwrap();
+/// let randomness = ScriptedRandomness::new(vec![1; 12]);
+/// let sealed = seal(&key, &randomness, b"step", b"plaintext").unwrap();
+/// assert_eq!(open(&key, b"step", &sealed).unwrap(), b"plaintext");
+/// assert_eq!(open(&key, b"another step", &sealed), Err(NotOpened));
+/// ```
 ///
 /// # Errors
 ///

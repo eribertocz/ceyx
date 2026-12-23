@@ -4,6 +4,8 @@
   drawn as what takes something away, with the first focus on Cancel (DSG-12.6).
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import { Dialog, catalogInUse, textIn } from "../../base_components";
   import { plainAct } from "./acts";
   import DialogButtons from "./DialogButtons.svelte";
@@ -28,7 +30,10 @@
   const properties: Properties = $props();
 
   const catalog = catalogInUse();
-  const run = new ActRun([], properties.readAgain);
+  const run = new ActRun(
+    [],
+    untrack(() => properties.readAgain),
+  );
 
   /** Sends the deletion, once. */
   async function act(): Promise<void> {

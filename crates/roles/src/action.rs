@@ -95,6 +95,12 @@ impl Action {
     ];
 
     /// The name of the action (ROL-2.5).
+    ///
+    /// ```
+    /// use ceyx_roles::Action;
+    ///
+    /// assert_eq!(Action::OwnActivity.name(), "own_activity");
+    /// ```
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -129,6 +135,13 @@ impl Action {
     }
 
     /// The action named `name`, or `None` when the table has no such name.
+    ///
+    /// ```
+    /// use ceyx_roles::Action;
+    ///
+    /// assert_eq!(Action::from_name("publish"), Some(Action::Publish));
+    /// assert_eq!(Action::from_name("Publish"), None);
+    /// ```
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|action| action.name() == name)
@@ -136,6 +149,13 @@ impl Action {
 
     /// Whether the function of the action exists in 0.3.0: exactly the names of the row `may`
     /// of CON-12.12. No other name is ever in a `may` of this version (RDM-4.1).
+    ///
+    /// ```
+    /// use ceyx_roles::Action;
+    ///
+    /// assert!(Action::Folders.exists());
+    /// assert!(!Action::PublicLinks.exists());
+    /// ```
     #[must_use]
     pub const fn exists(self) -> bool {
         matches!(
@@ -160,6 +180,15 @@ impl Action {
     /// Whether `role` may do the action somewhere, before folder permissions (the columns of
     /// ROL-2.5): "As permitted", "With Edit" and "With Manage" count as allowed here, and the
     /// level of ROL-9.2 decides the rest.
+    ///
+    /// ```
+    /// use ceyx_roles::{Action, Role};
+    ///
+    /// assert!(Action::View.allowed_to(Role::Reader));
+    /// assert!(!Action::Edit.allowed_to(Role::Reader));
+    /// assert!(Action::Edit.allowed_to(Role::Author));
+    /// assert!(!Action::People.allowed_to(Role::Author));
+    /// ```
     #[must_use]
     pub const fn allowed_to(self, role: Role) -> bool {
         match role {

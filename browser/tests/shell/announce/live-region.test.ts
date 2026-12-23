@@ -155,7 +155,7 @@ describe("errors announced (ERR-5.6, errors test case 10)", () => {
 
 describe("the connection lost (ERR-5.4, errors test case 22)", () => {
   test("err_5_4_one_notice_while_lost_and_requests_tried_again_when_it_returns", () => {
-    const retry = vi.fn();
+    const retry = vi.fn<() => void>();
     const announcer = new Announcer(retry);
     const container = drawRegion(announcer);
     const stop = watchConnection(window, true, (event) => announcer.connection(event));

@@ -2,14 +2,16 @@
 CIN-3.7, CIN-2.1, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.12 to CIN-3.17, CIN-3.19, TST-2.5, TST-2.7,
 TST-1.9, ENG-5.8; testing-and-ci.md test cases 29 to 32), of the fuzz
 targets and their runner `fuzz/run.py` (TST-2.5 kind 15; the checks `fuzz` and `garbage`), and
-of the limit of booleans of `lint` (ENG-3.8; standards.md test case 15).
+of the limit of booleans of `lint` (ENG-3.8; standards.md test case 15), and of `lint` and `types`
+over the browser application (ENG-1.2, ENG-3.3, ENG-3.11; standards.md test case 1).
 
 The workflows are read as text with the standard library: every job, every action, every
 permission and every secret. The limit of booleans is proven by running clippy, with the
 `clippy.toml`, the toolchain and the lints of the workspace, on an invented crate, so these
 tests need the Rust toolchain, which the job `ci-scripts` installs. The fuzz checks are proven
 by running `fuzz/run.py` on an invented target with a planted panic, so these tests also need
-`cargo-fuzz` 0.13.2, which the job `ci-scripts` installs too.
+`cargo-fuzz` 0.13.2, which the job `ci-scripts` installs too. The checks of the browser application are proven by
+running them on an invented one, with the packages of its lock file.
 """
 import importlib.util
 import json
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import types
 import unittest
 
 from scripts.ci.tests.support import SCRIPTS
@@ -45,6 +48,7 @@ CHECKS = {
         "npm --prefix browser run format",
     ],
     "lint": ["cargo clippy --all-targets --locked -- -D warnings",
+             "npm --prefix browser ci --no-audit --no-fund", "npm --prefix browser run lint",
              "python3 scripts/ci/check_skips.py", "python3 scripts/ci/check_examples.py"],
     "unsafe": ["python3 scripts/ci/check_unsafe.py"],
     "size": ["python3 scripts/ci/check_size.py"],
@@ -65,6 +69,7 @@ CHECKS = {
     ],
     "rule-coverage": ["python3 scripts/ci/check_rule_coverage.py --tests"],
     "error-registry": ["cargo test --locked -p ceyx-contracts --lib error::tests::"],
+    "texts": ["python3 scripts/ci/check_texts.py"],
     "types": [
         "node --version",
         "npm --prefix browser ci --no-audit --no-fund",
@@ -92,15 +97,17 @@ NO_PREVIEW_SECRET = '[ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCO
 # CIN-3.17: one group for the whole repository; a run in progress is never cancelled.
 ONE_GROUP = "concurrency:\n  group: ${{ github.repository }}\n  cancel-in-progress: false\n"
 CONCURRENCY = "\n" + ONE_GROUP
+# CIN-3.17: a measurement of one to two hours never holds the checks of a pull request.
+STORAGE_LOAD_CONCURRENCY = CONCURRENCY.replace("${{ github.repository }}", "storage-load")
 # CIN-3.17: only `ci` has two groups; a run for a branch `spec/` is in `specification`.
 CI_CONCURRENCY = CONCURRENCY.replace(
     "${{ github.repository }}",
     "${{ startsWith(github.head_ref, 'spec/') && 'specification' || github.repository }}")
 JOB_CONCURRENCY = "".join(f"    {line}\n" for line in ONE_GROUP.splitlines())
-# These run on the end of another run or on the closing of a pull request: each is in the group
-# through its job, so that a run whose job does not run takes no place in the wait.
+# These run on the end of another run: each is in the group through its job, so that a run whose
+# job does not run takes no place in the wait.
 JOB_CONCURRENCY_WORKFLOWS = {"red-main.yml": ["red-main"],
-                             "preview-publish.yml": ["publish", "remove"],
+                             "preview-publish.yml": ["publish"],
                              "outage.yml": ["outage"]}
 # CIN-3.19: the one workflow outside the group of CIN-3.17, in a group of its own.
 REQUEUE = "requeue.yml"
@@ -117,9 +124,9 @@ FULL_MATRIX_TRIGGERS = (
 # CIN-3.13: the checks that run beside the full matrix, which waits for every other one.
 BESIDE_FULL_MATRIX = {"security", "coverage", "fuzz", "test", "platforms"}
 # CIN-3.13: the jobs of `ci` that wait for the other checks; CIN-3.18: the end-to-end leg runs in
-# four parts, and one last job keeps the name of the check.
+# eight parts, and one last job keeps the name of the check.
 FULL_MATRIX_LEGS = {"full-matrix-end-to-end-part":
-                    "full-matrix end-to-end part ${{ matrix.part }} of 4",
+                    "full-matrix end-to-end part ${{ matrix.part }} of 8",
                     "full-matrix-conformance": "full-matrix conformance"}
 FULL_MATRIX_JOBS = ["full-matrix-end-to-end-part", "full-matrix-end-to-end",
                     "full-matrix-conformance"]
@@ -150,19 +157,19 @@ CARGO_JOBS = {"lint": "Cargo.lock", "test": "Cargo.lock", "dependencies": "Cargo
               "error-registry": "Cargo.lock", "ci-scripts": "Cargo.lock', 'fuzz/Cargo.lock",
               "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock", "conformance": "Cargo.lock",
               "security": "Cargo.lock"}
-NPM_JOBS = ("format", "test", "coverage", "types", "size-budget", "image", "interaction",
+NPM_JOBS = ("format", "lint", "test", "coverage", "types", "size-budget", "image", "interaction",
             "accessibility", "preview", "full-matrix-end-to-end-part")
-# CIN-3.18: the end-to-end cases run in four parallel parts; the last job, which keeps the name
-# of the check, passes only when the four passed.
+# CIN-3.18: the end-to-end cases run in eight parallel parts; the last job, which keeps the name
+# of the check, passes only when the eight passed.
 FULL_MATRIX_PARTS = (
     "    strategy:\n"
     "      fail-fast: false\n"
     "      matrix:\n"
-    "        part: [1, 2, 3, 4]\n"
+    "        part: [1, 2, 3, 4, 5, 6, 7, 8]\n"
 )
 FULL_MATRIX_PART_COMMANDS = [
     "npm --prefix browser ci --no-audit --no-fund",
-    'npm --prefix browser run full-matrix -- "--shard=${PART}/4"',
+    'npm --prefix browser run full-matrix -- "--shard=${PART}/8"',
 ]
 FULL_MATRIX_GATE = (
     "    needs: [previous, end-to-end-part]\n"
@@ -333,6 +340,199 @@ def boolean_fixture(count):
                           for index, name in enumerate(names)))
 
 
+REMOVE_PREVIEWS = ("      - if: ${{ !cancelled() }}\n"
+                   "        name: Delete the deployments of the pull requests that are closed\n")
+# Two pages of deployments: 7 and 12 are closed, 71 is open, and one branch is no pull request.
+FAKE_CURL = r"""#!/usr/bin/env bash
+address="${!#}"
+case "$*" in
+  *"--request DELETE"*) basename "${address%%\?*}" >> "${DELETED}" ;;
+  *"page=1") echo '{"result_info": {"total_pages": 2}, "result": [
+    {"id": "one", "deployment_trigger": {"metadata": {"branch": "pr-7"}}},
+    {"id": "open", "deployment_trigger": {"metadata": {"branch": "pr-71"}}},
+    {"id": "other", "deployment_trigger": {"metadata": {"branch": "trial"}}},
+    {"id": "none", "deployment_trigger": {"metadata": {}}}]}' ;;
+  *"page=2") echo '{"result_info": {"total_pages": 2}, "result": [
+    {"id": "two", "deployment_trigger": {"metadata": {"branch": "pr-7"}}},
+    {"id": "four", "deployment_trigger": {"metadata": {"branch": "pr-12"}}}]}' ;;
+esac
+"""
+FAKE_GH = """#!/usr/bin/env bash
+case "$2" in
+  repos/example/example/pulls/7 | repos/example/example/pulls/12) echo closed ;;
+  repos/example/example/pulls/71) echo open ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+def remove_previews(test_case, secrets):
+    """Run the last step of `preview-publish` with `secrets`, over an invented host and invented
+    pull requests; return what it deleted, in order of pull request, and its summary."""
+    folder = tempfile.TemporaryDirectory()
+    test_case.addCleanup(folder.cleanup)
+    root = pathlib.Path(folder.name)
+    for name, source in (("curl", FAKE_CURL), ("gh", FAKE_GH)):
+        (root / name).write_text(source, encoding="utf-8")
+        (root / name).chmod(0o755)
+    files = {"DELETED": root / "deleted", "GITHUB_STEP_SUMMARY": root / "summary"}
+    for file in files.values():
+        file.touch()
+    step = run_blocks(jobs(workflow("preview-publish.yml"))["publish"])[-1]
+    subprocess.run(["bash", "-c", step], check=True, capture_output=True, text=True, env={
+        **secrets, **{name: str(file) for name, file in files.items()},
+        "REPOSITORY": "example/example", "PATH": f"{root}{os.pathsep}{os.environ['PATH']}"})
+    deleted = files["DELETED"].read_text(encoding="utf-8").split()
+    return types.SimpleNamespace(deleted=sorted(deleted, key=["one", "two", "four"].index),
+                                 summary=files["GITHUB_STEP_SUMMARY"].read_text(encoding="utf-8"))
+
+
+BROWSER = ROOT / "browser"
+DOOR_MESSAGE = "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+COMPONENT = """<script lang="ts">
+  const { label }: { label: string } = $props();
+</script>
+
+<p>{label}</p>
+"""
+USE_OF_COMPONENT = """<script lang="ts">
+  import Label from "./Label.svelte";
+</script>
+
+<Label label={VALUE} />
+"""
+
+
+class BrowserChecksTest(unittest.TestCase):
+    """The commands of `lint` and `types` for the browser application, run on an invented
+    application with the configuration and the packages of the real one."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.browser = pathlib.Path(folder.name)
+        for name in ("package.json", "package-lock.json", ".oxlintrc.json", "tsconfig.json"):
+            shutil.copyfile(BROWSER / name, cls.browser / name)
+        subprocess.run(["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"],
+                       cwd=cls.browser, check=True, capture_output=True)
+
+    def outcome(self, script, files):
+        """Return the exit status and the output of `npm run <script>` on the source `files`."""
+        source = self.browser / "src"
+        shutil.rmtree(source, ignore_errors=True)
+        for relative, text in files.items():
+            path = source / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        result = subprocess.run(["npm", "run", "--silent", script], cwd=self.browser,
+                                capture_output=True, text=True, check=False)
+        return result.returncode, result.stdout + result.stderr
+
+    def assert_refused(self, script, files, reason):
+        status, output = self.outcome(script, files)
+        self.assertNotEqual(status, 0, output)
+        self.assertIn(reason, output)
+
+    def assert_passes(self, script, files):
+        status, output = self.outcome(script, files)
+        self.assertEqual(status, 0, output)
+
+    def test_eng_3_3_eng_3_11_clean_code_passes_lint(self):
+        self.assert_passes("lint", {"state/a.ts": "export const one: number = 1;\n",
+                                    "shell/Label.svelte": COMPONENT})
+
+    def test_eng_3_11_an_any_fails_lint(self):
+        for name, source in (("state/a.ts", "export const one: any = 1;\n"),
+                             ("shell/A.svelte", COMPONENT.replace("label: string", "label: any"))):
+            with self.subTest(file=name):
+                self.assert_refused("lint", {name: source}, "no-explicit-any")
+
+    def test_eng_3_11_a_non_null_assertion_fails_lint(self):
+        source = "export const size = (text?: string): number => text!.length;\n"
+        self.assert_refused("lint", {"state/a.ts": source}, "no-non-null-assertion")
+
+    def test_eng_3_11_a_suppression_without_a_reason_fails_lint(self):
+        for comment in ("// @ts-ignore", "// @ts-ignore: a reason", "// @ts-nocheck: a reason",
+                        "// @ts-expect-error"):
+            with self.subTest(comment=comment):
+                self.assert_refused("lint", {"state/a.ts": f"{comment}\nexport const a = 1;\n"},
+                                    "ban-ts-comment")
+
+    def test_eng_3_3_a_broken_rule_on_correctness_fails_lint(self):
+        self.assert_refused("lint", {"state/a.ts": "const one = 1;\nexport {};\n"}, "no-unused-vars")
+
+    def test_eng_1_2_an_import_that_goes_around_a_door_fails_lint(self):
+        used = 'export { value } from "NAME";\n'
+        for name, package in (("state/a.ts", "svelte"), ("state/a.ts", "@ark-ui/svelte"),
+                              ("shell/a.ts", "@ark-ui/svelte/dialog"), ("shell/a.ts", "unknown"),
+                              ("shell/a.ts", "../../node_modules/svelte/src/index.js"),
+                              ("base_components/a.ts", "@fontsource/inter/400.css"),
+                              ("design_layer/a.ts", "@tanstack/virtual-core")):
+            with self.subTest(file=name, package=package):
+                self.assert_refused("lint", {name: used.replace("NAME", package)}, DOOR_MESSAGE)
+        for name, package in (("base_components/a.ts", "@ark-ui/svelte/dialog"),
+                              ("design_layer/a.ts", "@fontsource/inter/400.css"),
+                              ("state/a.ts", "../router")):
+            with self.subTest(file=name, package=package):
+                self.assert_passes("lint", {name: used.replace("NAME", package)})
+
+    def test_eng_1_2_the_doors_of_lint_are_those_of_the_approved_packages(self):
+        approved = tomllib.loads((ROOT / "browser-dependencies.toml").read_text(encoding="utf-8"))
+        doors = {package["name"]: package["door"] for package in approved["package"]}
+        used = json.loads((BROWSER / "package.json").read_text(encoding="utf-8"))["dependencies"]
+        expected = {"src/**": set(), "src/**/*.svelte": {"svelte"}}
+        for name in used:
+            expected.setdefault(f"src/{doors[name]}/**", set()).add(name)
+        for files in [files for files in expected if files.count("/") == 2 and "*." not in files]:
+            if "svelte" not in expected[files]:
+                expected[f"{files}/*.svelte"] = expected[files] | {"svelte"}
+        found = {}
+        for override in json.loads((BROWSER / ".oxlintrc.json").read_text(encoding="utf-8"))["overrides"]:
+            [files] = override["files"]
+            self.assertEqual(list(override["rules"]), ["no-restricted-imports"])
+            level, options = override["rules"]["no-restricted-imports"]
+            [pattern] = options["patterns"]
+            self.assertEqual((level, pattern["message"]), ("error", DOOR_MESSAGE))
+            self.assertEqual(pattern["group"][:4], ["*", "!./**", "!../**", "**/node_modules/**"])
+            allowed = {name.removeprefix("!").removesuffix("/**") for name in pattern["group"][4:]}
+            self.assertEqual(sorted(pattern["group"][4:]),
+                             sorted(entry for name in allowed for entry in (f"!{name}", f"!{name}/**")))
+            found[files] = allowed
+        self.assertEqual(found, expected)
+
+    def test_eng_3_3_lint_turns_no_rule_off(self):
+        configuration = json.loads((BROWSER / ".oxlintrc.json").read_text(encoding="utf-8"))
+        self.assertEqual(configuration["categories"], {"correctness": "error"})
+        self.assertEqual(configuration["ignorePatterns"], ["generated/**", "node_modules/**"])
+        levels = [rule if isinstance(rule, str) else rule[0]
+                  for rule in configuration["rules"].values()]
+        self.assertEqual(set(levels), {"error"})
+
+    def test_tst_1_8_eng_3_11_a_wrong_property_of_a_component_fails_types(self):
+        files = {"Label.svelte": COMPONENT, "Use.svelte": USE_OF_COMPONENT.replace("VALUE", '"one"')}
+        self.assert_passes("components", files)
+        files["Use.svelte"] = USE_OF_COMPONENT.replace("VALUE", "1")
+        self.assert_refused("components", files,
+                            "Type 'number' is not assignable to type 'string'")
+
+    def test_eng_3_11_a_warning_of_a_component_fails_types(self):
+        files = {"Image.svelte": '<img src="/one.png" />\n'}
+        self.assert_refused("components", files, "a11y_missing_attribute")
+
+    def test_eng_3_11_a_declaration_that_does_not_compile_fails_types(self):
+        declaration = 'declare module "one" {\n  export const one: TYPE;\n}\n'
+        self.assert_passes("declarations", {"one.d.ts": declaration.replace("TYPE", "string")})
+        self.assert_refused("declarations", {"one.d.ts": declaration.replace("TYPE", "Missing")},
+                            "Cannot find name 'Missing'")
+
+    def test_eng_3_11_types_reads_the_sources_and_the_tests_in_a_browser(self):
+        scripts = json.loads((BROWSER / "package.json").read_text(encoding="utf-8"))["scripts"]
+        self.assertTrue(scripts["typecheck"].endswith(
+            " && npm run declarations && npm run components"
+            " && npm run components -- --tsconfig tests/end-to-end/tsconfig.json"))
+
+
 class BooleanLimitTest(unittest.TestCase):
     def test_eng_3_8_a_function_with_three_boolean_parameters_fails_lint(self):
         status, output = lint_of_crate(self, boolean_fixture(3))
@@ -496,7 +696,8 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_cin_3_17_cin_3_8_every_workflow_is_in_one_group_and_nothing_is_cancelled(self):
         """Test case 32: with a run in progress a second run waits and a third replaces it; the
-        run in progress is never cancelled, and every workflow is in the same group."""
+        run in progress is never cancelled, and every workflow is in the same group but
+        `storage-load`, which has its own."""
         for path in sorted(WORKFLOWS.glob("*.yml")):
             if path.name == REQUEUE:
                 continue
@@ -512,7 +713,9 @@ class WorkflowsTest(unittest.TestCase):
                         self.assertIn(JOB_CONCURRENCY, body, job)
                 else:
                     self.assertEqual(text.count("concurrency:"), 1)
-                    expected = CI_CONCURRENCY if path.name == "ci.yml" else CONCURRENCY
+                    expected = {"ci.yml": CI_CONCURRENCY,
+                                "storage-load.yml": STORAGE_LOAD_CONCURRENCY}.get(
+                                    path.name, CONCURRENCY)
                     self.assertIn(expected + "\njobs:\n", text)
 
     def test_cin_3_17_a_specification_branch_queues_apart_only_in_ci(self):
@@ -744,15 +947,15 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("lint", others.split(", "))
         self.assertNotIn("always()", FULL_MATRIX_IF)
 
-    def test_cin_3_18_the_end_to_end_matrix_runs_in_four_parts_and_one_last_job(self):
-        """Test case 34: the check passes only when the four parts passed."""
+    def test_cin_3_18_the_end_to_end_matrix_runs_in_eight_parts_and_one_last_job(self):
+        """Test case 34: the check passes only when the eight parts passed."""
         for name, prefix, gate in (("full-matrix.yml", "", FULL_MATRIX_GATE),
                                    ("ci.yml", "full-matrix-", CI_FULL_MATRIX_GATE)):
             found = jobs(workflow(name))
             with self.subTest(workflow=name):
                 part = found[prefix + "end-to-end-part"]
                 self.assertIn(FULL_MATRIX_PARTS, part)
-                self.assertIn("    name: full-matrix end-to-end part ${{ matrix.part }} of 4\n",
+                self.assertIn("    name: full-matrix end-to-end part ${{ matrix.part }} of 8\n",
                               part)
                 self.assertEqual(part.count("--shard="), 1)
                 self.assertEqual(run_blocks(part)[-2:], FULL_MATRIX_PART_COMMANDS)
@@ -828,7 +1031,7 @@ class WorkflowsTest(unittest.TestCase):
             uses_cargo = re.search(r"cargo (build|test)|just (lint|test|coverage|dependencies|"
                                    r"dependency-graph|error-registry|ci-scripts|fuzz)", body)
             uses_npm = re.search(r"npm --prefix browser (ci|run)|"
-                                 r"just (format|types|size-budget|test|coverage)", body)
+                                 r"just (format|lint|types|size-budget|test|coverage)", body)
             with self.subTest(job=job):
                 self.assertEqual(job in CARGO_JOBS, bool(uses_cargo))
                 self.assertEqual(job in NPM_JOBS, bool(uses_npm))
@@ -939,11 +1142,11 @@ class WorkflowsTest(unittest.TestCase):
     def test_cin_3_6_main_publishes_the_artifact_as_pr_n_and_runs_nothing_of_the_pull_request(self):
         text = workflow("preview-publish.yml")
         self.assertIn("\non:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n"
-                      "  pull_request_target:\n    types: [closed]\n\npermissions: {}\n", text)
-        for absent in ("actions/checkout", "npm ", "pull_request.head", "head_ref", "cache"):
+                      "\npermissions: {}\n", text)
+        for absent in ("pull_request_target", "actions/checkout", "npm ", "pull_request.head", "head_ref", "cache"):
             self.assertNotIn(absent, text)
         found = jobs(text)
-        self.assertEqual(list(found), ["publish", "remove"])
+        self.assertEqual(list(found), ["publish"])
         self.assertIn("    permissions:\n      actions: read\n      pull-requests: write\n",
                       found["publish"])
         publish = "\n".join(run_blocks(found["publish"]))
@@ -953,9 +1156,17 @@ class WorkflowsTest(unittest.TestCase):
         positions = [publish.find(step) for step in steps]
         self.assertNotIn(-1, positions)
         self.assertEqual(positions, sorted(positions))
-        remove = "\n".join(run_blocks(found["remove"]))
-        for step in ("select(.deployment_trigger.metadata.branch == $branch)", "--request DELETE"):
-            self.assertIn(step, remove)
+        self.assertIn(REMOVE_PREVIEWS, found["publish"])
+
+    def test_cin_3_6_the_end_of_ci_removes_the_previews_of_closed_pull_requests_only(self):
+        outcome = remove_previews(self, {"CLOUDFLARE_API_TOKEN": "t", "CLOUDFLARE_ACCOUNT_ID": "a"})
+        self.assertEqual(outcome.deleted, ["one", "two", "four"])
+        self.assertEqual(outcome.summary, "Previews removed: those of 2 closed pull requests.\n")
+
+    def test_cin_3_6_without_the_secrets_no_preview_is_removed(self):
+        outcome = remove_previews(self, {"CLOUDFLARE_API_TOKEN": "", "CLOUDFLARE_ACCOUNT_ID": ""})
+        self.assertEqual(outcome.deleted, [])
+        self.assertIn("No preview removed", outcome.summary)
 
     def test_cin_3_6_without_the_secrets_of_the_environment_nothing_is_published(self):
         for job, body in jobs(workflow("preview-publish.yml")).items():

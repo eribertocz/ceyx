@@ -37,7 +37,6 @@ body {
   color: var(--color-text);
   font-family: var(--font-size-text-font-family);
   font-size: var(--font-size-text-font-size);
-  font-variant-numeric: tabular-nums;
   line-height: var(--font-size-text-line-height);
 }
 

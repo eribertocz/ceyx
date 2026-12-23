@@ -82,9 +82,14 @@ describe("the Tree through the keyboard (DSG-10.3)", () => {
   }
 
   test("dsg_10_3_the_test_case_11_a_tree_of_three_levels_through_the_keyboard", async () => {
-    const onChoose = vi.fn();
+    const onChoose = vi.fn<(value: string) => void>();
     const view = render(Tree, {
-      props: { label: "frame.more", nodes: THREE_LEVELS, onChoose, onOpen: vi.fn() },
+      props: {
+        label: "frame.more",
+        nodes: THREE_LEVELS,
+        onChoose,
+        onOpen: vi.fn<(id: string) => void>(),
+      },
     });
     expect(view.getByRole("tree", { name: "More" })).toBeTruthy();
     const sales = item("Sales");
@@ -125,10 +130,15 @@ describe("the Tree through the keyboard (DSG-10.3)", () => {
   });
 
   test("dsg_10_3_an_item_opened_before_its_children_are_read_asks_for_them_and_loads", async () => {
-    const onOpen = vi.fn();
+    const onOpen = vi.fn<(id: string) => void>();
     const unread: TreeNode<Name> = { ...node("sales", "Sales"), hasChildren: true };
     const view = render(Tree, {
-      props: { label: "frame.more", nodes: [unread], onChoose: vi.fn(), onOpen },
+      props: {
+        label: "frame.more",
+        nodes: [unread],
+        onChoose: vi.fn<(value: string) => void>(),
+        onOpen,
+      },
     });
     const sales = item("Sales");
     await fireEvent.keyDown(sales, { key: "ArrowRight" });
@@ -143,8 +153,8 @@ describe("the Tree through the keyboard (DSG-10.3)", () => {
         label: "frame.more",
         nodes: THREE_LEVELS,
         selected: "finance",
-        onChoose: vi.fn(),
-        onOpen: vi.fn(),
+        onChoose: vi.fn<(value: string) => void>(),
+        onOpen: vi.fn<(id: string) => void>(),
       },
     });
     const finance = item("Finance");
@@ -169,8 +179,8 @@ describe("the items a screen names open (NAV-18.1)", () => {
         nodes: THREE_LEVELS,
         selected: "retail",
         expandedItems: ["sales", "north"],
-        onChoose: vi.fn(),
-        onOpen: vi.fn(),
+        onChoose: vi.fn<(value: string) => void>(),
+        onOpen: vi.fn<(id: string) => void>(),
       },
     });
     await tick();

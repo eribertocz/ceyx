@@ -97,7 +97,7 @@ In the subset of ICU MessageFormat of ENG-3.17.
 | `admin.folders.depth` | Level {level} | Nivel {level} | NAV-21.10 |
 | `admin.folders.nobody` | No group | Ningún grupo | NAV-21.10 |
 | `admin.health.well` | Everything works | Todo funciona | NAV-21.12 |
-| `admin.health.attention` | {count, plural, one {# thing needs attention} other {# things need attention}} | {count, plural, one {# punto necesita atención} other {# puntos necesitan atención}} | NAV-21.12 |
+| `admin.health.attention` | {count, plural, one {# thing needs attention} other {# things need attention}} | {count, plural, one {# punto necesita atención} many {# puntos necesitan atención} other {# puntos necesitan atención}} | NAV-21.12 |
 | `activity.own.what` | Only what you did | Solo lo que hizo usted | NAV-21.13 |
 | `signin.panel` | Your company's data, in one place. | Los datos de su empresa, en un solo lugar. | NAV-21.14 |
 | `signin.what` | Sign in to see your dashboards. | Inicie sesión para ver sus tableros. | NAV-21.14 |

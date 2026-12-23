@@ -15,7 +15,7 @@ export const SPANISH_FINISH: Readonly<Record<keyof typeof ENGLISH_FINISH, string
   "admin.folders.nobody": "Ningún grupo",
   "admin.health.well": "Todo funciona",
   "admin.health.attention":
-    "{count, plural, one {# punto necesita atención} other {# puntos necesitan atención}}",
+    "{count, plural, one {# punto necesita atención} many {# puntos necesitan atención} other {# puntos necesitan atención}}",
   "activity.own.what": "Solo lo que hizo usted",
   "signin.panel": "Los datos de su empresa, en un solo lugar.",
   "signin.what": "Inicie sesión para ver sus tableros.",

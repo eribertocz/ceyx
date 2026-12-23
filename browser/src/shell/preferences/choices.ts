@@ -8,7 +8,7 @@ import type { Theme } from "../../design_layer";
 import type { SegmentedOptions } from "../../base_components";
 import type { IconName } from "../../icons";
 import type { Preferences } from "../../server_client/calls/index";
-import { isTextKey, type Language, type TextKey } from "../../texts";
+import type { Language, TextKey } from "../../texts";
 
 /** An option of a control of the screen. */
 export interface Choice<Value extends string> {
@@ -82,10 +82,23 @@ export function withDensity(preferences: Preferences, choice: DensityChoice): Pr
   return choice === "dashboard" ? others : { ...others, density: choice };
 }
 
+/** The key of the name of each locale the catalog names, by the locale in lower case. */
+const LOCALE_TEXTS: ReadonlyMap<string, TextKey> = new Map([
+  ["es-es", "locale.es_es"],
+  ["es-mx", "locale.es_mx"],
+  ["es-ar", "locale.es_ar"],
+  ["es-bo", "locale.es_bo"],
+  ["es-cl", "locale.es_cl"],
+  ["es-co", "locale.es_co"],
+  ["es-pe", "locale.es_pe"],
+  ["es-us", "locale.es_us"],
+  ["en-us", "locale.en_us"],
+  ["en-gb", "locale.en_gb"],
+]);
+
 /** The key of the name of the locale `locale` (`locale.es_es`), when the catalog names it. */
 export function localeTextKey(locale: string): TextKey | undefined {
-  const key = `locale.${locale.toLowerCase().replaceAll("-", "_")}`;
-  return isTextKey(key) ? key : undefined;
+  return LOCALE_TEXTS.get(locale.toLowerCase());
 }
 
 /** The `formats` locales of `offered`, in its order, that the catalog names, as choices. */

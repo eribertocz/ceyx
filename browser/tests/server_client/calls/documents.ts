@@ -24,8 +24,8 @@ export class RecordingServer {
   }
 
   /** Adds `answer` at the end of the script. */
-  then(answer: ScriptedAnswer): this {
-    this.#server.then(answer);
+  answerNext(answer: ScriptedAnswer): this {
+    this.#server.answerNext(answer);
     return this;
   }
 

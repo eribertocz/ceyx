@@ -13,6 +13,7 @@ Ceyx, the identity provider and the proxy.
 3. [The identity provider](#3-the-identity-provider)
 4. [The proxy](#4-the-proxy)
 5. [Checking the installation](#5-checking-the-installation)
+6. [Verifying the files of a release](#6-verifying-the-files-of-a-release)
 
 ## 1. The configuration
 
@@ -360,3 +361,62 @@ Write the configuration of 0.4.0 of each server before its upgrade
 file of the other (REL-3.9). Servers of 0.3.0 and of 0.4.0 may serve one store at once while they
 are replaced one by one (STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair`
 only after the last server of 0.3.0 stopped (ADM-7.16, ADM-7.9).
+
+## 6. Verifying the files of a release
+
+From 0.4.0, every file of a release that is installed has its signature beside it:
+`<file>.sigstore.json`, a Sigstore bundle that says that the release workflow of this repository
+made that file, for the tag of that version (REL-1.5). Verify a file before you unpack or run it.
+In the commands below, `<version>` is the version without `v`.
+
+### One file, by its signature
+
+With the program `gh` of the code host, in the folder that holds the file and its bundle:
+
+```sh
+gh attestation verify ceyx-<version>-linux-x86-64.tar.gz \
+  --bundle ceyx-<version>-linux-x86-64.tar.gz.sigstore.json \
+  --repo eribertocz/ceyx \
+  --cert-identity https://github.com/eribertocz/ceyx/.github/workflows/release.yml@refs/tags/v<version>
+```
+
+It ends with exit code 0 only when the file is, byte for byte, the one that workflow signed for that
+tag. The same command verifies any other signed file: the archive of another platform, a bill of
+materials, the image, the release sheet or the checksums.
+
+### Every file, by the checksums
+
+`ceyx-<version>-sha256sums.txt` holds the SHA-256 of every other file of the release but the bundles
+(REL-1.1). Verify its signature with the command above; then, in the folder of the files:
+
+```sh
+sha256sum --check --ignore-missing ceyx-<version>-sha256sums.txt
+```
+
+On macOS the command is `shasum -a 256 --check --ignore-missing`.
+
+### The whole release
+
+`ornis-delivery check <folder>` verifies a folder with every file of the release, each signature
+included, and reads nothing from the network. It is the check the release itself passes before it is
+published (REL-1.8).
+
+### The container image
+
+The image is `ghcr.io/eribertocz/ceyx:<version>`, and that is its only tag (REL-1.6). The release
+sheet, `ceyx-<version>-release.json`, gives the digest of its manifest as `image_digest`. Verify the
+signature of the sheet, then pull the image by that digest, which nobody can change afterwards:
+
+```sh
+podman pull ghcr.io/eribertocz/ceyx@sha256:<digest>
+```
+
+The file `ceyx-<version>-linux-x86-64.oci.tar` is the same image, for an installation without access
+to the registry. The program inside, `/ceyx`, is byte for byte that of the archive of
+`linux-x86-64`.
+
+### What is inside
+
+The archive holds, with the program, the file `NOTICES`: every component the program contains, with
+its version, its license and the text of that license (REL-1.3). The bill of materials
+`ceyx-<version>-<platform>.cdx.json` lists the same components for a tool to read (REL-1.4).

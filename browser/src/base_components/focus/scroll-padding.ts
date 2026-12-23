@@ -7,6 +7,7 @@
  * those areas, so an element that receives the focus under one is also scrolled clear of it, the
  * nearest way, within that same scroll padding.
  */
+import { whenResized } from "../resized";
 
 /** An edge of a scrolling area. */
 export type Edge = "top" | "bottom" | "left" | "right";
@@ -94,10 +95,7 @@ export function keepFocusClear(scrolling: HTMLElement): () => void {
     }
   };
   apply();
-  const observer = new ResizeObserver(apply);
-  for (const element of scrolling.querySelectorAll(`[${COVERS_ATTRIBUTE}]`)) {
-    observer.observe(element);
-  }
+  const stop = whenResized(scrolling.querySelectorAll(`[${COVERS_ATTRIBUTE}]`), apply);
   const reveal = (event: FocusEvent): void => {
     const target = event.target;
     if (target instanceof Element && isCovered(target, scrolling)) {
@@ -106,7 +104,7 @@ export function keepFocusClear(scrolling: HTMLElement): () => void {
   };
   scrolling.addEventListener("focusin", reveal);
   return () => {
-    observer.disconnect();
+    stop();
     scrolling.removeEventListener("focusin", reveal);
   };
 }

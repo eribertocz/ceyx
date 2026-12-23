@@ -5,7 +5,7 @@
   disabled until the answer to exactly what is chosen is on screen.
 -->
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
 
   import { Dialog, Tree, catalogInUse, textIn } from "../../base_components";
   import type { AccessPreviewDocument, FolderDocument } from "../../server_client/calls/index";
@@ -44,10 +44,17 @@
 
   const catalog = catalogInUse();
   let chosen: string | undefined = $state();
-  const run = new ActRun([], properties.readAgain);
-  const tried = new TriedAct<AccessPreviewDocument>([], properties.readAgain, (answer) => {
-    sayPreview(previewOf(answer), properties.ports.voice.say);
-  });
+  const run = new ActRun(
+    [],
+    untrack(() => properties.readAgain),
+  );
+  const tried = new TriedAct<AccessPreviewDocument>(
+    [],
+    untrack(() => properties.readAgain),
+    (answer) => {
+      sayPreview(previewOf(answer), properties.ports.voice.say);
+    },
+  );
 
   const nodes = $derived(
     treeNodesOf(properties.tree, leftOutOfMove(properties.tree, properties.item)),
