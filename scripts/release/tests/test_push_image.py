@@ -60,6 +60,23 @@ class PushTest(unittest.TestCase):
             self.push(f"sha256:{'0' * 64}")
         self.assertEqual(self.copies, [])
 
+    def test_rel_1_6_an_answer_denied_is_a_refusal_and_never_an_absence(self):
+        for errors in ("requesting bearer token: denied: denied",
+                       "invalid status code from registry 403 (Forbidden): access DENIED"):
+            with self.subTest(errors=errors):
+                self.held = push_image.Answer(1, b"", errors)
+                with self.assertRaisesRegex(push_image.PushStopped, "could not be read"):
+                    self.push()
+                self.assertEqual(self.copies, [])
+
+    def test_rel_1_6_a_package_that_does_not_exist_yet_is_made_by_the_push(self):
+        for errors in ("manifest unknown", "name unknown",
+                       "invalid status code from registry 403 (Forbidden)"):
+            with self.subTest(errors=errors):
+                self.copies, self.held = [], push_image.Answer(1, b"", errors)
+                self.push()
+                self.assertEqual(len(self.copies), 1)
+
     def test_rel_1_6_a_registry_that_does_not_say_whether_the_tag_exists_stops_the_push(self):
         self.held = push_image.Answer(1, b"", "invalid status code from registry 500")
         with self.assertRaisesRegex(push_image.PushStopped, "could not be read"):

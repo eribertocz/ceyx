@@ -79,8 +79,8 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_rel_1_8_only_a_pull_request_rehearses(self):
         text = WORKFLOW.read_text(encoding="utf-8")
         rehearsal = "      REHEARSAL: ${{ github.event_name == 'pull_request' && '--rehearsal' || '' }}\n"
-        self.assertEqual(text.count(rehearsal), 3)
-        self.assertEqual(text.count("--rehearsal"), 3)
+        self.assertEqual(text.count(rehearsal), 4)
+        self.assertEqual(text.count("'--rehearsal'"), 4)
 
     def test_rel_1_8_a_failure_inside_a_pipe_stops_its_step(self):
         self.assertIn("\ndefaults:\n  run:\n    shell: bash\n", WORKFLOW.read_text(encoding="utf-8"))
@@ -159,6 +159,16 @@ class ReleaseWorkflowTest(unittest.TestCase):
                       "gh release download", "previous_release.py program",
                       'tar -xzf "release/ceyx-$VERSION-linux-x86-64.tar.gz" -C current ceyx',
                       "restore_previous.py --previous previous/ceyx", "--current current/ceyx")
+
+    def test_cin_4_2_a_known_defect_stops_a_tag_before_anything_is_built(self):
+        step = ('      - name: No known defect\n        run: python3 scripts/release/known_defects.py '
+                '${REHEARSAL:+"$REHEARSAL"}\n')
+        self.assertIn(step, self.jobs["check-tag"])
+        for name in ORDER[1:]:
+            self.assertIn("check-tag", self.before(name))
+
+    def test_tst_1_4_only_a_rehearsal_goes_on_with_a_rule_nothing_covers(self):
+        self.assertIn('-traceability.md" ${REHEARSAL:+"$REHEARSAL"}\n', self.jobs["files"])
 
     def test_cin_4_3_a_tag_without_release_notes_stops_before_anything_is_built(self):
         self.in_order("check-tag", "git merge-base --is-ancestor", 'spec/releases/$VERSION.md" ]')

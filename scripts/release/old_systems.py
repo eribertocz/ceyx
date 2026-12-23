@@ -16,7 +16,6 @@ Usage: python3 scripts/release/old_systems.py read --platform <platform> --progr
        python3 scripts/release/old_systems.py run --program <file> [--rehearsal]
 """
 import argparse
-import os
 import pathlib
 import re
 import subprocess
@@ -27,6 +26,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import platforms  # noqa: E402  (after the path of this folder)
 import program_file  # noqa: E402
+from rehearsal import write_notes  # noqa: E402
 
 NEWEST_GLIBC = (2, 34)
 GLIBC_VERSION = re.compile(r"GLIBC_([0-9]+)\.([0-9]+)(?:\.[0-9]+)?")
@@ -129,15 +129,6 @@ def run_problems(program, rehearsal, run=execute):
     return problems, notes
 
 
-def write_notes(notes, summary):
-    """Print each note, and add it to the file `summary` of the run when there is one."""
-    for note in notes:
-        print(f"::warning::{note}")
-    if notes and summary:
-        with pathlib.Path(summary).open("a", encoding="utf-8") as written:
-            written.writelines(f"- {note}\n" for note in notes)
-
-
 def main():
     """Run the command of the arguments."""
     parser = argparse.ArgumentParser(description="The oldest systems of a program of ceyx.")
@@ -155,7 +146,7 @@ def main():
         problems = problems_of(platforms.BY_IDENTIFIER[arguments.platform], program.read_bytes())
     else:
         problems, notes = run_problems(str(program), arguments.rehearsal)
-    write_notes(notes, os.environ.get("GITHUB_STEP_SUMMARY"))
+    write_notes(notes)
     for problem in problems:
         print(f"REL-1.7: {program.name}: {problem}")
     return 1 if problems else 0
