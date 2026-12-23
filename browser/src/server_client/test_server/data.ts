@@ -30,7 +30,7 @@ export const PERSON: SentDocument = {
 export const CAPABILITIES: SentDocument = {
   contract: "ceyx.capabilities",
   contract_version: "1.0.0",
-  ceyx_version: "0.2.0",
+  ceyx_version: "0.3.0",
   keep_until: "2026-12-01T10:00:00Z",
   contracts: [
     { contract: "ceyx.capabilities", major: 1 },

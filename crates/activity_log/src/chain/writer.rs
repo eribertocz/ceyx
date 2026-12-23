@@ -8,7 +8,7 @@ use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordDocument, Ident
 use ceyx_storage::sequence::{NewStep, Step, StepHolding, StepWriter, WriteOutcome};
 
 use super::end::{Chain, ChainEnd, DayChain, Found, read_end};
-use super::failures::{act_unavailable, corrupt, is_corrupt};
+use super::failures::{act_unavailable, corrupt, is_corrupt, unwritten};
 use super::group::{Group, Waiting, next_group, read_group};
 use super::records::{Closer, Day, chain_closed, chain_opened, check_given};
 
@@ -88,7 +88,8 @@ impl<'a> ChainWriter<'a> {
     /// The report says how many records are written: a step that fails ends the call with
     /// `CYX_ACT_UNAVAILABLE`, and the end of the chain is read again before the next write; a
     /// chain closed by the day-close work writes nothing more, also `CYX_ACT_UNAVAILABLE`
-    /// (STO-8.3, CON-15.4). A step of the chain that is damaged is `CYX_STO_CORRUPT`. A record
+    /// (STO-8.3, CON-15.4). While the server is read-only, the step fails with
+    /// `CYX_STO_READ_ONLY` (ADM-6.6). A step of the chain that is damaged is `CYX_STO_CORRUPT`. A record
     /// with `previous`, of a record act of a chain or of the digests, or too large for a group
     /// alone is [`Failure::internal`], a defect of the caller, and nothing is written.
     pub async fn write(&mut self, records: Vec<ActivityRecordDocument>) -> WriteReport {
@@ -110,8 +111,8 @@ impl<'a> ChainWriter<'a> {
     ///
     /// # Errors
     ///
-    /// `CYX_ACT_UNAVAILABLE` when the step fails; the end of the chain is read again before
-    /// the next write. `CYX_STO_CORRUPT` when a step of the chain is damaged.
+    /// `CYX_ACT_UNAVAILABLE` when the step fails, `CYX_STO_READ_ONLY` while the server is
+    /// read-only; the end of the chain is read again before the next write. `CYX_STO_CORRUPT` when a step of the chain is damaged.
     pub async fn close(&mut self) -> Result<(), Failure> {
         self.settle().await?;
         self.close_open().await.map(|_| ())
@@ -241,9 +242,9 @@ impl<'a> ChainWriter<'a> {
                 .taken(chain, &step)
                 .err()
                 .unwrap_or_else(act_unavailable)),
-            Err(_) => {
+            Err(failure) => {
                 self.chain = Chain::Unsure(chain);
-                Err(act_unavailable())
+                Err(unwritten(failure))
             }
         }
     }

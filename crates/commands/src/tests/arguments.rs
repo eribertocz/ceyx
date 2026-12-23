@@ -41,7 +41,10 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
         words(&["check", "print"]),
         words(&["check", "-print"]),
         words(&["check", "--"]),
-        words(&["activity", "verify"]),
+        words(&["activity"]),
+        words(&["storage", "clean", "--confirm"]),
+        words(&["activity", "verify", "--confirm"]),
+        words(&["check", "--from", "2026-12-01"]),
         words(&["checks"]),
         words(&["Check"]),
         words(&["storage", "check", "--confirm"]),
@@ -67,9 +70,7 @@ fn adm_7_5_adm_7_6_every_refusal_of_the_arguments_prints_two_lines_and_reads_not
 #[test]
 fn adm_7_1_a_command_of_adm_7_1_not_yet_in_the_table_is_refused() {
     let valid = file("arguments-later.toml", &valid_text("arguments-later")).into_os_string();
-    for command in [&["storage", "clean"][..], &["install"]] {
-        assert_refused(&words(command), Some(&valid));
-    }
+    assert_refused(&words(&["install"]), Some(&valid));
 }
 
 #[test]

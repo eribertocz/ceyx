@@ -4,6 +4,7 @@
 //! runtime of the server.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
 use ceyx_configuration::{Configuration, Secrets};
@@ -12,18 +13,19 @@ use ceyx_contracts::generated::Uuid;
 use ceyx_http_server::{CURRENT_VERSION, ServerSettings, listen};
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::sequence::StepWriter;
-use ceyx_storage::store::ObjectStore;
+use ceyx_storage::store::{GuardedStore, ObjectStore, StoreProof};
 
 use super::brand_store::{BRAND, store_brand};
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::{Ports, StartedServer};
 use crate::status::ExitStatus;
+use crate::storage_steps::ProvedStore;
 
 /// The store and the ports of the server, which live as long as its process: every request
 /// holds them.
 struct Lasting {
-    /// The store, with the lock of its folder.
-    store: &'static dyn ObjectStore,
+    /// The store, with the lock of its folder, behind the mode of the server (ADM-6.6).
+    store: &'static GuardedStore,
     /// The clock port.
     clock: &'static dyn Clock,
     /// The randomness port.
@@ -34,14 +36,14 @@ impl Lasting {
     /// `store` and the ports of `ports`, kept for the life of the process.
     fn keep(store: Arc<dyn ObjectStore>, ports: &Ports<'_>) -> Self {
         Self {
-            store: &**Box::leak(Box::new(store)),
+            store: Box::leak(Box::new(GuardedStore::new(store))),
             clock: &**Box::leak(Box::new(Arc::clone(&ports.clock))),
             randomness: &**Box::leak(Box::new(Arc::clone(&ports.randomness))),
         }
     }
 }
 
-/// Runs the steps after those of `ceyx check` on `configuration`, `secrets` and `store`, all
+/// Runs the steps after those of `ceyx check` on `configuration`, `secrets` and `proved`, all
 /// passed, then serves until the signal to stop.
 ///
 /// # Errors
@@ -50,7 +52,7 @@ impl Lasting {
 pub(super) fn start(
     configuration: Configuration,
     secrets: Secrets,
-    store: Arc<dyn ObjectStore>,
+    proved: ProvedStore,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
@@ -63,7 +65,7 @@ pub(super) fn start(
         .enable_all()
         .build()
     {
-        Ok(runtime) => runtime.block_on(start_steps(configuration, secrets, store, ports, lines)),
+        Ok(runtime) => runtime.block_on(start_steps(configuration, secrets, proved, ports, lines)),
         Err(_) => fail(first, &Failure::internal(), lines),
     }
 }
@@ -96,11 +98,12 @@ fn fail(
 async fn start_steps(
     mut configuration: Configuration,
     secrets: Secrets,
-    store: Arc<dyn ObjectStore>,
+    proved: ProvedStore,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let lasting = Lasting::keep(store, ports);
+    let (proof, clock_offset) = (proved.proof, proved.clock_offset);
+    let lasting = Lasting::keep(proved.store, ports);
     let identity = match brand_step(&configuration, &lasting, lines).await? {
         Ok(identity) => identity,
         Err(status) => return Ok(status),
@@ -121,7 +124,7 @@ async fn start_steps(
     if let Ok(identity) = uuid::Uuid::parse_str(feed.identity().as_str()) {
         configuration.name_server(identity);
     }
-    let started = match opened(configuration, secrets, lasting, feed).await {
+    let started = match opened(configuration, secrets, lasting, feed, (proof, clock_offset)).await {
         Ok(started) => started,
         Err(failure) => return fail(Step::ServerListen, &failure, lines),
     };
@@ -189,7 +192,8 @@ fn feed_identity(lasting: &Lasting) -> Result<Uuid, Failure> {
     Uuid::parse(&identifier.hyphenated().to_string()).ok_or_else(Failure::internal)
 }
 
-/// The step `server.listen`: the settings of the server read and its address opened.
+/// The step `server.listen`: the settings of the server read and its address opened; `feed`, and
+/// what proves the store again with the difference of the clocks, go with them.
 ///
 /// # Errors
 ///
@@ -199,6 +203,7 @@ async fn opened(
     secrets: Secrets,
     lasting: Lasting,
     feed: FeedWriter<'static>,
+    (proof, clock_offset): (Arc<dyn StoreProof>, Duration),
 ) -> Result<StartedServer, Failure> {
     let settings = ServerSettings::new(&configuration, &secrets)?;
     let listener = listen(settings.listen).await?;
@@ -208,8 +213,10 @@ async fn opened(
         settings,
         listener,
         store: lasting.store,
+        proof,
         clock: lasting.clock,
         randomness: lasting.randomness,
         feed,
+        clock_offset,
     })
 }

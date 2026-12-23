@@ -5,7 +5,7 @@
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_storage::check::{StoreReport, check_store, repair_store};
-use ceyx_storage::store::{NamedStore, ObjectName, ObjectStore};
+use ceyx_storage::store::{NamedStore, ObjectStore};
 
 use crate::arguments::RepairRequest;
 use crate::lines::{Lines, OutputBroken, Step};
@@ -92,30 +92,11 @@ async fn store_steps(
         Ok(report) => report,
         Err(failure) => return fail_and_skip(Step::StorageContents, &failure, repair, lines),
     };
-    print_listed(Step::StorageContents, report.damaged_contents(), lines)?;
-    print_listed(Step::StorageSequences, report.dropped_steps(), lines)?;
+    let corrupt = Failure::new(ErrorCode::STO_CORRUPT);
+    lines.listed(Step::StorageContents, &corrupt, report.damaged_contents())?;
+    lines.listed(Step::StorageSequences, &corrupt, report.dropped_steps())?;
     let repaired = repair_step(&*store, &report, repair, ports, lines).await?;
     Ok(report.is_clean() && repaired)
-}
-
-/// `ok <step>` when `listed` is empty, else `FAIL <step> CYX_STO_CORRUPT <name>` for each of
-/// its names, in their order.
-///
-/// # Errors
-///
-/// [`OutputBroken`] as soon as a line cannot be written.
-fn print_listed(
-    step: Step,
-    listed: &[ObjectName],
-    lines: &mut Lines<'_>,
-) -> Result<(), OutputBroken> {
-    if listed.is_empty() {
-        return lines.ok(step);
-    }
-    let corrupt = Failure::new(ErrorCode::STO_CORRUPT);
-    listed
-        .iter()
-        .try_for_each(|name| lines.failure_at(step, &corrupt, name))
 }
 
 /// The step `storage.repair`, as `repair` asks: nothing without `--repair`; `skip` without

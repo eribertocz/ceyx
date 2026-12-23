@@ -220,6 +220,21 @@ describe("the pinned items (NAV-16.4, NAV-2.6, NAV-16.3)", () => {
     expect(document.body.textContent).not.toContain(english("frame.pinned.error"));
   });
 
+  test("nav_16_4_a_collapsed_pinned_item_shows_its_name_as_its_tooltip", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    drawFrame(pinnable(), [id("f_sales"), id("d_cash")], 1440);
+    const list = await screen.findByRole("list", { name: "Pinned" });
+    const link = await within(list).findByRole("link", { name: "Cash" });
+    const tooltip = within(list).getByText("Cash", { selector: '[role="tooltip"]' });
+    expect(tooltip.hidden).toBe(true);
+    link.focus();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(tooltip.hidden).toBe(false);
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(tooltip.hidden).toBe(true);
+    vi.useRealTimers();
+  });
+
   test("nav_2_6_the_pinned_items_are_in_the_persons_order_and_one_no_longer_seen_is_left_out", async () => {
     const library = pinnable();
     library.refuse((request) => request.path === "/folders/p_own", notFound);

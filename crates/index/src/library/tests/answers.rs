@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use ceyx_contracts::generated::EntryStateTrash;
 
-use super::super::{LibraryIndex, PublishedAnswer, SearchQuery};
+use super::super::{FoundEntry, LibraryIndex, PublishedAnswer, SearchQuery};
 use super::{
     Behind, Fresh, MemoryStore, Person, Ports, dashboard, done, entry, entry_body, hand, has_code,
     identifier, ids, name,
@@ -165,4 +165,44 @@ async fn con_48_2_an_indexed_entry_holds_its_last_change_and_its_trash() {
     assert!(index.entry_state(&identifier("d_none")).unwrap().is_none());
     let view = index.folder_view(&Fresh::default()).unwrap();
     assert_eq!(view.folders().count(), 0);
+}
+
+#[tokio::test]
+async fn con_64_5_a_list_finds_what_is_in_a_folder_and_what_left_it_for_the_trash_bin() {
+    let (store, index) = three_entries().await;
+    let fresh = Fresh::default();
+    let person = Person::default();
+    let mut moved = entry("d_moved", "Moved", "f_other", &[]);
+    moved.trash = Some(EntryStateTrash {
+        from: identifier("f_finance"),
+        since: dashboard().created.at,
+        until: dashboard().created.at,
+        with: None,
+        by: dashboard().created.by,
+    });
+    let ports = Ports::new();
+    ports
+        .state(&store, "entries/d_moved", None, entry_body(&moved))
+        .await;
+    hand(&index, &store, &[done("entries/d_moved", 1)]).await;
+
+    let found = |folder: Option<&str>| -> Vec<String> {
+        let folder = folder.map(identifier);
+        let mut found: Vec<FoundEntry> = Vec::new();
+        index
+            .list_found(&fresh, &person, folder.as_ref(), &mut found)
+            .unwrap();
+        found
+            .iter()
+            .map(|entry| entry.head().id.as_str().to_owned())
+            .collect()
+    };
+    assert_eq!(found(Some("f_finance")), ["d_draft", "d_moved"]);
+    assert_eq!(found(Some("f_other")), ["d_moved"]);
+    assert!(found(Some("f_none")).is_empty());
+    assert_eq!(found(None).len(), 4);
+    let listed = index
+        .list(&fresh, &person, Some(&identifier("f_finance")))
+        .unwrap();
+    assert_eq!(ids(&listed), ["d_draft"]);
 }

@@ -15,6 +15,7 @@ use crate::chain::tests::{MemoryStore, Ports, groups_of, identity, server};
 use crate::day::{close_day, close_open_chains, join_day, read_digests};
 use crate::record::tests::{act_of, recorder};
 use crate::record::{Ended, RecordedAct};
+use crate::verify::tests::kept;
 use crate::verify::verify_days;
 
 /// Server 1 records `count` sign-ins on 2026-06-30 and leaves its chain open.
@@ -67,7 +68,7 @@ async fn con_15_11_sto_8_3_a_chain_left_open_is_closed_by_another_servers_day_cl
     close_day(&steps, "2026-06-30", &chains, &key())
         .await
         .unwrap();
-    let findings = verify_days(&store, &keys(), "2026-06-30", "2026-06-30")
+    let findings = verify_days(&store, &keys(), "2026-06-30", "2026-06-30", kept(1))
         .await
         .unwrap();
     assert_eq!(findings, []);
@@ -104,7 +105,7 @@ async fn con_15_12_sto_7_4_two_servers_close_the_same_day_and_one_digest_is_read
         .unwrap();
     assert_eq!(digest_first, digest_second);
     assert_eq!(read_digests(&store).await.unwrap().len(), 1);
-    let findings = verify_days(&store, &keys(), "2026-06-30", "2026-06-30")
+    let findings = verify_days(&store, &keys(), "2026-06-30", "2026-06-30", kept(1))
         .await
         .unwrap();
     assert_eq!(findings, []);

@@ -152,6 +152,11 @@ class NarrowingTest(ComparisonTestCase):
         self.change_schema(ERROR_SCHEMA, lambda schema: schema["properties"]["source"]["enum"].remove("menura"))
         self.assert_fails("ceyx.error", "/properties/source", "'menura'")
 
+    def test_adm_11_5_case_4_a_value_removed_from_an_enum_names_the_schema_and_the_pointer(self):
+        """Test case 4 of `administration-upgrade.md`."""
+        self.change_schema(END_SCHEMA, drop_reason_forgotten)
+        self.assert_fails("ceyx.end", "/properties/reason", "forgotten")
+
     def test_con_1_15_new_required_field_fails(self):
         self.change_schema(ERROR_SCHEMA, lambda schema: schema["required"].append("location"))
         self.assert_fails("ceyx.error", "'location'")

@@ -183,3 +183,26 @@ fn sgn_1_2_a_request_that_moves_last_used_keeps_the_session_renewed() {
     clock.advance(Duration::from_secs(2));
     assert_eq!(due_count(&renewing, &clock), 1);
 }
+
+#[test]
+fn adm_6_6_sgn_4_8_a_renewal_does_not_take_away_a_use_kept_in_memory() {
+    let clock = clock();
+    let renewing = RenewedSessions::default();
+    let (identifier, written) = session(1, clock.wall_time());
+    clock.advance(IDLE.checked_sub(Duration::from_secs(1)).unwrap());
+    let used = SessionRecord {
+        last_used: clock.wall_time(),
+        ..written.clone()
+    };
+    renewing
+        .track(&identifier, &used, clock.monotonic())
+        .unwrap();
+    let looked = renewing
+        .due(clock.monotonic(), clock.wall_time(), &LIFETIMES)
+        .remove(0);
+    renewing
+        .answered(looked, Ok(Renewal::Renewed(written)), clock.monotonic())
+        .unwrap();
+    clock.advance(Duration::from_secs(2));
+    assert_eq!(due_count(&renewing, &clock), 1);
+}

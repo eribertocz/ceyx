@@ -14,6 +14,10 @@ const REGISTRY: &str = "registry";
 /// The prefix of the names of the feeds (STO-2.3), which an archive leaves out (STO-11.16).
 const FEEDS_PREFIX: &str = "feeds/";
 
+/// The prefix of the names of the work sequences (STO-2.3), which an archive leaves out
+/// (STO-11.16).
+const WORK_PREFIX: &str = "work/";
+
 /// The hexadecimal digits of the SHA-256 of a content name.
 const DIGEST_DIGITS: usize = 64;
 
@@ -23,8 +27,8 @@ const MOST_GENERATION_DIGITS: usize = 6;
 /// The most bytes of a step (CON-37.6).
 pub(super) const MOST_STEP_BYTES: u64 = 5_000_000;
 
-/// The most bytes of a content object in 0.1.0: the largest content, a `ceyx.dashboard`.
-pub(super) const MOST_CONTENT_BYTES: u64 = 2_000_000;
+/// The most bytes of a content object: the largest content, a part of the folder tree (CON-50.4).
+pub(super) const MOST_CONTENT_BYTES: u64 = 64_000_000;
 
 /// What an object of an archive is.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,11 +66,12 @@ pub(super) fn limit_of(text: &str) -> u64 {
 }
 
 /// Whether an archive keeps the steps of `sequence` (STO-11.16): every sequence but the
-/// registry, the feeds and the sealed sequences of sessions, sign-in attempts and renewal
-/// claims (STO-7.6).
+/// registry, the feeds, the work sequences and the sealed sequences of sessions, sign-in
+/// attempts and renewal claims (STO-7.6).
 fn is_kept(sequence: &SequenceName) -> bool {
     sequence.as_str() != REGISTRY
         && !sequence.as_str().starts_with(FEEDS_PREFIX)
+        && !sequence.as_str().starts_with(WORK_PREFIX)
         && !is_sealed(sequence)
 }
 

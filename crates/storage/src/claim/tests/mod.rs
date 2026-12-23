@@ -243,6 +243,50 @@ async fn sto_3_12_a_pending_claim_younger_than_10_seconds_answers_name_taken() {
     assert!(steps_of(&store, &sequence("entries/d_a")).await.is_empty());
 }
 
+/// Holders whose item commits its claim right after it was read as not held yet.
+struct CommittingHolders<'a> {
+    /// The store.
+    store: &'a FakeStore,
+    /// The item and the claim it commits.
+    commits: (&'a str, StepPlace),
+}
+
+impl ClaimHolders for CommittingHolders<'_> {
+    fn holds<'a>(&'a self, _: &'a Identifier, _: &'a ClaimName) -> StoreFuture<'a, bool> {
+        Box::pin(async move {
+            let (item, place) = &self.commits;
+            commit(self.store, item, place).await;
+            Ok(false)
+        })
+    }
+}
+
+#[tokio::test]
+async fn sto_3_12_a_claim_committed_while_another_item_reads_it_is_not_over() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let claim = claim_of("sales");
+    let place = claim_name(
+        &ports.writer(&store),
+        &Holders::default(),
+        &claim,
+        &id("d_a"),
+    )
+    .await
+    .unwrap();
+    let holders = CommittingHolders {
+        store: &store,
+        commits: ("d_a", place),
+    };
+
+    let failure = claim_name(&ports.writer(&store), &holders, &claim, &id("d_b"))
+        .await
+        .unwrap_err();
+
+    assert_eq!(code(&failure), "CYX_LIB_NAME_TAKEN");
+    assert_eq!(steps_of(&store, claim.sequence()).await.len(), 1);
+}
+
 #[tokio::test]
 async fn sto_3_12_a_server_that_stopped_between_claim_and_item_step_gives_the_name_after_a_void_step()
  {

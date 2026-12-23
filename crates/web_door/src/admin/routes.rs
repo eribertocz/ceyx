@@ -53,6 +53,8 @@ pub struct AdminRoutes<'a, 'feed> {
     pub keep_trash: Duration,
     /// When a personal folder is unused: `keep.unused_personal_folders` (CFG-6.10).
     pub keep_unused: Duration,
+    /// How long the activity records are kept: `keep.activity`, in days (CON-67.6).
+    pub keep_activity_days: u32,
     /// The groups the configuration names (CON-67.3).
     pub groups: &'a NamedGroups,
     /// The keys of the cursors (CON-31.2).
@@ -106,7 +108,7 @@ impl AdminRoutes<'_, '_> {
                 self.forget(asker, person.as_ref(), request.request_id)
                     .await
             }
-            AdminRoute::PersonalFolders => self.personal_folders(&target).await,
+            AdminRoute::PersonalFolders => self.personal_folders(asker, &target).await,
             AdminRoute::Health => self.health_reply().await,
             AdminRoute::Verify => self.verify(request).await,
             AdminRoute::Download => self.download(&target),

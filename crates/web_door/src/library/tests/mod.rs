@@ -7,7 +7,9 @@ mod entry_acts;
 mod folder_acts;
 mod lists;
 mod panels;
+mod previews;
 mod refusals;
+mod refused;
 mod routes;
 mod store;
 
@@ -16,7 +18,7 @@ use std::time::Duration;
 
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
-use ceyx_configuration::{Registry, read};
+use ceyx_configuration::{Configuration, Registry, read};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid as ContractUuid;
 use ceyx_http_server::{
@@ -164,9 +166,33 @@ struct Server {
     acted: &'static std::sync::Mutex<Vec<ActedOn>>,
 }
 
+/// The configuration of the tests, declaring `groups` too.
+fn configuration_declaring(groups: &[String]) -> Configuration {
+    let folder = if cfg!(windows) {
+        "'C:\\srv\\ceyx'"
+    } else {
+        "'/srv/ceyx'"
+    };
+    let declared: Vec<String> = groups
+        .iter()
+        .enumerate()
+        .map(|(index, group)| format!("{{ group = \"{group}\", name = \"Declared {index}\" }}, "))
+        .collect();
+    let listed = format!("shareable_groups = [{}", declared.concat());
+    let text = CONFIGURATION
+        .replace("{FOLDER}", folder)
+        .replace("shareable_groups = [", &listed);
+    read(&text, &Registry::installation_0_3_0()).unwrap()
+}
+
 impl Server {
     /// A server with an empty store.
     async fn new() -> Self {
+        Self::declaring(&[]).await
+    }
+
+    /// A server with an empty store, whose configuration declares `groups` too.
+    async fn declaring(groups: &[String]) -> Self {
         let store: &'static MemoryStore = kept(MemoryStore::default());
         let clock = kept(ManualClock::new(WallTime::from_unix_nanoseconds(
             START_NANOSECONDS,
@@ -192,16 +218,7 @@ impl Server {
         let feed = FeedWriter::start(store, clock, randomness, Version::parse("0.3.0").unwrap())
             .await
             .unwrap();
-        let folder = if cfg!(windows) {
-            "'C:\\srv\\ceyx'"
-        } else {
-            "'/srv/ceyx'"
-        };
-        let configuration = read(
-            &CONFIGURATION.replace("{FOLDER}", folder),
-            &Registry::installation_0_3_0(),
-        )
-        .unwrap();
+        let configuration = configuration_declaring(groups);
         Self {
             store,
             writer,
@@ -298,7 +315,10 @@ fn request(method: &str, target: &str, content_type: &str, body: Vec<u8>) -> Inb
 /// The JSON text the reply answers.
 fn body_of(reply: &Reply) -> String {
     let text = format!("{reply:?}");
-    let start = text.find("Json([").expect("a JSON body") + "Json([".len();
+    let start = text
+        .find("Json([")
+        .unwrap_or_else(|| panic!("a JSON body: {text}"))
+        + "Json([".len();
     let end = start + text[start..].find("])").unwrap();
     let bytes: Vec<u8> = text[start..end]
         .split(", ")

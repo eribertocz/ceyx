@@ -4,11 +4,13 @@
 // stylesheet of the design layer, in the theme the browser's appearance gives, the language of
 // its locale, and the density of `&density=<density>` (comfortable when absent). At
 // `/?fixture=frame` it is the frame of the Shell (`frame.ts`), which holds its own landmarks; at
-// `/?fixture=signin` the Sign-in screen (`signin.ts`).
+// `/?fixture=signin` the Sign-in screen (`signin.ts`); at `/?fixture=application&at=<address>` the
+// application at that address (`application.ts`).
 import { mount } from "svelte";
 
 import { DENSITIES, designStylesheet, themeOf, type Density } from "../../../src/design_layer";
 import { catalogOf } from "../../../src/texts";
+import { mountApplication } from "./application";
 import { FIXTURES, isFixtureName } from "./fixtures";
 import Frame from "./Frame.svelte";
 import { mountFrame } from "./frame";
@@ -46,6 +48,8 @@ const fixture = parameters.get("fixture");
 if (target !== null) {
   if (fixture === "frame") {
     mountFrame(target, parameters);
+  } else if (fixture === "application") {
+    mountApplication(target, parameters);
   } else if (fixture === "signin") {
     mountSignIn(target, parameters);
   } else if (fixture !== null && isFixtureName(fixture)) {

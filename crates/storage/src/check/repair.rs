@@ -6,10 +6,9 @@ use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::error::{ErrorCode, Failure};
 
 use super::alive::server_alive;
-use super::named::named_content;
 use super::names::Listing;
 use super::report::StoreReport;
-use crate::sequence::{StepRead, read_step};
+use crate::sequence::{StepRead, named_contents, read_step};
 use crate::store::{ObjectName, ObjectStore, corrupt};
 
 /// Repairs `store` by `report`, the report of its check (STO-11.14). It refuses when a server
@@ -67,7 +66,11 @@ async fn named_by_kept_steps(
                 continue;
             }
             match read_step(store, sequence, *number).await {
-                Ok(StepRead::Found(step)) => named.extend(named_content(&step)),
+                Ok(StepRead::Found(step)) => {
+                    for content in named_contents(store, &step).await? {
+                        named.insert(content.object_name()?);
+                    }
+                }
                 Ok(StepRead::Absent) => {}
                 Err(failure) if failure == corrupt() => {}
                 Err(failure) => return Err(failure),

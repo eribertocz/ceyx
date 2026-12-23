@@ -25,6 +25,10 @@ enum Fault {
     OtherBytes,
     /// The first create fails with `CYX_STO_UNAVAILABLE`.
     FirstCreateFails,
+    /// No create has a clear answer.
+    CreatesUnclear,
+    /// The first create is made, the second has no clear answer.
+    SecondCreateUnclear,
 }
 
 /// A store in memory of one object, with one fault.
@@ -44,6 +48,9 @@ impl ObjectStore for FaultyStore {
                     RetryAfterErrorCode::STO_UNAVAILABLE,
                     RetryAfterSeconds::new(5).unwrap(),
                 )),
+                (Fault::CreatesUnclear, _) | (Fault::SecondCreateUnclear, true) => {
+                    Ok(CreateOutcome::Unclear)
+                }
                 (Fault::SecondCreateCreated, _) | (_, false) => {
                     *stored = Some(body);
                     Ok(CreateOutcome::Created)
@@ -123,4 +130,16 @@ async fn sto_4_2_a_failed_operation_gives_its_own_failure() {
     };
     let failure = prove(&store).await.unwrap_err();
     assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
+}
+
+#[tokio::test]
+async fn sto_4_2_sto_4_12_test_case_6a_a_store_without_a_clear_answer_is_unavailable() {
+    for fault in [Fault::CreatesUnclear, Fault::SecondCreateUnclear] {
+        let store = FaultyStore {
+            fault,
+            body: Mutex::new(None),
+        };
+        let failure = prove(&store).await.unwrap_err();
+        assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
+    }
 }

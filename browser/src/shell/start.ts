@@ -11,25 +11,20 @@
  * without loading the page, and each address shown is read for what it shows (NAV-1.3, NAV-16.1).
  */
 import { designStylesheet, type SystemAppearance } from "../design_layer";
-import {
-  type AddressReads,
-  type HistoryPort,
-  Router,
-  browserHistory,
-  linkPressOf,
-  memoryHistory,
-  routedHref,
-  shownAt,
-} from "../router";
-import { browserPorts, type Ports, versionHeardPorts } from "../server_client";
+import { type HistoryPort, Router, browserHistory, memoryHistory } from "../router";
+import { browserPorts, type Ports, type StreamMessage, versionHeardPorts } from "../server_client";
 import {
   type CapabilitiesDocument,
   type Called,
+  type EventDocument,
   type InstallationDocument,
   type PersonRecord,
   ServerCalls,
 } from "../server_client/calls/index";
+import { Announcer } from "./announce";
 import { navigationProtocol, type TimelineEntry } from "./frame/connection";
+import { retryingListener } from "./frame/retrying";
+import { addressReads, followAddresses } from "./frame/screens";
 import { mountRoot } from "./Mount.svelte";
 import { appearanceOf, applyAppearance } from "./preferences/appearance";
 import { PreferencesEditor } from "./preferences/editor";
@@ -39,8 +34,9 @@ import {
   type LiveRootProperties,
 } from "./preferences/live.svelte";
 import type { PreferencesSource } from "./preferences/source";
+import { heldOf, type SignedIn } from "./properties";
 import { APPLICATION_VERSION, ReloadOffer } from "./reload";
-import { Session } from "./session";
+import { Session, eventOf, type SessionOptions } from "./session";
 import { signInValuesOf, type SignInValues } from "./signin";
 
 /** What the Shell takes from the browser when it starts. */
@@ -49,6 +45,8 @@ export interface ShellEnvironment {
   readonly ports: Ports;
   /** The entries of the performance timeline of the document. */
   readonly timeline: readonly TimelineEntry[];
+  /** The fragment of the address, with its `#`; none when it has none. */
+  readonly fragment?: string;
   /** What the system asks for as appearance. */
   readonly system: SystemAppearance;
   /** The path of the address. */
@@ -88,6 +86,7 @@ export function browserEnvironment(): ShellEnvironment {
     },
     path: location.pathname,
     query: location.search,
+    fragment: location.hash,
     history: browserHistory(),
     leave: (address) => {
       location.replace(address);
@@ -131,7 +130,12 @@ function personPreferences(
     },
   });
   const record = calls.person({
-    changed: (state) => editor.held(state),
+    changed: (state) => {
+      editor.held(state);
+      if (root.properties !== undefined) {
+        root.properties.person = state.person;
+      }
+    },
     failed: (failure) => editor.failed(failure),
   });
   const capabilities = calls.capabilities();
@@ -243,63 +247,25 @@ function historyOf(environment: ShellEnvironment): HistoryPort {
     : memoryHistory({ path, query });
 }
 
-/** The reads of an address (NAV-16.1), through `calls` and the person's `capabilities`. */
-function addressReads(calls: ServerCalls, person: PersonStart["person"]): AddressReads {
-  const library = calls.library();
-  return {
-    folder: (id, signal) => library.folder(id, "act", signal),
-    entry: (id, signal) => library.entry(id, "act", signal),
-    may: async () => {
-      const called = await person.capabilities.ask("auto");
-      return called.kind === "document" ? called.value.may : [];
-    },
-  };
-}
+/** The session part, which also hears the capabilities change (CON-12.3). */
+class HearingSession extends Session {
+  /** What asks for the capabilities again. */
+  readonly #changed: (event: EventDocument) => void;
 
-/**
- * Follows the addresses of `router` in `properties`: each one shown is read for what it shows, a
- * later address replacing a read still running; and a press on a link of `target` to an address
- * of a screen opens it without loading the page (NAV-1.7). Returns what stops it.
- */
-function followAddresses(
-  target: HTMLElement,
-  router: Router,
-  reads: AddressReads,
-  properties: LiveRootProperties,
-): () => void {
-  let running: AbortController | undefined;
-  const show = (): void => {
-    running?.abort();
-    const current = new AbortController();
-    running = current;
-    const address = router.address;
-    void shownAt(address, reads, current.signal).then((shown) => {
-      if (!current.signal.aborted) {
-        properties.shown = shown;
-      }
-    });
-  };
-  const stopListening = router.listen(() => {
-    const { path, query } = router.location;
-    properties.path = path;
-    properties.query = query;
-    properties.shown = undefined;
-    show();
-  });
-  const pressed = (event: MouseEvent): void => {
-    const href = routedHref(linkPressOf(event), location.origin);
-    if (href !== undefined) {
-      event.preventDefault();
-      router.open(href);
+  /** The session part of `options`, telling `changed` of each event of the stream. */
+  constructor(options: SessionOptions, changed: (event: EventDocument) => void) {
+    super(options);
+    this.#changed = changed;
+  }
+
+  /** Hears `message` as the session part does, and tells its event. */
+  override async heard(message: StreamMessage): Promise<void> {
+    await super.heard(message);
+    const event = await eventOf(message);
+    if (event !== undefined) {
+      this.#changed(event);
     }
-  };
-  target.addEventListener("click", pressed);
-  show();
-  return () => {
-    running?.abort();
-    stopListening();
-    target.removeEventListener("click", pressed);
-  };
+  }
 }
 
 /**
@@ -315,14 +281,43 @@ function startSignedIn(
 ): StopShell {
   const { person, catalog, root, reload } = start;
   const preferences = person.source.editor.view.preferences;
-  const session = new Session({
-    ports: environment.ports,
-    now: () => performance.now(),
-    place: () => location.pathname + location.search,
-    leave: environment.leave,
-  });
-  session.start();
+  const keep = (called: Called<CapabilitiesDocument>): void => {
+    properties.held = heldOf(called.kind === "document" ? called.value : undefined);
+  };
+  const session = new HearingSession(
+    {
+      ports: environment.ports,
+      now: () => performance.now(),
+      place: () => location.pathname + location.search,
+      leave: environment.leave,
+    },
+    (event) => void person.capabilities.heard(event)?.then(keep),
+  );
   const router = new Router(historyOf(environment));
+  const announcer = new Announcer(() => {
+    followed.again();
+  });
+  const formats = preferences.formats ?? installation.locale;
+  const signedIn: SignedIn = {
+    calls: new ServerCalls(
+      environment.ports,
+      retryingListener((text) => {
+        announcer.say(text);
+      }, formats),
+    ),
+    announcer,
+    changePerson: (change) => {
+      person.record.change(change);
+    },
+    open: (href) => {
+      router.open(href);
+    },
+    again: () => {
+      followed.again();
+    },
+    now: environment.ports.now,
+  };
+  const state = person.record.state;
   const properties = liveRootProperties({
     installation,
     protocol: navigationProtocol(environment.timeline),
@@ -333,13 +328,18 @@ function startSignedIn(
     onSignOut: signOutOf(calls, environment),
     session,
     reload,
-    ...(person.record.state === undefined ? {} : { preferences: person.source }),
+    fragment: environment.fragment ?? "",
+    signedIn,
+    ...(state === undefined ? {} : { preferences: person.source, person: state.person }),
   });
   root.properties = properties;
   const unmount = mountRoot(target, properties);
-  const stopFollowing = followAddresses(target, router, addressReads(calls, person), properties);
+  const reads = addressReads(signedIn.calls, person.capabilities);
+  const followed = followAddresses({ target, router, reads, properties });
+  session.start();
+  void person.capabilities.ask("auto").then(keep);
   return () => {
-    stopFollowing();
+    followed.stop();
     session.stop();
     unmount();
   };

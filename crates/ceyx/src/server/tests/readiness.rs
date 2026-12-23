@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness, WallTime};
-use ceyx_configuration::Configuration;
+use ceyx_configuration::{Configuration, read_secrets};
 use ceyx_contracts::error::Failure;
 use ceyx_crypto::SystemRandomness;
 use ceyx_http_server::{
@@ -18,7 +18,7 @@ use ceyx_web_door::health::Readiness;
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
-use super::{built, configuration, folder, free_port, provider};
+use super::{built, configuration, folder, free_port, provider, secrets};
 use crate::server::door::{ServerReadiness, web_door};
 use crate::server::shared::Shared;
 
@@ -46,8 +46,9 @@ fn adm_6_1_test_case_9_not_ready_while_loading_behind_without_keys_or_stopping()
     let clock = manual_clock();
     let (shared, _) = state("readiness", &clock);
     let readiness = ServerReadiness(shared);
+    shared.library.following.completed_at(clock.monotonic());
     assert!(!readiness.is_ready(), "the index loads");
-    shared.round_completed(clock.monotonic());
+    shared.library.start.loaded().unwrap();
     assert!(!readiness.is_ready(), "the identity keys are not loaded");
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -60,7 +61,8 @@ fn adm_6_1_test_case_9_not_ready_while_loading_behind_without_keys_or_stopping()
     assert!(readiness.is_ready(), "behind by 10 seconds is not behind");
     clock.advance(Duration::from_secs(1));
     assert!(!readiness.is_ready(), "behind by 11 seconds");
-    shared.round_completed(clock.monotonic());
+    shared.library.start.loaded().unwrap();
+    shared.library.following.completed_at(clock.monotonic());
     assert!(readiness.is_ready());
     shared.stopping.store(true, Ordering::SeqCst);
     assert!(!readiness.is_ready(), "while stopping");
@@ -83,15 +85,20 @@ fn request(route: ceyx_http_server::Route) -> InboundRequest {
 }
 
 #[test]
-fn adm_7_13_every_route_of_0_2_0_has_its_handler() {
+fn adm_7_13_con_26_7_every_route_up_to_0_3_0_has_its_handler() {
     let clock = manual_clock();
     let (shared, configuration) = state("handlers", &clock);
-    let door = web_door(shared, &configuration).unwrap();
+    let secrets = read_secrets(&configuration, &secrets()).unwrap();
+    let door = web_door(shared, &configuration)
+        .unwrap()
+        .with_activity(&secrets)
+        .unwrap();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .unwrap();
-    shared.round_completed(clock.monotonic());
+    shared.library.start.loaded().unwrap();
+    shared.library.following.completed_at(clock.monotonic());
     runtime
         .block_on(shared.issuer.refresh(&shared.issuer_source()))
         .unwrap();
@@ -102,7 +109,7 @@ fn adm_7_13_every_route_of_0_2_0_has_its_handler() {
         .filter(|route| route.from <= CURRENT_VERSION)
         .cloned()
         .collect();
-    assert_eq!(served.len(), 15);
+    assert_eq!(served.len(), 31);
     for route in served {
         let label = route.label();
         let reply = runtime.block_on(door.handle(request(route)));
@@ -136,7 +143,8 @@ fn adm_6_1_alive_and_ready_answer_200_and_not_ready_503_with_no_body() {
     let ask = |pattern: &str| runtime.block_on(door.handle(health_request(pattern)));
     assert_eq!(ask("/healthz"), ok());
     assert_eq!(ask("/readyz"), not_ready);
-    shared.round_completed(clock.monotonic());
+    shared.library.start.loaded().unwrap();
+    shared.library.following.completed_at(clock.monotonic());
     runtime
         .block_on(shared.issuer.refresh(&shared.issuer_source()))
         .unwrap();
