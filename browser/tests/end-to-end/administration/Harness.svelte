@@ -111,6 +111,9 @@
     area = areaOf(href) ?? area;
   }
 
+  /** Says `said` in the live region. */
+  const say = (said: Text | Words): void => announcer.say(said);
+
   const ports: AdministrationPorts = {
     calls,
     self: PERSON,
@@ -120,7 +123,7 @@
       pinnedIds = change.pinned ?? pinnedIds;
     },
     voice: {
-      say: (said: Text | Words) => announcer.say(said),
+      say,
       notice: (notice) => announcer.notice(notice),
     },
     places: {
@@ -214,7 +217,7 @@
         favorites: () => favorites,
         search: undefined,
         formats,
-        say: ports.voice.say,
+        say,
         open,
       }}
       {menu}
@@ -226,7 +229,7 @@
         favorites: () => favorites,
         search: scene === "search" ? "store" : "nothing",
         formats,
-        say: ports.voice.say,
+        say,
         open,
       }}
       {menu}

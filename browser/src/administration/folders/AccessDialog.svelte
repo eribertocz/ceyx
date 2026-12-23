@@ -72,7 +72,10 @@
   let group = $state("");
   let level: GrantLevel = $state("view");
   let preview: AccessPreviewDocument | undefined = $state();
-  const run = new ActRun(["grants"], properties.readAgain);
+  const run = new ActRun(
+    ["grants"],
+    untrack(() => properties.readAgain),
+  );
 
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
   const full = $derived(grants.length >= MOST_GRANTS);

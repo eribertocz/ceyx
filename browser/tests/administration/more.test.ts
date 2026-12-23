@@ -202,6 +202,7 @@ describe("the cards, the keys of a row and the toolbar (NAV-18.3, NAV-18.4, NAV-
     await escape();
     await fireEvent.click(screen.getByRole("button", { name: "Import" }));
     await escape();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   test("nav_19_3_a_folder_at_the_top_renamed_reads_the_tree_again", async () => {

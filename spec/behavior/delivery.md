@@ -203,8 +203,8 @@ sheet itself belongs to C6 and is not repeated.
   `0.0.0.0` or `::`, and at `server.listen_port`. It reads only those two keys, no secret; it
   accepts any certificate, since it sends nothing, reads only a status and calls the machine it
   runs on. It prints `passed` and ends with 0 when the answer is 200; otherwise, within 5 seconds
-  and whatever the reason, an unreadable configuration included, it prints `failed` and ends with
-  1.
+  and whatever the reason, an unreadable configuration or none named included, it prints `failed` and ends with
+  1. A wrong value in any other key changes nothing. An option it does not have is ADM-7.5.
 - **REL-4.3.** **Backup to a folder.** `ceyx backup --to <folder>` writes the archive of
   STO-11.17 as `ceyx-backup.zip` inside an existing folder; `ceyx restore --from <folder>` reads
   that file. Each of the two commands takes exactly one of its folder option and `--archive`;
@@ -229,7 +229,9 @@ sheet itself belongs to C6 and is not repeated.
   the arguments refused included, is one record of REL-4.6 with `message` the text of that line
   (`ok storage.proof`), `level` `error` for `FAIL`, `failed` and `not run` and `info` for the rest,
   and no other member. It goes to standard output whatever `observability.logs` says. The other
-  commands print as before. Nothing else ever reaches standard output or standard error.
+  commands print as before. Nothing else ever reaches standard output or standard error: a fault of
+  the program is one record too, `error`, `message` `panicked`, `code` `CYX_INTERNAL` and `place`
+  its line in the source.
 - **REL-4.8.** **Where it writes.** With the folder of its program and every other folder read
   only, Ceyx runs whole: it writes in `storage.folder` and in no other place, a temporary folder
   included, except the archive of `ceyx backup`.

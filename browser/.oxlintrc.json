@@ -1,0 +1,135 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "jsdoc", "node", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": ["generated/**", "node_modules/**"],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true
+      }
+    ],
+    "vitest/valid-expect": [
+      "error",
+      {
+        "maxArgs": 2
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!./**", "!../**", "**/node_modules/**"],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/*.svelte"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!./**", "!../**", "**/node_modules/**", "!svelte", "!svelte/**"],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/base_components/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!./**",
+                  "!../**",
+                  "**/node_modules/**",
+                  "!@ark-ui/svelte",
+                  "!@ark-ui/svelte/**",
+                  "!@tanstack/virtual-core",
+                  "!@tanstack/virtual-core/**",
+                  "!svelte",
+                  "!svelte/**"
+                ],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/design_layer/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!./**",
+                  "!../**",
+                  "**/node_modules/**",
+                  "!@fontsource/inter",
+                  "!@fontsource/inter/**"
+                ],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/design_layer/**/*.svelte"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!./**",
+                  "!../**",
+                  "**/node_modules/**",
+                  "!@fontsource/inter",
+                  "!@fontsource/inter/**",
+                  "!svelte",
+                  "!svelte/**"
+                ],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

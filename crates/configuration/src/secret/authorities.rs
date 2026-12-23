@@ -32,6 +32,11 @@ pub struct TrustedAuthorities(Vec<Vec<u8>>);
 
 impl TrustedAuthorities {
     /// The certificate of each authority, as DER, in the order of the file.
+    ///
+    /// ```
+    /// let none = ceyx_configuration::TrustedAuthorities::default();
+    /// assert!(none.certificates().next().is_none());
+    /// ```
     pub fn certificates(&self) -> impl Iterator<Item = &[u8]> {
         self.0.iter().map(Vec::as_slice)
     }

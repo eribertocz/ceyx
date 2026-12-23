@@ -16,6 +16,23 @@ pub struct DeclaredGroups(BTreeSet<String>);
 
 impl DeclaredGroups {
     /// The groups of `roles.shareable_groups` of `configuration`; none when it is left out.
+    ///
+    /// ```
+    /// # use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    /// use ceyx_configuration::read;
+    /// use ceyx_roles::{DeclaredGroups, Grant, Level};
+    ///
+    /// # let path = KeyPath::parse("roles.shareable_groups").unwrap();
+    /// # let kind = ValueKind::List { item: Box::new(ValueKind::ShareableGroup), least: 1, most: 9 };
+    /// # let key = KeySpec { path, kind, default: KeyDefault::Optional };
+    /// # let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let file = "[roles]\nshareable_groups = [{ group = 'sales', name = 'Sales team' }]\n";
+    /// let configuration = read(file, &registry).unwrap();
+    /// let declared = DeclaredGroups::from_configuration(&configuration);
+    /// let grant = Grant { group: "sales".to_owned(), level: Level::View };
+    /// assert_eq!(declared.check(&[grant]), Ok(()));
+    /// assert_ne!(declared, DeclaredGroups::default());
+    /// ```
     #[must_use]
     pub fn from_configuration(configuration: &Configuration) -> Self {
         Self(
@@ -32,6 +49,24 @@ impl DeclaredGroups {
     }
 
     /// Checks that every grant of `grants` names a declared group (CON-17.1).
+    ///
+    /// ```
+    /// # use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    /// use ceyx_configuration::read;
+    /// use ceyx_roles::{DeclaredGroups, Grant, Level};
+    ///
+    /// # let path = KeyPath::parse("roles.shareable_groups").unwrap();
+    /// # let kind = ValueKind::List { item: Box::new(ValueKind::ShareableGroup), least: 1, most: 9 };
+    /// # let key = KeySpec { path, kind, default: KeyDefault::Optional };
+    /// # let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let file = "[roles]\nshareable_groups = [{ group = 'sales', name = 'Sales team' }]\n";
+    /// let configuration = read(file, &registry).unwrap();
+    /// let declared = DeclaredGroups::from_configuration(&configuration);
+    /// let grant = |group: &str| Grant { group: group.to_owned(), level: Level::View };
+    /// assert_eq!(declared.check(&[grant("sales")]), Ok(()));
+    /// let refusal = declared.check(&[grant("sales"), grant("Sales")]).unwrap_err();
+    /// assert_eq!(refusal.code_text(), "CYX_LIB_GROUP_UNKNOWN");
+    /// ```
     ///
     /// # Errors
     ///

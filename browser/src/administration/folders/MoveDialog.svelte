@@ -4,6 +4,8 @@
   checked, and the Primary Button `dialog.move.check`, then `dialog.move.confirm`.
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import { Dialog, Tree, catalogInUse, textIn } from "../../base_components";
   import type { AccessPreviewDocument, FolderDocument } from "../../server_client/calls/index";
   import { move, tryMove } from "./acts";
@@ -42,7 +44,10 @@
   let chosen: string | undefined = $state();
   let step: MoveStep = $state("check");
   let preview: AccessPreviewDocument | undefined = $state();
-  const run = new ActRun([], properties.readAgain);
+  const run = new ActRun(
+    [],
+    untrack(() => properties.readAgain),
+  );
 
   const nodes = $derived(
     treeNodesOf(properties.tree, leftOutOfMove(properties.tree, properties.item)),

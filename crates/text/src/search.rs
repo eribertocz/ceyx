@@ -34,6 +34,13 @@ pub enum SearchRank {
 
 impl SearchForm {
     /// The search form of `text` (CNV-4.1).
+    ///
+    /// ```
+    /// use ceyx_text::search::SearchForm;
+    ///
+    /// assert_eq!(SearchForm::of("CAFÉ"), SearchForm::of("café"));
+    /// assert_ne!(SearchForm::of("cafe"), SearchForm::of("café"));
+    /// ```
     #[must_use]
     pub fn of(text: &str) -> Self {
         let compatible = ComposingNormalizerBorrowed::new_nfkc().normalize(text);
@@ -48,12 +55,29 @@ impl SearchForm {
     }
 
     /// The form without diacritics, as text: the one two texts must share to match.
+    ///
+    /// ```
+    /// use ceyx_text::search::SearchForm;
+    ///
+    /// assert_eq!(SearchForm::of("Café").as_str(), "cafe");
+    /// assert_eq!(SearchForm::of("Año").as_str(), "año");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.without_diacritics
     }
 
     /// How `candidate` matches this search, or `None` when it does not (CNV-4.1).
+    ///
+    /// ```
+    /// use ceyx_text::search::{SearchForm, SearchRank};
+    ///
+    /// let search = SearchForm::of("café");
+    /// let rank = |candidate| search.rank(&SearchForm::of(candidate));
+    /// assert_eq!(rank("Café"), Some(SearchRank::ExactWithDiacritics));
+    /// assert_eq!(rank("Cafe"), Some(SearchRank::WithoutDiacritics));
+    /// assert_eq!(rank("Tea"), None);
+    /// ```
     #[must_use]
     pub fn rank(&self, candidate: &Self) -> Option<SearchRank> {
         if self.without_diacritics != candidate.without_diacritics {
@@ -66,6 +90,13 @@ impl SearchForm {
     }
 
     /// Whether `candidate` matches this search, with or without its diacritics (CNV-4.1).
+    ///
+    /// ```
+    /// use ceyx_text::search::SearchForm;
+    ///
+    /// assert!(SearchForm::of("cafe").matches(&SearchForm::of("Café")));
+    /// assert!(!SearchForm::of("ano").matches(&SearchForm::of("año")));
+    /// ```
     #[must_use]
     pub fn matches(&self, candidate: &Self) -> bool {
         self.rank(candidate).is_some()

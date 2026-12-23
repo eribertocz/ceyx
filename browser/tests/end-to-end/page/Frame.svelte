@@ -3,7 +3,7 @@
   the base components and draws the fixture inside a main landmark.
 -->
 <script lang="ts">
-  import type { Component } from "svelte";
+  import { type Component, untrack } from "svelte";
 
   import { provideCatalog } from "../../../src/base_components";
   import type { Catalog } from "../../../src/texts";
@@ -18,7 +18,7 @@
 
   const { fixture: Fixture, catalog }: Properties = $props();
 
-  provideCatalog(catalog);
+  provideCatalog(untrack(() => catalog));
 </script>
 
 <main>

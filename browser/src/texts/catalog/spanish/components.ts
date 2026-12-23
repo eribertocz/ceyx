@@ -8,7 +8,8 @@ import type { ENGLISH_COMPONENTS } from "../english/components";
 export const SPANISH_COMPONENTS: Readonly<Record<keyof typeof ENGLISH_COMPONENTS, string>> = {
   "component.text_field.limit": "{count} de {limit} caracteres",
   "component.load_more": "Cargar {count} más",
-  "component.load_more.done": "{count, plural, one {# más cargado} other {# más cargados}}",
+  "component.load_more.done":
+    "{count, plural, one {# más cargado} many {# más cargados} other {# más cargados}}",
   "component.breadcrumb": "Ruta de la carpeta",
   "component.file.choose": "Elegir un archivo",
   "component.file.drop": "o suéltelo aquí",
