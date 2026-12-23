@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/sv
 import { createRawSnippet } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import { ServerCalls } from "../../../src/server_client/calls/index";
 import type { BrandMark } from "../../../src/shell/frame/brand";
 import Logo from "../../../src/shell/frame/Logo.svelte";

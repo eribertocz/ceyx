@@ -76,7 +76,7 @@
   const lists = $derived(signedIn?.lists.now ?? { favorites: [], pinned: [] });
   const pinnedNow = $derived(lists.pinned.map((id) => id.text).join(" "));
   const areas = $derived(properties.held?.areas ?? []);
-  const area = $derived(areaOf(address, areas));
+  const area = $derived(areaOf(address, properties.held?.areas));
   const reach = $derived({
     areas,
     isTrashOpen: properties.held?.may.includes("delete") ?? false,
@@ -96,7 +96,9 @@
     left: signedIn === undefined ? HOME_ALONE : leftItems(reach),
     bottom: signedIn === undefined ? HOME_ALONE : BOTTOM_ITEMS,
     more: signedIn === undefined ? [] : moreItems(reach),
-    pinned: pinned?.state,
+    // They stand under Administration, so they wait until it is known whether it is there: nothing
+    // that came later moves what is drawn (UXQ-1.2).
+    pinned: properties.held === undefined ? undefined : pinned?.state,
     current: currentOf(properties.path, properties.query, properties.fragment),
     address: `${properties.path}${properties.query ?? ""}`,
     onRetryPinned: () => void pinned?.read(lists.pinned),

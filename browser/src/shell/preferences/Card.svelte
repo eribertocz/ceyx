@@ -1,5 +1,7 @@
 <!--
-  A card of the Preferences screen (NAV-14.2): a panel, with its `h2` when it has one, and the error notice of a change of the card that failed (NAV-14.4).
+  A card of the Preferences screen (NAV-14.2): a panel, with its `h2` when it has one, what it holds,
+  and at its foot the error notice of a change of the card that failed (NAV-14.4), so that nothing of
+  the card moves when it comes (UXQ-1.2).
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -24,16 +26,16 @@
   const catalog = catalogInUse();
 </script>
 
-<section class="card ceyx-panel" aria-labelledby={heading?.id}>
+<section class="card ceyx-panel" aria-labelledby={heading?.id} data-key={heading?.id}>
   {#if heading !== undefined}
     <h2 class="heading ceyx-heading" id={heading.id} tabindex="-1">
       {textIn(catalog, heading.text)}
     </h2>
   {/if}
+  {@render children()}
   {#if failure !== undefined}
     <Notice tone="negative" message={failure} onClose={onDismiss} />
   {/if}
-  {@render children()}
 </section>
 
 <style>

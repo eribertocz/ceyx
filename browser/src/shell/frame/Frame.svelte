@@ -18,6 +18,7 @@
     Chip,
     Link,
     catalogInUse,
+    COVERS_ATTRIBUTE,
     keepFocusClear,
     slideFrom,
     textIn,
@@ -84,7 +85,10 @@
   const barPlace = $derived(barPlaceOf(screenWidth));
   const barWidth = $derived(barWidthOf(screenWidth, chosen));
 
-  $effect(() => (barPlace === "bottom" ? keepFocusClear(document.documentElement) : undefined));
+  $effect(() => {
+    void barPlace;
+    return keepFocusClear(document.documentElement);
+  });
 
   $effect(() => {
     const next = properties.readOnly ?? false;
@@ -165,7 +169,12 @@
   <div class="bypass ceyx-layer">
     <Link text="frame.skip_link" href={`#${CONTENT}`} />
   </div>
-  <header class="top ceyx-top" data-scrolled={scrolled > 0 ? "" : undefined} bind:this={top}>
+  <header
+    class="top ceyx-top"
+    data-scrolled={scrolled > 0 ? "" : undefined}
+    {...{ [COVERS_ATTRIBUTE]: "top" }}
+    bind:this={top}
+  >
     <div class="row">
       {#if barPlace === "bottom"}
         <Logo brand={properties.brand} />

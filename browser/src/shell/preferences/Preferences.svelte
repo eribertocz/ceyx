@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
 
-  import { Chip, catalogInUse, textIn } from "../../base_components";
+  import { Chip, ListMovement, catalogInUse, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import type { Announcer } from "../announce";
   import type { Language, TextKey } from "../../texts";
@@ -38,6 +38,8 @@
   let sessions: SessionsView = $state({ rows: [], failure: undefined });
   let offered: readonly string[] = $state([]);
   let viewportWidth = $state(globalThis.innerWidth);
+  let column: HTMLElement | undefined = $state();
+  const cards = new ListMovement();
 
   const width = $derived(widthOf(viewportWidth));
   const stacked = $derived(width === "narrow");
@@ -48,6 +50,16 @@
     formatsChoices(offered.includes(formats) ? offered : [formats, ...offered]),
   );
   const person = $derived(view.person);
+
+  // The notice of a card comes and goes, and the cards under it slide to their place (UXQ-5.1).
+  $effect.pre(() => {
+    void [view.failure, sessions.failure];
+    cards.keep(untrack(() => column));
+  });
+  $effect(() => {
+    void [view.failure, sessions.failure];
+    cards.move(untrack(() => column));
+  });
 
   /** Says `failure`, a new failure of the screen, once in the live region (ERR-5.6). */
   function announceFailure(failure: TextKey | undefined, previous: TextKey | undefined): void {
@@ -95,7 +107,7 @@
   {#if indexed}
     <SectionIndex />
   {/if}
-  <div class="column">
+  <div class="column" bind:this={column}>
     <div class="ceyx-head">
       <div class="ceyx-stack">
         <h1 class="ceyx-title">{textIn(catalog, "screen.preferences")}</h1>
@@ -159,6 +171,7 @@
   }
 
   .column {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
