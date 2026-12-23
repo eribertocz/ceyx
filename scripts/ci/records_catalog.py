@@ -12,6 +12,8 @@ import dataclasses
 PROGRAM = "crates/ceyx/examples/records"
 BROWSER_PROGRAM = "browser/tests/speed"
 COUNTS = "counts"
+# The measurement of the machine itself, and the member of a record that keeps it (PRF-8.3).
+FIXED_WORK = "fixed_work"
 SEED = 20_261_222
 WHOLE = {"items": 100_000, "folders": 10_000, "seed": SEED}
 TENTH = {"items": 10_000, "folders": 1_000, "seed": SEED}

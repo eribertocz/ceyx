@@ -21,6 +21,8 @@ mod counts;
 #[cfg_attr(test, expect(dead_code, reason = "the tests have a size of their own"))]
 mod data;
 mod day;
+#[cfg_attr(test, expect(dead_code, reason = "a test does not time the work"))]
+mod fixed_work;
 mod heaviest;
 #[path = "../chaos/installation/mod.rs"]
 #[expect(

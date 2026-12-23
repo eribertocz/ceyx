@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { controlsOf, shown, type Control } from "./controls";
 import { opened, settled, slowed, traced } from "./phone";
 import { figuresOf } from "./figures";
+import { withFixedWork } from "./fixed_work";
 import { judge } from "./judge";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
@@ -48,34 +49,43 @@ async function pressed(page: Page, screen: Screen, control: Control): Promise<Pr
 /** How many times each control is pressed, each on the screen opened anew. */
 const TIMES = 3;
 
+/** Every press of `screen` in `page`, each told as it is made. */
+async function pressesOf(page: Page, screen: Screen): Promise<Press[]> {
+  await slowed(page);
+  // The first trace of a window also pays for the start of tracing, which no person feels.
+  await traced(page, 0, () => Promise.resolve());
+  const controls = await reached(page, screen);
+  expect(controls.length, "a screen has something to press").toBeGreaterThan(0);
+  const presses: Press[] = [];
+  for (const control of controls) {
+    const own: Press[] = [];
+    for (let time = 0; time < TIMES; time += 1) {
+      own.push(await pressed(page, screen, control));
+    }
+    presses.push(...own);
+    const answered = own.map((press) => press.answered.toFixed(0)).join(", ");
+    const longestTask = Math.max(...own.map((press) => press.longestTask));
+    const unanswered = own.filter((press) => !press.isVisible).length;
+    const silent = unanswered === 0 ? "" : `, ${String(unanswered)} without a visible answer`;
+    console.log(
+      `  ${control.name}: ${answered} ms, longest task ${longestTask.toFixed(0)} ms${silent}`,
+    );
+  }
+  return presses;
+}
+
 for (const screen of SCREENS) {
   test(`prf_8_5_uxq_1_3_every_press_is_answered_at_once: ${screen.name}`, async ({ page }) => {
-    await slowed(page);
-    // The first trace of a window also pays for the start of tracing, which no person feels.
-    await traced(page, 0, () => Promise.resolve());
-    const controls = await reached(page, screen);
-    expect(controls.length, "a screen has something to press").toBeGreaterThan(0);
-    const presses: Press[] = [];
-    for (const control of controls) {
-      const own: Press[] = [];
-      for (let time = 0; time < TIMES; time += 1) {
-        own.push(await pressed(page, screen, control));
-      }
-      presses.push(...own);
-      const answered = own.map((press) => press.answered.toFixed(0)).join(", ");
-      const longestTask = Math.max(...own.map((press) => press.longestTask));
-      const unanswered = own.filter((press) => !press.isVisible).length;
-      const silent = unanswered === 0 ? "" : `, ${String(unanswered)} without a visible answer`;
-      console.log(
-        `  ${control.name}: ${answered} ms, longest task ${longestTask.toFixed(0)} ms${silent}`,
-      );
-    }
+    const { measured: presses, fixedWork } = await withFixedWork(page, () =>
+      pressesOf(page, screen),
+    );
     judge(
       figuresOf("press", screen.name, {
         answered: percentile95(presses.map((press) => press.answered)) ?? Infinity,
         longest_task: Math.max(...presses.map((press) => press.longestTask)),
         unanswered: presses.filter((press) => !press.isVisible).length,
       }),
+      { fixedWork },
     );
   });
 }

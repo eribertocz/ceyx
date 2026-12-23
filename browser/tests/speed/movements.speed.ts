@@ -7,9 +7,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { figuresOf } from "./figures";
+import { withFixedWork } from "./fixed_work";
 import { judge } from "./judge";
 import { opened, settled, slowed, traced } from "./phone";
-import { LISTS, MOVEMENTS } from "./screens";
+import { LISTS, MOVEMENTS, type LongList, type Movement } from "./screens";
 import { framesOf, lateFrames, type Frames } from "./trace";
 
 /** The items of a long list. */
@@ -39,44 +40,62 @@ function smoothness(
   return { late_frames: lateFrames(frames, lasted), longest_frame: frames.longest };
 }
 
-for (const { name, address, place } of LISTS) {
-  test(`uxq_5_3_uxq_6_2_a_list_of_10_000_items_scrolls_smoothly: ${name}`, async ({ page }) => {
-    await opened(page, address);
-    const list = page.locator("[data-component='list-with-columns']").nth(place);
-    await whole(page, list);
-    const session = await slowed(page);
-    const scroller = list.locator(".scroller");
-    await scroller.scrollIntoViewIfNeeded();
-    const box = await scroller.boundingBox();
-    if (box === null) {
-      throw new Error("the list is not drawn");
-    }
-    const events = await traced(page, 0, () =>
-      session.send("Input.synthesizeScrollGesture", {
-        x: box.x + box.width / 2,
-        y: box.y + box.height / 2,
-        yDistance: -(SPEED * SCROLLED) / 1_000,
-        speed: SPEED,
-        // A finger leaves the window of a phone before 5 seconds of one movement: a wheel does not.
-        gestureSourceType: "mouse",
-      }),
-    );
-    const top = await scroller.evaluate((element) => element.scrollTop);
-    expect(top, "the list was scrolled").toBeGreaterThan(SPEED);
-    const rows = await list.getByRole("row").count();
-    const frames = framesOf(events);
-    judge(figuresOf("scroll", name, { ...smoothness(frames, SCROLLED), rows }));
+/** Scrolls the list `list` of `page` as far as a phone does in the time: its frames and its rows. */
+async function scrolled(
+  page: Page,
+  { address, place }: LongList,
+): Promise<{ readonly frames: Frames; readonly rows: number }> {
+  await opened(page, address);
+  const list = page.locator("[data-component='list-with-columns']").nth(place);
+  await whole(page, list);
+  const session = await slowed(page);
+  const scroller = list.locator(".scroller");
+  await scroller.scrollIntoViewIfNeeded();
+  const box = await scroller.boundingBox();
+  if (box === null) {
+    throw new Error("the list is not drawn");
+  }
+  const events = await traced(page, 0, () =>
+    session.send("Input.synthesizeScrollGesture", {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      yDistance: -(SPEED * SCROLLED) / 1_000,
+      speed: SPEED,
+      // A finger leaves the window of a phone before 5 seconds of one movement: a wheel does not.
+      gestureSourceType: "mouse",
+    }),
+  );
+  const top = await scroller.evaluate((element) => element.scrollTop);
+  expect(top, "the list was scrolled").toBeGreaterThan(SPEED);
+  return { frames: framesOf(events), rows: await list.getByRole("row").count() };
+}
+
+/** The frames of `movement` in `page`. */
+async function moved(page: Page, movement: Movement): Promise<Frames> {
+  await slowed(page);
+  await opened(page, movement.address);
+  await movement.before?.(page);
+  await settled(page);
+  return framesOf(await traced(page, movement.lasts, () => movement.start(page)));
+}
+
+for (const list of LISTS) {
+  test(`uxq_5_3_uxq_6_2_a_list_of_10_000_items_scrolls_smoothly: ${list.name}`, async ({
+    page,
+  }) => {
+    const { measured, fixedWork } = await withFixedWork(page, () => scrolled(page, list));
+    const { frames, rows } = measured;
+    judge(figuresOf("scroll", list.name, { ...smoothness(frames, SCROLLED), rows }), {
+      fixedWork,
+    });
   });
 }
 
 for (const movement of MOVEMENTS) {
   test(`uxq_5_3_a_movement_is_smooth: ${movement.name}`, async ({ page }) => {
-    await slowed(page);
-    await opened(page, movement.address);
-    await movement.before?.(page);
-    await settled(page);
-    const events = await traced(page, movement.lasts, () => movement.start(page));
-    const frames = framesOf(events);
-    judge(figuresOf("movement", movement.name, smoothness(frames, movement.lasts)));
+    const { measured, fixedWork } = await withFixedWork(page, () => moved(page, movement));
+    judge(figuresOf("movement", movement.name, smoothness(measured, movement.lasts)), {
+      fixedWork,
+    });
   });
 }

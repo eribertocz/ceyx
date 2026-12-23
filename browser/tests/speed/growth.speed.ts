@@ -102,7 +102,7 @@ for (const screen of WALKED) {
         memory: (last.held / kept) * 100,
         detached: names.length,
       }),
-      [recordVerdict(record, last.whole, publishedRecords())],
+      { others: [recordVerdict(record, last.whole, publishedRecords())] },
     );
   });
 }

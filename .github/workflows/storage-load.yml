@@ -556,6 +556,8 @@ jobs:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-browser-speed-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
       - run: npm --prefix browser ci --no-audit --no-fund
+      - name: The processor of the runner
+        run: grep --max-count=1 'model name' /proc/cpuinfo
       - run: npm --prefix browser run speed
 
   upgrade:

@@ -14,6 +14,7 @@ use ceyx_storage::store::ObjectStore;
 use crate::counts::{count_requests, memory_per_item};
 use crate::data::DataSize;
 use crate::day::day_closes;
+use crate::fixed_work::fixed_work;
 use crate::heaviest::heaviest_word;
 use crate::library::kept;
 use crate::library_data::LibraryData;
@@ -116,8 +117,17 @@ fn folder_storage(store: &std::path::Path) -> String {
     format!("[storage]\nfolder = '{}'\n", store.display())
 }
 
-/// Everything, on the whole of the data.
+/// Everything, on the whole of the data, between two times of the fixed work (PRF-8.3).
 async fn night() -> Result<(), String> {
+    let before = fixed_work(&SystemClock).map_err(told)?;
+    whole().await?;
+    let after = fixed_work(&SystemClock).map_err(told)?;
+    print_all(&[Measured::fixed_work(before, after)]);
+    Ok(())
+}
+
+/// The records on the whole of the data.
+async fn whole() -> Result<(), String> {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let run = new_identifier(&*clock, &SystemRandomness).map_err(told)?;
     let run = format!("records-{}", run.hyphenated());

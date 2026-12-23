@@ -7,6 +7,7 @@ page `records/README.md`, written from it.
     check_records.py compare RUN FILE    fails when a value is worse than its record allows
                                          (PRF-8.3): a count more than 1 %, what varies from one
                                          run to another more than 15 %;
+                                         both on a machine as fast as the one of the record;
                                          over its bound, unless `records/defects.json` names the
                                          open defect (PRF-8.6), and even then when it is more than
                                          15 % worse than the value the defect was found with;
@@ -20,8 +21,9 @@ page `records/README.md`, written from it.
 
 FILE is what the program of `records_catalog.py` printed: a line `<name> <value> <unit> runs
 <value>...` for each measurement. RUN is `counts`, for the records a pull request compares, or
-`night`, for all those of the server; the suite of the browser compares its own
-(`browser/tests/speed/records.ts`), where no Python is. A value is never measured again to pass (PRF-7.6).
+`night`, for all those of the server, with the time of the fixed work beside them; the suite of the
+browser compares its own (`browser/tests/speed/records.ts`), where no Python is. A value is never
+measured again to pass (PRF-7.6).
 """
 import argparse
 import json
@@ -29,7 +31,7 @@ import math
 import re
 import sys
 
-from records_catalog import CATALOG, COUNTS, PROGRAM
+from records_catalog import CATALOG, COUNTS, FIXED_WORK, PROGRAM
 from repository_files import repository_root
 
 RULE = "PRF-8.3"
@@ -41,12 +43,16 @@ EVERY = "every"
 # The names of what is measured in the browser against a bound alone: one exact measurement each.
 # `browser/tests/speed/verdict.test.ts` checks that it is one of those made there.
 BROWSER = re.compile(r"^browser\.(press|scroll|movement|growth)\.[A-Z][A-Za-z ,]*\.[a-z_]+$")
+# Those that depend on the speed of the machine (`browser/tests/speed/figures.ts`).
+TIMED = re.compile(r"\.(answered|longest_task|longest_frame|late_frames)$")
 COUNT_TOLERANCE = 0.01
 VARYING_TOLERANCE = 0.15
+# How much slower than with the record the machine may be; above it nothing is judged.
+SLOWEST = 1.5
 LOWER = "lower"
 LINE = re.compile(r"^([a-z0-9_.]+) ([0-9]+\.[0-9]+) ([a-z]+) runs((?: [0-9]+\.[0-9]+)+)$")
 FIELDS = ("name", "rule", "unit", "better", "data", "program", "arguments", "machine", "value",
-          "commit", "day")
+          "fixed_work", "commit", "day")
 PAGE_HEAD = """# Records
 
 The best value Ceyx ever had of each thing it measures of itself (PRF-8). No version is worse
@@ -55,7 +61,10 @@ browser, more than 15 % worse fails the night and stops a release. A better valu
 
 Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
 requests, asked over HTTPS of a running server that holds the index, with its store beside it.
-A count is the same on every machine. The memory of the browser holds the code it compiled, which
+A count is the same on every machine. A time is not, so each is kept with that of a fixed piece of
+work that is not Ceyx, and a night on a slower machine allows as much more as that work took more:
+at most 1.5 times, above which the night fails as not measured. The bounds are never raised by it.
+The memory of the browser holds the code it compiled, which
 is not the same in every run.
 
 To repeat them all on this machine, which prints each value beside the one published here:
@@ -103,6 +112,20 @@ def read_json(root, relative):
         raise RecordsError(f"{relative}: {error}") from error
 
 
+def is_number(value):
+    """Tell whether `value` is a number that can be compared."""
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def is_fixed_work(name, value):
+    """Tell whether `value` is what the measurement `name` keeps of the fixed work: its time when
+    it depends on the speed of the machine, and nothing when it does not."""
+    timed = {entry.name: entry.unit == "ms" for entry in CATALOG}
+    if not timed.get(name, name.startswith("browser.") and TIMED.search(name) is not None):
+        return value is None
+    return is_number(value) and value > 0
+
+
 def read_defects(root):
     """Return each open defect, its issue and its first value, by the name of its measurement."""
     defects = read_json(root, DEFECTS)
@@ -110,10 +133,11 @@ def read_defects(root):
     for name, defect in defects.items():
         if name not in catalog and not BROWSER.match(name):
             raise RecordsError(f"{DEFECTS}: {name} is no measurement")
-        if (not isinstance(defect, dict) or set(defect) != {"issue", "value"}
-                or type(defect["issue"]) is not int or type(defect["value"]) not in (int, float)
-                or not math.isfinite(defect["value"])):
-            raise RecordsError(f"{DEFECTS}: {name} does not hold its issue and its first value")
+        if (not isinstance(defect, dict) or set(defect) != {"issue", "value", FIXED_WORK}
+                or type(defect["issue"]) is not int or not is_number(defect["value"])
+                or not is_fixed_work(name, defect[FIXED_WORK])):
+            raise RecordsError(f"{DEFECTS}: {name} does not hold its issue, its first value and the"
+                               " time of the fixed work with it")
     return defects
 
 
@@ -128,7 +152,7 @@ def read_records(root):
             raise RecordsError(f"{RECORDS}: {name} is no record of the catalog, or is twice")
         value = record.get("value")
         if (set(record) != set(FIELDS) or {**record, **facts(entry)} != record
-                or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                or not is_number(value) or not is_fixed_work(name, record[FIXED_WORK])):
             raise RecordsError(f"{RECORDS}: {name} does not hold what the catalog says")
         records[name] = record
     return records
@@ -158,7 +182,16 @@ def entries_of(run):
             or run == NIGHT and entry.program == PROGRAM]
 
 
-def judge(entry, measured, record, defects):
+def slower(kept, fixed_work):
+    """Return how many times slower than with `kept`, a record or a defect, the machine is by its
+    `fixed_work`: never less than 1, and None when it is too slow to compare."""
+    if kept[FIXED_WORK] is None:
+        return 1.0
+    factor = max(1.0, fixed_work / kept[FIXED_WORK])
+    return factor if factor <= SLOWEST else None
+
+
+def judge(entry, measured, record, defects, fixed_work):
     """Return the line of one measurement, and why it fails, or None."""
     if measured is None:
         return f"{entry.name}: not measured", f"{entry.name} was not measured"
@@ -166,6 +199,13 @@ def judge(entry, measured, record, defects):
     if unit != entry.unit:
         return f"{entry.name}: in {unit}", f"{entry.name} was measured in {unit}, not {entry.unit}"
     line = f"{entry.name}: {written(value, unit)}"
+    is_over = entry.bound is not None and value > entry.bound
+    defect = defects.get(entry.name) if is_over else None
+    for kept in (record, defect):
+        if kept is not None and slower(kept, fixed_work) is None:
+            problem = (f"was not measured: the fixed work took {written(fixed_work, 'ms')}, and"
+                       f" {written(kept[FIXED_WORK], 'ms')} with the value it is compared with")
+            return f"{line}, on a machine too slow to compare", f"{entry.name} {problem}"
     problems = []
     if record is None:
         line += ", no record"
@@ -175,19 +215,24 @@ def judge(entry, measured, record, defects):
         change = (value - best) / best if best else 0.0
         line += f", record {written(best, unit)} ({change:+.1%})"
         allowed = VARYING_TOLERANCE if entry.varies else COUNT_TOLERANCE
-        if value > best * (1 + allowed):
+        if value > best * (1 + allowed) * slower(record, fixed_work):
             problems.append(f"is {change:.1%} worse than its record {written(best, unit)}")
-    if entry.bound is not None and value > entry.bound:
+    if is_over:
         line += f", over its bound {written(entry.bound, unit)}"
-        defect = defects.get(entry.name)
         if defect is not None:
             found = written(defect["value"], unit)
             line += f" (defect #{defect['issue']}, found at {found})"
-            if value > defect["value"] * (1 + VARYING_TOLERANCE):
+            if value > defect["value"] * (1 + VARYING_TOLERANCE) * slower(defect, fixed_work):
                 problems.append(f"is more than 15 % worse than its open defect, {found}")
         else:
             problems.append(f"is over its bound {written(entry.bound, unit)}")
     return line, f"{entry.name} {' and '.join(problems)}" if problems else None
+
+
+def fixed_work_of(measurements):
+    """Return the time of the fixed work among `measurements`, in milliseconds, or None."""
+    time, unit = measurements.get(FIXED_WORK, (None, None))
+    return time if unit == "ms" and time > 0 else None
 
 
 def compare(root, run, text, output):
@@ -195,8 +240,14 @@ def compare(root, run, text, output):
     records, defects = read_records(root), read_defects(root)
     measurements = read_measurements(text)
     problems = []
+    fixed_work = fixed_work_of(measurements)
+    if run != COUNTS:
+        if fixed_work is None:
+            return [f"{RULE}: {FIXED_WORK} was not measured"]
+        print(f"{FIXED_WORK}: {written(fixed_work, 'ms')}", file=output)
     for entry in entries_of(run):
-        line, problem = judge(entry, measurements.get(entry.name), records.get(entry.name), defects)
+        line, problem = judge(entry, measurements.get(entry.name), records.get(entry.name), defects,
+                              fixed_work)
         print(line, file=output)
         if problem:
             problems.append(f"{RULE}: {problem}")
@@ -251,6 +302,14 @@ def page_problems(root):
             " python3 scripts/ci/check_records.py write-page"]
 
 
+def is_better(value, fixed_work, best):
+    """Tell whether `value`, with its `fixed_work`, is better than the record `best`: less, and
+    less for the speed of its machine too, so that no fast machine makes a record by itself."""
+    if value >= best["value"]:
+        return False
+    return fixed_work is None or value / fixed_work <= best["value"] / best[FIXED_WORK]
+
+
 def propose(root, text, commit, day, machine):
     """Put each better value of `text`, and each without a record, in the records of `root`."""
     records = read_records(root)
@@ -260,9 +319,12 @@ def propose(root, text, commit, day, machine):
         best = records.get(entry.name)
         if measured is None or measured[1] != entry.unit:
             continue
-        if best is None or measured[0] < best["value"]:
+        fixed_work = fixed_work_of(measurements) if entry.unit == "ms" else None
+        if entry.unit == "ms" and fixed_work is None:
+            raise RecordsError(f"{FIXED_WORK} was not measured")
+        if best is None or is_better(measured[0], fixed_work, best):
             records[entry.name] = {**facts(entry), "machine": machine, "value": measured[0],
-                                   "commit": commit, "day": day}
+                                   FIXED_WORK: fixed_work, "commit": commit, "day": day}
     ordered = [{field: records[entry.name][field] for field in FIELDS}
                for entry in CATALOG if entry.name in records]
     (root / RECORDS).write_text(json.dumps({"records": ordered}, indent=2) + "\n", encoding="utf-8")
