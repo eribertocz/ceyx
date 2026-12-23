@@ -83,7 +83,7 @@ async fn keep_entry_renewing(shared: &'static Shared, index: usize) {
                 .renewing
                 .answered(looked, outcome, shared.clock.monotonic());
         }
-        shared.clock.sleep(LOOK_FOR_EVERY).await;
+        shared.pause(LOOK_FOR_EVERY).await;
     }
 }
 

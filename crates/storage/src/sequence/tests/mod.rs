@@ -70,9 +70,9 @@ pub(super) fn randomness(seed: u32) -> ScriptedRandomness {
 }
 
 /// The clock and randomness ports and the feed identity of one test server.
-pub(super) struct Ports {
+pub(crate) struct Ports {
     /// The clock.
-    pub(super) clock: ManualClock,
+    pub(crate) clock: ManualClock,
     /// The randomness.
     pub(super) randomness: ScriptedRandomness,
     /// The feed identity.
@@ -81,7 +81,7 @@ pub(super) struct Ports {
 
 impl Ports {
     /// The ports of server `seed`: the start clock and randomness of `seed`.
-    pub(super) fn new(seed: u32) -> Self {
+    pub(crate) fn new(seed: u32) -> Self {
         Self {
             clock: ManualClock::new(WallTime::from_unix_nanoseconds(START_NANOSECONDS)),
             randomness: randomness(seed),
@@ -90,7 +90,7 @@ impl Ports {
     }
 
     /// The writer of this server on `store`.
-    pub(super) fn writer<'a>(&'a self, store: &'a dyn ObjectStore) -> StepWriter<'a> {
+    pub(crate) fn writer<'a>(&'a self, store: &'a dyn ObjectStore) -> StepWriter<'a> {
         StepWriter {
             store,
             clock: &self.clock,
@@ -101,7 +101,7 @@ impl Ports {
 }
 
 /// The sequence `text`.
-pub(super) fn sequence(text: &str) -> SequenceName {
+pub(crate) fn sequence(text: &str) -> SequenceName {
     SequenceName::new(text).unwrap()
 }
 
@@ -128,7 +128,7 @@ pub(super) fn body(more: Vec<(&str, Node)>) -> StepBody {
 }
 
 /// A step holding the state `label`.
-pub(super) fn state(label: &str) -> NewStep {
+pub(crate) fn state(label: &str) -> NewStep {
     NewStep {
         holding: StepHolding::State(body(vec![("label", Node::Text(label.to_owned()))])),
         record_id: None,
@@ -137,7 +137,7 @@ pub(super) fn state(label: &str) -> NewStep {
 }
 
 /// A void step settling step `settled` of `settled_sequence`.
-pub(super) fn void(settled_sequence: &str, settled: u64) -> NewStep {
+pub(crate) fn void(settled_sequence: &str, settled: u64) -> NewStep {
     NewStep {
         holding: StepHolding::Void(StepPlace {
             sequence: sequence(settled_sequence),

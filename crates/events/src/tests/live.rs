@@ -224,3 +224,22 @@ async fn sgn_4_3_a_stream_of_a_session_that_already_ended_is_refused() {
         .unwrap_err();
     assert_eq!(refused, Failure::new(ErrorCode::SIGN_SESSION_ENDED));
 }
+
+#[tokio::test]
+async fn con_33_4_adm_8_6_a_server_that_stops_ends_each_stream_with_the_comment_closing() {
+    let setup = Setup::new();
+    let (session, server_b, mut received) = held_by_b(&setup, 31).await;
+    server_b.close();
+    assert_eq!(next(&mut received).await.unwrap(), b": closing\n");
+    assert_eq!(next(&mut received).await, None);
+    // One opened while the server stops ends too: its receiver goes to another server.
+    let (late_sink, mut late) = sink();
+    server_b
+        .open(&setup.steps(), session.sequence.clone(), None, late_sink)
+        .await
+        .unwrap();
+    assert_eq!(next(&mut late).await.unwrap(), b": closing\n");
+    assert_eq!(next(&mut late).await, None);
+    settle().await;
+    assert_eq!(server_b.streams_of(&session.sequence).unwrap(), 0);
+}

@@ -36,6 +36,7 @@ mod reply;
 mod request;
 mod route;
 mod security;
+mod served;
 mod server;
 mod settings;
 mod table;
@@ -56,6 +57,7 @@ pub use reply::{
 pub use request::{Accepted, AcceptedRoute, Answer, ContractMajor, RequestHead};
 pub use route::{HttpMethod, PathPattern, Route};
 pub use security::ContentPolicy;
+pub use served::ServedConnections;
 pub use server::{Server, ServerParts, listen};
 pub use settings::ServerSettings;
 pub use table::{RouteFound, RouteTable};

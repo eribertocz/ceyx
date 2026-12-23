@@ -1,6 +1,6 @@
 //! What the routes of sign-in use, and the handler that serves them.
 
-use ceyx_telemetry::Metrics;
+use ceyx_telemetry::{Metrics, Outcome};
 use std::sync::Mutex;
 
 use ceyx_activity_log::record::Recording;
@@ -63,19 +63,27 @@ pub struct SignInRoutes<'a, 'feed> {
     /// The recorder of the activity log of the server (ROL-7.1).
     pub recorder: &'a dyn Recording,
     /// Counts one refused `GET /signin/return` in `ceyx_refusals_without_session_total`
-    /// (CON-15.9).
+    /// (CON-15.9), and each sign-in in `ceyx_sign_ins_total`.
     pub refusals: &'a dyn RefusalCount,
 }
 
-/// What counts the refusals of requests without a session (CON-15.9).
+/// What counts the refusals of requests without a session (CON-15.9) and the sign-ins (ADM-6.11).
 pub trait RefusalCount: Sync {
     /// Counts one more refusal.
     fn refused(&self);
+
+    /// Counts one sign-in that ended with `outcome` in `ceyx_sign_ins_total`: at its return, or
+    /// at its start when that failed.
+    fn signed_in(&self, outcome: Outcome);
 }
 
 impl RefusalCount for Metrics {
     fn refused(&self) {
         self.refusal_without_session();
+    }
+
+    fn signed_in(&self, outcome: Outcome) {
+        self.sign_in_done(outcome);
     }
 }
 
