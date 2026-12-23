@@ -5,57 +5,57 @@
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
       "budget_bytes": 200000,
-      "bytes": 190619
+      "bytes": 192092
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Sign-in",
       "source": "src/shell/signin/SignIn.svelte",
-      "bytes": 2540
+      "bytes": 2586
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Home",
       "source": "src/shell/screens/HomeScreen.svelte",
-      "bytes": 11707
+      "bytes": 11644
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Search",
       "source": "src/shell/screens/SearchScreen.svelte",
-      "bytes": 2838
+      "bytes": 2836
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Dashboards",
       "source": "src/shell/screens/FoldersScreen.svelte",
-      "bytes": 14608
+      "bytes": 14627
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Trash bin",
       "source": "src/shell/screens/TrashScreen.svelte",
-      "bytes": 4296
+      "bytes": 4316
     },
     {
       "rule": "PRF-3.24",
       "chunk": "Administration",
       "source": "src/shell/screens/AdministrationScreen.svelte",
       "budget_bytes": 100000,
-      "bytes": 24324
+      "bytes": 24431
     },
     {
       "rule": "PRF-3.24",
       "chunk": "One's own activity",
       "source": "src/shell/screens/ActivityScreen.svelte",
       "budget_bytes": 100000,
-      "bytes": 3541
+      "bytes": 3588
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Preferences",
       "source": "src/shell/screens/PreferencesScreen.svelte",
-      "bytes": 4543
+      "bytes": 4574
     }
   ]
 }
