@@ -44,8 +44,11 @@ export const SCENES = [
   "activity",
 ] as const;
 
+/** The scenes too long for an image, for what is measured in them. */
+export const LONG_SCENES = ["admin-folders-long"] as const;
+
 /** A scene of the test page. */
-export type Scene = (typeof SCENES)[number];
+export type Scene = (typeof SCENES)[number] | (typeof LONG_SCENES)[number];
 
 /** The address of each scene. */
 export const ADDRESSES: Readonly<Record<Scene, string>> = {
@@ -61,6 +64,7 @@ export const ADDRESSES: Readonly<Record<Scene, string>> = {
   trash: "/trash",
   "trash-empty": "/trash",
   "admin-folders": "/admin/folders",
+  "admin-folders-long": "/admin/folders",
   "admin-library": "/admin/library",
   "admin-people": "/admin/people",
   "admin-people-loading": "/admin/people",
@@ -80,7 +84,7 @@ export const ADDRESSES: Readonly<Record<Scene, string>> = {
 
 /** Whether `name` names a scene. */
 export function isScene(name: string): name is Scene {
-  return SCENES.some((scene) => scene === name);
+  return [...SCENES, ...LONG_SCENES].some((scene) => scene === name);
 }
 
 /** Every may of an author who may organize and share. */
@@ -290,6 +294,17 @@ function administer(library: Library, scene: Scene): void {
   }
 }
 
+/** How many folders the long scene has. */
+export const LONG_FOLDERS = 2000;
+
+/** The folders of the long scene, numbered from 1 in the order of the list. */
+function longFolders(): Sent[] {
+  return Array.from({ length: LONG_FOLDERS }, (_, index) => {
+    const number = String(index + 1).padStart(4, "0");
+    return folder(`f_${number}`, `Folder ${number}`, AUTHOR, { grants: [], effective: [] });
+  });
+}
+
 /** The library of `scene`. */
 export function libraryOf(scene: Scene): Library {
   const library = new Library(folders(), entries());
@@ -309,6 +324,9 @@ export function libraryOf(scene: Scene): Library {
       folder("p_ana", "Ana Ruiz", ["view"], { owner: personId("ana") }),
       folder("p_luis", "Luis Peña", ["view"], { owner: personId("luis") }),
     );
+  }
+  if (scene === "admin-folders-long") {
+    library.folders = longFolders();
   }
   if (scene === "folders-empty" || scene === "trash-empty") {
     library.entries = library.entries.filter(
