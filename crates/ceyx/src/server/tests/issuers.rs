@@ -240,7 +240,7 @@ fn rel_5_7_rel_5_8_a_server_is_ready_with_one_issuer_and_reads_the_other_once_it
         until(&clock, "the read of the partner", partner_loaded).await;
         assert_eq!(observed(&ports).await, both([true, true]));
         assert!(ports.provider("https://nobody.example").await.is_none());
-        shared.stopping.store(true, Ordering::SeqCst);
+        shared.begin_stopping();
         until(&clock, "the stop", || keeping.is_finished()).await;
         keeping.await.unwrap();
     });

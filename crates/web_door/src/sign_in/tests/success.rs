@@ -97,3 +97,18 @@ async fn con_15_9_a_return_that_signs_in_is_not_counted_as_a_refusal() {
     let _ = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
     assert_eq!(server.refusals.count(), 0);
 }
+
+#[tokio::test]
+async fn adm_6_11_a_sign_in_is_counted_once_with_its_outcome_at_its_return() {
+    let server = Server::new(ID_TOKEN);
+    let feed = server.feed().await;
+    let routes = server.routes(&feed);
+    let _ = get(&routes, "/signin", &[]).await;
+    assert!(server.refusals.1.lock().unwrap().is_empty());
+    let cookie = attempt_cookie();
+    let _ = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
+    assert_eq!(*server.refusals.1.lock().unwrap(), ["ok"]);
+    // The same answer used again is refused.
+    let _ = get(&routes, &valid_return(), &[("Cookie", &cookie)]).await;
+    assert_eq!(*server.refusals.1.lock().unwrap(), ["ok", "not_signed_in"]);
+}

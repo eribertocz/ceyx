@@ -32,6 +32,7 @@ pub(super) async fn library_reply(
         freshness: ports,
         slots: &library.slots,
         cursors: &library.cursors,
+        metrics: &shared.metrics,
         sessions: ports,
     };
     let reply = routes.handle(request).await;

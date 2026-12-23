@@ -250,6 +250,7 @@ impl Server {
             freshness: kept(Fresh),
             slots: self.slots,
             cursors: self.cursors,
+            metrics: kept(ceyx_telemetry::Metrics::disabled()),
             sessions: kept(AskedBy(person, self.acted)),
         }
     }
