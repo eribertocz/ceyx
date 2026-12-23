@@ -43,3 +43,4 @@
 779 spec/depth
 793 spec/browser-lint
 795 spec/depth
+801 spec/log-and-feeds

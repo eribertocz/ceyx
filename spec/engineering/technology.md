@@ -43,7 +43,7 @@ uses it.
 | Library | Door (module of 8.5 or 8.6) |
 |---|---|
 | `axum`, `hyper` and `hyper-util` as a server, `tokio-rustls`, `flate2` | HTTP server |
-| `hyper` and `hyper-util` as a client, `hyper-rustls`, `rustls` | HTTP client |
+| `hyper` and `hyper-util` as a client, `hyper-rustls`, `rustls`, `rustls-native-certs` | HTTP client |
 | `aws-lc-rs` | Crypto |
 | `serde_json` | Contracts |
 | `toml` | Configuration |

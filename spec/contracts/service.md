@@ -182,6 +182,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `at` | instant | Yes | From the clock port |
 | `about` | object | No | The identifiers it concerns: `dashboard`, `version`, `open`, `export`, `person` (CON-14.3); for `library_changed`, `folder` and only it (CON-14.13) |
 | `detail` | object | No | Only for `session_ending`: `seconds_left` (integer) and `end` (`idle` or `longest`) (SGN-4.7) |
+| `read_only` | boolean | No | Only for `read_only_changed`, from 0.4.0: whether the server that sends it is read-only (REL-6.4) |
 
 - **CON-14.6.** When a session ends, every stream of it receives `session_ended` and is
   closed within the same 5 seconds, together with its panel calls and downloads; a running
@@ -210,6 +211,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `library_changed` | What a folder the person may view holds, or the folder itself, changed (CON-14.13) | Feed | Yes | A list or a tree of that folder says that it changed and offers to load it again; it never loads again by itself |
 | `session_ending` | The person's session is about to end | Session record (CON-14.8) | No | The warning of SGN-4.7; unsaved work is not lost |
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
+| `read_only_changed` | The server that holds the stream became read-only, or left that mode (from 0.4.0) | The stream itself | No | Shows the line of REL-6.3, or takes it away |
 | `resync` | Events were missed and cannot be replayed | The stream itself | No | Asks again for everything it shows that an event could have changed |
 
 - **CON-14.10.** Limits (constants): an event is at most 2 KiB; at most 4 streams per session,
@@ -258,6 +260,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `help` | https address | If set | `help.address` (CFG-9.5) |
 | `development` | boolean | Yes | `server.development` (ADM-8.8) |
 | `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
+| `issuers` | list of 2 to 8 objects | If several | From 0.4.0: the `id` and the `name` of each entry of `identity.issuers`, in its order (REL-5.8); absent with one |
 
 - **CON-43.3.** `GET /brand/{identity}` serves the bytes of a logo or a typeface file, where
   `{identity}` is the 64 lowercase hexadecimal digits of the SHA-256 of the bytes served. The
