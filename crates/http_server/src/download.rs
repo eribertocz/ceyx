@@ -6,7 +6,7 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 
-use crate::reply::{EventSender, EventStream};
+use crate::event_stream::{EventSender, EventStream};
 
 /// What writes the bytes of a download, to its end or until its answer is closed.
 pub struct DownloadWork(Pin<Box<dyn Future<Output = ()> + Send>>);

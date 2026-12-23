@@ -27,6 +27,7 @@ mod folders;
 mod index;
 mod packed;
 mod postings;
+mod read_out;
 mod rebuild;
 mod search;
 mod sequences;

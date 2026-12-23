@@ -1,7 +1,7 @@
 //! The head of a request, the answer of a refusal and what an accepted request holds.
 
 use crate::download::DownloadWork;
-use crate::reply::EventStream;
+use crate::event_stream::EventStream;
 use crate::route::Route;
 
 /// The head of a request, as received: nothing of it is decoded.

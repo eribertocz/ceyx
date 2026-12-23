@@ -12,7 +12,8 @@ use crate::answer::{
 };
 use crate::download::DownloadWork;
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
-use crate::reply::{Caching, EntityTag, EventStream, FailureDetail, Reply, ReplyBody, Status};
+use crate::event_stream::EventStream;
+use crate::reply::{Caching, EntityTag, FailureDetail, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
 

@@ -1,7 +1,6 @@
 //! The library in the index, built from the feeds (STO-5.2, STO-5.3, STO-5.8).
 
 use std::collections::BTreeMap;
-use std::ops::Bound;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -17,9 +16,7 @@ use super::aside::aside;
 use super::body::{StoredBody, corrupt};
 use super::entries::Entries;
 use super::folders::{FolderView, grants_of, map_bytes};
-use super::sequences::{
-    ENTRIES_PREFIX, FOLDERS, IndexedKind, IndexedState, entry_sequence, grants_sequence,
-};
+use super::sequences::{FOLDERS, IndexedKind, IndexedState, grants_sequence};
 use super::taken::{Taken, ToRead, read_place, state_body, taken_of};
 use crate::follow::FeedSink;
 
@@ -29,7 +26,7 @@ pub(super) struct Held {
     /// The entries, each with its last step and its state (CON-54.3).
     pub(super) entries: Entries,
     /// Every other sequence held, with its last step and the body of its state (CON-54.3).
-    others: BTreeMap<SequenceName, IndexedState>,
+    pub(super) others: BTreeMap<SequenceName, IndexedState>,
     /// The folder tree and the grants.
     pub(super) folders: FolderView,
     /// The steps the feeds named, to read, in the order they were named.
@@ -188,70 +185,6 @@ impl LibraryIndex {
         }
         held.folders.tree = Some(tree);
         Ok(())
-    }
-
-    /// Every sequence held, with its last step and the body of its state, in increasing byte
-    /// order of name: what a snapshot holds of the library (CON-54.3).
-    ///
-    /// # Errors
-    ///
-    /// [`Failure::internal`] when the lock is broken.
-    pub fn states(&self) -> Result<Vec<(SequenceName, IndexedState)>, Failure> {
-        let held = self.lock()?;
-        let mut states = Vec::new();
-        // `entries/` comes before every other name in byte order (STO-2.3).
-        for entry in held.entries.every() {
-            states.push((entry_sequence(&entry.head.id)?, entry.state()));
-        }
-        let others = held.others.iter();
-        states.extend(others.map(|(name, state)| (name.clone(), state.clone())));
-        Ok(states)
-    }
-
-    /// The names of the sequences held after `after`, or from the first, in increasing byte order,
-    /// `most` of them at most: those of [`LibraryIndex::states`], a page at a time.
-    ///
-    /// # Errors
-    ///
-    /// [`Failure::internal`] when the lock is broken.
-    pub fn names_after(
-        &self,
-        after: Option<&SequenceName>,
-        most: usize,
-    ) -> Result<Vec<SequenceName>, Failure> {
-        let held = self.lock()?;
-        // `entries/` comes before every other name in byte order (STO-2.3).
-        let entry = after.map(|name| name.as_str().strip_prefix(ENTRIES_PREFIX));
-        let mut names = match entry {
-            Some(None) => Vec::new(),
-            entry => held
-                .entries
-                .ids_after(entry.flatten())
-                .take(most)
-                .map(|id| SequenceName::new(&format!("{ENTRIES_PREFIX}{id}")))
-                .collect::<Result<Vec<_>, _>>()?,
-        };
-        let left = most - names.len();
-        let from = after.map_or(Bound::Unbounded, Bound::Excluded);
-        let others = held.others.range((from, Bound::Unbounded));
-        names.extend(others.take(left).map(|(name, _)| name.clone()));
-        Ok(names)
-    }
-
-    /// The last step known of `sequence` and the body of its state, `None` when the index does
-    /// not hold it.
-    ///
-    /// # Errors
-    ///
-    /// [`Failure::internal`] when the lock is broken.
-    pub fn state_of(&self, sequence: &SequenceName) -> Result<Option<IndexedState>, Failure> {
-        let held = self.lock()?;
-        Ok(match IndexedKind::of(sequence) {
-            Some(IndexedKind::Entry(id)) => {
-                held.entries.get(id.as_str()).map(|entry| entry.state())
-            }
-            _ => held.others.get(sequence).cloned(),
-        })
     }
 
     /// Holds `states`, the sequences of a snapshot (CON-54.4), in place of what the index held,

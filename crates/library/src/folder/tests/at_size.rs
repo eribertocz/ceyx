@@ -2,6 +2,7 @@
 //! case 44).
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::sync::Mutex;
 
 use ceyx_contracts::document::{Identifier, Node, SafeInteger, canonical_bytes};
@@ -73,11 +74,10 @@ async fn seed(world: &World, count: usize) {
         ];
         let bytes = canonical_bytes(&document("ceyx.folder_tree_part", members));
         let name = write_content(world.store, bytes, 0).await.unwrap();
-        let digest: String = name
-            .digest()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
+        let digest = name.digest().iter().fold(String::new(), |mut text, byte| {
+            let _ = write!(text, "{byte:02x}");
+            text
+        });
         let content = object(vec![
             ("generation", integer(0_u8)),
             ("sha256", text(&digest)),
