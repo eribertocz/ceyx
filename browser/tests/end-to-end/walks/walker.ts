@@ -280,9 +280,8 @@ export class Walker {
       const found = new Set<string>();
       for (const stop of [...stops, ...stops.toReversed()]) {
         stop.focus();
-        if (isCovered(stop)) {
-          // WebKit scrolls to what has the focus as it draws, and not at once.
-          await drawn();
+        // WebKit scrolls to what has the focus as it draws, and not at once.
+        for (let drawings = 0; drawings < 30 && isCovered(stop); drawings += 1) {
           await drawn();
         }
         if (isCovered(stop)) {
