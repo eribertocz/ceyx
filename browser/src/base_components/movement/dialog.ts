@@ -14,8 +14,8 @@ interface Parts {
   readonly positioner: HTMLElement;
   /** The dialog. */
   readonly content: HTMLElement;
-  /** What is behind it. */
-  readonly scrim: HTMLElement | undefined;
+  /** What is behind it, once it is in the page: it may come after the dialog. */
+  scrim?: HTMLElement;
 }
 
 /** The parts of the dialog that holds `inside`. */
@@ -25,8 +25,19 @@ function partsOf(inside: HTMLElement): Parts | undefined {
   if (content === null || positioner === null) {
     return undefined;
   }
-  const before = positioner.previousElementSibling;
-  return { positioner, content, scrim: before instanceof HTMLElement ? before : undefined };
+  return { positioner, content };
+}
+
+/** Fades in what is behind the dialog of `parts`, from `start`, when it is in the page. */
+function fadeScrim(parts: Parts, start: number): boolean {
+  const before = parts.positioner.previousElementSibling;
+  if (!(before instanceof HTMLElement) || !before.classList.contains("ceyx-dialog-backdrop")) {
+    return false;
+  }
+  parts.scrim = before;
+  const way = { duration: OPEN_DURATION, easing: EASING_ENTER };
+  play(before, { from: { opacity: start }, to: { opacity: 1 }, ...way });
+  return true;
 }
 
 /** The state of a dialog that is `open` of the way open, from 0 to 1; a sheet when `isSheet`. */
@@ -92,14 +103,16 @@ export function dialogMovement(inside: HTMLElement): { destroy: () => void } {
   }
   const isSheet = (): boolean => parts.positioner.hasAttribute("data-sheet");
   const start = takenFromPicture(parts.content.ownerDocument.body);
-  const way = { duration: OPEN_DURATION, easing: EASING_ENTER };
   const opening = play(parts.content, {
     from: stateAt(start, isSheet()),
     to: stateAt(1, isSheet()),
-    ...way,
+    duration: OPEN_DURATION,
+    easing: EASING_ENTER,
   });
-  if (parts.scrim !== undefined) {
-    play(parts.scrim, { from: { opacity: start }, to: { opacity: 1 }, ...way });
+  if (!fadeScrim(parts, start)) {
+    queueMicrotask(() => {
+      fadeScrim(parts, start);
+    });
   }
   const scrolls: Scrolls = new Map();
   const scrolled = (event: Event): void => {
