@@ -11,6 +11,7 @@ mod fail_closed;
 mod feed_left;
 mod folder_access;
 mod issuer;
+mod issuers;
 mod library;
 mod library_events;
 mod maintenance;

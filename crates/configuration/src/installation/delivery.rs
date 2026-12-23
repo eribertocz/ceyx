@@ -76,11 +76,7 @@ impl Registry {
             each_entry_proves_itself,
             server::development_address_is_local,
         );
-        rules.extend([
-            accipiter_is_named,
-            development_listens_locally,
-            one_entry_is_served,
-        ]);
+        rules.extend([accipiter_is_named, development_listens_locally]);
         let mut required_tables = required_tables_of_0_2_0();
         required_tables.retain(|table| *table != ACCIPITER);
         Self::of_version(
@@ -225,17 +221,6 @@ fn development_listens_locally(configuration: &Configuration) -> Vec<Finding> {
         .is_none_or(is_loopback);
     if is_development(configuration) && !is_local {
         vec![not_local(&path)]
-    } else {
-        Vec::new()
-    }
-}
-
-/// A server signs people in with the first issuer entry only, so a second one is refused at its
-/// place rather than left without use. The area "Sign-in" of 0.4.0 (REL-5) takes this rule
-/// away.
-fn one_entry_is_served(configuration: &Configuration) -> Vec<Finding> {
-    if configuration.issuers().count() > 1 {
-        vec![at_entry(1, Vec::new())]
     } else {
         Vec::new()
     }

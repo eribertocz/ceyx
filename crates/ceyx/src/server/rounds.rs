@@ -1,7 +1,7 @@
 //! The work a server does on its own while it serves: its index started, then a round of the
 //! feeds every 2 seconds (STO-5.3), whose records reach the index of sessions, the library and
 //! the event streams (SGN-4.10, STO-5.2, CON-14.12, CON-14.13) and whose signs of life tell
-//! which servers are alive (STO-7.5); its own sign of life when it is due; and the issuer read
+//! which servers are alive (STO-7.5); its own sign of life when it is due; and each issuer read
 //! again when it is due (SGN-2.2). All stop once the server is stopping (ADM-8.6). Every wait
 //! is a sleep of the clock port (ENG-4.2).
 
@@ -17,6 +17,7 @@ use ceyx_limits::ServersAlive;
 use ceyx_storage::feed::{FeedRecord, Version};
 use ceyx_storage::sequence::StepPlace;
 use ceyx_storage::store::is_read_only;
+use tokio::task::JoinSet;
 
 use super::fail_closed::NamedSteps;
 use super::handlers::ServerPorts;
@@ -27,7 +28,7 @@ use super::sign_of_life::sign_of_life;
 /// How often the feeds are followed (STO-5.3).
 const ROUND_EVERY: Duration = Duration::from_secs(2);
 
-/// How often the issuer is looked at; it is read again only when none is held or its keys must
+/// How often each issuer is looked at; it is read again only when none is held or its keys must
 /// be refreshed (SGN-2.2).
 const ISSUER_EVERY: Duration = Duration::from_secs(30);
 
@@ -249,11 +250,20 @@ pub(crate) async fn follow_feeds(shared: &'static Shared, mut is_stored: bool) {
     }
 }
 
-/// Reads the issuer at start, and again whenever it is due, until `shared` is stopping
-/// (SGN-2.2, ADM-6.1).
-pub(crate) async fn keep_issuer(shared: &'static Shared) {
+/// Reads each issuer at start, and again whenever it is due, until `shared` is stopping (SGN-2.2,
+/// ADM-6.1), each by itself, so that one that does not answer delays no other (REL-5.1).
+pub(crate) async fn keep_issuers(shared: &'static Shared) {
+    let mut kept = JoinSet::new();
+    for index in 0..shared.values.entries.len() {
+        kept.spawn(keep_issuer(shared, index));
+    }
+    kept.join_all().await;
+}
+
+/// Reads the issuer of the entry `index` as [`keep_issuers`] says.
+async fn keep_issuer(shared: &'static Shared, index: usize) {
     while !shared.is_stopping() {
-        let _ = shared.issuer.refresh(&shared.issuer_source()).await;
+        let _ = shared.refresh_issuer(index).await;
         shared.clock.sleep(ISSUER_EVERY).await;
     }
 }

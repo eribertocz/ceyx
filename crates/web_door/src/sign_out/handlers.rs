@@ -32,9 +32,12 @@ pub trait SignOutPorts: Send + Sync {
         head: &'port RequestHead,
     ) -> SignOutFuture<'port, Result<SignedOut, Failure>>;
 
-    /// The provider's discovery document as last read, or `None` when discovery fails
-    /// (CON-45.6).
-    fn provider(&self) -> SignOutFuture<'_, Option<ProviderMetadata>>;
+    /// The discovery document of the provider of the configured issuer `issuer` as last read, or
+    /// `None` when discovery fails (CON-45.6).
+    fn provider<'port>(
+        &'port self,
+        issuer: &'port str,
+    ) -> SignOutFuture<'port, Option<ProviderMetadata>>;
 
     /// Records `act`, which has no item step, as done (ROL-7.1, CON-15.4).
     ///
@@ -69,16 +72,30 @@ pub trait BackChannelPorts: Send + Sync {
 pub struct SignOutHandler {
     /// The ports of the server.
     ports: Arc<dyn SignOutPorts>,
-    /// What the address of the provider's sign-out is made of.
-    settings: SignOutSettings,
+    /// What the address of the sign-out at the provider of each issuer entry is made of, in the
+    /// order of the configuration.
+    entries: Vec<SignOutSettings>,
 }
 
 impl SignOutHandler {
-    /// The handler over `ports`, which sends the person to the provider's sign-out made of
-    /// `settings`.
+    /// The handler over `ports`, which sends the person to the sign-out of the provider of their
+    /// session, made of its settings among `entries`.
     #[must_use]
-    pub fn new(ports: Arc<dyn SignOutPorts>, settings: SignOutSettings) -> Self {
-        Self { ports, settings }
+    pub fn new(ports: Arc<dyn SignOutPorts>, entries: Vec<SignOutSettings>) -> Self {
+        Self { ports, entries }
+    }
+
+    /// The entry of the session `signed_out` ended (REL-5.6); without one, the only entry. With
+    /// several, a request without a valid session says nothing of an issuer, and gets no address of
+    /// one.
+    fn entry_of(&self, signed_out: &Result<SignedOut, Failure>) -> Option<&SignOutSettings> {
+        match (signed_out, self.entries.as_slice()) {
+            (Ok(SignedOut::Ended { person, .. }), entries) => {
+                entries.iter().find(|entry| entry.issuer == person.issuer())
+            }
+            (_, [only]) => Some(only),
+            _ => None,
+        }
     }
 
     /// The reply to `request`: `ceyx.sign_out` in the newest contract major, since
@@ -102,9 +119,20 @@ impl SignOutHandler {
                 signed_out = Err(failure);
             }
         }
-        let provider = self.ports.provider().await;
+        let entry = self.entry_of(&signed_out);
+        let provider = match entry {
+            Some(settings) => self
+                .ports
+                .provider(&settings.issuer)
+                .await
+                .map(|metadata| (metadata, settings)),
+            None => None,
+        };
         let version = document_version(ContractMajor::NEWEST);
-        sign_out_reply(signed_out, provider.as_ref(), &self.settings, version)
+        let provider = provider
+            .as_ref()
+            .map(|(metadata, settings)| (metadata, *settings));
+        sign_out_reply(signed_out, provider, version)
     }
 }
 

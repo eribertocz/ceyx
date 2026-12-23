@@ -28,14 +28,16 @@ fn con_15_4_test_case_34_a_sign_out_whose_record_cannot_be_written_answers_unava
         }),
         provider: None,
         recorded: Mutex::new(Vec::new()),
+        asked: Mutex::new(Vec::new()),
         failing: true,
     });
     let settings = SignOutSettings {
+        issuer: super::ISSUER.to_owned(),
         client_id: "ceyx-web".to_owned(),
         public_address: "https://ceyx.example.com".to_owned(),
         accepts_logout_hint: true,
     };
-    let handler = SignOutHandler::new(fakes.clone(), settings);
+    let handler = SignOutHandler::new(fakes.clone(), vec![settings]);
     let reply = reply_of(&handler, request("/signout", &[], Vec::new()));
     let ended = Reply::failure(unavailable()).with_cookie(SetCookie::Clear(CookieName::Session));
     assert_eq!(reply, ended);

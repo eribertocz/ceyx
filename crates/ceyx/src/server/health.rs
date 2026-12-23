@@ -1,5 +1,5 @@
 //! What Health reads of the server (CON-67.5, ADM-3.12), each part when the route is asked: the
-//! last read of the identity provider, the state of storage and its last proof, the servers alive, the age of the
+//! last read of each identity provider, the state of storage and its last proof, the servers alive, the age of the
 //! last round of the feeds, the damage the reads of this server found and its limits. No figure,
 //! token or value is among them (PRI-14, PRI-15).
 
@@ -13,7 +13,9 @@ use ceyx_contracts::generated::{
 use ceyx_http_server::CURRENT_VERSION;
 use ceyx_storage::feed::Version;
 use ceyx_storage::sequence::{SequenceName, StepNumber, read_step};
-use ceyx_web_door::admin::{DamageFound, HealthFuture, HealthPorts, Observed, ServerAlive};
+use ceyx_web_door::admin::{
+    DamageFound, HealthFuture, HealthPorts, Observed, ProviderObserved, ServerAlive,
+};
 
 use super::fail_closed::object_of;
 use super::handlers::ServerPorts;
@@ -40,18 +42,12 @@ impl HealthPorts for ServerPorts {
 async fn observed(shared: &Shared) -> Result<Observed, Failure> {
     let now = shared.clock.monotonic();
     let proved = shared.proving.last();
-    let (reached, checked_at) = shared.issuer.last_read().unwrap_or((false, proved.at));
-    let provider = if reached {
-        HealthIdentityProviderState::Reachable
-    } else {
-        HealthIdentityProviderState::Unreachable
-    };
     let age = shared
         .last_complete_round()
         .and_then(|started| now.duration_since(started))
         .unwrap_or_default();
     Ok(Observed {
-        identity_provider: (provider, instant(checked_at)?),
+        identity_providers: identity_providers(shared, proved.at)?,
         storage: (
             storage_state(shared).await?,
             instant(proved.at)?,
@@ -66,6 +62,35 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
             u64::from(shared.alive.count(now).get()),
         ),
     })
+}
+
+/// The identity provider of each issuer entry, in their order (REL-5.8): the last read of its
+/// discovery document, or unreachable at `proved_at`, when the server started, before the first.
+///
+/// # Errors
+///
+/// [`Failure::internal`] for an instant outside the years Ceyx writes.
+fn identity_providers(
+    shared: &Shared,
+    proved_at: WallTime,
+) -> Result<Vec<ProviderObserved>, Failure> {
+    let entries = shared.values.entries.iter().zip(&shared.values.names);
+    entries
+        .zip(shared.issuers.iter())
+        .map(|((entry, name), known)| {
+            let (reached, checked_at) = known.last_read().unwrap_or((false, proved_at));
+            Ok(ProviderObserved {
+                id: entry.attempts.entry.clone(),
+                name: name.clone(),
+                state: if reached {
+                    HealthIdentityProviderState::Reachable
+                } else {
+                    HealthIdentityProviderState::Unreachable
+                },
+                checked_at: instant(checked_at)?,
+            })
+        })
+        .collect()
 }
 
 /// What the reads of this server found damaged, a feed it cannot follow named by the step it
