@@ -17,6 +17,7 @@
     ErrorState,
     LoadMore,
     catalogInUse,
+    afterPaint,
     textIn,
   } from "../../base_components";
   import { Favorites } from "./favorites.svelte";
@@ -66,9 +67,10 @@
 
   /**
    * Takes `item` out of the favorites: its card leaves, and the focus goes to the star that takes
-   * its place, else to the heading (DSG-5.8).
+   * its place, else to the heading (DSG-5.8). The star shows first that it was pressed (UXQ-1.3).
    */
   async function takeOut(item: HomeItem): Promise<void> {
+    await new Promise<void>(afterPaint);
     const index = favorites.items.indexOf(item);
     properties.onStar(item);
     await tick();

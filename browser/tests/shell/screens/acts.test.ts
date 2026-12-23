@@ -141,7 +141,9 @@ describe("the lists of the person and the marks of an item (NAV-18.4)", () => {
     await within(main).findByRole("link", { name: "Budget review" });
     const star = english("item.favorite.remove");
     await fireEvent.click(within(main).getByRole("button", { name: star }));
-    expect(within(main).queryByRole("link", { name: "Budget review" })).toBeNull();
+    await waitFor(() =>
+      expect(within(main).queryByRole("link", { name: "Budget review" })).toBeNull(),
+    );
     refuse();
     expect(await within(main).findByRole("link", { name: "Budget review" })).toBeTruthy();
     const said = await screen.findByText(english("error.lib_not_allowed.title"));

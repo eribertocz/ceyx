@@ -183,7 +183,7 @@ describe("the star of a card (NAV-21.5) and what changed elsewhere", () => {
     const drawn = drawHome(library, [id("d_00"), id("d_01")]);
     await waitFor(() => expect(stars()).toHaveLength(2));
     await fireEvent.click(stars()[1] ?? document.body);
-    expect(drawn.starred).toEqual(["entry d_01"]);
+    await waitFor(() => expect(drawn.starred).toEqual(["entry d_01"]));
     await waitFor(() => expect(document.activeElement).toBe(stars()[0]));
     expect(stars()).toHaveLength(1);
     await fireEvent.click(stars()[0] ?? document.body);
