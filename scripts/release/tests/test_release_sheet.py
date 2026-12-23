@@ -3,6 +3,7 @@ REL-2.5, REL-1.6). The files of the release are invented; the schema is the copy
 import hashlib
 import json
 import pathlib
+import tarfile
 import tempfile
 import unittest
 
@@ -61,7 +62,7 @@ class SheetTest(unittest.TestCase):
 
     def test_rel_2_1_a_sheet_with_a_wrong_digest_of_its_image_is_never_written(self):
         path = self.folder / platforms.image_name(VERSION)
-        for content in (releases.image(manifest=b"{}"), releases.image(manifests=2),
+        for content in (releases.image(changed=True), releases.image(manifests=2),
                         releases.image(manifests=0)):
             path.write_bytes(content)
             with self.assertRaises(ValueError):
@@ -122,12 +123,28 @@ class SheetTest(unittest.TestCase):
 
 
 class ImageTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = pathlib.Path(folder.name) / "image.oci.tar"
+
+    def digest(self, *links):
+        """Return the digest of an invented image whose layer holds `links`."""
+        self.path.write_bytes(releases.image(links))
+        return oci_image.manifest_digest(self.path)
+
     def test_rel_1_6_the_digest_is_that_of_the_manifest_the_index_names(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "image.oci.tar"
-            path.write_bytes(releases.image())
-            digest = hashlib.sha256(b'{"schemaVersion":2}').hexdigest()
-            self.assertEqual(oci_image.manifest_digest(path), f"sha256:{digest}")
+        self.assertEqual(self.digest(), releases.IMAGE_DIGEST)
+
+    def test_rel_1_6_no_layer_holds_a_link_that_leaves_the_image(self):
+        self.digest(("etc/os-release", "../usr/lib/os-release", tarfile.SYMTYPE),
+                    ("lib/libz.so.1", "libz.so.1.3.1", tarfile.SYMTYPE),
+                    ("program", "ceyx", tarfile.LNKTYPE))
+        for link in (("usr/share/zoneinfo/localtime", "/etc/localtime", tarfile.SYMTYPE),
+                     ("etc/other", "../../other", tarfile.SYMTYPE),
+                     ("other", "../ceyx", tarfile.LNKTYPE)):
+            with self.subTest(link=link), self.assertRaisesRegex(oci_image.ImageRefused, link[0]):
+                self.digest(link)
 
 
 class AdvisoriesTest(unittest.TestCase):

@@ -1,6 +1,5 @@
 """Tests of `push_image.py` (REL-1.6): one push of one tag, of the image of the sheet. The
 registry is invented: no `skopeo`, no network."""
-import hashlib
 import pathlib
 import tempfile
 import unittest
@@ -8,8 +7,8 @@ import unittest
 from scripts.release import push_image
 from scripts.release.tests import releases
 
-MANIFEST = b'{"schemaVersion":2}'
-DIGEST = f"sha256:{hashlib.sha256(MANIFEST).hexdigest()}"
+MANIFEST = releases.MANIFEST
+DIGEST = releases.IMAGE_DIGEST
 REFERENCE = "docker://ghcr.io/eribertocz/ceyx:0.4.0"
 ABSENT = push_image.Answer(1, b"", "reading manifest 0.4.0 in ghcr.io/eribertocz/ceyx: manifest unknown")
 
