@@ -266,17 +266,26 @@ export class Walker {
    * bar, notice or line is over the one with the focus (UXQ-1.5).
    */
   async reachEveryControl(state: string): Promise<void> {
-    const covered = await this.page.evaluate(() => {
+    const covered = await this.page.evaluate(async () => {
       const stops = [
         ...document.querySelectorAll<HTMLElement>("main :is(button, a[href], input, [tabindex])"),
       ].filter((stop) => stop.tabIndex >= 0 && stop.checkVisibility());
-      const found = new Set<string>();
-      for (const stop of [...stops, ...stops.toReversed()]) {
-        stop.focus();
+      const drawn = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const isCovered = (stop: HTMLElement): boolean => {
         const { left, top, width, height } = stop.getBoundingClientRect();
         const seen = document.elementFromPoint(left + width / 2, top + height / 2);
         const over = seen?.closest("header, nav, [data-component='notice']");
-        if (seen === null || (over !== null && over !== undefined && !over.contains(stop))) {
+        return seen === null || (over !== null && over !== undefined && !over.contains(stop));
+      };
+      const found = new Set<string>();
+      for (const stop of [...stops, ...stops.toReversed()]) {
+        stop.focus();
+        if (isCovered(stop)) {
+          // WebKit scrolls to what has the focus as it draws, and not at once.
+          await drawn();
+          await drawn();
+        }
+        if (isCovered(stop)) {
           found.add(`${stop.localName} "${(stop.textContent ?? "").trim().slice(0, 40)}"`);
         }
       }
