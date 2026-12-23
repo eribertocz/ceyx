@@ -48,3 +48,8 @@ ceyx-archive.workspace = true
 name = "chaos"
 path = "examples/chaos/main.rs"
 test = true
+
+[[example]]
+name = "records"
+path = "examples/records/main.rs"
+test = true
