@@ -28,6 +28,7 @@ mod file;
 mod names;
 mod objects;
 mod restore;
+mod same_bytes;
 mod verify;
 
 /// A failure of a backup or a restore, with the name of the object or the entry it concerns

@@ -24,6 +24,17 @@ impl ArchiveObjects {
         self.0.get(name).map(Vec::as_slice)
     }
 
+    /// Every object as an entry of an archive, in the order of the names, without a copy of them.
+    pub(super) fn into_entries(self) -> Vec<Entry> {
+        self.0
+            .into_iter()
+            .map(|(name, bytes)| Entry {
+                name: name.as_str().to_owned(),
+                bytes,
+            })
+            .collect()
+    }
+
     /// Every object as an entry of an archive, in the order of the names (STO-11.16).
     pub(super) fn entries(&self) -> Vec<Entry> {
         self.0

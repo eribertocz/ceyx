@@ -2,13 +2,14 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{BufReader, Cursor};
+use std::io::BufReader;
 use std::path::Path;
 
 use ceyx_archive::{ArchiveError, Entry, read_archive, write_archive};
 
 use super::names::{Kept, MOST_CONTENT_BYTES, kept_of, limit_of};
 use super::objects::ArchiveObjects;
+use super::same_bytes::SameBytes;
 use super::{ArchiveCounts, ArchiveFailure};
 use crate::layout::read_layout_sequence;
 use crate::sequence::{
@@ -63,7 +64,7 @@ pub async fn verify_archive(path: &Path) -> Result<VerifiedArchive, ArchiveFailu
 
 /// Verifies the backup of `path` as [`verify_archive`] does, and besides that no byte of the file
 /// is another than `ceyx backup` wrote (REL-4.4): the same objects give the same bytes
-/// (STO-11.16), so what they give is compared with the file. A restore reads some fields of a ZIP
+/// (STO-11.16), so what they give is compared with the file, piece by piece. A restore reads some fields of a ZIP
 /// file nowhere, so it alone would not tell that one of them changed.
 ///
 /// # Errors
@@ -71,17 +72,17 @@ pub async fn verify_archive(path: &Path) -> Result<VerifiedArchive, ArchiveFailu
 /// Those of [`verify_archive`]; `CYX_STO_ARCHIVE_INVALID`, without an entry, when a byte differs.
 pub async fn verify_backup(path: &Path) -> Result<ArchiveCounts, ArchiveFailure> {
     let verified = verify_archive(path).await?;
+    let counts = verified.counts();
     let unavailable_failure = || ArchiveFailure::unnamed(unavailable());
-    let entries = verified.objects.entries();
-    let written = write_archive(Cursor::new(Vec::new()), &entries)
-        .map_err(|_| unavailable_failure())?
-        .into_inner();
-    drop(entries);
-    let held = std::fs::read(path).map_err(|_| unavailable_failure())?;
-    if held != written {
-        return Err(ArchiveFailure::invalid(None));
+    let held = File::open(path).map_err(|_| unavailable_failure())?;
+    let mut same = SameBytes::new(held);
+    write_archive(&mut same, &verified.objects.into_entries())
+        .map_err(|_| unavailable_failure())?;
+    if same.finish().map_err(|_| unavailable_failure())? {
+        Ok(counts)
+    } else {
+        Err(ArchiveFailure::invalid(None))
     }
-    Ok(verified.counts())
 }
 
 /// Verifies `entries`, read whole, as [`verify_archive`] says, after the reading of the file.
