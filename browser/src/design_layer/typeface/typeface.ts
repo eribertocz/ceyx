@@ -15,3 +15,17 @@ export const INTERFACE_TYPEFACE = {
   family: "Inter",
   weights: [400, 500, 600, 700],
 } as const;
+
+/**
+ * Ends once the four weights of the interface typeface can be drawn, for the characters of the
+ * interface languages, so that the first drawing is already in it and no text moves when it comes
+ * (UXQ-1.2). A face that cannot be loaded is not waited for: the text is then drawn in the next
+ * family. A page without a set of faces draws at once.
+ */
+export async function typefaceReady(page: Document): Promise<void> {
+  const { fonts } = page as { readonly fonts?: FontFaceSet };
+  const { family, weights } = INTERFACE_TYPEFACE;
+  await Promise.allSettled(
+    weights.map((weight) => fonts?.load(`${String(weight)} 1rem "${family}"`)),
+  );
+}
