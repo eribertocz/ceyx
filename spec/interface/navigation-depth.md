@@ -9,7 +9,10 @@ does not name stays: the addresses, the acts, the order of the keyboard and the 
 ## NAV-21 The finished screens
 
 - **NAV-21.1.** **The left bar and the top bar.** From 640 px the left bar starts with the logo or
-  the name of the installation, else the mark of Ceyx (ADM-10.3), and ends with the Button that expands or collapses it. The item
+  the name of the installation, else the mark of Ceyx (ADM-10.3), and ends with the Button that expands or collapses it. On the bar the logo
+  is `logo_dark` in the light and dark themes, else `logo_light` on a plate of `surface`; in high
+  contrast, that of the theme. Collapsed, the bar shows the logo when it fits in it, else the mark
+  of Ceyx, with the name of the installation as its accessible name and its tooltip. The item
   `screen.folders` has the icon `layout-dashboard`. The top bar holds the Breadcrumb of the screen
   at its start (in Administration, `screen.administration` and the open area; on any other screen
   than those of NAV-18, its name), then the Search field, except on Home and Search, which have

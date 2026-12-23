@@ -115,7 +115,8 @@ from 0.4.0. No text, key, role or act changes.
   center line, pinned items included. In the bottom bar of a phone every item is the same: its
   icon over its text, in columns of equal width.
 - **DSG-11.6.** **An identifier for machines** (an identity, a hash, a request identifier) shows
-  its first 8 characters in the typeface of code, whole in its accessible name and on focus, with
+  its first 8 characters, after the name of its algorithm when it has one (`d4d4d4d4` of
+  `sha256:d4d4…`), in `font.family.code`, whole in its accessible name and on focus, with
   a quiet Button, with the icon `copy`, that copies it whole. It is never cut with an ellipsis.
   The Button is named `common.copy`; once copied, its icon is `check` for 2 s and the polite live
   region (NAV-6.9) says `common.copied`.
@@ -173,9 +174,9 @@ section and an earlier one differ in how something is drawn, this one holds from
   forgetting a person or any act that takes something away is drawn on `negative` with the text
   `text-on-action`; the first focus of its dialog is on "Cancel". Every other Primary Button is on
   `action`.
-- **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows its layout: the
-  places of its panels as blocks of `selection`, without a figure or a name, so nothing of its data
-  is shown. A folder shows its icon.
+- **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows one drawing of a
+  dashboard, blocks of `selection` without a figure or a name, the same for every dashboard, so that
+  it never passes for the layout of that one; nothing more is read for it. A folder shows its icon.
 
 ## Test cases
 

@@ -4747,6 +4747,13 @@
           "system-ui",
           "sans-serif"
         ]
+      },
+      "code": {
+        "$type": "fontFamily",
+        "$value": [
+          "ui-monospace",
+          "monospace"
+        ]
       }
     },
     "size": {

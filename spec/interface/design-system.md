@@ -330,6 +330,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `stroke.1`, `stroke.1-5`, `stroke.2` | 1, 1.5 and 2 px |
 | `space.2` | 2 px |
 | `radius.mark` | 4 px |
+| `font.family.code` | `ui-monospace, monospace` (identifiers for machines, DSG-11.6) |
 | `mark.bar.min`, `mark.bar.max` | 4 px, 48 px (thickness of a bar) |
 | `easing.enter` | `cubic-bezier(0, 0, 0.2, 1)` |
 | `easing.exit` | `cubic-bezier(0.4, 0, 1, 1)` |

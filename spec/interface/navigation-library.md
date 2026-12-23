@@ -89,7 +89,7 @@ of an item, its dialogs and the Trash bin are in
   published (`folders.published`, or `folders.never_published`), in the order of the answer,
   with "Load more" for the next page. The polite live region says `search.count` when a page
   arrives. Choosing a row leads to its place (NAV-16.3). With no result:
-  `search.empty`, and the Link `search.back` to `/`. Escape in the field clears it and, on the
+  `search.empty`. Escape in the field clears it and, on the
   results, opens `/`.
 - **NAV-17.4.** **The phone.** Under 640 px the cards of Favorites are one column and the List
   with columns of the results shows the name with the folder under it; kind and last published
@@ -113,7 +113,6 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | `search.results` | Results for “{text}” | Resultados para «{text}» | NAV-17.3 |
 | `search.count` | {count, plural, one {# result} other {# results}} shown | {count, plural, one {# resultado mostrado} other {# resultados mostrados}} | NAV-17.3 |
 | `search.empty` | Nothing matches “{text}”. Check the spelling or search for fewer words. | Nada coincide con «{text}». Revise la ortografía o busque menos palabras. | NAV-17.3 |
-| `search.back` | Back to Home | Volver al inicio | NAV-17.3 |
 | `kind.folder` | Folder | Carpeta | NAV-17.3 |
 | `kind.dashboard` | Dashboard | Tablero | NAV-17.3 |
 | `kind.pattern` | Pattern | Patrón | NAV-17.3 |
@@ -135,5 +134,5 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | 10 | Home of a person with 23 favorites | 20 cards, then "Load 3 more"; no "Recent", no "Shared with me", no "To repair" | NAV-17.1, NAV-17.2 |
 | 11 | Home with no favorites | "No favorites yet…" in `text-muted`, not as an error | NAV-17.2, DSG-6.4 |
 | 12 | "  sales " and Enter in the top bar of Preferences | `/?search=sales`; the field holds "sales"; the results in a List with columns | NAV-17.3 |
-| 13 | A search with no result; then Escape in the field | "Nothing matches…" and "Back to Home"; then `/` | NAV-17.3 |
+| 13 | A search with no result; then Escape in the field | "Nothing matches…"; then `/` | NAV-17.3 |
 | 14 | The results at 390 px | Each row the name with its folder under it | NAV-17.4 |
