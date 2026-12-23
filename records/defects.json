@@ -1,0 +1,138 @@
+{
+  "browser.press.A folder.answered": {
+    "issue": 822,
+    "value": 1488.9
+  },
+  "browser.press.A folder.longest_task": {
+    "issue": 822,
+    "value": 1503.6
+  },
+  "browser.press.Administration, Activity.answered": {
+    "issue": 822,
+    "value": 108.6
+  },
+  "browser.press.Administration, Activity.longest_task": {
+    "issue": 822,
+    "value": 87.5
+  },
+  "browser.press.Administration, Folders.answered": {
+    "issue": 822,
+    "value": 155.9
+  },
+  "browser.press.Administration, Folders.longest_task": {
+    "issue": 822,
+    "value": 1083.5
+  },
+  "browser.press.Administration, Library.answered": {
+    "issue": 822,
+    "value": 128.7
+  },
+  "browser.press.Administration, Library.longest_task": {
+    "issue": 822,
+    "value": 145.5
+  },
+  "browser.press.Administration, People.answered": {
+    "issue": 822,
+    "value": 205.3
+  },
+  "browser.press.Administration, People.longest_task": {
+    "issue": 822,
+    "value": 191.3
+  },
+  "browser.press.Folders.answered": {
+    "issue": 822,
+    "value": 118.4
+  },
+  "browser.press.Folders.longest_task": {
+    "issue": 822,
+    "value": 208.4
+  },
+  "browser.press.Home, a search.longest_task": {
+    "issue": 822,
+    "value": 362.1
+  },
+  "browser.press.Move to the trash bin.longest_task": {
+    "issue": 822,
+    "value": 311.5
+  },
+  "browser.press.Move.longest_task": {
+    "issue": 822,
+    "value": 51.9
+  },
+  "browser.press.Rename.longest_task": {
+    "issue": 822,
+    "value": 310.1
+  },
+  "browser.press.Tags.longest_task": {
+    "issue": 822,
+    "value": 310.2
+  },
+  "browser.press.The Trash bin.answered": {
+    "issue": 822,
+    "value": 145.2
+  },
+  "browser.press.The Trash bin.longest_task": {
+    "issue": 822,
+    "value": 227.0
+  },
+  "browser.press.The menu More.answered": {
+    "issue": 822,
+    "value": 114.6
+  },
+  "browser.press.The menu More.longest_task": {
+    "issue": 822,
+    "value": 887.2
+  },
+  "browser.press.The menu of the person.answered": {
+    "issue": 822,
+    "value": 220.5
+  },
+  "browser.press.The menu of the person.longest_task": {
+    "issue": 822,
+    "value": 172.3
+  },
+  "browser.press.Your activity.longest_task": {
+    "issue": 822,
+    "value": 82.4
+  },
+  "browser.scroll.Activity.late_frames": {
+    "issue": 822,
+    "value": 95.0
+  },
+  "browser.scroll.Activity.longest_frame": {
+    "issue": 822,
+    "value": 204.6
+  },
+  "browser.scroll.Folders.late_frames": {
+    "issue": 822,
+    "value": 99.7
+  },
+  "browser.scroll.Folders.longest_frame": {
+    "issue": 822,
+    "value": 1309.6
+  },
+  "browser.scroll.People.late_frames": {
+    "issue": 822,
+    "value": 100.0
+  },
+  "browser.scroll.People.longest_frame": {
+    "issue": 822,
+    "value": 769.2
+  },
+  "browser.scroll.Personal folders.late_frames": {
+    "issue": 822,
+    "value": 99.7
+  },
+  "browser.scroll.Personal folders.longest_frame": {
+    "issue": 822,
+    "value": 882.9
+  },
+  "browser.scroll.Your activity.late_frames": {
+    "issue": 822,
+    "value": 45.3
+  },
+  "browser.scroll.Your activity.longest_frame": {
+    "issue": 822,
+    "value": 71.0
+  }
+}
