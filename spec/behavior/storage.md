@@ -254,7 +254,9 @@ the measurement (STO-8 to STO-12).
   its first object and no list is needed. A feed ends with the record "leaving" (STO-7.8). A feed
   whose last sign of life a server saw more than 90 seconds ago is closed by that server: it
   creates the feed's next object with the record "closed". A server that finds its own feed
-  closed has written nothing since: it takes a new identity, registers again and goes on. A feed
+  closed has written nothing since: it takes a new identity, registers again and goes on. It looks
+  for that each time it does not know the end of its feed, also after a write that failed, so that
+  no step ever follows "closed" or "leaving". A feed
   that ended or was closed is no longer followed once read to its end.
 - **STO-5.10.** **Fail closed.** A server whose last complete round started more than 10 seconds
   ago [Default] answers `CYX_STO_INDEX_BEHIND` to everything STO-5.4 lets the index decide, and
