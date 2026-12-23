@@ -43,9 +43,18 @@ export interface HealthLine {
   readonly isFigure?: boolean;
 }
 
-/** The state of the identity provider. */
-export function providerState(health: HealthDocument): HealthState {
-  return health.identity_provider.state === "reachable"
+/** An identity provider, where there are several (REL-5.8). */
+export type Provider = NonNullable<HealthDocument["identity_providers"]>[number];
+
+/** The identity providers of `health`, in their order, when there are several (REL-6.2). */
+export function providersOf(health: HealthDocument): readonly Provider[] {
+  const providers = health.identity_providers ?? [];
+  return providers.length > 1 ? providers : [];
+}
+
+/** The state of `provider`: whether its discovery document could be read. */
+export function providerState(provider: Pick<Provider, "state">): HealthState {
+  return provider.state === "reachable"
     ? { tone: "positive", text: "admin.health.reachable" }
     : { tone: "negative", text: "admin.health.unreachable" };
 }
@@ -95,11 +104,14 @@ export const HEALTH_CARDS: readonly HealthCard[] = [
   "limits",
 ];
 
-/** The state of the card `card` of `health`; none for a card that has none. */
+/**
+ * The state of the card `card` of `health`; none for a card that has none, nor for several identity
+ * providers, whose rows have their own.
+ */
 export function stateOf(health: HealthDocument, card: HealthCard): HealthState | undefined {
   switch (card) {
     case "identity_provider":
-      return providerState(health);
+      return providersOf(health).length > 0 ? undefined : providerState(health.identity_provider);
     case "storage":
       return storageState(health);
     case "damage":
@@ -120,13 +132,14 @@ export interface HealthSummary {
   readonly count: number;
 }
 
-/** The sum of `health`: the states of its cards, and each server whose configuration differs. */
+/** The sum of `health`: the states of its cards, of each of several identity providers, and each server whose configuration differs. */
 export function summaryOf(health: HealthDocument): HealthSummary {
   const cards = HEALTH_CARDS.flatMap((card) => stateOf(health, card)?.tone ?? []);
   const servers = health.servers
     .filter((server) => differs(health, server))
     .map((): StateTone => "warning");
-  const bad = [...cards, ...servers].filter((tone) => tone !== "positive");
+  const providers = providersOf(health).map((provider) => providerState(provider).tone);
+  const bad = [...cards, ...providers, ...servers].filter((tone) => tone !== "positive");
   const worst = bad.reduce<StateTone>(
     (one, other) => (SEVERITY[other] > SEVERITY[one] ? other : one),
     "positive",

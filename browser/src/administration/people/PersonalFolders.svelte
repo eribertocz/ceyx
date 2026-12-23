@@ -20,6 +20,7 @@
   import type { FolderPorts } from "../folders/ports";
   import { countOf } from "../folders/dates";
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
+  import Issuer from "../folders/Issuer.svelte";
   import { folderKey } from "./menu";
   import { dayText, personText, type PersonalFolder } from "./person";
 
@@ -91,6 +92,7 @@
         {#if column === "owner"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{personText(folder.owner)}</span>
+            <Issuer id={folder.owner.id} ports={properties.ports} />
             {#if properties.narrow}{@render lastUsed(folder)}{/if}
           </span>
         {:else}

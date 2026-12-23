@@ -1,7 +1,8 @@
 <!--
   Reassign a personal folder (NAV-15.4, ROL-8): the people in pages, but its owner, with a Search
   field that reads the pages left and keeps those whose name or e-mail holds the text, and a List
-  with columns whose rows are chosen, one at a time. The Primary Button names the person chosen.
+  with columns whose rows are chosen, one at a time. Where there are several identity providers, the
+  host of each person's is with their e-mail, and that of the owner over the list (REL-6.2). The Primary Button names the person chosen.
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
@@ -17,6 +18,8 @@
     SearchField,
   } from "../../base_components";
   import { countOf } from "../folders/dates";
+  import { hostOf } from "../folders/issuer";
+  import Issuer from "../folders/Issuer.svelte";
   import DialogButtons from "../folders/DialogButtons.svelte";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import type { FolderPorts } from "../folders/ports";
@@ -73,6 +76,15 @@
     }
   }
 
+  /** What tells `person` from another of the same name: their e-mail, and whose they are. */
+  function detailOf(person: AdminPerson): string | undefined {
+    const parts = [
+      person.name === undefined ? undefined : person.email,
+      properties.ports.severalIssuers ? hostOf(person.id) : undefined,
+    ].filter((part) => part !== undefined);
+    return parts.length === 0 ? undefined : parts.join(" · ");
+  }
+
   /** Gives the folder to the person chosen, once. */
   async function act(): Promise<void> {
     const done = await run.sendWith(chosen, (person) =>
@@ -95,6 +107,7 @@
   open={true}
   onClose={() => properties.onClose(false)}
 >
+  <Issuer id={properties.folder.owner.id} ports={properties.ports} />
   <SearchField
     label="admin.people.reassign.search"
     value={text}
@@ -125,7 +138,7 @@
       {#snippet cell(person: AdminPerson)}
         <Checkbox
           label={{ content: personText(person) }}
-          detail={person.name === undefined ? undefined : person.email}
+          detail={detailOf(person)}
           checked={chosen?.person === person.person}
           onChange={(checked) => (chosen = checked ? person : undefined)}
         />

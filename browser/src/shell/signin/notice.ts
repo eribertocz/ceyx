@@ -13,6 +13,9 @@ export type SignInNotice =
   | { readonly kind: "too-many-attempts"; readonly seconds: number }
   | { readonly kind: "no-role" };
 
+/** The fragment of a sign-in that named no identity provider, where several are (REL-5.4). */
+const SIGN_IN_ASKED = "#signin";
+
 /** The start of the fragment of a failed sign-in, `#` included. */
 const FRAGMENT_START = "#signin?";
 
@@ -25,6 +28,11 @@ const NO_ROLE = "CYX_SIGN_NO_ROLE";
 /** The whole seconds of `retry`, or 0 when it is not a count of seconds. */
 function secondsOf(retry: string | null): number {
   return retry !== null && /^\d{1,9}$/u.test(retry) ? Number(retry) : 0;
+}
+
+/** Whether `fragment` asks for the Sign-in screen, without any notice (REL-5.4). */
+export function asksToSignIn(fragment: string): boolean {
+  return fragment === SIGN_IN_ASKED;
 }
 
 /** The notice the fragment `fragment` of the address asks for, if it has the form of CON-43.4. */
