@@ -1,7 +1,10 @@
 //! What a night is run with: its arguments, and the store the environment names (CFG-5, STO-4.7).
 
+use std::fmt;
 use std::net::SocketAddr;
 use std::time::Duration;
+
+use crate::breakage::Breaks;
 
 /// The variable of the endpoint of the store.
 const ENDPOINT: &str = "CEYX_LOAD_ENDPOINT";
@@ -17,7 +20,33 @@ const KEYS: [&str; 2] = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"];
 const NIGHT: Duration = Duration::from_hours(1);
 
 /// How the program is used.
-pub(crate) const USAGE: &str = "usage: chaos [--seed <number>] [--minutes <number>]";
+pub(crate) const USAGE: &str = "usage: chaos [--seed <number>] [--minutes <number>] [--only slow]";
+
+/// The one kind of breakage `--only` names.
+const SLOW: &str = "slow";
+
+/// The night: what repeats it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Plan {
+    /// The seed of every choice (PRF-9.2).
+    pub(crate) seed: u64,
+    /// How long it lasts.
+    pub(crate) lasts: Duration,
+    /// What it breaks.
+    pub(crate) breaks: Breaks,
+}
+
+impl fmt::Display for Plan {
+    /// The arguments that repeat it.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let minutes = self.lasts.as_secs() / 60;
+        write!(formatter, "--seed {} --minutes {minutes}", self.seed)?;
+        match self.breaks {
+            Breaks::Everything => Ok(()),
+            Breaks::OnlySlow => write!(formatter, " --only {SLOW}"),
+        }
+    }
+}
 
 /// What a night is run with.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,9 +56,11 @@ pub(crate) struct Settings {
     /// The bucket.
     bucket: String,
     /// The seed, when the arguments give one: that of a night to repeat.
-    pub(crate) seed: Option<u64>,
+    seed: Option<u64>,
     /// How long the night lasts.
-    pub(crate) lasts: Duration,
+    lasts: Duration,
+    /// What it breaks.
+    breaks: Breaks,
 }
 
 impl Settings {
@@ -47,11 +78,16 @@ impl Settings {
             bucket: String::new(),
             seed: None,
             lasts: NIGHT,
+            breaks: Breaks::Everything,
         };
         for pair in arguments.chunks(2) {
             let [name, value] = pair else {
                 return Err(USAGE.to_owned());
             };
+            if name == "--only" && value == SLOW {
+                settings.breaks = Breaks::OnlySlow;
+                continue;
+            }
             let value: u64 = value.parse().map_err(|_| USAGE.to_owned())?;
             match name.as_str() {
                 "--seed" => settings.seed = Some(value),
@@ -66,6 +102,15 @@ impl Settings {
             needed(key)?;
         }
         Ok(settings)
+    }
+
+    /// The night, with the seed `drawn` when the arguments give none.
+    pub(crate) fn plan(&self, drawn: u64) -> Plan {
+        Plan {
+            seed: self.seed.unwrap_or(drawn),
+            lasts: self.lasts,
+            breaks: self.breaks,
+        }
     }
 
     /// The address of the store, or `None` when the endpoint is not `http://<address>:<port>`:

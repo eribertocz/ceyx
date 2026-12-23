@@ -7,8 +7,10 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::{ManualClock, WallTime};
 
 use super::small::{Planted, Small};
+use crate::breakage::Breaks;
 use crate::ledger::{Item, ItemKind, Shape};
 use crate::night::{Ended, run};
+use crate::settings::Plan;
 use crate::shared::{Company, Shared};
 use crate::world::{Act, Change, Outcome};
 
@@ -28,6 +30,11 @@ fn night(seed: u64, planted: Planted) -> (Ended, Vec<String>) {
         .block_on(async {
             let world = Small::new(Arc::new(clock.clone()), planted);
             let shared = Arc::new(Shared::new(Arc::new(world), Arc::new(clock.clone())));
+            let plan = Plan {
+                seed,
+                lasts: LASTS,
+                breaks: Breaks::Everything,
+            };
             let print = |line: &str| printed.lock().unwrap().push(line.to_owned());
             let time = async {
                 loop {
@@ -39,7 +46,7 @@ fn night(seed: u64, planted: Planted) -> (Ended, Vec<String>) {
             };
             tokio::select! {
                 biased;
-                ended = run(&shared, seed, LASTS, &print) => ended,
+                ended = run(&shared, plan, &print) => ended,
                 () = time => unreachable!("the time never ends"),
             }
         });

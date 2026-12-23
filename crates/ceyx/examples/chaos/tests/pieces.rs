@@ -3,12 +3,12 @@
 
 use std::time::Duration;
 
-use crate::breakage::{Kind, Order, Reach, SERVERS};
+use crate::breakage::{Breaks, Kind, Order, Reach, SERVERS};
 use crate::dice::Dice;
 use crate::documents::{asked, item_of};
 use crate::installation::json::{list, read, text};
 use crate::ledger::{Item, ItemKind, Ledger, Shape};
-use crate::settings::{Settings, USAGE};
+use crate::settings::{Plan, Settings, USAGE};
 use crate::world::{Act, Change};
 
 /// An entry named `name` in the folder `f_home`.
@@ -26,9 +26,18 @@ pub(super) fn entry(id: &str, identity: &str, name: &str) -> Item {
     }
 }
 
+#[test]
+fn prf_9_4_the_smallest_order_of_the_acts_given_up_is_a_slow_store_alone() {
+    let mut kinds = Order::new(1, Breaks::OnlySlow)
+        .take(50)
+        .flatten()
+        .map(|breakage| breakage.kind);
+    assert!(kinds.all(|kind| matches!(kind, Kind::Slow(..))));
+}
+
 /// The first `count` breakages of `seed`, as the night prints them.
 fn printed(seed: u64, count: usize) -> Vec<String> {
-    Order::new(seed)
+    Order::new(seed, Breaks::Everything)
         .take(count)
         .flatten()
         .map(|breakage| breakage.to_string())
@@ -43,7 +52,7 @@ fn prf_9_2_the_same_seed_gives_the_same_order_of_breakages() {
 
 #[test]
 fn prf_9_1_a_night_holds_every_breakage_and_no_clock_past_10_seconds() {
-    let kinds: Vec<Kind> = Order::new(1)
+    let kinds: Vec<Kind> = Order::new(1, Breaks::Everything)
         .take(200)
         .flatten()
         .map(|breakage| breakage.kind)
@@ -257,10 +266,22 @@ fn prf_9_2_a_night_is_repeated_with_its_seed_and_its_minutes() {
         Settings::read(&arguments, &variable)
     };
     let night = read(&[]).unwrap();
-    assert_eq!((night.seed, night.lasts), (None, Duration::from_hours(1)));
+    let night_of_an_hour = Plan {
+        seed: 9,
+        lasts: Duration::from_hours(1),
+        breaks: Breaks::Everything,
+    };
+    assert_eq!(night.plan(9), night_of_an_hour);
     let again = read(&["--seed", "7", "--minutes", "2"]).unwrap();
-    assert_eq!((again.seed, again.lasts), (Some(7), Duration::from_mins(2)));
-    for wrong in [&["--seed"][..], &["--seed", "x"], &["--hours", "2"]] {
+    assert_eq!(again.plan(9).to_string(), "--seed 7 --minutes 2");
+    let slow = read(&["--only", "slow", "--seed", "3"]).unwrap().plan(9);
+    assert_eq!(slow.to_string(), "--seed 3 --minutes 60 --only slow");
+    for wrong in [
+        &["--seed"][..],
+        &["--seed", "x"],
+        &["--hours", "2"],
+        &["--only", "x"],
+    ] {
         assert_eq!(read(wrong), Err(USAGE.to_owned()));
     }
     assert_eq!(night.address(), "127.0.0.1:8333".parse().ok());

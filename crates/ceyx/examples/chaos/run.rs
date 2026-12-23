@@ -10,7 +10,7 @@ use ceyx_crypto::SystemRandomness;
 use crate::night::{self, Ended};
 use crate::people::{AUTHORS_AT_WORK, READER_TEAM, team};
 use crate::servers::Servers;
-use crate::settings::Settings;
+use crate::settings::{Plan, Settings};
 use crate::shared::Shared;
 
 /// The exit code of a night in which something did not hold.
@@ -55,8 +55,8 @@ async fn night_of(settings: &Settings) -> ExitCode {
     let (Ok(drawn), Ok(run)) = (drawn, run) else {
         return not_run("no randomness");
     };
-    let seed = settings.seed.unwrap_or(u64::from(drawn));
-    print(&format!("seed {seed}"));
+    let plan = settings.plan(u64::from(drawn));
+    print(&format!("seed {}", plan.seed));
     let prefix = format!("chaos-{}", run.hyphenated());
     let folder = std::env::temp_dir().join(&prefix);
     print(&format!("the servers print in {}", folder.display()));
@@ -64,18 +64,18 @@ async fn night_of(settings: &Settings) -> ExitCode {
     teams.push(READER_TEAM.to_owned());
     let clock: Arc<dyn Clock> = clock;
     let places = (folder, prefix.as_str());
-    let servers = Servers::start(settings, places, &teams, seed, Arc::clone(&clock)).await;
+    let servers = Servers::start(settings, places, &teams, plan.seed, Arc::clone(&clock)).await;
     let servers = match servers {
         Ok(servers) => servers,
         Err(wrong) => return not_run(&wrong),
     };
     let shared = Arc::new(Shared::new(Arc::new(servers), clock));
-    let ended = night::run(&shared, seed, settings.lasts, &print).await;
-    told(&shared, &ended, seed, settings.lasts.as_secs() / 60)
+    let ended = night::run(&shared, plan, &print).await;
+    told(&shared, &ended, plan)
 }
 
-/// Prints how the night of `seed`, of `minutes`, ended.
-fn told(shared: &Shared, ended: &Ended, seed: u64, minutes: u64) -> ExitCode {
+/// Prints how the night of `plan` ended.
+fn told(shared: &Shared, ended: &Ended, plan: Plan) -> ExitCode {
     for (what, count) in shared.counts() {
         print(&format!("{count} acts {what}"));
     }
@@ -89,7 +89,7 @@ fn told(shared: &Shared, ended: &Ended, seed: u64, minutes: u64) -> ExitCode {
         print(problem);
     }
     print(&format!(
-        "FAIL PRF-9.3: {measured}; repeat it with: just chaos --seed {seed} --minutes {minutes}"
+        "FAIL PRF-9.3: {measured}; repeat it with: just chaos {plan}"
     ));
     ExitCode::from(FAILED)
 }

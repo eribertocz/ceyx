@@ -110,42 +110,69 @@ impl fmt::Display for Breakage {
     }
 }
 
+/// What a night may break.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Breaks {
+    /// Everything.
+    Everything,
+    /// Only the time of the store: people then give up while their acts are under way, which is
+    /// the smallest order that showed a writer left without the end of its sequence (PRF-9.4,
+    /// STO-3.17).
+    OnlySlow,
+}
+
 /// The breakages of a night, in their order.
-pub(crate) struct Order(Dice);
+pub(crate) struct Order {
+    /// The dice they are drawn with.
+    dice: Dice,
+    /// What may break.
+    breaks: Breaks,
+}
 
 impl Order {
-    /// The order of `seed`.
-    pub(crate) const fn new(seed: u64) -> Self {
-        Self(Dice::new(seed, STREAM))
+    /// The order of `seed`, of what `breaks` allows.
+    pub(crate) const fn new(seed: u64, breaks: Breaks) -> Self {
+        Self {
+            dice: Dice::new(seed, STREAM),
+            breaks,
+        }
     }
 
     /// A server.
     fn server(&self) -> usize {
         let servers = std::array::from_fn::<usize, SERVERS, _>(|server| server);
-        self.0.one(&servers).copied().unwrap_or_default()
+        self.dice.one(&servers).copied().unwrap_or_default()
     }
 
     /// Whom the store is broken for.
     fn reach(&self) -> Reach {
-        if self.0.happens(50) {
+        if self.dice.happens(50) {
             Reach::All
         } else {
             Reach::One(self.server())
         }
     }
 
+    /// A store that is slow.
+    fn slow(&self) -> Kind {
+        Kind::Slow(self.reach(), self.dice.time(100, 6_000))
+    }
+
     /// What is broken next.
     fn kind(&self) -> Kind {
-        match self.0.below(8) {
+        if self.breaks == Breaks::OnlySlow {
+            return self.slow();
+        }
+        match self.dice.below(8) {
             0..=2 => Kind::Kill(self.server()),
             3 => Kind::Cut(self.reach()),
-            4 => Kind::Slow(self.reach(), self.0.time(100, 6_000)),
-            5 => Kind::Errors(self.reach(), 5 + self.0.below(96)),
-            6 => Kind::LostAnswers(self.reach(), 5 + self.0.below(96)),
+            4 => self.slow(),
+            5 => Kind::Errors(self.reach(), 5 + self.dice.below(96)),
+            6 => Kind::LostAnswers(self.reach(), 5 + self.dice.below(96)),
             _ => {
                 let server = self.server();
-                let far = i64::try_from(1 + self.0.below(MOST_CLOCK)).unwrap_or_default();
-                Kind::Clock(server, if self.0.happens(50) { far } else { -far })
+                let far = i64::try_from(1 + self.dice.below(MOST_CLOCK)).unwrap_or_default();
+                Kind::Clock(server, if self.dice.happens(50) { far } else { -far })
             }
         }
     }
@@ -153,14 +180,14 @@ impl Order {
     /// One breakage.
     fn one(&self) -> Breakage {
         let kind = self.kind();
-        let (least, most) = if self.0.happens(LONG_IN_HUNDRED) {
+        let (least, most) = if self.dice.happens(LONG_IN_HUNDRED) {
             LONG
         } else {
             SHORT
         };
         Breakage {
             kind,
-            lasts: self.0.time(least, most),
+            lasts: self.dice.time(least, most),
         }
     }
 }
@@ -171,7 +198,7 @@ impl Iterator for Order {
     /// The next breakages: one, or two at once one time in four.
     fn next(&mut self) -> Option<Vec<Breakage>> {
         let mut breakages = vec![self.one()];
-        if self.0.happens(25) {
+        if self.dice.happens(25) {
             breakages.push(self.one());
         }
         Some(breakages)

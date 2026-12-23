@@ -206,7 +206,8 @@ records run="night":
 # PRF-9: a night of 60 minutes that breaks three servers over the store of the environment
 # (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the job `chaos` of the workflow
 # `storage-load` runs it. `just chaos --seed <seed>` breaks the same things in the same order as the
-# night that printed that seed, and `--minutes <minutes>` lasts another time.
+# night that printed that seed, `--minutes <minutes>` lasts another time, and `--only slow` breaks
+# nothing but the time of the store.
 chaos *arguments:
     cargo build --locked --release -p ceyx --example chaos
     target/release/examples/chaos {{arguments}}

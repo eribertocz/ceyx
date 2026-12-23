@@ -13,6 +13,7 @@ use crate::dice::Dice;
 use crate::installation::session::Session;
 use crate::ledger::{Item, ItemKind};
 use crate::people::{AUTHORS_AT_WORK, Author, Secrets, administrator, reader, team, visit};
+use crate::settings::Plan;
 use crate::shared::{FAILS_CLOSED, SessionState, Shared};
 use crate::world::Act;
 
@@ -127,21 +128,15 @@ async fn prepare(
     Ok(session)
 }
 
-/// Runs the night of `seed` on what `shared` holds, for the time `lasts`, printing each breakage
-/// with `print`. It ends at the first thing that does not hold.
-pub(crate) async fn run(
-    shared: &Arc<Shared>,
-    seed: u64,
-    lasts: Duration,
-    print: &(dyn Fn(&str) + Sync),
-) -> Ended {
+/// Runs the night of `plan` on what `shared` holds, printing each breakage with `print`. It ends at the first thing that does not hold.
+pub(crate) async fn run(shared: &Arc<Shared>, plan: Plan, print: &(dyn Fn(&str) + Sync)) -> Ended {
     let mut people = JoinSet::new();
     let mut problems = are_ready(shared).await;
     let mut breakages = 0;
     if problems.is_empty() {
-        match prepare(shared, seed, &mut people).await {
+        match prepare(shared, plan.seed, &mut people).await {
             Ok(session) => {
-                (breakages, problems) = broken_again(shared, seed, lasts, &session, print).await;
+                (breakages, problems) = broken_again(shared, plan, &session, print).await;
             }
             Err(problem) => problems.push(problem),
         }
@@ -154,21 +149,20 @@ pub(crate) async fn run(
     }
 }
 
-/// Breaks, mends and looks until `lasts` has passed or something does not hold: how many times,
+/// Breaks, mends and looks until the time of `plan` has passed or something does not hold: how many times,
 /// and what.
 async fn broken_again(
     shared: &Arc<Shared>,
-    seed: u64,
-    lasts: Duration,
+    plan: Plan,
     administrator: &Session,
     print: &(dyn Fn(&str) + Sync),
 ) -> (usize, Vec<String>) {
     let start = shared.clock.monotonic();
-    let calm = Dice::new(seed, CALM_STREAM);
+    let calm = Dice::new(plan.seed, CALM_STREAM);
     let mut number = 0;
     let mut since = earlier(shared.clock.wall_time(), NIGHT_STARTED);
-    for breakages in Order::new(seed) {
-        if shared.since(start) >= lasts {
+    for breakages in Order::new(plan.seed, plan.breaks) {
+        if shared.since(start) >= plan.lasts {
             break;
         }
         number += 1;

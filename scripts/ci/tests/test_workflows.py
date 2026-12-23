@@ -446,6 +446,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("just records", records)
         self.assertIn("python3 scripts/ci/check_records.py compare night target/records.txt", records)
         self.assertIn("just chaos", run_blocks(found["chaos"]))
+        self.assertIn("just chaos --only slow --minutes 10", run_blocks(found["chaos"]))
         self.assertIn(IN_CONTAINER, found["browser-speed"])
         self.assertEqual(run_blocks(found["browser-speed"])[-1], "npm --prefix browser run speed")
         scripts = json.loads((ROOT / "browser" / "package.json").read_text(encoding="utf-8"))

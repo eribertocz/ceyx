@@ -527,6 +527,8 @@ jobs:
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: cargo install --locked just --version 1.59.0
       - run: just chaos
+      # PRF-9.4: the smallest order of a defect a night found, acts given up in a slow store.
+      - run: just chaos --only slow --minutes 10
       - name: Stop SeaweedFS
         if: always()
         run: docker rm --force seaweedfs > /dev/null 2>&1 || true
