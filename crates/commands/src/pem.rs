@@ -1,11 +1,22 @@
 //! The PEM text of a private key of the configuration read to the PKCS #8 document that Crypto
-//! opens (CFG-3.23, CFG-3.25). The text and the document are never printed (ENG-3.10).
+//! opens (CFG-3.23, CFG-3.25), and the keys that sign (REL-3.6). The text and the document are never printed (ENG-3.10).
+
+use ceyx_crypto::SigningKey;
 
 /// The line that opens the block of a PKCS #8 private key (RFC 7468 section 10).
 const BEGIN: &[u8] = b"-----BEGIN PRIVATE KEY-----";
 
 /// The line that closes it.
 const END: &[u8] = b"-----END PRIVATE KEY-----";
+
+/// The key of an item of `keys.signing`: 64 hexadecimal digits (REL-3.6) or a PEM block
+/// (CFG-3.23); `None` when it is neither, which the step `secrets` refuses.
+pub(crate) fn signing_key(item: &[u8]) -> Option<SigningKey> {
+    SigningKey::from_hexadecimal(item).ok().or_else(|| {
+        let document = private_key_document(item)?;
+        SigningKey::from_pkcs8(&document).ok()
+    })
+}
 
 /// The bytes the base64 of the first block `PRIVATE KEY` of `pem` writes; `None` when there is
 /// no such block or its base64 is not valid.

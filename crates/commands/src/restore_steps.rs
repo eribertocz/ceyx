@@ -11,7 +11,7 @@ use ceyx_storage::store::{NamedStore, ObjectStore};
 use crate::arguments::Confirmation;
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::opened_store::{open_store, opening_step};
-use crate::ports::Ports;
+use crate::reach::Reach;
 use crate::runtime::on_current_thread;
 
 /// The steps after the opening of the store.
@@ -30,7 +30,7 @@ pub(crate) fn run_restore(
     named: Result<NamedStore, Failure>,
     archive: &Path,
     confirmation: Confirmation,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let opening = named.as_ref().ok().map(opening_step);
@@ -47,7 +47,7 @@ pub(crate) fn run_restore(
             }
         };
         lines.ok(Step::ArchiveRead)?;
-        store_steps(named, &verified, confirmation, ports, lines).await
+        store_steps(named, &verified, confirmation, reach, lines).await
     };
     on_current_thread(steps).unwrap_or_else(|| {
         lines
@@ -65,7 +65,7 @@ async fn store_steps(
     named: Result<NamedStore, Failure>,
     verified: &VerifiedArchive,
     confirmation: Confirmation,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let named = match named {
@@ -77,7 +77,7 @@ async fn store_steps(
         }
     };
     let opening = opening_step(&named);
-    let store = match open_store(named, ports).await {
+    let store = match open_store(named, reach).await {
         Ok(store) => store,
         Err(failure) => {
             return lines

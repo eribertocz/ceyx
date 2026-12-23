@@ -11,6 +11,7 @@ mod installation;
 mod schema;
 mod version_0_2_0;
 mod version_0_3_0;
+mod version_0_4_0;
 
 use crate::{
     Configuration, ConfigurationRefusal, Duration, Finding, KeyDefault, KeyPath, KeySpec, Registry,

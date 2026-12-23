@@ -1,4 +1,4 @@
-//! The client key of `identity.client_key` (CFG-3.25, SGN-2.12): its PEM text read to the
+//! The client key of an issuer entry (CFG-3.25, SGN-2.12): its PEM text read to the
 //! PKCS #8 document that Crypto opens. The text and the document are never printed or logged
 //! (ENG-3.10).
 

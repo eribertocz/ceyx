@@ -18,16 +18,16 @@ use ceyx_clock_and_randomness::Clock;
 use ceyx_configuration::{Configuration, KeyPath, Secrets};
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_crypto::{JsonWebKeySet, SigningKey, public_key_set};
+use ceyx_crypto::{JsonWebKeySet, public_key_set};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::store::{ObjectName, ObjectStore, named_store};
 
 use crate::arguments::AskedDays;
 use crate::calendar::Day;
-use crate::configuration_steps::read_configuration_and_secrets;
+use crate::configuration_steps::{ReadInputs, read_inputs};
 use crate::layout_commands::run_after_layout;
 use crate::lines::{Lines, OutputBroken, Step};
-use crate::pem::private_key_document;
+use crate::pem::signing_key;
 use crate::status::ExitStatus;
 use crate::storage_commands::Inputs;
 
@@ -62,18 +62,21 @@ pub(crate) fn activity_verify(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let (configuration, secrets) =
-        match read_configuration_and_secrets(path, inputs.registry, inputs.secrets, lines)? {
-            Ok(read) => read,
-            Err(status) => return Ok(status),
-        };
+    let ReadInputs {
+        configuration,
+        secrets,
+        reach,
+    } = match read_inputs(path, inputs, lines)? {
+        Ok(read) => read,
+        Err(status) => return Ok(status),
+    };
     let clock = &*inputs.ports.clock;
     let steps = async |store: &dyn ObjectStore, lines: &mut Lines<'_>| {
         let verified = verified(store, &configuration, &secrets, clock, asked).await;
         print_steps(verified, lines)
     };
     let named = named_store(&configuration);
-    let passed = run_after_layout(named, &LOG_STEPS, steps, inputs.ports, lines)?;
+    let passed = run_after_layout(named, &LOG_STEPS, steps, &reach, lines)?;
     lines.verdict(passed)
 }
 
@@ -142,7 +145,7 @@ fn published_keys(secrets: &Secrets) -> Result<JsonWebKeySet, Failure> {
         .list(&path)
         .unwrap_or_default()
         .iter()
-        .map(|value| SigningKey::from_pkcs8(&private_key_document(value.expose())?).ok())
+        .map(|value| signing_key(value.expose()))
         .collect::<Option<Vec<_>>>()
         .ok_or_else(Failure::internal)?;
     JsonWebKeySet::read(&canonical_bytes(&public_key_set(&keys))).map_err(|_| Failure::internal())

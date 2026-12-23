@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::duration::Duration;
-use crate::forms::{Credentials, Destination};
+use crate::forms::{Credentials, Destination, IssuerEntry};
 use crate::key::KeyPath;
 use crate::kind::Value;
 use crate::secret::SecretReference;
@@ -235,6 +235,54 @@ impl Configuration {
             Value::List(items) => Some(items),
             _ => None,
         }
+    }
+
+    /// The word of each group of the key `path`, if it has a mapping (REL-3.5).
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyPath, Registry, read};
+    ///
+    /// let mapping = KeyPath::parse("roles.mapping").unwrap();
+    /// let folder = if cfg!(windows) { "C:\\ceyx" } else { "/srv/ceyx" };
+    /// let configuration = read(
+    ///     &format!("[storage]\nfolder = '{folder}'\n"),
+    ///     &Registry::installation(),
+    /// )
+    /// .unwrap();
+    /// assert!(configuration.mapping(&mapping).is_none());
+    /// ```
+    #[must_use]
+    pub fn mapping(&self, path: &KeyPath) -> Option<&BTreeMap<String, &'static str>> {
+        match self.value(path)? {
+            Value::Mapping(mapping) => Some(mapping),
+            _ => None,
+        }
+    }
+
+    /// The issuer entries of `identity.issuers`, in their order (REL-3.4); none when the
+    /// configuration has none.
+    ///
+    /// ```
+    /// use ceyx_configuration::{Registry, read};
+    ///
+    /// let folder = if cfg!(windows) { "C:\\ceyx" } else { "/srv/ceyx" };
+    /// let file = format!("[storage]\nfolder = '{folder}'\n");
+    /// let configuration = read(&file, &Registry::installation()).unwrap();
+    /// assert_eq!(configuration.issuers().count(), 0);
+    /// ```
+    pub fn issuers(&self) -> impl Iterator<Item = &IssuerEntry> {
+        let entries = KeyPath::known("identity", "issuers");
+        self.values
+            .get(&entries)
+            .into_iter()
+            .flat_map(|value| match value {
+                Value::List(items) => items.as_slice(),
+                _ => &[],
+            })
+            .filter_map(|item| match item {
+                Value::IssuerEntry(entry) => Some(&**entry),
+                _ => None,
+            })
     }
 
     /// The reference to the secret of the key `path`, if it has one of that kind.

@@ -73,6 +73,25 @@ impl ClientKey {
                 Ed25519KeyPair::from_pkcs8_maybe_unchecked(document).map(KeyPairOfType::Ed25519)
             })
             .map_err(|_| KeyNotAccepted)?;
+        Self::of(pair)
+    }
+
+    /// The Ed25519 key whose private key is `private_key` (RFC 8032, 5.1.5).
+    ///
+    /// # Errors
+    ///
+    /// [`KeyNotAccepted`] when the library does not accept it.
+    pub(crate) fn from_ed25519(private_key: &[u8; 32]) -> Result<Self, KeyNotAccepted> {
+        let pair = Ed25519KeyPair::from_seed_unchecked(private_key).map_err(|_| KeyNotAccepted)?;
+        Self::of(KeyPairOfType::Ed25519(pair))
+    }
+
+    /// The key of `pair`, with its public key and its thumbprint.
+    ///
+    /// # Errors
+    ///
+    /// [`KeyNotAccepted`] when the library gives a public key of an unexpected form.
+    fn of(pair: KeyPairOfType) -> Result<Self, KeyNotAccepted> {
         let public = public_key_of(&pair).ok_or(KeyNotAccepted)?;
         let thumbprint = thumbprint_of(&public);
         Ok(Self {

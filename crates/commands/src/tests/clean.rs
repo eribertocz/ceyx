@@ -22,7 +22,7 @@ use ceyx_storage::work::{CleaningPhase, Work, WorkStep, read_work};
 
 use super::activity::{FIRST_DAY, Log};
 use super::store_cases::{TestStore, block, content_object};
-use super::version_0_3_0::{SIGNING_KEY, configuration_0_3_0, run_0_3_0};
+use super::version_0_4_0::{SIGNING_KEY, configuration_0_4_0, run_0_4_0};
 use super::{Outcome, START_NANOSECONDS, randomness, store_folder};
 use crate::ExitStatus;
 use crate::clean::{CleanSettings, Stopped, turn};
@@ -46,7 +46,7 @@ fn clock_after(hours: u64) -> Arc<ManualClock> {
 
 /// Runs `ceyx storage clean` on `configuration`, `hours` after the time of the tests.
 fn clean(configuration: &Path, hours: u64) -> Outcome {
-    run_0_3_0(CLEAN, configuration, clock_after(hours), &[])
+    run_0_4_0(CLEAN, configuration, clock_after(hours), &[])
 }
 
 /// The number of the last step of the cleaning work of `store`, and its phase.
@@ -112,7 +112,7 @@ fn trashed_entry(store: &TestStore) -> (Identifier, String) {
 #[test]
 fn adm_7_16_sto_9_10_test_case_24_the_first_run_condemns_and_the_one_24_hours_later_deletes() {
     let folder = store_folder("clean-twice");
-    let configuration = configuration_0_3_0("clean-twice", &folder, "");
+    let configuration = configuration_0_4_0("clean-twice", &folder, "");
     let store = TestStore::open(&folder, 0);
     let (id, content) = trashed_entry(&store);
     let passes = |hours| {
@@ -141,7 +141,7 @@ fn adm_7_16_sto_9_10_test_case_24_the_first_run_condemns_and_the_one_24_hours_la
 #[test]
 fn adm_7_16_sto_9_9_the_command_cleans_when_the_configuration_says_command() {
     let folder = store_folder("clean-by-command");
-    let configuration = configuration_0_3_0("clean-by-command", &folder, "");
+    let configuration = configuration_0_4_0("clean-by-command", &folder, "");
     let text = std::fs::read_to_string(&configuration).unwrap();
     let by_command = text.replace("[storage]\n", "[storage]\ncleaning = \"command\"\n");
     std::fs::write(&configuration, by_command).unwrap();
@@ -156,7 +156,7 @@ fn adm_7_16_con_15_7_test_case_15_the_records_of_a_day_removed_are_recorded_by_t
     let clean = |days: u64| {
         let clock = ManualClock::new(WallTime::from_unix_nanoseconds(FIRST_DAY));
         clock.advance(Duration::from_hours(24 * days));
-        run_0_3_0(CLEAN, &log.configuration, Arc::new(clock), &[]).output
+        run_0_4_0(CLEAN, &log.configuration, Arc::new(clock), &[]).output
     };
     let passed = format!("{OPENED}{TURNED}");
     assert_eq!(clean(410), passed);
@@ -254,9 +254,9 @@ fn other_step(body: &[u8]) -> Vec<u8> {
 
 /// One turn on `store`, `hours` after the time of the tests, with the settings of 0.3.0.
 fn turned(name: &str, store: &dyn ObjectStore, hours: u64) -> Result<(), Stopped> {
-    let configuration = configuration_0_3_0(name, &std::env::temp_dir(), "");
+    let configuration = configuration_0_4_0(name, &std::env::temp_dir(), "");
     let text = std::fs::read_to_string(configuration).unwrap();
-    let read_configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let read_configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
     let mut source = super::serve::secrets();
     source
         .variables
@@ -331,11 +331,11 @@ fn adm_7_16_a_phase_that_fails_names_the_object() {
 #[test]
 fn adm_7_17_storage_check_reads_the_sequences_and_the_content_of_0_3_0() {
     let folder = store_folder("clean-check");
-    let configuration = configuration_0_3_0("clean-check", &folder, "");
+    let configuration = configuration_0_4_0("clean-check", &folder, "");
     let store = TestStore::open(&folder, 0);
     let (id, content) = trashed_entry(&store);
     let check = || {
-        let outcome = run_0_3_0(&["storage", "check"], &configuration, clock_after(0), &[]);
+        let outcome = run_0_4_0(&["storage", "check"], &configuration, clock_after(0), &[]);
         outcome.output
     };
     let opened = "ok configuration\nok secrets\nok storage.folder\nok storage.contents\n";
@@ -359,7 +359,7 @@ fn adm_7_16_nothing_is_cleaned_without_a_configuration_or_a_store_that_answers()
         outcome.output
     );
     let folder = store_folder("clean-no-answer");
-    let configuration = configuration_0_3_0("clean-no-answer", &folder, "");
+    let configuration = configuration_0_4_0("clean-no-answer", &folder, "");
     // A file where the store keeps a folder: what is under it cannot be listed.
     std::fs::write(folder.join("work"), "no folder").unwrap();
     let outcome = clean(&configuration, 0);

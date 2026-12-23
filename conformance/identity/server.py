@@ -60,18 +60,18 @@ class Server:
         return self.folder / "ceyx.toml"
 
     def configuration_text(self):
-        """The configuration of 0.3.0: the store in the folder, TLS with the certificate of
+        """The configuration of 0.4.0: the store in the folder, TLS with the certificate of
         `localhost`, the provider as issuer, and the readers' group as the role of readers."""
         return (
             f"[storage]\nfolder = '{self.folder / 'store'}'\n\n"
-            f'[server]\naddress = "{SERVER_ADDRESS}"\nlisten = "127.0.0.1:{self.port}"\n'
+            f'[server]\naddress = "{SERVER_ADDRESS}"\nlisten_port = {self.port}\n'
             'tls_certificate = { env = "TLS_CERTIFICATE" }\ntls_key = { env = "TLS_KEY" }\n\n'
-            f'[identity]\nissuer = "{self.issuer}"\nclient_id = "{CLIENT_ID}"\n'
+            f'[[identity.issuers]]\nid = "people"\nissuer = "{self.issuer}"\nclient_id = "{CLIENT_ID}"\n'
             'client_secret = { env = "CLIENT_SECRET" }\n\n'
             f'[roles]\nreaders = ["{READERS_GROUP}"]\n\n'
             '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n'
             'signing = [{ env = "SIGNING_KEY" }]\n\n'
-            '[accipiter]\nresource = "https://accipiter.example"\n'
+            '[accipiter]\naddress = "https://accipiter.example"\n'
         )
 
     def environment(self):
