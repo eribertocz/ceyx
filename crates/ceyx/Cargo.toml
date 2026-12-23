@@ -40,3 +40,11 @@ ceyx-sign-in.workspace = true
 ceyx-limits.workspace = true
 ceyx-events.workspace = true
 ceyx-library.workspace = true
+
+[dev-dependencies]
+ceyx-archive.workspace = true
+
+[[example]]
+name = "chaos"
+path = "examples/chaos/main.rs"
+test = true
