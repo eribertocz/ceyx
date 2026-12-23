@@ -28,7 +28,7 @@ function act(name: string): (page: Page) => Promise<void> {
   return async (page) => {
     await press(/^Actions for/)(page);
     await page.getByRole("menuitem", { name, exact: true }).tap();
-    await page.getByRole(/^Forget/.test(name) ? "alertdialog" : "dialog").waitFor();
+    await page.getByRole(name.startsWith("Forget") ? "alertdialog" : "dialog").waitFor();
   };
 }
 
