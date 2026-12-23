@@ -7,7 +7,7 @@ The plan of the version in course, that of the next one, and the state of each o
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
 Theme: Delivery (RDM-2). Target date: 2026-12-29 (estimate), or five days after the approval of
-this plan if that is earlier (RDM-8.2). 51 rules (`coverage/0.4.0.md`), most in chapters 28
+this plan if that is earlier (RDM-8.2). 66 rules (`coverage/0.4.0.md`), most in chapters 28
 (`behavior/delivery.md`) and 29 (`interface/excellence.md`), and the records and chaos of `engineering/records.md`.
 
 What a person can do at the end: install, upgrade, back up and move Ceyx with `ornis`, every file
@@ -26,21 +26,19 @@ is started from this session, and none has a pull request before 0.3.0 is releas
 |---|---|---|---|---|---|---|
 | 1 | Configuration | #772 | REL-3 | Large | — | Release of 0.3.0 |
 | 1 | Release | #773 | REL-1, REL-2.1 to REL-2.3, REL-2.5 | Large | — | Release of 0.3.0 |
-| 1 | Records and chaos | #777 | PRF-8, PRF-9 | Large | — | Release of 0.3.0 |
+| 1 | Records and chaos | #777 | PRF-8, PRF-9, UXQ-5.3, UXQ-6.2 | Large | — | Release of 0.3.0 |
 | 1 | Checks of the code | #778 | ENG-3.3, ENG-3.11, ENG-5.8 | Medium | `spec/browser-lint` | Release of 0.3.0 |
-| 1 | Finish of the interface | #779 | DSG-11 | Large | — | Release of 0.3.0 |
+| 1 | Finish of the interface | #779 | DSG-11, DSG-12, UXQ-5 and UXQ-6 but UXQ-5.3 and UXQ-6.2 | Large | — | Release of 0.3.0 |
 | 2 | Commands and logs | #774 | REL-4, REL-2.4, STO-5.17 | Medium | — | #772 |
 | 2 | Sign-in | #775 | REL-5 | Large | `spec/delivery-contracts` | #772 |
 | 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #772, #779 |
 
-**The visual direction, first.** The maintainer found the screens of 0.3.0 plain (2026-12-22), and
-DSG-11 corrects details only. So, before this plan is approved, the specification author presents
-two or three visual directions as pages that open on a phone, each with Home, a folder and Health
-in light and dark: color, type, cards, space and depth. The maintainer chooses one. It is then
-written in `interface/design-system.md` (DSG-2, DSG-4 to DSG-7) and in DSG-11, and #779, which today
-allows no new design token, is rewritten to bring it to every screen. #779 does not start before.
+**The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
+visual direction "Depth" (DSG-12) and asked for the finish to go beyond the sketch: UXQ-5 (how it
+moves and feels) and UXQ-6 (how it is made). #772, #773, #777 and #778 start once 0.3.0 is
+released; #779 and #776 wait for their final sketches.
 
-**Sketches to approve before this plan (FLU-6.6), all of kind Final:** every screen of 0.2.0 and
+**Sketches to approve before #779 and #776 (FLU-6.6), all of kind Final, one page:** every screen of 0.2.0 and
 0.3.0 in the chosen direction (#779), the Sign-in screen with several issuers and the read-only
 notice (#776).
 

@@ -109,6 +109,62 @@ every component a later version adds to a dashboard.
   one table and one filter in at most 10 minutes. It is one of the tasks of TST-2.6; everybody
   but one reaches it, or the version waits.
 
+## UXQ-5 How it moves and how it feels
+
+The maintainer asked on 2026-12-23 that the finish go beyond the sketch they approve: the sketch
+says how a screen looks, and this section how it behaves in the hand.
+
+- **UXQ-5.1.** **One grammar of movement.** These are the movements of the application, and no
+  screen or component has another. Each says where a thing comes from or goes to. Durations and
+  easings are those of DSG-7:
+
+| What happens | How it moves |
+|---|---|
+| A press on a Button, a card or an item of a bar | It shrinks to 0.98 at once and returns on release: `duration.touch` |
+| A menu, a Select, a tooltip | It grows from 0.96, with its opacity, out of the corner next to what opened it: `duration.open`, `easing.enter` |
+| A dialog | It rises 8 px and grows from 0.98, with its opacity, and the scrim fades: `duration.open`, `easing.enter`. Under 640 px it comes up from the lower edge |
+| Any of them closing | The same way back: `duration.touch`, `easing.exit` |
+| Another screen | Only the content fades and rises 8 px: `duration.open`. The bars do not move |
+| The mark of the chosen item in tabs and segmented controls | It slides from the old one to the new one: `duration.open`, `easing.move` |
+| An item leaves, enters or changes place in a list | It fades; the others slide to their place: `duration.open`, `easing.move` |
+| The left bar expands or contracts | The content slides to its new place: `duration.open`, `easing.move` |
+| What was awaited arrives | It takes the place of its skeleton with a fade: `duration.touch` |
+
+- **UXQ-5.2.** **It is never in the way.** A movement reversed halfway goes back from where it is,
+  without a jump, and none waits in a queue. Nothing moves by itself, repeats or calls attention,
+  except the marks of waiting. No movement delays the act it shows. Reduced motion is DSG-7.3.
+- **UXQ-5.3.** **It is smooth on an ordinary phone.** Each movement of UXQ-5.1 and the scrolling of
+  each list keep 60 frames per second (PRF-1.1) with the processor slowed 4 times and lists of
+  10 000 items. Measured every night, beside PRF-8.5. [to measure before 0.4.0]
+- **UXQ-5.4.** **Seen as a film.** Each movement of UXQ-5.1 has image tests of its start, its 25,
+  50 and 75 % and its end, with the clock of the animation set by the test, in the light and dark
+  themes. The preview (CIN-3.6) plays them, so that the maintainer sees the movement and not only
+  its end.
+- **UXQ-5.5.** **What is the person's own does not wait.** A favorite, a pin and a preference show
+  their new state in the frame after the press, before the server answers. A refusal brings back
+  the old state with the notice of its code (ERR-5.10). An act on what others share waits for the
+  server and says so (DSG-6.3).
+
+## UXQ-6 How the interface is made
+
+- **UXQ-6.1.** **The look lives in one place.** Colors, shadows, radii, type and movements are in the
+  design layer and the base components. A screen only places components: its styles set layout and
+  nothing else, and `styles` fails otherwise. So a change of look touches no screen.
+- **UXQ-6.2.** **It does not grow with the data or with time.** A list of 10 000 items keeps at most
+  200 rows in the page. After its walk is done 50 times in one window, a screen holds no
+  element that left the page, and its memory is at most 10 % above that after the 5th.
+  Measured every night. [to measure before 0.4.0]
+- **UXQ-6.3.** **It does not get heavier.** Each screen is a chunk of its own, loaded when it is
+  first opened and prepared when a pointer or the focus reaches its link. The bytes of the entry
+  chunk and of each screen are committed; a pull request that raises one by more than 2 % says
+  why, and the bound of PRF-3.17 never rises for a look.
+- **UXQ-6.4.** **Used before it is shown.** Before the maintainer is asked to see a pull request that
+  draws a screen, the specification author uses its preview at 390 and 1 440 px, in the light and
+  dark themes, with the keyboard alone and with reduced motion, compares it with the approved
+  sketch, and writes in the pull request what they found. A finish below the sketch, in one
+  detail, is a blocking finding (FLU-6.2). A finish above it needs no new sketch while no part, text
+  or place changes.
+
 ## Test cases
 
 | # | Input | Expected | Rule |
@@ -127,3 +183,10 @@ every component a later version adds to a dashboard.
 | 12 | `scatter` with 50 000 members, `line` with 8 series of 10 000 points | Drawn within 500 ms; the detail window follows the pointer within 100 ms | UXQ-3.3 |
 | 13 | A tab of 50 panels; one dragged across it for 5 s, dropped, undone | 60 frames per second; undone within 100 ms, each panel back in its place | UXQ-4.1 |
 | 14 | Three panels placed by hand; a fourth added by typing; "Arrange" not pressed | The three where they were | UXQ-4.2 |
+| 15 | A menu opened and closed again at half its opening; a dialog closed with Escape at 25 % | Each goes back from where it was; no frame jumps; the act of the press is done at once | UXQ-5.2 |
+| 16 | A component with a transition of its own, outside the grammar; a screen that sets a shadow | `styles` fails and names both | UXQ-5.1, UXQ-6.1 |
+| 17 | People, Folders and Activity with 10 000 items scrolled for 5 s, the processor slowed 4 times | 60 frames per second; at most 200 rows in the page | UXQ-5.3, UXQ-6.2 |
+| 18 | The five images of each movement in two themes; the same with reduced motion | Equal to the approved ones; only opacity changes | UXQ-5.4 |
+| 19 | The star of a card pressed with a server that answers after 2 s, then one that refuses | Filled in the next frame; empty again, with the notice of the code | UXQ-5.5 |
+| 20 | The walk of each screen done 50 times in one window | No detached element; memory at most 10 % above the 5th | UXQ-6.2 |
+| 21 | A pull request that adds 3 % to a screen without a reason | The check fails and names the screen and its bytes | UXQ-6.3 |

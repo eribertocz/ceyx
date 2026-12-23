@@ -199,6 +199,7 @@ Where every chapter and every rule lives.
 | DSG-9 | Languages | [`interface/design-system.md`](interface/design-system.md) | DSG-9.1, DSG-9.2, DSG-9.3, DSG-9.4 |
 | DSG-10 | The catalog of base components | [`interface/components.md`](interface/components.md) | DSG-10.1, DSG-10.2, DSG-10.3, DSG-10.4, DSG-10.5, DSG-10.6, DSG-10.7 |
 | DSG-11 | The finish of the components, from 0.4.0 | [`interface/components.md`](interface/components.md) | DSG-11.1, DSG-11.2, DSG-11.3, DSG-11.4, DSG-11.5, DSG-11.6 |
+| DSG-12 | Depth, from 0.4.0 | [`interface/components.md`](interface/components.md) | DSG-12.1, DSG-12.2, DSG-12.3, DSG-12.4, DSG-12.5, DSG-12.6, DSG-12.7 |
 | DSH-1 | Parts of the dashboard screen | [`interface/dashboard.md`](interface/dashboard.md) | DSH-1.1, DSH-1.2, DSH-1.3, DSH-1.4, DSH-1.5, DSH-1.6 |
 | DSH-2 | Filters | [`interface/dashboard.md`](interface/dashboard.md) | DSH-2.1, DSH-2.2, DSH-2.3, DSH-2.4, DSH-2.5, DSH-2.6, DSH-2.7, DSH-2.8, DSH-2.9, DSH-2.10, DSH-2.11, DSH-2.12, DSH-2.13, DSH-2.14, DSH-2.15, DSH-2.16, DSH-2.17, DSH-2.18, DSH-2.19, DSH-2.20, DSH-2.21, DSH-2.22, DSH-2.23, DSH-2.24, DSH-2.25, DSH-2.26, DSH-2.27, DSH-2.28, DSH-2.29, DSH-2.30, DSH-2.31, DSH-2.32, DSH-2.33, DSH-2.34, DSH-2.35 |
 | DSH-3 | The reach of a filter, in view | [`interface/dashboard.md`](interface/dashboard.md) | DSH-3.1, DSH-3.2, DSH-3.3, DSH-3.4, DSH-3.5, DSH-3.6 |
@@ -403,6 +404,8 @@ Where every chapter and every rule lives.
 | UXQ-2 | Before it is built | [`interface/excellence.md`](interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4 |
 | UXQ-3 | Every component that shows or asks for data | [`interface/excellence.md`](interface/excellence.md) | UXQ-3.1, UXQ-3.2, UXQ-3.3, UXQ-3.4, UXQ-3.5, UXQ-3.6 |
 | UXQ-4 | The builder of dashboards | [`interface/excellence.md`](interface/excellence.md) | UXQ-4.1, UXQ-4.2, UXQ-4.3 |
+| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5 |
+| UXQ-6 | How the interface is made | [`interface/excellence.md`](interface/excellence.md) | UXQ-6.1, UXQ-6.2, UXQ-6.3, UXQ-6.4 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |
 | VIS-3 | Order | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-3.1, VIS-3.2 |

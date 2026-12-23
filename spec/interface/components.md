@@ -125,6 +125,45 @@ from 0.4.0. No text, key, role or act changes.
 | `common.copy` | Copy {name} | Copiar {name} | DSG-11.6 |
 | `common.copied` | Copied | Copiado | DSG-11.6 |
 
+## DSG-12 Depth, from 0.4.0
+
+The visual direction the maintainer chose on 2026-12-23, "Depth": a deep bar in the color of the
+brand, light surfaces that float over the page, and one strong color for the main act. Where this
+section and an earlier one differ in how something is drawn, this one holds from 0.4.0.
+
+- **DSG-12.1.** **New roles.** They join the closed list of DSG-2.3. "Brand 9" is the ninth step
+  of the brand scale (DSG-2.2), the blue scale without a brand (DSG-2.5 replaces them step for step):
+
+| Role | Light | Dark | High-contrast light | High-contrast dark |
+|---|---|---|---|---|
+| `bar-surface` / `bar-text` | brand 9 / brand 2 | `#16191d` / `#c9ced6` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
+| `bar-selected-surface` / `bar-selected-text` | brand 7 / `#ffffff` | brand 7 / `#ffffff` | brand 1 / `#0e1116` | brand 9 / `#ffffff` |
+| `hero-surface` / `hero-text` | brand 9 / `#ffffff` | brand 9 / `#ffffff` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
+
+  Each pair is declared (DSG-2.4) and is of the kind text. The focus ring inside a bar or a hero
+  is its text color. A gradient goes only from one step of the brand scale to another, behind
+  these two surfaces; the check is made at the end nearer to the text color. High contrast and forced
+  colors have no gradient.
+- **DSG-12.2.** **Shadows.** Three tokens, `shadow.panel`, `shadow.raised` and `shadow.over`: a panel
+  at rest, a card under the pointer, a menu or a dialog. In the dark theme a 1 px `border` joins
+  each. They replace "border only" of DSG-5.3. High contrast and forced colors have none and keep
+  their borders (DSG-2.3). A shadow is never animated: a layer with the second one changes its
+  opacity (UXQ-1.4). A shadow never tells anything that a border, a text or a place does not.
+- **DSG-12.3.** **The bar.** Expanded at first from 1 024 px, contracted below. The person's choice
+  holds while the window is open (NAV-2.7). It does not cover the content when it expands.
+- **DSG-12.4.** **The icon of a row.** The kind of an item is drawn in a square of 40 px with
+  the radius of a panel, `selection` behind and `action` on it; a folder, in `skeleton` and
+  `text-muted`. It is decoration: the kind is also a text (NAV-18.3).
+- **DSG-12.5.** **A state is a chip.** "Reviewed", "Done", "Refused", "Failed", "Reachable" and every
+  word of state is an icon and its word on its state surface (DSG-2.6), with the radius `full`.
+- **DSG-12.6.** **What removes looks like it.** The button that confirms moving to the Trash bin,
+  forgetting a person or any act that takes something away is drawn on `negative` with the text
+  `text-on-action`; the first focus of its dialog is on "Cancel". Every other Primary Button is on
+  `action`.
+- **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows its layout: the
+  places of its panels as blocks of `selection`, without a figure or a name, so nothing of its data
+  is shown. A folder shows its icon.
+
 ## Test cases
 
 | # | Input | Expected | Rule |
@@ -152,3 +191,7 @@ from 0.4.0. No text, key, role or act changes.
 | 21 | Each area of Administration, each section of Preferences, each item of the bars, open | Drawn as Selected, and no other one; no underline in the list | DSG-11.4 |
 | 22 | The left bar with two pinned items, collapsed; the bottom bar at 390 px | Every icon 20 px on one center line; three equal columns | DSG-11.5 |
 | 23 | A server's configuration in Health; its Button pressed | 8 characters, no ellipsis; the 71 characters of the identity copied | DSG-11.6 |
+| 24 | The left bar, the hero of Home and each selected item in the four themes, with the blue scale and with a brand of 4 hues | Every pair at 4.5:1 or more, 7:1 in high contrast; no gradient in high contrast | DSG-12.1 |
+| 25 | A card, a menu and a dialog in the four themes and forced colors | The three shadows; a border with them in dark; borders alone in the others | DSG-12.2 |
+| 26 | The window opened at 1 440 and at 834 px; the bar contracted, another screen opened | Expanded; contracted; still contracted | DSG-12.3 |
+| 27 | The dialogs that move to the Trash bin and that forget a person; the one that creates a folder | The confirming button on `negative`, the focus on "Cancel"; on `action` | DSG-12.6 |
