@@ -19,7 +19,7 @@ Quality bar: `ornis-delivery check` with exit code 0 on every file; one attack c
 mixing two issuers; the images of the Sign-in screen with 2 and 8 issuers, of the read-only line and of
 every screen with its new finish (DSG-11), approved by the maintainer (FLU-6.5); every screen passes its walk (UXQ-1), from this version on; every bound of PRF-8.4 and PRF-8.5 measured.
 
-Nine issues, one for each area, medium or large (FLU-4.3): one session, one pull request each.
+Ten issues, one for each area, medium or large (FLU-4.3): one session, one pull request each.
 
 | Wave | Area | Issue | Rules | Size | Paired branch | Depends on |
 |---|---|---|---|---|---|---|
@@ -32,12 +32,14 @@ Nine issues, one for each area, medium or large (FLU-4.3): one session, one pull
 | 2 | Commands and logs | #803 (replaces #774) | REL-4, REL-2.4, STO-5.17 | Medium | — | #799 |
 | 2 | Sign-in | #804 (replaces #775) | REL-5 | Large | `spec/delivery-contracts` | #799 |
 | 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #799, #795 |
+| 3 | Observability | #805 | ADM-6.4, ADM-6.8 to ADM-6.15, CON-33.4 | Medium | — | #803, #801 |
 
 **The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
 visual direction "Depth" (DSG-12) and asked for the finish to go beyond the sketch: UXQ-5 (how it
 moves and feels) and UXQ-6 (how it is made). #772, #773, #777 and #778 started on
 2026-12-23; #799, #796, #793 and #795 replace #772, #777, #778 and #779, with files they needed.
 #801 repairs four defects of 0.3.0 that the nights of chaos found.
+#805 sends the metrics and the traces that no version ever sent, found while building #803.
 
 **Sketches (FLU-6.6), all of kind Final, approved by the maintainer on 2026-12-23 as the least the
 screens must be:** 25 on one page: every screen of 0.2.0 and 0.3.0 in the chosen direction (#779), the
