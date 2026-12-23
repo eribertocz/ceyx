@@ -45,3 +45,5 @@
 809 spec/depth
 801 spec/log-and-feeds
 804 spec/delivery-contracts
+806 spec/at-size
+810 spec/delivery-contracts
