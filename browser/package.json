@@ -15,7 +15,8 @@
     "image": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts --project 'image-chromium-*-en' --pass-with-no-tests",
     "interaction": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts --project 'interaction-chromium-*-en'",
     "accessibility": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts --project 'accessibility-chromium-*-en'",
-    "full-matrix": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts"
+    "full-matrix": "npm run generate && playwright test --config tests/end-to-end/playwright.config.ts",
+    "speed": "npm run generate && playwright test --config tests/speed/playwright.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
