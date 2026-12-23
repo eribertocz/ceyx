@@ -10,23 +10,15 @@ use ceyx_contracts::generated::{
     Uuid,
 };
 use ceyx_storage::sequence::StepWriter;
-use ceyx_telemetry::{ActivityOutcome, Metrics};
+use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex as AsyncMutex;
 use tokio::sync::oneshot;
 
 use super::act::{Act, Actor};
 use super::document::{Stored, record_of};
 use super::refusals::{Minute, Noted, Refusals, Summed};
-use crate::chain::records::{identifier, instant, safe_count};
-use crate::chain::{ChainWriter, WriteReport};
-
-/// A record waiting for its step, and who waits for it.
-struct Pending {
-    /// The record.
-    record: ActivityRecordDocument,
-    /// Where its outcome is sent; none for a record no act waits for.
-    answer: Option<oneshot::Sender<Result<(), Failure>>>,
-}
+use super::writing::{Pending, Writing};
+use crate::chain::records::{check_given, identifier, instant, safe_count};
 
 /// How an act without an item step ended (CON-15.4): `sign_in`, `sign_out`, `sessions_ended`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,8 +35,8 @@ pub enum Ended<'a> {
 ///
 /// Nothing here logs a record.
 pub struct Recorder<'a> {
-    /// The chain writer, held by the one call that writes.
-    writer: AsyncMutex<ChainWriter<'a>>,
+    /// The chain writer and what it writes, held by the one call that writes.
+    writing: AsyncMutex<Writing<'a>>,
     /// The records waiting for the writer.
     waiting: Mutex<Vec<Pending>>,
     /// The refusals of the current minute (CON-15.9).
@@ -65,7 +57,7 @@ impl<'a> Recorder<'a> {
     pub fn new(steps: StepWriter<'a>, metrics: Metrics) -> Self {
         let (clock, randomness, server) = (steps.clock, steps.randomness, steps.server.clone());
         Self {
-            writer: AsyncMutex::new(ChainWriter::new(steps)),
+            writing: AsyncMutex::new(Writing::new(steps)),
             waiting: Mutex::new(Vec::new()),
             refusals: Mutex::new(Refusals::default()),
             clock,
@@ -180,15 +172,14 @@ impl<'a> Recorder<'a> {
     ///
     /// # Errors
     ///
-    /// Those of [`ChainWriter::close`], and `CYX_ACT_UNAVAILABLE` when the sums cannot be
+    /// Those of [`ChainWriter::close`](crate::chain::ChainWriter::close), and `CYX_ACT_UNAVAILABLE` when the sums cannot be
     /// written.
     pub async fn close(&self) -> Result<(), Failure> {
         let summed = self.note_refusal(|refusals| ((), refusals.all()))?.1;
         self.queue_summed(summed)?;
-        let mut writer = self.writer.lock().await;
-        let report = write_waiting(&mut writer, self.take_waiting()?).await;
-        self.count(report.as_ref());
-        writer.close().await
+        let mut writing = self.writing.lock().await;
+        writing.write(self.take_waiting()?, &self.metrics).await;
+        writing.close().await
     }
 
     /// Writes `record` with every record waiting, and waits for its outcome.
@@ -202,21 +193,10 @@ impl<'a> Recorder<'a> {
             answer: Some(sender),
         })?;
         {
-            let mut writer = self.writer.lock().await;
-            let report = write_waiting(&mut writer, self.take_waiting()?).await;
-            self.count(report.as_ref());
+            let mut writing = self.writing.lock().await;
+            writing.write(self.take_waiting()?, &self.metrics).await;
         }
         receiver.await.unwrap_or_else(|_| Err(Failure::internal()))
-    }
-
-    /// Counts the records `report` wrote, by their stored outcome (ADM-6.4).
-    fn count(&self, report: Option<&Written>) {
-        let Some(written) = report else {
-            return;
-        };
-        for outcome in &written.outcomes {
-            self.metrics.activity_recorded(*outcome);
-        }
     }
 
     /// Runs `change` on the refusals.
@@ -287,8 +267,14 @@ impl<'a> Recorder<'a> {
         })
     }
 
-    /// Adds `pending` to the records waiting.
+    /// Adds `pending` to the records waiting, once checked, so that one record no step can hold
+    /// never keeps the others from being written.
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] for such a record, a defect of the caller.
     fn queue(&self, pending: Pending) -> Result<(), Failure> {
+        check_given(std::slice::from_ref(&pending.record))?;
         self.waiting
             .lock()
             .map_err(|_| Failure::internal())?
@@ -301,48 +287,6 @@ impl<'a> Recorder<'a> {
         Ok(std::mem::take(
             &mut *self.waiting.lock().map_err(|_| Failure::internal())?,
         ))
-    }
-}
-
-/// The stored outcomes of the records a write put in the chain.
-struct Written {
-    /// One per record written.
-    outcomes: Vec<ActivityOutcome>,
-}
-
-/// Writes `pending` with `writer` and sends each its outcome; `None` when nothing waited.
-async fn write_waiting(writer: &mut ChainWriter<'_>, pending: Vec<Pending>) -> Option<Written> {
-    if pending.is_empty() {
-        return None;
-    }
-    let (records, answers): (Vec<_>, Vec<_>) = pending
-        .into_iter()
-        .map(|pending| (pending.record, pending.answer))
-        .unzip();
-    let outcomes: Vec<ActivityOutcome> = records.iter().map(stored_outcome).collect();
-    let WriteReport { written, failure } = writer.write(records).await;
-    for (place, answer) in answers.into_iter().enumerate() {
-        let outcome = if place < written {
-            Ok(())
-        } else {
-            Err(failure.unwrap_or_else(Failure::internal))
-        };
-        if let Some(answer) = answer {
-            let _ = answer.send(outcome);
-        }
-    }
-    Some(Written {
-        outcomes: outcomes.into_iter().take(written).collect(),
-    })
-}
-
-/// The stored outcome of `record`, as the metric counts it.
-fn stored_outcome(record: &ActivityRecordDocument) -> ActivityOutcome {
-    match record.outcome {
-        ActivityRecordOutcome::Attempted => ActivityOutcome::Attempted,
-        ActivityRecordOutcome::Refused => ActivityOutcome::Refused,
-        ActivityRecordOutcome::Failed => ActivityOutcome::Failed,
-        ActivityRecordOutcome::Done | ActivityRecordOutcome::NotDone => ActivityOutcome::Done,
     }
 }
 

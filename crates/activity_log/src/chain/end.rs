@@ -2,7 +2,7 @@
 //! after a step it did not see (STO-3.5, STO-8.1, STO-8.3).
 
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::{ActivityRecordAct, Identity};
+use ceyx_contracts::generated::{ActivityRecordAct, Identity, Uuid};
 use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepRead, end_of, read_step};
 use ceyx_storage::store::ObjectStore;
 
@@ -29,18 +29,17 @@ pub(crate) struct DayChain {
     pub(crate) sequence: SequenceName,
     /// Its end, when this writer saw a step of it.
     pub(crate) end: Option<ChainEnd>,
+    /// Whether a step was sent after the end whose answer is not known: it failed, or its write
+    /// was dropped (STO-3.17). The end is read again before the next step.
+    pub(crate) in_doubt: bool,
 }
 
 /// The chain of the writer.
-#[derive(Default)]
 pub(crate) enum Chain {
     /// No chain is open, and the chain of the latest day has no step.
-    #[default]
     Absent,
-    /// A chain is open and this writer knows its end.
+    /// A chain is open.
     Open(DayChain),
-    /// A step of the chain failed: its end is read again before the next write.
-    Unsure(DayChain),
     /// The chain of the latest day ends with `chain_closed`: nothing is written to it.
     Closed,
 }
@@ -53,6 +52,14 @@ pub(crate) enum Found {
     Closed(Identity),
 }
 
+/// The end of a chain as it was read.
+pub(crate) struct EndRead {
+    /// What was found.
+    pub(crate) found: Found,
+    /// The identifiers of the records after the end the writer knew, in the order of the chain.
+    pub(crate) record_ids: Vec<Uuid>,
+}
+
 /// The end of `chain` in `store` (STO-3.5): its last step, by [`end_of`], and the records of
 /// the steps after the end this writer knew, read strictly (CON-41.1).
 ///
@@ -60,11 +67,17 @@ pub(crate) enum Found {
 ///
 /// `CYX_STO_CORRUPT` when a step is damaged or the chain is shorter than the end this writer
 /// saw; otherwise the failure of the store.
-pub(crate) async fn read_end(store: &dyn ObjectStore, chain: &DayChain) -> Result<Found, Failure> {
+pub(crate) async fn read_end(
+    store: &dyn ObjectStore,
+    chain: &DayChain,
+) -> Result<EndRead, Failure> {
     let Some(last) = end_of(store, &chain.sequence).await? else {
         return match chain.end {
             Some(_) => Err(corrupt()),
-            None => Ok(Found::Open(None)),
+            None => Ok(EndRead {
+                found: Found::Open(None),
+                record_ids: Vec::new(),
+            }),
         };
     };
     let (mut count, known) = chain
@@ -76,17 +89,19 @@ pub(crate) async fn read_end(store: &dyn ObjectStore, chain: &DayChain) -> Resul
     }
     let mut next = known.map_or(Some(StepNumber::FIRST), StepNumber::next);
     let mut tail = None;
+    let mut record_ids = Vec::new();
     while let Some(number) = next.filter(|number| *number <= last.number()) {
         let step = match read_step(store, &chain.sequence, number).await? {
             StepRead::Found(step) => step,
             StepRead::Absent => return Err(corrupt()),
         };
-        let group = read_group(&step)?;
-        count += group.records;
+        let mut group = read_group(&step)?;
+        count += group.record_ids.len();
+        record_ids.append(&mut group.record_ids);
         tail = Some(group);
         next = number.next();
     }
-    Ok(match tail {
+    let found = match tail {
         None => Found::Open(chain.end.clone()),
         Some(group) if group.last_act == ActivityRecordAct::ChainClosed => {
             Found::Closed(group.last)
@@ -96,5 +111,6 @@ pub(crate) async fn read_end(store: &dyn ObjectStore, chain: &DayChain) -> Resul
             last: group.last,
             count,
         })),
-    })
+    };
+    Ok(EndRead { found, record_ids })
 }

@@ -10,30 +10,31 @@ use super::serving::{connect, send, start};
 use crate::{TlsVersions, TrustedProxies};
 
 /// The preface of an HTTP/2 client, then an empty SETTINGS frame (RFC 9113, 3.4, 6.5).
-const HTTP_2_PREFACE: &[u8] =
+pub(super) const HTTP_2_PREFACE: &[u8] =
     b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n\x00\x00\x00\x04\x00\x00\x00\x00\x00";
 
 /// The type of a HEADERS frame (RFC 9113, 6.2).
-const HEADERS_FRAME: u8 = 1;
+pub(super) const HEADERS_FRAME: u8 = 1;
 
 /// The type of a SETTINGS frame (RFC 9113, 6.5).
 const SETTINGS_FRAME: u8 = 4;
 
-/// The HEADERS frame of `GET /healthz` on stream 1, ending the stream, in HPACK without
+/// The HEADERS frame of `GET /healthz` on the stream `stream_id`, ending the stream, in HPACK without
 /// Huffman coding (RFC 7541): `:method GET`, `:scheme https`, `:path /healthz`, `:authority`.
-fn healthz_headers_frame() -> Vec<u8> {
+pub(super) fn healthz_headers_frame(stream_id: u32) -> Vec<u8> {
     let mut block = vec![0x82, 0x87, 0x04, 8];
     block.extend_from_slice(b"/healthz");
     block.extend_from_slice(&[0x01, 12]);
     block.extend_from_slice(b"ceyx.example");
     let length = u8::try_from(block.len()).unwrap();
-    let mut frame = vec![0, 0, length, HEADERS_FRAME, 0x05, 0, 0, 0, 1];
+    let mut frame = vec![0, 0, length, HEADERS_FRAME, 0x05];
+    frame.extend_from_slice(&stream_id.to_be_bytes());
     frame.extend_from_slice(&block);
     frame
 }
 
 /// The next frame of `stream`: its type, its stream and its payload.
-async fn next_frame<S: AsyncReadExt + Unpin>(stream: &mut S) -> (u8, u32, Vec<u8>) {
+pub(super) async fn next_frame<S: AsyncReadExt + Unpin>(stream: &mut S) -> (u8, u32, Vec<u8>) {
     let mut header = [0; 9];
     stream.read_exact(&mut header).await.unwrap();
     let length =
@@ -52,7 +53,7 @@ async fn con_26_2_http_2_over_tls_when_the_client_chooses_it() {
         .unwrap();
     assert_eq!(stream.get_ref().1.alpn_protocol(), Some(&b"h2"[..]));
     stream.write_all(HTTP_2_PREFACE).await.unwrap();
-    stream.write_all(&healthz_headers_frame()).await.unwrap();
+    stream.write_all(&healthz_headers_frame(1)).await.unwrap();
     let (kind, _, _) = next_frame(&mut stream).await;
     assert_eq!(kind, SETTINGS_FRAME);
     let answer = loop {

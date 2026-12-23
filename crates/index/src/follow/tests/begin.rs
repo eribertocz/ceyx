@@ -1,7 +1,7 @@
 //! Where a follower begins: after the positions of a snapshot, or at the ends of the feeds; and
 //! the positions it reached (STO-5.5, STO-5.16, CON-54.2).
 
-use ceyx_storage::store::{ObjectName, ObjectStore};
+use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
 
 use super::{
     Handed, MemoryStore, OWN, Ports, RecordingSink, alive, announcement, feed_of, living, settled,
@@ -94,6 +94,88 @@ async fn sto_5_9_a_feed_silent_since_the_snapshot_is_closed_after_its_last_step(
     gone.round(&sink).await.unwrap();
     assert!(gone.positions().feeds.is_empty());
     assert!(step_at(&store, &feed, 2).await.is_none());
+}
+
+#[tokio::test]
+async fn sto_5_9_a_feed_whose_end_the_snapshot_had_read_gets_no_step_more() {
+    let store = MemoryStore::default();
+    let ports = Ports::new();
+    let mut writer = ports.server(&store, 0).await;
+    let feed = feed_of(writer.identity());
+    write(&mut writer, vec![alive("0.3.0")]).await;
+    let mut first = ports.follower(&store);
+    first.round(&RecordingSink::default()).await.unwrap();
+    let mut positions = first.positions();
+    writer.leave().await.unwrap();
+    positions.feeds[0].number = 2;
+
+    let mut second = after(&store, &ports, &positions);
+    ports.advance(91);
+    second.round(&RecordingSink::default()).await.unwrap();
+    assert!(second.positions().feeds.is_empty());
+    assert!(step_at(&store, &feed, 3).await.is_none());
+}
+
+/// A store where the object `late` comes when names are first listed.
+struct LateObject<'a> {
+    /// The store.
+    store: &'a MemoryStore,
+    /// The name and the bytes of the object.
+    late: (String, Vec<u8>),
+}
+
+impl ObjectStore for LateObject<'_> {
+    fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
+        self.store.create(name, body)
+    }
+
+    fn read<'a>(&'a self, name: &'a ObjectName, maximum: u64) -> StoreFuture<'a, ReadOutcome> {
+        self.store.read(name, maximum)
+    }
+
+    fn list<'a>(&'a self, prefix: &'a str) -> StoreFuture<'a, Vec<ObjectName>> {
+        self.store.put(&self.late.0, self.late.1.clone());
+        self.store.list(prefix)
+    }
+
+    fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
+        self.store.delete(name)
+    }
+}
+
+#[tokio::test]
+async fn sto_5_9_a_step_that_comes_while_its_feed_is_being_closed_is_read_first() {
+    let store = MemoryStore::default();
+    let ports = Ports::new();
+    let mut writer = ports.server(&store, 0).await;
+    let identity = writer.identity().clone();
+    write(&mut writer, vec![alive("0.3.0")]).await;
+    let mut first = ports.follower(&store);
+    first.round(&RecordingSink::default()).await.unwrap();
+    let positions = first.positions();
+    write(&mut writer, vec![alive("0.3.1")]).await;
+    let name = step_name(&feed_of(&identity), 2);
+    let object = ObjectName::new(&name).unwrap();
+    let ReadOutcome::Found(bytes) = store.read(&object, 1_000_000).await.unwrap() else {
+        panic!("the step was not written");
+    };
+    store.delete(&object).await.unwrap();
+
+    let late = LateObject {
+        store: &store,
+        late: (name, bytes),
+    };
+    let mut second =
+        Follower::after(&late, &ports.clock, &ports.follower, uuid(OWN), &positions).unwrap();
+    ports.advance(91);
+    let sink = RecordingSink::default();
+    second.round(&sink).await.unwrap();
+    assert!(step_at(&store, &feed_of(&identity), 3).await.is_none());
+    second.round(&sink).await.unwrap();
+    assert_eq!(
+        sink.take(),
+        [Handed::Records(identity, 2, vec![alive("0.3.1")])]
+    );
 }
 
 #[tokio::test]

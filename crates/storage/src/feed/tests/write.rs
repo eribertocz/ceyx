@@ -72,7 +72,7 @@ async fn sto_5_14_a_new_step_begins_at_the_record_that_would_pass_1_mib() {
 }
 
 #[tokio::test]
-async fn sto_5_14_a_failing_step_ends_the_write_and_the_next_continues_after_the_last_step() {
+async fn sto_5_14_a_failing_step_ends_the_write_and_the_next_writes_its_records_first() {
     let store = TestStore::failing_feed_create(2, false);
     let ports = Ports::new(4);
     let mut writer = start(&store, &ports).await;
@@ -83,7 +83,8 @@ async fn sto_5_14_a_failing_step_ends_the_write_and_the_next_continues_after_the
     assert_eq!((next.written, next.failure), (1, None));
     let feed = records_of(&store.inner, &feed_of(writer.identity())).await;
     let sizes: Vec<usize> = feed.iter().map(Vec::len).collect();
-    assert_eq!(sizes, [1_000, 1]);
+    assert_eq!(sizes, [1_000, 500, 1]);
+    assert_eq!(feed.concat()[..1_500], announcements(1_500));
     assert_identifiers_only(&store.inner).await;
 }
 
@@ -100,6 +101,28 @@ async fn sto_3_9_after_a_failing_step_that_was_stored_the_next_write_follows_it(
     let feed = records_of(&store.inner, &feed_of(writer.identity())).await;
     let sizes: Vec<usize> = feed.iter().map(Vec::len).collect();
     assert_eq!(sizes, [1_000, 500, 1]);
+}
+
+#[tokio::test]
+async fn sto_5_10_the_records_of_a_failed_write_make_a_sign_of_life_due_and_go_with_it() {
+    let store = TestStore::failing_feed_create(2, false);
+    let ports = Ports::new(8);
+    let mut writer = start(&store, &ports).await;
+    writer.write(vec![large_alive()]).await;
+    assert!(!writer.sign_of_life_due());
+    assert!(writer.write(vec![announcement(7)]).await.failure.is_some());
+    assert!(writer.sign_of_life_due());
+    let next = writer.write(vec![large_alive()]).await;
+    assert_eq!((next.written, next.failure), (1, None));
+    assert!(!writer.sign_of_life_due());
+    assert_eq!(
+        records_of(&store.inner, &feed_of(writer.identity())).await,
+        [
+            vec![large_alive()],
+            vec![announcement(7)],
+            vec![large_alive()]
+        ]
+    );
 }
 
 #[tokio::test]

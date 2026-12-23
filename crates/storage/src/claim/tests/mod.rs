@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 use ceyx_contracts::document::Identifier;
-use ceyx_contracts::generated::StepKind;
+use ceyx_contracts::generated::{EndReason, StepKind};
 
 use super::{ClaimHolders, ClaimKind, ClaimName, FoldedName, claim_name, release_name};
+use crate::removal::end_body;
 use crate::removal::tests::ports::{
     Ports, YieldingStore, code, published, put, raw_body, sequence, steps_of, tree_of,
 };
@@ -317,6 +318,63 @@ async fn sto_3_12_a_server_that_stopped_between_claim_and_item_step_gives_the_na
     let settles = settled[0].document().settles.as_ref().unwrap();
     assert_eq!(settles.sequence, stopped.sequence.as_str());
     assert_eq!(settles.number.get(), 1);
+}
+
+/// Ends the sequence of `item` with the step `removed` (CON-61.1).
+async fn remove(store: &FakeStore, item: &str) {
+    let entries = sequence(&format!("entries/{item}"));
+    let last = end_of(store, &entries).await.unwrap();
+    let removed = StepHolding::State(end_body(EndReason::Removed).unwrap());
+    put(store, &entries, last.as_ref(), removed).await;
+}
+
+#[tokio::test]
+async fn sto_3_12_con_61_1_the_claim_of_an_item_that_is_gone_is_over_and_nothing_follows_its_end() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let holders = Holders::default();
+    let claim = claim_of("sales");
+    claim_name(&ports.writer(&store), &holders, &claim, &id("d_a"))
+        .await
+        .unwrap();
+    remove(&store, "d_a").await;
+    ports.wait(11);
+    let given = claim_name(&ports.writer(&store), &holders, &claim, &id("d_b"))
+        .await
+        .unwrap();
+    assert_eq!(given.number.get(), 2);
+    assert_eq!(steps_of(&store, &sequence("entries/d_a")).await.len(), 1);
+}
+
+/// Holders whose item is removed right after its sequence was read.
+struct RemovedHolders<'a>(&'a FakeStore, Mutex<bool>);
+
+impl ClaimHolders for RemovedHolders<'_> {
+    fn holds<'a>(&'a self, item: &'a Identifier, _: &'a ClaimName) -> StoreFuture<'a, bool> {
+        Box::pin(async move {
+            let is_first = !std::mem::replace(&mut *self.1.lock().unwrap(), true);
+            if is_first {
+                remove(self.0, item.as_str()).await;
+            }
+            Ok(false)
+        })
+    }
+}
+
+#[tokio::test]
+async fn sto_3_12_con_61_1_an_item_removed_while_its_claim_is_settled_gets_no_void_step() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let claim = claim_of("sales");
+    let holders = RemovedHolders(&store, Mutex::new(false));
+    claim_name(&ports.writer(&store), &holders, &claim, &id("d_a"))
+        .await
+        .unwrap();
+    ports.wait(11);
+    claim_name(&ports.writer(&store), &holders, &claim, &id("d_b"))
+        .await
+        .unwrap();
+    assert_eq!(steps_of(&store, &sequence("entries/d_a")).await.len(), 1);
 }
 
 #[tokio::test]
