@@ -29,8 +29,9 @@ const WAY_STREAM: u64 = 100;
 /// The first status of an answer that does not say whether the act was done (STO-3.8).
 const STATUS_UNKNOWN: u16 = 500;
 
-/// The code of a server that did not follow the feeds in time (STO-5.10).
-const INDEX_BEHIND: &str = "CYX_STO_INDEX_BEHIND";
+/// The codes of a server that could not serve and did nothing: it did not follow the feeds in
+/// time (STO-5.10), or could not write the record of the act (CON-15.4).
+const NOTHING_DONE: [&str; 2] = ["CYX_STO_INDEX_BEHIND", "CYX_ACT_UNAVAILABLE"];
 
 /// The lists that together hold every item, with the most items of a page (CON-64).
 const LISTS: [&str; 4] = [
@@ -174,8 +175,7 @@ fn outcome_of(answer: Result<Answer, Silence>) -> Outcome {
         };
     }
     let code = answer.code();
-    // A server behind the feeds refuses before anything is done (STO-5.10).
-    if answer.status >= STATUS_UNKNOWN && code != INDEX_BEHIND {
+    if answer.status >= STATUS_UNKNOWN && !NOTHING_DONE.contains(&code.as_str()) {
         Outcome::Unknown(code)
     } else {
         Outcome::Refused(code)

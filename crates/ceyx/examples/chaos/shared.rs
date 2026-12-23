@@ -19,8 +19,9 @@ pub(crate) const FAILS_CLOSED: Duration = Duration::from_secs(10);
 /// The refusals the breakages explain at any time: the name is taken, by a creation that had no
 /// answer; a slow store keeps the imports of a server under way, two at most (EXP-7.5); or the
 /// server could not answer.
-const EXPLAINED: [&str; 5] = [
+const EXPLAINED: [&str; 6] = [
     "no connection",
+    "CYX_ACT_UNAVAILABLE",
     "CYX_EXP_IMPORT_BUSY",
     "CYX_LIB_NAME_TAKEN",
     "CYX_STO_INDEX_BEHIND",
