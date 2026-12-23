@@ -137,7 +137,8 @@ struct Reading<'a> {
 impl Reading<'_> {
     /// The newest records of `day` that the filters select, at most `most`, in any order. The
     /// parts of a joined day, which are in the order of the log (CON-58.1), are read from the
-    /// last one, and only as many as needed.
+    /// last one, until there are enough records or a part starts before `from`: the parts before
+    /// it are older still.
     async fn newest_of_day(
         &self,
         day: &Day,
@@ -150,8 +151,14 @@ impl Reading<'_> {
         let mut records = Vec::new();
         for part in joined.parts.iter().enumerate().rev() {
             let group = records_of_part(self.store, self.kept, day, part).await?;
-            records.extend(self.newest(&[group], self.most - records.len()).await?);
-            if records.len() == self.most {
+            let missing = self.most - records.len();
+            let some = self.newest(std::slice::from_ref(&group), missing).await?;
+            records.extend(some);
+            let is_last_needed = group.first().is_some_and(|record| {
+                let from = self.filters.from.as_ref();
+                from.is_some_and(|from| instant_order(&record.at) < instant_order(from))
+            });
+            if records.len() == self.most || is_last_needed {
                 break;
             }
         }

@@ -119,12 +119,13 @@ async fn prf_8_4_con_15_4_the_reads_of_a_page_do_not_grow_with_the_acts_outside_
     assert_eq!(many[2].len(), 3, "{:?}", many[2]);
 }
 
-#[tokio::test]
-async fn sto_8_2_a_page_reads_only_the_last_parts_of_a_joined_day_it_needs() {
+/// A store whose one day, 2026-06-30, is joined and holds `count` sign-ins, one every second,
+/// with its number of parts.
+async fn joined_day(count: usize) -> (CountingStore, usize) {
     let store = CountingStore::default();
     let ports = Ports::new(1);
     let recorder = recorder(&ports, &store);
-    for _ in 0..2_100 {
+    for _ in 0..count {
         ports.clock.advance(Duration::from_secs(1));
         let done = crate::record::Ended::Done;
         recorder
@@ -139,24 +140,66 @@ async fn sto_8_2_a_page_reads_only_the_last_parts_of_a_joined_day_it_needs() {
     let joined = join_day(&steps, "2026-06-30", &NothingCondemned)
         .await
         .unwrap();
-    assert_eq!(joined.parts.len(), 3);
     store.take_reads();
-    let kept = KeptSteps::default();
-    let newest = page(&store, &kept).await;
+    (store, joined.parts.len())
+}
+
+#[tokio::test]
+async fn prf_8_4_sto_8_2_a_page_reads_as_much_of_a_joined_day_however_long_it_is() {
+    let (few, few_parts) = joined_day(2_000).await;
+    let (many, many_parts) = joined_day(10_000).await;
+    assert_eq!((few_parts, many_parts), (3, 11));
+    for store in [&few, &many] {
+        let kept = KeptSteps::default();
+        let newest = page(store, &kept).await;
+        assert_eq!(newest.records.len(), 5);
+        // The step of the joined day, its last part, which holds 2 records, and the one before.
+        assert_eq!(store.take_reads().len(), 3);
+        assert_eq!(page(store, &kept).await, newest);
+        assert_eq!(store.take_reads(), Vec::<String>::new());
+    }
+}
+
+#[tokio::test]
+async fn con_15_15_a_page_reads_no_part_of_a_joined_day_older_than_from() {
+    let (store, parts) = joined_day(4_500).await;
+    assert_eq!(parts, 5);
+    let all = Filters {
+        act: Some(ActivityRecordAct::SignIn),
+        ..Filters::default()
+    };
+    let newest = read_page(&store, &all, 20).await.unwrap();
+    store.take_reads();
+    let since = Filters {
+        from: Some(newest.records[19].at.clone()),
+        ..all
+    };
+    let page = read_page(&store, &since, 200).await.unwrap();
+    assert_eq!((page.records, page.next), (newest.records, None));
     assert_eq!(store.take_reads().len(), 2);
-    assert_eq!(page(&store, &kept).await, newest);
-    assert_eq!(store.take_reads(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn con_15_5_the_pages_of_a_joined_day_hold_each_record_once_newest_first() {
+    let (store, _) = joined_day(2_100).await;
     let mut filters = Filters::default();
-    let mut count = 0;
+    let mut read = Vec::new();
     loop {
         let page = read_page(&store, &filters, 200).await.unwrap();
-        count += page.records.len();
+        read.extend(
+            page.records
+                .iter()
+                .map(|record| (record.at.clone(), record.record_id.clone())),
+        );
         filters.after = page.next;
         if filters.after.is_none() {
             break;
         }
     }
-    assert_eq!(count, 2_102);
+    assert_eq!(read.len(), 2_102);
+    assert!(read.windows(2).all(|pair| {
+        (pair[0].0.as_str(), pair[0].1.as_str()) > (pair[1].0.as_str(), pair[1].1.as_str())
+    }));
 }
 
 /// How many reads joining a day of `count` acts on folders takes.
