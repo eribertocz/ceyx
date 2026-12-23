@@ -92,6 +92,12 @@
     return keepFocusClear(document.documentElement);
   });
 
+  // Measured as it is drawn, and not once it is: what sticks under it never waits for it.
+  $effect(() => {
+    void [viewportWidth, isReadOnly, properties.development];
+    topHeight = top?.offsetHeight ?? 0;
+  });
+
   $effect(() => {
     const next = properties.readOnly ?? false;
     untrack(() => void push(next));
@@ -179,7 +185,6 @@
     data-scrolled={scrolled > 0 ? "" : undefined}
     {...{ [COVERS_ATTRIBUTE]: "top" }}
     bind:this={top}
-    bind:offsetHeight={topHeight}
   >
     <div class="row">
       {#if barPlace === "bottom"}
