@@ -101,7 +101,7 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 
 | Key | English | Spanish | Rule |
 |---|---|---|---|
-| `screen.folders` | Folders | Carpetas | NAV-16.2 |
+| `screen.folders` | Dashboards | Tableros | NAV-16.2 |
 | `screen.trash` | Trash bin | Papelera | NAV-20.1 |
 | `frame.search` | Search | Buscar | NAV-16.2 |
 | `frame.pinned` | Pinned | Fijados | NAV-16.4 |
