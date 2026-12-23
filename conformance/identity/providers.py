@@ -17,6 +17,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from conformance.security import pki
+
 HERE = Path(__file__).resolve().parent
 
 KEYCLOAK_IMAGE = (
@@ -99,21 +101,16 @@ def make_authority(folder):
     authority_key = folder / "authority.key"
     request = folder / "server.csr"
     extensions = folder / "server.ext"
-    curve = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes"]
-    run(["openssl", "req", "-x509", *curve, "-keyout", str(authority_key),
-         "-out", str(authority.certificate), "-days", "2",
-         "-subj", "/CN=Invented test authority",
-         "-addext", "basicConstraints=critical,CA:TRUE",
-         "-addext", "keyUsage=critical,keyCertSign"])
-    run(["openssl", "req", *curve, "-keyout", str(authority.server_key),
-         "-out", str(request), "-subj", "/CN=localhost"])
+    pki.make_authority("Invented test authority", authority_key, authority.certificate)
+    pki.request("localhost", authority.server_key, request)
     extensions.write_text(
         "subjectAltName=DNS:localhost,IP:127.0.0.1\n"
         "extendedKeyUsage=serverAuth\n"
-        "basicConstraints=critical,CA:FALSE\n",
+        "basicConstraints=critical,CA:FALSE\n"
+        "authorityKeyIdentifier=keyid\n",
         encoding="utf-8",
     )
-    run(["openssl", "x509", "-req", "-in", str(request), "-CA", str(authority.certificate),
+    run(["openssl", "x509", "-req", pki.DIGEST, "-in", str(request), "-CA", str(authority.certificate),
          "-CAkey", str(authority_key), "-CAcreateserial", "-days", "2",
          "-extfile", str(extensions), "-out", str(authority.server_certificate)])
     for path in folder.iterdir():
