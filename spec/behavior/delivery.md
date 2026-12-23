@@ -37,7 +37,9 @@ sheet itself belongs to C6 and is not repeated.
   application. For each, ordered by name and then by version, compared byte by byte: the name, the
   version, the SPDX expression and the text of each license or notice file its package carries; a
   package that carries none gets the standard text of its license, kept in
-  `scripts/release/licenses/`. A component whose license is not an SPDX expression, or has no
+  `scripts/release/licenses/`. The standard library of Rust is a component too: `std`, the version
+  of the toolchain, `MIT OR Apache-2.0` and the notices of the toolchain. In the license of a crate
+  the old separator `/` is written ` OR `, as Cargo defines it. A component whose license is not an SPDX expression, or has no
   text, stops the release.
 - **REL-1.4.** **The bill of materials** is CycloneDX 1.5 JSON. `components` holds the program
   `ceyx` with its version and its license, and each component of REL-1.3 with its name, version,
@@ -96,7 +98,7 @@ sheet itself belongs to C6 and is not repeated.
 | `backup.method` | `commands` |
 | `upgrade.reads_state_from` | `>=0.1.0, <=<version>` |
 | `upgrade.migration`, `upgrade.downgrade` | `automatic`, `restore_only` |
-| `upgrade.configuration_changes` | The rows of REL-3.9 for 0.4.0; empty afterwards unless a version adds one |
+| `upgrade.configuration_changes` | The rows of REL-3.9 for 0.4.0: `server.listen` as two rows `removed`, one for each key that replaces it; the keys of `identity` as `renamed` to `identity.issuers.<name>`. Empty afterwards unless a version adds one |
 | `accepts` | `accipiter`, versions `>=0.2.0, <1.0.0`, no contract; from 0.5.0, the range of the matrix (CIN-5.1) |
 | `provides` | Every schema of `contracts/schemas/` with its `contract_version`, by name |
 | `resources` | `memory_mib` 256, `disk_mib` 512 |
