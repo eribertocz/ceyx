@@ -8,7 +8,7 @@
 export interface TraceEvent {
   /** Its name. */
   readonly name: string;
-  /** Its phase: `X` whole, `b` a start, `I` an instant, `M` about the trace itself. */
+  /** Its phase: `X` whole, `b` a start, `n` a change, `e` an end, `I` an instant, `M` the trace. */
   readonly ph: string;
   /** Its process. */
   readonly pid: number;
@@ -18,10 +18,13 @@ export interface TraceEvent {
   readonly ts: number;
   /** How long it took, in microseconds, when it is whole. */
   readonly dur?: number;
+  /** What tells apart what happens at once, such as two animations. */
+  readonly id2?: { readonly local?: string };
   /** What it says. */
   readonly args?: {
     readonly name?: string;
     readonly data?: {
+      readonly nodeName?: string;
       readonly type?: string;
       readonly duration?: number;
       readonly interactionId?: number;
@@ -35,6 +38,7 @@ export const CATEGORIES = [
   "devtools.timeline",
   "disabled-by-default-devtools.timeline",
   "disabled-by-default-devtools.timeline.frame",
+  "blink.animations",
   "toplevel",
 ];
 
@@ -131,6 +135,75 @@ export function framesOf(events: readonly TraceEvent[]): Frames {
 export function lateFrames(frames: Frames, lasted: number): number {
   const due = Math.max(frames.count, Math.floor(lasted / FRAME));
   return due === 0 ? 0 : (1 - (frames.count * frames.inTime) / due) * 100;
+}
+
+/** What was drawn of a movement. */
+export interface Moved {
+  /** Its frames. */
+  readonly frames: Frames;
+  /** How long it lasted, in milliseconds. */
+  readonly lasted: number;
+}
+
+/**
+ * What the trace `events` drew of the movement of the elements that `moves` names, as Chromium
+ * writes them (`DIV class='ceyx-layer'`): from the instant the first of them ran until the last one
+ * ended, so that what came before it, which is of the press, is not in it. None when nothing moved.
+ */
+export function movedOf(events: readonly TraceEvent[], moves: RegExp): Moved | undefined {
+  const animations = events.filter((event) => event.name === "Animation");
+  const spans = animations
+    .filter((event) => event.ph === "b" && moves.test(event.args?.data?.nodeName ?? ""))
+    .flatMap((begun) => {
+      const own = animations.filter(
+        (event) =>
+          event.pid === begun.pid && event.id2?.local === begun.id2?.local && event.ts >= begun.ts,
+      );
+      const end = own.find((event) => event.ph === "e")?.ts;
+      const ran = own.find((event) => event.ph === "n" && event.ts <= (end ?? 0))?.ts;
+      return end === undefined ? [] : [{ start: ran ?? begun.ts, end }];
+    });
+  if (spans.length === 0) {
+    return undefined;
+  }
+  const start = Math.min(...spans.map((span) => span.start));
+  const end = Math.max(...spans.map((span) => span.end));
+  return {
+    frames: framesBetween(events, start / 1_000, end / 1_000),
+    lasted: (end - start) / 1_000,
+  };
+}
+
+/**
+ * The frames of a movement that ran from `start` to `end`, in milliseconds. It has few, so a part of
+ * one at its two ends would weigh as a frame that is late: what is counted is the refreshes of the
+ * screen that passed without a frame, before the first and after the last one too.
+ */
+function framesBetween(events: readonly TraceEvent[], start: number, end: number): Frames {
+  const drawn = events
+    .filter((event) => event.name === "DrawFrame")
+    .map((event) => event.ts / 1_000)
+    .filter((instant) => instant > start && instant < end)
+    .sort((one, other) => one - other);
+  const instants = [start, ...drawn, end];
+  const times = instants.slice(1).map((instant, index) => instant - (instants[index] ?? instant));
+  const missed = times.reduce((sum, time) => sum + Math.max(0, Math.round(time / FRAME) - 1), 0);
+  const count = Math.max(1, Math.round((end - start) / FRAME), missed);
+  return { count, inTime: 1 - missed / count, longest: Math.max(0, ...times) };
+}
+
+/** The movements `all` as one: every frame of each, and the longest of them all. */
+export function together(all: readonly Moved[]): Moved {
+  const count = all.reduce((sum, { frames }) => sum + frames.count, 0);
+  const inTime = all.reduce((sum, { frames }) => sum + frames.count * frames.inTime, 0);
+  return {
+    frames: {
+      count,
+      inTime: count === 0 ? 0 : inTime / count,
+      longest: Math.max(0, ...all.map(({ frames }) => frames.longest)),
+    },
+    lasted: all.reduce((sum, { lasted }) => sum + lasted, 0),
+  };
 }
 
 /** The value of `values` that 95 in a hundred of them do not pass; none for no value. */
