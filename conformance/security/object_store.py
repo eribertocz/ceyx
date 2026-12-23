@@ -67,6 +67,11 @@ class ObjectStore:
             self.objects[key] = DAMAGED if damaged else body
             return 200
 
+    def read(self, key):
+        """The bytes of `key`, or `None` when it does not exist."""
+        with self.lock:
+            return self.objects.get(key)
+
     def delete(self, key):
         """Deletes `key`, present or not."""
         with self.lock:
@@ -119,7 +124,7 @@ def handler_for(store):
                 prefix = (query.get("prefix") or [""])[0]
                 self.answer(200, store.listed(prefix), "application/xml")
                 return
-            found = store.stored().get(key)
+            found = store.read(key)
             if found is None:
                 self.answer(404)
             else:

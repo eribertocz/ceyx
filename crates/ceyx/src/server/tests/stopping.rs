@@ -21,8 +21,8 @@ use super::library::block_on;
 use super::{
     built_on, configuration, configuration_text, folder, folder_store, free_port, provider, secrets,
 };
-use crate::server::stop::stop;
-use crate::server::technical_log::TechnicalLog;
+use crate::server::observability::Observability;
+use crate::server::stop::{Running, stop};
 use crate::server::{StopSignal, WebServer};
 
 /// How long the test waits for the server to open its address, in steps of 20 milliseconds.
@@ -201,8 +201,8 @@ fn rel_4_5_a_stop_whose_store_never_answers_ends_20_seconds_after_the_drain() {
     shared.in_course.store(1, Ordering::SeqCst);
     let mut halves = 0;
     block_on(async {
-        let log = TechnicalLog::default();
-        let mut stopping = Box::pin(stop(shared, &log));
+        let log = Observability::default();
+        let mut stopping = Box::pin(stop(shared, &log, Running::default()));
         loop {
             tokio::select! {
                 biased;

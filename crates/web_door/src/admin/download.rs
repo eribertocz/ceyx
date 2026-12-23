@@ -13,6 +13,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Instant, write_activity_record};
 use ceyx_http_server::{Delivery, Download, EventSender, Reply, ReplyBody, Status};
 use ceyx_storage::store::ObjectStore;
+use ceyx_telemetry::within_request;
 
 use super::days::DayRange;
 use super::query::Query;
@@ -41,9 +42,9 @@ impl AdminRoutes<'_, '_> {
         let (sender, download) =
             Download::channel(RECORDS_MEDIA_TYPE, &name).ok_or_else(Failure::internal)?;
         let store = self.store;
-        tokio::spawn(async move {
+        tokio::spawn(within_request(async move {
             send_range(store, &range, &sender).await;
-        });
+        }));
         Ok(Reply::new(Status::Ok, ReplyBody::Download(download)))
     }
 }

@@ -11,7 +11,9 @@ use ceyx_contracts::error::Failure;
 use super::key::SessionKeys;
 use super::seal::{LONGEST_SEALED_STEP, open_step, seal_step};
 use crate::sequence::{SequenceName, StepNumber};
-use crate::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, corrupt};
+use crate::store::{
+    CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, StoreTelemetry, corrupt,
+};
 
 /// The last step this view sealed: its object name, its plaintext and its object.
 struct Sealed {
@@ -116,6 +118,9 @@ impl ObjectStore for SealedStore<'_> {
 
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
         self.inner.delete(name)
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        self.inner.telemetry()
     }
 }
 

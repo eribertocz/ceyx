@@ -11,6 +11,8 @@
 //! [`OtlpExport::log_lines`] turns each record into an OTLP log record, and the spans of
 //! [`RequestTracer`] describe each request and its outbound calls (ADM-6.15). Each signal waits
 //! in its own queue and leaves in batches on the rhythm of the clock port (ADM-6.10, ADM-6.12).
+//! A request runs within its span ([`RequestSpan::run`]), so that the door that makes an outbound
+//! call starts its span with [`start_call_of_request`] without knowing the request.
 //! OTLP leaves only through the port [`OtlpSender`], which the door HTTP client implements:
 //! telemetry never reaches the network by itself.
 //!
@@ -26,12 +28,14 @@
 //! `ceyx_index_memory_bytes` and `ceyx_imports_total`; the export itself counts
 //! `ceyx_telemetry_dropped_total`. Their only labels are `door`, `route`, `outcome`,
 //! `operation`, `work` and `signal`, each value closed, and no label holds a name
-//! (ADM-6.4). Each histogram in seconds has the buckets of ADM-6.14. Every 60 s on the clock
+//! (ADM-6.4). The gauges that are read, not counted, are recorded just before each call by what
+//! [`OtlpExport::read_gauges`] is given. Each histogram in seconds has the buckets of ADM-6.14. Every 60 s on the clock
 //! port, and once more at stop after logs and traces, all of them leave in one call, as
 //! cumulative values (ADM-6.12). Each later metric of ADM-6.11 enters with the version in its
 //! column "From", and not before.
 
 mod adapter;
+mod current_request;
 mod export;
 mod export_task;
 mod exporters;
@@ -52,9 +56,10 @@ mod time;
 mod trace_names;
 mod trace_pipeline;
 
+pub use current_request::{start_call_of_request, within_request};
 pub use export::{OtlpDestinations, OtlpExport, Signal};
 pub use line::{RecordLevel, panic_line, text_line};
-pub use metrics::{ActivityOutcome, MaintenanceWork, Metrics, StorageOperation};
+pub use metrics::{ActivityOutcome, MaintenanceWork, Metrics, RequestInProgress, StorageOperation};
 pub use request_tracer::{CallSpan, RequestSpan, RequestTracer};
 pub use sender::{OtlpSendFailure, OtlpSendFuture, OtlpSender};
 pub use sink::{LineSink, StandardOutput};
