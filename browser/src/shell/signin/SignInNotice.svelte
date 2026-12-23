@@ -58,7 +58,7 @@
         </p>
       {/if}
     {:else if properties.notice.kind === "too-many-attempts" && properties.seconds > 0}
-      <p class="ceyx-text" data-part="wait">
+      <p class="ceyx-text ceyx-changing" data-part="wait">
         {textIn(catalog, waitText(catalog, properties.seconds))}
       </p>
     {/if}

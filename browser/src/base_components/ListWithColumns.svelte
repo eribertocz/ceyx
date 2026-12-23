@@ -36,6 +36,8 @@
     readonly width?: ColumnWidth;
     /** Whether it holds a number or a size, aligned at the end (DSG-11.3). */
     readonly isNumber?: boolean;
+    /** Whether it starts with a date or another figure, aligned at the start, of one width (DSG-4.3). */
+    readonly hasFigures?: boolean;
   }
 
   /** The state Empty of the list: why there is nothing, and its one action when it has one. */
@@ -256,6 +258,7 @@
                   role="cell"
                   class="cell"
                   class:number={column.isNumber === true}
+                  class:figures={column.hasFigures === true}
                   style:--level={index === 0 && level !== undefined ? level : undefined}
                 >
                   {#if index === 0 && lead !== undefined}{@render lead(item)}{/if}

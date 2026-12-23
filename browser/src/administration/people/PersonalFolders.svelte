@@ -46,7 +46,13 @@
     { key: "owner" as const, header: "admin.people.owner" as const },
     ...(properties.narrow
       ? []
-      : [{ key: "last_used" as const, header: "admin.people.last_used" as const }]),
+      : [
+          {
+            key: "last_used" as const,
+            header: "admin.people.last_used" as const,
+            hasFigures: true,
+          },
+        ]),
   ]);
 </script>
 

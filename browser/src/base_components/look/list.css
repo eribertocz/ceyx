@@ -156,6 +156,15 @@
   text-align: end;
 }
 
+/* Figures of one width in a column (DSG-4.3), and nothing else its cells hold. */
+.ceyx-list .item .cell:is(.number, .figures) {
+  font-variant-numeric: tabular-nums;
+}
+
+.ceyx-list .cell.figures :is(.ceyx-chip, .ceyx-stack > :not(:first-child)) {
+  font-variant-numeric: normal;
+}
+
 .ceyx-list .acts {
   display: flex;
   justify-content: flex-end;

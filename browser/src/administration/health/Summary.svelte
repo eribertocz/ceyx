@@ -30,7 +30,7 @@
   {:else}
     <Tile icon={STATE_ICONS[summary.tone]} tone={summary.tone} size="large" shape="round" />
     <div class="words">
-      <p class="ceyx-heading">
+      <p class="ceyx-heading ceyx-changing">
         {summary.count === 0
           ? textIn(catalog, "admin.health.well")
           : textIn(catalog, {
@@ -38,7 +38,7 @@
               arguments: { count: countOf(summary.count, formats) },
             })}
       </p>
-      <p class="ceyx-beside ceyx-second">
+      <p class="ceyx-beside ceyx-second ceyx-changing">
         <span>{textIn(catalog, "admin.health.checked_at")}</span>
         <span>{momentText(reading.readAt, formats)}</span>
       </p>

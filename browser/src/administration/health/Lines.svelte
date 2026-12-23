@@ -27,7 +27,7 @@
   {#each lines.filter((line) => line.isFigure !== true) as line (line.label)}
     <div>
       <dt class="words ceyx-second">{textIn(catalog, line.label)}</dt>
-      <dd class="value ceyx-strong">{shownIn(catalog, line.value)}</dd>
+      <dd class="value ceyx-strong ceyx-changing">{shownIn(catalog, line.value)}</dd>
     </div>
   {/each}
 </dl>

@@ -124,7 +124,7 @@
       <h2 class="ceyx-heading">
         {textIn(catalog, { key: "search.results", arguments: { text: answer.text } })}
       </h2>
-      <span class="ceyx-second">
+      <span class="ceyx-second ceyx-changing">
         {textIn(catalog, {
           key: "search.count",
           arguments: { count: countOf(answer.items.length) },

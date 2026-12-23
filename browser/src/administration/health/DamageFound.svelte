@@ -25,7 +25,11 @@
   const { health, narrow, formats }: Properties = $props();
 
   const catalog = catalogInUse();
-  const found = { key: "found_at", header: "admin.health.damage.found_at" } as const;
+  const found = {
+    key: "found_at",
+    header: "admin.health.damage.found_at",
+    hasFigures: true,
+  } as const;
   const columns = $derived(
     narrow
       ? [found]

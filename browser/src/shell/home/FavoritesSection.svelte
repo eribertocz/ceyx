@@ -91,7 +91,7 @@
   <div class="head">
     <h2 class="ceyx-heading" id="favorites" tabindex="-1">{textIn(catalog, "home.favorites")}</h2>
     {#if favorites.state === "ready" && favorites.next === 0 && favorites.items.length > 0}
-      <span class="ceyx-second">{countOf(favorites.items.length).shown}</span>
+      <span class="ceyx-second ceyx-changing">{countOf(favorites.items.length).shown}</span>
     {/if}
   </div>
   {#if favorites.state === "loading"}
