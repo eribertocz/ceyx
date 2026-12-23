@@ -32,24 +32,6 @@ enum Position {
     Unknown,
 }
 
-/// A step that was not written, or whose answer was not known.
-struct Unsent {
-    /// The number the step was sent with, `None` when it was not sent.
-    sent: Option<StepNumber>,
-    /// Why.
-    failure: Failure,
-}
-
-impl From<Failure> for Unsent {
-    /// A step not sent because of `failure`.
-    fn from(failure: Failure) -> Self {
-        Self {
-            sent: None,
-            failure,
-        }
-    }
-}
-
 /// The answer of [`FeedWriter::write`] (STO-5.14).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct FeedReport {
@@ -147,7 +129,7 @@ impl<'a> FeedWriter<'a> {
     /// server misses them for longer than a round (STO-5.10).
     #[must_use]
     pub fn sign_of_life_due(&self) -> bool {
-        !self.unwritten.is_empty()
+        !self.unwritten.records().is_empty()
             || self.last_sign.is_none_or(|written| {
                 self.clock
                     .monotonic()
@@ -158,8 +140,8 @@ impl<'a> FeedWriter<'a> {
 
     /// Writes `records`, in the order the server made them, in steps of the feed after its
     /// last step (STO-5.14): each step a `change` holding at most 1 000 records and 1 MiB. The
-    /// records of the writes that failed, but for signs of life, go before them, unless their
-    /// step is found in the feed. When another server closed the feed, found in a step taken or
+    /// records of the writes that failed, kept but for signs of life, go before them, unless
+    /// their step is found in the feed. When another server closed the feed, found in a step taken or
     /// at the end read after a write that failed, the server takes a new identity, registers it
     /// and writes to its new feed (STO-5.9): no step follows `closed`.
     ///
@@ -172,11 +154,18 @@ impl<'a> FeedWriter<'a> {
             report.failure = Some(Failure::internal());
             return report;
         }
-        let outcome = match groups(&records) {
+        let written = match groups(&records) {
             Ok(groups) => self.write_groups(groups, &mut report).await,
-            Err(failure) => Err(failure),
+            Err(failure) => {
+                report.failure = Some(failure);
+                return report;
+            }
         };
-        report.failure = outcome.err();
+        if let Err(failure) = written {
+            self.unwritten
+                .keep(records.get(report.written..).unwrap_or_default());
+            report.failure = Some(failure);
+        }
         if records
             .iter()
             .take(report.written)
@@ -202,9 +191,7 @@ impl<'a> FeedWriter<'a> {
             return Ok(());
         }
         let mut report = FeedReport::default();
-        self.write_kept(&mut report)
-            .await
-            .map_err(|unsent| unsent.failure)?;
+        self.write_kept(&mut report).await?;
         let last = self.known_end()?;
         match self.send(last.as_ref(), body).await? {
             WriteOutcome::Written(_) => Ok(()),
@@ -212,46 +199,30 @@ impl<'a> FeedWriter<'a> {
         }
     }
 
-    /// Writes `groups` in order, one step each, after the records kept, counting
-    /// the records of `groups` written in `report`. The groups not written are kept.
+    /// Writes `groups` in order, one step each, after the records kept, counting the records of
+    /// `groups` written in `report`.
     async fn write_groups(
         &mut self,
         groups: Vec<Vec<FeedRecordsRecord>>,
         report: &mut FeedReport,
     ) -> Result<(), Failure> {
-        let mut groups = groups.into_iter();
-        while let Some(group) = groups.next() {
-            if let Err(unsent) = self.write_group(&group, report).await {
-                self.unwritten.keep(group, unsent.sent);
-                for group in groups {
-                    self.unwritten.keep(group, None);
-                }
-                return Err(unsent.failure);
-            }
+        if groups.is_empty() {
+            return Ok(());
+        }
+        self.prepare(report).await?;
+        self.write_kept(report).await?;
+        for group in groups {
+            self.write_step(&group, report).await?;
             report.written += group.len();
         }
         Ok(())
     }
 
-    /// Writes the records kept, then `group`, each in a step of its own.
-    async fn write_group(
-        &mut self,
-        group: &[FeedRecordsRecord],
-        report: &mut FeedReport,
-    ) -> Result<(), Unsent> {
-        self.prepare(report).await?;
-        self.write_kept(report).await?;
-        self.write_step(group, report).await
-    }
-
     /// Writes the records of the writes that failed, in order (STO-5.9).
-    async fn write_kept(&mut self, report: &mut FeedReport) -> Result<(), Unsent> {
-        while let Some(kept) = self.unwritten.first() {
-            if let Err(unsent) = self.write_step(&kept, report).await {
-                self.unwritten.first_failed(unsent.sent);
-                return Err(unsent.failure.into());
-            }
-            self.unwritten.first_written();
+    async fn write_kept(&mut self, report: &mut FeedReport) -> Result<(), Failure> {
+        for group in groups(self.unwritten.records())? {
+            self.write_step(&group, report).await?;
+            self.unwritten.written(group.len());
         }
         Ok(())
     }
@@ -262,7 +233,7 @@ impl<'a> FeedWriter<'a> {
         &mut self,
         records: &[FeedRecordsRecord],
         report: &mut FeedReport,
-    ) -> Result<(), Unsent> {
+    ) -> Result<(), Failure> {
         let body = feed_body(records)?;
         loop {
             self.prepare(report).await?;
@@ -280,7 +251,10 @@ impl<'a> FeedWriter<'a> {
                 Err(failure) => {
                     self.position = Position::Unknown;
                     let sent = last.map_or(Some(StepNumber::FIRST), |last| last.number().next());
-                    return Err(Unsent { sent, failure });
+                    if let Some(number) = sent {
+                        self.unwritten.doubt(number, body);
+                    }
+                    return Err(failure);
                 }
             }
         }
@@ -297,7 +271,7 @@ impl<'a> FeedWriter<'a> {
     }
 
     /// Reads the end of the feed when it is not known, after registering the identity when it
-    /// is not registered, and settles the records kept. Whether the feed ended: its end holds
+    /// is not registered, and settles the step in doubt. Whether the feed ended: its end holds
     /// `closed` or `leaving`, and no step may follow it (STO-5.9).
     async fn find_end(&mut self) -> Result<bool, Failure> {
         match &self.position {

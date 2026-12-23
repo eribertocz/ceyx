@@ -6,6 +6,7 @@ mod closed;
 mod life;
 mod records;
 mod start;
+mod unwritten;
 mod write;
 
 use std::sync::Mutex;
@@ -360,6 +361,8 @@ struct Script {
     failing_feed_create: Option<usize>,
     /// Whether the failing create writes the object before it fails.
     writes_before_failing: bool,
+    /// Whether every create under `feeds/` fails.
+    cut_feeds: bool,
     /// The creates under `feeds/` so far.
     feed_creates: usize,
 }
@@ -391,6 +394,11 @@ impl TestStore {
         store
     }
 
+    /// Fails every create under `feeds/` from now on, or none.
+    pub(super) fn cut_feeds(&self, cut: bool) {
+        self.script.lock().unwrap().cut_feeds = cut;
+    }
+
     /// Whether this call on `name` answers as if the registry had no step.
     fn hides(&self, name: &str) -> bool {
         let script = self.script.lock().unwrap();
@@ -407,8 +415,9 @@ impl ObjectStore for TestStore {
             }
             let is_of_a_feed = name.as_str().starts_with("feeds/");
             script.feed_creates += usize::from(is_of_a_feed);
-            (is_of_a_feed && script.failing_feed_create == Some(script.feed_creates))
-                .then_some(script.writes_before_failing)
+            let is_failing =
+                script.cut_feeds || script.failing_feed_create == Some(script.feed_creates);
+            (is_of_a_feed && is_failing).then_some(script.writes_before_failing)
         };
         match fails {
             None => self.inner.create(name, body),
