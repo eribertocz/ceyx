@@ -105,3 +105,34 @@ async fn adm_6_6_sto_7_7_a_use_kept_in_memory_outlives_the_reading_of_its_sessio
     held.forget(&session()).unwrap();
     assert_eq!(held.kept_use(&session()).unwrap(), None);
 }
+
+#[tokio::test]
+async fn sto_5_17_while_a_feed_cannot_be_followed_every_request_reads_the_session_again() {
+    let store = FakeStore::default();
+    let keys = keys(&[KEY]);
+    let ports = Ports::new(1);
+    let steps = ports.steps(&store, &keys);
+    let first = write_steps(&steps, &session_sequence(), 1).await;
+    let mut held = HeldSessions::new();
+    held.session(&steps, &session()).await.unwrap();
+    held.read_every_time(true);
+    for _ in 0..3 {
+        requests(&store);
+        assert!(found(&held.session(&steps, &session()).await.unwrap()));
+        assert_eq!(requests(&store), 1);
+    }
+    // A step no notice told of, as the one of a sign-out on another server.
+    let second = steps
+        .write(&session_sequence(), Some(&first), super::state("ended"))
+        .await
+        .unwrap();
+    assert!(second.is_ok());
+    let SealedRead::Found(step) = held.session(&steps, &session()).await.unwrap() else {
+        panic!("absent");
+    };
+    assert_eq!(step.number().get(), 2);
+    held.read_every_time(false);
+    requests(&store);
+    held.session(&steps, &session()).await.unwrap();
+    assert_eq!(requests(&store), 0);
+}

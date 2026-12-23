@@ -370,6 +370,6 @@ impl FeedSink for LibraryIndex {
 const READ_AT_ONCE: usize = 256;
 
 /// Whether `failure` is `CYX_STO_CORRUPT`.
-fn is_corrupt(failure: &Failure) -> bool {
+pub(super) fn is_corrupt(failure: &Failure) -> bool {
     failure.code_text() == ErrorCode::STO_CORRUPT.as_str()
 }
