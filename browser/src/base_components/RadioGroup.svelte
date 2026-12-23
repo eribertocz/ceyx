@@ -47,7 +47,7 @@
   role="radiogroup"
   aria-labelledby={`${id}-label`}
 >
-  <span class="label" id={`${id}-label`}>{textIn(catalog, label)}</span>
+  <span class="ceyx-label" id={`${id}-label`}>{textIn(catalog, label)}</span>
   {#each options as option, index (option.value)}
     <label
       class="option"
@@ -74,7 +74,7 @@
       </span>
       <span class="words">
         <span id={`${id}-text-${index}`}>{textIn(catalog, option.text)}</span>
-        <span class="sentence" id={`${id}-sentence-${index}`}>
+        <span class="ceyx-second" id={`${id}-sentence-${index}`}>
           {textIn(catalog, option.sentence)}
         </span>
       </span>
@@ -90,12 +90,6 @@
     font-family: var(--font-size-text-font-family);
     font-size: var(--font-size-text-font-size);
     line-height: var(--font-size-text-line-height);
-  }
-
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
   }
 
   .option {
@@ -161,12 +155,6 @@
     gap: var(--space-2);
   }
 
-  .sentence {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-
   :global([data-theme^="high-contrast"]) input:checked {
     border: var(--stroke-2) solid var(--color-action);
   }
@@ -189,7 +177,7 @@
     }
 
     .option[data-disabled],
-    .option[data-disabled] .sentence {
+    .option[data-disabled] :global(.ceyx-second) {
       color: GrayText;
     }
   }

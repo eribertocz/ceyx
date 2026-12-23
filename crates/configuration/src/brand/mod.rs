@@ -16,7 +16,7 @@ mod themes;
 mod vision;
 
 pub use color::BrandColor;
-pub use names::{BrandTest, Pair, Slot, Surface};
+pub use names::{BrandTest, Deep, Pair, Slot, Surface};
 pub use scale::{BrandScale, STEPS, brand_scale};
 pub use themes::Theme;
 pub use vision::Vision;

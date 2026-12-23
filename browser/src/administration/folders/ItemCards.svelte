@@ -1,14 +1,13 @@
 <!--
-  The items of a folder as Cards in a grid (NAV-18.3, NAV-17.2): in each, the icon of its kind,
-  its name as the heading and a Link to its address (NAV-16.3), its place under it, and the menu
-  of its item (NAV-18.4). Under 640 px the cards are one column (NAV-18.6).
+  The items of a folder as Cards in a grid (NAV-18.3, NAV-17.2): in each, its cover, its
+  name as the heading and a Link to its address (NAV-16.3), its place under it, its star (NAV-21.5)
+  and the menu of its item (NAV-18.4). Under 640 px the cards are one column (NAV-18.6).
 -->
 <script lang="ts">
-  import { Card, Link, catalogInUse, textIn } from "../../base_components";
-  import { Icon } from "../../icons";
+  import { Card, CardGrid, catalogInUse, textIn } from "../../base_components";
   import ItemMenu from "./ItemMenu.svelte";
-  import { iconOf, keyOf, nameOf, placeOf, type LibraryItem } from "./items";
-  import type { ItemAct } from "./menu";
+  import { iconOf, idOf, itemMay, keyOf, nameOf, placeOf, type LibraryItem } from "./items";
+  import { holds, type ItemAct } from "./menu";
   import type { FolderNames } from "./names.svelte";
   import type { PersonLists, Places } from "./ports";
 
@@ -28,6 +27,8 @@
     lists: PersonLists;
     /** What is done when an act of a menu is chosen. */
     onAct: (item: LibraryItem, act: ItemAct) => void;
+    /** Whether the items are being read. */
+    loading: boolean;
   }
 
   const properties: Properties = $props();
@@ -42,52 +43,37 @@
   }
 </script>
 
-<ul class="cards" data-narrow={properties.narrow ? "" : undefined}>
-  {#each properties.items as item (keyOf(item))}
-    <li>
-      <Card title={{ content: nameOf(item) }} level={2}>
-        <span class="kind"><Icon name={iconOf(item)} /></span>
-        <Link text={{ content: nameOf(item) }} href={hrefOf(item)} />
-        <p class="place">
-          {properties.names.nameOrTop(placeOf(item), textIn(catalog, "folders.top"))}
-        </p>
-        <span class="menu">
-          <ItemMenu
-            {item}
-            parentMay={properties.parentMay}
-            lists={properties.lists}
-            onAct={properties.onAct}
-          />
-        </span>
-      </Card>
-    </li>
-  {/each}
-</ul>
-
-<style>
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--frame-bar-expanded)), 1fr));
-    gap: var(--space-16);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .cards[data-narrow] {
-    grid-template-columns: 1fr;
-  }
-
-  .kind {
-    display: inline-flex;
-  }
-
-  .place {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .menu {
-    align-self: flex-end;
-  }
-</style>
+<CardGrid loading={properties.loading} items={properties.items} narrow={properties.narrow} {keyOf}>
+  {#snippet card(item: LibraryItem)}
+    {@const isFavorite = holds(properties.lists.favorites, idOf(item))}
+    {#snippet menu()}
+      <ItemMenu
+        {item}
+        parentMay={properties.parentMay}
+        lists={properties.lists}
+        onAct={properties.onAct}
+      />
+    {/snippet}
+    <Card
+      title={{ content: nameOf(item) }}
+      level={2}
+      item={{
+        href: hrefOf(item),
+        cover:
+          item.kind === "folder" ? { kind: "folder", icon: iconOf(item) } : { kind: "drawing" },
+        star: itemMay(item, "favorites")
+          ? {
+              text: isFavorite ? "item.favorite.remove" : "item.favorite.add",
+              full: isFavorite,
+              onPress: () => properties.onAct(item, isFavorite ? "unfavorite" : "favorite"),
+            }
+          : undefined,
+        menu,
+      }}
+    >
+      <p class="ceyx-second">
+        {properties.names.nameOrTop(placeOf(item), textIn(catalog, "folders.top"))}
+      </p>
+    </Card>
+  {/snippet}
+</CardGrid>

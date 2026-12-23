@@ -8,9 +8,8 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
 
-  import { catalogInUse, textIn } from "../../base_components";
+  import { Chip, catalogInUse, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
-  import { Icon } from "../../icons";
   import { Announcer, LiveRegion, say } from "../announce";
   import type { Language, TextKey } from "../../texts";
   import AppearanceCard from "./AppearanceCard.svelte";
@@ -100,16 +99,18 @@
   {/if}
   <div class="column">
     <LiveRegion {announcer} />
-    <div class="header">
-      <h1 class="title">{textIn(catalog, "screen.preferences")}</h1>
-      <p class="status">
+    <div class="ceyx-head">
+      <div class="ceyx-stack">
+        <h1 class="ceyx-title">{textIn(catalog, "screen.preferences")}</h1>
+        <p class="ceyx-muted">{textIn(catalog, "preferences.intro")}</p>
+      </div>
+      <p class="ceyx-text">
         {#if view.saved}
-          <span class="saved">
-            <Icon name="check" size={16} />{textIn(catalog, "preferences.saved")}
+          <span class="ceyx-arrives">
+            <Chip text="preferences.saved" icon="check" tone="positive" />
           </span>
         {/if}
       </p>
-      <p class="intro">{textIn(catalog, "preferences.intro")}</p>
     </div>
     {#if person !== undefined && (person.name !== undefined || person.email !== undefined)}
       <PersonCard name={person.name} email={person.email} />
@@ -137,7 +138,6 @@
       id={SECTIONS.sessions.id}
       rows={sessions.rows}
       {formats}
-      {stacked}
       failure={sessions.failure}
       onEnd={end}
       onDismiss={() => (sessions = { ...sessions, failure: undefined })}
@@ -149,14 +149,12 @@
   .screen {
     display: flex;
     min-inline-size: 0;
-    justify-content: center;
     gap: var(--space-32);
   }
 
   .screen[data-indexed] > :global(.index) {
     flex: none;
-    inline-size: calc(var(--size-class-small-width) - var(--space-48));
-    margin-block-start: calc(var(--space-48) + var(--space-24));
+    inline-size: var(--frame-bar-expanded);
   }
 
   .screen[data-narrow] :global(.card) {
@@ -170,47 +168,5 @@
     gap: var(--space-24);
     min-inline-size: 0;
     max-inline-size: calc(var(--size-class-large-width) + 2 * var(--space-48) + var(--space-24));
-  }
-
-  .header {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "title status"
-      "intro intro";
-    align-items: center;
-    column-gap: var(--space-16);
-  }
-
-  .title {
-    grid-area: title;
-    margin: 0;
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
-  }
-
-  .status {
-    grid-area: status;
-    margin: 0;
-  }
-
-  .saved {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-12);
-    border-radius: var(--radius-full);
-    background-color: var(--color-positive-surface);
-    color: var(--color-positive);
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .intro {
-    grid-area: intro;
-    margin: 0;
-    color: var(--color-text-muted);
   }
 </style>

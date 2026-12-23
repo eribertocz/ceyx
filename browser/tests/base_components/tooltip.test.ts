@@ -2,7 +2,7 @@
 // the focus as on the pointer; Escape dismisses it; the pointer moved onto it keeps it.
 import { describe, expect, test } from "vitest";
 
-import { PRESS_DURATION, REST_DELAY } from "../../src/base_components/timing";
+import { TOUCH_DURATION, REST_DELAY } from "../../src/base_components/timing";
 import {
   HIDDEN_TOOLTIP,
   isShown,
@@ -19,7 +19,7 @@ function after(...events: readonly TooltipEvent[]) {
 describe("when a tooltip shows (DSG-6.1)", () => {
   test("dsg_6_1_the_times_come_from_the_tokens_document", () => {
     expect(REST_DELAY).toBe(300);
-    expect(PRESS_DURATION).toBe(120);
+    expect(TOUCH_DURATION).toBe(120);
   });
 
   test("dsg_6_1_the_pointer_shows_it_after_delay_rest", () => {

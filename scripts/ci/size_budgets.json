@@ -4,13 +4,66 @@
       "rule": "PRF-3.17",
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
-      "budget_bytes": 200000
+      "budget_bytes": 200000,
+      "bytes": 192092
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Sign-in",
+      "source": "src/shell/signin/SignIn.svelte",
+      "bytes": 2586
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Home",
+      "source": "src/shell/screens/HomeScreen.svelte",
+      "bytes": 11644
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Search",
+      "source": "src/shell/screens/SearchScreen.svelte",
+      "bytes": 2836
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Dashboards",
+      "source": "src/shell/screens/FoldersScreen.svelte",
+      "bytes": 14627
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Trash bin",
+      "source": "src/shell/screens/TrashScreen.svelte",
+      "bytes": 4316
     },
     {
       "rule": "PRF-3.24",
-      "chunk": "Administration, with one's own activity",
-      "source": "src/administration/areas/index.ts",
-      "budget_bytes": 100000
+      "chunk": "Administration",
+      "source": "src/shell/screens/AdministrationScreen.svelte",
+      "budget_bytes": 100000,
+      "bytes": 24431,
+      "raised": {
+        "to": 24949,
+        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+      }
+    },
+    {
+      "rule": "PRF-3.24",
+      "chunk": "One's own activity",
+      "source": "src/shell/screens/ActivityScreen.svelte",
+      "budget_bytes": 100000,
+      "bytes": 3588,
+      "raised": {
+        "to": 3988,
+        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Preferences",
+      "source": "src/shell/screens/PreferencesScreen.svelte",
+      "bytes": 4574
     }
   ]
 }

@@ -5,7 +5,8 @@
  * `ButtonFace` and `ButtonText`, focus and selection `Highlight` with
  * `HighlightText`, disabled `GrayText`. The roles of the tokens that are text, surfaces, action,
  * focus and selection are given those colors, so that what reads them draws in system colors;
- * the elements are given them too. The focus ring is an outline, never a shadow. The stylesheet
+ * the elements are given them too. Nothing has a shadow (DSG-12.2), also where the browser leaves
+ * the shadows alone. The focus ring is an outline, never a shadow. The stylesheet
  * follows those of the themes and of the brand, which it overrides.
  */
 
@@ -25,7 +26,18 @@ const ROLE_COLORS: readonly (readonly [role: string, systemColor: string])[] = [
   ["text-on-action", "Canvas"],
   ["focus", "Highlight"],
   ["selection", "Highlight"],
+  ["bar-surface", "Canvas"],
+  ["bar-glow", "Canvas"],
+  ["bar-text", "CanvasText"],
+  ["bar-selected-surface", "Canvas"],
+  ["bar-selected-text", "CanvasText"],
+  ["hero-surface", "Canvas"],
+  ["hero-glow", "Canvas"],
+  ["hero-text", "CanvasText"],
 ];
+
+/** The shadows of the tokens (DSG-12.2), none of which is drawn. */
+const SHADOWS: readonly string[] = ["panel", "raised", "over"];
 
 /** The rules for elements: each selector and its declarations. */
 const ELEMENT_RULES: readonly (readonly [selector: string, declarations: readonly string[]])[] = [
@@ -52,12 +64,12 @@ function nestedRule(selector: string, declarations: readonly string[]): string {
 /** The stylesheet of forced colors. */
 export const forcedColorsStylesheet: string = [
   "@media (forced-colors: active) {\n",
-  nestedRule(
-    "[data-theme]",
-    ROLE_COLORS.map(
+  nestedRule("[data-theme]", [
+    ...ROLE_COLORS.map(
       ([role, systemColor]) => `${customPropertyName(["color", role])}: ${systemColor}`,
     ),
-  ),
+    ...SHADOWS.map((shadow) => `${customPropertyName(["shadow", shadow])}: none`),
+  ]),
   ...ELEMENT_RULES.map(([selector, declarations]) => nestedRule(selector, declarations)),
   "}\n",
 ].join("");

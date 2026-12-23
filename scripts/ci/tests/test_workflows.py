@@ -1224,8 +1224,8 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn('<script type="module" src="./main.ts"></script>', document)
         self.assertIn("<body></body>", document)
         entry = (preview / "main.ts").read_text(encoding="utf-8")
-        self.assertIn('import "../src/main";', entry)
-        self.assertIn("new ServerCalls(testServerPorts())", entry)
+        self.assertIn("startShell(document, document.body, {", entry)
+        self.assertIn("ports: previewPorts(", entry)
 
 
 FUZZ = ROOT / "fuzz"

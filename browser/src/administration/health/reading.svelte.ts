@@ -13,14 +13,18 @@ export class HealthReading {
   health: HealthDocument | undefined = $state();
   /** What the Error state shows, when the last read failed. */
   failure: ShownFailure | undefined = $state();
+  /** When it was read, in milliseconds since the epoch. */
+  readAt = $state(0);
   /** Whether it is being read. */
   reading = $state(false);
 
   readonly #calls: ServerCalls;
+  readonly #now: () => number;
 
-  /** Health read through `calls`. */
-  constructor(calls: ServerCalls) {
+  /** Health read through `calls`, at the instant `now` gives. */
+  constructor(calls: ServerCalls, now: () => number) {
     this.#calls = calls;
+    this.#now = now;
   }
 
   /** Reads it. */
@@ -30,6 +34,7 @@ export class HealthReading {
     const called = await this.#calls.administration().health("act");
     this.health = called.kind === "document" ? called.value : undefined;
     this.failure = called.kind === "document" ? undefined : shownFailure(called);
+    this.readAt = this.#now();
     this.reading = false;
   }
 }

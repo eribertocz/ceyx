@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 
 import { DIALOGS, PEOPLE_DIALOGS, openDialog, openPeopleDialog } from "./dialogs";
 import { SCENES } from "./scenes";
+import { settled } from "../base_components/gallery";
 import { WIDTHS, expect, openScene, test } from "./screens";
 
 /** The rule set of WCAG 2.2 at level AA, as the tags of the automatic checker. */
@@ -13,6 +14,7 @@ const wcagLevelAa = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** The violations the checker finds on `page`. */
 async function violationsOf(page: Page) {
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(wcagLevelAa).analyze();
   return results.violations.map((violation) => ({
     rule: violation.id,

@@ -52,9 +52,22 @@ export interface Typography {
   readonly lineHeight: number;
 }
 
-/** What changes with the theme (CON-23.5): its colors and the colors of the base map. */
+/** One layer of a shadow (DSG-12.2): its color, how far it is moved and how it spreads. */
+export interface ShadowLayer {
+  readonly color: Color;
+  readonly offsetX: Measure;
+  readonly offsetY: Measure;
+  readonly blur: Measure;
+  readonly spread: Measure;
+}
+
+/** A shadow (DSG-12.2): its one layer, or its layers in order. */
+export type Shadow = ShadowLayer | readonly ShadowLayer[];
+
+/** What changes with the theme (CON-23.5): its colors, its shadows and the colors of the map. */
 export interface ThemeGroup {
   readonly color: TokenTree<Color>;
+  readonly shadow: TokenTree<Shadow>;
   readonly map: TokenTree<Color>;
 }
 

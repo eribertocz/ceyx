@@ -78,15 +78,15 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
 
   test("dsg_6_3_empty_inside_a_dialog_is_no_results_alone_and_the_close_of_the_dialog_closes_it", async () => {
     const view = render(EmptyInDialog);
-    await tick();
-    const dialog = view.getByRole("dialog", { name: "Preferences" });
+    const dialog = await view.findByRole("dialog", { name: "Preferences" });
     const state = dialog.querySelector("[data-state='empty']");
     expect(state?.textContent?.trim()).toBe("No results");
     expect(state?.querySelectorAll("button, a[href]")).toHaveLength(0);
     expect(
       Array.from(dialog.querySelectorAll("button")).map((button) => button.textContent?.trim()),
-    ).toEqual(["Close"]);
-    await fireEvent.click(view.getByRole("button", { name: "Close" }));
+    ).toEqual(["Close", ""]);
+    const [close] = view.getAllByRole("button", { name: "Close" });
+    await fireEvent.click(close ?? dialog);
     await tick();
     expect(dialog.getAttribute("data-state")).toBe("closed");
   });
@@ -141,7 +141,7 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
     );
   });
 
-  test("dsg_6_4_error_has_its_icon_and_the_word_error_and_empty_has_neither", () => {
+  test("dsg_6_4_nav_21_16_error_has_its_icon_and_the_word_error_and_empty_has_neither", () => {
     const error = render(ErrorState, {
       props: { cause: "notice.not_found.title", requestId: "req-7", onRetry: () => {} },
     });
@@ -154,7 +154,7 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
     });
     const emptyState = empty.container.querySelector("[data-state='empty']");
     expect(emptyState?.textContent).not.toContain("Error");
-    expect(emptyState?.querySelector("[data-icon]")).toBeNull();
+    expect(emptyState?.querySelector("[data-icon='circle-exclamation-point']")).toBeNull();
   });
 });
 

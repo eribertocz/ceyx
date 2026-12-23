@@ -143,6 +143,62 @@ class StylesCheckTest(unittest.TestCase):
     def test_dsg_1_4_dsg_2_4_the_repository_passes(self):
         self.assertEqual(check_styles.find_problems(check_styles.repository_root()), [])
 
+    def test_uxq_5_1_the_test_case_16_a_component_with_a_transition_of_its_own_fails(self):
+        self.write_component(
+            "<script>\n  element.animate([], 1);\n</script>\n"
+            "<style>\n  div { transition: opacity 1s; }\n  p { transition: none; }\n"
+            "  @keyframes turn { to { opacity: 0; } }\n</style>\n"
+        )
+        where = "browser/src/base_components/Panel.svelte"
+        outside = "moves something outside browser/src/base_components/movement/"
+        self.assertEqual(
+            self.problems(),
+            [
+                f"UXQ-5.1: {where}:2: .animate( {outside}",
+                f"UXQ-5.1: {where}:5: transition {outside}",
+                f"UXQ-5.1: {where}:7: @keyframes {outside}",
+            ],
+        )
+
+    def test_uxq_5_1_a_script_that_moves_or_takes_a_movement_of_the_library_fails(self):
+        self.repository.write(
+            "browser/src/shell/move.ts",
+            'import { fade } from "svelte/transition";\n// element.animate(\nx.animate(y);\n',
+        )
+        found = [problem.split(": ")[1] for problem in self.problems()]
+        self.assertEqual(found, ["browser/src/shell/move.ts:1", "browser/src/shell/move.ts:3"])
+
+    def test_uxq_5_1_the_grammar_of_movement_moves(self):
+        self.repository.write(
+            "browser/src/base_components/movement/movement.css", ".a { transition: scale 1s; }\n"
+        )
+        self.repository.write("browser/src/base_components/movement/play.ts", "x.animate(y);\n")
+        self.repository.write("browser/src/router/transition.ts", "document.startViewTransition;\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_uxq_6_1_the_test_case_16_a_screen_that_sets_a_shadow_fails(self):
+        style = "<style>\n  div {\n    padding: 0;\n    box-shadow: none;\n  }\n</style>\n"
+        for part in ("shell/Home", "administration/folders/Row"):
+            self.repository.write(f"browser/src/{part}.svelte", style)
+        self.assertEqual(
+            self.problems(),
+            [
+                "UXQ-6.1: browser/src/administration/folders/Row.svelte:2: "
+                "a screen sets box-shadow, which is not layout",
+                "UXQ-6.1: browser/src/shell/Home.svelte:2: "
+                "a screen sets box-shadow, which is not layout",
+            ],
+        )
+
+    def test_uxq_6_1_a_screen_sets_layout_and_a_base_component_the_look(self):
+        self.repository.write(
+            "browser/src/shell/Home.svelte",
+            "<style>\n  div { display: grid; grid-template-areas: none; margin-inline: auto;"
+            " inset-block-start: 0; min-inline-size: 0; }\n</style>\n",
+        )
+        self.write_component("<style>\n  div { box-shadow: none; }\n</style>\n")
+        self.assertEqual(self.problems(), [])
+
 
 if __name__ == "__main__":
     unittest.main()

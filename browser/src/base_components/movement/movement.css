@@ -1,0 +1,122 @@
+/*
+ * The one grammar of movement, the part a style can say (UXQ-5.1); what needs the old place of a
+ * thing is in the scripts of this folder. No other style and no other component moves anything:
+ * `styles` fails otherwise. Only opacity, transform and scale move (UXQ-1.4). A transition turned
+ * back halfway goes back from where it is (UXQ-5.2). Under reduced motion the design layer leaves
+ * the opacity alone (DSG-7.3), and nothing here gives another size or place.
+ */
+
+/* A press shrinks at once, and returns on release. */
+.ceyx-presses {
+  transition: scale var(--duration-touch) var(--easing-exit);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"])
+    .ceyx-presses:is(:active, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
+    scale: 0.98;
+    transition: none;
+  }
+
+  /* A card shrinks under a press on its link, not on the star or the menu it holds. */
+  :root:not([data-motion="reduced"]) .ceyx-presses:has(.ceyx-covers:active) {
+    scale: 0.98;
+    transition: none;
+  }
+}
+
+.ceyx-card.ceyx-presses:active:not(:has(.ceyx-covers:active)) {
+  scale: none;
+}
+
+/* The second shadow of a card, by the opacity of its layer (DSG-12.2). */
+.ceyx-raises::before {
+  transition: opacity var(--duration-touch) var(--easing-enter);
+}
+
+/*
+ * A menu, a list of options, a tooltip: out of the corner next to what opened it, and the same way
+ * back. `hidden` takes effect at the end of the way back, and at once for the pointer.
+ */
+.ceyx-grows {
+  transform-origin: top left;
+  transition:
+    opacity var(--duration-open) var(--easing-enter),
+    scale var(--duration-open) var(--easing-enter),
+    display var(--duration-open) allow-discrete;
+}
+
+.ceyx-grows[data-placement^="bottom-end"],
+.ceyx-grows[data-corner="end"] {
+  transform-origin: top right;
+}
+
+.ceyx-grows[data-placement^="top"] {
+  transform-origin: bottom left;
+}
+
+.ceyx-grows[data-placement^="top-end"] {
+  transform-origin: bottom right;
+}
+
+.ceyx-grows[data-corner="beside"] {
+  transform-origin: center left;
+}
+
+.ceyx-grows[hidden] {
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+  transition-duration: var(--duration-touch);
+  transition-timing-function: var(--easing-exit);
+}
+
+@starting-style {
+  .ceyx-grows:not([hidden]) {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+:root[data-motion="reduced"] .ceyx-grows[hidden] {
+  scale: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceyx-grows[hidden] {
+    scale: none;
+  }
+}
+
+/* What was awaited takes the place of its skeleton. */
+.ceyx-arrives {
+  transition: opacity var(--duration-touch) var(--easing-enter);
+}
+
+@starting-style {
+  .ceyx-arrives {
+    opacity: 0;
+  }
+}
+
+/* The mark of waiting: one turn per `duration.move`, also under reduced motion (DSG-10.5). */
+.ceyx-turning {
+  display: inline-flex;
+  animation: ceyx-turn var(--duration-move) linear infinite;
+}
+
+:root[data-motion="reduced"] .ceyx-turning {
+  animation: ceyx-turn var(--duration-move) linear infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .ceyx-turning {
+    animation: ceyx-turn var(--duration-move) linear infinite !important;
+  }
+}
+
+@keyframes ceyx-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}

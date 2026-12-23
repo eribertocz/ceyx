@@ -16,6 +16,8 @@ export interface Answers {
   readonly areas: readonly string[];
   /** The members the person's record holds besides the required ones. */
   readonly person: Sent;
+  /** The installation values besides those of the test server. */
+  readonly installation?: Sent;
   /** What the event stream sends once it is open. */
   readonly events?: string;
 }
@@ -75,17 +77,27 @@ export function stopAll(): void {
   document.body.replaceChildren();
 }
 
+/** What answers a request before the application's own ports; none leaves it to them. */
+interface Interceptor {
+  readonly fetch: (url: string, init: RequestInit) => Promise<Response> | undefined;
+}
+
 /** Starts the application at `address` over `library`, in a window `width` CSS px wide. */
 export async function start(
   library: Library,
   address: string,
   answers: Answers = ADMINISTRATOR,
   width = 1440,
+  before: Interceptor = { fetch: () => undefined },
 ): Promise<void> {
   globalThis.innerWidth = width;
   const url = new URL(address, "https://ceyx.invalid");
+  const ports = applicationPorts(library, answers);
   const environment: ShellEnvironment = {
-    ports: applicationPorts(library, answers),
+    ports: {
+      ...ports,
+      fetch: (called, init) => before.fetch(called, init) ?? ports.fetch(called, init),
+    },
     timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
     system: { prefersDark: false, prefersMoreContrast: false },
     path: url.pathname,
@@ -108,7 +120,7 @@ export function applicationPorts(library: Library, answers: Answers): Ports {
     ...answers.person,
   };
   const documents: Readonly<Record<string, () => unknown>> = {
-    "/installation": () => INSTALLATION,
+    "/installation": () => ({ ...INSTALLATION, ...answers.installation }),
     "/api/v1/me": () => record,
     "/api/v1/me/sessions": () => SESSIONS,
     "/api/v1/capabilities": () => ({

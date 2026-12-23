@@ -3,7 +3,7 @@
 // DSG-10.4 (components test case 6).
 import type { Locator, Page } from "@playwright/test";
 
-import { PRESS_DURATION } from "../../../src/base_components/timing";
+import { TOUCH_DURATION } from "../../../src/base_components/timing";
 import { expect, openFixture, test } from "./gallery";
 
 /** The moment the clock of the page starts from, before it stands still. */
@@ -57,7 +57,7 @@ test.describe("the states every component has (DSG-6.3)", () => {
     expect(await styleOf(button, "background-color")).toBe(
       await tokenColor(page, "--color-selection"),
     );
-    await page.clock.runFor(PRESS_DURATION);
+    await page.clock.runFor(TOUCH_DURATION);
     await expect(button).not.toHaveAttribute("data-pressed", "");
   });
 
@@ -86,7 +86,9 @@ test.describe("the states every component has (DSG-6.3)", () => {
     );
     await expect(chosen).toHaveCount(1);
     await expect(chosen.locator("[data-icon='check']")).toHaveCount(1);
-    expect(await styleOf(chosen, "background-color")).toBe(
+    // What is behind it is a mark of its own, which slides from one segment to the next (UXQ-5.1).
+    const behind = chosen.locator(".chosen");
+    expect(await styleOf(behind, "background-color")).toBe(
       await tokenColor(page, "--color-selection"),
     );
   });
@@ -103,14 +105,17 @@ test.describe("empty is never drawn like error (DSG-6.4)", () => {
     await openFixture(page, "gallery");
     const empty = page.locator("[data-state='empty']");
     const error = page.locator("[data-state='error']");
-    expect(await styleOf(empty, "color")).toBe(await tokenColor(page, "--color-text-muted"));
+    expect(await styleOf(empty.locator("p").first(), "color")).toBe(
+      await tokenColor(page, "--color-text-muted"),
+    );
     await expect(empty).toContainText(t("common.no_results"));
     await expect(empty).not.toContainText(t("common.error"));
     const word = error.locator(".word");
     await expect(word).toHaveText(t("common.error"));
     expect(await styleOf(word, "color")).toBe(await tokenColor(page, "--color-negative"));
     await expect(word.locator("[data-icon='circle-exclamation-point']")).toHaveCount(1);
-    await expect(error).toContainText(t("common.request_id", { id: "req-7" }));
+    await expect(error).toContainText(t("common.request_id", { id: "" }).trim());
+    await expect(error.getByText("req-7", { exact: true }).first()).toBeVisible();
     await expect(error.getByRole("button", { name: t("common.retry") })).toBeVisible();
   });
 });
@@ -145,6 +150,9 @@ test.describe("hover content (DSG-6.1)", () => {
   });
 });
 
+/** The controls in sight; a segmented control is one, and its segments stand inside it. */
+const CONTROLS = ".ceyx-control:not(.ceyx-segment):visible, .ceyx-segments:not(.copy):visible";
+
 for (const [density, height] of [
   ["comfortable", 44],
   ["compact", 32],
@@ -152,7 +160,7 @@ for (const [density, height] of [
   test.describe(`the sizes of the components, ${density} (DSG-10.4)`, () => {
     test(`dsg_10_4_every_control_is_${height}_px_high_${density}`, async ({ page }) => {
       await openFixture(page, "gallery", density);
-      const controls = page.locator(".ceyx-control:visible");
+      const controls = page.locator(CONTROLS);
       expect(await controls.count()).toBeGreaterThan(5);
       for (const box of await controls.evaluateAll((nodes) =>
         nodes.map((node) => node.getBoundingClientRect().height),
@@ -173,7 +181,7 @@ test.describe("the sizes on a coarse pointer (DSG-10.4, DSG-5.4)", () => {
     // Only a browser that reports a coarse pointer for touch gives 44 px; the others keep 32.
     const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
     const height = coarse ? 44 : 32;
-    const controls = page.locator(".ceyx-control:visible");
+    const controls = page.locator(CONTROLS);
     for (const box of await controls.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect()),
     )) {
@@ -184,11 +192,20 @@ test.describe("the sizes on a coarse pointer (DSG-10.4, DSG-5.4)", () => {
 });
 
 test.describe("the width of a dialog (DSG-10.4)", () => {
+  /** The box of the dialog once it is open: its movement has ended (UXQ-5.1). */
+  async function openedBox(page: Page) {
+    const dialog = page.getByRole("dialog");
+    await dialog.evaluate((element) =>
+      Promise.all(element.getAnimations().map((movement) => movement.finished)),
+    );
+    return dialog.boundingBox();
+  }
+
   test("dsg_10_4_a_dialog_is_at_most_560_px_wide_on_a_wide_screen", async ({ page, t }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openFixture(page, "gallery");
     await page.getByRole("button", { name: t("screen.preferences") }).click();
-    const box = await page.getByRole("dialog").boundingBox();
+    const box = await openedBox(page);
     expect(box?.width).toBe(560);
   });
 
@@ -199,7 +216,7 @@ test.describe("the width of a dialog (DSG-10.4)", () => {
     await page.setViewportSize({ width: 390, height: 700 });
     await openFixture(page, "gallery");
     await page.getByRole("button", { name: t("screen.preferences") }).click();
-    const box = await page.getByRole("dialog").boundingBox();
+    const box = await openedBox(page);
     expect(box?.width).toBe(390);
     expect(box === null ? 0 : box.y + box.height).toBe(700);
   });

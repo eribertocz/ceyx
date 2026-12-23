@@ -17,6 +17,7 @@
   import FieldError from "./FieldError.svelte";
   import IconButton from "./IconButton.svelte";
   import { catalogInUse, textIn, type Text } from "./texts";
+  import Tile from "./Tile.svelte";
 
   /** The kinds a File chooser accepts. */
   interface Kinds {
@@ -112,9 +113,10 @@
   ondragleave={() => (dragging = false)}
   ondrop={onDrop}
 >
-  <span class="label" id={`${id}-label`}>{textIn(catalog, label)}</span>
+  <span class="ceyx-label" id={`${id}-label`}>{textIn(catalog, label)}</span>
   {#if chosen === undefined}
     <span class="area">
+      <Tile icon="file-up" />
       <span class="choose">
         <Button
           text="component.file.choose"
@@ -131,6 +133,8 @@
       <IconButton
         text={{ key: "component.file.remove", arguments: { name: chosen.name } }}
         icon="x"
+        emphasis="quiet"
+        tooltip="end"
         onActivate={() => {
           void remove();
         }}
@@ -170,29 +174,33 @@
     line-height: var(--font-size-text-line-height);
   }
 
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
   .area {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    gap: var(--space-8);
-    padding: var(--space-12);
+    gap: var(--space-12);
+    padding: var(--space-32) var(--space-16);
     border: var(--stroke-1) dashed var(--color-border-control);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-surface-sunken);
+    text-align: center;
   }
 
-  .ceyx-file:not([data-disabled]) .area:hover,
   .ceyx-file[data-dragging] .area {
-    background-color: var(--color-surface-sunken);
+    border-color: var(--color-action);
+    background-color: var(--color-selection);
   }
 
   .chosen {
+    flex-direction: row;
+    padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
     border-style: solid;
+    text-align: start;
+  }
+
+  .chosen > .name {
+    flex: 1;
+    min-inline-size: 0;
   }
 
   .name {

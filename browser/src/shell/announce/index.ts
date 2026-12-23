@@ -19,6 +19,7 @@ export {
   dismissNotice,
   say,
   sayError,
+  showAct,
   showNotice,
   type NoticeAction,
   type NoticeTone,

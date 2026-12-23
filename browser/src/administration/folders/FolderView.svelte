@@ -1,6 +1,7 @@
 <!--
   Folders (NAV-18, NAV-16.3, NAV-12.3): at 1 024 px or more the start column with the tree; the
-  `h1` of the open folder, or `screen.folders` at the top, and its Breadcrumb; the toolbar; the
+  `h1` of the open folder, or `screen.folders` at the top, and the toolbar; its path, which the top
+  bar shows (NAV-21.1) and under 640 px the Link to its parent; the
   contents as a list or as cards, the choice kept for the visit; the menu of each item and its
   dialogs. Under 1 024 px a tree that cannot be read shows its Error state above the list, whose
   folders it holds (NAV-18.5). Opening a folder moves the focus to its `h1`; the place of an entry draws its row first,
@@ -38,8 +39,6 @@
     placed?: EntryDocument | undefined;
     /** How the items are drawn, kept for the visit and nowhere else. */
     visit: VisitView;
-    /** The level of the heading of the open folder: 1 on its screen, 3 in Administration. */
-    level?: 1 | 3;
   }
 
   const properties: Properties = $props();
@@ -78,6 +77,16 @@
         href: ports.places.folder(each.id),
       })),
     ];
+  });
+
+  listing.tree = untrack(() => properties.visit.tree);
+
+  $effect(() => {
+    ports.showPath(path);
+  });
+
+  $effect(() => {
+    properties.visit.tree = listing.tree;
   });
 
   onMount(() => {
@@ -120,7 +129,7 @@
     void focusMenuNamed(nameOf(finished.item));
     const said = saidAfter(finished);
     if (said !== undefined) {
-      ports.voice.say(said);
+      ports.voice.done(said);
     } else {
       const left = idOf(finished.item).text;
       listing.entries.remove((entry) => entry.id.text === left);
@@ -132,7 +141,7 @@
   /** The folder created: it is said and the tree and the list show it (NAV-19.2). */
   async function created(item: LibraryItem): Promise<void> {
     creating = false;
-    ports.voice.say({ key: "dialog.folder.created", arguments: { name: nameOf(item) } });
+    ports.voice.done({ key: "dialog.folder.created", arguments: { name: nameOf(item) } });
     await listing.readTree();
     await tick();
     content
@@ -143,7 +152,7 @@
   /** The entry imported: its place opens and it is said (NAV-19.9). */
   function imported(entry: EntryDocument): void {
     importing = false;
-    ports.voice.say({ key: "dialog.imported", arguments: { name: entry.name } });
+    ports.voice.done({ key: "dialog.imported", arguments: { name: entry.name } });
     ports.open(ports.places.entry(entry));
   }
 </script>
@@ -160,26 +169,21 @@
       onRetry={() => void listing.readTree()}
     />
   {/if}
-  <div class="main" bind:this={content}>
-    <svelte:element
-      this={`h${String(properties.level ?? 1)}`}
-      class="title"
-      tabindex="-1"
-      bind:this={heading}
-    >
-      {title}
-    </svelte:element>
-    <Breadcrumb {path} />
-    <Toolbar
-      newFolder={open?.may.includes("folders") ?? (atTop && ports.may.includes("folders"))}
-      importing={open?.may.includes("create") ?? false}
-      view={properties.visit.view}
-      {narrow}
-      trash={!withTree && mayTrash ? ports.places.trash : undefined}
-      onNewFolder={() => (creating = true)}
-      onImport={() => (importing = true)}
-      onView={(view) => (properties.visit.view = view)}
-    />
+  <div class="main ceyx-part" bind:this={content}>
+    {#if narrow}<Breadcrumb {path} />{/if}
+    <div class="ceyx-head">
+      <h1 class="ceyx-title" tabindex="-1" bind:this={heading}>{title}</h1>
+      <Toolbar
+        newFolder={open?.may.includes("folders") ?? (atTop && ports.may.includes("folders"))}
+        importing={open?.may.includes("create") ?? false}
+        view={properties.visit.view}
+        {narrow}
+        trash={!withTree && mayTrash ? ports.places.trash : undefined}
+        onNewFolder={() => (creating = true)}
+        onImport={() => (importing = true)}
+        onView={(view) => (properties.visit.view = view)}
+      />
+    </div>
     {#if !withTree && listing.tree.kind === "failed"}
       <ErrorState
         cause={listing.tree.failure.cause}
@@ -214,6 +218,7 @@
 {#if creating}
   <NameDialog
     title={{ key: "dialog.folder.title", arguments: { name: title } }}
+    icon="folder-plus"
     act="dialog.folder.create"
     initial=""
     send={(name) => createFolder(ports.calls, name, open?.id)}
@@ -234,26 +239,12 @@
 <style>
   .screen {
     display: flex;
-    gap: var(--space-24);
+    align-items: flex-start;
+    gap: var(--space-32);
     min-inline-size: 0;
   }
 
   .main {
-    display: flex;
     flex: 1;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
-  }
-
-  .title:focus {
-    outline: none;
   }
 </style>

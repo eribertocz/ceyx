@@ -3,6 +3,7 @@
   side. A `combobox` with a `listbox`, named by its label. Enter, Space or Arrow down open it;
   the arrow keys, Home and End move, a letter jumps, Enter chooses, and Escape closes only the
   list, giving the focus back to the select (NAV-10.2, DSG-5.8).
+  Its list is drawn when it is first opened (UXQ-6.3).
 -->
 <script lang="ts">
   import { Select, createListCollection } from "@ark-ui/svelte";
@@ -32,11 +33,22 @@
     onChoose: (value: string) => void;
     /** Whether it cannot be used now. */
     disabled?: boolean;
+    /** How its label is drawn: over it, read and not seen, or as the name of its row. */
+    labelLook?: "label" | "hidden" | "strong";
   }
 
-  const { label, options, value, onChoose, disabled = false }: Properties = $props();
+  const {
+    label,
+    options,
+    value,
+    onChoose,
+    disabled = false,
+    labelLook = "label",
+  }: Properties = $props();
 
   const catalog = catalogInUse();
+  /** The place of the trigger, which stays as it is while a press shrinks the trigger. */
+  let place: HTMLElement | null = $state(null);
 
   const collection = $derived(
     createListCollection({
@@ -53,8 +65,14 @@
   <Select.Root
     {collection}
     {disabled}
+    lazyMount
     value={[value]}
-    positioning={{ placement: "bottom-start", sameWidth: true }}
+    positioning={{
+      placement: "bottom-start",
+      sameWidth: true,
+      gutter: 4,
+      getAnchorElement: () => place,
+    }}
     onValueChange={(details) => {
       const [chosen] = details.value;
       if (chosen !== undefined) {
@@ -62,15 +80,17 @@
       }
     }}
   >
-    <Select.Label class="label">{textIn(catalog, label)}</Select.Label>
-    <Select.Control>
-      <Select.Trigger class="ceyx-control trigger">
+    <Select.Label class={`ceyx-${labelLook}`}>
+      {textIn(catalog, label)}
+    </Select.Label>
+    <Select.Control bind:ref={place}>
+      <Select.Trigger class="ceyx-control ceyx-presses trigger">
         <Select.ValueText />
         <Icon name="chevron-down" />
       </Select.Trigger>
     </Select.Control>
     <Select.Positioner>
-      <Select.Content class="ceyx-layer list">
+      <Select.Content class="ceyx-layer ceyx-grows list">
         {#each collection.items as item (item.value)}
           <Select.Item class="ceyx-option" {item}>
             <Select.ItemText>{item.label}</Select.ItemText>
@@ -83,31 +103,46 @@
 </span>
 
 <style>
+  /* Over the bars and over the headers of the lists that come after it. */
+  .select :global([data-part="positioner"]) {
+    --z-index: var(--layer-2) !important;
+  }
+
   .select {
     display: inline-flex;
     flex-direction: column;
     gap: var(--space-4);
   }
 
-  .select :global(.label) {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
+  .select :global([data-part="root"]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   .select :global(.trigger) {
     justify-content: space-between;
+    inline-size: 100%;
   }
 
   /* The list is as wide as its trigger, and wider when an option and its mark need more. */
-  .select :global(.list:not([hidden])) {
-    display: flex;
+  .select :global(.list) {
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-2);
+    max-block-size: calc(var(--row) * 8);
+    overflow-y: auto;
     box-sizing: border-box;
     inline-size: max-content;
     min-inline-size: 100%;
     padding: var(--space-8);
+  }
+
+  .select :global(.list:not([hidden])) {
+    display: flex;
+  }
+
+  .select :global(.list .ceyx-option) {
+    flex: none;
   }
 
   .select :global(.list [data-part="item-text"]) {
