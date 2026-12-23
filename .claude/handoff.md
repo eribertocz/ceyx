@@ -12,7 +12,7 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 - **Plan:** `spec/status.md`, eight issues (#772 to #779), approved on 2026-12-23 with up to five
   sessions at once.
-- **Started on 2026-12-23:** #772, #773, #791 (replaces #777), #793 (replaces #778) and #795 (replaces #779); then #774 and #775,
+- **Started on 2026-12-23:** #772, #773, #796 (replaces #777), #793 (replaces #778) and #795 (replaces #779); then #774 and #775,
   which need #772, and #776, which needs #795.
 - **Final sketches (FLU-6.6):** the 25 of the direction "Depth" (DSG-12) were approved on 2026-12-23
   as the least the screens must be; the link is in #779. The maintainer wants a page, never an image,
