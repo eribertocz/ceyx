@@ -84,6 +84,8 @@ The addresses and the bars are NAV-16; the acts and their answers are CON-16 and
   characters and not already there (CNV-4). With 20 tags the field is disabled, with the line
   `dialog.tags.full` under it. The Primary Button `dialog.tags.save` sends `set_tags` with the
   whole list. Done: `dialog.tags.saved`.
+  The dialog opens with the focus on the field, or on its first control while the field is
+  disabled.
 - **NAV-19.5.** **Move.** A Tree of the folders, as NAV-18.1, without the item itself and, for a
   folder, without the folders under it. When the folder
   chosen is not the current one and its `may` holds the action of the move (NAV-18.4), the act is
