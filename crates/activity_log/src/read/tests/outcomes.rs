@@ -4,6 +4,7 @@
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::generated::ActivityRecordActedOnKind;
 use ceyx_storage::sequence::{SequenceName, StepHolding, StepNumber, StepPlace};
+use ceyx_storage::store::ObjectStore;
 
 use super::{ENTRY, rename};
 use crate::chain::tests::{MemoryStore, Ports, identity_of_bytes_for_tests};
@@ -107,4 +108,20 @@ async fn con_15_4_void_steps_after_the_version_are_passed_over() {
     assert_eq!(outcome_of(&store, &lost).await, Delivered::NotDone);
     assert_eq!(outcome_of(&store, &act).await, Delivered::Done);
     assert_eq!(outcome_of(&store, &late).await, Delivered::NotDone);
+}
+
+#[tokio::test]
+async fn con_15_4_sto_2_1_an_act_whose_version_was_removed_as_an_old_step_is_done() {
+    let store = MemoryStore::default();
+    let ports = Ports::new(1);
+    let recorder = recorder(&ports, &store);
+    let server = (&ports, &recorder);
+    done(&store, server, ("nothing", "a")).await;
+    let act = done(&store, server, ("a", "b")).await;
+    let first = SequenceName::new(&entry())
+        .unwrap()
+        .step_object(StepNumber::FIRST)
+        .unwrap();
+    store.delete(&first).await.unwrap();
+    assert_eq!(outcome_of(&store, &act).await, Delivered::Done);
 }

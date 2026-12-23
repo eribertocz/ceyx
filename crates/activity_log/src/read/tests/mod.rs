@@ -1,6 +1,7 @@
 //! The tests of reading the log (CON-15.4, CON-15.5, CON-15.15, STO-8.2), on a store in memory.
 
 mod outcomes;
+mod reads;
 
 use std::time::Duration;
 
