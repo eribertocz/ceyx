@@ -7,6 +7,7 @@
 
 use ceyx_contracts::document::{DocumentIdentity, Finding, Rejection};
 use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_telemetry::Outcome;
 
 use crate::cookie::SetCookie;
 use crate::encoding::ContentCoding;
@@ -210,6 +211,14 @@ pub(crate) enum FailureDetail {
 }
 
 impl Reply {
+    /// How it is counted in the metrics: `ok`, or the class of its failure (ADM-6.11).
+    #[must_use]
+    pub fn outcome(&self) -> Outcome {
+        self.outcome
+            .as_ref()
+            .map_or_else(|failure| Outcome::Error(failure.class()), |_| Outcome::Ok)
+    }
+
     /// The answer `status` with `body`, not stored by any cache.
     #[must_use]
     pub const fn new(status: Status, body: ReplyBody) -> Self {

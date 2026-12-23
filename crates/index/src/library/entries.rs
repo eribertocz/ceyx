@@ -135,6 +135,9 @@ impl HeldBy {
 pub(super) struct Entries {
     /// Each entry, at its number; a number no entry has is taken by the next one.
     held: Vec<Option<Arc<HeldEntry>>>,
+    /// The bytes those entries take, kept as they come and go: who asks for the memory of the index
+    /// never holds its lock while every entry is read (ADM-6.10).
+    held_bytes: usize,
     /// The numbers no entry has.
     free: Vec<u32>,
     /// The number of each entry, by `id`.
@@ -177,7 +180,9 @@ impl Entries {
         self.folders.add(number, links.folders);
         self.uses.add(number, links.uses);
         self.catalog.add(number, links.catalog);
+        let bytes = size_of_entry(&entry);
         *self.place(number)? = Some(Arc::new(entry));
+        self.held_bytes += bytes;
         Ok(())
     }
 
@@ -201,6 +206,7 @@ impl Entries {
         let Some(before) = self.place(number)?.take() else {
             return Ok(None);
         };
+        self.held_bytes = self.held_bytes.saturating_sub(size_of_entry(&before));
         let links = Links::of(before.document()?);
         self.folders.remove(number, &links.folders);
         self.uses.remove(number, &links.uses);
@@ -299,17 +305,17 @@ impl Entries {
         Ok(!used.is_disjoint(catalog))
     }
 
+    /// How many entries it holds.
+    pub(super) fn count(&self) -> usize {
+        self.numbers.len()
+    }
+
     /// The bytes the entries take, with the room they keep, counted for the memory of the index
     /// (STO-12.22).
     pub(super) fn bytes(&self) -> usize {
         self.held.capacity() * std::mem::size_of::<Option<Arc<HeldEntry>>>()
             + self.free.capacity() * std::mem::size_of::<u32>()
-            + self
-                .held
-                .iter()
-                .flatten()
-                .map(|entry| std::mem::size_of::<HeldEntry>() + entry.bytes())
-                .sum::<usize>()
+            + self.held_bytes
             + map_bytes::<String, u32>(self.numbers.len())
             + self.numbers.keys().map(String::capacity).sum::<usize>()
             + self.folders.bytes()
@@ -317,6 +323,11 @@ impl Entries {
             + self.catalog.bytes()
             + self.trigrams.bytes()
     }
+}
+
+/// The bytes `entry` takes.
+fn size_of_entry(entry: &HeldEntry) -> usize {
+    std::mem::size_of::<HeldEntry>() + entry.bytes()
 }
 
 /// `entries` in increasing byte order of `id`.

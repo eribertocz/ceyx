@@ -7,21 +7,20 @@
 use std::convert::Infallible;
 use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
-use std::pin::Pin;
+use std::pin::{Pin, pin};
 use std::sync::Arc;
-use std::sync::atomic::AtomicU64;
 use std::task::{Context, Poll};
 
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_contracts::error::Failure;
-use ceyx_telemetry::Metrics;
+use ceyx_telemetry::{Metrics, RequestTracer};
 use hyper::body::{Body, Bytes, Frame, Incoming, SizeHint};
 use hyper::server::conn::{http1, http2};
 use hyper::service::service_fn;
 use hyper::{Request, Response};
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
 use tokio_rustls::TlsAcceptor;
 
 use crate::accept::{ACCEPT_PAUSE, HANDSHAKE_LIMIT, Listener, OPEN_CONNECTIONS, OpenConnection};
@@ -31,6 +30,7 @@ use crate::event_stream::EventStream;
 use crate::exchange::{Exchange, internal_answer};
 use crate::handler::Handler;
 use crate::request::{Answer, RequestHead};
+use crate::served::{ServedConnections, told, until_closed};
 use crate::settings::ServerSettings;
 use crate::table::RouteTable;
 use crate::tls::HTTP_2;
@@ -51,6 +51,8 @@ pub struct ServerParts {
     pub randomness: Arc<dyn Randomness>,
     /// The request metrics (ADM-6.11).
     pub metrics: Metrics,
+    /// The tracer of the span of each request (ADM-6.15).
+    pub tracer: RequestTracer,
 }
 
 /// A server, ready to serve.
@@ -84,9 +86,9 @@ impl Server {
             clock: parts.clock,
             randomness: parts.randomness,
             metrics: parts.metrics,
+            tracer: parts.tracer,
             own_origin: settings.own_origin,
             trusted_proxies: settings.trusted_proxies,
-            in_progress: AtomicU64::new(0),
         };
         Self {
             exchange: Arc::new(exchange),
@@ -96,16 +98,37 @@ impl Server {
     }
 
     /// Serves the connections of `listener` until `stop` ends; each connection is served on
-    /// its own task, with the limits of CON-29.13.
-    pub async fn serve(self, listener: TcpListener, stop: impl Future<Output = ()>) {
-        self.serve_from(listener, stop).await;
+    /// its own task, with the limits of CON-29.13. Those still open then go on, until what this
+    /// gives closes them.
+    pub async fn serve(
+        self,
+        listener: TcpListener,
+        stop: impl Future<Output = ()>,
+    ) -> ServedConnections {
+        self.serve_from(listener, stop).await
     }
 
     /// Serves the connections of `listener` until `stop` ends. While as many connections as
     /// the limit are open, it accepts none; after a failed accept, it waits [`ACCEPT_PAUSE`]
     /// and keeps serving the open ones (CON-29.13).
-    pub(crate) async fn serve_from(self, listener: impl Listener, stop: impl Future<Output = ()>) {
-        let mut stop = std::pin::pin!(stop);
+    pub(crate) async fn serve_from(
+        self,
+        listener: impl Listener,
+        stop: impl Future<Output = ()>,
+    ) -> ServedConnections {
+        let served = ServedConnections::default();
+        self.accept(listener, stop, &served).await;
+        served
+    }
+
+    /// Accepts the connections of [`Server::serve_from`], each told by `served` when it closes.
+    async fn accept(
+        self,
+        listener: impl Listener,
+        stop: impl Future<Output = ()>,
+        served: &ServedConnections,
+    ) {
+        let mut stop = pin!(stop);
         let places = Arc::new(Semaphore::new(self.open_connections));
         loop {
             let place = tokio::select! {
@@ -127,18 +150,25 @@ impl Server {
                 }
                 continue;
             };
-            self.spawn_connection(stream, peer, place);
+            self.spawn_connection(stream, peer, place, served.subscribe());
         }
     }
 
     /// Serves the connection `stream` from `peer`, which holds `place`, on its own task; its
     /// handshake limit starts now.
-    fn spawn_connection(&self, stream: TcpStream, peer: SocketAddr, place: OwnedSemaphorePermit) {
+    fn spawn_connection(
+        &self,
+        stream: TcpStream,
+        peer: SocketAddr,
+        place: OwnedSemaphorePermit,
+        closing: watch::Receiver<bool>,
+    ) {
         let connection = OpenConnection {
             stream,
             peer,
             handshake_deadline: self.exchange.clock.sleep(HANDSHAKE_LIMIT),
             place,
+            closing,
         };
         let acceptor = self.acceptor.clone();
         let exchange = Arc::clone(&self.exchange);
@@ -160,11 +190,13 @@ async fn serve_connection(
         peer,
         handshake_deadline,
         place,
+        mut closing,
     } = connection;
     let handshake = tokio::select! {
         biased;
         handshake = acceptor.accept(stream) => handshake,
         () = handshake_deadline => return,
+        () = told(&mut closing) => return,
     };
     let Ok(stream) = handshake else {
         return;
@@ -183,21 +215,24 @@ async fn serve_connection(
         }
     });
     let connection = TokioIo::new(stream);
-    let served = if is_http_2 {
-        http2::Builder::new(TokioExecutor::new())
-            .timer(TokioTimer::new())
-            .auto_date_header(false)
-            .max_header_list_size(HTTP_2_HEADER_LIST_BYTES)
-            .serve_connection(connection, service)
-            .await
+    if is_http_2 {
+        let served = pin!(
+            http2::Builder::new(TokioExecutor::new())
+                .timer(TokioTimer::new())
+                .auto_date_header(false)
+                .max_header_list_size(HTTP_2_HEADER_LIST_BYTES)
+                .serve_connection(connection, service)
+        );
+        until_closed(served, http2::Connection::graceful_shutdown, closing).await;
     } else {
-        http1::Builder::new()
-            .timer(TokioTimer::new())
-            .auto_date_header(false)
-            .serve_connection(connection, service)
-            .await
-    };
-    drop(served);
+        let served = pin!(
+            http1::Builder::new()
+                .timer(TokioTimer::new())
+                .auto_date_header(false)
+                .serve_connection(connection, service)
+        );
+        until_closed(served, http1::Connection::graceful_shutdown, closing).await;
+    }
 }
 
 /// The answer to `request` from `peer`.

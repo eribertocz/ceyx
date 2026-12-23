@@ -251,6 +251,16 @@ impl LibraryIndex {
         u64::try_from(total).map_err(|_| Failure::internal())
     }
 
+    /// How many entries the index holds, those of the trash bin included, for
+    /// `ceyx_index_entries` (ADM-6.11).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the lock is broken.
+    pub fn entry_count(&self) -> Result<u64, Failure> {
+        u64::try_from(self.lock()?.entries.count()).map_err(|_| Failure::internal())
+    }
+
     /// Records [`LibraryIndex::memory_bytes`] as `ceyx_index_memory_bytes`.
     ///
     /// # Errors

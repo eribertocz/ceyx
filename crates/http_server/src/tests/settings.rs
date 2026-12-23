@@ -118,6 +118,7 @@ async fn adm_8_3_the_older_tls_only_when_the_configuration_says_so() {
                 vec![],
             )),
             metrics: ceyx_telemetry::Metrics::disabled(),
+            tracer: ceyx_telemetry::RequestTracer::disabled(),
         };
         let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
         tokio::spawn(Server::new(settings, parts).serve(listener, async {

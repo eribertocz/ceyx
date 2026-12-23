@@ -110,3 +110,45 @@ async fn con_33_6_a_sender_learns_that_its_stream_has_closed() {
     drop(stream);
     assert_eq!(sender.send(FIRST_MESSAGE.to_vec()).await, Delivery::Closed);
 }
+
+/// Reads `connection` until it holds `part`; gives everything read.
+async fn read_until(connection: &mut (impl AsyncReadExt + Unpin), part: &[u8]) -> Vec<u8> {
+    let mut received = Vec::new();
+    let mut buffer = [0; 4_096];
+    while !holds(&received, part) {
+        let read = connection.read(&mut buffer).await.unwrap();
+        assert_ne!(read, 0, "closed before what the test waits for");
+        received.extend_from_slice(&buffer[..read]);
+    }
+    received
+}
+
+#[tokio::test]
+async fn adm_8_6_the_connections_of_a_server_that_stops_end_once_their_answers_are_written() {
+    let server = start(TlsVersions::Only1_3, TrustedProxies::default()).await;
+    let address = server.address;
+    let mut idle = connect(address, &[&TLS13], &[b"http/1.1"]).await.unwrap();
+    let mut idle_2 = connect(address, &[&TLS13], &[b"h2"]).await.unwrap();
+    let mut streaming = connect(address, &[&TLS13], &[b"http/1.1"]).await.unwrap();
+    let request =
+        b"GET /api/v1/stream HTTP/1.1\r\nHost: ceyx.example\r\nCeyx-Request: auto\r\n\r\n";
+    streaming.write_all(request).await.unwrap();
+    read_until(&mut streaming, FIRST_MESSAGE).await;
+    let handler = std::sync::Arc::clone(&server.handler);
+    let connections = server.stopped().await;
+    let mut closing = std::pin::pin!(connections.close());
+    tokio::select! {
+        () = &mut closing => panic!("an answer was still being written"),
+        read = idle.read_u8() => assert!(read.is_err(), "an idle connection ends at once"),
+    }
+    let sender = handler.streams.lock().unwrap().pop().unwrap();
+    assert_eq!(sender.send(SECOND_MESSAGE.to_vec()).await, Delivery::Queued);
+    drop(sender);
+    let ending = async {
+        let read = read_until(&mut streaming, b"\r\n0\r\n\r\n").await;
+        assert!(holds(&read, SECOND_MESSAGE));
+        // This client speaks no HTTP/2: it leaves.
+        let _ = idle_2.shutdown().await;
+    };
+    tokio::join!(closing, ending);
+}

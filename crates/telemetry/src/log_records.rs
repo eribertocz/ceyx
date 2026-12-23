@@ -14,7 +14,7 @@ use tracing::Level;
 use crate::exporters::QueuedLog;
 use crate::members::RecordMembers;
 use crate::queue::Queue;
-use crate::time::within_years;
+use crate::time::otlp_time;
 
 /// The scope of every log record, span and metric (ADM-6.9).
 pub(crate) const SCOPE: &str = "ceyx";
@@ -29,14 +29,6 @@ fn severity_of(level: Level) -> Option<(Severity, &'static str)> {
     }
 }
 
-/// The nanoseconds of the step of the coarsest `SystemTime` of the four platforms, that of
-/// Windows.
-const SYSTEM_TIME_STEP: u64 = 100;
-/// The latest time an OTLP record can hold, 64 bits of nanoseconds since 1970, down to the step
-/// that every platform keeps: the record has the same bytes on the four (ENG-4.1).
-const LATEST_TIME: WallTime =
-    WallTime::from_unix_nanoseconds((u64::MAX - u64::MAX % SYSTEM_TIME_STEP) as i128);
-
 /// Emits through `logger` the record of an event of `level` at `wall_time` with `members`: its
 /// attributes are the members in the order of ADM-6.9, its times the time of the line
 /// as far as OTLP holds it, and it has no body.
@@ -50,7 +42,7 @@ pub(crate) fn emit_record(
         return;
     };
     let mut record = logger.create_log_record();
-    if let Some(time) = within_years(wall_time).min(LATEST_TIME).system_time() {
+    if let Some(time) = otlp_time(wall_time).system_time() {
         record.set_timestamp(time);
         record.set_observed_timestamp(time);
     }

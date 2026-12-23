@@ -14,6 +14,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Instant, write_activity_record};
 use ceyx_http_server::{Delivery, Download, EventSender, Reply, ReplyBody, Status};
 use ceyx_storage::store::ObjectStore;
+use ceyx_telemetry::within_request;
 
 use super::days::DayRange;
 use super::query::Query;
@@ -43,12 +44,14 @@ impl AdminRoutes<'_, '_> {
     }
 }
 
-/// The file of the records of `range` in `store`; `None` should its name not be plain, which its form
+/// The file of the records of `range` in `store`, whose reads are calls of the request that asks; `None` should its name not be plain, which its form
 /// excludes.
 pub(super) fn download_of(store: &'static dyn ObjectStore, range: DayRange) -> Option<Download> {
     let name = format!("ceyx-activity-{}-{}.ndjson", range.first(), range.last());
-    Download::new(RECORDS_MEDIA_TYPE, &name, |sender| async move {
-        send_range(store, &range, &sender).await;
+    Download::new(RECORDS_MEDIA_TYPE, &name, |sender| {
+        within_request(async move {
+            send_range(store, &range, &sender).await;
+        })
     })
 }
 

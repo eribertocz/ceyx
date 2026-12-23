@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::Sleep;
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::OwnedSemaphorePermit;
+use tokio::sync::{OwnedSemaphorePermit, watch};
 
 /// How long after it was accepted a connection may take to end its TLS handshake.
 pub(crate) const HANDSHAKE_LIMIT: Duration = Duration::from_secs(10);
@@ -44,4 +44,6 @@ pub(crate) struct OpenConnection {
     pub(crate) handshake_deadline: Sleep,
     /// Its place among the open connections ([`OPEN_CONNECTIONS`]), given back when it closes.
     pub(crate) place: OwnedSemaphorePermit,
+    /// Says when the connections close (ADM-8.6).
+    pub(crate) closing: watch::Receiver<bool>,
 }
