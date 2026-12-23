@@ -40,7 +40,7 @@ pub const CURRENT_VERSION: ReleaseVersion = ReleaseVersion::new(
 
 /// The number the decimal digits `text` write, as Cargo gives each part of a version; a number
 /// over the bounds of a part stops the build.
-const fn decimal(text: &str) -> u16 {
+pub(crate) const fn decimal(text: &str) -> u16 {
     let digits = text.as_bytes();
     let mut number = 0_u16;
     let mut index = 0;

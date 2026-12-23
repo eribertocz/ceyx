@@ -1,6 +1,7 @@
 //! The tests of paths, routes and the table (CON-26.5, CON-27.3).
 
 use super::{HttpMethod, ReleaseVersion, Route, RouteTable, table};
+use crate::version::decimal;
 use crate::{CURRENT_VERSION, PathPattern, RouteFound};
 
 /// The route `find` gives for `method path` in the invented table, as `method pattern`.
@@ -30,6 +31,12 @@ fn rel_3_1_adm_11_2_the_version_a_server_says_is_that_of_the_workspace() {
         .find_map(|line| line.strip_prefix("version = "))
         .unwrap();
     assert_eq!(CURRENT_VERSION.to_string(), written.trim_matches('"'));
+}
+
+#[test]
+fn con_26_7_each_part_of_a_version_is_read_from_its_digits() {
+    let read = ["0", "4", "16", "307", "65535"].map(decimal);
+    assert_eq!(read, [0, 4, 16, 307, 65_535]);
 }
 
 #[test]
