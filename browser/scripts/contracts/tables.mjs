@@ -4,13 +4,14 @@
  */
 
 import { asList, asObject, asText, objectsOf, sortedEntries, strings } from "./json.mjs";
-import { Module, SOURCE, contractModule, documented } from "./module.mjs";
+import { SOURCE, contractModule, documented } from "./module.mjs";
 import { contractUpper, entryStatic, targetOf } from "./names.mjs";
 import { FORM_PREFIX, NUMBER_KEYWORDS, PATTERNS, TYPES } from "./subset.mjs";
 
 /**
  * @typedef {import("./json.mjs").Json} Json
  * @typedef {import("./json.mjs").JsonObject} JsonObject
+ * @typedef {import("./module.mjs").Module} Module
  * @typedef {import("./types.mjs").TsType} TsType
  * @typedef {import("./types.mjs").Field} Field
  */

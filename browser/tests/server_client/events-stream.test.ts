@@ -88,7 +88,7 @@ describe("the event stream read with fetch", () => {
   test("con_33_3_a_stream_silent_for_45_seconds_reconnects", async () => {
     const timers = new FakeTimers((length) => length === IDLE);
     const server = new FakeServer([streamAnswer(["id: c1\ndata: {}\n\n"], true)]);
-    server.then(streamAnswer([], true));
+    server.answerNext(streamAnswer([], true));
     const stream = streamOf(server, timers);
     stream.start();
     await settle();

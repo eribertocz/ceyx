@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import {
   type ContractName,
@@ -184,13 +184,12 @@ describe("values and envelope", () => {
     const body = withEnvelope('"max":9007199254740991,"min":-9007199254740991,"zero":0');
     const result = read(body);
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.document.tree.properties.slice(2)).toEqual([
-        { name: "max", node: { kind: "integer", value: 9007199254740991 } },
-        { name: "min", node: { kind: "integer", value: -9007199254740991 } },
-        { name: "zero", node: { kind: "integer", value: 0 } },
-      ]);
-    }
+    assert(result.ok);
+    expect(result.document.tree.properties.slice(2)).toEqual([
+      { name: "max", node: { kind: "integer", value: 9007199254740991 } },
+      { name: "min", node: { kind: "integer", value: -9007199254740991 } },
+      { name: "zero", node: { kind: "integer", value: 0 } },
+    ]);
   });
 
   test("con_1_9_large_digits_and_fractions_are_refused_by_their_form", () => {
@@ -265,21 +264,20 @@ describe("values and envelope", () => {
   test("con_1_2_an_accepted_document_has_its_contract_version_and_tree", () => {
     const result = read(withEnvelope('"a":[true,"x",{}]'));
     expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.document.contract).toBe("ceyx.error");
-      expect(result.document.version.text).toBe("1.0.0");
-      expect(result.document.tree.properties[2]).toEqual({
-        name: "a",
-        node: {
-          kind: "list",
-          items: [
-            { kind: "boolean", value: true },
-            { kind: "text", value: "x" },
-            { kind: "object", properties: [] },
-          ],
-        },
-      });
-    }
+    assert(result.ok);
+    expect(result.document.contract).toBe("ceyx.error");
+    expect(result.document.version.text).toBe("1.0.0");
+    expect(result.document.tree.properties[2]).toEqual({
+      name: "a",
+      node: {
+        kind: "list",
+        items: [
+          { kind: "boolean", value: true },
+          { kind: "text", value: "x" },
+          { kind: "object", properties: [] },
+        ],
+      },
+    });
   });
 });
 

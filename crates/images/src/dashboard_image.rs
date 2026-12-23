@@ -46,6 +46,12 @@ impl ImageMediaType {
     }
 
     /// The media type as CON-2.11 writes it.
+    ///
+    /// ```
+    /// use ceyx_images::ImageMediaType;
+    ///
+    /// assert_eq!(ImageMediaType::Webp.as_str(), "image/webp");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -72,6 +78,21 @@ pub struct DashboardImage {
 /// Checks the image `file` of a dashboard and writes it again (CON-3.13): a PNG, JPEG or WebP
 /// recognized by its content, of at most 2 MB and 4 096 × 4 096 pixels (CON-2.24), decoded
 /// and encoded again in its own format, so that nothing but its pixels is kept.
+///
+/// ```
+/// use ceyx_images::{ImageMediaType, clean_dashboard_image};
+///
+/// # let mut png = std::io::Cursor::new(Vec::new());
+/// # let drawn = image::DynamicImage::new_rgb8(3, 2);
+/// # drawn.write_to(&mut png, image::ImageFormat::Png).unwrap();
+/// # let png = png.into_inner();
+/// // `png` is a PNG file of 3 by 2 pixels.
+/// let cleaned = clean_dashboard_image(&png).unwrap();
+/// assert_eq!(cleaned.media_type, ImageMediaType::Png);
+/// assert_eq!((cleaned.width, cleaned.height), (3, 2));
+/// let refusal = clean_dashboard_image(b"<svg/>").unwrap_err();
+/// assert_eq!(refusal.code_text(), "CYX_CON_IMAGE_FORMAT");
+/// ```
 ///
 /// # Errors
 ///

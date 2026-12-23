@@ -57,6 +57,13 @@ impl Duration {
     }
 
     /// The duration written `text`, or `None` when it is not in the form or does not fit.
+    ///
+    /// ```
+    /// use ceyx_configuration::Duration;
+    ///
+    /// assert_eq!(Duration::parse("60s"), Duration::parse("1m"));
+    /// assert_eq!(Duration::parse("1 minute"), None);
+    /// ```
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let milliseconds = parse_amount(text, &UNITS)?;
@@ -67,12 +74,24 @@ impl Duration {
     }
 
     /// The whole milliseconds.
+    ///
+    /// ```
+    /// use ceyx_configuration::Duration;
+    ///
+    /// assert_eq!(Duration::parse("2h").unwrap().as_milliseconds(), 7_200_000);
+    /// ```
     #[must_use]
     pub const fn as_milliseconds(&self) -> u64 {
         self.milliseconds
     }
 
     /// The text as written.
+    ///
+    /// ```
+    /// use ceyx_configuration::Duration;
+    ///
+    /// assert_eq!(Duration::parse("60s").unwrap().as_text(), "60s");
+    /// ```
     #[must_use]
     pub fn as_text(&self) -> &str {
         &self.text

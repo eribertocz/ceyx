@@ -26,6 +26,24 @@ pub struct ClientAssertion(String);
 
 impl ClientAssertion {
     /// The JWT, to send as `client_assertion` to the token endpoint, and nowhere else.
+    ///
+    /// ```
+    /// use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+    /// use ceyx_crypto::{ClientKey, client_assertion};
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = ClientKey::from_pkcs8(&document).unwrap();
+    /// let clock = ManualClock::new(WallTime::from_unix_nanoseconds(0));
+    /// let randomness = ScriptedRandomness::new(vec![0; 16]);
+    /// let assertion =
+    ///     client_assertion(&key, "ceyx", "https://id.example.com/token", &clock, &randomness).unwrap();
+    /// assert_eq!(assertion.as_str().split('.').count(), 3);
+    /// assert_eq!(format!("{assertion:?}"), "ClientAssertion(..)");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
@@ -44,6 +62,33 @@ impl fmt::Debug for ClientAssertion {
 /// identifier, `aud` the token endpoint, `jti` 128 bits of `randomness` as 32 lowercase
 /// hexadecimal digits, `iat` the wall time of `clock` in whole seconds and `exp` 60 seconds
 /// later. Header and claims are written in the canonical form of RFC 8785.
+///
+/// ```
+/// use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+/// use ceyx_contracts::document::{canonical_bytes};
+/// use ceyx_crypto::{
+///     ClientKey, JsonWebKeySet, SignatureAlgorithm, SigningKey, client_assertion, public_key_set,
+///     verify_compact_jws,
+/// };
+///
+/// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+/// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+/// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+/// # let document = [prefix.as_slice(), seed].concat();
+/// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+/// let key = ClientKey::from_pkcs8(&document).unwrap();
+/// let clock = ManualClock::new(WallTime::from_unix_nanoseconds(0));
+/// let randomness = ScriptedRandomness::new(vec![0xab; 16]);
+/// let assertion =
+///     client_assertion(&key, "ceyx", "https://id.example.com/token", &clock, &randomness).unwrap();
+/// let public = canonical_bytes(&public_key_set(&[SigningKey::from_pkcs8(&document).unwrap()]));
+/// let keys = JsonWebKeySet::read(&public).unwrap();
+/// let verified =
+///     verify_compact_jws(assertion.as_str(), &[SignatureAlgorithm::EdDsa], &keys).unwrap();
+/// let claims = String::from_utf8(verified.payload().to_vec()).unwrap();
+/// assert!(claims.contains(r#""exp":60,"iat":0,"iss":"ceyx""#));
+/// assert!(claims.contains(&format!(r#""jti":"{}""#, "ab".repeat(16))));
+/// ```
 ///
 /// # Errors
 ///

@@ -16,6 +16,12 @@ pub enum SignedContent {
 
 impl SignedContent {
     /// The value of `typ`.
+    ///
+    /// ```
+    /// use ceyx_crypto::SignedContent;
+    ///
+    /// assert_eq!(SignedContent::DayDigest.media_type(), "ceyx-day-digest+jws");
+    /// ```
     #[must_use]
     pub const fn media_type(self) -> &'static str {
         match self {
@@ -28,6 +34,21 @@ impl SignedContent {
 /// `payload` and of the signature, joined by `.`. The header holds `alg` and `kid` of `key`
 /// and `typ` of `content`, in the canonical form of RFC 8785 (CON-15.12). With an `EdDSA` key
 /// the same key and payload give the same JWS.
+///
+/// ```
+/// use ceyx_crypto::{SignedContent, SigningKey, sign_compact_jws};
+///
+/// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+/// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+/// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+/// # let document = [prefix.as_slice(), seed].concat();
+/// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+/// let key = SigningKey::from_pkcs8(&document).unwrap();
+/// let sign = |payload| sign_compact_jws(&key, SignedContent::DayDigest, payload).unwrap();
+/// assert!(sign(b"{}").contains(".e30."));
+/// assert_eq!(sign(b"{}"), sign(b"{}"));
+/// assert_ne!(sign(b"{}"), sign(b"[]"));
+/// ```
 ///
 /// # Errors
 ///

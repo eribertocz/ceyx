@@ -154,7 +154,8 @@ sheet itself belongs to C6 and is not repeated.
   at most 1 MiB. Ceyx trusts them besides the authorities of the platform in every call it makes:
   the issuers, Accipiter, the store, the destinations of OTLP and, from 0.17.0, the backends of
   hosted modules (CON-22.8). It is read in the step `secrets`
-  with the codes of CFG-2.14.
+  with the codes of CFG-2.14; a block that is not a certificate stops the start there with
+  `CYX_ADM_CONFIG_INVALID` at `/server/trusted_authorities`.
 - **REL-3.4.** **An issuer entry** is a table with these keys: `id` (the form of an `id` of
   the contracts, `[a-z][a-z0-9_]{1,63}`; required), `name` (text; without it, the host of `issuer`),
   `issuer`, `client_id`, `client_secret`, `client_key`, `algorithms`, `logout_hint`,
@@ -162,11 +163,15 @@ sheet itself belongs to C6 and is not repeated.
   key of that name under `identity`, and `group_prefix` (0 to 64 characters, empty by default,
   REL-5.3). Two entries with the same `id`, or with the same `issuer`, are a finding at that key of
   the later entry. The rule 2 of CFG-1.9 holds for each entry, its finding at the entry
-  (`/identity/issuers/0`).
+  (`/identity/issuers/0`). An entry that is not a table is a finding at the entry, accepting
+  `client_id`, `id` and `issuer`; a required key left out and an unknown key are each a finding at
+  that key, with `accepted` empty; an `id` out of its form accepts `2` and `64`.
 - **REL-3.5.** **`roles.mapping`** gives a role to a group: `"bi-admins" = "administrator"`, the
   role one of `administrator`, `author` and `reader`; at most 1 000 groups. It adds to the lists of
   CFG-3.7: a group written in both has every role either gives it. SGN-2.1 reads both: an
-  installation where no group gives `administrator` starts, and `ceyx check` passes.
+  installation where no group gives `administrator` starts, and `ceyx check` passes. In "Groups
+  used" (CON-67.3) its groups come after those of the three lists and before the shareable groups,
+  in byte order.
 - **REL-3.6.** **Keys made by the installer.** One secret alone is a list of one. A key of
   `keys.signing` is a block of CFG-3.23 or 64 lowercase hexadecimal digits, which are the 32 bytes
   of an Ed25519 private key (RFC 8032, 5.1.5); its `kid` is made as that of any other.
@@ -176,7 +181,10 @@ sheet itself belongs to C6 and is not repeated.
   `server.development`, `server.listen_address` is an address of `127.0.0.0/8` or `::1`, the
   finding at that key as CFG-1.9, rule 4, says.
 - **REL-3.9.** **Keys that leave.** Each of these is refused as an unknown key (CFG-1.2), with the
-  key that replaces it in `accepted`:
+  JSON Pointer of the key that replaces it in `accepted` (`/server/listen_address` and
+  `/server/listen_port`; `/identity/issuers/0/client_id`). While the file writes one of the keys of
+  `identity`, a missing `identity.issuers` is not one more finding. The keys of `accipiter` are
+  required only when its table is written (CFG-1.3), so a file of 0.3.0 needs none of them:
 
 | Key of 0.3.0 | Replaced by |
 |---|---|
@@ -194,8 +202,8 @@ sheet itself belongs to C6 and is not repeated.
   `0.0.0.0` or `::`, and at `server.listen_port`. It reads only those two keys, no secret; it
   accepts any certificate, since it sends nothing, reads only a status and calls the machine it
   runs on. It prints `passed` and ends with 0 when the answer is 200; otherwise, within 5 seconds
-  and whatever the reason, an unreadable configuration included, it prints `failed` and ends with
-  1.
+  and whatever the reason, an unreadable configuration or none named included, it prints `failed` and ends with
+  1. A wrong value in any other key changes nothing. An option it does not have is ADM-7.5.
 - **REL-4.3.** **Backup to a folder.** `ceyx backup --to <folder>` writes the archive of
   STO-11.17 as `ceyx-backup.zip` inside an existing folder; `ceyx restore --from <folder>` reads
   that file. Each of the two commands takes exactly one of its folder option and `--archive`;
@@ -218,7 +226,9 @@ sheet itself belongs to C6 and is not repeated.
   the arguments refused included, is one record of REL-4.6 with `message` the text of that line
   (`ok storage.proof`), `level` `error` for `FAIL`, `failed` and `not run` and `info` for the rest,
   and no other member. It goes to standard output whatever `observability.logs` says. The other
-  commands print as before. Nothing else ever reaches standard output or standard error.
+  commands print as before. Nothing else ever reaches standard output or standard error: a fault of
+  the program is one record too, `error`, `message` `panicked`, `code` `CYX_INTERNAL` and `place`
+  its line in the source.
 - **REL-4.8.** **Where it writes.** With the folder of its program and every other folder read
   only, Ceyx runs whole: it writes in `storage.folder` and in no other place, a temporary folder
   included, except the archive of `ceyx backup`.
