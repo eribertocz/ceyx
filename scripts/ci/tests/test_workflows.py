@@ -662,6 +662,11 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("playwright test --config tests/speed/playwright.config.ts",
                       scripts["scripts"]["speed"])
 
+    def test_sto_11_17_the_night_runs_the_archive_of_a_store_of_2_gib_at_its_full_size(self):
+        self.assertIn("        if: ${{ !cancelled() }}\n        run: cargo test --locked --release "
+                      "-p ceyx --test large_store --no-fail-fast\n",
+                      jobs(workflow("storage-load.yml"))["records"])
+
     def test_prf_9_4_prf_8_3_a_failure_at_night_is_a_red_main(self):
         red = workflow("red-main.yml")
         self.assertRegex(red, r"workflows: \[.*\bstorage-load\b.*\]")

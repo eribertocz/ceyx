@@ -443,6 +443,11 @@ jobs:
           python3 scripts/ci/check_records.py propose target/records.txt \
             --commit "${MEASURED}" --day "$(date --utc +%F)" --machine "${machine}"
           cat records/records.json
+      # STO-11.17: here at its full size, 2 GiB in 512 MiB, which only a build with optimizations has;
+      # on a pull request the check `test` runs it 16 times smaller.
+      - name: The archive of a store of 2 GiB in 512 MiB
+        if: ${{ !cancelled() }}
+        run: cargo test --locked --release -p ceyx --test large_store --no-fail-fast
       - name: Stop SeaweedFS
         if: always()
         run: docker rm --force seaweedfs > /dev/null 2>&1 || true
