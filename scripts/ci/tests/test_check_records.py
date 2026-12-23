@@ -2,12 +2,13 @@
 records.md test cases 1 to 3), on invented measurements."""
 import io
 import json
+import re
 import unittest
 
 from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 
 import check_records
-from records_catalog import CATALOG, COUNTS, MEMORY_BOUND
+from records_catalog import BROWSER_PROGRAM, CATALOG, COUNTS, MEMORY_BOUND
 
 ROOT = SCRIPTS.parent.parent
 PROPOSED = ["--commit", "0123456789abcdef", "--day", "2026-12-23", "--machine", "An invented one"]
@@ -187,8 +188,23 @@ class RecordsTest(unittest.TestCase):
             "start.empty": 1_000, "index.memory_per_item": MEMORY_BOUND,
             "tenth.index.memory_per_item": MEMORY_BOUND})
         self.assertEqual(sum(entry.unit == "requests" for entry in CATALOG), 14)
-        without = {entry.name for entry in CATALOG if entry.bound is None and entry.is_time}
+        without = {entry.name for entry in CATALOG if entry.bound is None and entry.unit == "ms"}
         self.assertEqual(without, {"activity.day_close"})
+
+    def test_uxq_6_2_prf_8_1_the_whole_memory_of_each_screen_is_a_record_of_the_browser(self):
+        screens = (ROOT / "browser/tests/speed/screens.ts").read_text(encoding="utf-8")
+        walked = re.findall(r'^  \{ name: "([^"]+)", address: [^,]+ \},$',
+                            screens.split("export const LISTS")[0], re.MULTILINE)
+        self.assertEqual([f"memory.{re.sub('[^a-z]+', '_', name.lower())}" for name in walked],
+                         [entry.name for entry in CATALOG if entry.name.startswith("memory.")])
+        without = printed({entry.name: None for entry in CATALOG
+                           if entry.program == BROWSER_PROGRAM})
+        status, output = self.run_check("compare", "night", measured=without)
+        self.assertEqual(status, 0, output)
+        status, output = self.run_check("show")
+        self.assertEqual(status, 1)
+        self.assertIn("PRF-8.3: memory.home was not measured", output)
+        self.assertEqual(check_records.written(9_191_000.0, "bytes"), "9.19 MB")
 
 
 class PublishedRecordsTest(unittest.TestCase):

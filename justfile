@@ -189,16 +189,17 @@ storage-load:
 library-load:
     cargo run --locked --release -p ceyx-maintenance --example library_load
 
-# PRF-8.2: every record measured on this machine, each value printed beside the published one, on
-# the S3-compatible store of the environment or, without one, on a folder of this machine. With
-# `counts`, as the check `speed-budgets` runs it, only what does not depend on the load of the
-# machine, which fails when it is worse than its record (PRF-8.3); without it, the servers hold
-# the browser application, as a release does.
-records run="night":
+# PRF-8.2: every record measured on this machine, each value printed beside the published one: those
+# of the server, on the S3-compatible store of the environment or, without one, on a folder of this
+# machine, whose servers hold the browser application, as a release does; then those of the browser,
+# in the Chromium of Playwright. With `server`, as the job `records` of the workflow `storage-load`
+# runs it, only the first. With `counts`, as the check `speed-budgets` runs it, only what does not
+# depend on the load of the machine, which fails when it is worse than its record (PRF-8.3).
+records run="every":
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p target
-    if [ "{{run}}" = night ]; then
+    if [ "{{run}}" != counts ]; then
         npm --prefix browser ci --no-audit --no-fund
         npm --prefix browser run generate
         npm --prefix browser run build
@@ -206,10 +207,12 @@ records run="night":
     fi
     cargo build --locked --release -p ceyx --example records
     target/release/examples/records "{{run}}" | tee target/records.txt
-    if [ "{{run}}" = night ]; then
-        python3 scripts/ci/check_records.py show target/records.txt
-    else
+    if [ "{{run}}" = counts ]; then
         python3 scripts/ci/check_records.py compare counts target/records.txt
+    elif [ "{{run}}" = every ]; then
+        # The suite judges by the records of the runner: here its values are shown, not judged.
+        npm --prefix browser run speed -- growth | tee -a target/records.txt || true
+        python3 scripts/ci/check_records.py show target/records.txt
     fi
 
 # PRF-9: a night of 60 minutes that breaks three servers over the store of the environment

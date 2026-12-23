@@ -3,16 +3,20 @@ the same whatever the value, one line for each record. `check_records.py` compar
 writes the page of the records from it.
 
 A record is a *count*, which does not depend on the load of the machine and is compared on every
-pull request, or a *time*, the median of 5 runs, compared every night (PRF-8.3). `run` is the
-argument of the program that measures it: `counts`, or none for the whole, which measures both.
+pull request, or varies from one run to another and is compared every night (PRF-8.3): a *time*,
+the median of 5 runs, or the whole memory of a window of the browser, in which the engine compiles
+more or less code each time (UXQ-6.2). `arguments` are those of the program that measures it.
 """
 import dataclasses
 
 PROGRAM = "crates/ceyx/examples/records"
+BROWSER_PROGRAM = "browser/tests/speed"
 COUNTS = "counts"
 SEED = 20_261_222
 WHOLE = {"items": 100_000, "folders": 10_000, "seed": SEED}
 TENTH = {"items": 10_000, "folders": 1_000, "seed": SEED}
+# The library of the browser is made from the numbers of its items, with no randomness.
+IN_BROWSER = {"items": 100_000, "folders": 10_000, "seed": None}
 EMPTY = {"items": 0, "folders": 0, "seed": None}
 # STO-12.6: 512 MiB for 100 000 items.
 MEMORY_BOUND = 512 * 1_024 * 1_024 / 100_000
@@ -30,19 +34,32 @@ class Entry:
     bound: float | None = None
 
     @property
-    def is_time(self):
-        """Tell whether the value depends on the load of the machine."""
-        return self.unit == "ms"
+    def program(self):
+        """Return the program that measures it."""
+        return BROWSER_PROGRAM if self.data is IN_BROWSER else PROGRAM
+
+    @property
+    def varies(self):
+        """Tell whether the value changes from one run to another."""
+        return self.unit == "ms" or self.program == BROWSER_PROGRAM
 
     @property
     def arguments(self):
         """Return the arguments the program measures it with."""
+        if self.program == BROWSER_PROGRAM:
+            return ["growth"]
         return [COUNTS] if self.data is TENTH else []
 
 
 def _requests(act, title):
     """Return the record of the requests to the store of `act`."""
     return Entry(f"requests.{act}", f"Requests to the store: {title}", "PRF-8.4", "requests", TENTH)
+
+
+def _memory(name, screen):
+    """Return the record of the whole memory of a window that used `screen` 50 times."""
+    return Entry(f"memory.{name}", f"Memory of the browser, a screen used 50 times: {screen}",
+                 "UXQ-6.2", "bytes", IN_BROWSER)
 
 
 CATALOG = (
@@ -80,4 +97,17 @@ CATALOG = (
     _requests("delete_folder", "deleting a folder"),
     _requests("recover_folder", "recovering a folder"),
     _requests("set_grants", "sharing a folder"),
+    _memory("home", "Home"),
+    _memory("home_a_search", "Home, a search"),
+    _memory("folders", "Folders"),
+    _memory("a_folder", "A folder"),
+    _memory("the_trash_bin", "The Trash bin"),
+    _memory("your_activity", "Your activity"),
+    _memory("preferences", "Preferences"),
+    _memory("administration_folders", "Administration, Folders"),
+    _memory("administration_library", "Administration, Library"),
+    _memory("administration_people", "Administration, People"),
+    _memory("administration_activity", "Administration, Activity"),
+    _memory("administration_health", "Administration, Health"),
+    _memory("not_found", "Not found"),
 )

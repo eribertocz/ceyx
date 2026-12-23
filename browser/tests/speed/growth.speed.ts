@@ -1,15 +1,18 @@
 /// <reference lib="esnext.disposable" />
 /**
  * A screen does not grow with time (UXQ-6.2; excellence.md test case 20): after it was opened,
- * used and left 50 times in one window, no element that left the page is held, and the memory is
- * at most 10 % above that after the 5th time.
+ * used and left 50 times in one window, no element that left the page is held, and the memory,
+ * without the code the engine compiled, is at most 10 % above that after the 5th time. The whole
+ * memory after the 50th is a record.
  */
 import { test, type CDPSession, type Page } from "@playwright/test";
 
 import { controlOf, controlsOf } from "./controls";
 import { figuresOf } from "./figures";
+import { heapOf, type Memory } from "./heap";
 import { judge } from "./judge";
 import { opened, settled } from "./phone";
+import { measuredLine, memoryRecord, publishedRecords, recordVerdict } from "./records";
 import { SCREENS } from "./screens";
 
 /** How many times each screen is walked. */
@@ -30,14 +33,13 @@ const COLLECTIONS = 5;
 /** The time between two of them, in milliseconds. */
 const APART = 300;
 
-/** The memory of `page` once what nothing holds was let go, in bytes. */
-async function memory(page: Page, session: CDPSession): Promise<number> {
+/** The memory of `page` once what nothing holds was let go. */
+async function memory(page: Page, session: CDPSession): Promise<Memory> {
   for (let collection = 0; collection < COLLECTIONS; collection += 1) {
     await page.waitForTimeout(APART);
     await session.send("HeapProfiler.collectGarbage");
   }
-  const { usedSize } = await session.send("Runtime.getHeapUsage");
-  return usedSize;
+  return heapOf(session);
 }
 
 /** Goes to `address` inside the application, as a link of it does: the window stays. */
@@ -81,7 +83,7 @@ for (const screen of WALKED) {
       await used(page);
       await gone(page, away);
       if (walk === FIRST_KEPT) {
-        kept = await memory(page, session);
+        kept = (await memory(page, session)).held;
       }
     }
     const last = await memory(page, session);
@@ -94,8 +96,14 @@ for (const screen of WALKED) {
     for (const name of names) {
       console.log(`  held after it left the page: ${name}`);
     }
+    const record = memoryRecord(screen.name);
+    console.log(measuredLine(record, last.whole));
     judge(
-      figuresOf("growth", screen.name, { memory: (last / kept) * 100, detached: names.length }),
+      figuresOf("growth", screen.name, {
+        memory: (last.held / kept) * 100,
+        detached: names.length,
+      }),
+      [recordVerdict(record, last.whole, publishedRecords())],
     );
   });
 }

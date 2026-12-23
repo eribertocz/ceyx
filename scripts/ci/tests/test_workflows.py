@@ -640,7 +640,7 @@ class WorkflowsTest(unittest.TestCase):
     def test_prf_8_2_the_records_generate_what_the_application_is_built_from(self):
         # A clean checkout has no generated files: without them the build fails.
         text = (ROOT / "justfile").read_text(encoding="utf-8")
-        recipe = text.split('\nrecords run="night":\n')[1].split("\n\n")[0]
+        recipe = text.split('\nrecords run="every":\n')[1].split("\n\n")[0]
         lines = [line.strip() for line in recipe.split("\n")]
         start = lines.index("npm --prefix browser ci --no-audit --no-fund")
         self.assertEqual(lines[start + 1:start + 3], ["npm --prefix browser run generate",
@@ -652,7 +652,7 @@ class WorkflowsTest(unittest.TestCase):
             self.assertIn(f"      - {path}\n", text)
         found = jobs(text)
         records = run_blocks(found["records"])
-        self.assertIn("just records", records)
+        self.assertIn("just records server", records)
         self.assertIn("python3 scripts/ci/check_records.py compare night target/records.txt", records)
         self.assertIn("just chaos", run_blocks(found["chaos"]))
         self.assertIn("just chaos --only slow --minutes 10", run_blocks(found["chaos"]))

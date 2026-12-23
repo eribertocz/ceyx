@@ -5,7 +5,8 @@ page `records/README.md`, written from it.
     check_records.py show FILE           each value of FILE beside its record; fails only when
                                          one was not measured (`just records`, PRF-8.2)
     check_records.py compare RUN FILE    fails when a value is worse than its record allows
-                                         (PRF-8.3): a count more than 1 %, a time more than 15 %;
+                                         (PRF-8.3): a count more than 1 %, what varies from one
+                                         run to another more than 15 %;
                                          over its bound, unless `records/defects.json` names the
                                          open defect (PRF-8.6), and even then when it is more than
                                          15 % worse than the value the defect was found with;
@@ -19,7 +20,8 @@ page `records/README.md`, written from it.
 
 FILE is what the program of `records_catalog.py` printed: a line `<name> <value> <unit> runs
 <value>...` for each measurement. RUN is `counts`, for the records a pull request compares, or
-`night`, for all of them. A value is never measured again to pass (PRF-7.6).
+`night`, for all those of the server; the suite of the browser compares its own
+(`browser/tests/speed/records.ts`), where no Python is. A value is never measured again to pass (PRF-7.6).
 """
 import argparse
 import json
@@ -35,11 +37,12 @@ RECORDS = "records/records.json"
 PAGE = "records/README.md"
 DEFECTS = "records/defects.json"
 NIGHT = "night"
-# The names of what is measured in the browser, which keeps no record: one exact measurement each.
+EVERY = "every"
+# The names of what is measured in the browser against a bound alone: one exact measurement each.
 # `browser/tests/speed/verdict.test.ts` checks that it is one of those made there.
 BROWSER = re.compile(r"^browser\.(press|scroll|movement|growth)\.[A-Z][A-Za-z ,]*\.[a-z_]+$")
 COUNT_TOLERANCE = 0.01
-TIME_TOLERANCE = 0.15
+VARYING_TOLERANCE = 0.15
 LOWER = "lower"
 LINE = re.compile(r"^([a-z0-9_.]+) ([0-9]+\.[0-9]+) ([a-z]+) runs((?: [0-9]+\.[0-9]+)+)$")
 FIELDS = ("name", "rule", "unit", "better", "data", "program", "arguments", "machine", "value",
@@ -47,12 +50,13 @@ FIELDS = ("name", "rule", "unit", "better", "data", "program", "arguments", "mac
 PAGE_HEAD = """# Records
 
 The best value Ceyx ever had of each thing it measures of itself (PRF-8). No version is worse
-than these: a count more than 1 % worse fails its pull request, and a time more than 15 % worse
-fails the night and stops a release. A better value enters by a pull request.
+than these: a count more than 1 % worse fails its pull request; a time, or the memory of the
+browser, more than 15 % worse fails the night and stops a release. A better value enters by a pull request.
 
 Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
 requests, asked over HTTPS of a running server that holds the index, with its store beside it.
-A count is the same on every machine.
+A count is the same on every machine. The memory of the browser holds the code it compiled, which
+is not the same in every run.
 
 To repeat them all on this machine, which prints each value beside the one published here:
 
@@ -133,7 +137,7 @@ def read_records(root):
 def facts(entry):
     """Return the members of a record that `entry` gives."""
     return {"name": entry.name, "rule": entry.rule, "unit": entry.unit, "better": LOWER,
-            "data": entry.data, "program": PROGRAM, "arguments": entry.arguments}
+            "data": entry.data, "program": entry.program, "arguments": entry.arguments}
 
 
 def written(value, unit):
@@ -142,12 +146,16 @@ def written(value, unit):
         return f"{value:.0f}"
     if unit == "ms" and value >= 1_000:
         return f"{value / 1_000:.1f} s"
+    if unit == "bytes" and value >= 1_000_000:
+        return f"{value / 1_000_000:.2f} MB"
     return f"{value:.1f} {unit}"
 
 
 def entries_of(run):
     """Return the entries of the catalog that `run` compares."""
-    return [entry for entry in CATALOG if run == NIGHT or entry.arguments == [COUNTS]]
+    return [entry for entry in CATALOG
+            if run == EVERY or entry.arguments == [COUNTS]
+            or run == NIGHT and entry.program == PROGRAM]
 
 
 def judge(entry, measured, record, defects):
@@ -166,7 +174,7 @@ def judge(entry, measured, record, defects):
         best = record["value"]
         change = (value - best) / best if best else 0.0
         line += f", record {written(best, unit)} ({change:+.1%})"
-        allowed = TIME_TOLERANCE if entry.is_time else COUNT_TOLERANCE
+        allowed = VARYING_TOLERANCE if entry.varies else COUNT_TOLERANCE
         if value > best * (1 + allowed):
             problems.append(f"is {change:.1%} worse than its record {written(best, unit)}")
     if entry.bound is not None and value > entry.bound:
@@ -175,7 +183,7 @@ def judge(entry, measured, record, defects):
         if defect is not None:
             found = written(defect["value"], unit)
             line += f" (defect #{defect['issue']}, found at {found})"
-            if value > defect["value"] * (1 + TIME_TOLERANCE):
+            if value > defect["value"] * (1 + VARYING_TOLERANCE):
                 problems.append(f"is more than 15 % worse than its open defect, {found}")
         else:
             problems.append(f"is over its bound {written(entry.bound, unit)}")
@@ -198,7 +206,7 @@ def compare(root, run, text, output):
 def show(root, text, output):
     """Print each value of `text` beside its record; return what was not measured. The records
     are of the runner: another machine is never judged by its times (PRF-2.1)."""
-    return [problem for problem in compare(root, NIGHT, text, output)
+    return [problem for problem in compare(root, EVERY, text, output)
             if problem.endswith("was not measured")]
 
 
