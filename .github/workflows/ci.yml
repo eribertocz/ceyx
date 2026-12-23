@@ -43,7 +43,8 @@ permissions:
 
 # CIN-3.17: one run at a time in the whole repository, every workflow in the same group, with two
 # exceptions: a run for a branch `spec/` has the group `specification`, so that a run of a minute
-# never waits behind one of half an hour, and `storage-load` has a group of its own. A run in progress is never cancelled; while it runs only
+# never waits behind one of half an hour, and `storage-load` has a group of its own. `requeue` and
+# `preview-publish` are outside it (CIN-3.19). A run in progress is never cancelled; while it runs only
 # the newest waiting run of its group is kept, and the one it replaces reports as cancelled.
 concurrency:
   group: ${{ startsWith(github.head_ref, 'spec/') && 'specification' || github.repository }}
@@ -686,7 +687,8 @@ jobs:
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - run: cargo build --locked
-      - run: cargo test --locked --all-targets
+      # Every failure of every crate in one run, not only those of the first that fails.
+      - run: cargo test --locked --all-targets --no-fail-fast
   contracts:
     name: contracts
     needs: changes
@@ -706,6 +708,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install the check's packages
+        id: packages
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
@@ -713,8 +716,11 @@ jobs:
       - name: Tests of the check
         run: python -m unittest discover -s scripts/contracts/tests -t .
       - name: Check the contracts
+        # Also after a failure of a step before it, so that one run names every failure.
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python scripts/contracts/check_contracts.py
       - name: Compare with the last release
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python scripts/contracts/compatibility.py
   conformance:
     name: conformance
@@ -750,6 +756,7 @@ jobs:
       - name: Build the server
         run: cargo build --locked -p ceyx
       - name: Install the runner's packages
+        id: packages
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
@@ -757,10 +764,14 @@ jobs:
       - name: Tests of the runner
         run: python -m unittest discover -s conformance/tests -t .
       - name: Validate every case
+        # Also after a failure of a step before it, so that one run names every failure.
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: conformance/run --check
       - name: Smoke list
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: conformance/run --smoke
       - name: Against Keycloak and Ory Hydra
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python -m unittest discover -s conformance/identity -t .
   security:
     name: security
@@ -1112,6 +1123,9 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - env:
           PART: ${{ matrix.part }}
+          # The cases of each part that take the same time, from the times of two runs
+          # (`scripts/ci/end_to_end_parts.py`): by number alone they took from 7 to 26 minutes.
+          PWTEST_SHARD_WEIGHTS: "1115:1149:566:916:862:384:444:652"
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is
@@ -1159,7 +1173,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
+          failed=0
           for path in conformance/cases/*/*.json; do
             case="$(basename "${path}" .json)"
-            conformance/run "${case}"
+            conformance/run "${case}" || failed=1
           done
+          exit "${failed}"

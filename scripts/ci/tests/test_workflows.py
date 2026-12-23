@@ -107,11 +107,11 @@ JOB_CONCURRENCY = "".join(f"    {line}\n" for line in ONE_GROUP.splitlines())
 # These run on the end of another run: each is in the group through its job, so that a run whose
 # job does not run takes no place in the wait.
 JOB_CONCURRENCY_WORKFLOWS = {"red-main.yml": ["red-main"],
-                             "preview-publish.yml": ["publish"],
                              "outage.yml": ["outage"]}
-# CIN-3.19: the one workflow outside the group of CIN-3.17, in a group of its own.
+# CIN-3.19: the two workflows outside the group of CIN-3.17, each in a group of its own.
+PREVIEW_CONCURRENCY = CONCURRENCY.replace("${{ github.repository }}", "preview-publish")
 REQUEUE = "requeue.yml"
-REQUEUE_HEAD = ("\non:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n\n"
+REQUEUE_HEAD = ("\non:\n  workflow_run:\n    workflows: [ci, release]\n    types: [completed]\n\n"
                 "permissions:\n  actions: write\n\n"
                 "concurrency:\n  group: requeue\n  cancel-in-progress: true\n\njobs:\n")
 FULL_MATRIX_TRIGGERS = (
@@ -740,7 +740,7 @@ class WorkflowsTest(unittest.TestCase):
     def test_cin_3_17_cin_3_8_every_workflow_is_in_one_group_and_nothing_is_cancelled(self):
         """Test case 32: with a run in progress a second run waits and a third replaces it; the
         run in progress is never cancelled, and every workflow is in the same group but
-        `storage-load`, which has its own."""
+        `storage-load`, `preview-publish` (CIN-3.19) and `requeue`, which have their own."""
         for path in sorted(WORKFLOWS.glob("*.yml")):
             if path.name == REQUEUE:
                 continue
@@ -757,6 +757,7 @@ class WorkflowsTest(unittest.TestCase):
                 else:
                     self.assertEqual(text.count("concurrency:"), 1)
                     expected = {"ci.yml": CI_CONCURRENCY,
+                                "preview-publish.yml": PREVIEW_CONCURRENCY,
                                 "storage-load.yml": STORAGE_LOAD_CONCURRENCY}.get(
                                     path.name, CONCURRENCY)
                     self.assertIn(expected + "\njobs:\n", text)
@@ -768,7 +769,7 @@ class WorkflowsTest(unittest.TestCase):
                 with self.subTest(workflow=name):
                     self.assertNotIn("'specification'", workflow(name))
 
-    def test_cin_3_19_requeue_starts_when_ci_ends_in_a_group_of_its_own(self):
+    def test_cin_3_19_requeue_starts_when_ci_or_release_ends_in_a_group_of_its_own(self):
         text = workflow(REQUEUE)
         self.assertIn(REQUEUE_HEAD, text)
         self.assertEqual(text.count("concurrency:"), 1)
@@ -1014,6 +1015,58 @@ class WorkflowsTest(unittest.TestCase):
                               last)
                 self.assertIn("    timeout-minutes: 5\n", last)
                 self.assertNotIn("container:", last)
+
+    def test_cin_3_18_both_matrices_share_out_the_cases_by_the_same_eight_weights(self):
+        found = []
+        for name, job in (("full-matrix.yml", "end-to-end-part"),
+                          ("ci.yml", "full-matrix-end-to-end-part")):
+            found += re.findall(r'\n          PWTEST_SHARD_WEIGHTS: "([0-9:]+)"\n',
+                                jobs(workflow(name))[job])
+        self.assertEqual(len(found), 2)
+        self.assertEqual(found[0], found[1])
+        weights = [int(weight) for weight in found[0].split(":")]
+        self.assertEqual(len(weights), 8)
+        self.assertGreater(min(weights), 0)
+
+    def test_tst_1_1_a_job_that_runs_tests_names_every_failure_in_one_run(self):
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for command in run_blocks(path.read_text(encoding="utf-8")):
+                if "cargo test" in command:
+                    with self.subTest(workflow=path.name, command=command):
+                        self.assertIn(" --no-fail-fast", command)
+        found = jobs(workflow("ci.yml"))
+        self.assertIn("cargo test --locked --all-targets --no-fail-fast",
+                      run_blocks(found["platforms"]))
+        also = "        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}\n"
+        for job, commands in (
+                ("contracts", ["python scripts/contracts/check_contracts.py",
+                               "python scripts/contracts/compatibility.py"]),
+                ("conformance", ["conformance/run --check", "conformance/run --smoke",
+                                 "python -m unittest discover -s conformance/identity -t ."])):
+            self.assertEqual(found[job].count("        id: packages\n"), 1)
+            for command in commands:
+                with self.subTest(job=job, command=command):
+                    self.assertIn(f"{also}        run: {command}\n", found[job])
+
+    def test_cfs_1_3_every_case_of_the_suite_runs_though_one_fails(self):
+        for name, job in (("full-matrix.yml", "conformance"),
+                          ("ci.yml", "full-matrix-conformance")):
+            step = run_blocks(jobs(workflow(name))[job])[-1]
+            for failing, status in (("con_1_1_01", 1), ("none", 0)):
+                with self.subTest(workflow=name, failing=failing), \
+                        tempfile.TemporaryDirectory() as folder:
+                    cases = pathlib.Path(folder, "conformance", "cases", "con")
+                    cases.mkdir(parents=True)
+                    for case in ("con_1_1_01", "con_1_1_02"):
+                        (cases / f"{case}.json").touch()
+                    runner = pathlib.Path(folder, "conformance", "run")
+                    runner.write_text('#!/usr/bin/env bash\necho "$1"\n'
+                                      f'[ "$1" != {failing} ]\n', encoding="utf-8")
+                    runner.chmod(0o755)
+                    result = subprocess.run(["bash", "-c", step], cwd=folder, capture_output=True,
+                                            text=True, check=False)
+                    self.assertEqual((result.returncode, result.stdout.split()),
+                                     (status, ["con_1_1_01", "con_1_1_02"]))
 
     def test_cin_3_12_the_checks_a_person_sees_differ_from_those_of_ci(self):
         found = jobs(workflow("ci.yml"))

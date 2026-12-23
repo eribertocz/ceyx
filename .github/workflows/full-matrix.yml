@@ -108,6 +108,9 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - env:
           PART: ${{ matrix.part }}
+          # The cases of each part that take the same time, from the times of two runs
+          # (`scripts/ci/end_to_end_parts.py`): by number alone they took from 7 to 26 minutes.
+          PWTEST_SHARD_WEIGHTS: "1115:1149:566:916:862:384:444:652"
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is
@@ -155,7 +158,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
+          failed=0
           for path in conformance/cases/*/*.json; do
             case="$(basename "${path}" .json)"
-            conformance/run "${case}"
+            conformance/run "${case}" || failed=1
           done
+          exit "${failed}"
