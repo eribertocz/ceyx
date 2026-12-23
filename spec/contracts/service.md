@@ -260,7 +260,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `help` | https address | If set | `help.address` (CFG-9.5) |
 | `development` | boolean | Yes | `server.development` (ADM-8.8) |
 | `language`, `locale` | language; locale | Yes | `language.default` and `language.locale` (CFG-9.1, CFG-9.2) |
-| `issuers` | list of 2 to 8 objects | If several | From 0.4.0: the `id` and the `name` of each entry of `identity.issuers`, in its order (REL-5.8); absent with one |
+| `issuers` | list of 2 to 8 objects | If several | From 0.4.0: the `id` and the `name` (1 to 253 characters) of each entry of `identity.issuers`, in its order (REL-5.8); absent with one |
 
 - **CON-43.3.** `GET /brand/{identity}` serves the bytes of a logo or a typeface file, where
   `{identity}` is the 64 lowercase hexadecimal digits of the SHA-256 of the bytes served. The

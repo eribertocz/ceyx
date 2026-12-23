@@ -253,11 +253,14 @@ sheet itself belongs to C6 and is not repeated.
   every other, `/signin/return/<id>`. An answer that arrives at the return address of an entry that
   is not the one of its attempt is refused (`CYX_SIGN_FAILED`), as is any failure of SGN-3.4: so an
   issuer can never have Ceyx send it the code of another (RFC 9700, 4.4). Adding an entry after
-  the first changes no address already registered.
+  the first changes no address already registered. An `<id>` of no entry, or of the first, is an
+  unknown path. An attempt that a server of 0.3.0 began has no `id`: with one entry it is of that
+  entry, with several it is refused.
 - **REL-5.6.** **Later.** A renewal, a sign-out and its `client_id` go to the entry of the
   session. `POST /backchannel-logout` picks the entry whose `issuer` is the `iss` of the token
   before any other check, and refuses a token of none. A session whose issuer is no longer
-  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`).
+  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`). A sign-out without a valid session
+  has no `address` when there are several entries, since none is known to be that person's.
 - **REL-5.7.** **Starting with one down.** The step `identity.discovery` has one problem for each
   entry that fails, at `/identity/issuers/<index>/issuer` or `/client_key`. `ceyx check` fails with
   any. `ceyx serve` goes on when at least one entry passed and every failure is
