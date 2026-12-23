@@ -28,6 +28,15 @@ pub struct ArchiveReader<R>(ZipArchive<R>);
 impl<R: Read + Seek> ArchiveReader<R> {
     /// The ZIP file of `reader`, whose entries are not read yet.
     ///
+    /// ```
+    /// use std::io::Cursor;
+    ///
+    /// use ceyx_archive::{ArchiveError, ArchiveReader, Refusal};
+    ///
+    /// let refused = ArchiveError::Refused { refusal: Refusal::NotZip, entry: None };
+    /// assert_eq!(ArchiveReader::open(Cursor::new(b"notes")).err(), Some(refused));
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`ArchiveError::Refused`] when the file is not a ZIP file or its end is damaged
@@ -42,6 +51,15 @@ impl<R: Read + Seek> ArchiveReader<R> {
     }
 
     /// How many entries it has.
+    ///
+    /// ```
+    /// use std::io::Cursor;
+    ///
+    /// use ceyx_archive::{ArchiveReader, ArchiveWriter};
+    ///
+    /// let empty = ArchiveWriter::new(Cursor::new(Vec::new())).finish().unwrap();
+    /// assert_eq!(ArchiveReader::open(empty).unwrap().count(), 0);
+    /// ```
     #[must_use]
     pub fn count(&self) -> usize {
         self.0.len()
@@ -50,6 +68,20 @@ impl<R: Read + Seek> ArchiveReader<R> {
     /// The entry numbered `index`, from 0, in the order of the file, checked against its CRC-32.
     /// `limit_of` gives the most bytes of the entry of its name: a larger one is refused before
     /// its bytes are read, and its bytes are never read beyond the limit.
+    ///
+    /// ```
+    /// use std::io::Cursor;
+    ///
+    /// use ceyx_archive::{ArchiveError, ArchiveReader, ArchiveWriter, Refusal};
+    ///
+    /// let mut writer = ArchiveWriter::new(Cursor::new(Vec::new()));
+    /// writer.add("a.json", b"{}").unwrap();
+    /// let mut reader = ArchiveReader::open(writer.finish().unwrap()).unwrap();
+    /// assert_eq!(reader.read(0, |_| 2).unwrap().bytes, b"{}");
+    /// let entry = Some("a.json".to_owned());
+    /// let too_large = ArchiveError::Refused { refusal: Refusal::TooLarge, entry };
+    /// assert_eq!(reader.read(0, |_| 1), Err(too_large));
+    /// ```
     ///
     /// # Errors
     ///

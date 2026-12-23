@@ -31,6 +31,16 @@ pub struct ArchiveWriter<W: Write + Seek>(ZipWriter<W>);
 
 impl<W: Write + Seek> ArchiveWriter<W> {
     /// An archive without entries yet, written to `writer`.
+    ///
+    /// ```
+    /// use std::io::Cursor;
+    ///
+    /// use ceyx_archive::ArchiveWriter;
+    ///
+    /// let writer = ArchiveWriter::new(Cursor::new(Vec::new()));
+    /// let empty = writer.finish().unwrap().into_inner();
+    /// assert!(empty.starts_with(b"PK"), "an archive too");
+    /// ```
     #[must_use]
     pub fn new(writer: W) -> Self {
         Self(ZipWriter::new(writer))
@@ -38,6 +48,16 @@ impl<W: Write + Seek> ArchiveWriter<W> {
 
     /// Writes the entry `name` holding `bytes` after those before it. The caller gives the entries
     /// in the order of their names.
+    ///
+    /// ```
+    /// use std::io::Cursor;
+    ///
+    /// use ceyx_archive::ArchiveWriter;
+    ///
+    /// let mut writer = ArchiveWriter::new(Cursor::new(Vec::new()));
+    /// assert!(writer.add("a.json", b"{}").is_ok());
+    /// assert!(writer.add("a.json", b"{}").is_err(), "one entry of each name");
+    /// ```
     ///
     /// # Errors
     ///
@@ -58,6 +78,17 @@ impl<W: Write + Seek> ArchiveWriter<W> {
     }
 
     /// Writes the end of the archive and answers the writer.
+    ///
+    /// ```
+    /// use std::io::Cursor;
+    ///
+    /// use ceyx_archive::ArchiveWriter;
+    ///
+    /// let mut writer = ArchiveWriter::new(Cursor::new(Vec::new()));
+    /// writer.add("a.json", b"{}").unwrap();
+    /// let written = writer.finish().unwrap().into_inner();
+    /// assert!(written.windows(2).any(|bytes| bytes == b"{}"), "stored as it is");
+    /// ```
     ///
     /// # Errors
     ///
