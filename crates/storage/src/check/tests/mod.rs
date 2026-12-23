@@ -1,6 +1,7 @@
 //! The tests of the check of a store and its repair (STO-11.1, STO-11.13, STO-11.14), with a
 //! store in memory, one file per part.
 
+mod changing;
 mod check;
 mod memory_store;
 mod repair;

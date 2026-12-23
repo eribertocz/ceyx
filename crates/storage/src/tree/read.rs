@@ -115,6 +115,7 @@ pub async fn read_tree(store: &dyn ObjectStore, forms: &dyn NameForm) -> Result<
     let last = end_of(store, &folders_sequence()?).await?;
     let mut held = HeldTree {
         last: last.clone(),
+        state: None,
         folders: BTreeMap::new(),
         parts: BTreeMap::new(),
     };
@@ -139,5 +140,6 @@ pub async fn read_tree(store: &dyn ObjectStore, forms: &dyn NameForm) -> Result<
     }
     drop(parts);
     held.parts = named;
+    held.state = Some(state);
     Ok(held)
 }

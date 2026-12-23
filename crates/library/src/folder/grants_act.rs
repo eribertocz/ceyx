@@ -24,7 +24,7 @@ use super::read::{FolderReading, read_tree_again};
 use super::recover::trashed_may;
 use super::request::Requester;
 use super::tree_act::FolderActs;
-use super::witness::ActRecords;
+use super::witness::{ActRecords, MadeOn};
 
 /// The times `set_grants` that lost its step is checked again on the new state.
 const MOST_TURNS: usize = 3;
@@ -109,6 +109,8 @@ struct GrantsPlan<'a, 'b> {
     tree: &'b Arc<HeldTree>,
     /// The act.
     request: &'b GrantsRequest,
+    /// The step the act is made on, for its record.
+    made_on: &'b MadeOn,
 }
 
 impl ActPlan for GrantsPlan<'_, '_> {
@@ -132,10 +134,13 @@ impl ActPlan for GrantsPlan<'_, '_> {
             .await?;
             match read_folder_grants(store, &request.folder).await? {
                 StoredGrants::Gone => Ok(ActState::Gone),
-                StoredGrants::Open { last, .. } => Ok(ActState::On {
-                    after: last,
-                    checked: (),
-                }),
+                StoredGrants::Open { last, state, .. } => {
+                    self.made_on.note(state.as_ref())?;
+                    Ok(ActState::On {
+                        after: last,
+                        checked: (),
+                    })
+                }
             }
         })
     }
@@ -177,6 +182,7 @@ pub async fn set_grants(
             checked_folder(&acts, requester, &tree, &request.folder, &request.on).await?;
         declared.check(&request.grants)?;
         let person = requester.viewer.asker.person;
+        let made_on = MadeOn::default();
         let records = ActRecords {
             witnesses: acts.witnesses,
             act: Act {
@@ -189,7 +195,7 @@ pub async fn set_grants(
                 object: Some(ActedOn::Item {
                     kind: ActivityRecordActedOnKind::Folder,
                     id: request.folder.as_str().to_owned(),
-                    version: Some(request.on.clone()),
+                    version: None,
                 }),
                 change: Change {
                     before: Some(grants_node(&before)),
@@ -197,12 +203,14 @@ pub async fn set_grants(
                 },
                 request_id: requester.request_id.clone(),
             },
+            made_on: Some(&made_on),
         };
         let plan = GrantsPlan {
             acts,
             requester,
             tree: &tree,
             request,
+            made_on: &made_on,
         };
         match run_act(acts.writer, &sequence, &plan, &records).await? {
             ActOutcome::Written(_) => return Ok(()),

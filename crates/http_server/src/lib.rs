@@ -26,6 +26,7 @@ mod body;
 mod check;
 mod client_address;
 mod cookie;
+mod course;
 mod download;
 mod encoding;
 mod exchange;

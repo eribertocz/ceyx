@@ -5,9 +5,9 @@ use ceyx_contracts::document::{Node, SafeInteger};
 use ceyx_contracts::error::RetryAfterSeconds;
 use ceyx_contracts::generated::{
     ActivityGroupContract, ActivityGroupDocument, ActivityRecordAct, ActivityRecordDocument,
-    StepBody, write_activity_group,
+    StepBody, Uuid, write_activity_group,
 };
-use ceyx_storage::sequence::{NewStep, StepHolding, end_of};
+use ceyx_storage::sequence::{NewStep, StepHolding, StepWriter, end_of};
 
 use super::{MemoryStore, Ports, chain_of, code, groups_of, identity, sign_in, sign_ins, steps_of};
 use crate::chain::ChainWriter;
@@ -26,9 +26,16 @@ fn group_body(records: Vec<ActivityRecordDocument>) -> StepBody {
     }
 }
 
+/// Another server, which is not the one whose chain it is.
+const OTHER_SERVER: &str = "01938f2a-0000-7000-8000-000000000002";
+
 /// Another writer puts `body` at the next number of the chain of 2026-06-30.
 async fn put_next(store: &MemoryStore, body: StepBody) {
-    let other = Ports::new(2);
+    let ports = Ports::new(2);
+    let other = StepWriter {
+        server: Uuid::parse(OTHER_SERVER).unwrap(),
+        ..ports.steps(store)
+    };
     let chain = chain_of("2026-06-30");
     let last = end_of(store, &chain).await.unwrap();
     let step = NewStep {
@@ -36,11 +43,7 @@ async fn put_next(store: &MemoryStore, body: StepBody) {
         record_id: None,
         claim: None,
     };
-    other
-        .steps(store)
-        .write(&chain, last.as_ref(), step)
-        .await
-        .unwrap();
+    other.write(&chain, last.as_ref(), step).await.unwrap();
 }
 
 /// The day-close work closes the chain of 2026-06-30, after its `records` records, and answers
