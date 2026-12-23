@@ -94,7 +94,8 @@ and the measurement that proves the design.
      objects older than 24 hours.
 
   The steps of one sequence are deleted in the order of their numbers, so a turn that stops
-  halfway leaves no gap (STO-11.13). The last step of `registry`, of `bundles` and of each
+  halfway leaves no gap where the first listed step is the start (STO-11.13); any other sequence
+  shows one until the next turn ends its removal. The last step of `registry`, of `bundles` and of each
   sequence of `work/` is never deleted: the next writer goes on from its number, and a server
   that follows the sequence never misses a step.
 
@@ -189,6 +190,11 @@ and the measurement that proves the design.
      steps go one by one, an absent step is never a gap. Everywhere else an absent step 1 is a
      gap. Backup and restore (STO-11.10, STO-11.18) judge gaps by this same rule, and one
      function gives what a step names to the check, the repair, the backup and the restore.
+     Servers may write and clean while the check reads: a content a step names and the list
+     did not hold is read before the step is judged, and before a step is dropped its sequence
+     is listed again and judged as it is then. When the first steps listed of a sequence of
+     `activity/`, `sessions/`, `renewal_claims/` or `sign_in_attempts/`, which cleaning removes
+     whole, are gone in that second list, the first step left is its start.
 
   A step names content only where its contract says so; in 0.1.0 that is `stored.snapshot` of
   a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that

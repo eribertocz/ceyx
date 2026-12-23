@@ -10,7 +10,8 @@ use ceyx_contracts::document::{
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     ActivityGroupContract, ActivityGroupDocument, ActivityRecordAct, ActivityRecordDocument,
-    Identity, StepBody, StepKind, read_activity_group, write_activity_group, write_activity_record,
+    Identity, StepBody, StepKind, Uuid, read_activity_group, write_activity_group,
+    write_activity_record,
 };
 use ceyx_storage::sequence::Step;
 use ceyx_text::normalization::is_nfc;
@@ -25,7 +26,7 @@ const GROUP_VERSION: &str = "1.0.0";
 const GROUP_CONTRACT: &str = "ceyx.activity_group";
 
 /// The most records of a group (STO-8.6).
-const MOST_RECORDS: usize = 1_000;
+pub(crate) const MOST_RECORDS: usize = 1_000;
 
 /// The most canonical bytes of a group: 1 MiB (STO-8.6).
 const MOST_GROUP_BYTES: usize = 1_048_576;
@@ -130,8 +131,8 @@ fn body_of(group: &ActivityGroupDocument) -> StepBody {
 
 /// What a step of a chain holds, read back.
 pub(crate) struct ReadGroup {
-    /// The number of its records.
-    pub(crate) records: usize,
+    /// The identifiers of its records, in their order.
+    pub(crate) record_ids: Vec<Uuid>,
     /// The act of its last record.
     pub(crate) last_act: ActivityRecordAct,
     /// The identity of its last record.
@@ -148,9 +149,9 @@ pub(crate) fn read_group(step: &Step) -> Result<ReadGroup, Failure> {
     let records = records_of(step)?;
     let last = records.last().ok_or_else(corrupt)?;
     Ok(ReadGroup {
-        records: records.len(),
         last_act: last.act,
         last: identity_of(last)?,
+        record_ids: records.into_iter().map(|record| record.record_id).collect(),
     })
 }
 

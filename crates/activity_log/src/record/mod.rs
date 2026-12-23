@@ -15,6 +15,7 @@ mod act;
 mod document;
 mod recorder;
 mod refusals;
+mod writing;
 
 pub use act::{Act, ActedOn, Actor, Change, Door, ProgramName, RecordedAct};
 pub use recorder::{Ended, RecordFuture, Recorder, Recording};

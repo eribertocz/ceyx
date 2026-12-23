@@ -71,13 +71,32 @@ fn make_directories(root: &Path, directories: &[PathBuf]) -> Result<(), Failure>
         match metadata_of(directory)? {
             Some(metadata) if metadata.is_dir() => {}
             Some(_) => return Err(Failure::internal()),
-            None => fs::create_dir(directory)
-                .and_then(|()| sync_directory(parent))
-                .map_err(|_| unavailable())?,
+            None => make_directory(parent, directory)?,
         }
         parent = directory;
     }
     Ok(())
+}
+
+/// Makes `directory`, found missing, in `parent`, and flushes `parent`. Another write may have
+/// made it meanwhile: that is no failure, and `parent` is flushed all the same, for the other
+/// write may not have done it yet (STO-4.9).
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when what was made meanwhile is a file (STO-4.11); `CYX_STO_UNAVAILABLE` when
+/// it cannot be made, read or flushed.
+fn make_directory(parent: &Path, directory: &Path) -> Result<(), Failure> {
+    match fs::create_dir(directory) {
+        Ok(()) => {}
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            if !metadata_of(directory)?.is_some_and(|metadata| metadata.is_dir()) {
+                return Err(Failure::internal());
+            }
+        }
+        Err(_) => return Err(unavailable()),
+    }
+    sync_directory(parent).map_err(|_| unavailable())
 }
 
 /// Creates the object `name` under `root` with `body` (STO-4.9).
@@ -280,9 +299,13 @@ pub(super) fn list_objects(root: &Path, prefix: &str) -> Result<Vec<ObjectName>,
 #[cfg(test)]
 mod tests {
     use std::io::{self, ErrorKind};
+    use std::{fs, process};
 
-    use super::{CreateSteps, create_answer};
+    use ceyx_contracts::error::Failure;
+
+    use super::{CreateSteps, create_answer, make_directory};
     use crate::store::CreateOutcome;
+    use crate::store::failures::unavailable;
 
     /// A failure of input or output of `kind`.
     fn failed(kind: ErrorKind) -> io::Error {
@@ -320,6 +343,22 @@ mod tests {
             Err(failed(ErrorKind::Other)),
         );
         assert_eq!(not_removed.unwrap(), CreateOutcome::Unclear);
+    }
+
+    #[test]
+    fn sto_4_9_sto_4_11_a_directory_another_write_made_meanwhile_is_no_failure_and_a_file_is() {
+        let parent = std::env::temp_dir().join(format!("ceyx-made-meanwhile-{}", process::id()));
+        fs::create_dir_all(&parent).unwrap();
+        let directory = parent.join("made");
+        make_directory(&parent, &directory).unwrap();
+        make_directory(&parent, &directory).unwrap();
+        let file = parent.join("file");
+        fs::write(&file, []).unwrap();
+        let refused = make_directory(&parent, &file).unwrap_err();
+        assert_eq!(refused, Failure::internal());
+        let missing = make_directory(&parent, &parent.join("no").join("parent")).unwrap_err();
+        assert_eq!(missing, unavailable());
+        fs::remove_dir_all(&parent).unwrap();
     }
 
     #[test]
