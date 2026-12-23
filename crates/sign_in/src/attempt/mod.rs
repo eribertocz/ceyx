@@ -8,7 +8,8 @@
 //! PRF-4 and 1 MiB and follows no redirect ([`ProviderCalls`]).
 //!
 //! [`SignInAttempts::start`] admits a start by the limits of SGN-3.19 ([`StartLimits`]), asks
-//! for the code with PKCE `S256` and the scopes of [`SCOPE`] (SGN-3.1, SGN-5.1), pushes the
+//! for the code with PKCE `S256`, the scopes of [`SCOPE`] and Accipiter as [`ResourceIndicator`]
+//! when its name is an address (SGN-3.1, SGN-5.1), pushes the
 //! request when the provider offers it (SGN-3.4), and keeps the attempt sealed, named by its
 //! `state`, bound to the browser by its cookie, with the place the person was going to
 //! ([`KeptPlace`], SGN-3.2, SGN-3.3) and the `id` of the issuer entry it is at (REL-5.4), which
@@ -38,6 +39,7 @@ mod place;
 mod provider;
 mod record;
 mod refusal;
+mod resource;
 mod start;
 mod user_information;
 mod values;
@@ -55,6 +57,7 @@ pub use provider::{
     MOST_ANSWER_BYTES, ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest,
 };
 pub use refusal::{AttemptRefusal, FinishFailure};
+pub use resource::ResourceIndicator;
 pub use start::{AttemptSettings, SCOPE, SignInAttempts, StartedAttempt};
 pub use user_information::{UserInformation, UserInformationRefusal, read_user_information};
 pub use values::SecretText;

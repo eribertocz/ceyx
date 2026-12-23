@@ -20,6 +20,7 @@ use super::limits::StartLimits;
 use super::place::{KeptPlace, ReturnAddress};
 use super::provider::{ProviderCalls, provider_unavailable};
 use super::record::AttemptRecord;
+use super::resource::ResourceIndicator;
 use super::values::AttemptValues;
 
 /// The scopes asked for (SGN-5.1, SGN-2.6): `openid`, which `OpenID Connect` needs, and the
@@ -33,6 +34,9 @@ pub struct AttemptSettings {
     pub entry: Identifier,
     /// The return address of the entry (SGN-3.3, REL-5.5).
     pub return_address: ReturnAddress,
+    /// Accipiter as the authorization request names it, `accipiter.resource`, the same for every
+    /// entry; `None` when it is no address or not configured, and then not sent (SGN-5.1).
+    pub resource: Option<ResourceIndicator>,
     /// How long an attempt is kept, `sign_in.attempt_life` [Default: 10 minutes] (SGN-3.2).
     pub life: Duration,
 }
@@ -68,7 +72,8 @@ impl SignInAttempts<'_> {
     /// Starts an attempt from `client_address` for a person going to `place` (SGN-3).
     ///
     /// The attempt is admitted by the limits first (SGN-3.19). Its authorization request asks
-    /// for the code with PKCE `S256` (SGN-3.1) and the scopes of [`SCOPE`] (SGN-5.1), with its
+    /// for the code with PKCE `S256` (SGN-3.1), the scopes of [`SCOPE`] and, when its name is an
+    /// address, Accipiter as `resource` (SGN-5.1), with its
     /// own `state` and `nonce` and the fixed return address of the entry (SGN-3.2, SGN-3.3); it
     /// is pushed to the provider when the provider offers it (SGN-3.4). The attempt is then kept
     /// with the `id` of the entry, sealed, in the sequence named by its `state` (SGN-3.2,
@@ -134,7 +139,7 @@ impl SignInAttempts<'_> {
     /// the `request_uri` of the pushed request when the provider offers it (RFC 9126).
     async fn authorization_address(&self, values: &AttemptValues) -> Result<String, Failure> {
         let challenge = values.challenge();
-        let request = [
+        let mut request = vec![
             ("response_type", "code"),
             ("client_id", self.client.client_id()),
             ("redirect_uri", self.settings.return_address.as_str()),
@@ -144,6 +149,9 @@ impl SignInAttempts<'_> {
             ("code_challenge", challenge.as_str()),
             ("code_challenge_method", "S256"),
         ];
+        if let Some(resource) = &self.settings.resource {
+            request.push(("resource", resource.as_str()));
+        }
         let query = match self.provider.pushed_authorization_request_endpoint() {
             None => form(&request),
             Some(endpoint) => {

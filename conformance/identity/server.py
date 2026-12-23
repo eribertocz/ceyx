@@ -30,6 +30,7 @@ SIGNING_KEY = ("-----BEGIN PRIVATE KEY-----\n"
                "MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
                "-----END PRIVATE KEY-----\n")
 STOP_SECONDS = 15
+ACCIPITER_ADDRESS = "https://accipiter.example"
 
 
 def free_port():
@@ -89,7 +90,7 @@ class Server:
             f"[roles]\nreaders = [{self.readers()}]\n\n"
             '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n'
             'signing = [{ env = "SIGNING_KEY" }]\n\n'
-            '[accipiter]\naddress = "https://accipiter.example"\n'
+            f'[accipiter]\naddress = "{ACCIPITER_ADDRESS}"\n'
         )
 
     def environment(self):

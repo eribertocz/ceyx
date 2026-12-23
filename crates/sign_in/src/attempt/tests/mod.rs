@@ -126,6 +126,7 @@ impl Setup {
             settings: AttemptSettings {
                 entry: entry(FIRST_ENTRY),
                 return_address: ReturnAddress::of_server(SERVER_ADDRESS),
+                resource: None,
                 life: Duration::from_mins(10),
             },
             limits: Mutex::new(StartLimits::new(20, 10_000)),

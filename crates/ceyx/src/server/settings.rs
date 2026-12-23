@@ -12,8 +12,8 @@ use ceyx_contracts::error::Failure;
 use ceyx_crypto::SignatureAlgorithm;
 use ceyx_events::SessionLifetimes;
 use ceyx_sign_in::attempt::{
-    AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ReturnAddress, SecretText,
-    StartLimits,
+    AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ResourceIndicator, ReturnAddress,
+    SecretText, StartLimits,
 };
 use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits};
 use ceyx_sign_in::sign_out::SignOutSettings;
@@ -106,11 +106,17 @@ impl ServerValues {
         let address = configuration
             .address(&key("server", "address")?)
             .ok_or_else(Failure::internal)?;
-        let life = duration(configuration, "sign_in", "attempt_life")?;
+        let of_every_entry = EverySignIn {
+            address,
+            resource: configuration
+                .text(&key("accipiter", "resource")?)
+                .and_then(ResourceIndicator::new),
+            life: duration(configuration, "sign_in", "attempt_life")?,
+        };
         let entries = configuration
             .issuers()
             .enumerate()
-            .map(|(index, entry)| sign_in_entry(entry, index, secrets, (address, life)))
+            .map(|(index, entry)| sign_in_entry(entry, index, secrets, &of_every_entry))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
             entries,
@@ -163,8 +169,17 @@ fn sign_out(configuration: &Configuration, address: &str) -> Vec<SignOutSettings
         .collect()
 }
 
-/// The entry `entry`, at `index` of `identity.issuers`, of the server whose address and life of an
-/// attempt are `server`: its return address is `/signin/return` for the first, and
+/// What the sign-ins at every entry have the same.
+struct EverySignIn<'a> {
+    /// The public address of the server (SGN-3.3).
+    address: &'a str,
+    /// Accipiter, when its name is an address (SGN-5.1).
+    resource: Option<ResourceIndicator>,
+    /// How long an attempt is kept (SGN-3.2).
+    life: Duration,
+}
+
+/// The entry `entry`, at `index` of `identity.issuers`, with what is `the_same` for every entry: its return address is `/signin/return` for the first, and
 /// `/signin/return/<id>` for every other (REL-5.5).
 ///
 /// # Errors
@@ -174,20 +189,20 @@ fn sign_in_entry(
     entry: &IssuerEntry,
     index: usize,
     secrets: &Secrets,
-    server: (&str, Duration),
+    the_same: &EverySignIn<'_>,
 ) -> Result<SignInEntry, Failure> {
-    let (address, life) = server;
     let return_address = if index == 0 {
-        ReturnAddress::of_server(address)
+        ReturnAddress::of_server(the_same.address)
     } else {
-        ReturnAddress::of_entry(address, entry.id())
+        ReturnAddress::of_entry(the_same.address, entry.id())
     };
     Ok(SignInEntry {
         identity: identity(entry, secrets.client_proof(index))?,
         attempts: AttemptSettings {
             entry: entry.id().clone(),
             return_address,
-            life,
+            resource: the_same.resource.clone(),
+            life: the_same.life,
         },
         provider: ProviderHolder::new(),
     })

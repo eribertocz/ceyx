@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{ManualClock, Randomness, WallTime};
+use ceyx_configuration::{Registry, read, read_secrets};
 use ceyx_contracts::document::Node;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
@@ -25,11 +26,12 @@ use ceyx_web_door::admin::HealthPorts;
 use ceyx_web_door::capabilities::RoleOfRequest;
 use ceyx_web_door::sign_out::{BackChannelPorts, SignOutPorts};
 
-use super::{ISSUER, built, configuration, folder, free_port};
+use super::{ISSUER, built, configuration, folder, free_port, secrets};
 use crate::server::handlers::ServerPorts;
 use crate::server::issuer::KnownIssuer;
 use crate::server::renewing::keep_renewing;
 use crate::server::rounds::keep_issuers;
+use crate::server::settings::ServerValues;
 use crate::server::shared::Shared;
 
 /// The issuer of the second entry.
@@ -263,4 +265,36 @@ fn rel_5_6_a_sign_out_token_of_no_configured_issuer_is_refused_and_asks_no_provi
             .iter()
             .all(|known| known.last_read().is_none())
     );
+}
+
+/// The resource the sign-ins at each of two entries send, the table `accipiter` being `accipiter`.
+fn resources_with(accipiter: &str) -> Vec<Option<String>> {
+    let folder = folder("issuers-resource");
+    let text = std::fs::read_to_string(configuration(&folder, free_port())).unwrap();
+    let (before, _) = text.split_once("[accipiter]").unwrap();
+    let partner = format!(
+        "[[identity.issuers]]\nid = \"partner\"\nissuer = \"{PARTNER}\"\nclient_id = \"ceyx\"\n\
+         client_secret = {{ env = \"CLIENT_SECRET\" }}\n"
+    );
+    let text = format!("{before}{accipiter}\n{partner}");
+    let configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
+    let secrets = read_secrets(&configuration, &secrets()).unwrap();
+    let values = ServerValues::read(&configuration, &secrets).unwrap();
+    let resources = values.entries.iter().map(|entry| {
+        let resource = entry.attempts.resource.as_ref();
+        resource.map(|resource| resource.as_str().to_owned())
+    });
+    resources.collect()
+}
+
+#[test]
+fn sgn_5_1_test_case_56_every_entry_names_accipiter_only_when_its_resource_is_an_address() {
+    let sent = |text: &str| vec![Some(text.to_owned()); 2];
+    let address = "[accipiter]\naddress = \"https://accipiter.example\"\n";
+    let of = |resource: &str| resources_with(&format!("{address}resource = \"{resource}\"\n"));
+    assert_eq!(resources_with(address), sent("https://accipiter.example"));
+    assert_eq!(of("https://api.example/v1"), sent("https://api.example/v1"));
+    assert_eq!(of("accipiter"), [None, None]);
+    assert_eq!(of("https://api.example/#part"), [None, None]);
+    assert_eq!(resources_with(""), [None, None]);
 }

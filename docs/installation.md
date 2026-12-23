@@ -246,6 +246,9 @@ Register one client for Ceyx at the provider:
 - **Signature of the ID token:** one of the algorithms of `algorithms`, from `RS256`,
   `PS256`, `ES256` and `EdDSA` (CFG-3.3, SGN-2.3).
 - **Scopes:** allow `openid`, `accipiter:discover` and `accipiter:query` (SGN-5.1, SGN-2.6).
+- **Accipiter:** a provider that gives these scopes only to a request that names Accipiter in
+  `resource` (RFC 8707) knows it by the value of `accipiter.resource`, which Ceyx sends when it is an
+  absolute URI without a fragment (SGN-5.1).
 
 ### The return address
 

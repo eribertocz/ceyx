@@ -290,6 +290,7 @@ fn first_entry() -> SignInEntry {
         attempts: AttemptSettings {
             entry: Identifier::parse("people").unwrap(),
             return_address: ReturnAddress::of_server("https://ceyx.example.com"),
+            resource: None,
             life: Duration::from_mins(10),
         },
         provider: ProviderHolder::new(),
