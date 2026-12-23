@@ -197,7 +197,7 @@ impl Counter {
 }
 
 /// The requests to the store of each act of the library, each made once on `data` by a server
-/// that has just started.
+/// that made an act before: one that is ready has read the tree, which is of no act.
 ///
 /// # Errors
 ///
@@ -214,6 +214,7 @@ pub(crate) async fn count_requests(data: &LibraryData) -> Result<Vec<Measured>, 
     let (Some(home), Some(other)) = (places.next(), places.next()) else {
         return Err(Failure::internal());
     };
+    counter.import(data, home).await?;
     let (imported, entry) = counter.import(data, home).await?;
     let mut counts = vec![imported];
     counts.extend(counter.entry_acts(&entry, other).await?);
