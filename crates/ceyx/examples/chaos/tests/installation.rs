@@ -106,7 +106,7 @@ fn prf_9_1_the_configuration_of_a_server_is_one_of_an_installation() {
                    addressing = \"path\"\n";
     let teams = ["team-0".to_owned(), "team-1".to_owned()];
     let text = configuration::text(storage, 8_443, &teams);
-    let read = read_configuration(&text, &Registry::installation_0_3_0()).unwrap();
+    let read = read_configuration(&text, &Registry::installation_0_4_0()).unwrap();
     assert!(read_secrets(&read, &Secrets).is_ok(), "{text}");
 }
 

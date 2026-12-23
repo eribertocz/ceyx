@@ -45,15 +45,15 @@ pub(crate) fn text(storage: &str, port: u16, teams: &[String]) -> String {
         .collect();
     format!(
         "{storage}\n\
-         [server]\naddress = \"https://{HOST}:{port}\"\nlisten = \"127.0.0.1:{port}\"\n\
+         [server]\naddress = \"https://{HOST}:{port}\"\nlisten_port = {port}\n\
          drain = \"5s\"\n\
          tls_certificate = {{ env = \"CEYX_TLS_CERTIFICATE\" }}\n\
          tls_key = {{ env = \"CEYX_TLS_KEY\" }}\n\n\
-         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"{CLIENT_ID}\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\nclient_id = \"{CLIENT_ID}\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\
-         signing = [{{ env = \"CEYX_SIGNING_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example.invalid\"\n\n\
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.invalid\"\n\n\
          [sign_in]\nstarts_per_address = 1000\n\n\
          [limits]\nrequests_per_minute = 10000\n\n\
          [roles]\nadministrators = [\"{ADMINISTRATORS}\"]\nauthors = [\"{AUTHORS}\"]\n\
