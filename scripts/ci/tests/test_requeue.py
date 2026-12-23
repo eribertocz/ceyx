@@ -1,5 +1,5 @@
-"""Tests of the workflow `requeue`, which re-runs the runs of `ci` the queue dropped (CIN-3.19;
-testing-and-ci.md test cases 35 to 37). Every run, job and pull request is invented; no network.
+"""Tests of the workflow `requeue`, which re-runs the runs of `ci` and of `release` the queue
+dropped (CIN-3.19; testing-and-ci.md test cases 35 to 37). Every run, job and pull request is invented; no network.
 """
 import os
 import tempfile
@@ -20,10 +20,11 @@ WAITING_JOB = {"name": "lint", "runner_name": None, "steps": []}
 
 
 def run(identifier, head, created, status="completed", conclusion="cancelled",
-        branch="issue-7-invented"):
+        branch="issue-7-invented", workflow=requeue.CI):
     event = "push" if head == MAIN_HEAD else "pull_request"
     return {"id": identifier, "head_sha": head, "created_at": created, "status": status,
             "conclusion": conclusion, "run_attempt": 1, "event": event,
+            "path": f".github/workflows/{workflow}",
             "head_branch": "main" if head == MAIN_HEAD else branch,
             "html_url": f"https://github.invalid/runs/{identifier}"}
 
@@ -140,6 +141,63 @@ class ChooseTest(unittest.TestCase):
                                         [pull_request(7, HEAD_A)], MAIN_HEAD), dropped)
 
 
+class ReleaseTest(unittest.TestCase):
+    """The runs of `release`, which wait in the group of the repository beside those of `ci`."""
+
+    def setUp(self):
+        self.passed_main = run(1, MAIN_HEAD, "2026-12-20T08:00:00Z", conclusion="success")
+        self.passed = run(2, HEAD_A, "2026-12-20T10:00:00Z", conclusion="success")
+        self.release = run(3, HEAD_A, "2026-12-20T10:00:01Z", workflow=requeue.RELEASE)
+        self.pulls = [pull_request(7, HEAD_A), pull_request(8, HEAD_B)]
+
+    def choose(self, *runs, dropped):
+        return requeue.choose(list(runs), dropped_jobs(*dropped), self.pulls, MAIN_HEAD)
+
+    def test_cin_3_19_case_35a_the_dropped_release_of_a_pull_request_whose_ci_passed(self):
+        """Test case 35a: the `ci` passed, its `release` was dropped and `main` passed."""
+        self.assertEqual(self.choose(self.passed_main, self.passed, self.release,
+                                     dropped=[self.release]), self.release)
+
+    def test_cin_3_19_for_one_commit_ci_is_re_run_before_release(self):
+        dropped = dict(self.passed, conclusion="cancelled")
+        self.assertEqual(self.choose(self.release, dropped, self.passed_main,
+                                     dropped=[self.release, dropped]), dropped)
+
+    def test_cin_3_19_a_release_that_failed_or_that_has_another_run_is_not_re_run(self):
+        failed = dict(self.release, conclusion="failure")
+        self.assertIsNone(self.choose(self.passed_main, self.passed, failed, dropped=[]))
+        again = dict(self.release, id=4, conclusion="success")
+        self.assertIsNone(self.choose(self.passed_main, self.passed, self.release, again,
+                                      dropped=[self.release]))
+
+    def test_cin_3_19_the_dropped_release_of_the_last_commit_of_main_after_its_ci(self):
+        """The run of a tag on the last commit of `main`."""
+        tag = run(5, MAIN_HEAD, "2026-12-20T09:00:00Z", workflow=requeue.RELEASE)
+        self.assertEqual(self.choose(self.release, tag, self.passed_main, self.passed,
+                                     dropped=[self.release, tag]), tag)
+        dropped_main = dict(self.passed_main, conclusion="cancelled")
+        self.assertEqual(self.choose(self.release, tag, dropped_main, self.passed,
+                                     dropped=[self.release, tag, dropped_main]), dropped_main)
+
+    def test_cin_3_19_cin_3_17_ci_of_main_and_release_never_drop_each_other(self):
+        """While either waits in the group of the repository, the other is not re-run into it."""
+        dropped_main = dict(self.passed_main, conclusion="cancelled")
+        for status in ("queued", "pending", "waiting", "requested"):
+            with self.subTest(status=status):
+                waiting_release = dict(self.release, status=status, conclusion=None)
+                self.assertIsNone(self.choose(dropped_main, self.passed, waiting_release,
+                                              dropped=[dropped_main]))
+                waiting_main = dict(self.passed_main, status=status, conclusion=None)
+                self.assertIsNone(self.choose(waiting_main, self.passed, self.release,
+                                              dropped=[self.release]))
+
+    def test_cin_3_19_cin_3_17_a_release_never_waits_in_the_group_of_the_specification(self):
+        release = dict(self.release, head_branch="spec/invented")
+        self.assertEqual(requeue.group_of(release), requeue.REPOSITORY)
+        self.assertEqual(requeue.group_of(dict(release, path=".github/workflows/ci.yml")),
+                         requeue.SPECIFICATION)
+
+
 class FakeClient:
     """Answers the requests of `requeue` from invented runs, and records what it sends."""
 
@@ -157,12 +215,14 @@ class FakeClient:
         if "/jobs?" in path:
             identifier = int(path.split("/runs/")[1].split("/")[0])
             return {"jobs": self.jobs[identifier]}
-        query = path.split("?", 1)[1]
+        address, query = path.split("?", 1)
+        runs = [each for each in self.runs
+                if address.endswith(f"/workflows/{requeue.workflow_of(each)}/runs")]
         if query.startswith("status="):
             status = query.split("&")[0].split("=")[1]
-            return {"workflow_runs": [each for each in self.runs if each["status"] == status]}
+            return {"workflow_runs": [each for each in runs if each["status"] == status]}
         head = query.split("&")[0].split("=")[1]
-        return {"workflow_runs": [each for each in self.runs if each["head_sha"] == head]}
+        return {"workflow_runs": [each for each in runs if each["head_sha"] == head]}
 
     def rest_pages(self, path):
         return self.pulls
@@ -195,6 +255,17 @@ class RequeueTest(unittest.TestCase):
         self.assertEqual(summary, f"{run_a['html_url']}\n")
         for call in printed.call_args_list:
             self.assertNotIn(TOKEN, str(call))
+
+    def test_cin_3_19_case_35a_reads_the_runs_of_release_too(self):
+        passed = run(1, HEAD_A, "2026-12-20T10:00:00Z", conclusion="success")
+        release = run(2, HEAD_A, "2026-12-20T10:00:01Z", workflow=requeue.RELEASE)
+        run_main = run(3, MAIN_HEAD, "2026-12-20T09:00:00Z", conclusion="success")
+        client = FakeClient([passed, release, run_main], {2: [WAITING_JOB]},
+                            [pull_request(7, HEAD_A)])
+        summary, _ = self.run_requeue(client)
+        self.assertEqual(client.sent, [
+            f"{client.api_url}/repos/eribertocz/ceyx/actions/runs/2/rerun"])
+        self.assertEqual(summary, f"{release['html_url']}\n")
 
     def test_cin_3_19_writes_none_when_nothing_is_dropped(self):
         run_main = run(3, MAIN_HEAD, "2026-12-20T09:00:00Z", conclusion="success")
