@@ -82,6 +82,9 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(text.count(rehearsal), 3)
         self.assertEqual(text.count("--rehearsal"), 3)
 
+    def test_rel_1_8_a_failure_inside_a_pipe_stops_its_step(self):
+        self.assertIn("\ndefaults:\n  run:\n    shell: bash\n", WORKFLOW.read_text(encoding="utf-8"))
+
     def test_rel_1_8_nothing_changes_after_the_checksums(self):
         self.in_order("files", "traceability.py", "release_sheet.py", "checksums.py write", "name: release\n")
         self.in_order("publish", "checksums.py verify", "--bundles", "gh release view",
@@ -121,7 +124,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_rel_1_7_the_program_of_every_platform_is_read_and_that_of_linux_runs(self):
         self.in_order("build", 'MACOSX_DEPLOYMENT_TARGET: "14.0"', "old_systems.py read",
                       "old_systems.py run", "package.py")
-        self.assertEqual(re.findall(r"platform: (\S+)", self.jobs["build"].split("defaults:")[0]),
+        self.assertEqual(re.findall(r"platform: (\S+)", self.jobs["build"].split("    env:")[0]),
                          list(platforms.BY_IDENTIFIER))
 
     def test_cin_4_6_rel_1_6_the_image_holds_the_program_of_the_linux_archive(self):
