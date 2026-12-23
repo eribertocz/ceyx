@@ -41,11 +41,13 @@ def free_port():
 
 @dataclass
 class Server:
-    """One configuration of the server under test against the provider of `issuer`."""
+    """One configuration of the server under test against the provider of `issuer` and, when
+    `second` gives its `id`, its issuer and its prefix of the groups, another (REL-5.1)."""
 
     folder: Path
     issuer: str
     authority: object
+    second: tuple = ()
     port: int = 0
     process: object = None
 
@@ -59,6 +61,21 @@ class Server:
         """The path of the configuration."""
         return self.folder / "ceyx.toml"
 
+    def second_entry(self):
+        """The entry of the second provider, or nothing."""
+        if not self.second:
+            return ""
+        entry, issuer, prefix = self.second
+        return (
+            f'[[identity.issuers]]\nid = "{entry}"\nissuer = "{issuer}"\nclient_id = "{CLIENT_ID}"\n'
+            f'client_secret = {{ env = "CLIENT_SECRET" }}\ngroup_prefix = "{prefix}"\n\n'
+        )
+
+    def readers(self):
+        """The groups of the readers: theirs at each provider."""
+        prefixes = ["", self.second[2]] if self.second else [""]
+        return ", ".join(f'"{prefix}{READERS_GROUP}"' for prefix in prefixes)
+
     def configuration_text(self):
         """The configuration of 0.4.0: the store in the folder, TLS with the certificate of
         `localhost`, the provider as issuer, and the readers' group as the role of readers."""
@@ -68,7 +85,8 @@ class Server:
             'tls_certificate = { env = "TLS_CERTIFICATE" }\ntls_key = { env = "TLS_KEY" }\n\n'
             f'[[identity.issuers]]\nid = "people"\nissuer = "{self.issuer}"\nclient_id = "{CLIENT_ID}"\n'
             'client_secret = { env = "CLIENT_SECRET" }\n\n'
-            f'[roles]\nreaders = ["{READERS_GROUP}"]\n\n'
+            f"{self.second_entry()}"
+            f"[roles]\nreaders = [{self.readers()}]\n\n"
             '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n'
             'signing = [{ env = "SIGNING_KEY" }]\n\n'
             '[accipiter]\naddress = "https://accipiter.example"\n'

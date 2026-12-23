@@ -137,8 +137,9 @@ def start_keycloak(authority):
     return provider
 
 
-def start_hydra(authority):
-    """Starts Hydra with `hydra/hydra.yml` and a store in memory, and registers the client."""
+def start_hydra(authority, return_path=""):
+    """Starts Hydra with `hydra/hydra.yml` and a store in memory, and registers the client, whose
+    return address ends with `return_path`: that of an issuer entry after the first (REL-5.5)."""
     name = "ceyx-conformance-hydra"
     run(["docker", "run", "--detach", "--rm", "--name", name, "--network", "host",
          "--volume", f"{authority.folder}:/etc/x509:ro",
@@ -151,16 +152,16 @@ def start_hydra(authority):
         f"https://localhost:{HYDRA_ADMIN_PORT}",
     )
     wait_for_discovery(provider, authority)
-    register_hydra_client(provider, authority)
+    register_hydra_client(provider, authority, RETURN_ADDRESS + return_path)
     return provider
 
 
-def register_hydra_client(provider, authority):
-    """Registers the client `ceyx` at Hydra through its admin API."""
+def register_hydra_client(provider, authority, return_address):
+    """Registers the client `ceyx` at Hydra through its admin API, with `return_address`."""
     client = {
         "client_id": CLIENT_ID,
         "client_secret": CLIENT_SECRET,
-        "redirect_uris": [RETURN_ADDRESS],
+        "redirect_uris": [return_address],
         "post_logout_redirect_uris": [SERVER_ADDRESS + "/"],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
