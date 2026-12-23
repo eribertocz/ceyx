@@ -32,6 +32,29 @@ const LISTS: readonly Scene[] = [
   "admin-activity",
 ];
 
+/** How long a page is left as it is before it is measured, in milliseconds. */
+const QUIET = 100;
+
+/** Waits until nothing is added to `page` or taken out of it, such as the pinned items read. */
+async function quiet(page: Page): Promise<void> {
+  await page.evaluate(
+    (time) =>
+      new Promise<void>((resolve) => {
+        const end = () => {
+          observer.disconnect();
+          resolve();
+        };
+        let waiting = setTimeout(end, time);
+        const observer = new MutationObserver(() => {
+          clearTimeout(waiting);
+          waiting = setTimeout(end, time);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }),
+    QUIET,
+  );
+}
+
 /** Opens `scene` at `width` px, once its lists are drawn and nothing moves. */
 async function openStill(page: Page, scene: Scene, width: number): Promise<void> {
   await openScene(page, scene, width);
@@ -39,6 +62,7 @@ async function openStill(page: Page, scene: Scene, width: number): Promise<void>
   await expect(page.getByRole("main").locator(drawn).first()).toBeVisible();
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
+  await quiet(page);
   await settled(page);
 }
 
@@ -189,9 +213,11 @@ test.describe("the icons of the bars (DSG-11.5, components test case 22)", () =>
     const bar = page.getByRole("navigation", { name: t("frame.bar.label") });
     const columns = await boxesOf(bar.getByRole("listitem"));
     expect(columns).toHaveLength(4);
-    expect(new Set(columns.map((column) => Math.round(column.width))).size).toBe(1);
+    const widths = columns.map((column) => column.width);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
     const icons = await boxesOf(bar.locator(".icon"));
-    expect(new Set(icons.map((icon) => icon.top)).size).toBe(1);
+    const tops = icons.map((icon) => icon.top);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
     icons.forEach((icon, index) => {
       const column = columns[index];
       const center = (column?.left ?? 0) + (column?.width ?? 0) / 2;

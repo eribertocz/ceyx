@@ -6,6 +6,9 @@ import type { Page } from "@playwright/test";
 import { LONG_FOLDERS } from "./scenes";
 import { expect, openScene, test } from "./screens";
 
+/** How long the scroll to the end may take where the runner has no graphics, in milliseconds. */
+const LONGEST_SCROLL = 240_000;
+
 /** The numbers of the rows wholly in the view under the header of the list, from 1. */
 function rowsInView(page: Page): Promise<number[]> {
   return page.evaluate(() => {
@@ -24,7 +27,7 @@ function rowsInView(page: Page): Promise<number[]> {
 async function scrollPage(page: Page, top: number): Promise<void> {
   await page.evaluate(async (to) => {
     scrollTo(0, to);
-    for (let frame = 0; frame < 6; frame += 1) {
+    for (let frame = 0; frame < 10; frame += 1) {
       await new Promise(requestAnimationFrame);
       await new Promise((resolve) => setTimeout(resolve));
     }
@@ -60,9 +63,14 @@ for (const size of ["100%", "200%"]) {
 test("dsg_10_3_every_row_of_a_list_of_2000_is_seen_once_by_scrolling_to_its_end", async ({
   page,
 }) => {
-  test.slow();
+  test.setTimeout(LONGEST_SCROLL);
   await openScene(page, "admin-folders-long", 1440);
   await expect(page.getByRole("button", { name: "Folder 0001", exact: true })).toBeVisible();
+  // A high window, to come to the end in few steps.
+  await page.setViewportSize({ width: 1440, height: 3000 });
+  // Where the runner has no graphics, WebKit takes half a second to draw the shadow of a panel this
+  // high at each step; which rows are seen does not depend on it.
+  await page.addStyleTag({ content: ".ceyx-panel { box-shadow: none !important; }" });
   const height = await rowHeight(page);
   const seen = new Set<number>();
   let top = 0;
@@ -70,7 +78,7 @@ test("dsg_10_3_every_row_of_a_list_of_2000_is_seen_once_by_scrolling_to_its_end"
     await scrollPage(page, top);
     const rows = await rowsInView(page);
     rows.forEach((row) => seen.add(row));
-    expect(await page.locator("[role='row'][aria-rowindex]").count()).toBeLessThan(40);
+    expect(await page.locator("[role='row'][aria-rowindex]").count()).toBeLessThan(80);
     const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     if (top >= end) {
       break;

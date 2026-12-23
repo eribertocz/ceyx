@@ -59,7 +59,7 @@ test("nav_19_1_escape_closes_a_dialog_and_gives_the_focus_back_to_the_menu_butto
   const button = page.getByRole("button", { name: t("item.menu", { name: "Budget review" }) });
   await button.click();
   await page.getByRole("menuitem", { name: t("item.rename"), exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(button).toBeFocused();
