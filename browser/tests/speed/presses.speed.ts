@@ -10,7 +10,7 @@ import { controlsOf, shown, type Control } from "./controls";
 import { opened, settled, slowed, traced } from "./phone";
 import { figuresOf } from "./figures";
 import { withFixedWork } from "./fixed_work";
-import { judge } from "./judge";
+import { judge, tellWhatBroke } from "./judge";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
 
@@ -73,6 +73,8 @@ async function pressesOf(page: Page, screen: Screen): Promise<Press[]> {
   }
   return presses;
 }
+
+tellWhatBroke();
 
 for (const screen of SCREENS) {
   test(`prf_8_5_uxq_1_3_every_press_is_answered_at_once: ${screen.name}`, async ({ page }) => {
