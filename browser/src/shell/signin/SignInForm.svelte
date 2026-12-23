@@ -3,7 +3,7 @@
   it has one, scaled to fit inside `signin.logo.width` × `signin.logo.height`; the `h1` with the
   name of the installation, else `frame.product_name`; `signin.what`; the notice of a failed
   sign-in; the Primary Button, busy from the press until the page leaves, disabled while "Too many
-  attempts" counts down, absent with "No role", and `common.retry` after "Could not sign in"; and
+  attempts" counts down, absent with "No role", and `common.retry` with its icon after "Could not sign in"; and
   the help line, except with "No role".
 
   With several identity providers (REL-6.1) the `h1` is `signin.choose`, under it the name of the
@@ -81,7 +81,7 @@
       {:else}
         <Button
           text={kind === "could-not-sign-in" ? "common.retry" : "signin.button"}
-          icon="log-in"
+          icon={kind === "could-not-sign-in" ? "refresh-cw" : "log-in"}
           emphasis="primary"
           leavesPage={true}
           status={isWaiting ? "disabled" : "enabled"}

@@ -65,9 +65,11 @@
     }
     stand();
     addEventListener("scroll", stand, { passive: true, capture: true });
+    addEventListener("resize", stand);
     addEventListener("keydown", onKeyDown, { capture: true });
     return () => {
       removeEventListener("keydown", onKeyDown, { capture: true });
+      removeEventListener("resize", stand);
       removeEventListener("scroll", stand, { capture: true });
     };
   });
