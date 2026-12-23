@@ -128,6 +128,8 @@ says how a screen looks, and this section how it behaves in the hand.
 | The mark of the chosen item in tabs and segmented controls | It slides from the old one to the new one: `duration.open`, `easing.move` |
 | An item leaves, enters or changes place in a list | It fades; the others slide to their place: `duration.open`, `easing.move` |
 | The left bar expands or contracts | The content slides to its new place: `duration.open`, `easing.move` |
+| The choices of a screen that asks for one (REL-6.1) | Each fades and rises 8 px, 30 ms after the one before: `duration.open`, `easing.enter` |
+| A row that leads somewhere is pointed at | Its colors change and its chevron moves 4 px to the end: `duration.touch`. The surface behind it slides from the row before: `duration.open`, `easing.move` |
 | What was awaited arrives | It takes the place of its skeleton with a fade: `duration.touch` |
 
 - **UXQ-5.2.** **It is never in the way.** A movement reversed halfway goes back from where it is,
