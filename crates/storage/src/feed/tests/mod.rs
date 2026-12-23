@@ -351,18 +351,28 @@ fn is_identifier_sequence(text: &str) -> bool {
     })
 }
 
+/// Which creates under `feeds/` of a [`TestStore`] fail.
+#[derive(Default, PartialEq, Eq)]
+enum Failing {
+    /// None.
+    #[default]
+    None,
+    /// The one of this number, counted from 1.
+    One(usize),
+    /// Every one.
+    Every,
+}
+
 /// What a [`TestStore`] does besides the fake store.
 #[derive(Default)]
 struct Script {
     /// Answers the reads and lists under `registry/` as if it had no step, until a create in
     /// it: a store that lists and reads late (STO-4.1).
     stale_registry: bool,
-    /// The number, counted from 1, of the create under `feeds/` that fails.
-    failing_feed_create: Option<usize>,
+    /// Which creates under `feeds/` fail.
+    failing: Failing,
     /// Whether the failing create writes the object before it fails.
     writes_before_failing: bool,
-    /// Whether every create under `feeds/` fails.
-    cut_feeds: bool,
     /// The creates under `feeds/` so far.
     feed_creates: usize,
 }
@@ -388,7 +398,7 @@ impl TestStore {
     pub(super) fn failing_feed_create(number: usize, writes: bool) -> Self {
         let store = Self::default();
         let mut script = store.script.lock().unwrap();
-        script.failing_feed_create = Some(number);
+        script.failing = Failing::One(number);
         script.writes_before_failing = writes;
         drop(script);
         store
@@ -396,7 +406,7 @@ impl TestStore {
 
     /// Fails every create under `feeds/` from now on, or none.
     pub(super) fn cut_feeds(&self, cut: bool) {
-        self.script.lock().unwrap().cut_feeds = cut;
+        self.script.lock().unwrap().failing = if cut { Failing::Every } else { Failing::None };
     }
 
     /// Whether this call on `name` answers as if the registry had no step.
@@ -415,8 +425,8 @@ impl ObjectStore for TestStore {
             }
             let is_of_a_feed = name.as_str().starts_with("feeds/");
             script.feed_creates += usize::from(is_of_a_feed);
-            let is_failing =
-                script.cut_feeds || script.failing_feed_create == Some(script.feed_creates);
+            let is_failing = script.failing == Failing::Every
+                || script.failing == Failing::One(script.feed_creates);
             (is_of_a_feed && is_failing).then_some(script.writes_before_failing)
         };
         match fails {
