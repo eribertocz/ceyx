@@ -92,11 +92,11 @@
     return keepFocusClear(document.documentElement);
   });
 
-  // Measured as it is drawn, and not once it is: what sticks under it never waits for it.
-  $effect(() => {
+  /** Measures the top bar `bar` as it is drawn: what sticks under it never waits for it. */
+  function measureTop(bar: HTMLElement): void {
     void [viewportWidth, isReadOnly, properties.development];
-    topHeight = top?.offsetHeight ?? 0;
-  });
+    topHeight = bar.offsetHeight;
+  }
 
   $effect(() => {
     const next = properties.readOnly ?? false;
@@ -185,6 +185,7 @@
     data-scrolled={scrolled > 0 ? "" : undefined}
     {...{ [COVERS_ATTRIBUTE]: "top" }}
     bind:this={top}
+    {@attach measureTop}
   >
     <div class="row">
       {#if barPlace === "bottom"}
