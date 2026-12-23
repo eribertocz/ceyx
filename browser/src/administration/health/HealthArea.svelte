@@ -20,7 +20,15 @@
   import State from "./State.svelte";
   import Summary from "./Summary.svelte";
   import Waiting from "./Waiting.svelte";
-  import { CARD_ICONS, CARD_TITLES, HEALTH_CARDS, linesOf, providersOf, stateOf, type HealthCard } from "./view";
+  import {
+    CARD_ICONS,
+    CARD_TITLES,
+    HEALTH_CARDS,
+    linesOf,
+    providersOf,
+    stateOf,
+    type HealthCard,
+  } from "./view";
 
   /** The properties of the area Health. */
   interface Properties {
