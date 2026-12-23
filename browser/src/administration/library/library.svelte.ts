@@ -39,7 +39,15 @@ export function libraryActs(
   return [
     ...(folder === undefined
       ? []
-      : [{ href: folderHref(folder), text: "admin.library.open_folder" as const }]),
-    ...(shown === "trash" ? [{ value: "recover", text: "admin.library.recover" as const }] : []),
+      : [
+          {
+            href: folderHref(folder),
+            text: "admin.library.open_folder" as const,
+            icon: "folder" as const,
+          },
+        ]),
+    ...(shown === "trash"
+      ? [{ value: "recover", text: "admin.library.recover" as const, icon: "undo-2" as const }]
+      : []),
   ];
 }

@@ -1,22 +1,24 @@
 <!--
   A section of the Trash bin (NAV-20.1, NAV-20.2, NAV-20.4): its `h2` and a List with columns in
   pages with "Load more". A row is its name with the icon of its kind; where it was; deleted; and
-  removed for good, each a date in the person's formats. Its menu holds only `item.recover`, when
-  its `may` holds `delete`. Under 640 px a row is its name with the date it is removed under it.
+  removed for good, each a date in the person's formats. It ends with the Button
+  `item.recover`, when its `may` holds `delete`. Under 640 px a row is its name with the date it is
+  removed under it, and the Button is an Icon button with that name (NAV-21.8).
 -->
 <script lang="ts" generics="T">
   import {
+    Button,
     ErrorState,
+    IconButton,
     ListWithColumns,
     LoadMore,
-    MenuButton,
+    Tile,
     catalogInUse,
     textIn,
     type Text,
   } from "../../base_components";
-  import { Icon } from "../../icons";
   import { countOf } from "./dates";
-  import { iconOf, itemMay, keyOf, nameOf, nothingToDo, type LibraryItem } from "./items";
+  import { iconOf, itemMay, keyOf, nameOf, type LibraryItem } from "./items";
   import type { FolderNames } from "./names.svelte";
   import type { PagedList } from "./paged.svelte";
   import { PAGE_SIZE } from "./paged.svelte";
@@ -46,21 +48,16 @@
 
   const properties: Properties<T> = $props();
 
-  /** The Empty state of the list, never drawn: its line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: { cause: "trash.empty", action: "common.retry", onAction: nothingToDo },
-  } as const;
-
   const catalog = catalogInUse();
   const items = $derived(properties.list.items.map(properties.itemOf));
   const columns = $derived(
     properties.narrow
       ? [{ key: "name" as const, header: "folders.name" as const }]
       : [
-          { key: "name" as const, header: "folders.name" as const },
+          { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
           { key: "where" as const, header: "trash.where" as const },
-          { key: "since" as const, header: "trash.since" as const },
-          { key: "until" as const, header: "trash.until" as const },
+          { key: "since" as const, header: "trash.since" as const, hasFigures: true },
+          { key: "until" as const, header: "trash.until" as const, hasFigures: true },
         ],
   );
 
@@ -82,8 +79,8 @@
 </script>
 
 {#if properties.list.state === "failed" && properties.list.failure !== undefined}
-  <section class="section">
-    <h2 class="heading">{textIn(catalog, properties.heading)}</h2>
+  <section class="ceyx-part">
+    <h2 class="ceyx-heading">{textIn(catalog, properties.heading)}</h2>
     <ErrorState
       cause={properties.list.failure.cause}
       requestId={properties.list.failure.requestId}
@@ -91,39 +88,49 @@
     />
   </section>
 {:else if properties.list.state === "loading" || items.length > 0}
-  <section class="section">
-    <h2 class="heading">{textIn(catalog, properties.heading)}</h2>
+  <section class="ceyx-part">
+    <h2 class="ceyx-heading">{textIn(catalog, properties.heading)}</h2>
     <ListWithColumns
       label={properties.heading}
       {columns}
       {items}
       {keyOf}
       loading={properties.list.state === "loading"}
-      {...EMPTY_STATE}
+      actsRoom={properties.narrow ? "icon" : "button"}
     >
+      {#snippet lead(item: LibraryItem)}
+        <Tile icon={iconOf(item)} tone={item.kind === "folder" ? "folder" : "item"} />
+      {/snippet}
+      {#snippet acts(item: LibraryItem)}
+        {#if itemMay(item, "delete")}
+          {@const recover = () => properties.onRecover(item)}
+          {#if properties.narrow}
+            <IconButton
+              text="item.recover"
+              icon="undo-2"
+              emphasis="quiet"
+              tooltip="end"
+              onActivate={recover}
+            />
+          {:else}
+            <Button text="item.recover" icon="undo-2" onActivate={recover} />
+          {/if}
+        {/if}
+      {/snippet}
       {#snippet cell(item: LibraryItem, column: Column)}
         {#if column === "name"}
-          <span class="name">
-            <Icon name={iconOf(item)} />
-            <span class="text">
-              <span>{nameOf(item)}</span>
-              {#if properties.narrow}<span class="under">
-                  {trashDate(item, "until", properties.ports.formats)}
-                </span>{/if}
-            </span>
+          <span class="ceyx-stack">
+            <span class="ceyx-strong">{nameOf(item)}</span>
+            {#if properties.narrow}
+              <span class="ceyx-second">{trashDate(item, "until", properties.ports.formats)}</span>
+            {/if}
           </span>
-          {#if itemMay(item, "delete")}
-            <MenuButton
-              text={{ key: "item.menu", arguments: { name: nameOf(item) } }}
-              icon="ellipsis"
-              acts={[{ value: "recover", text: "item.recover" }]}
-              onAct={() => properties.onRecover(item)}
-            />
-          {/if}
-        {:else if column === "where"}
-          {whereText(item)}
         {:else}
-          {trashDate(item, column, properties.ports.formats)}
+          <span class="ceyx-second">
+            {column === "where"
+              ? whereText(item)
+              : trashDate(item, column, properties.ports.formats)}
+          </span>
         {/if}
       {/snippet}
     </ListWithColumns>
@@ -136,38 +143,3 @@
     {/if}
   </section>
 {/if}
-
-<style>
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-12);
-  }
-
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-panel-title-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-panel-title-line-height);
-  }
-
-  .name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
-  }
-
-  .text {
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-
-  .under {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-</style>

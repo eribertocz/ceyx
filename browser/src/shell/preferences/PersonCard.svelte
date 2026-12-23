@@ -4,8 +4,8 @@
   without either, the screen draws no card. Its texts are the person's own, shown as text.
 -->
 <script lang="ts">
+  import { Initials } from "../../base_components";
   import Card from "./Card.svelte";
-  import { initialsOf } from "./choices";
 
   /** The properties of the card of the person. */
   interface Properties {
@@ -20,16 +20,10 @@
 
 <Card>
   <div class="person">
-    {#if name !== undefined}
-      <span class="initials" aria-hidden="true">{initialsOf(name)}</span>
-    {/if}
-    <p class="identity">
-      {#if name !== undefined}
-        <span class="name">{name}</span>
-      {/if}
-      {#if email !== undefined}
-        <span class="email">{email}</span>
-      {/if}
+    {#if name !== undefined}<Initials {name} />{/if}
+    <p class="ceyx-stack ceyx-text">
+      {#if name !== undefined}<span class="ceyx-strong">{name}</span>{/if}
+      {#if email !== undefined}<span class="ceyx-second">{email}</span>{/if}
     </p>
   </div>
 </Card>
@@ -39,39 +33,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-16);
-  }
-
-  .initials {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--space-48);
-    block-size: var(--space-48);
-    border-radius: var(--radius-full);
-    background-color: var(--color-action);
-    color: var(--color-text-on-action);
-    font-size: var(--font-size-panel-title-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-  }
-
-  .identity {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    min-inline-size: 0;
-  }
-
-  .name {
-    font-size: var(--font-size-panel-title-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-panel-title-line-height);
-  }
-
-  .email {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-    overflow-wrap: anywhere;
+    padding-block-end: var(--space-8);
   }
 </style>

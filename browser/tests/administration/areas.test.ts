@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "../base_components/resize_observer";
 import {
   AREAS,
   Administration,
@@ -89,7 +90,7 @@ describe("the addresses of the areas (NAV-15.1)", () => {
 });
 
 describe("the frame of the areas (NAV-15.2, ADM-1.4)", () => {
-  test("nav_15_2_the_test_case_3_at_1440_px_links_at_the_start_and_at_900_px_a_select", async () => {
+  test("nav_15_2_nav_21_9_the_areas_are_links_over_the_content_at_every_width", async () => {
     const test = drawArea(everything(), "library", ["folders", "library"]);
     expect(screen.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Administration");
     const areas = screen.getByRole("navigation", { name: "Areas of administration" });
@@ -109,10 +110,10 @@ describe("the frame of the areas (NAV-15.2, ADM-1.4)", () => {
       within(areas).getByRole("link", { name: "Folders" }).getAttribute("aria-current"),
     ).toBeNull();
     cleanup();
-    drawArea(everything(), "library", ["folders", "library"], 900);
+    drawArea(everything(), "library", ["folders", "library"], 390);
     const narrow = screen.getByRole("navigation", { name: "Areas of administration" });
-    expect(within(narrow).queryAllByRole("link")).toHaveLength(0);
-    expect(within(narrow).getByRole("combobox", { name: /Areas of administration/ })).toBeTruthy();
+    expect(within(narrow).getAllByRole("link")).toHaveLength(2);
+    expect(within(narrow).queryByRole("combobox")).toBeNull();
     expect(test.opened).toEqual([]);
   });
 
@@ -129,13 +130,9 @@ describe("the frame of the areas (NAV-15.2, ADM-1.4)", () => {
 });
 
 describe("the area Folders (NAV-15.3, ADM-3.5, ADM-1.3)", () => {
-  test("nav_15_3_the_tree_opens_a_folder_in_place_with_name_kind_and_last_published", async () => {
+  test("nav_15_3_nav_21_10_a_folder_opens_in_place_with_name_kind_and_last_published", async () => {
     const test = drawArea(everything(), "folders");
-    const tree = await screen.findByRole("tree", { name: "Folder tree" });
-    await fireEvent.keyDown(within(tree).getByRole("treeitem", { name: /^Company/ }), {
-      key: "ArrowRight",
-    });
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: /^Sales/ }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Sales" }));
     await screen.findByText("Budget review");
     const table = screen.getByRole("table", { name: "Contents of Sales" });
     expect(
@@ -144,6 +141,13 @@ describe("the area Folders (NAV-15.3, ADM-3.5, ADM-1.3)", () => {
         .map((each) => each.textContent?.trim()),
     ).toEqual(["Name", "Kind", "Last published"]);
     expect(test.opened).toEqual([]);
+    const back = screen.getByRole("button", { name: "Company" });
+    expect(document.activeElement).toBe(back);
+    await fireEvent.click(back);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Company");
+    await fireEvent.click(screen.getByRole("button", { name: "Folders" }));
+    const row = await screen.findByRole("button", { name: "Company" });
+    await waitFor(() => expect(document.activeElement).toBe(row));
   });
 
   test("adm_1_3_a_change_of_grants_shows_what_it_would_change_first", async () => {
@@ -155,15 +159,12 @@ describe("the area Folders (NAV-15.3, ADM-3.5, ADM-1.3)", () => {
       changes: [{ group: "sales", folder: "f_sales", before: "edit", after: "manage" }],
     };
     drawArea(library, "folders");
-    const tree = await screen.findByRole("tree");
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: /^Company/ }));
-    await screen.findByText("Sales", { selector: "span" });
-    await fireEvent.click(screen.getByRole("button", { name: "Actions for Sales" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Actions for Sales" }));
     await fireEvent.click(
       await screen.findByRole("menuitem", { name: "Who can view, edit and manage" }),
     );
     const dialog = await screen.findByRole("dialog");
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Remove the group sales" }));
     await waitFor(() => expect(dialog.textContent).toContain("1 group changes level"));
     expect(dialog.textContent).toContain("Can edit to Can manage");
     expect(library.sent("POST", "/folders/f_sales/acts")).toHaveLength(1);
@@ -252,7 +253,7 @@ describe("one's own activity (NAV-15.7)", () => {
     });
   });
 
-  test("nav_15_7_the_test_case_7_own_records_no_who_no_verify_no_download", async () => {
+  test("nav_15_7_nav_21_13_the_test_case_7_the_request_holds_person_no_who_no_verify_no_download", async () => {
     const library = everything();
     library.records = [
       {
@@ -285,7 +286,8 @@ describe("one's own activity (NAV-15.7)", () => {
     expect(screen.queryByRole("button", { name: "Verify the log" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
     const sent = library.sent("GET", "/activity")[0]?.query;
-    expect(sent?.has("person")).toBe(false);
+    expect(sent?.get("person")).toBe(`${PERSON.issuer} ${PERSON.subject}`);
+    expect(screen.getByText("Only what you did")).toBeTruthy();
     expect(sent?.get("to")).not.toBeNull();
   });
 

@@ -1,18 +1,13 @@
 /**
  * Move (NAV-19.5): a Tree of the folders without the item itself and, for a folder, without the
- * folders under it. The Primary Button `dialog.move.check` is enabled when the folder chosen is
- * not the current one and its `may` holds the action of the move; otherwise the line
- * `dialog.move.not_allowed` stands under the tree. It sends the act with `try` and shows what it
- * would change; then the Primary Button is `dialog.move.confirm`, which sends the act without
- * `try`. Choosing another folder goes back to `dialog.move.check`.
+ * folders under it. The item may go into the folder chosen when it is not the current one and its
+ * `may` holds the action of the move; otherwise the line `dialog.move.not_allowed` stands under the
+ * tree.
  */
 import type { Identifier } from "../../contracts";
 import type { FolderDocument } from "../../server_client/calls/index";
 import { type LibraryItem, idOf, nameOf, placeOf } from "./items";
 import { type FolderTree, folderAndUnder, folderNameIn } from "./tree";
-
-/** The step of the dialog: choosing and checking, or confirming what was shown. */
-export type MoveStep = "check" | "confirm";
 
 /** The folders a move of `item` may not choose: itself, and for a folder those under it. */
 export function leftOutOfMove(tree: FolderTree, item: LibraryItem): ReadonlySet<string> {

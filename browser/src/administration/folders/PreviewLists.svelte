@@ -1,8 +1,9 @@
 <!--
-  See before doing (NAV-19.7): the three lists of what an act would change, each an `h3` with its
-  count and only when it has rows: who gains access, who loses it and who changes level; a row is
-  the group, the name of the folder or entry and its levels. With changes not listed, the line
-  `preview.omitted`; with no change, `preview.none`.
+  See before doing (NAV-19.7, NAV-21.7): the three lists of what an act would change, each an `h3`
+  with its count and only when it has rows: who gains access, who loses it and who changes level; a
+  row is the group, the name of the folder or entry and its levels. With changes not listed, the
+  line `preview.omitted`; with no change, `preview.none`. While the answer is waited for, its place
+  is kept by a skeleton.
 -->
 <script lang="ts">
   import { catalogInUse, textIn } from "../../base_components";
@@ -10,8 +11,8 @@
 
   /** The properties of the lists of a preview. */
   interface Properties {
-    /** What the dialog shows of the preview. */
-    preview: ShownPreview;
+    /** What the dialog shows of the preview; none while it is waited for. */
+    preview: ShownPreview | undefined;
   }
 
   const { preview }: Properties = $props();
@@ -19,49 +20,49 @@
   const catalog = catalogInUse();
 </script>
 
-<div class="preview">
-  {#each preview.lists as list (list.kind)}
-    <section class="list">
-      <h3 class="heading">{textIn(catalog, list.heading)}</h3>
-      <ul class="rows">
-        {#each list.rows as row, index (index)}
-          <li class="row">
-            <span class="group">{row.group}</span>
-            <span>{row.name}</span>
-            <span class="levels">{textIn(catalog, row.levels)}</span>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/each}
-  {#if preview.omitted !== undefined}
-    <p class="line">{textIn(catalog, preview.omitted)}</p>
-  {/if}
-  {#if preview.none}
-    <p class="line">{textIn(catalog, "preview.none")}</p>
-  {/if}
-</div>
+{#if preview === undefined}
+  <div class="preview ceyx-inset" aria-busy="true">
+    <span class="ceyx-skeleton long"></span>
+    <span class="ceyx-skeleton short"></span>
+  </div>
+{:else}
+  <div class="preview ceyx-inset ceyx-arrives">
+    {#each preview.lists as list (list.kind)}
+      <section class="list">
+        <h3 class="ceyx-text ceyx-strong">{textIn(catalog, list.heading)}</h3>
+        <ul class="rows">
+          {#each list.rows as row, index (index)}
+            <li class="row">
+              <span class="ceyx-text">{row.group}</span>
+              <span class="ceyx-second">{row.name}</span>
+              <span class="ceyx-second">{textIn(catalog, row.levels)}</span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
+    {#if preview.omitted !== undefined}
+      <p class="ceyx-muted">{textIn(catalog, preview.omitted)}</p>
+    {/if}
+    {#if preview.none}
+      <p class="ceyx-muted">{textIn(catalog, "preview.none")}</p>
+    {/if}
+  </div>
+{/if}
 
 <style>
   .preview {
     display: flex;
+    flex: none;
     flex-direction: column;
     gap: var(--space-12);
-    max-block-size: calc(var(--dialog-width) / 2);
-    overflow-y: auto;
+    padding: var(--space-16);
   }
 
   .list {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-text-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-text-line-height);
   }
 
   .rows {
@@ -73,19 +74,22 @@
   .row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: baseline;
     gap: var(--space-8);
+    padding-block: var(--space-4);
   }
 
-  .group {
-    font-weight: var(--font-size-panel-title-font-weight);
+  .long,
+  .short {
+    block-size: var(--space-12);
+    margin-block: var(--space-4);
   }
 
-  .levels {
-    color: var(--color-text-muted);
+  .long {
+    inline-size: 60%;
   }
 
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
+  .short {
+    inline-size: 40%;
   }
 </style>

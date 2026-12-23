@@ -5,6 +5,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "../base_components/resize_observer";
+import { FEEDBACK_DELAY } from "../../src/base_components";
 import FolderView from "../../src/administration/folders/FolderView.svelte";
 import { VisitView } from "../../src/administration/folders/visit.svelte";
 import { ServerCalls, type FolderDocument } from "../../src/server_client/calls/index";
@@ -205,6 +207,22 @@ describe("new folder, tags and delete (NAV-19.2, NAV-19.4, NAV-19.8)", () => {
     expect(button.getAttribute("aria-busy")).toBe("true");
   });
 
+  test("nav_19_4_the_dialog_of_tags_marks_its_field_for_the_first_focus_while_it_can_be_used", async () => {
+    const library = sales();
+    library.entries[0] = { ...library.entries[0], tags: ["Budget"] };
+    const { view } = await drawAt(library, "f_sales");
+    const dialog = await dialogOf(screen, "Budget review", "Tags");
+    expect(dialog.querySelector("[data-first-focus]")).toBe(
+      within(dialog).getByRole("textbox", { name: /New tag/ }),
+    );
+    view.unmount();
+    const tags = Array.from({ length: 20 }, (_, index) => `tag ${String(index)}`);
+    library.entries[0] = { ...library.entries[0], tags };
+    await drawAt(library, "f_sales");
+    const full = await dialogOf(screen, "Budget review", "Tags");
+    expect(full.querySelector("[data-first-focus]")).toBeNull();
+  });
+
   test("nav_19_4_the_test_case_12_a_21st_tag_and_a_tag_of_another_case", async () => {
     const library = sales();
     const tags = Array.from({ length: 19 }, (_, index) => `tag ${String(index)}`);
@@ -258,7 +276,7 @@ describe("new folder, tags and delete (NAV-19.2, NAV-19.4, NAV-19.8)", () => {
 });
 
 describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7, ADM-1.3)", () => {
-  test("nav_19_5_the_test_case_13_a_move_is_tried_first_then_sent", async () => {
+  test("nav_19_5_nav_21_7_the_test_case_13_a_move_is_tried_by_itself_then_sent", async () => {
     const library = sales();
     library.preview = {
       contract: "ceyx.access_preview",
@@ -268,18 +286,18 @@ describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7,
     };
     const { test } = await drawAt(library, "f_sales");
     const dialog = await dialogOf(screen, "Budget review", "Move");
-    const check = within(dialog).getByRole("button", { name: "See what changes" });
-    expect(check.getAttribute("aria-disabled")).toBe("true");
+    const confirm = within(dialog).getByRole("button", { name: "Move here" });
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
     await fireEvent.keyDown(within(dialog).getByRole("treeitem", { name: /^Company/ }), {
       key: "ArrowRight",
     });
     await fireEvent.click(within(dialog).getByRole("treeitem", { name: /^Sales/ }));
     expect(dialog.textContent).toContain("You cannot move it into this folder.");
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
     await fireEvent.keyDown(within(dialog).getByRole("treeitem", { name: /^Sales/ }), {
       key: "ArrowRight",
     });
     await fireEvent.click(within(dialog).getByRole("treeitem", { name: /^North/ }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
     await waitFor(() => expect(dialog.textContent).toContain("1 group gains access"));
     expect(dialog.textContent).toContain("finance");
     expect(dialog.textContent).toContain("Can view");
@@ -313,7 +331,7 @@ describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7,
     expect(opened).toEqual(["Company", "Sales"]);
   });
 
-  test("nav_19_6_the_test_case_15_a_change_after_the_check_asks_the_check_again", async () => {
+  test("nav_19_6_nav_21_7_the_test_case_15_each_change_asks_by_itself_what_it_changes", async () => {
     const library = sales();
     const { test } = await drawAt(library, "f_company", 900);
     const dialog = await dialogOf(screen, "Sales", "Who can view, edit and manage");
@@ -323,18 +341,76 @@ describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7,
       target: { value: "finance" },
     });
     await fireEvent.click(within(dialog).getByRole("button", { name: "Add the group" }));
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
-    await waitFor(() =>
-      expect(within(dialog).queryByRole("button", { name: "Apply the change" })).not.toBeNull(),
-    );
+    const apply = within(dialog).getByRole("button", { name: "Apply the change" });
+    expect(apply.getAttribute("aria-disabled")).toBe("true");
+    await waitFor(() => expect(apply.getAttribute("aria-disabled")).toBeNull());
     expect(dialog.textContent).toContain("No one gains or loses access.");
     await fireEvent.click(within(dialog).getByRole("button", { name: "Remove the group finance" }));
-    expect(within(dialog).getByRole("button", { name: "See what changes" })).toBeTruthy();
-    await fireEvent.click(within(dialog).getByRole("button", { name: "See what changes" }));
-    await fireEvent.click(await within(dialog).findByRole("button", { name: "Apply the change" }));
+    expect(apply.getAttribute("aria-disabled")).toBe("true");
+    await waitFor(() => expect(apply.getAttribute("aria-disabled")).toBeNull());
+    await fireEvent.click(apply);
     await waitFor(() => expect(test.said).toContain("Access to Sales changed."));
     const sent = library.sent("POST", "/folders/f_sales/acts").map((each) => each.body["try"]);
     expect(sent).toEqual([true, true, undefined]);
+  });
+
+  test("nav_19_6_a_group_the_server_refuses_shows_its_text_under_the_field_and_no_name_adds_nothing", async () => {
+    const library = sales();
+    await drawAt(library, "f_company");
+    const dialog = await dialogOf(screen, "Sales", "Who can view, edit and manage");
+    const add = within(dialog).getByRole("button", { name: "Add the group" });
+    await fireEvent.click(add);
+    await new Promise((resolve) => setTimeout(resolve, FEEDBACK_DELAY * 2));
+    expect(library.sent("POST", "/folders/f_sales/acts")).toHaveLength(0);
+    library.refuse(
+      (request) => request.path.endsWith("/acts"),
+      () => takenAt("/grants/1/group"),
+      1,
+    );
+    const field = within(dialog).getByRole("textbox", { name: /Group/ });
+    await fireEvent.input(field, { target: { value: "finance" } });
+    await fireEvent.click(add);
+    await waitFor(() => expect(field.getAttribute("aria-invalid")).toBe("true"));
+    expect(dialog.textContent).toContain(english("error.lib_name_taken.title"));
+  });
+
+  test("nav_21_7_a_change_of_grants_refused_because_the_folder_changed_is_tried_again", async () => {
+    const library = sales();
+    await drawAt(library, "f_company");
+    const dialog = await dialogOf(screen, "Sales", "Who can view, edit and manage");
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Remove the group sales" }));
+    const apply = within(dialog).getByRole("button", { name: "Apply the change" });
+    await waitFor(() => expect(apply.getAttribute("aria-disabled")).toBeNull());
+    library.refuse(
+      (request) => request.path.endsWith("/acts"),
+      () => errorAnswer("CYX_LIB_STATE_CHANGED", "conflict", 409),
+      1,
+    );
+    await fireEvent.click(apply);
+    await waitFor(() => expect(library.sent("POST", "/folders/f_sales/acts")).toHaveLength(3));
+    expect(library.sent("POST", "/folders/f_sales/acts")[2]?.body["try"]).toBe(true);
+  });
+
+  test("nav_21_7_a_dialog_closed_while_its_item_is_read_again_sends_nothing_more", async () => {
+    const library = sales();
+    const { view } = await drawAt(library, "f_company");
+    const dialog = await dialogOf(screen, "Sales", "Who can view, edit and manage");
+    library.refuse(
+      (request) => request.path.endsWith("/acts"),
+      () => errorAnswer("CYX_LIB_STATE_CHANGED", "conflict", 409),
+      1,
+    );
+    library.held.add("/folders/f_sales");
+    const reads = library.sent("GET", "/folders/f_sales").length;
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Remove the group sales" }));
+    await waitFor(() =>
+      expect(library.sent("GET", "/folders/f_sales").length).toBeGreaterThan(reads),
+    );
+    await fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+    library.release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(library.sent("POST", "/folders/f_sales/acts")).toHaveLength(1);
   });
 
   test("rol_3_7_the_folder_screen_shows_who_can_view_edit_and_manage_and_from_where", async () => {
@@ -367,6 +443,97 @@ describe("move and access, with see before doing (NAV-19.5 to NAV-19.7, ROL-3.7,
       within(dialog).getByRole("textbox", { name: /Group/ }).getAttribute("aria-disabled"),
     ).toBe("true");
     expect(dialog.textContent).toContain("A folder has at most 100 grants.");
+  });
+});
+
+describe("what changes is seen without asking (NAV-21.7, navigation-depth test case 8)", () => {
+  test("nav_21_7_the_test_case_8_three_folders_chosen_quickly_are_tried_once_the_last", async () => {
+    const library = sales();
+    library.folders.push(
+      folder("f_east", "East", ["view", "folders", "organize"]),
+      folder("f_west", "West", ["view", "folders", "organize"]),
+      folder("f_south", "South", ["view", "folders", "organize"]),
+    );
+    await drawAt(library, "f_sales");
+    const dialog = await dialogOf(screen, "Budget review", "Move");
+    library.held.add("/entries/d_budget/acts");
+    for (const name of ["East", "West", "South"]) {
+      await fireEvent.click(within(dialog).getByRole("treeitem", { name }));
+    }
+    const confirm = within(dialog).getByRole("button", { name: "Move here" });
+    await waitFor(() => expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(1));
+    expect(library.sent("POST", "/entries/d_budget/acts")[0]?.body).toMatchObject({
+      folder: "f_south",
+      try: true,
+    });
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    library.release();
+    await waitFor(() => expect(confirm.getAttribute("aria-disabled")).toBeNull());
+    expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(1);
+  });
+
+  test("nav_21_7_the_answer_to_an_earlier_choice_enables_nothing_and_closing_stops_the_wait", async () => {
+    const library = sales();
+    library.folders.push(
+      folder("f_east", "East", ["view", "folders", "organize"]),
+      folder("f_west", "West", ["view", "folders", "organize"]),
+    );
+    const { view } = await drawAt(library, "f_sales");
+    const dialog = await dialogOf(screen, "Budget review", "Move");
+    library.held.add("/entries/d_budget/acts");
+    await fireEvent.click(within(dialog).getByRole("treeitem", { name: "East" }));
+    await waitFor(() => expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(1));
+    await fireEvent.click(within(dialog).getByRole("treeitem", { name: "West" }));
+    library.release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const confirm = within(dialog).getByRole("button", { name: "Move here" });
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    await fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, FEEDBACK_DELAY * 2));
+    expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(1);
+  });
+
+  test("nav_19_7_a_refusal_because_the_item_changed_reads_it_again_and_tries_once_more", async () => {
+    const library = sales();
+    library.folders.push(folder("f_east", "East", ["view", "folders", "organize"]));
+    library.refuse(
+      (request) => request.path.endsWith("/acts"),
+      () => errorAnswer("CYX_LIB_STATE_CHANGED", "conflict", 409),
+      3,
+    );
+    await drawAt(library, "f_sales");
+    const dialog = await dialogOf(screen, "Budget review", "Move");
+    const reads = library.sent("GET", "/entries/d_budget").length;
+    await fireEvent.click(within(dialog).getByRole("treeitem", { name: "East" }));
+    await waitFor(() =>
+      expect(dialog.textContent).toContain(english("error.lib_state_changed.title")),
+    );
+    expect(library.sent("GET", "/entries/d_budget").length).toBe(reads + 1);
+    expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(2);
+    await fireEvent.click(within(dialog).getByRole("treeitem", { name: "East" }));
+    const confirm = within(dialog).getByRole("button", { name: "Move here" });
+    await waitFor(() => expect(confirm.getAttribute("aria-disabled")).toBeNull());
+    expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(4);
+  });
+
+  test("nav_21_7_an_act_refused_because_the_item_changed_is_tried_again", async () => {
+    const library = sales();
+    library.folders.push(folder("f_east", "East", ["view", "folders", "organize"]));
+    await drawAt(library, "f_sales");
+    const dialog = await dialogOf(screen, "Budget review", "Move");
+    await fireEvent.click(within(dialog).getByRole("treeitem", { name: "East" }));
+    const confirm = within(dialog).getByRole("button", { name: "Move here" });
+    await waitFor(() => expect(confirm.getAttribute("aria-disabled")).toBeNull());
+    library.refuse(
+      (request) => request.path.endsWith("/acts"),
+      () => errorAnswer("CYX_LIB_STATE_CHANGED", "conflict", 409),
+      1,
+    );
+    await fireEvent.click(confirm);
+    await waitFor(() => expect(library.sent("POST", "/entries/d_budget/acts")).toHaveLength(3));
+    expect(library.sent("POST", "/entries/d_budget/acts")[2]?.body["try"]).toBe(true);
+    await waitFor(() => expect(confirm.getAttribute("aria-disabled")).toBeNull());
   });
 });
 

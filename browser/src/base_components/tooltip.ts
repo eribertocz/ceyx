@@ -1,6 +1,7 @@
 /**
  * When a tooltip shows (DSG-6.1, DSG-10.3): once its trigger has held the pointer or the focus
- * for `delay.rest`, on the focus as on the pointer, until Escape dismisses it; dismissed, it
+ * for `delay.rest`, on the focus as on the pointer, until Escape or a press of its trigger, whose
+ * act is then done, dismisses it; dismissed, it
  * stays hidden until its trigger has neither the pointer nor the focus. The pointer on the
  * tooltip itself counts as on its trigger, so that it can be pointed at without closing.
  */
@@ -8,7 +9,7 @@
 /** What holds the trigger: nothing, the pointer, the focus, or both. */
 export type Holder = "none" | "pointer" | "focus" | "both";
 
-/** Where the tooltip is: waiting for `delay.rest`, shown after it, or dismissed by Escape. */
+/** Where the tooltip is: waiting for `delay.rest`, shown after it, or dismissed. */
 export type Phase = "resting" | "rested" | "dismissed";
 
 /** What a tooltip knows of its trigger. */
@@ -23,7 +24,7 @@ export interface TooltipPresence {
  * What happens to the trigger of a tooltip; `rest` is `delay.rest` passing since the trigger
  * was first held.
  */
-export type TooltipEvent = "enter" | "leave" | "focus" | "blur" | "rest" | "escape";
+export type TooltipEvent = "enter" | "leave" | "focus" | "blur" | "rest" | "escape" | "press";
 
 /** A tooltip whose trigger has neither the pointer nor the focus. */
 export const HIDDEN_TOOLTIP: TooltipPresence = { holder: "none", phase: "resting" };
@@ -46,7 +47,7 @@ function holderAfter(holder: Holder, event: TooltipEvent): Holder {
 
 /** The phase after `event`, while the trigger stays held. */
 function phaseAfter(phase: Phase, event: TooltipEvent): Phase {
-  if (event === "escape") {
+  if (event === "escape" || event === "press") {
     return "dismissed";
   }
   return event === "rest" && phase === "resting" ? "rested" : phase;

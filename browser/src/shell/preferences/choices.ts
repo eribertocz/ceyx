@@ -1,9 +1,10 @@
 /**
  * The choices of the Preferences screen (NAV-14.2, CON-19.6): the options of its controls, each a
  * key of the text catalog; the names of the `formats` locales (DSG-4.12); the example of a
- * format; the moments of a session in the person's formats (NAV-14.5); and the initials of the
- * person's name. Moments are shown in the time zone of the device.
+ * format; and the moments of a session in the person's formats (NAV-14.5).
+ * Moments are shown in the time zone of the device.
  */
+import type { Theme } from "../../design_layer";
 import type { SegmentedOptions } from "../../base_components";
 import type { IconName } from "../../icons";
 import type { Preferences } from "../../server_client/calls/index";
@@ -39,13 +40,15 @@ export const LANGUAGE_CHOICES: SegmentedOptions<Choice<Language>> = [
 export interface ThemeOption extends Choice<ThemeChoice> {
   /** The icon before its name, as the reference images show it. */
   readonly icon: IconName;
+  /** The themes its drawing shows, side by side. */
+  readonly themes: readonly Theme[];
 }
 
 /** The three themes, as three previews (NAV-14.2). */
 export const THEME_CHOICES: readonly ThemeOption[] = [
-  { value: "light", text: "preferences.theme.light", icon: "sun" },
-  { value: "dark", text: "preferences.theme.dark", icon: "moon" },
-  { value: "system", text: "preferences.as_system", icon: "monitor" },
+  { value: "light", text: "preferences.theme.light", icon: "sun", themes: ["light"] },
+  { value: "dark", text: "preferences.theme.dark", icon: "moon", themes: ["dark"] },
+  { value: "system", text: "preferences.as_system", icon: "monitor", themes: ["light", "dark"] },
 ];
 
 /** High contrast: as the system, on, off. */
@@ -140,13 +143,4 @@ export function momentText(instant: string, locale: string): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(new Date(instant));
-}
-
-/** The first letter of each word, a letter after no other mark. */
-const WORD_STARTS = /(?<!\S)\S/gu;
-
-/** The initials of `name`: the first letter of its first and of its last word, in capitals. */
-export function initialsOf(name: string): string {
-  const letters = name.match(WORD_STARTS) ?? [];
-  return [letters[0], letters.length > 1 ? letters.at(-1) : undefined].join("").toLocaleUpperCase();
 }

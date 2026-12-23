@@ -119,6 +119,7 @@ export async function openWarning(
   language: "en" | "es",
   secondsLeft: number,
   end: SessionEnd,
+  opening: () => Promise<void> = () => Promise.resolve(),
 ): Promise<Received> {
   const received = await answerServer(page, language, secondsLeft, end);
   await page.goto(PLACE);
@@ -127,6 +128,7 @@ export async function openWarning(
     const harness = (await import(/* @vite-ignore */ address)) as HarnessModule;
     await harness.startHarness();
   }, HARNESS);
+  await opening();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   return received;
 }

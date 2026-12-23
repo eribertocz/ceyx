@@ -5,8 +5,8 @@
   the one line `frame.pinned.error` and an Icon button `common.retry`.
 -->
 <script lang="ts">
-  import { IconButton, Link, Tooltip, catalogInUse, textIn } from "../../base_components";
-  import { Icon } from "../../icons";
+  import { IconButton, catalogInUse, textIn } from "../../base_components";
+  import BarLink from "./BarLink.svelte";
   import type { BarWidth } from "./bars";
   import type { PinnedState } from "./pinned.svelte";
 
@@ -16,6 +16,8 @@
     state: PinnedState;
     /** The width of the left bar. */
     width: BarWidth;
+    /** The address of the item shown, whose Link is the current one. */
+    current: string | undefined;
     /** What `common.retry` does. */
     onRetry: () => void;
   }
@@ -30,11 +32,16 @@
   );
 </script>
 
-<hr class="separator" />
+<hr class="separator ceyx-line" />
 {#if properties.state.kind === "failed"}
-  <div class="failed">
-    <p class="line">{textIn(catalog, "frame.pinned.error")}</p>
-    <IconButton text="common.retry" icon="refresh-cw" onActivate={properties.onRetry} />
+  <div class="failed" data-width={properties.width}>
+    <p class="ceyx-text ceyx-label">{textIn(catalog, "frame.pinned.error")}</p>
+    <IconButton
+      text="common.retry"
+      icon="refresh-cw"
+      emphasis="quiet"
+      onActivate={properties.onRetry}
+    />
   </div>
 {:else}
   <ul
@@ -43,26 +50,18 @@
     aria-busy={properties.state.kind === "loading" ? "true" : undefined}
   >
     {#each skeletons as index (index)}
-      <li class="skeleton"></li>
+      <li class="waiting"><span class="ceyx-skeleton line"></span></li>
     {/each}
     {#if properties.state.kind === "read"}
       {#each properties.state.links as link (link.key)}
-        <li class="item" data-width={properties.width}>
-          {#if properties.width === "collapsed"}
-            <Tooltip text={{ content: link.name }} joining="names">
-              {#snippet trigger()}
-                <span class="collapsed">
-                  <Icon name={link.icon} />
-                  <span class="covering">
-                    <Link text={{ content: link.name }} href={link.href} />
-                  </span>
-                </span>
-              {/snippet}
-            </Tooltip>
-          {:else}
-            <Icon name={link.icon} />
-            <Link text={{ content: link.name }} href={link.href} />
-          {/if}
+        <li data-width={properties.width}>
+          <BarLink
+            text={{ content: link.name }}
+            href={link.href}
+            icon={link.icon}
+            current={link.href === properties.current}
+            isCollapsed={properties.width === "collapsed"}
+          />
         </li>
       {/each}
     {/if}
@@ -71,70 +70,40 @@
 
 <style>
   .separator {
-    align-self: stretch;
-    margin: 0;
-    border: 0;
-    border-block-start: var(--stroke-1) solid var(--color-border);
+    flex: none;
+    margin: var(--space-12) var(--space-8);
   }
 
   .pinned {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .item {
+  .waiting {
     display: flex;
     align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
+    block-size: var(--row-comfortable);
+    padding-inline: var(--space-8);
   }
 
-  .skeleton {
-    inline-size: var(--icon-24);
-    block-size: var(--icon-24);
-    border-radius: var(--radius-mark);
-    background-color: var(--color-skeleton);
+  .line {
+    flex: 1;
+    block-size: var(--icon-20);
   }
 
   .failed {
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-4);
+    padding-inline-start: var(--space-8);
   }
 
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .item[data-width="collapsed"] {
-    justify-content: center;
-  }
-
-  .collapsed {
-    position: relative;
-    display: inline-flex;
-    padding-inline-end: var(--space-8);
-  }
-
-  .covering > :global(a) {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    color: transparent;
-    white-space: nowrap;
-  }
-
-  @media (forced-colors: active) {
-    .skeleton {
-      background-color: GrayText;
-    }
+  .failed[data-width="collapsed"] {
+    flex-direction: column;
+    padding: 0;
   }
 </style>

@@ -29,17 +29,17 @@ for (const [scene, shown] of SCENES) {
   }
 }
 
-test("nav_16_2_the_left_bar_expanded_with_its_pinned_items_looks_as_approved", async ({
+test("nav_16_2_the_left_bar_collapsed_with_its_pinned_items_looks_as_approved", async ({
   page,
   t,
 }) => {
   await openScene(page, "home", 1440);
-  await page.getByRole("button", { name: t("frame.bar.expand") }).click();
+  await page.getByRole("button", { name: t("frame.bar.collapse") }).click();
   await expect(page.getByRole("list", { name: t("frame.pinned") }).getByRole("link")).toHaveCount(
     2,
   );
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("bar-expanded-1440.png");
+  await expect(page).toHaveScreenshot("bar-collapsed-1440.png");
 });
 
 test("nav_16_2_more_of_the_bottom_bar_looks_as_approved", async ({ page, t }) => {

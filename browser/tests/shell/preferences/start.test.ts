@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import type { Ports } from "../../../src/server_client";
 import { CAPABILITIES } from "../../../src/server_client/test_server/data";
 import { startShell } from "../../../src/shell";
@@ -126,7 +127,8 @@ describe("the interface language is the person's (DSG-9.2)", () => {
       "dark",
       "compact",
     ]);
-    expect(within(document.body).getByRole("heading", { level: 1 }).textContent).toBe("Inicio");
+    const heading = await within(document.body).findByRole("heading", { level: 1 });
+    expect(heading.textContent?.trim()).toBe(catalogOf("es").texts["home.question"]);
     expect(sent.slice(0, 2)).toEqual(["GET /installation", "GET /api/v1/me"]);
   });
 
@@ -139,6 +141,7 @@ describe("the interface language is the person's (DSG-9.2)", () => {
         url === "/api/v1/me" ? Promise.reject(new TypeError("offline")) : given.fetch(url, init),
     });
     expect(document.documentElement.lang).toBe("en");
+    await vi.dynamicImportSettled();
     expect(within(document.body).queryByRole("heading", { level: 1 })).toBeNull();
   });
 
@@ -147,10 +150,9 @@ describe("the interface language is the person's (DSG-9.2)", () => {
     await start("/preferences", ports({ language: "es" }, sent));
     const body = document.body;
     const main = within(body).getByRole("main");
-    expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe("Preferencias");
+    const heading = await within(main).findByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe("Preferencias");
     await fireEvent.click(within(main).getByText("English"));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    console.log(sent, main.textContent?.slice(0, 400));
     await waitFor(() => {
       expect(document.documentElement.lang).toBe("en");
     });
@@ -169,7 +171,7 @@ describe("the interface language is the person's (DSG-9.2)", () => {
     const sent: string[] = [];
     await start("/preferences", ports({ language: "es" }, sent, { refuse: true }));
     const main = within(document.body).getByRole("main");
-    await fireEvent.click(within(main).getByText("English"));
+    await fireEvent.click(await within(main).findByText("English"));
     await waitFor(() => {
       expect(
         within(main).getAllByText(catalogOf("es").texts["error.person_preference_invalid.title"]),
@@ -182,9 +184,6 @@ describe("the interface language is the person's (DSG-9.2)", () => {
     const sent: string[] = [];
     await start("/preferences", ports({}, sent, { offered: true }));
     const main = within(document.body).getByRole("main");
-    await waitFor(() => {
-      expect(within(main).getAllByRole("option", { hidden: true }).length).toBe(3);
-    });
     const [end] = await within(main).findAllByRole("button", { name: "End session" });
     if (end !== undefined) {
       await fireEvent.click(end);

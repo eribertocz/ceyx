@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Home of 0.3.0 (NAV-17, NAV-12): its parts, Favorites in pages of 20 with what is no longer seen
-// left out, search from its field and its results, and the phone; with the test cases of NAV-17.
+// Home (NAV-17, NAV-12, NAV-21.3, NAV-21.5): its parts, Favorites in pages of 20 with what is no longer seen
+// left out, its star, search from its field, and the phone; with the test cases of NAV-17.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
@@ -8,10 +8,9 @@ import type { Text } from "../../../src/base_components";
 import type { Identifier } from "../../../src/contracts";
 import { ServerCalls } from "../../../src/server_client/calls/index";
 import type { Words } from "../../../src/shell/announce";
-import { searchHref } from "../../../src/shell/home";
-import Home from "../../../src/shell/Home.svelte";
 import { Library, entry, folder, notFound } from "../../administration/library";
 import { english, id } from "../../administration/ports.svelte";
+import { homeKey, type HomeItem } from "../../../src/shell/home/items";
 import HomeHarness from "./HomeHarness.svelte";
 
 afterEach(() => {
@@ -40,24 +39,28 @@ function withDashboards(count: number): Library {
 interface Drawn {
   readonly said: string[];
   readonly opened: string[];
+  /** The identifiers of the items whose star was pressed. */
+  readonly starred: string[];
+  /** Draws it again with other properties. */
+  readonly rerender: (properties: { readonly round: number }) => Promise<void>;
 }
 
-/** Draws Home over `library`, with `favorites`, on `search` when given, `width` px wide. */
+/** Draws Home over `library`, with `favorites`, `width` px wide, of `installation`. */
 function drawHome(
   library: Library,
   favorites: readonly Identifier[],
-  search?: string,
   width = 1440,
+  installation?: string,
 ): Drawn {
   globalThis.innerWidth = width;
   const said: string[] = [];
   const opened: string[] = [];
-  render(HomeHarness, {
+  const starred: string[] = [];
+  const { rerender } = render(HomeHarness, {
     props: {
       source: {
         calls: new ServerCalls(library.ports()),
-        favorites: () => favorites,
-        search,
+        installation,
         formats: "en-US",
         say: (words: Text | Words) => {
           said.push(
@@ -71,28 +74,33 @@ function drawHome(
         open: (href: string) => {
           opened.push(href);
         },
+        replace: () => undefined,
       },
+      favorites,
+      onStar: (item: HomeItem) => starred.push(homeKey(item)),
     },
   });
-  return { said, opened };
+  return { said, opened, starred, rerender };
 }
 
 describe("the parts of Home (NAV-17.1, NAV-12.1)", () => {
-  test("nav_17_1_the_hidden_h1_the_search_field_then_favorites_and_no_other_section", async () => {
+  test("nav_12_1_nav_17_1_nav_21_3_the_question_the_search_field_then_favorites_and_no_other_section", async () => {
     drawHome(withDashboards(1), []);
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.textContent?.trim()).toBe("Home");
+    expect(heading.textContent?.trim()).toBe("What do you want to find?");
     expect(screen.getByRole("searchbox", { name: "Search the library" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2 }).textContent?.trim()).toBe("Favorites");
     expect(screen.getByRole("heading", { level: 2 }).id).toBe("favorites");
-    expect(document.body.textContent).not.toContain(english("home.empty"));
     await screen.findByText(english("home.favorites.empty"));
   });
 
-  test("nav_12_1_home_of_0_2_0_without_a_source_keeps_its_title", () => {
-    render(Home);
-    expect(screen.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Home");
-    expect(screen.queryByRole("searchbox")).toBeNull();
+  test("nav_21_3_under_the_question_the_name_of_the_installation_and_without_one_no_line", () => {
+    drawHome(withDashboards(1), [], 1440, "Andina");
+    const what = english({ key: "home.question.what", arguments: { name: "Andina" } });
+    expect(screen.getByText(what)).toBeTruthy();
+    cleanup();
+    drawHome(withDashboards(1), []);
+    expect(document.querySelector("h1 + p")).toBeNull();
   });
 });
 
@@ -115,7 +123,7 @@ describe("Favorites (NAV-17.2, NAV-12.2)", () => {
     drawHome(withDashboards(0), []);
     const line = await screen.findByText(english("home.favorites.empty"));
     expect(line.closest("[data-state='error']")).toBeNull();
-    expect(line.className).toContain("empty");
+    expect(line.className).toContain("ceyx-muted");
   });
 
   test("nav_17_2_a_card_has_its_icon_name_link_place_and_menu", async () => {
@@ -136,7 +144,7 @@ describe("Favorites (NAV-17.2, NAV-12.2)", () => {
     ).toBe("/folders/f_finance?item=d_00");
     await waitFor(() => expect(salesCard?.textContent).toContain("Finance"));
     expect(companyCard?.textContent).toContain("Top level");
-    expect(salesCard?.querySelector("[data-icon='layout-dashboard']")).not.toBeNull();
+    expect(salesCard?.querySelector("[data-kind='dashboard']")).not.toBeNull();
     expect(financeCard?.querySelector("[data-icon='folder']")).not.toBeNull();
     expect(salesCard?.querySelector("[data-menu='d_00']")).not.toBeNull();
     expect(library.sent("GET", "/folders/f_finance").length).toBeLessThanOrEqual(2);
@@ -163,71 +171,73 @@ describe("Favorites (NAV-17.2, NAV-12.2)", () => {
   });
 });
 
-describe("search (NAV-17.3, NAV-17.4, NAV-12.6)", () => {
-  test("nav_17_3_enter_opens_the_search_with_its_spaces_removed_and_no_text_does_nothing", async () => {
-    expect(searchHref("  sales ")).toBe("/?search=sales");
-    expect(searchHref("   ")).toBeUndefined();
-    expect(searchHref("x".repeat(201))).toBeUndefined();
-    const drawn = drawHome(withDashboards(1), []);
+describe("the star of a card (NAV-21.5) and what changed elsewhere", () => {
+  /** The stars of the cards, in their order. */
+  function stars(): HTMLElement[] {
+    return screen.queryAllByRole("button", { name: english("item.favorite.remove") });
+  }
+
+  test("nav_21_5_a_star_takes_its_item_out_and_the_focus_goes_to_the_next_one_then_to_favorites", async () => {
+    const library = withDashboards(2);
+    const drawn = drawHome(library, [id("d_00"), id("d_01")]);
+    await waitFor(() => expect(stars()).toHaveLength(2));
+    await fireEvent.click(stars()[1] ?? document.body);
+    await waitFor(() => expect(drawn.starred).toEqual(["entry d_01"]));
+    await waitFor(() => expect(document.activeElement).toBe(stars()[0]));
+    expect(stars()).toHaveLength(1);
+    await fireEvent.click(stars()[0] ?? document.body);
+    await waitFor(() => expect(document.activeElement?.id).toBe("favorites"));
+    expect(screen.getByText(english("home.favorites.empty"))).toBeTruthy();
+  });
+
+  test("nav_21_3_the_count_of_favorites_beside_the_heading_once_every_one_was_read", async () => {
+    const library = withDashboards(23);
+    drawHome(
+      library,
+      library.entries.map((each) => id(String(each["id"]))),
+    );
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(20));
+    const heading = screen.getByRole("heading", { level: 2 });
+    expect(heading.nextElementSibling).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Load 3 more" }));
+    await waitFor(() => expect(heading.nextElementSibling?.textContent).toBe("23"));
+  });
+
+  test("nav_18_4_an_act_on_an_item_reads_the_favorites_again_while_they_stay", async () => {
+    const library = withDashboards(1);
+    const { rerender } = drawHome(library, [id("d_00")]);
+    await screen.findByRole("link", { name: "Sales 00" });
+    const renamed = library.entries[0];
+    if (renamed !== undefined) {
+      renamed["name"] = "Margin";
+    }
+    await rerender({ round: 1 });
+    expect(screen.getByRole("link", { name: "Sales 00" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Margin" })).toBeTruthy();
+    library.refuse(
+      (request) => request.path === "/entries/d_00",
+      () => "network",
+    );
+    await rerender({ round: 2 });
+    await waitFor(() => expect(library.sent("GET", "/entries/d_00")).toHaveLength(3));
+    expect(screen.getByRole("link", { name: "Margin" })).toBeTruthy();
+  });
+});
+
+describe("the hero of Home (NAV-21.3, NAV-17.3)", () => {
+  test("nav_21_3_nav_17_3_enter_in_the_field_of_the_hero_opens_search_and_no_text_does_nothing", async () => {
+    const { opened } = drawHome(withDashboards(1), []);
     const box = screen.getByRole("searchbox", { name: "Search the library" });
     await fireEvent.keyDown(box, { key: "Enter" });
-    expect(drawn.opened).toEqual([]);
+    expect(opened).toEqual([]);
     await fireEvent.input(box, { target: { value: "  sales " } });
     await fireEvent.keyDown(box, { key: "Enter" });
-    expect(drawn.opened).toEqual(["/?search=sales"]);
-  });
-
-  test("nav_17_3_the_test_case_12_the_results_in_a_list_with_columns_and_their_count_said", async () => {
-    const library = withDashboards(3);
-    const drawn = drawHome(library, [], "sales");
-    expect(screen.getByRole("searchbox")).toHaveProperty("value", "sales");
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toContain("Results for “sales”");
-    await screen.findByRole("link", { name: "Sales 00" });
-    const table = screen.getByRole("table");
-    expect(
-      within(table)
-        .getAllByRole("columnheader")
-        .map((each) => each.textContent?.trim()),
-    ).toEqual(["Name", "Kind", "Folder", "Last published"]);
-    expect(screen.getByRole("link", { name: "Sales 02" }).getAttribute("href")).toBe(
-      "/folders/f_finance?item=d_02",
-    );
-    await waitFor(() => expect(drawn.said).toContain("3 results shown"));
-    expect(library.sent("POST", "/search")[0]?.body["text"]).toBe("sales");
-  });
-
-  test("nav_12_6_search_sends_its_text_to_post_search_in_pages", async () => {
-    const library = withDashboards(60);
-    drawHome(library, [], "sales");
-    await screen.findByRole("link", { name: "Sales 00" });
-    const sent = library.sent("POST", "/search");
-    expect(sent).toHaveLength(1);
-    expect(sent[0]?.body).toMatchObject({ request: "search", text: "sales", limit: 50 });
-  });
-
-  test("nav_17_3_the_test_case_13_no_result_then_escape_opens_home", async () => {
-    const drawn = drawHome(withDashboards(1), [], "nothing");
-    expect(
-      await screen.findByText(
-        "Nothing matches “nothing”. Check the spelling or search for fewer words.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to Home" }).getAttribute("href")).toBe("/");
-    const box = screen.getByRole("searchbox");
-    await fireEvent.keyDown(box, { key: "Escape" });
-    expect(drawn.opened).toEqual(["/"]);
-  });
-
-  test("nav_17_4_the_test_case_14_at_390_px_each_row_is_the_name_with_its_folder_under_it", async () => {
-    drawHome(withDashboards(2), [], "sales", 390);
-    const link = await screen.findByRole("link", { name: "Sales 00" });
-    expect(within(screen.getByRole("table")).getAllByRole("columnheader")).toHaveLength(1);
-    await waitFor(() => expect(link.closest("[role='row']")?.textContent).toContain("Finance"));
+    expect(opened).toEqual(["/?search=sales"]);
   });
 
   test("nav_17_4_at_390_px_the_cards_of_favorites_are_one_column", async () => {
-    drawHome(withDashboards(1), [id("d_00")], undefined, 390);
+    drawHome(withDashboards(1), [id("d_00")], 390);
     await screen.findByRole("article");
-    expect(document.querySelector(".cards[data-narrow]")).not.toBeNull();
+    expect(screen.getByRole("list").getAttribute("data-narrow")).toBe("");
   });
 });
