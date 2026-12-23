@@ -199,7 +199,7 @@ class OneDown(IssuersCase):
         super().setUp()
 
     def test_rel_5_7_case_28_it_starts_with_the_first_and_takes_the_second_once_it_answers(self):
-        self.assertIn("FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuers/1/issuer\n",
+        self.assertIn('"message":"FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuers/1/issuer"}\n',
                       self.server.printed())
         first = self.session_of(self.sign_in_at(FIRST))
         self.assertEqual(self.me(first).status, 200)

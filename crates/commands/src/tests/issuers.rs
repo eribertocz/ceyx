@@ -10,7 +10,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 
 use super::serve::{configuration_text, secrets};
-use super::{MemorySource, file, ports, store_folder};
+use super::{MemorySource, file, messages, ports, store_folder};
 use crate::{ExitStatus, ServerDoor, ServingFuture, StartedServer, run};
 
 /// The issuers of the three entries of the tests.
@@ -94,7 +94,7 @@ fn all_secrets() -> MemorySource {
 }
 
 /// Runs `ceyx <command>` on the configuration at `path` with `providers`: the lines from
-/// `identity.discovery` on, and the status.
+/// `identity.discovery` on, those of `serve` the messages of its records (REL-4.7), and the status.
 fn run_on(command: &str, path: &Path, providers: Providers) -> (String, ExitStatus) {
     let no_variable = |_: &str| None;
     let mut ports = ports(&no_variable);
@@ -112,6 +112,11 @@ fn run_on(command: &str, path: &Path, providers: Providers) -> (String, ExitStat
         &mut output,
     );
     let output = String::from_utf8(output).unwrap();
+    let output = if command == "serve" {
+        messages(&output)
+    } else {
+        output
+    };
     let Some((_, lines)) = output.split_once("ok storage.layout\n") else {
         panic!("{output}");
     };
