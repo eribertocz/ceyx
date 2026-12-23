@@ -9,8 +9,8 @@
 
   /** The properties of the error of a field. */
   interface Properties {
-    /** The id that joins it to its control. */
-    id: string;
+    /** The id that joins it to its control, when it has one. */
+    id?: string | undefined;
     /** What happened and what to change. */
     message: Text;
   }

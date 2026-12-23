@@ -193,10 +193,11 @@ const TYPE_SIZES: readonly (readonly [string, number, number, number])[] = [
   ["label", 12, 500, 1.45],
 ];
 
-/** The tokens of type: the interface family (DSG-4.1) and the six sizes (DSG-4.2, DSG-5.10). */
+/** The tokens of type: the interface family (DSG-4.1), that of code (DSG-5.10) and the six sizes (DSG-4.2, DSG-5.10). */
 function typeTokens(): ReadonlyMap<string, Named> {
   const tokens = new Map<string, Named>([
     ["font.family.interface", { value: "Inter, system-ui, sans-serif", rule: "DSG-4.8" }],
+    ["font.family.code", { value: "ui-monospace, monospace", rule: "DSG-5.10" }],
   ]);
   for (const [name, pixels, weight, lineHeight] of TYPE_SIZES) {
     const path = `font.size.${name}`;

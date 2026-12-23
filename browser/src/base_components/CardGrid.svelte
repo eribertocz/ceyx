@@ -1,0 +1,84 @@
+<!--
+  A grid of Cards (NAV-17.2, NAV-18.3): one column under 640 px; while its items are read, four
+  skeletons. An item that enters, leaves or changes place moves as UXQ-5.1 says.
+-->
+<script lang="ts" generics="Item">
+  import { untrack, type Snippet } from "svelte";
+
+  import { ListMovement } from "./movement";
+
+  /** The skeletons of a grid whose items are being read. */
+  const SKELETONS = [0, 1, 2, 3];
+
+  /** The properties of a grid of cards. */
+  interface Properties {
+    /** The items, in their order. */
+    items: readonly Item[];
+    /** What tells an item from the others. */
+    keyOf: (item: Item) => string;
+    /** The card of an item. */
+    card?: Snippet<[Item]>;
+    /** Whether the cards are one column (under 640 px). */
+    narrow: boolean;
+    /** Whether the items are being read. */
+    loading?: boolean;
+  }
+
+  const { items, keyOf, card, narrow, loading = false }: Properties = $props();
+
+  const movement = new ListMovement();
+  let grid: HTMLElement | null = $state(null);
+
+  $effect.pre(() => {
+    void items;
+    untrack(() => {
+      movement.keep(grid);
+    });
+  });
+
+  $effect(() => {
+    void items;
+    untrack(() => {
+      movement.move(grid);
+    });
+  });
+</script>
+
+{#if loading}
+  <ul class="cards" data-narrow={narrow ? "" : undefined} aria-busy="true">
+    {#each SKELETONS as index (index)}
+      <li class="waiting"><span class="ceyx-skeleton whole" data-shape="panel"></span></li>
+    {/each}
+  </ul>
+{:else}
+  <ul class="cards ceyx-arrives" data-narrow={narrow ? "" : undefined} bind:this={grid}>
+    {#each items as item (keyOf(item))}
+      <li data-key={keyOf(item)}>{@render card?.(item)}</li>
+    {/each}
+  </ul>
+{/if}
+
+<style>
+  .cards {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--frame-bar-expanded), 1fr));
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards[data-narrow] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+
+  .waiting {
+    block-size: calc(var(--space-48) * 4);
+  }
+
+  .whole {
+    block-size: 100%;
+  }
+</style>

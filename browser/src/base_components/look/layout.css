@@ -1,0 +1,91 @@
+/*
+ * The layout the screens share: the parts of a screen one under the other, and the title of a
+ * screen or of an area with what it may do at its end, which goes under it when there is no room.
+ */
+
+.ceyx-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-inline-size: 0;
+}
+
+.ceyx-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-inline-size: 0;
+}
+
+.ceyx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-16);
+  min-block-size: var(--row-comfortable);
+}
+
+/* The words of the head take the room its acts leave. */
+.ceyx-head > :first-child {
+  flex: 1 1 calc(var(--space-48) * 4);
+  min-inline-size: 0;
+}
+
+.ceyx-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+/* The filters of a list, in one line while they fit. */
+.ceyx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-16);
+}
+
+/* A name with a second line under it, in a row. */
+.ceyx-stack {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/*
+ * Lines of a panel or a dialog, one under the other with a line between them: what each is about,
+ * then its words, then its acts, which go under the words when there is no room.
+ */
+.ceyx-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ceyx-lines > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+  padding-block: var(--space-12);
+}
+
+.ceyx-lines > * + * {
+  border-block-start: var(--stroke-1) solid var(--color-border);
+}
+
+.ceyx-lines .words {
+  display: flex;
+  flex: 1 1 calc(var(--space-48) * 3);
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* Words beside one another, such as the moments of a session, on as many lines as they need. */
+.ceyx-beside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-12);
+}

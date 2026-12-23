@@ -134,7 +134,7 @@ describe("the Tree through the keyboard (DSG-10.3)", () => {
     await fireEvent.keyDown(sales, { key: "ArrowRight" });
     expect(onOpen).toHaveBeenCalledWith("sales");
     expect(sales.getAttribute("aria-busy")).toBe("true");
-    expect(view.container.querySelector(".loading .skeleton")).not.toBeNull();
+    expect(view.container.querySelector(".loading .ceyx-skeleton")).not.toBeNull();
   });
 
   test("dsg_10_3_the_chosen_item_is_selected_with_a_check_mark", () => {

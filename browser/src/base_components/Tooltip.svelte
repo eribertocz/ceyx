@@ -9,6 +9,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
+  import { tooltipPlace, type TooltipSide } from "./catalog/tooltip-place";
   import { catalogInUse, shownIn, type Shown } from "./texts";
   import { REST_DELAY } from "./timing";
   import {
@@ -31,15 +32,43 @@
     trigger: Snippet<[describedBy: string | undefined]>;
     /** Whether it describes its trigger, or is its name. */
     joining?: Joining;
+    /** The side of its trigger it stands at. */
+    side?: TooltipSide;
   }
 
-  const { text, trigger, joining = "describes" }: Properties = $props();
+  const { text, trigger, joining = "describes", side = "start" }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
   let presence: TooltipPresence = $state(HIDDEN_TOOLTIP);
   let rest: ReturnType<typeof setTimeout> | undefined;
   const shown = $derived(isShown(presence));
+  let holder: HTMLElement | undefined = $state();
+  let tip: HTMLElement | undefined = $state();
+  let place = $state({ left: 0, top: 0 });
+
+  /** Puts the tooltip beside its trigger, whatever scrolls or cuts what is around it. */
+  function stand(): void {
+    if (holder !== undefined && tip !== undefined) {
+      place = tooltipPlace(
+        holder.getBoundingClientRect(),
+        { width: tip.offsetWidth, height: tip.offsetHeight },
+        { width: innerWidth, height: innerHeight },
+        side,
+      );
+    }
+  }
+
+  $effect(() => {
+    if (!shown) {
+      return undefined;
+    }
+    stand();
+    addEventListener("scroll", stand, { passive: true, capture: true });
+    return () => {
+      removeEventListener("scroll", stand, { capture: true });
+    };
+  });
 
   function on(event: TooltipEvent): void {
     if (startsRest(presence, event)) {
@@ -69,13 +98,23 @@
   class="tooltip-holder"
   data-component="tooltip"
   role="presentation"
+  bind:this={holder}
   onpointerenter={() => on("enter")}
   onpointerleave={() => on("leave")}
   onfocusin={() => on("focus")}
   onfocusout={() => on("blur")}
 >
   {@render trigger(joining === "describes" ? id : undefined)}
-  <span class="ceyx-layer tooltip" role="tooltip" {id} hidden={!shown}>
+  <span
+    class="ceyx-layer ceyx-grows tooltip"
+    role="tooltip"
+    {id}
+    hidden={!shown}
+    data-corner={side}
+    style:left={`${String(place.left)}px`}
+    style:top={`${String(place.top)}px`}
+    bind:this={tip}
+  >
     {shownIn(catalog, text)}
   </span>
 </span>
@@ -87,14 +126,17 @@
   }
 
   .tooltip {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-start: 0;
+    position: fixed;
+    inline-size: max-content;
+    max-inline-size: var(--frame-bar-expanded);
     padding-block: var(--space-4);
     padding-inline: var(--space-8);
     font-size: var(--font-size-label-font-size);
     line-height: var(--font-size-label-line-height);
-    white-space: nowrap;
+    font-weight: var(--font-size-label-font-weight);
+    border-radius: var(--radius-control);
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .tooltip[hidden] {

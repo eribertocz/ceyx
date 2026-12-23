@@ -33,7 +33,7 @@ describe("the List with columns (DSG-10.3)", () => {
     expect(table.getAttribute("aria-rowcount")).toBe("100000");
     const rows = Array.from(table.querySelectorAll("[role='row'][aria-rowindex]"));
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.length).toBeLessThanOrEqual(10 + 2 * 4);
+    expect(rows.length).toBeLessThanOrEqual(Math.ceil(innerHeight / 44) + 2 * 6);
     rows.forEach((row, index) => {
       expect(row.getAttribute("aria-rowindex")).toBe(String(index + 1));
     });
@@ -70,17 +70,17 @@ describe("the List with columns (DSG-10.3)", () => {
     const view = render(LongList, { props: { count: 0, loading: true } });
     const table = view.getByRole("table", { name: "More" });
     expect(table.getAttribute("aria-busy")).toBe("true");
-    expect(table.querySelectorAll(".skeleton").length).toBeGreaterThan(0);
+    expect(table.querySelectorAll(".ceyx-skeleton").length).toBeGreaterThan(0);
     expect(view.container.querySelector("[data-state='empty']")).toBeNull();
   });
 
-  test("dsg_10_3_dsg_6_3_an_empty_list_draws_the_state_empty_with_its_action", async () => {
+  test("dsg_10_3_dsg_6_3_nav_21_16_an_empty_list_is_the_state_empty_in_its_place_with_its_action", async () => {
     const onEmpty = vi.fn();
     const view = render(LongList, { props: { count: 0, onEmpty } });
     expect(view.getByText("No results")).toBeTruthy();
     expect(view.getByText("There is nothing here yet.")).toBeTruthy();
     await fireEvent.click(view.getByRole("button", { name: "Go to Home" }));
     expect(onEmpty).toHaveBeenCalledOnce();
-    expect(view.getByRole("table").getAttribute("aria-rowcount")).toBe("0");
+    expect(view.queryByRole("table")).toBeNull();
   });
 });

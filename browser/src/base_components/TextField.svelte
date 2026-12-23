@@ -45,7 +45,7 @@
 </script>
 
 <span class="ceyx-text-field" data-component="text-field">
-  <label class="label" for={id}>{textIn(catalog, label)}</label>
+  <label class="ceyx-label" for={id}>{textIn(catalog, label)}</label>
   <input
     class="ceyx-control field"
     {id}
@@ -81,12 +81,6 @@
     flex-direction: column;
     gap: var(--space-4);
     min-inline-size: 0;
-  }
-
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
   }
 
   .field {

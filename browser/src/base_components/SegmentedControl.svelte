@@ -2,7 +2,8 @@
   Segmented control (DSG-10.3): one of 2 to 5 short options, all applied at once. A `radiogroup`
   of `radio`, named by the label of the group. The arrow keys move and choose; Home and End
   choose the first and the last. The chosen option has `selection` behind it and a check mark
-  (DSG-6.3). A list of another length does not build (`SegmentedOptions`). A label is never cut
+  (DSG-6.3), in the place of the icon it may have; the mark behind it slides from the option
+  chosen before (UXQ-5.1). A list of another length does not build (`SegmentedOptions`). A label is never cut
   and never breaks into two lines: when the options do not fit side by side in the width there
   is, each at the target of DSG-5.4, the control is drawn as a Select with the same options, label
   and value, whose choice and keys follow the Select (DSG-10.6). The width they need is that of a
@@ -10,8 +11,9 @@
 -->
 <script lang="ts" generics="Value extends string">
   import { SegmentGroup } from "@ark-ui/svelte";
+  import { untrack } from "svelte";
 
-  import { Icon } from "../icons";
+  import { Icon, type IconName } from "../icons";
   import {
     edgeOfKey,
     edgeOption,
@@ -19,6 +21,7 @@
     type SegmentedOptions,
   } from "./catalog/segmented";
   import Select from "./Select.svelte";
+  import { slideMark, type Place } from "./movement";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** An option of the control. */
@@ -27,6 +30,8 @@
     readonly value: Value;
     /** Its text, short. */
     readonly text: Text;
+    /** Its own icon, in whose place the check mark stands while it is chosen. */
+    readonly icon?: IconName;
     /** Whether it cannot be chosen now. */
     readonly disabled?: boolean;
   }
@@ -41,9 +46,11 @@
     value: Value;
     /** What is done when another value is chosen. */
     onChoose: (value: Value) => void;
+    /** How its label is drawn: over it, read and not seen, or as the name of its row. */
+    labelLook?: "label" | "hidden" | "strong";
   }
 
-  const { label, options, value, onChoose }: Properties = $props();
+  const { label, options, value, onChoose, labelLook = "label" }: Properties = $props();
 
   const catalog = catalogInUse();
   let copy: HTMLElement | undefined = $state();
@@ -90,6 +97,27 @@
     };
   });
 
+  let group: HTMLElement | undefined = $state();
+  let old: Place | undefined;
+
+  /** The mark of the option chosen. */
+  function markIn(segments: HTMLElement | undefined): Element | undefined {
+    return segments?.querySelector(".chosen") ?? undefined;
+  }
+
+  $effect.pre(() => {
+    void value;
+    old = untrack(() => markIn(group))?.getBoundingClientRect();
+  });
+
+  $effect(() => {
+    void value;
+    const mark = untrack(() => markIn(group));
+    if (mark !== undefined && old !== undefined) {
+      slideMark(mark, old);
+    }
+  });
+
   /** The option of `chosen`, when it is one of the options. */
   function optionOf(chosen: string | null): Segment | undefined {
     return options.find((option) => option.value === chosen);
@@ -113,9 +141,9 @@
 </script>
 
 <span class="room" aria-hidden="true">
-  <span class="segments copy" bind:this={copy}>
+  <span class="ceyx-segments copy" bind:this={copy}>
     {#each options as option (option.value)}
-      <span class="ceyx-control segment">
+      <span class="ceyx-control ceyx-segment">
         <Icon name="check" />
         <span class="copied" data-text={textIn(catalog, option.text)}></span>
       </span>
@@ -125,6 +153,7 @@
 {#if !fits}
   <Select
     {label}
+    {labelLook}
     {options}
     {value}
     onChoose={(chosen) => {
@@ -147,16 +176,23 @@
       }
     }}
   >
-    <SegmentGroup.Label class="label">{textIn(catalog, label)}</SegmentGroup.Label>
-    <span class="segments">
+    <SegmentGroup.Label class={`ceyx-${labelLook}`}>
+      {textIn(catalog, label)}
+    </SegmentGroup.Label>
+    <span class="ceyx-segments" bind:this={group}>
       {#each options as option (option.value)}
         <SegmentGroup.Item
-          class="ceyx-control segment"
+          class="ceyx-control ceyx-segment"
           value={option.value}
           disabled={option.disabled ?? false}
         >
           {#if option.value === value}
+            <span class="chosen"></span>
+          {/if}
+          {#if option.value === value}
             <Icon name="check" />
+          {:else if option.icon !== undefined}
+            <Icon name={option.icon} />
           {/if}
           <SegmentGroup.ItemText>{textIn(catalog, option.text)}</SegmentGroup.ItemText>
           <SegmentGroup.ItemControl />
@@ -177,16 +213,61 @@
     padding: 0;
   }
 
-  :global(.ceyx-segmented) :global(.label) {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .segments {
+  .ceyx-segments {
     display: inline-flex;
     gap: var(--space-2);
+    box-sizing: border-box;
+    isolation: isolate;
+    padding: var(--space-2);
+    border: var(--stroke-1) solid var(--color-border);
+    border-radius: calc(var(--radius-control) + var(--space-2));
+    background-color: var(--color-surface-sunken);
     white-space: nowrap;
+  }
+
+  .ceyx-segments :global(.ceyx-segment) {
+    position: relative;
+    block-size: calc(var(--row) - var(--space-4) - var(--stroke-2));
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--color-text-muted);
+    font-weight: var(--font-size-label-font-weight);
+  }
+
+  .ceyx-segments :global(.ceyx-segment:hover:not([data-disabled])) {
+    background-color: transparent;
+    color: var(--color-text);
+  }
+
+  .ceyx-segments :global(.ceyx-segment[data-state="checked"]) {
+    background-color: transparent;
+    color: var(--color-text);
+    font-weight: var(--font-size-panel-title-font-weight);
+  }
+
+  .chosen {
+    position: absolute;
+    inset: calc(var(--stroke-1) * -1);
+    z-index: -1;
+    transform-origin: top left;
+    border-radius: var(--radius-control);
+    background-color: var(--color-selection);
+  }
+
+  :global([data-theme^="high-contrast"]) .ceyx-segments {
+    border-color: var(--color-border-control);
+  }
+
+  @media (pointer: coarse) {
+    .ceyx-segments :global(.ceyx-segment) {
+      block-size: var(--row-comfortable);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .chosen {
+      display: none;
+    }
   }
 
   .room {

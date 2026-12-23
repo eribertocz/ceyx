@@ -1,0 +1,103 @@
+/*
+ * The type of the application (DSG-4.2): what a title, a heading, a figure, a second line and an
+ * identifier look like. A screen names one of these classes and sets no type of its own (UXQ-6.1).
+ */
+
+/* The `h1` of a screen. */
+.ceyx-title {
+  margin: 0;
+  font-size: var(--font-size-title-font-size);
+  font-weight: var(--font-size-title-font-weight);
+  line-height: var(--font-size-title-line-height);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* The line that says a little more under the title of a screen. */
+.ceyx-title + .ceyx-muted {
+  margin-block-start: var(--space-8);
+}
+
+/* The heading of a section, of a card and of a dialog. */
+.ceyx-heading {
+  margin: 0;
+  font-size: var(--font-size-panel-title-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+  line-height: var(--font-size-panel-title-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* A main figure (NAV-21.12). */
+.ceyx-figure {
+  margin: 0;
+  font-size: var(--font-size-figure-font-size);
+  font-weight: var(--font-size-figure-font-weight);
+  line-height: var(--font-size-figure-line-height);
+}
+
+/* A paragraph with no space of its own. */
+.ceyx-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The name of something in a row or a line. */
+.ceyx-strong {
+  font-weight: var(--font-size-panel-title-font-weight);
+}
+
+/* What stands under a name or a title, and says a little more. */
+.ceyx-second {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-table-value-font-size);
+  line-height: var(--font-size-table-value-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* What is said quietly in the size of the text. */
+.ceyx-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The label of a field, a group or a column. */
+.ceyx-label {
+  font-size: var(--font-size-label-font-size);
+  font-weight: var(--font-size-label-font-weight);
+  line-height: var(--font-size-label-line-height);
+}
+
+/* A heading that takes the focus by script draws no ring: nothing on it can be pressed. */
+.ceyx-title:focus,
+.ceyx-heading:focus,
+.ceyx-hidden:focus {
+  outline: none;
+}
+
+/* Read by a screen reader, and out of sight. */
+.ceyx-hidden {
+  position: absolute;
+  inline-size: var(--stroke-1);
+  block-size: var(--stroke-1);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What of a name matches a search (NAV-21.4). */
+.ceyx-match {
+  border-radius: var(--space-2);
+  background-color: var(--color-selection);
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .ceyx-match {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}

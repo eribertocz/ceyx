@@ -129,7 +129,7 @@
 </script>
 
 <div class="ceyx-tree" data-component="tree">
-  <span class="label" id={`${id}-label`}>{textIn(catalog, label)}</span>
+  <span class="ceyx-label" id={`${id}-label`}>{textIn(catalog, label)}</span>
   <ul role="tree" aria-labelledby={`${id}-label`} bind:this={list}>
     {#each rows as row (row.kind === "item" ? row.node.id : `${row.parent} loading`)}
       {#if row.kind === "item"}
@@ -173,7 +173,7 @@
         </li>
       {:else}
         <li class="item loading" role="none" aria-hidden="true" style:--level={row.level}>
-          <span class="skeleton"></span>
+          <span class="ceyx-skeleton line"></span>
         </li>
       {/if}
     {/each}
@@ -188,12 +188,6 @@
     font-family: var(--font-size-text-font-family);
     font-size: var(--font-size-text-font-size);
     line-height: var(--font-size-text-line-height);
-  }
-
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
   }
 
   ul {
@@ -230,6 +224,16 @@
   .item[aria-selected="true"],
   .item[aria-selected="true"]:hover {
     background-color: var(--color-selection);
+    font-weight: var(--font-size-panel-title-font-weight);
+  }
+
+  .item > :global(.icon),
+  .toggle {
+    color: var(--color-text-muted);
+  }
+
+  .item[aria-selected="true"] > :global(.icon) {
+    color: var(--color-action);
   }
 
   .toggle {
@@ -242,13 +246,12 @@
   .name {
     flex: auto;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
-  .skeleton {
+  .line {
     flex: auto;
-    block-size: var(--icon-16);
-    border-radius: var(--radius-mark);
-    background-color: var(--color-skeleton);
+    block-size: var(--space-12);
   }
 
   :global([data-theme^="high-contrast"]) .item[aria-selected="true"] {
@@ -267,10 +270,6 @@
       border: var(--stroke-2) solid Highlight;
       background-color: Canvas;
       color: CanvasText;
-    }
-
-    .skeleton {
-      background-color: GrayText;
     }
   }
 </style>
