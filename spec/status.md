@@ -34,7 +34,7 @@ Twelve issues, one for each area, medium or large (FLU-4.3): one session, one pu
 | 2 | Screens | #776 | REL-6, UXQ | Large | `spec/delivery-contracts` | #799, #809 |
 | 3 | Observability | #805 | ADM-6.4, ADM-6.8 to ADM-6.15, CON-33.4 | Medium | — | #803, #801 |
 | 3 | Storage and library at size | #806 | STO-3.13, STO-11.17, CON-17.9 | Medium | — | #801, #803, #796 |
-| 3 | CI and release | #807 | CIN-3.17, CIN-3.19, CIN-4.2 | Medium | — | #773, #793, #796 |
+| 3 | CI and release | #807 | CIN-3.19, CIN-4.2 | Medium | — | #773, #793, #796 |
 
 **The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
 visual direction "Depth" (DSG-12) and asked for the finish to go beyond the sketch: UXQ-5 (how it
