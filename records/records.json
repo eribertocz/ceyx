@@ -1,1 +1,322 @@
-{"records": []}
+{
+  "records": [
+    {
+      "name": "index.memory_per_item",
+      "rule": "STO-12.6",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 3172.378,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "tenth.index.memory_per_item",
+      "rule": "STO-12.6",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 3195.473,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.import",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 283.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.rename",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 290.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.set_tags",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 283.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.move",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 297.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.endorse",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 283.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.remove_endorsement",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 283.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.delete",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 283.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.recover",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 287.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.create_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 274.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.rename_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 294.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.move_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 306.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.delete_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 294.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.recover_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 294.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.set_grants",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 279.0,
+      "fixed_work": null,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    }
+  ]
+}
