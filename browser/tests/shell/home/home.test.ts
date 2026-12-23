@@ -84,7 +84,7 @@ function drawHome(
 }
 
 describe("the parts of Home (NAV-17.1, NAV-12.1)", () => {
-  test("nav_17_1_nav_21_3_the_question_the_search_field_then_favorites_and_no_other_section", async () => {
+  test("nav_12_1_nav_17_1_nav_21_3_the_question_the_search_field_then_favorites_and_no_other_section", async () => {
     drawHome(withDashboards(1), []);
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.textContent?.trim()).toBe("What do you want to find?");

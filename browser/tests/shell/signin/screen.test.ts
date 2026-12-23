@@ -89,6 +89,13 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     expect(form.querySelector("img")?.getAttribute("alt")).toBe("");
     expect(within(form).getByRole("heading", { level: 1 }).textContent).toBe("Sales");
     expect(within(form).getByText("Sign in to see your dashboards.")).toBeDefined();
+  });
+
+  test("nav_21_14_with_a_logo_the_signature_of_nav_13_4_and_the_background_of_nav_13_5_are_gone", async () => {
+    const view = await drawSignIn({
+      document: installation({ name: "Sales", logo_light: LIGHT_LOGO }),
+    });
+    expect(within(formOf(view)).queryByText("Ceyx")).toBeNull();
     expect(view.container.querySelector('[data-part="signature"]')).toBeNull();
     expect(view.container.querySelector('[data-part="backdrop"]')).toBeNull();
   });
