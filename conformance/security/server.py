@@ -40,19 +40,19 @@ def free_port():
 
 
 def configuration(folder, port, issuer, key_count, extra=""):
-    """The configuration of 0.3.0 for the store `folder`, the address `port`, `issuer` and
+    """The configuration of 0.4.0 for the store `folder`, the address `port`, `issuer` and
     `key_count` session keys, read from the variables `SESSION_KEY_0`, `SESSION_KEY_1`…"""
     keys = ", ".join(f"{{ env = \"SESSION_KEY_{index}\" }}" for index in range(key_count))
     return (
         f"[storage]\nfolder = '{folder}'\n\n"
-        f"[server]\naddress = \"https://{HOST}:{port}\"\nlisten = \"127.0.0.1:{port}\"\n"
+        f"[server]\naddress = \"https://{HOST}:{port}\"\nlisten_port = {port}\n"
         "tls_certificate = { env = \"TLS_CERTIFICATE\" }\ntls_key = { env = \"TLS_KEY\" }\n\n"
-        f"[identity]\nissuer = \"{issuer}\"\nclient_id = \"{CLIENT_ID}\"\n"
+        f"[[identity.issuers]]\nid = \"people\"\nissuer = \"{issuer}\"\nclient_id = \"{CLIENT_ID}\"\n"
         "client_secret = { env = \"CLIENT_SECRET\" }\n\n"
         f"[roles]\nreaders = [\"{READERS_GROUP}\"]\n\n"
         f"[keys]\nsessions = [{keys}]\n"
         "signing = [{ env = \"SIGNING_KEY\" }]\n\n"
-        "[accipiter]\nresource = \"https://accipiter.example\"\n"
+        "[accipiter]\naddress = \"https://accipiter.example\"\n"
         f"{extra}"
     )
 

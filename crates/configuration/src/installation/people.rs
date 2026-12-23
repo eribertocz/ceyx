@@ -9,7 +9,7 @@ use crate::key::{KeyPath, pointer};
 use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
 
 /// The table of the issuer of people (CFG-3.1 to CFG-3.6, CFG-3.25).
-pub(super) const IDENTITY: &str = "identity";
+pub(crate) const IDENTITY: &str = "identity";
 /// The keys `identity` requires when it is written, in byte order (CFG-1.9, rule 1).
 pub(super) const IDENTITY_REQUIRED: [&str; 2] = ["client_id", "issuer"];
 /// The table of the keys of Ceyx (CFG-3.24).
@@ -19,7 +19,7 @@ pub(super) const KEYS_REQUIRED: [&str; 1] = ["sessions"];
 /// The signature algorithms of an ID token, in their order (CFG-3.3, SGN-2.3).
 const ALGORITHMS: [&str; 4] = ["RS256", "PS256", "ES256", "EdDSA"];
 /// The ways Ceyx proves itself to the issuer (CFG-1.9, rule 2).
-const CLIENT_PROOFS: [&str; 2] = ["client_secret", "client_key"];
+pub(super) const CLIENT_PROOFS: [&str; 2] = ["client_secret", "client_key"];
 /// The most groups of a role (CFG-3.7).
 const MOST_ROLE_GROUPS: u32 = 1_000;
 /// The most keys of `keys.sessions` (CFG-3.24).
@@ -40,8 +40,9 @@ const fn text() -> ValueKind {
     ValueKind::Text { least: 1, most: 64 }
 }
 
-/// The keys of `identity` (CFG-3.1 to CFG-3.6, CFG-3.25).
-pub(super) fn identity_keys() -> Vec<KeySpec> {
+/// The keys of `identity` (CFG-3.1 to CFG-3.6, CFG-3.25), which from 0.4.0 are keys of each
+/// issuer entry (REL-3.4).
+pub(crate) fn identity_keys() -> Vec<KeySpec> {
     let words = |words: &[&'static str]| words.iter().copied().map(Value::Choice).collect();
     vec![
         spec(

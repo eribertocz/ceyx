@@ -11,7 +11,7 @@ use std::path::Path;
 use ceyx_storage::store::{FolderUse, named_store};
 
 use crate::check::{brand_step, identity_step};
-use crate::configuration_steps::read_configuration_and_secrets;
+use crate::configuration_steps::{ReadInputs, read_inputs};
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::status::ExitStatus;
 use crate::storage_commands::Inputs;
@@ -30,23 +30,29 @@ pub(crate) fn serve(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let (configuration, secrets) =
-        match read_configuration_and_secrets(path, inputs.registry, inputs.secrets, lines)? {
-            Ok(read) => read,
-            Err(status) => return Ok(status),
-        };
-    let ports = inputs.ports;
-    let store = run_storage_steps(named_store(&configuration), FolderUse::Server, ports, lines)?;
-    let identity_passed = identity_step(
-        &configuration,
-        Some(&secrets),
-        ports.identity_provider,
-        lines,
-    )?;
+    let ReadInputs {
+        configuration,
+        secrets,
+        reach,
+    } = match read_inputs(path, inputs, lines)? {
+        Ok(read) => read,
+        Err(status) => return Ok(status),
+    };
+    let named = named_store(&configuration);
+    let store = run_storage_steps(named, FolderUse::Server, &reach, lines)?;
+    let provider = reach.provider();
+    let identity_passed =
+        identity_step(&configuration, Some(&secrets), provider.as_deref(), lines)?;
     let brand_passed = brand_step(&configuration, lines)?;
     match store {
         Some(store) if identity_passed && brand_passed => {
-            start::start(configuration, secrets, store, ports, lines)
+            let passed = start::PassedSteps {
+                configuration,
+                secrets,
+                store,
+                provider,
+            };
+            start::start(passed, reach.ports, lines)
         }
         _ => {
             if configuration.is_table_written(BRAND) {

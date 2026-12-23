@@ -3,7 +3,9 @@
 published contracts and tokens, which 0.3.0 begins to serve (the row of `GET /contracts/…`)."""
 import json
 import time
+import tomllib
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import quote
 
 from conformance.security.library import (
@@ -16,6 +18,9 @@ from conformance.security.library import (
     without_request_identifier,
 )
 
+# The version under test, whose contracts and tokens the server publishes at its own path.
+MANIFEST = Path(__file__).resolve().parents[2] / "Cargo.toml"
+VERSION = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))["workspace"]["package"]["version"]
 NOT_ADMINISTRATOR = "CYX_ADM_NOT_ADMINISTRATOR"
 FORBIDDEN = 403
 NOT_FOUND = 404
@@ -175,15 +180,16 @@ class Published(LibraryCase):
         return self.server.navigate(path, cookies)
 
     def test_con_27_4_a_path_that_names_no_file_of_its_folder(self):
-        for path in ("/contracts/0.3.0/../../Cargo.toml", "/contracts/0.3.0/%2e%2e/%2e%2e/Cargo.toml",
-                     "/contracts/0.3.0/schemas/..%2f..%2fCargo.toml", "/contracts/0.3.0/invented.json",
+        contracts, tokens = f"/contracts/{VERSION}", f"/tokens/{VERSION}"
+        for path in (f"{contracts}/../../Cargo.toml", f"{contracts}/%2e%2e/%2e%2e/Cargo.toml",
+                     f"{contracts}/schemas/..%2f..%2fCargo.toml", f"{contracts}/invented.json",
                      "/contracts/9.9.9/schemas/ceyx.error.schema.json", "/tokens/9.9.9/ceyx.design_tokens.json",
-                     "/tokens/0.3.0/../contracts/ceyx.error.schema.json"):
+                     f"{tokens}/../contracts/ceyx.error.schema.json"):
             with self.subTest(path=path):
                 self.assert_refused(self.public(path), "CYX_HTTP_ROUTE_NOT_FOUND")
 
     def test_con_29_2_a_cookie_is_not_read(self):
-        path = "/contracts/0.3.0/schemas/ceyx.error.schema.json"
+        path = f"/contracts/{VERSION}/schemas/ceyx.error.schema.json"
         with_cookie = self.public(path, self.administrator().cookies)
         self.assertEqual(with_cookie.status, 200, with_cookie.body[:200])
         self.assertEqual(without_request_identifier(with_cookie), without_request_identifier(self.public(path)))

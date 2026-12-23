@@ -7,11 +7,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use ceyx_clock_and_randomness::{Clock, Randomness, SystemClock};
-use ceyx_commands::{Ports, ServerDoor};
+use ceyx_commands::Ports;
 use ceyx_configuration::{Registry, SystemSecretSource};
 use ceyx_crypto::SystemRandomness;
-use ceyx_http_client::HttpClient;
-use ceyx_sign_in::attempt::ProviderCalls;
 
 use server::{StopSignal, WebServer, signal_to_stop};
 
@@ -28,25 +26,21 @@ fn main() -> ExitCode {
     let variable = |name: &str| std::env::var(name).ok();
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let randomness: Arc<dyn Randomness> = Arc::new(SystemRandomness);
-    let provider: Option<Arc<dyn ProviderCalls>> = HttpClient::new(Arc::clone(&clock))
-        .ok()
-        .map(|client| Arc::new(client) as _);
-    let web_server = provider.as_ref().map(|calls| WebServer {
+    let web_server = WebServer {
         clock: Arc::clone(&clock),
         randomness: Arc::clone(&randomness),
-        calls: Arc::clone(calls),
         signal: Box::new(operating_system_signal),
-    });
+    };
     let ports = Ports {
         clock,
         randomness,
         variable: &variable,
-        identity_provider: provider.as_deref(),
-        server: web_server.as_ref().map(|server| server as &dyn ServerDoor),
+        identity_provider: &|client| Arc::new(client),
+        server: Some(&web_server),
     };
     let status = ceyx_commands::run(
         std::env::args_os().skip(1),
-        &Registry::installation_0_3_0(),
+        &Registry::installation_0_4_0(),
         std::env::var_os,
         &SystemSecretSource,
         &ports,

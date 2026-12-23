@@ -36,6 +36,7 @@ mod lines;
 mod opened_store;
 mod pem;
 mod ports;
+mod reach;
 mod restore_steps;
 mod runtime;
 mod schema;
@@ -56,7 +57,7 @@ use crate::lines::{Lines, OutputBroken};
 use crate::storage_commands::Inputs;
 
 pub use clean::RemovedDays;
-pub use ports::{Ports, ServerDoor, ServingFuture, StartedServer};
+pub use ports::{Ports, ProviderDoor, ServerDoor, ServingFuture, StartedServer};
 pub use status::ExitStatus;
 
 /// Runs the command written in `arguments`, the arguments after the program name, and prints
@@ -100,22 +101,17 @@ fn run_invocation(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let Inputs {
-        registry,
-        secrets,
-        ports,
-    } = *inputs;
     match invocation {
         Invocation::Serve { configuration } => serve::serve(&configuration, inputs, lines),
         Invocation::Check {
             configuration,
             print,
-        } => check::check(&configuration, print, registry, secrets, ports, lines),
-        Invocation::Schema => schema::schema(registry, lines),
+        } => check::check(&configuration, print, inputs, lines),
+        Invocation::Schema => schema::schema(inputs.registry, lines),
         Invocation::StorageCheck {
             configuration,
             repair,
-        } => storage_check::storage_check(&configuration, repair, registry, secrets, ports, lines),
+        } => storage_check::storage_check(&configuration, repair, inputs, lines),
         Invocation::StorageRollback { configuration } => {
             storage_commands::storage_rollback(&configuration, inputs, lines)
         }

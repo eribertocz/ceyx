@@ -64,6 +64,17 @@ pub(crate) fn to_toml(value: &Value) -> toml::Value {
         }
         Value::Credentials(credentials) => credentials_toml(credentials),
         Value::ShareableGroup(shareable) => shareable_group_toml(shareable),
+        Value::Mapping(mapping) => mapping
+            .iter()
+            .map(|(group, word)| (group.clone(), toml::Value::String((*word).to_owned())))
+            .collect::<toml::Table>()
+            .into(),
+        Value::IssuerEntry(entry) => entry
+            .members()
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), to_toml(value)))
+            .collect::<toml::Table>()
+            .into(),
     }
 }
 

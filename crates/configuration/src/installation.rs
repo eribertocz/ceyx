@@ -1,9 +1,10 @@
 //! The registries of keys of the versions: 0.1.0, the tables `observability` (CFG-2.9) and
 //! `storage` (CFG-5) and the rules over several keys of CFG-1.8; 0.2.0, which adds the keys of
 //! `server`, `content` and `people` and the rules of CFG-1.9; 0.3.0, which adds the keys of
-//! `library`.
+//! `library`; 0.4.0, which changes them as `delivery` says.
 
 mod content;
+mod delivery;
 mod library;
 mod people;
 mod server;
@@ -15,6 +16,8 @@ use crate::forms::{Credentials, Destination};
 use crate::key::{KeyPath, pointer};
 use crate::kind::{KeyDefault, KeySpec, Value, ValueKind};
 use crate::registry::{CrossRule, Registry};
+
+pub(crate) use people::{IDENTITY, identity_keys};
 
 /// The table of storage (CFG-5).
 const STORAGE: &str = "storage";
@@ -64,7 +67,11 @@ impl Registry {
     pub fn installation_0_2_0() -> Self {
         Self::of_version(
             sorted(keys_of_0_2_0()),
-            cross_rules_after(tables_of_0_2_0_are_written),
+            cross_rules_with(
+                tables_of_0_2_0_are_written,
+                people::one_client_proof,
+                server::development_is_local,
+            ),
             vec![complete_storage],
             required_tables_of_0_2_0(),
         )
@@ -107,18 +114,23 @@ fn required_tables_of_0_2_0() -> Vec<&'static str> {
     required_tables
 }
 
-/// The rules of CFG-1.8, then `required_tables` (rule 1 of CFG-1.9), then the other rules of
-/// CFG-1.9 and CFG-3.11, in their order.
-fn cross_rules_after(required_tables: CrossRule) -> Vec<CrossRule> {
+/// The rules of CFG-1.8, then those of CFG-1.9 and CFG-3.11, in their order; what changes from
+/// a version to another is given: `required_tables`, `client_proof` and `development`, the rules
+/// 1, 2 and 4 of CFG-1.9.
+fn cross_rules_with(
+    required_tables: CrossRule,
+    client_proof: CrossRule,
+    development: CrossRule,
+) -> Vec<CrossRule> {
     vec![
         storage_is_written,
         one_kind_of_storage,
         object_storage_has_a_bucket,
         folder_has_no_object_storage_key,
         required_tables,
-        people::one_client_proof,
+        client_proof,
         server::address_is_https_outside_development,
-        server::development_is_local,
+        development,
         people::longest_not_under_idle,
     ]
 }
@@ -126,21 +138,30 @@ fn cross_rules_after(required_tables: CrossRule) -> Vec<CrossRule> {
 /// Rule 1 of CFG-1.9: the tables `server`, `identity`, `keys` and `accipiter` are required;
 /// each missing one is a finding at its table, accepting its required keys.
 fn tables_of_0_2_0_are_written(configuration: &Configuration) -> Vec<Finding> {
-    missing_tables(configuration, &people::KEYS_REQUIRED)
+    missing_tables(configuration, &tables_requiring(&people::KEYS_REQUIRED))
 }
 
-/// The findings of rule 1 of CFG-1.9, the table `keys` requiring `keys_required`: one at each
-/// of `server`, `identity`, `keys` and `accipiter` that is missing, accepting its required
-/// keys.
-fn missing_tables(configuration: &Configuration, keys_required: &[&str]) -> Vec<Finding> {
-    let tables: [(&str, &[&str]); 4] = [
+/// The four tables of rule 1 of CFG-1.9 with the keys each requires up to 0.3.0, the table
+/// `keys` requiring `keys_required`.
+const fn tables_requiring<'keys>(
+    keys_required: &'keys [&'keys str],
+) -> [(&'static str, &'keys [&'keys str]); 4] {
+    [
         (server::SERVER, &server::REQUIRED),
         (people::IDENTITY, &people::IDENTITY_REQUIRED),
         (people::KEYS, keys_required),
         (content::ACCIPITER, &content::ACCIPITER_REQUIRED),
-    ];
+    ]
+}
+
+/// The findings of rule 1 of CFG-1.9: one at each of `tables` that is missing, accepting the
+/// keys it requires.
+fn missing_tables(
+    configuration: &Configuration,
+    tables: &[(&'static str, &[&str])],
+) -> Vec<Finding> {
     tables
-        .into_iter()
+        .iter()
         .filter(|(table, _)| !configuration.is_table_written(table))
         .map(|(table, required)| {
             Finding::new(

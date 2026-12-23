@@ -1,7 +1,7 @@
 //! The settings of a server, read from the checked configuration (CFG-2.1 to CFG-2.14):
 //! where it listens, its own origin, its TLS and the proxies it trusts (ADM-8.3).
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
 use ceyx_configuration::{Configuration, KeyPath, SecretValue, Secrets, Value};
@@ -23,7 +23,8 @@ const DEFAULT_HTTP_PORT: &str = ":80";
 /// What a server needs from the configuration.
 #[derive(Clone, Debug)]
 pub struct ServerSettings {
-    /// The address it listens on (`server.listen`, CFG-2.10).
+    /// The address and the port it listens on (`server.listen_address` and `server.listen_port`,
+    /// REL-3.1).
     pub listen: SocketAddr,
     /// Its own origin, as a browser writes `Origin`: from `server.address` (CFG-2.1).
     pub own_origin: String,
@@ -43,9 +44,13 @@ impl ServerSettings {
     /// Crypto refuse each of these before a server is built (CFG-1.9, CFG-2.14).
     pub fn new(configuration: &Configuration, secrets: &Secrets) -> Result<Self, Failure> {
         let key = |name| KeyPath::from_parts(SERVER, name).ok_or_else(Failure::internal);
-        let listen = configuration
-            .text(&key("listen")?)
+        let address: IpAddr = configuration
+            .text(&key("listen_address")?)
             .and_then(|text| text.parse().ok())
+            .ok_or_else(Failure::internal)?;
+        let port = configuration
+            .integer(&key("listen_port")?)
+            .and_then(|port| u16::try_from(port).ok())
             .ok_or_else(Failure::internal)?;
         let own_origin = configuration
             .address(&key("address")?)
@@ -71,7 +76,7 @@ impl ServerSettings {
         };
         let tls = tls_settings(secret("tls_certificate")?, secret("tls_key")?, versions)?;
         Ok(Self {
-            listen,
+            listen: SocketAddr::new(address, port),
             own_origin,
             trusted_proxies,
             tls,

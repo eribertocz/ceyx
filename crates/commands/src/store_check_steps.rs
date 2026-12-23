@@ -10,7 +10,7 @@ use ceyx_storage::store::{NamedStore, ObjectStore};
 use crate::arguments::RepairRequest;
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::opened_store::{open_store, opening_step};
-use crate::ports::Ports;
+use crate::reach::Reach;
 
 /// The steps that read the store, in their order, after the step that opens it.
 const READING_STEPS: [Step; 3] = [
@@ -19,7 +19,7 @@ const READING_STEPS: [Step; 3] = [
     Step::StorageRepair,
 ];
 
-/// Runs the steps of the store `named` with `ports`, repairing as `repair` asks, and tells
+/// Runs the steps of the store `named` with `reach`, repairing as `repair` asks, and tells
 /// whether every step printed `ok` and nothing was listed. A store the configuration cannot
 /// name is a failure of `storage.contents`; a runtime that cannot be built, of the step that
 /// opens the store.
@@ -30,7 +30,7 @@ const READING_STEPS: [Step; 3] = [
 pub(crate) fn run_store_check(
     named: Result<NamedStore, Failure>,
     repair: RepairRequest,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let named = match named {
@@ -41,7 +41,7 @@ pub(crate) fn run_store_check(
         .enable_all()
         .build()
     {
-        Ok(runtime) => runtime.block_on(store_steps(named, repair, ports, lines)),
+        Ok(runtime) => runtime.block_on(store_steps(named, repair, reach, lines)),
         Err(_) => fail_and_skip(opening_step(&named), &Failure::internal(), repair, lines),
     }
 }
@@ -79,11 +79,11 @@ fn fail_and_skip(
 async fn store_steps(
     named: NamedStore,
     repair: RepairRequest,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     let opening = opening_step(&named);
-    let store = match open_store(named, ports).await {
+    let store = match open_store(named, reach).await {
         Ok(store) => store,
         Err(failure) => return fail_and_skip(opening, &failure, repair, lines),
     };
@@ -95,12 +95,12 @@ async fn store_steps(
     let corrupt = Failure::new(ErrorCode::STO_CORRUPT);
     lines.listed(Step::StorageContents, &corrupt, report.damaged_contents())?;
     lines.listed(Step::StorageSequences, &corrupt, report.dropped_steps())?;
-    let repaired = repair_step(&*store, &report, repair, ports, lines).await?;
+    let repaired = repair_step(&*store, &report, repair, reach, lines).await?;
     Ok(report.is_clean() && repaired)
 }
 
 /// The step `storage.repair`, as `repair` asks: nothing without `--repair`; `skip` without
-/// `--confirm` (ADM-7.4); else the repair of `store` by `report` with the clock of `ports`.
+/// `--confirm` (ADM-7.4); else the repair of `store` by `report` with the clock of `reach`.
 /// Tells whether the step printed `ok` or does not apply.
 ///
 /// # Errors
@@ -110,13 +110,13 @@ async fn repair_step(
     store: &dyn ObjectStore,
     report: &StoreReport,
     repair: RepairRequest,
-    ports: &Ports<'_>,
+    reach: &Reach<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     match repair {
         RepairRequest::None => Ok(true),
         RepairRequest::Unconfirmed => lines.skip(Step::StorageRepair).map(|()| false),
-        RepairRequest::Confirmed => match repair_store(store, report, &*ports.clock).await {
+        RepairRequest::Confirmed => match repair_store(store, report, &*reach.ports.clock).await {
             Ok(()) => lines.ok(Step::StorageRepair).map(|()| true),
             Err((failure, Some(object))) => lines
                 .failure_at(Step::StorageRepair, &failure, &object)

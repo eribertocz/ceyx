@@ -7,6 +7,7 @@ mod claim;
 mod effective;
 mod folder_acts;
 mod grants;
+mod mapping;
 mod may;
 
 use ceyx_configuration::{Configuration, Registry, read};
@@ -55,6 +56,24 @@ fn configuration_0_3_0(roles: &str) -> Configuration {
         "signing = [{ file = \"/run/ceyx/signing.pem\" }]",
         &Registry::installation_0_3_0(),
     )
+}
+
+/// The grants of a valid configuration of 0.4.0 whose table `roles` holds `roles`.
+fn grants_0_4_0(roles: &str) -> RoleGrants {
+    let text = format!(
+        "[storage]\nfolder = {}\n\n\
+         [server]\naddress = \"https://ceyx.example.com\"\n\
+         tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
+         tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"https://id.example.com\"\n\
+         client_id = \"ceyx\"\nclient_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.com\"\n\n\
+         [roles]\n{roles}\n",
+        storage_folder()
+    );
+    RoleGrants::from_configuration(&read(&text, &Registry::installation_0_4_0()).expect("valid"))
 }
 
 /// The roles of the tests of 0.3.0: `bi-admins` administrators, `bi-authors` and `sales`
