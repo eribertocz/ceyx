@@ -91,13 +91,20 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     expect(within(form).getByText("Sign in to see your dashboards.")).toBeDefined();
   });
 
-  test("nav_21_14_with_a_logo_the_signature_of_nav_13_4_and_the_background_of_nav_13_5_are_gone", async () => {
-    const view = await drawSignIn({
-      document: installation({ name: "Sales", logo_light: LIGHT_LOGO }),
-    });
-    expect(within(formOf(view)).queryByText("Ceyx")).toBeNull();
-    expect(view.container.querySelector('[data-part="signature"]')).toBeNull();
-    expect(view.container.querySelector('[data-part="backdrop"]')).toBeNull();
+  test("nav_13_4_nav_21_14_the_test_case_1_the_mark_of_ceyx_is_in_the_hero_with_a_logo_or_none", async () => {
+    const cases = [
+      { document: installation({}) },
+      { document: installation({ name: "Sales", logo_light: LIGHT_LOGO }) },
+      { document: installation({ name: "Sales", logo_light: LIGHT_LOGO }), theme: "dark" },
+    ] as const;
+    for (const each of cases) {
+      const view = await drawSignIn(each);
+      const hero = view.container.querySelector<HTMLElement>('[data-part="hero"]');
+      expect(hero?.querySelector('[data-part="mark"]')?.getAttribute("alt")).toBe("");
+      expect(within(hero as HTMLElement).getByText("Ceyx")).toBeDefined();
+      expect(view.container.querySelector('[data-part="signature"]')).toBeNull();
+      cleanup();
+    }
   });
 
   test("nav_13_2_a_dark_theme_uses_logo_dark_else_logo_light", async () => {
@@ -123,7 +130,7 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     expect(view.getByRole("banner")).toBeDefined();
   });
 
-  test("nav_21_14_the_test_case_14_two_halves_from_1024_px_and_a_band_below", async () => {
+  test("nav_13_5_nav_21_14_the_test_case_14_two_halves_from_1024_px_and_a_band_below", async () => {
     vi.stubGlobal("innerWidth", 1024);
     const wide = await drawSignIn();
     expect(wide.getByRole("heading", { level: 2 }).textContent).toBe(
