@@ -20,6 +20,13 @@ const EVERY_WIDTH = [320, 390, 600, 834, 1024, 1440, 1920, 2560, 3840];
 /** The widths of a pull request: a phone and a computer. */
 const TWO_WIDTHS = [390, 1440];
 
+/**
+ * The most a walk takes, in milliseconds: what it does, and each width it is measured at. It is
+ * where a walk that hangs is stopped, and never how long one waits.
+ */
+const WALK_TIME = 30_000;
+const WIDTH_TIME = 30_000;
+
 /** The languages of the walks. */
 const LANGUAGES: readonly WalkLanguage[] = ["en", "es", "pseudo"];
 
@@ -34,6 +41,7 @@ function walksIn(
     testDir: "./walks",
     testMatch: "**/*.walk.end-to-end.ts",
     dependencies: ["icons"],
+    timeout: WALK_TIME + widths.length * WIDTH_TIME,
     use: { ...DEVICES[browser], locale: language === "es" ? "es" : "en", language, widths },
   };
 }

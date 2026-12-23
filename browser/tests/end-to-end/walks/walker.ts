@@ -28,10 +28,6 @@ export interface WalkOptions {
 /** The address of the application of the walks on the server of the test page. */
 const APPLICATION = "/application.html";
 
-/** The most a walk takes, in milliseconds: what it does, and each width it is measured at. */
-const WALK_TIME = 30_000;
-const WIDTH_TIME = 30_000;
-
 /** The height of the window of a walk. */
 const HEIGHT = 900;
 
@@ -342,8 +338,7 @@ export function walk(
   screen: WalkedScreen,
   use: (given: { walker: Walker; page: Page; t: TextOf }) => Promise<void>,
 ): void {
-  test(`uxq_1_1_the_walk_of_${screen}`, async ({ walker, widths, page, t }, testInfo) => {
-    test.setTimeout(WALK_TIME + widths.length * WIDTH_TIME);
+  test(`uxq_1_1_the_walk_of_${screen}`, async ({ walker, page, t }, testInfo) => {
     await use({ walker, page, t }).catch((error: unknown) => {
       throw walker.stoppedBy(error);
     });
