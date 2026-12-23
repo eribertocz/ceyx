@@ -15,6 +15,7 @@ every other part on or off.
   metric of the model for it (`context_metric`, CON-3.20; CHT-4.8); its label then states the
   two ranges as the receipts give them (for example "1–8 Dec against 1–8 Nov"). Without one,
   the card shows both values with the mark "in progress" and no difference or percentage.
+  The percentage of a target whose period is in progress carries the same mark and the range.
 - **KPI-1.3.** No base value, or a base of zero: "no basis for comparison"; never an infinite or
   zero percentage. A negative base: only the difference in value, with the reason. The
   arithmetic is that of 9.3 (CON-10).
@@ -143,3 +144,4 @@ query that failed, shown per figure (KPI-1.18, ERR-3).
 | 18 | A card with the description absent in the catalog and none by the author | No description shown | KPI-1.23 |
 | 19 | A card with four comparisons | Rejected by the contract (`CYX_CON_LIMIT`, CON-3.20) | KPI-1.24 |
 | 20 | A card repeated per region; click on "North" | Selection Region = North for the other panels | KPI-1.16 |
+| 21 | A target for December; "Data as of" 8 Dec | "40 % of target", with "in progress, 1–8 Dec" | KPI-1.2 |
