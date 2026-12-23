@@ -42,14 +42,22 @@
       "chunk": "Administration",
       "source": "src/shell/screens/AdministrationScreen.svelte",
       "budget_bytes": 100000,
-      "bytes": 24431
+      "bytes": 24431,
+      "raised": {
+        "to": 24949,
+        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+      }
     },
     {
       "rule": "PRF-3.24",
       "chunk": "One's own activity",
       "source": "src/shell/screens/ActivityScreen.svelte",
       "budget_bytes": 100000,
-      "bytes": 3588
+      "bytes": 3588,
+      "raised": {
+        "to": 3988,
+        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+      }
     },
     {
       "rule": "UXQ-6.3",
