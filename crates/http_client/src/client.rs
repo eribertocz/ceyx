@@ -14,6 +14,7 @@ use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
+use rustls::ClientConfig;
 
 use crate::answer::OutboundAnswer;
 use crate::body::RequestBody;
@@ -56,16 +57,21 @@ impl HttpClient {
         clock: Arc<dyn Clock>,
         authorities: &TrustedAuthorities,
     ) -> Result<HttpClient, ClientRefusal> {
+        Ok(Self::of_settings(clock, tls_settings(authorities)?))
+    }
+
+    /// A client whose calls count their limits on `clock`, over the TLS of `settings`.
+    pub(crate) fn of_settings(clock: Arc<dyn Clock>, settings: ClientConfig) -> HttpClient {
         let mut http_connector = HttpConnector::new();
         http_connector.enforce_http(false);
         http_connector.set_connect_timeout(Some(CONNECT_LIMIT));
         let connector = HttpsConnectorBuilder::new()
-            .with_tls_config(tls_settings(authorities)?)
+            .with_tls_config(settings)
             .https_or_http()
             .enable_all_versions()
             .wrap_connector(http_connector);
         let client = Client::builder(TokioExecutor::new()).build(connector);
-        Ok(HttpClient { clock, client })
+        HttpClient { clock, client }
     }
 
     /// Sends `request` as `call` and reads its whole answer, within the limit of `call`.

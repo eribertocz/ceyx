@@ -5,7 +5,7 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use ceyx_archive::{Entry, write_archive};
+use ceyx_archive::write_archive;
 use ceyx_contracts::error::{ErrorCode, Failure};
 
 use super::cut::cut_of;
@@ -16,6 +16,15 @@ use crate::store::{ObjectStore, unavailable};
 
 /// What follows the path in the name of the file written before the rename (STO-11.17).
 const PARTIAL_SUFFIX: &str = ".partial";
+
+/// The name of the archive of a backup made into a folder (REL-4.3).
+const FOLDER_ARCHIVE: &str = "ceyx-backup.zip";
+
+/// The path of the archive of a backup in `folder` (REL-4.3).
+#[must_use]
+pub fn archive_in(folder: &Path) -> PathBuf {
+    folder.join(FOLDER_ARCHIVE)
+}
 
 /// Backs up `store` to the file `path` (STO-11.4, STO-11.9, STO-11.17) and answers what the
 /// archive holds. It refuses a path where a file exists before it reads the store. It makes
@@ -57,13 +66,7 @@ async fn finish(
     path: &Path,
 ) -> Result<ArchiveCounts, ArchiveFailure> {
     let unavailable_failure = |_| ArchiveFailure::unnamed(unavailable());
-    let entries: Vec<Entry> = objects
-        .iter()
-        .map(|(name, bytes)| Entry {
-            name: name.as_str().to_owned(),
-            bytes: bytes.clone(),
-        })
-        .collect();
+    let entries = objects.entries();
     let mut writer = write_archive(BufWriter::new(file), &entries)
         .map_err(|_| ArchiveFailure::unnamed(unavailable()))?;
     writer.flush().map_err(unavailable_failure)?;
