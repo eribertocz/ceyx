@@ -37,3 +37,6 @@
 758 spec/admin-health
 757 spec/full-matrix-start
 782 spec/list-limits
+775 spec/delivery-contracts
+776 spec/delivery-contracts
+778 spec/browser-lint

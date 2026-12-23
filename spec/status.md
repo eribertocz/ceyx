@@ -3,7 +3,7 @@
 The plan of the version in course, that of the next one, and the state of each of its rows. The hand-over is
 `.claude/handoff.md` and the recipe `.claude/lessons.md` (FLU-14).
 
-## Plan of 0.4.0 (written 2026-12-22, to be presented when 0.3.0 is released)
+## Plan of 0.4.0 (approved 2026-12-23)
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
 Theme: Delivery (RDM-2). Target date: 2026-12-29 (estimate), or five days after the approval of
@@ -19,8 +19,7 @@ Quality bar: `ornis-delivery check` with exit code 0 on every file; one attack c
 mixing two issuers; the images of the Sign-in screen with 2 and 8 issuers, of the read-only line and of
 every screen with its new finish (DSG-11), approved by the maintainer (FLU-6.5); every screen passes its walk (UXQ-1), from this version on; every bound of PRF-8.4 and PRF-8.5 measured.
 
-Eight issues, one for each area, medium or large (FLU-4.3): one session, one pull request each. None
-is started from this session, and none has a pull request before 0.3.0 is released.
+Eight issues, one for each area, medium or large (FLU-4.3): one session, one pull request each.
 
 | Wave | Area | Issue | Rules | Size | Paired branch | Depends on |
 |---|---|---|---|---|---|---|
@@ -42,15 +41,13 @@ released; #779 and #776 wait for their final sketches.
 0.3.0 in the chosen direction (#779), the Sign-in screen with several issuers and the read-only
 notice (#776).
 
-Before the first session starts: the paired branches are brought up to date with `main` and their
-pull requests opened (a change of `contracts/` or of a version of a tool cannot enter `main` before
-0.3.0 is released), the numbers above enter `.github/approved-issues.txt` with the approval of this
-plan (FLU-4.9), and every "Files" is read once more against `main`.
+The numbers in `.github/approved-issues.txt` enter with the pull request of this plan (FLU-4.9);
+#776 and #779 enter it when their final sketches are approved.
 
 What costs a date: nothing. The records and chaos (#777) run beside the rest, from the first day,
 and add at most 2 minutes to a pull request; the nightly run grows by about 90 minutes.
 
-## Plan of 0.3.0 (presented 2026-12-19)
+## Plan of 0.3.0 (presented 2026-12-19, released 2026-12-23)
 
 Theme: the library (RDM-2). Target date: 2026-12-24, with the freeze on 2026-12-24 (RDM-8.2,
 RDM-8.5). 311 rules (`coverage/0.3.0.md`), each named by exactly one row below; a script on a

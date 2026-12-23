@@ -10,16 +10,15 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 ## Version in course: 0.4.0 "Delivery"
 
-- **Plan:** written in `spec/status.md`, eight issues (#772 to #779), **not approved yet**.
-- **Branches ready, each to become a pull request:** `spec/delivery` (rules, plan, this file),
-  `spec/delivery-contracts` (paired with #775 and #776), `spec/browser-lint` (paired with #778,
-  which merges first of its wave: it takes the matrix of CI from four parts to eight).
-- **Before the plan is approved (FLU-6.6):** the maintainer chooses the visual direction of every
-  screen, then approves by name the final sketch of each; #779 is then rewritten, and #776 has its
-  own two sketches. "Profundidad" was chosen on 2026-12-23 (comments of #779); the final sketches
-  are pending. The maintainer wants them as a page to open and use in the browser, never an image.
-- **Then:** the numbers enter `.github/approved-issues.txt` and the pairs
-  `.github/paired-branches.txt`. #772, #773, #777 and #778 show no screen and need no sketch.
+- **Plan:** `spec/status.md`, eight issues (#772 to #779), approved on 2026-12-23 with up to five
+  sessions at once.
+- **Approved to start:** #772, #773, #777 and #778; then #774 and #775, which need #772.
+- **Waiting for the final sketches (FLU-6.6):** #779 and #776. The 25 sketches of the direction
+  "Depth" (DSG-12) are one page the maintainer opens in the browser; the link is in the comments of
+  #779. They want a page, never an image, and a finish that goes beyond it (UXQ-5, UXQ-6).
+- **Paired branches:** `spec/delivery-contracts` (#775, #776), `spec/browser-lint` (#778, which merges
+  first of its wave: it takes the matrix of CI from four parts to eight), `spec/depth` (#779, the
+  tokens of DSG-12; not written yet).
 - **Before the tag of 0.4.0:** the maintainer makes the package of the image public (`ghcr.io`).
 
 ## Neighbors (RDM-9.1)
