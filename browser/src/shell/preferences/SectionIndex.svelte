@@ -44,7 +44,7 @@
 
 <svelte:window onscroll={follow} onresize={follow} />
 
-<nav class="index" aria-label={textIn(catalog, "preferences.sections")}>
+<nav class="index" data-sticks="apart" aria-label={textIn(catalog, "preferences.sections")}>
   <ul class="links" {@attach markCurrent}>
     {#each SECTION_ORDER as section (section.id)}
       <li>
@@ -57,7 +57,6 @@
 <style>
   .index {
     position: sticky;
-    inset-block-start: calc(var(--over) + var(--space-24) + var(--space-4));
     align-self: start;
   }
 

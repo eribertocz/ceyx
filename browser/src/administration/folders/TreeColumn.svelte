@@ -37,7 +37,7 @@
   const catalog = catalogInUse();
 </script>
 
-<div class="column">
+<div class="column" data-sticks="whole">
   {#if properties.tree.kind === "read"}
     {@const tree = properties.tree.tree}
     <Tree
@@ -70,14 +70,12 @@
 <style>
   .column {
     position: sticky;
-    inset-block-start: var(--over);
     display: flex;
     flex: none;
     flex-direction: column;
     gap: var(--space-8);
     box-sizing: border-box;
     inline-size: calc(var(--frame-bar-expanded) - var(--space-24));
-    max-block-size: calc(100dvh - var(--over) - var(--space-24));
     overflow-y: auto;
     scrollbar-width: thin;
   }

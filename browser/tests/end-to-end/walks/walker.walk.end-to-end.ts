@@ -2,7 +2,7 @@
 // fails and names the part, and on the same page mended it finds nothing.
 import type { Page } from "@playwright/test";
 
-import { misplaced, unknownValues } from "./measures";
+import { misplaced, primaryButtons, unknownValues } from "./measures";
 import { record, type Recorded } from "./recorder";
 import { expect, test } from "./walker";
 
@@ -29,7 +29,6 @@ for (const [name, isKept] of [
   ["with_its_place_kept", true],
 ] as const) {
   test(`uxq_1_2_test_case_1_a_list_that_arrives_${name}`, async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium", "only Chromium reports the layout shift (UXQ-1.2)");
     await page.addInitScript(record);
     const place = isKept ? "height: 120px" : "";
     await open(page, `<ul id="list" style="margin: 0; ${place}"></ul><p id="after">After it</p>`);
@@ -39,7 +38,9 @@ for (const [name, isKept] of [
       list?.append(...["one", "two", "three"].map((text) => new Text(text)));
       list?.insertAdjacentHTML("beforeend", "<li>four</li><li>five</li>");
     });
-    const expected = isKept ? [] : [expect.stringContaining("After it")];
+    // Only Chromium reports the layout shift (UXQ-1.2).
+    const isSaid = !isKept && browserName === "chromium";
+    const expected = isSaid ? [expect.stringContaining("After it")] : [];
     await expect.poll(async () => (await recorded(page)).jumps).toEqual(expected);
   });
 }
@@ -126,4 +127,16 @@ test("uxq_1_5_a_part_out_of_the_window_or_over_another_or_cut_is_named", async (
   expect(found).toMatch(/"Under"> is over|"Under" is over/u);
   expect(found).toContain('"Outside" leaves the window');
   expect(found).toMatch(/"A long text that is cut" is cut/u);
+});
+
+test("uxq_1_8_a_second_primary_button_is_counted_on_the_screen_or_in_the_open_dialog", async ({
+  page,
+}) => {
+  const primary = '<button data-emphasis="primary">Do it</button>';
+  await open(page, `${primary}<p>One</p>`);
+  expect(await page.evaluate(primaryButtons)).toBe(1);
+  await open(page, `${primary}${primary}`);
+  expect(await page.evaluate(primaryButtons)).toBe(2);
+  await open(page, `${primary}${primary}<div role="dialog">${primary}</div>`);
+  expect(await page.evaluate(primaryButtons)).toBe(1);
 });

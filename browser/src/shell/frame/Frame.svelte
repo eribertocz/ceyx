@@ -287,6 +287,22 @@
     padding-inline: var(--space-16);
   }
 
+  /*
+   * What a screen marks with `data-sticks` stays in sight right under the top bar: the header of a
+   * list; `apart`, with room between them; `whole`, no taller than the window under the bar.
+   */
+  .frame :global([data-sticks]) {
+    inset-block-start: var(--over);
+  }
+
+  .frame :global([data-sticks="apart"]) {
+    inset-block-start: calc(var(--over) + var(--space-24) + var(--space-4));
+  }
+
+  .frame :global([data-sticks="whole"]) {
+    max-block-size: calc(100dvh - var(--over) - var(--space-24));
+  }
+
   /* The line ends where the content does. */
   .told {
     padding-block-end: var(--space-8);

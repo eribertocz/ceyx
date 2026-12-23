@@ -121,6 +121,7 @@
     keyOf={({ folder }: PlacedFolder) => folder.id.text}
     levelOf={({ level }: PlacedFolder) => level}
     loading={properties.tree === undefined}
+    lines={properties.narrow && properties.ports.severalIssuers ? 3 : 2}
     empty={{ cause: "folders.empty", icon: "folder-open" }}
     onView={(inView: readonly PlacedFolder[]) => access.view(inView.map(({ folder }) => folder))}
   >

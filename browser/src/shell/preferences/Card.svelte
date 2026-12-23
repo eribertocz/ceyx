@@ -47,6 +47,7 @@
   }
 
   .heading {
-    scroll-margin-block-start: calc(var(--over) + var(--space-24) + var(--space-4));
+    /* Under the top bar, whose height is the scroll padding of the window (DSG-5.7). */
+    scroll-margin-block-start: calc(var(--space-24) + var(--space-4));
   }
 </style>

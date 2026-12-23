@@ -43,9 +43,26 @@ export function misplaced(): string[] {
     found.push(`the page scrolls sideways: ${String(document.documentElement.scrollWidth)} px`);
   }
 
+  /** What is seen of `box`, of `element`: a part scrolled out of what holds it is over nothing. */
+  const seenOf = (element: Element, box: DOMRect): DOMRect => {
+    let [top, bottom] = [box.top, box.bottom];
+    for (let each = element.parentElement; each !== null; each = each.parentElement) {
+      const { overflowY, position } = getComputedStyle(each);
+      if (overflowY === "auto" || overflowY === "scroll") {
+        const holder = each.getBoundingClientRect();
+        [top, bottom] = [Math.max(top, holder.top), Math.min(bottom, holder.bottom)];
+      }
+      if (position === "fixed") {
+        break;
+      }
+    }
+    return new DOMRect(box.x, top, box.width, Math.max(0, bottom - top));
+  };
+
   interface Part {
     readonly element: Element;
     readonly box: DOMRect;
+    readonly seen: DOMRect;
     readonly layer: Element | null;
   }
   const parts: Part[] = [];
@@ -53,7 +70,7 @@ export function misplaced(): string[] {
   for (const element of document.body.querySelectorAll(controls)) {
     const box = element.getBoundingClientRect();
     if (isSeen(element) && box.width > 1 && box.height > 1) {
-      parts.push({ element, box, layer: layerOf(element) });
+      parts.push({ element, box, seen: seenOf(element, box), layer: layerOf(element) });
     }
   }
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -70,7 +87,12 @@ export function misplaced(): string[] {
         ? new DOMRect(own.x, own.y, Math.min(own.width, box.width), own.height)
         : box;
       if (drawn.width > 1 && drawn.height > 1) {
-        parts.push({ element, box: drawn, layer: layerOf(element) });
+        parts.push({
+          element,
+          box: drawn,
+          seen: seenOf(element, drawn),
+          layer: layerOf(element),
+        });
       }
     }
   }
@@ -85,9 +107,9 @@ export function misplaced(): string[] {
     for (const other of parts.slice(index + 1)) {
       const isInside = one.element.contains(other.element) || other.element.contains(one.element);
       const across =
-        Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left);
+        Math.min(one.seen.right, other.seen.right) - Math.max(one.seen.left, other.seen.left);
       const down =
-        Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top);
+        Math.min(one.seen.bottom, other.seen.bottom) - Math.max(one.seen.top, other.seen.top);
       if (!isInside && one.layer === other.layer && across > 1 && down > 1) {
         found.push(`${nameOf(one.element)} is over ${nameOf(other.element)}`);
       }
