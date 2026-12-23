@@ -164,7 +164,7 @@ opened for 0.3.0; a fix, a text, a check or a tool found later joins the open is
 | # | Step | Who |
 |---|---|---|
 | R2 | The gates of CIN-4.2: `check_rule_coverage.py --version 0.3.0` passes; every check of CIN-1.4 from 0.3.0 green (`isolation`, `silence`, `upgrade`, `full-matrix` on the last commit) | Specification author |
-| R3 | The reference images of 0.3.0 approved (FLU-6.5) | Maintainer |
-| R4 | The manual checklist TST-2.2 signed, in Spanish and English, for the paths of the library (folders and permissions; import and find), and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
+| R3 | The reference images of 0.3.0 approved (FLU-6.5): approved on 2026-12-22 as functional and provisional (#779) | Maintainer |
+| R4 | Moved to 0.4.0 on 2026-12-22, and said so in the release notes. The manual checklist TST-2.2 signed, in Spanish and English, for the paths of the library (folders and permissions; import and find), and the pass on real phones (TST-3.4) | Maintainer, or whoever they name |
 | R5 | `spec/releases/0.3.0.md`: every change of contract, default and rule; first, the new required key `keys.signing` | Specification author |
 | R6 | The tag `v0.3.0` and the release, as "How a version is closed" of `.claude/lessons.md` says | Maintainer |
