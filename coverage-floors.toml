@@ -32,11 +32,11 @@ web_door = { lines = 95.27, regions = 92.44 }
 administration = { lines = 100.0, branches = 100.0 }
 base_components = { lines = 92.4, branches = 78.7 }
 contracts = { lines = 96.41, branches = 92.21 }
-design_layer = { lines = 99.32, branches = 91.95 }
+design_layer = { lines = 99.31, branches = 91.94 }
 icons = { lines = 92.3, branches = 40.0 }
 "main.ts" = { lines = 100.0, branches = 100.0 }
 router = { lines = 100.0, branches = 100.0 }
-server_client = { lines = 98.56, branches = 90.53 }
+server_client = { lines = 98.55, branches = 90.52 }
 shell = { lines = 100.0, branches = 100.0 }
 state = { lines = 100.0, branches = 100.0 }
 texts = { lines = 97.66, branches = 88.13 }

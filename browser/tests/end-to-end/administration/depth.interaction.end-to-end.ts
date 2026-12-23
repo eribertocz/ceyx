@@ -58,3 +58,10 @@ test("nav_21_9_the_test_case_10_the_areas_scroll_sideways_and_the_page_does_not"
   expect(link?.left).toBeGreaterThanOrEqual(room?.left ?? 0);
   expect(link?.right).toBeLessThanOrEqual((room?.right ?? 0) + 0.5);
 });
+
+test("nav_19_4_the_dialog_of_tags_opens_with_the_focus_on_its_field", async ({ page, t }) => {
+  await openScene(page, "folders", 1440);
+  await page.getByRole("button", { name: t("item.menu", { name: "Budget review" }) }).click();
+  await page.getByRole("menuitem", { name: t("item.tags"), exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
+});

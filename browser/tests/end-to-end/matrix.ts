@@ -86,8 +86,8 @@ function testFilesOf(kind: Kind, appearance: Appearance, language: Language): st
 }
 
 /**
- * The project every other one depends on: it copies the icons into `src/icons/svg/` before the
- * test page is first asked for, as the build does (technology 9.4).
+ * The project every other one depends on: it checks the icons the server of the test page copied
+ * into `src/icons/svg/` before it served it, as the build does (technology 9.4).
  */
 const iconsProject: Project = { name: "icons", testDir: "./page", testMatch: "icons.setup.ts" };
 
