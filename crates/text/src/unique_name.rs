@@ -15,6 +15,13 @@ pub struct UniqueName(String);
 
 impl UniqueName {
     /// The unique-name form of `text` (CNV-4.2).
+    ///
+    /// ```
+    /// use ceyx_text::unique_name::UniqueName;
+    ///
+    /// assert_eq!(UniqueName::of("CAFÉ"), UniqueName::of("cafe\u{301}"));
+    /// assert_ne!(UniqueName::of("Cafe"), UniqueName::of("Café"));
+    /// ```
     #[must_use]
     pub fn of(text: &str) -> Self {
         let composed = ComposingNormalizerBorrowed::new_nfc().normalize(text);
@@ -28,6 +35,12 @@ impl UniqueName {
     }
 
     /// The form as text, whose UTF-8 bytes the name claim hashes (CON-52.1).
+    ///
+    /// ```
+    /// use ceyx_text::unique_name::UniqueName;
+    ///
+    /// assert_eq!(UniqueName::of("Papá").as_str(), "papá");
+    /// ```
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

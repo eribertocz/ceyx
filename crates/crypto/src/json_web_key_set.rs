@@ -54,6 +54,14 @@ pub(crate) enum KeySelection<'set> {
 impl JsonWebKeySet {
     /// The signing keys of the key set `document`.
     ///
+    /// ```
+    /// use ceyx_crypto::{JsonWebKeySet, NotAKeySet};
+    ///
+    /// let nothing_to_verify_with = JsonWebKeySet::read(br#"{"keys":[{"kty":"oct","kid":"1"}]}"#);
+    /// assert_eq!(nothing_to_verify_with, Ok(JsonWebKeySet::default()));
+    /// assert_eq!(JsonWebKeySet::read(br#"{"keys":"none"}"#), Err(NotAKeySet));
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`NotAKeySet`] when `document` is not a JSON Web Key Set.

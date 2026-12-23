@@ -106,6 +106,7 @@
   style:--columns={columns.length}
   style:--rows-in-view={Math.max(1, Math.min(rowsInView, items.length))}
 >
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex (a region that scrolls is reached by keyboard, ENG-3.16) -->
   <div class="scroller" tabindex={items.length > rowsInView ? 0 : undefined} bind:this={body}>
     <div
       role="table"

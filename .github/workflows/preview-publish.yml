@@ -1,21 +1,22 @@
-# Publishes the preview of a pull request (CIN-3.6, FLU-6.4) and removes it when the pull request
-# closes. Both events run the code of `main`: `workflow_run` and `pull_request_target` take this
-# file from the default branch, and no job checks out, installs or runs anything of the pull
-# request. It publishes when the run of `ci` ends, whatever its other checks gave (CIN-3.17). The
-# artifact `preview`, built by the job `preview` of `ci.yml` without any secret, is only static
-# files that are uploaded as they are; the files that would make Cloudflare Pages run code
-# (`_worker.js`, `_routes.json`, `functions/`) are removed first.
+# Publishes the preview of a pull request and removes those of closed pull requests (CIN-3.6,
+# FLU-6.4), at the end of each run of `ci`, whatever its checks gave (CIN-3.17). `workflow_run`
+# takes this file from the default branch, so it runs the code of `main`, and no job checks out,
+# installs or runs anything of the pull request. The artifact `preview`, built by the job
+# `preview` of `ci.yml` without any secret, is only static files that are uploaded as they are; the
+# files that would make Cloudflare Pages run code (`_worker.js`, `_routes.json`, `functions/`) are
+# removed first.
 #
 # The host is Cloudflare Pages, project `ceyx-preview`, every deployment behind Cloudflare Access.
 # Pull request N is deployed as the branch `pr-N`, never the production branch, with
 # `npx --yes wrangler@4.173.1 pages deploy`; its address goes in one comment on the pull request,
-# updated on each run. When the pull request closes, the deployments of `pr-N` are deleted
-# through the Cloudflare API. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` come from the
-# GitHub environment `preview` and from nowhere else; without them nothing is published or
-# removed and the summary of the run says so. A run of `ci` without the artifact (a pull
-# request of kind `text`), or whose commit is no longer the head of an open pull request,
-# publishes nothing and comments nothing.
+# updated on each run. Then the deployments of every `pr-N` whose pull request is closed are
+# deleted through the Cloudflare API, also when nothing was published. `CLOUDFLARE_API_TOKEN` and
+# `CLOUDFLARE_ACCOUNT_ID` come from the GitHub environment `preview` and from nowhere else; without
+# them nothing is published or removed and the summary of the run says so. A run of `ci` without
+# the artifact (a pull request of kind `text`, or a push to `main`), or whose commit is no longer
+# the head of an open pull request, publishes nothing and comments nothing.
 #
+# One job does both, so that the end of a run of `ci` takes one place in the wait of CIN-3.17.
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); nothing is retried
 # (CIN-3.3).
 name: preview-publish
@@ -24,19 +25,13 @@ on:
   workflow_run:
     workflows: [ci]
     types: [completed]
-  pull_request_target:
-    types: [closed]
 
 permissions: {}
 
 jobs:
   publish:
     name: publish
-    if: >-
-      ${{ github.event_name == 'workflow_run' &&
-      github.event.workflow_run.event == 'pull_request' }}
-    # CIN-3.17: in the one group of the repository, through this job, so that a run whose job
-    # does not run takes no place in the wait.
+    # CIN-3.17: in the one group of the repository, through this job.
     concurrency:
       group: ${{ github.repository }}
       cancel-in-progress: false
@@ -53,6 +48,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT: ${{ github.event.workflow_run.event }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
@@ -65,6 +61,7 @@ jobs:
             echo "publish=false" >> "${GITHUB_OUTPUT}"
             exit 0
           }
+          [ "${EVENT}" = pull_request ] || skip "the run is not of a pull request"
           number="$(gh api -X GET "repos/${REPOSITORY}/pulls" -f state=open \
             -f head="${HEAD_OWNER}:${HEAD_BRANCH}" \
             --jq "map(select(.head.sha == \"${HEAD_SHA}\")) | .[0].number // empty")"
@@ -116,22 +113,11 @@ jobs:
               --silent
           fi
           echo "Preview published: ${address}" >> "${GITHUB_STEP_SUMMARY}"
-  remove:
-    name: remove
-    if: ${{ github.event_name == 'pull_request_target' }}
-    # CIN-3.17: in the one group of the repository, through this job, so that a run whose job
-    # does not run takes no place in the wait.
-    concurrency:
-      group: ${{ github.repository }}
-      cancel-in-progress: false
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: preview
-    permissions: {}
-    steps:
-      - name: Delete the deployments of the branch pr-N
+      - if: ${{ !cancelled() }}
+        name: Delete the deployments of the pull requests that are closed
         env:
-          NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -147,20 +133,23 @@ jobs:
             curl --fail --silent --show-error \
               --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$@"
           }
-          deployments=()
+          deployments=""
           page=1
           pages=1
           while [ "${page}" -le "${pages}" ]; do
             answer="$(call "${api}?env=preview&page=${page}")"
             pages="$(jq '.result_info.total_pages // 1' <<< "${answer}")"
-            mapfile -t found < <(jq -r --arg branch "pr-${NUMBER}" \
-              '.result[] | select(.deployment_trigger.metadata.branch == $branch) | .id' \
-              <<< "${answer}")
-            deployments+=("${found[@]}")
+            deployments+="$(jq -r '.result[] | [.deployment_trigger.metadata.branch // "", .id]
+              | select(.[0] | test("^pr-[0-9]+$")) | join(" ")' <<< "${answer}")"$'\n'
             page=$((page + 1))
           done
-          for deployment in "${deployments[@]}"; do
-            call --request DELETE "${api}/${deployment}?force=true" > /dev/null
+          closed=0
+          for branch in $(cut -d " " -f 1 <<< "${deployments}" | sort -u); do
+            state="$(gh api "repos/${REPOSITORY}/pulls/${branch#pr-}" --jq .state)"
+            [ "${state}" = closed ] || continue
+            closed=$((closed + 1))
+            for deployment in $(sed -n "s/^${branch} //p" <<< "${deployments}"); do
+              call --request DELETE "${api}/${deployment}?force=true" > /dev/null
+            done
           done
-          echo "Preview removed: ${#deployments[@]} deployments of pr-${NUMBER} deleted." \
-            >> "${GITHUB_STEP_SUMMARY}"
+          echo "Previews removed: those of ${closed} closed pull requests." >> "${GITHUB_STEP_SUMMARY}"

@@ -26,6 +26,48 @@ pub struct SizeAdjust {
 
 impl SizeAdjust {
     /// The percentage in hundredths: 8 850 for 88.50 %.
+    ///
+    /// ```
+    /// use ceyx_images::check_typeface_file;
+    ///
+    /// # /// A WOFF2 file, its Brotli stream stored, of a font whose glyphs all have one advance.
+    /// # fn typeface(ascender: i16) -> Vec<u8> {
+    /// #     let ranges = [(0x20_u32, 0x7e_u32), (0xa0, 0xff), (0x2026, 0x2026), (0x202f, 0x202f), (0x2212, 0x2212)];
+    /// #     let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 10, 0, 0, 0, 12, 0, 12, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 5];
+    /// #     for (first, last) in ranges {
+    /// #         cmap.extend([first, last, 1].map(u32::to_be_bytes).concat());
+    /// #     }
+    /// #     let mut head = vec![0; 54];
+    /// #     head[..4].copy_from_slice(&[0, 1, 0, 0]);
+    /// #     head[12..16].copy_from_slice(&0x5f0f_3cf5_u32.to_be_bytes());
+    /// #     head[18..20].copy_from_slice(&2048_u16.to_be_bytes());
+    /// #     let mut hhea = vec![0; 36];
+    /// #     hhea[..4].copy_from_slice(&[0, 1, 0, 0]);
+    /// #     hhea[4..6].copy_from_slice(&ascender.to_be_bytes());
+    /// #     hhea[6..8].copy_from_slice(&(-494_i16).to_be_bytes());
+    /// #     hhea[35] = 1;
+    /// #     let hmtx = vec![2, 88, 0, 0];
+    /// #     let directory = [0, 88, 1, 54, 2, 36, 3, 4];
+    /// #     let tables = [cmap, head, hhea, hmtx].concat();
+    /// #     let block = (u32::try_from(tables.len()).unwrap() - 1) << 4 | 1 << 20;
+    /// #     let stream = [&block.to_le_bytes()[..3], &tables, &[3]].concat();
+    /// #     let length = |bytes: usize| u32::try_from(bytes).unwrap().to_be_bytes();
+    /// #     [
+    /// #         b"wOF2\0\x01\0\0".as_slice(),
+    /// #         &length(48 + directory.len() + stream.len()),
+    /// #         &[0, 4, 0, 0],
+    /// #         &length(tables.len() + 76),
+    /// #         &length(stream.len()),
+    /// #         &[0; 24],
+    /// #         &directory,
+    /// #         &stream,
+    /// #     ]
+    /// #     .concat()
+    /// # }
+    /// // `typeface` gives a file with everything DSG-4.11 asks and the ascender given; Inter's is 1 984.
+    /// let twice_as_tall = check_typeface_file(&typeface(4_462)).unwrap();
+    /// assert_eq!(twice_as_tall.size_adjust().unwrap().hundredths_of_percent(), 5_000);
+    /// ```
     #[must_use]
     pub const fn hundredths_of_percent(self) -> i64 {
         self.hundredths_of_percent
