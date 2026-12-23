@@ -3,14 +3,14 @@
   the cards of the person, of language and formats, of appearance and of the sessions, in a column
   at most 760 px wide, with the index of its sections at its start side from 1 024 px (NAV-14.1).
   "Saved" shows beside the `h1` once a change is saved, until the next change, and is said once by
-  the screen's one polite live region (NAV-14.4, NAV-6.9), as is each failure (ERR-5.6).
+  the one polite live region the root draws (NAV-14.4, NAV-6.9), as is each failure (ERR-5.6).
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
 
   import { Chip, catalogInUse, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
-  import { Announcer, LiveRegion, say } from "../announce";
+  import type { Announcer } from "../announce";
   import type { Language, TextKey } from "../../texts";
   import AppearanceCard from "./AppearanceCard.svelte";
   import { formatsChoices, type Choice } from "./choices";
@@ -27,9 +27,11 @@
   interface Properties {
     /** What the screen is drawn from. */
     source: PreferencesSource;
+    /** What the live region of the screen says. */
+    announcer: Announcer;
   }
 
-  const { source }: Properties = $props();
+  const { source, announcer }: Properties = $props();
 
   const catalog = catalogInUse();
   let view: EditorView = $state(untrack(() => source.editor.view));
@@ -47,21 +49,17 @@
   );
   const person = $derived(view.person);
 
-  const announcer = new Announcer(() => undefined);
-  let failures = 0;
-
   /** Says `failure`, a new failure of the screen, once in the live region (ERR-5.6). */
   function announceFailure(failure: TextKey | undefined, previous: TextKey | undefined): void {
     if (failure !== undefined && failure !== previous) {
-      failures += 1;
-      announcer.error(`preferences-failure-${String(failures)}`, failure);
+      announcer.say(failure);
     }
   }
 
   /** Shows `next`, saying "Saved" once when it is newly saved (NAV-14.4). */
   function showView(next: EditorView): void {
     if (next.saved && !view.saved) {
-      announcer.content = say(announcer.content, { kind: "text", text: "preferences.saved" });
+      announcer.say("preferences.saved");
     }
     announceFailure(next.failure?.message, view.failure?.message);
     view = next;
@@ -98,7 +96,6 @@
     <SectionIndex />
   {/if}
   <div class="column">
-    <LiveRegion {announcer} />
     <div class="ceyx-head">
       <div class="ceyx-stack">
         <h1 class="ceyx-title">{textIn(catalog, "screen.preferences")}</h1>
