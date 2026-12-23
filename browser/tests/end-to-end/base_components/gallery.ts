@@ -44,7 +44,9 @@ export function output(page: Page, name: string) {
 
 /**
  * Waits until nothing on `page` is in the middle of a movement but the marks of waiting. A control
- * that was pressed is waited for too: it moves back once its `data-pressed` leaves.
+ * that was pressed is waited for too: it moves back once its `data-pressed` leaves. What was just
+ * drawn starts to move with the frame that draws it, and WebKit tells of it one frame later, so two
+ * frames go by before each look.
  */
 export async function settled(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -52,12 +54,13 @@ export async function settled(page: Page): Promise<void> {
       movement.playState !== "finished" &&
       movement.effect?.getComputedTiming().endTime !== Infinity;
     for (;;) {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
       const moving = document.getAnimations().filter(isMoving);
       if (moving.length === 0 && document.querySelector("[data-pressed]") === null) {
         return;
       }
       await Promise.allSettled(moving.map((movement) => movement.finished));
-      await new Promise(requestAnimationFrame);
     }
   });
 }

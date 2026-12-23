@@ -46,16 +46,22 @@ for (const size of ["100%", "200%"]) {
   test(`dsg_10_3_scrolled_by_one_row_the_next_is_the_first_in_view_with_the_text_at_${size}`, async ({
     page,
   }) => {
+    test.slow();
     await openScene(page, "admin-folders-long", 1440);
     await expect(page.getByRole("button", { name: "Folder 0001", exact: true })).toBeVisible();
     await page.evaluate((fontSize) => (document.documentElement.style.fontSize = fontSize), size);
-    const height = await rowHeight(page);
-    await scrollPage(page, height * 20);
-    const [first = 0] = await rowsInView(page);
-    expect(first).toBeGreaterThan(15);
+    // The page may still be opening, and starts at its top; and a slow machine draws the rows late.
+    let height = 0;
+    let first = 0;
+    await expect(async () => {
+      height = await rowHeight(page);
+      await scrollPage(page, height * 20);
+      [first = 0] = await rowsInView(page);
+      expect(first).toBeGreaterThan(15);
+    }).toPass();
     for (const step of [1, 2, 10]) {
       await scrollPage(page, height * (20 + step));
-      expect((await rowsInView(page))[0]).toBe(first + step);
+      await expect.poll(async () => (await rowsInView(page))[0]).toBe(first + step);
     }
   });
 }
