@@ -39,6 +39,8 @@ describe("the lists of the person (UXQ-5.5, NAV-21.5)", () => {
     const { shown, names } = lists(record(["d_one"], ["f_one"]));
     shown.change({ favorites: [] });
     shown.change({ pinned: [id("f_two")] });
+    shown.held(record(["d_one"], ["f_one"]));
+    expect(names()).toEqual({ favorites: [], pinned: ["f_two"] });
     shown.held(record(["d_one"], ["f_two"]));
     expect(names()).toEqual({ favorites: [], pinned: ["f_two"] });
     shown.held(record([], ["f_one"]));

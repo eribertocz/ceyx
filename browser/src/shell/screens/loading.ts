@@ -3,14 +3,11 @@
  * pointer or the focus reaches a link that leads to it. A chunk that could not be loaded is asked
  * for again the next time.
  */
-import type { Component } from "svelte";
-
 import { addressOf } from "../../router";
 import type { FramedScreen } from "../frame/screens";
-import type { ScreenProperties } from "./context";
 
-/** A screen as its chunk gives it. */
-export type ScreenComponent = Component<ScreenProperties>;
+/** A screen as its chunk gives it: each has the properties of Home, `ScreenProperties`. */
+export type ScreenComponent = typeof import("./HomeScreen.svelte").default;
 
 /** What loads the chunk of each screen. */
 const CHUNKS: Readonly<Record<FramedScreen, () => Promise<{ default: ScreenComponent }>>> = {

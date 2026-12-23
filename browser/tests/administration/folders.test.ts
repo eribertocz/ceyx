@@ -2,7 +2,7 @@
 // Folders (NAV-18, NAV-16.3, NAV-12.3): the tree, the open folder, its list in pages, the menu of
 // an item, the states, and the test cases of NAV-18 that a test in jsdom can show.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import "../base_components/resize_observer";
 import FolderView from "../../src/administration/folders/FolderView.svelte";
@@ -223,6 +223,18 @@ describe("the list in pages (NAV-18.3, NAV-12.3)", () => {
     const row = view.getByText("Checked").closest("[role='row']");
     expect(row?.textContent).toContain("Reviewed");
     expect(row?.querySelector("[data-icon='badge-check']")).not.toBeNull();
+  });
+
+  test("nav_18_3_beside_the_tree_with_little_room_the_kind_stands_under_the_name", async () => {
+    const room = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
+    const library = threeLevels();
+    library.entries.push(entry("d_a", "Alpha", "f_sales", ["view"]));
+    const { view } = await drawAt(library, "f_sales", 1024);
+    const name = await view.findByText("Alpha");
+    const headers = view.getAllByRole("columnheader").map((each) => each.textContent?.trim());
+    expect(headers).toEqual(["Name", "Last published", "Reviewed"]);
+    expect(name.closest(".ceyx-stack")?.textContent).toContain("Dashboard");
+    room.mockRestore();
   });
 
   test("nav_18_3_the_name_of_a_folder_is_a_link_and_of_an_entry_text_never_published", async () => {

@@ -40,7 +40,7 @@
       </p>
       <p class="ceyx-beside ceyx-second">
         <span>{textIn(catalog, "admin.health.checked_at")}</span>
-        <span>{momentText(new Date(reading.readAt).toISOString(), formats)}</span>
+        <span>{momentText(reading.readAt, formats)}</span>
       </p>
     </div>
   {/if}
