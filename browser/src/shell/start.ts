@@ -10,7 +10,7 @@
  * reload (DSG-9.2, NAV-14.4). Signed in, a link to an address of a screen opens through the router,
  * without loading the page, and each address shown is read for what it shows (NAV-1.3, NAV-16.1).
  */
-import { designStylesheet, type SystemAppearance } from "../design_layer";
+import { designStylesheet, typefaceReady, type SystemAppearance } from "../design_layer";
 import { type HistoryPort, Router, browserHistory, memoryHistory } from "../router";
 import { browserPorts, type Ports, type StreamMessage, versionHeardPorts } from "../server_client";
 import {
@@ -93,6 +93,12 @@ export function browserEnvironment(): ShellEnvironment {
 
 /** What removes the Shell from the page. */
 export type StopShell = () => void;
+
+/**
+ * The longest the first drawing waits for the typeface, in milliseconds, while the first answers of
+ * the server are read too: on a connection that slow the text is drawn in the next family.
+ */
+const TYPEFACE_WAIT = 3000;
 
 /** Removes nothing: the Shell drew nothing. */
 const NOTHING_DRAWN: StopShell = () => undefined;
@@ -285,7 +291,8 @@ function startSignedIn(
  * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Every call hears the
  * version of the server that answers, for the reload offer (ADM-11.2), and the outcome of
  * each act, for the read-only line (REL-6.4). Signed in, the session
- * part reads the event stream and draws the session warning (SGN-4.7).
+ * part reads the event stream and draws the session warning (SGN-4.7). Nothing is drawn before the
+ * typeface is there, so that no text moves when it comes (UXQ-1.2).
  */
 export async function startShell(
   page: Document,
@@ -307,6 +314,7 @@ export async function startShell(
       },
     },
   };
+  const typeface = Promise.race([typefaceReady(page), environment.ports.wait(TYPEFACE_WAIT)]);
   const calls = new ServerCalls(environment.ports);
   const read = await calls.installation();
   if (read.kind !== "document") {
@@ -323,6 +331,7 @@ export async function startShell(
   const person = personOf(page, calls, environment.system, installation, catalog, root);
   const recorded = new CallsOfRecord(environment.ports, person.record);
   const signIn = await signInOf(recorded, environment, installation);
+  await typeface;
   if (signIn !== undefined) {
     return startSignIn(page, target, environment, calls, installation, signIn);
   }
