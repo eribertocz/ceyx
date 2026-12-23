@@ -12,19 +12,20 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 - **Plan:** `spec/status.md`, eight issues (#772 to #779), approved on 2026-12-23 with up to five
   sessions at once.
-- **Approved to start:** #772, #773, #777 and #778; then #774 and #775, which need #772.
-- **Waiting for the final sketches (FLU-6.6):** #779 and #776. The 25 sketches of the direction
-  "Depth" (DSG-12) are one page the maintainer opens in the browser; the link is in the comments of
-  #779. They want a page, never an image, and a finish that goes beyond it (UXQ-5, UXQ-6).
+- **Started on 2026-12-23:** #772, #773, #791 (replaces #777), #778 and #779; then #774 and #775,
+  which need #772, and #776, which needs #779.
+- **Final sketches (FLU-6.6):** the 25 of the direction "Depth" (DSG-12) were approved on 2026-12-23
+  as the least the screens must be; the link is in #779. The maintainer wants a page, never an image,
+  and a finish that goes beyond it (UXQ-5, UXQ-6).
 - **Paired branches:** `spec/delivery-contracts` (#775, #776), `spec/browser-lint` (#778, which merges
   first of its wave: it takes the matrix of CI from four parts to eight), `spec/depth` (#779, the
-  tokens of DSG-12; not written yet).
+  tokens of DSG-12 and the rules of the finished screens).
 - **Before the tag of 0.4.0:** the maintainer makes the package of the image public (`ghcr.io`).
 
 ## Neighbors (RDM-9.1)
 
-- Accipiter 0.4.0, Menura 1.5.0, Mergus 0.7.0, `ornis` 0.2.0. Dates on ornis#28.
-- 0.5.0 waits for Accipiter 0.7.0, "Discover".
+- Read on 2026-12-23: Accipiter 0.5.1, Menura 1.6.2, Mergus 0.8.0, `ornis` 0.2.1.
+- 0.5.0 waits for Accipiter 0.7.0, "Discover", estimated for 2026-12-31.
 - Mergus: we owe it signed statements in the test kit, and the icons map, play, settings and
   layers, before 0.17.0, and a manifest field for the tree before 0.19.0. It owes us its trial in
   Firefox and WebKit (its 0.10) and its measured size (its 0.11).
@@ -35,7 +36,8 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
   done in 0.4.0 on its new screens. The notes of 0.3.0 say so.
 - The screens of 0.2.0 and 0.3.0 are approved as functional and provisional only (#779).
 - The ontology of Apache Ossie is awaited by the platform (6.7): at each reading of the neighbors
-  (RDM-9.2), see whether Ossie released it and what Menura and Accipiter plan.
+  (RDM-9.2), see whether Ossie released it. Menura plans it, tentatively, for 1.13.0 to 1.15.0;
+  Accipiter follows Menura (its decision 0110).
 - Before the plan of 0.5.0: the first comparison of UXQ-2.4; the split of the check (CON-6, CON-36)
   by stage; how the definition as a file is handed over (EXP-7.1).
 - `preview-publish` fails to start each time a pull request closes (`startup_failure`), at least

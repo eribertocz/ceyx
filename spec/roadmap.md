@@ -243,10 +243,10 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 
 | Neighbor | Last release read | Read on | What Ceyx uses of it |
 |---|---|---|---|
-| Accipiter | 0.4.0, which pins Menura 1.5.0 and reads the publications of Mergus 0.7.0 | 2026-12-19 | Ceyx 0.3.0 calls no Accipiter (RDM-4.4). Ceyx 0.5.0 waits for Accipiter 0.7.0, "Discover", on 2027-01-02, and Ceyx 0.11.0 for Accipiter 0.11.0, "Jobs", on 2027-01-22 (the board of the platform, ornis#28, read on 2026-12-20) |
-| Menura | 1.5.0 | 2026-12-19 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5) |
-| Mergus | 0.7.0 | 2026-12-19 | Nothing before the Host (0.17.0, RDM-5.11) |
-| `ornis` | 0.2.0, with `ornis-delivery` | 2026-12-22 | Ceyx 0.4.0 delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42) |
+| Accipiter | 0.5.1, which adds the full audit log, the storage in a local folder and the bundle of trusted authorities; its 0.6.0 pins Menura 1.6.2 and reads Mergus 0.8.0 | 2026-12-23 | Ceyx 0.4.0 calls no Accipiter beyond 0.2.0. Ceyx 0.5.0 waits for Accipiter 0.7.0, "Discover", estimated for 2026-12-31, and Ceyx 0.11.0 for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
+| Menura | 1.6.2, whose compiled plan has the terms of the filters, and whose releases follow C6 | 2026-12-23 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
+| Mergus | 0.8.0, "Run unattended" | 2026-12-23 | Nothing before the Host (0.17.0, RDM-5.11) |
+| `ornis` | 0.2.1 | 2026-12-23 | Ceyx 0.4.0 delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42) |
 
 - **RDM-9.2.** The specification author reads the last release of each neighbor, its release
   notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at four
