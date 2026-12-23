@@ -15,7 +15,7 @@ const HARNESS = `/@fs${fileURLToPath(new URL("harness.ts", import.meta.url))}`;
 /** The module `harness.ts`, as the page loads it. */
 interface HarnessModule {
   /** Draws the scene `name`. */
-  readonly mountScene: (name: string) => void;
+  readonly mountScene: (name: string) => Promise<void>;
 }
 
 /** The two widths of the reference images (FLU-6.4): a phone and a computer. */
@@ -28,11 +28,18 @@ export async function openScene(page: Page, scene: Scene, width: number): Promis
   await page.evaluate(
     async ([address, name]) => {
       const harness = (await import(/* @vite-ignore */ address)) as HarnessModule;
-      harness.mountScene(name);
+      await harness.mountScene(name);
     },
     [HARNESS, scene] as const,
   );
   await expect(page.getByRole("main")).toBeVisible();
+}
+
+/** Waits until what the scene of `page` reads is drawn: rows, cards or figures, and none waiting. */
+export async function contentsDrawn(page: Page): Promise<void> {
+  const contents = "[role='row'][aria-rowindex], article, .ceyx-figure";
+  await expect(page.getByRole("main").locator(contents).first()).toBeVisible();
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
 }
 
 /** Makes the window as high as the page, so that the whole screen is in its image. */

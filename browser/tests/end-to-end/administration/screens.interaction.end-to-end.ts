@@ -59,7 +59,7 @@ test("nav_19_1_escape_closes_a_dialog_and_gives_the_focus_back_to_the_menu_butto
   const button = page.getByRole("button", { name: t("item.menu", { name: "Budget review" }) });
   await button.click();
   await page.getByRole("menuitem", { name: t("item.rename"), exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(button).toBeFocused();
@@ -150,7 +150,7 @@ test("nav_15_4_a_session_ended_by_the_keyboard_keeps_the_focus_in_the_list", asy
 test("nav_15_6_see_activity_shows_one_person_and_show_everyone_shows_all", async ({ page, t }) => {
   await openScene(page, "admin-activity-person", 1440);
   await openPersonActivity(page, t);
-  await expect(page.locator("body")).toHaveAttribute("data-opened", "/admin/activity");
+  await expect(page).toHaveURL(/\/admin\/activity$/u);
   const table = page.getByRole("table");
   await expect(table.getByText("Ana Ruiz")).toBeVisible();
   await expect(table.getByText("Luis Peña")).toBeHidden();

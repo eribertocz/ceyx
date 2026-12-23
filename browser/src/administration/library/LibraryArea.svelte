@@ -10,20 +10,22 @@
   import { onMount, untrack } from "svelte";
 
   import {
+    EmptyState,
     ErrorState,
     ListWithColumns,
     LoadMore,
     MenuButton,
     SegmentedControl,
+    Tile,
     catalogInUse,
     textIn,
   } from "../../base_components";
   import { widthOf } from "../../design_layer";
-  import { Icon } from "../../icons";
   import type { EntryDocument } from "../../server_client/calls/index";
+  import AreaHead from "../areas/AreaHead.svelte";
   import { countOf } from "../folders/dates";
   import { recover } from "../folders/done";
-  import { entryItem, kindTextOf, nothingToDo } from "../folders/items";
+  import { entryItem, kindTextOf } from "../folders/items";
   import { FolderNames } from "../folders/names.svelte";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import type { FolderPorts } from "../folders/ports";
@@ -40,15 +42,6 @@
 
   const properties: Properties = $props();
 
-  /** The Empty state of the list, never drawn: its line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: {
-      cause: "admin.library.empty",
-      action: "common.retry",
-      onAction: nothingToDo,
-    },
-  } as const;
-
   const catalog = catalogInUse();
   const ports = untrack(() => properties.ports);
   const names = new FolderNames(ports.calls);
@@ -60,8 +53,8 @@
     narrow
       ? [{ key: "name" as const, header: "folders.name" as const }]
       : [
-          { key: "name" as const, header: "folders.name" as const },
-          { key: "kind" as const, header: "folders.kind" as const },
+          { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
+          { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
           { key: "folder" as const, header: "admin.library.folder" as const },
           { key: "published" as const, header: "folders.last_published" as const },
         ],
@@ -86,16 +79,19 @@
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<div class="area">
-  <SegmentedControl
-    label="admin.library.show"
-    options={[
-      { value: "all", text: "admin.library.all" },
-      { value: "trash", text: "admin.library.trash" },
-    ]}
-    value={shown}
-    onChoose={show}
-  />
+<div class="ceyx-part">
+  <AreaHead area="library">
+    <SegmentedControl
+      label="admin.library.show"
+      options={[
+        { value: "all", text: "admin.library.all" },
+        { value: "trash", text: "admin.library.trash" },
+      ]}
+      value={shown}
+      labelLook="hidden"
+      onChoose={show}
+    />
+  </AreaHead>
   {#if list.state === "failed" && list.failure !== undefined}
     <ErrorState
       cause={list.failure.cause}
@@ -103,9 +99,11 @@
       onRetry={() => void list.load()}
     />
   {:else if list.state === "ready" && list.items.length === 0}
-    <p class="line">
-      {textIn(catalog, shown === "trash" ? "admin.library.trash.empty" : "admin.library.empty")}
-    </p>
+    <EmptyState
+      place="list"
+      icon={shown === "trash" ? "trash" : "library"}
+      cause={shown === "trash" ? "admin.library.trash.empty" : "admin.library.empty"}
+    />
   {:else}
     <ListWithColumns
       label={shown === "trash" ? "admin.library.trash" : "admin.library.all"}
@@ -113,34 +111,38 @@
       items={list.items}
       keyOf={(entry: EntryDocument) => entry.id.text}
       loading={list.state === "loading"}
-      {...EMPTY_STATE}
     >
+      {#snippet lead()}<Tile icon="layout-dashboard" />{/snippet}
+      {#snippet acts(entry: EntryDocument)}
+        <MenuButton
+          text={{ key: "item.menu", arguments: { name: entry.name } }}
+          icon="ellipsis"
+          look="quiet"
+          acts={libraryActs(entry, shown, ports.places.folder)}
+          onAct={() =>
+            void recover(ports, entryItem(entry), () =>
+              list.remove((each) => each.id.text === entry.id.text),
+            )}
+        />
+      {/snippet}
       {#snippet cell(entry: EntryDocument, column: Column)}
         {#if column === "name"}
-          <span class="name">
-            <Icon name="layout-dashboard" />
-            <span class="text">
-              <span>{entry.name}</span>
-              {#if narrow}<span class="under">
-                  {textIn(catalog, kindTextOf(entryItem(entry)))}
-                </span>{/if}
-            </span>
+          <span class="ceyx-stack">
+            <span class="ceyx-strong">{entry.name}</span>
+            {#if narrow}
+              <span class="ceyx-second">{textIn(catalog, kindTextOf(entryItem(entry)))}</span>
+            {/if}
           </span>
-          <MenuButton
-            text={{ key: "item.menu", arguments: { name: entry.name } }}
-            icon="ellipsis"
-            acts={libraryActs(entry, shown, ports.places.folder)}
-            onAct={() =>
-              void recover(ports, entryItem(entry), () =>
-                list.remove((each) => each.id.text === entry.id.text),
-              )}
-          />
-        {:else if column === "kind"}
-          {textIn(catalog, kindTextOf(entryItem(entry)))}
-        {:else if column === "folder"}
-          {folderOf(entry)}
         {:else}
-          {textIn(catalog, "folders.never_published")}
+          <span class="ceyx-second">
+            {#if column === "kind"}
+              {textIn(catalog, kindTextOf(entryItem(entry)))}
+            {:else if column === "folder"}
+              {folderOf(entry)}
+            {:else}
+              {textIn(catalog, "folders.never_published")}
+            {/if}
+          </span>
         {/if}
       {/snippet}
     </ListWithColumns>
@@ -153,37 +155,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .area {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
-  }
-
-  .text {
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-
-  .under,
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .under {
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-  }
-</style>

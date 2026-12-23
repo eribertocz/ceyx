@@ -261,7 +261,7 @@ are in 8.5 and 8.6.
 
 | Group | Tokens | Values in |
 |---|---|---|
-| `color` | The semantic roles; the declared pairs of text and surface | DSG-2.3, DSG-2.4 |
+| `color` | The semantic roles; the declared pairs of text and surface | DSG-2.3, DSG-2.4, DSG-12.1 |
 | `color.chart` | Categorical, sequential and diverging palettes; states; highlight and dimmed | DSG-3, DSG-6.2 |
 | `pattern` | The patterns that tell series apart without color | VIS-14.7 |
 | `font` | Families (interface, content set, fallback), the six sizes with their weight and line height | DSG-4.2, DSG-4.8, DSG-5.10 |
@@ -269,10 +269,11 @@ are in 8.5 and 8.6.
 | `radius` | Controls, panels, marks, full | DSG-5.2, DSG-5.10 |
 | `stroke` | Stroke widths; the focus ring and its offset | DSG-5.5, DSG-5.10 |
 | `layer` | The three layers | DSG-5.3 |
+| `shadow` | The three shadows, per theme, from 0.4.0 | DSG-12.2 |
 | `mark` | Smallest and largest bar thickness | DSG-5.10 |
 | `map` | The colors of the base map | DSG-5.10, MAP-3.1 |
 | `grid` | The row height and gap of the dashboard grid | DSG-5.10, LAY-1.1 |
-| `duration`, `easing`, `delay` | The three durations; `enter`, `exit`, `move`; `feedback`, `rest`, `long-wait` | DSG-7.1, DSG-5.10 |
+| `duration`, `easing`, `delay` | The three durations; `enter`, `exit`, `move`; `feedback`, `rest`, `long-wait`, `notice` | DSG-7.1, DSG-5.10 |
 | `row`, `panel-header` | Heights per density | DSG-5.4, DSG-5.10 |
 | `breakpoint` | The screen widths | DSG-5.6, DSG-5.10 |
 | `icon` | The three icon sizes | DSG-8.1, DSG-5.10 |
@@ -281,7 +282,7 @@ are in 8.5 and 8.6.
   `contracts/design-tokens/ceyx.design_tokens.json`. It has one group per theme (`light`, `dark`, `high-contrast-light`, `high-contrast-dark`)
   holding what changes with the theme: `color`, with the roles of DSG-2.3 (a pair "a / b" as two
   tokens, `<role>-surface` and `<role>-text`), `color.chart.<palette>.<slot>` (DSG-3.1), `color.chart.<palette>.outline.<slot>` for the
-  slots that have an outline step (DSG-3.6), and
+  slots that have an outline step (DSG-3.6), `shadow` (DSG-12.2), and
   `map` (DSG-5.10), whose tokens are aliases of that theme's roles where DSG-5.10 says so. Each
   theme group declares in `$extensions.ceyx.pairs` the pairs of DSG-2.4, each with
   `foreground`, `background` and `kind` (`text`, `large_text` or `mark`). Every other group is at
@@ -388,7 +389,7 @@ are in 8.5 and 8.6.
 | 22 | The tokens document against the design system | Every value DSG names is a token and the reverse, in the four themes and two densities | CON-23.1, CON-23.4 |
 | 23 | The theme or density changes while a piece is open | `theme` carries the new values; the piece follows | CON-23.3 |
 | 24 | A token removed between two releases of one major version | CI fails | CON-23.3 |
-| 25 | The pairs of the file of 0.2.0 in the four themes | 65 pairs per theme, 260 in all, each passing DSG-2.1 or DSG-1.5 | CON-23.5, DSG-2.4 |
+| 25 | The pairs of the file of 0.4.0 in the four themes | 74 pairs per theme, 296 in all, each passing DSG-2.1 or DSG-1.5 | CON-23.5, DSG-2.4 |
 | 26 | The file of 0.2.0 holds a token of `pattern` (VIS-14.7) | The test of CON-23.4 fails: its rule enters in 0.6.0 | CON-23.5 |
 | 25 | One module answers the search after 2 seconds, another fails | The first is added when it answers; the second is named in one line | CON-24.3 |
 | 26 | A search entry with an unknown field or a title of 201 characters | Dropped; the others show | CON-24.4 |

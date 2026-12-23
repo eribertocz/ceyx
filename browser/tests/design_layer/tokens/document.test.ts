@@ -13,7 +13,7 @@ import {
 /** The document as data, without the type the JSON import gives it. */
 const DOCUMENT: unknown = tokensDocument;
 
-/** Every difference between `document` and the values the rules of 0.2.0 name, both ways. */
+/** Every difference between `document` and the values the rules of 0.4.0 name, both ways. */
 function differences(document: unknown): string[] {
   const { tokens, problems } = flatten(document);
   const expected = expectedTokens();
@@ -28,7 +28,7 @@ function differences(document: unknown): string[] {
   }
   for (const path of tokens.keys()) {
     if (!expected.has(path) && !SIZE_CLASS_TOKENS.includes(path)) {
-      found.push(`${path}: no rule of 0.2.0 names this token`);
+      found.push(`${path}: no rule of 0.4.0 names this token`);
     }
   }
   for (const path of SIZE_CLASS_TOKENS) {
@@ -50,10 +50,10 @@ describe("the tokens document against the design system (host test case 22)", ()
   });
 
   test("con_23_4_a_token_no_rule_names_fails_the_check", () => {
-    const extra = withGroup("shadow", {
+    const extra = withGroup("glow", {
       "1": { $type: "dimension", $value: { value: 1, unit: "px" } },
     });
-    expect(differences(extra)).toEqual(["shadow.1: no rule of 0.2.0 names this token"]);
+    expect(differences(extra)).toEqual(["glow.1: no rule of 0.4.0 names this token"]);
   });
 
   test("con_23_4_a_value_that_differs_from_its_rule_fails_the_check", () => {
@@ -64,10 +64,10 @@ describe("the tokens document against the design system (host test case 22)", ()
     expect(differences(changed)).toEqual(["space.48: DSG-5.1 names 48px, the token is 40px"]);
   });
 
-  test("con_23_5_a_pattern_token_in_the_file_of_0_2_0_fails (host test case 26)", () => {
+  test("con_23_5_a_pattern_token_in_a_file_before_0_6_0_fails (host test case 26)", () => {
     const pattern = { "1": { $type: "string", $value: "dots" } };
     expect(differences(withGroup("pattern", pattern))).toEqual([
-      "pattern.1: no rule of 0.2.0 names this token",
+      "pattern.1: no rule of 0.4.0 names this token",
     ]);
   });
 });
@@ -77,7 +77,7 @@ describe("the file (CON-23.5)", () => {
     const groups = Object.keys(DOCUMENT as object).filter((name) => !name.startsWith("$"));
     expect(groups.slice(0, 4)).toEqual([...THEMES]);
     for (const theme of THEMES) {
-      expect(Object.keys(tokensDocument[theme])).toEqual(["color", "map", "$extensions"]);
+      expect(Object.keys(tokensDocument[theme])).toEqual(["color", "map", "shadow", "$extensions"]);
     }
     expect(groups.slice(4)).not.toContain("color");
   });
@@ -125,20 +125,20 @@ describe("the layers of values (DSG-1)", () => {
     expect(outside).toEqual([]);
   });
 
-  test("dsg_1_2_four_themes_each_with_every_role_of_dsg_2_3", () => {
+  test("dsg_1_2_dsg_12_1_four_themes_each_with_every_role", () => {
     const roles = (theme: string) =>
       [...flatten(DOCUMENT).tokens.keys()]
         .filter((path) => path.startsWith(`${theme}.color.`) && !path.includes(".chart."))
         .map((path) => path.slice(`${theme}.color.`.length));
     const light = roles("light");
-    expect(light).toHaveLength(36);
+    expect(light).toHaveLength(44);
     for (const theme of THEMES) {
       expect(roles(theme)).toEqual(light);
     }
   });
 
-  test("dsg_2_3_dsg_2_6_dsg_3_1_the_colors_of_each_theme", () => {
-    const colors = differences(DOCUMENT).filter((line) => /\.(color|map)\./.test(line));
+  test("dsg_2_3_dsg_2_6_dsg_3_1_dsg_12_1_dsg_12_2_the_colors_of_each_theme", () => {
+    const colors = differences(DOCUMENT).filter((line) => /\.(color|map|shadow)\./.test(line));
     expect(colors).toEqual([]);
   });
 
@@ -177,13 +177,13 @@ function least(theme: string, kind: string): number {
 }
 
 describe("the declared pairs (host test case 25)", () => {
-  test("con_23_5_65_pairs_per_theme_260_in_all_each_passing_dsg_2_1_or_dsg_1_5", () => {
+  test("con_23_5_dsg_12_1_74_pairs_per_theme_296_in_all_each_passing_dsg_2_1_or_dsg_1_5", () => {
     const tokens = flatten(DOCUMENT).tokens;
     const failing: string[] = [];
     let count = 0;
     for (const theme of THEMES) {
       const pairs = tokensDocument[theme].$extensions.ceyx.pairs;
-      expect(pairs).toHaveLength(65);
+      expect(pairs).toHaveLength(74);
       for (const { foreground, background, kind } of pairs) {
         count += 1;
         const ratio = contrast(
@@ -195,7 +195,7 @@ describe("the declared pairs (host test case 25)", () => {
         }
       }
     }
-    expect(count).toBe(260);
+    expect(count).toBe(296);
     expect(failing).toEqual([]);
   });
 });

@@ -44,7 +44,6 @@ export const SPANISH_SCREENS: Readonly<Record<keyof typeof ENGLISH_SCREENS, stri
   "notice.go_home": "Ir al inicio",
   "connection.lost": "Se perdió la conexión. Ceyx lo intentará de nuevo cuando vuelva.",
   "connection.back": "La conexión volvió.",
-  "home.empty": "Aún no hay nada aquí.",
   "preferences.intro": "Sus elecciones le siguen en cada dispositivo y se aplican al instante.",
   "preferences.sections": "Secciones",
   "preferences.section.language": "Idioma y formatos",

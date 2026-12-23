@@ -44,7 +44,6 @@ The values of NAV-1.6, in the subset of ICU MessageFormat of ENG-3.17.
 | `notice.go_home` | Go to Home | Ir al inicio | NAV-1.1 |
 | `connection.lost` | The connection was lost. Ceyx tries again when it returns. | Se perdió la conexión. Ceyx lo intentará de nuevo cuando vuelva. | ERR-5.4 |
 | `connection.back` | The connection is back. | La conexión volvió. | ERR-5.4 |
-| `home.empty` | There is nothing here yet. | Aún no hay nada aquí. | NAV-1.1 |
 | `preferences.intro` | Your choices follow you on every device and apply at once. | Sus elecciones le siguen en cada dispositivo y se aplican al instante. | NAV-14.2 |
 | `preferences.sections` | Sections | Secciones | NAV-14.6 |
 | `preferences.section.language` | Language and formats | Idioma y formatos | NAV-14.2 |

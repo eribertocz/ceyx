@@ -17,7 +17,14 @@
   const properties: Properties = $props();
 </script>
 
-<Dialog title="frame.menu.shortcuts" open={properties.open} onClose={properties.onClose}>
+<Dialog
+  title="frame.menu.shortcuts"
+  icon="keyboard"
+  open={properties.open}
+  onClose={properties.onClose}
+>
   <EmptyState place="dialog" />
-  <Button text="common.close" onActivate={properties.onClose} />
+  {#snippet buttons()}
+    <Button text="common.close" onActivate={properties.onClose} />
+  {/snippet}
 </Dialog>

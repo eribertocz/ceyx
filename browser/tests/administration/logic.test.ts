@@ -46,7 +46,13 @@ import {
   chosenOutcome,
   chosenRange,
 } from "../../src/administration/areas/activity.svelte";
-import { actText, doorText, objectText, outcomeText } from "../../src/administration/areas/records";
+import {
+  actIcon,
+  actText,
+  doorText,
+  objectText,
+  outcomeText,
+} from "../../src/administration/areas/records";
 import {
   ServerCalls,
   type ActivityRecordDocument,
@@ -442,6 +448,8 @@ describe("the records of the activity log (NAV-15.7)", () => {
 
   test("nav_15_7_the_act_the_object_the_outcome_and_the_door_of_a_record", () => {
     expect(actText("set_grants")).toBe("activity.act.set_grants");
+    expect(actIcon("set_grants")).toBe("users");
+    expect(actIcon("publish")).toBe("activity");
     expect(objectText(record({}))).toBeUndefined();
     expect(objectText(record({ object: { kind: "person", person: PERSON } }))).toBe(
       "activity.object.person",

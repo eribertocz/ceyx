@@ -2,20 +2,27 @@
   List with columns (DSG-10.3): items with several properties to compare and sort (Folders, Trash
   bin, Administration). A `table` named by its label, with `aria-rowcount`, each row with
   `aria-rowindex`; a header that sorts is a `button` inside a `columnheader` with `aria-sort`, which
-  Enter or Space presses; Tab reaches the rows, which the arrow keys scroll, and the controls of a
-  row. Only the rows in view, and a margin,
-  are drawn (`RowWindow`, `@tanstack/virtual-core`); the counts stay true. Its states: hover and
-  focus inside a row (`surface-sunken` behind it), selected (`selection` behind it, a check mark,
-  `aria-current`), loading (a skeleton of its rows, `aria-busy`), empty (the state Empty, DSG-6.3).
+  Enter or Space presses; Tab reaches the controls of a row, and the page scrolls the rows. Only the
+  rows in view, and a margin, are drawn (`RowWindow`, `@tanstack/virtual-core`); the counts stay
+  true. A row may start with the square of its kind (DSG-12.4), under which the header leaves the
+  same room, so that a header and its cells start at one pixel (DSG-11.3); its controls stand at its
+  end, on one axis (DSG-11.2). In a list that is a tree each row has its level as an indent, which
+  the screen says after the name (NAV-21.10). Its states: hover and focus inside a row (`surface-sunken` behind it),
+  selected (`selection` behind it, a check mark, `aria-current`), loading (a skeleton of its rows,
+  `aria-busy`), empty (the state Empty, DSG-6.3). Its rows move as UXQ-5.1 says.
 -->
 <script lang="ts" generics="Item, Column extends string">
   import { untrack, type Snippet } from "svelte";
 
-  import { Icon } from "../icons";
+  import { Icon, type IconName } from "../icons";
   import { ariaSortOf, nextSort, type Sort } from "./catalog/sort";
   import EmptyState from "./EmptyState.svelte";
+  import { ListMovement } from "./movement";
   import { RowWindow } from "./rows.svelte";
   import { catalogInUse, textIn, type Text } from "./texts";
+
+  /** How much of the width a column takes, beside the others. */
+  type ColumnWidth = "wide" | "normal" | "narrow";
 
   /** A column of the list. */
   interface ListColumn {
@@ -25,16 +32,24 @@
     readonly header: Text;
     /** Whether the list can be sorted by it. */
     readonly sortable?: boolean;
+    /** How much of the width it takes; `normal` when not given. */
+    readonly width?: ColumnWidth;
+    /** Whether it holds a number or a size, aligned at the end (DSG-11.3). */
+    readonly isNumber?: boolean;
+    /** Whether it starts with a date or another figure, aligned at the start, of one width (DSG-4.3). */
+    readonly hasFigures?: boolean;
   }
 
-  /** The state Empty of the list: why there is nothing, and its one action. */
+  /** The state Empty of the list: why there is nothing, and its one action when it has one. */
   interface Empty {
     /** Why there is nothing. */
     readonly cause: Text;
+    /** The icon of what is missing. */
+    readonly icon?: IconName;
     /** The text of its one action. */
-    readonly action: Text;
+    readonly action?: Text;
     /** What the action does. */
-    readonly onAction: () => void;
+    readonly onAction?: () => void;
   }
 
   /** The properties of a list with columns. */
@@ -51,18 +66,30 @@
     total?: number | undefined;
     /** The cell of an item in a column. */
     cell: Snippet<[Item, Column]>;
+    /** What a row starts with: the square of its kind or the initials of a person. */
+    lead?: Snippet<[Item]> | undefined;
+    /** The controls of a row, at its end. */
+    acts?: Snippet<[Item]> | undefined;
+    /** The room of those controls: one icon, or one Button with its text. */
+    actsRoom?: "icon" | "button";
+    /** The depth of an item in a tree, from 1; none in a list that is no tree. */
+    levelOf?: ((item: Item) => number) | undefined;
     /** The column the list is sorted by, if any. */
     sort?: Sort<Column> | undefined;
     /** What is done when a header that sorts is pressed, with the new sort. */
     onSort?: (sort: Sort<Column>) => void;
     /** The keys of the items chosen. */
     selected?: readonly string[];
+    /** Whether a row chosen starts with a check mark: not when its cell holds a Checkbox. */
+    marksChosen?: boolean;
     /** Whether the items are being read. */
     loading?: boolean;
-    /** The state Empty, drawn when there is no item. */
-    empty: Empty;
-    /** How many rows are in view at most. */
-    rowsInView?: number;
+    /** The state Empty, drawn when there is no item; none when the screen draws its own. */
+    empty?: Empty | undefined;
+    /** Whether it is a panel of its own, or stands inside a card. */
+    look?: "panel" | "inside";
+    /** Told which items are in view, whenever that changes. */
+    onView?: ((items: readonly Item[]) => void) | undefined;
   }
 
   const {
@@ -72,226 +99,182 @@
     keyOf,
     total,
     cell,
+    lead,
+    acts,
+    actsRoom = "icon",
+    levelOf,
     sort,
     onSort,
     selected = [],
+    marksChosen = true,
     loading = false,
     empty,
-    rowsInView = 10,
+    look = "panel",
+    onView,
   }: Properties = $props();
+
+  /** The rows of the skeleton. */
+  const SKELETON_ROWS = [0, 1, 2, 3, 4];
+
+  /** The part of the width of each kind of column. */
+  const WIDTHS: Readonly<Record<ColumnWidth, string>> = {
+    wide: "minmax(calc(var(--space-48) * 3), 2fr)",
+    normal: "minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 1fr)",
+    narrow: "minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 0.7fr)",
+  };
 
   const catalog = catalogInUse();
   const rowWindow = new RowWindow();
-  let body: HTMLElement | undefined = $state();
-  const skeletonRows = $derived(
-    Array.from({ length: Math.min(rowsInView, 3) }, (_, index) => index),
-  );
+  const movement = new ListMovement();
+  let rows: HTMLElement | null = $state(null);
+  let sample: HTMLElement | null = $state(null);
+  const template = $derived(columns.map((column) => WIDTHS[column.width ?? "normal"]).join(" "));
 
   $effect(() => {
-    const element = body;
-    if (element === undefined) {
+    const [body, row] = [rows, sample];
+    if (body === null || row === null) {
       return undefined;
     }
-    return untrack(() => rowWindow.attach(element, items.length, rowsInView));
+    return untrack(() => rowWindow.attach(body, row, items.length));
+  });
+
+  $effect.pre(() => {
+    void items;
+    untrack(() => {
+      movement.keep(rows);
+      rowWindow.resize(items.length);
+    });
   });
 
   $effect(() => {
-    rowWindow.resize(items.length);
+    void items;
+    untrack(() => {
+      movement.move(rows);
+    });
   });
+
+  $effect(() => {
+    const view = rowWindow.inView;
+    if (view !== undefined && onView !== undefined) {
+      onView(items.slice(view.first, view.last + 1));
+    }
+  });
+
+  /** What tells the row drawn at `index` from the others. */
+  function keyAt(index: number): string {
+    const item = items[index];
+    return item === undefined ? `gone ${String(index)}` : keyOf(item);
+  }
 </script>
 
-<div
-  class="ceyx-list"
-  data-component="list-with-columns"
-  style:--columns={columns.length}
-  style:--rows-in-view={Math.max(1, Math.min(rowsInView, items.length))}
->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex (a region that scrolls is reached by keyboard, ENG-3.16) -->
-  <div class="scroller" tabindex={items.length > rowsInView ? 0 : undefined} bind:this={body}>
-    <div
-      role="table"
-      aria-label={textIn(catalog, label)}
-      aria-rowcount={total ?? items.length}
-      aria-busy={loading ? "true" : undefined}
-    >
-      <div role="rowgroup" class="head">
-        <div role="row" class="row">
-          {#each columns as column (column.key)}
+{#if !loading && items.length === 0 && empty !== undefined}
+  {#if empty.icon === undefined && empty.action !== undefined && empty.onAction !== undefined}
+    <EmptyState cause={empty.cause} action={empty.action} onAction={empty.onAction} />
+  {:else}
+    <EmptyState
+      place="list"
+      icon={empty.icon ?? "search"}
+      cause={empty.cause}
+      {...empty.action === undefined || empty.onAction === undefined
+        ? {}
+        : { action: empty.action, onAction: empty.onAction }}
+    />
+  {/if}
+{:else}
+  <div
+    class={look === "panel" ? "ceyx-list ceyx-panel" : "ceyx-list"}
+    data-look={look}
+    data-component="list-with-columns"
+    data-lead={lead === undefined ? undefined : ""}
+    data-acts={acts === undefined ? undefined : actsRoom}
+    style:--template={template}
+    role="table"
+    aria-label={textIn(catalog, label)}
+    aria-rowcount={total ?? items.length}
+    aria-busy={loading ? "true" : undefined}
+  >
+    <div role="rowgroup" class="head" class:alone={columns.length === 1}>
+      <div role="row" class="row">
+        {#each columns as column (column.key)}
+          <div
+            role="columnheader"
+            class="cell ceyx-label"
+            class:number={column.isNumber === true}
+            aria-sort={column.sortable === true ? ariaSortOf(sort, column.key) : undefined}
+          >
+            {#if column.sortable === true}
+              <button
+                type="button"
+                class="sorter"
+                onclick={() => onSort?.(nextSort(sort, column.key))}
+              >
+                {textIn(catalog, column.header)}
+              </button>
+            {:else}
+              {textIn(catalog, column.header)}
+            {/if}
+          </div>
+        {/each}
+      </div>
+    </div>
+    <span class="sample" aria-hidden="true" bind:this={sample}></span>
+    {#if loading}
+      <div role="rowgroup">
+        {#each SKELETON_ROWS as index (index)}
+          <div role="row" class="row waiting" aria-hidden="true">
+            {#each columns as column, place (column.key)}
+              <span class="cell">
+                {#if place === 0 && lead !== undefined}
+                  <span class="ceyx-skeleton square" data-shape="panel"></span>
+                {/if}
+                <span class="ceyx-skeleton line"></span>
+              </span>
+            {/each}
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <div
+        role="rowgroup"
+        class="rows ceyx-arrives"
+        style:padding-block-start={`${String(rowWindow.room.before)}px`}
+        style:padding-block-end={`${String(rowWindow.room.after)}px`}
+        bind:this={rows}
+      >
+        {#each rowWindow.drawn as drawn (keyAt(drawn.index))}
+          {@const item = items[drawn.index]}
+          {#if item !== undefined}
+            {@const chosen = selected.includes(keyOf(item))}
+            {@const level = levelOf?.(item)}
             <div
-              role="columnheader"
-              aria-sort={column.sortable === true ? ariaSortOf(sort, column.key) : undefined}
+              role="row"
+              class="row item"
+              data-key={keyOf(item)}
+              aria-rowindex={drawn.index + 1}
+              aria-current={chosen ? "true" : undefined}
             >
-              {#if column.sortable === true}
-                <button
-                  type="button"
-                  class="sorter"
-                  onclick={() => onSort?.(nextSort(sort, column.key))}
+              {#each columns as column, index (column.key)}
+                <div
+                  role="cell"
+                  class="cell"
+                  class:number={column.isNumber === true}
+                  class:figures={column.hasFigures === true}
+                  style:--level={index === 0 && level !== undefined ? level : undefined}
                 >
-                  {textIn(catalog, column.header)}
-                </button>
-              {:else}
-                <span class="header">{textIn(catalog, column.header)}</span>
+                  {#if index === 0 && lead !== undefined}{@render lead(item)}{/if}
+                  {#if index === 0 && chosen && marksChosen}<Icon name="check" />{/if}
+                  {@render cell(item, column.key)}
+                </div>
+              {/each}
+              {#if acts !== undefined}
+                <div role="cell" class="acts">
+                  {@render acts(item)}
+                </div>
               {/if}
             </div>
-          {/each}
-        </div>
+          {/if}
+        {/each}
       </div>
-      {#if loading}
-        <div role="rowgroup">
-          {#each skeletonRows as index (index)}
-            <div role="row" class="row" aria-hidden="true">
-              {#each columns as column (column.key)}
-                <span class="skeleton"></span>
-              {/each}
-            </div>
-          {/each}
-        </div>
-      {:else if items.length > 0}
-        <div
-          role="rowgroup"
-          style:padding-block-start={`${String(rowWindow.room.before)}px`}
-          style:padding-block-end={`${String(rowWindow.room.after)}px`}
-        >
-          {#each rowWindow.drawn as drawn (drawn.index)}
-            {@const item = items[drawn.index]}
-            {#if item !== undefined}
-              {@const chosen = selected.includes(keyOf(item))}
-              <div
-                role="row"
-                class="row item"
-                aria-rowindex={drawn.index + 1}
-                aria-current={chosen ? "true" : undefined}
-              >
-                {#each columns as column, index (column.key)}
-                  <div role="cell" class="cell">
-                    {#if index === 0 && chosen}<Icon name="check" />{/if}
-                    {@render cell(item, column.key)}
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          {/each}
-        </div>
-      {/if}
-    </div>
+    {/if}
   </div>
-  {#if !loading && items.length === 0}
-    <EmptyState cause={empty.cause} action={empty.action} onAction={empty.onAction} />
-  {/if}
-</div>
-
-<style>
-  .ceyx-list {
-    --columns: 1;
-    --rows-in-view: 10;
-    display: flex;
-    flex-direction: column;
-    font-family: var(--font-size-text-font-family);
-    font-size: var(--font-size-text-font-size);
-    line-height: var(--font-size-text-line-height);
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    align-items: center;
-    gap: var(--space-8);
-    box-sizing: border-box;
-    block-size: var(--row);
-    padding-inline: var(--space-12);
-  }
-
-  .head {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--layer-0);
-    background-color: var(--color-surface);
-  }
-
-  .head .row {
-    border-block-end: var(--stroke-1) solid var(--color-border);
-    font-weight: var(--font-size-panel-title-font-weight);
-  }
-
-  .scroller {
-    max-block-size: calc(var(--row) * (var(--rows-in-view) + 1));
-    overflow-y: auto;
-  }
-
-  .scroller:focus-visible {
-    outline: var(--stroke-focus) solid var(--color-focus);
-    outline-offset: calc(var(--stroke-focus) * -1);
-  }
-
-  .item:hover,
-  .item:focus-within {
-    background-color: var(--color-surface-sunken);
-  }
-
-  .item[aria-current="true"],
-  .item[aria-current="true"]:hover {
-    background-color: var(--color-selection);
-  }
-
-  .cell {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    min-inline-size: 0;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
-  .sorter {
-    display: inline-flex;
-    align-items: center;
-    box-sizing: border-box;
-    min-block-size: var(--space-24);
-    margin: 0;
-    padding-inline: var(--space-4);
-    border: 0;
-    border-radius: var(--radius-control);
-    background-color: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .sorter:hover {
-    background-color: var(--color-surface-sunken);
-  }
-
-  .sorter:focus-visible {
-    outline: var(--stroke-focus) solid var(--color-focus);
-    outline-offset: var(--stroke-focus-offset);
-  }
-
-  .header {
-    padding-inline: var(--space-4);
-  }
-
-  .skeleton {
-    block-size: var(--icon-16);
-    border-radius: var(--radius-mark);
-    background-color: var(--color-skeleton);
-  }
-
-  :global([data-theme^="high-contrast"]) .item[aria-current="true"] {
-    outline: var(--stroke-2) solid var(--color-action);
-    outline-offset: calc(var(--stroke-2) * -1);
-  }
-
-  @media (forced-colors: active) {
-    .item[aria-current="true"],
-    .item[aria-current="true"]:hover {
-      outline: var(--stroke-2) solid Highlight;
-      outline-offset: calc(var(--stroke-2) * -1);
-      background-color: Canvas;
-      color: CanvasText;
-    }
-
-    .skeleton {
-      background-color: GrayText;
-    }
-  }
-</style>
+{/if}

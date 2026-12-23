@@ -16,6 +16,8 @@
   interface Properties {
     /** Its label, which is its name. */
     label: Shown;
+    /** More about it, on a second line, which describes it. */
+    detail?: string | undefined;
     /** Whether it is chosen. */
     checked: Checked;
     /** What is done when a person turns it, with its new value. */
@@ -24,9 +26,10 @@
     disabled?: boolean;
   }
 
-  const { label, checked, onChange, disabled = false }: Properties = $props();
+  const { label, detail, checked, onChange, disabled = false }: Properties = $props();
 
   const catalog = catalogInUse();
+  const id = $props.id();
 </script>
 
 <label
@@ -38,6 +41,8 @@
   <span class="box">
     <input
       type="checkbox"
+      aria-label={detail === undefined ? undefined : shownIn(catalog, label)}
+      aria-describedby={detail === undefined ? undefined : `${id}-detail`}
       checked={checked === true}
       indeterminate={checked === "mixed"}
       {disabled}
@@ -54,7 +59,12 @@
       <span class="bar"></span>
     {/if}
   </span>
-  <span>{shownIn(catalog, label)}</span>
+  <span class="ceyx-stack">
+    <span>{shownIn(catalog, label)}</span>
+    {#if detail !== undefined}
+      <span class="ceyx-second" id={`${id}-detail`}>{detail}</span>
+    {/if}
+  </span>
 </label>
 
 <style>

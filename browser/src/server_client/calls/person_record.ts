@@ -3,7 +3,8 @@
  * (CON-19.8, CON-19.9): one `PATCH /me` at most every 2 seconds, counted from when the last
  * write was sent; the changes made meanwhile wait and are sent together when the 2 seconds end,
  * a later change of a preference replacing the one that waits; a write that fails keeps its
- * changes for the next one, which a new change starts; `CYX_PERSON_STATE_CHANGED` is resolved by reading `GET /me` again and
+ * changes for the next one, which a new change starts, but a list the server refused, which is again
+ * the one it holds (NAV-21.5); `CYX_PERSON_STATE_CHANGED` is resolved by reading `GET /me` again and
  * sending once more, on the state read, only the changes refused.
  */
 import type { Cause } from "../headers";
@@ -22,8 +23,11 @@ const STATE_CHANGED = "CYX_PERSON_STATE_CHANGED";
 export interface PersonListener {
   /** The record as the server now holds it, after a read or a write. */
   changed(state: PersonState): void;
-  /** A write that failed; its changes wait for the next one. */
-  failed(failure: Exclude<Called<PersonState>, { readonly kind: "document" }>): void;
+  /** A write of `changes` that failed; they wait for the next one, but a list that was refused. */
+  failed(
+    failure: Exclude<Called<PersonState>, { readonly kind: "document" }>,
+    changes: PersonChange,
+  ): void;
 }
 
 /** `newer` laid over `older`: a preference, or a list, of `newer` replaces that of `older`. */
@@ -45,6 +49,11 @@ export function mergeChanges(older: PersonChange, newer: PersonChange): PersonCh
 function isEmpty(change: PersonChange): boolean {
   const preferences = change.preferences === undefined ? 0 : Object.keys(change.preferences).length;
   return preferences === 0 && change.favorites === undefined && change.pinned === undefined;
+}
+
+/** `change` without its lists. */
+function withoutLists(change: PersonChange): PersonChange {
+  return change.preferences === undefined ? {} : { preferences: change.preferences };
 }
 
 /** The person's own record, read and changed through the API. */
@@ -138,8 +147,8 @@ export class PersonRecord {
       this.#keep(called.value);
       return;
     }
-    this.#kept = changes;
-    this.#listener.failed(called);
+    this.#kept = called.kind === "error" ? withoutLists(changes) : changes;
+    this.#listener.failed(called, changes);
   }
 
   /** Counts the 2 seconds from a write sent; when they end, what waits is sent. */

@@ -8,7 +8,6 @@
   import { ErrorState, Link, Tree, catalogInUse, textIn } from "../../base_components";
   import type { Identifier } from "../../contracts";
   import type { FolderDocument } from "../../server_client/calls/index";
-  import { Icon } from "../../icons";
   import type { TreeState } from "./listing.svelte";
   import { nothingToDo } from "./items";
   import { ancestorsOf, treeNodesOf, whenChosen } from "./tree";
@@ -51,9 +50,9 @@
     />
   {:else if properties.tree.kind === "loading"}
     <div class="loading" aria-busy="true">
-      <span class="label">{textIn(catalog, "folders.tree")}</span>
+      <span class="ceyx-label">{textIn(catalog, "folders.tree")}</span>
       {#each SKELETON_ROWS as row (row)}
-        <span class="skeleton"></span>
+        <span class="ceyx-skeleton line"></span>
       {/each}
     </div>
   {:else}
@@ -64,50 +63,32 @@
     />
   {/if}
   {#if properties.trash !== undefined}
-    <span class="trash">
-      <Icon name="trash" />
-      <Link text="screen.trash" href={properties.trash} />
-    </span>
+    <Link text="screen.trash" href={properties.trash} icon="trash" place="list" />
   {/if}
 </div>
 
 <style>
   .column {
+    position: sticky;
+    inset-block-start: calc(var(--row-comfortable) + var(--space-24));
     display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    box-sizing: border-box;
-    inline-size: var(--frame-bar-expanded);
     flex: none;
+    flex-direction: column;
+    gap: var(--space-8);
+    box-sizing: border-box;
+    inline-size: calc(var(--frame-bar-expanded) - var(--space-24));
+    max-block-size: calc(100dvh - var(--row-comfortable) - var(--space-48));
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 
   .loading {
     display: flex;
     flex-direction: column;
-    gap: var(--space-8);
+    gap: var(--space-16);
   }
 
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .skeleton {
+  .line {
     block-size: var(--space-24);
-    border-radius: var(--radius-mark);
-    background-color: var(--color-skeleton);
-  }
-
-  .trash {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-  }
-
-  @media (forced-colors: active) {
-    .skeleton {
-      background-color: GrayText;
-    }
   }
 </style>

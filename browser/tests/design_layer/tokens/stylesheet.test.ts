@@ -29,12 +29,11 @@ function cssValueOf(value: string): string {
     const inTheme = (THEMES as readonly string[]).includes(path[0] ?? "");
     return `var(--${(inTheme ? path.slice(1) : path).join("-")})`;
   }
-  const translucent = /^#(..)(..)(..) alpha (.+)$/.exec(value);
-  if (translucent) {
-    const [red, green, blue] = translucent.slice(1, 4).map((pair) => Number.parseInt(pair, 16));
-    return `rgb(${red} ${green} ${blue} / ${translucent[4]})`;
-  }
-  return value;
+  return value.replaceAll(
+    /#(..)(..)(..) alpha ([\d.]+)/g,
+    (_, red: string, green: string, blue: string, alpha: string) =>
+      `rgb(${[red, green, blue].map((pair) => Number.parseInt(pair, 16)).join(" ")} / ${alpha})`,
+  );
 }
 
 /** The selector and custom property each token of the document is expected under. */
@@ -78,6 +77,23 @@ describe("the custom properties of the door design/ (DSG-1.4)", () => {
     );
     expect(blocks.get('[data-theme="light"]')?.get("--color-scrim")).toBe("rgb(14 17 22 / 0.6)");
     expect(blocks.get(":root")?.has("--color-surface")).toBe(false);
+  });
+
+  test("dsg_12_2_a_shadow_is_the_layers_of_a_css_shadow_with_the_transparency_in_the_color", () => {
+    const blocks = blocksOf(designTokensStylesheet);
+    expect(blocks.get('[data-theme="light"]')?.get("--shadow-panel")).toBe(
+      "0px 1px 2px 0px rgb(10 45 92 / 0.058824), 0px 4px 14px 0px rgb(10 45 92 / 0.05098)",
+    );
+    expect(blocks.get('[data-theme="dark"]')?.get("--shadow-over")).toBe(
+      "0px 18px 48px 0px rgb(14 17 22 / 0.658824)",
+    );
+    for (const theme of ["high-contrast-light", "high-contrast-dark"]) {
+      for (const name of ["panel", "raised", "over"]) {
+        expect(blocks.get(`[data-theme="${theme}"]`)?.get(`--shadow-${name}`)).toBe(
+          "0px 0px 0px 0px rgb(14 17 22 / 0)",
+        );
+      }
+    }
   });
 
   test("dsg_4_2_dsg_5_10_the_six_sizes_with_weight_and_line_height", () => {

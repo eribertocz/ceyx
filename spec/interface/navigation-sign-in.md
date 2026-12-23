@@ -39,13 +39,10 @@ company's identity provider, and the language. Its texts are in
   with its `lang` (`language.es`, `language.en`), and the accessible name `signin.language`. A
   choice redraws the screen in that language at once; it lasts while the page is open and is
   never stored (once signed in, the language comes from Preferences).
-- **NAV-13.4.** **The signature.** When the card shows the installation's logo, the mark of Ceyx
-  at `icon.20` and `frame.product_name` in `text-muted`, centered under the card. Without a logo
-  there is none: the card already shows Ceyx.
-- **NAV-13.5.** **The background** is `surface-dimmed` with two soft glows of
-  `color.chart.ceyx.1` and `color.chart.ceyx.2`, a dot grid of `border` and two lines like a
-  chart along the bottom. It is decorative (`aria-hidden`) and is not drawn under high contrast
-  or forced colors (DSG-1.7), where the screen is `surface` alone.
+- **NAV-13.4.** **The mark of Ceyx** and `frame.product_name` are in the hero of NAV-21.14, whether
+  the installation has a logo or not. There is no signature under the form.
+- **NAV-13.5.** **The drawing of the hero** (NAV-21.14) is decorative (`aria-hidden`) and is not
+  drawn under high contrast or forced colors (DSG-1.7).
 - **NAV-13.6.** **Keyboard.** The first Tab reaches the language switch, the next the button;
   the focus is never covered (DSG-5.7).
 
@@ -53,10 +50,10 @@ company's identity provider, and the language. Its texts are in
 
 | # | Situation | Expected | Rule |
 |---|---|---|---|
-| 1 | No logo and no name; a light logo and the name "Sales"; the same in a dark theme with only `logo_light` | The mark of Ceyx and "Ceyx", no signature; the logo, "Sales" under it and the signature under the card; `logo_light` | NAV-13.2, NAV-13.4 |
+| 1 | No logo and no name; a light logo and the name "Sales"; the same in a dark theme with only `logo_light` | The mark of Ceyx and "Ceyx" in the hero in the three; no signature; the logo and the name "Sales" in the form; `logo_light` | NAV-13.2, NAV-13.4 |
 | 2 | A logo of 2 000 × 680 px; one of 100 × 400 px | Scaled to 212 × 72; to 18 × 72; never stretched | NAV-13.2 |
 | 3 | `/#signin?code=CYX_SIGN_FAILED&request=r1`; `CYX_SIGN_TOO_MANY_ATTEMPTS&retry=3`; `CYX_SIGN_NO_ROLE` | The notice in the card with "Retry"; the button disabled, the count 3, 2, 1, then enabled; no button and no help line | NAV-13.2, CON-43.4 |
 | 4 | The button pressed twice quickly | One navigation to `GET /signin?place=…`; busy from the first press | NAV-13.2 |
 | 5 | "English" chosen on the switch, then the page reloaded | The screen in English at once; after the reload, the browser's language again; nothing stored | NAV-13.3, NAV-6.5 |
-| 6 | The screen at 390, 834 and 1 440 px, light, dark, high contrast and forced colors | Equal to the reference images; no background under high contrast and forced colors | NAV-13.1, NAV-13.5 |
+| 6 | The screen at 390, 834 and 1 440 px, light, dark, high contrast and forced colors | Equal to the reference images; no drawing under high contrast and forced colors | NAV-13.1, NAV-13.5 |
 | 7 | Tab, Tab from the start of the page | The language switch, then the button, each with its visible focus | NAV-13.6 |
