@@ -242,6 +242,7 @@ pub(super) async fn create_entry(
     let records = ActRecords {
         witnesses: acts.witnesses,
         act: act_of(requester, entry, &name),
+        made_on: None,
     };
     match run_act(acts.writer, &entry_sequence(entry.id)?, &plan, &records).await? {
         ActOutcome::Written(_) => Ok(()),
