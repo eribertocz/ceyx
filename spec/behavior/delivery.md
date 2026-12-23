@@ -184,7 +184,8 @@ sheet itself belongs to C6 and is not repeated.
   JSON Pointer of the key that replaces it in `accepted` (`/server/listen_address` and
   `/server/listen_port`; `/identity/issuers/0/client_id`). While the file writes one of the keys of
   `identity`, a missing `identity.issuers` is not one more finding. The keys of `accipiter` are
-  required only when its table is written (CFG-1.3), so a file of 0.3.0 needs none of them:
+  required only when its table is written (CFG-1.3), and `accipiter.address` not even then while
+  the file writes `accipiter.resource`, so a file of 0.3.0 needs nothing more:
 
 | Key of 0.3.0 | Replaced by |
 |---|---|
