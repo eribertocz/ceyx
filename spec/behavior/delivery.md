@@ -212,7 +212,9 @@ sheet itself belongs to C6 and is not repeated.
   and `--to` of `activity verify` stay days.
 - **REL-4.4.** **`ceyx backup verify`** checks a backup without a configuration, a store or the
   network: it takes `--from <folder>` or `--archive <file>`, and its one step is `archive.read`
-  (ADM-7.12), which verifies all that STO-11.10 names. It writes nothing. An archive that is not
+  (ADM-7.12), which verifies all that STO-11.10 names, and that no byte of the file changed: its
+  objects give the same bytes again (STO-11.16), compared piece by piece, never the whole archive
+  in memory. It writes nothing. An archive that is not
   there is `FAIL archive.read CYX_STO_ARCHIVE_INVALID`.
 - **REL-4.5.** **Stopping in time.** With `server.drain` at its default, a server told to stop
   ends within 60 seconds with exit code 0, with streams open, requests in course and a store that
