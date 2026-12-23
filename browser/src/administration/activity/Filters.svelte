@@ -11,7 +11,8 @@
     chosenRange,
     type ActivityFilters,
   } from "../areas/activity.svelte";
-  import { RANGES } from "../areas/range";
+  import type { TextKey } from "../../texts";
+  import { RANGES, type ActivityRange } from "../areas/range";
   import { actText } from "../areas/records";
 
   /** The properties of the filters. */
@@ -23,12 +24,19 @@
   }
 
   const { filters, onFilter }: Properties = $props();
+
+  /** The text of each range. */
+  const RANGE_TEXTS: Readonly<Record<ActivityRange, TextKey>> = {
+    today: "activity.range.today",
+    "7_days": "activity.range.7_days",
+    "31_days": "activity.range.31_days",
+  };
 </script>
 
 <div class="ceyx-filters">
   <Select
     label="activity.range"
-    options={RANGES.map((range) => ({ value: range, text: `activity.range.${range}` as const }))}
+    options={RANGES.map((range) => ({ value: range, text: RANGE_TEXTS[range] }))}
     value={filters.range}
     onChoose={(value) => onFilter({ ...filters, range: chosenRange(value, filters.range) })}
   />

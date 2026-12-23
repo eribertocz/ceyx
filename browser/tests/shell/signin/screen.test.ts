@@ -89,8 +89,22 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     expect(form.querySelector("img")?.getAttribute("alt")).toBe("");
     expect(within(form).getByRole("heading", { level: 1 }).textContent).toBe("Sales");
     expect(within(form).getByText("Sign in to see your dashboards.")).toBeDefined();
-    expect(view.container.querySelector('[data-part="signature"]')).toBeNull();
-    expect(view.container.querySelector('[data-part="backdrop"]')).toBeNull();
+  });
+
+  test("nav_13_4_nav_21_14_the_test_case_1_the_mark_of_ceyx_is_in_the_hero_with_a_logo_or_none", async () => {
+    const cases = [
+      { document: installation({}) },
+      { document: installation({ name: "Sales", logo_light: LIGHT_LOGO }) },
+      { document: installation({ name: "Sales", logo_light: LIGHT_LOGO }), theme: "dark" },
+    ] as const;
+    for (const each of cases) {
+      const view = await drawSignIn(each);
+      const hero = view.container.querySelector<HTMLElement>('[data-part="hero"]');
+      expect(hero?.querySelector('[data-part="mark"]')?.getAttribute("alt")).toBe("");
+      expect(within(hero as HTMLElement).getByText("Ceyx")).toBeDefined();
+      expect(view.container.querySelector('[data-part="signature"]')).toBeNull();
+      cleanup();
+    }
   });
 
   test("nav_13_2_a_dark_theme_uses_logo_dark_else_logo_light", async () => {
@@ -116,7 +130,7 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     expect(view.getByRole("banner")).toBeDefined();
   });
 
-  test("nav_21_14_the_test_case_14_two_halves_from_1024_px_and_a_band_below", async () => {
+  test("nav_13_5_nav_21_14_the_test_case_14_two_halves_from_1024_px_and_a_band_below", async () => {
     vi.stubGlobal("innerWidth", 1024);
     const wide = await drawSignIn();
     expect(wide.getByRole("heading", { level: 2 }).textContent).toBe(
@@ -235,7 +249,7 @@ describe("the notice (NAV-13.2, SGN-10.1, ERR-1.7, ERR-5.2, test case 3)", () =>
 
 describe("the button (NAV-13.2, DSG-10.5, test case 4)", () => {
   test("nav_13_2_pressed_twice_one_navigation_busy_from_the_first_press", async () => {
-    const onSignIn = vi.fn();
+    const onSignIn = vi.fn<() => void>();
     const view = await drawSignIn({ onSignIn });
     const button = view.getByRole("button", { name: "Sign in" });
     expect(button.dataset["emphasis"]).toBe("primary");

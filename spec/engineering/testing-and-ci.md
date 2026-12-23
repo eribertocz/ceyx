@@ -257,7 +257,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   a test implementation of the Server client and invented data, and uploads it as an artifact.
   A separate workflow, whose code is that of `main` and which runs nothing from the pull
   request, publishes the artifact. The preview is served from an origin that shares nothing with
-  any Ceyx installation, requires sign-in, and is removed when the pull request closes.
+  any Ceyx installation and requires sign-in. The end of each `ci` removes those of closed pull requests.
   The host is Cloudflare Pages, in the project `ceyx-preview`, with every deployment of the
   project behind Cloudflare Access, so that only the people its policy names can open it. The
   publishing workflow deploys the preview of pull request N as the branch `pr-N` (never the
@@ -359,44 +359,44 @@ what a product with an interface adds: image tests, real browsers, accessibility
   re-runs the dropped runs (CIN-3.19); until it is merged, the specification author re-runs
   them at each check-in, one at a time, `main` first. The release workflow (CIN-4) waits in
   the same group.
-  One exception: a run for a branch `spec/` has a group of its own, `specification`, so a run
-  of a minute never waits behind one of half an hour; at most two runs take runners at once.
-- **CIN-3.18.** **The end-to-end matrix in four parts.** The job `full-matrix end-to-end` runs
-  its cases in four parallel parts of the test runner (`--shard=1/4` to `4/4`), each on its own
-  runner, and one last job named `full-matrix end-to-end` passes only when all four passed, so
-  the check a person and the merge rule see keeps its name. Every case still runs once, in the
-  same browsers, languages and appearances (TST-2.3): only the wall time falls, from about half
-  an hour to about a quarter of it. A part that fails names its cases in the summary.
+  Two exceptions: a run for a branch `spec/` has the group `specification`, so a run of a
+  minute never waits behind one of half an hour; `storage-load` has the group `storage-load`, so
+  a measurement of one to two hours never holds the checks of a pull request.
+- **CIN-3.18.** **The end-to-end matrix in eight parts.** The job `full-matrix end-to-end` runs
+  its cases in eight parallel parts of the test runner (`--shard=1/8` to `8/8`), each on its own
+  runner, and one last job of that name passes only when all eight passed, so the check a person
+  and the merge rule see keeps its name. Every case still runs once, in the same browsers,
+  languages and appearances (TST-2.3): only the wall time falls (on #785 four parts took 18, 20,
+  21 and 31 minutes). A part that fails names its cases in the summary.
 
-- **CIN-3.19.** **Dropped runs are queued again.** The workflow `requeue` is the one workflow
-  outside the group of CIN-3.17, with a group of its own that cancels its older run. It starts
-  when a run of `ci` ends, with the token of the workflow and only the permission
-  `actions: write`, and does nothing while a run of `ci` waits in the same group. Otherwise it re-runs one
-  dropped run (a run of `ci` that reports cancelled and whose jobs never started): that of the
-  last commit of `main` when it has no run that passed or that is in progress, else that of the
-  head of the open pull request whose head was pushed first, among the heads with no other
-  run. A head that is no longer the head of its pull request is never re-run. It writes one
-  line in its summary: the run re-run, or `none`. It runs in under a minute and never on a
-  fork.
+- **CIN-3.19.** **Dropped runs are queued again.** Two workflows are outside the group of CIN-3.17,
+  each with its own: `preview-publish`, which only uploads files for about a minute, and `requeue`,
+  whose new run cancels its older one. `requeue` starts when a run of `ci` or of `release` ends,
+  with the token of the workflow and only the permission `actions: write`, and does nothing while a
+  run of either waits in that group. Otherwise it re-runs one dropped run (it reports cancelled and
+  its jobs never started; for one commit, `ci` first): that of the last commit of `main` when it
+  has no run that passed or that is in progress, else that of the head of the open pull request
+  whose head was pushed first, among the heads with no other run. A head that is no longer one is
+  never re-run. Its summary is one line: the run re-run, or `none`. It runs in under a minute and
+  never on a fork.
 
 ## CIN-4 Releasing a version
 
 - **CIN-4.1.** Only the maintainer releases, by publishing on the code host the release
   `vX.Y.Z` on a commit of `main`, which creates its tag. No workflow creates tags or releases.
-- **CIN-4.2.** Before tagging: every gate of the version green on that commit (RDM-3), which
-  includes `rule-coverage` over the whole scope of the version, the last `full-matrix`,
-  `speed-absolute` and the 24-hour `soak` on that commit; its coverage scope closed; its
-  reference images approved and committed (FLU-6.5); the manual checklist signed (TST-2.2); from
-  0.7.0, the observation with people done and its stopping notes closed (TST-2.6); the
-  release notes written, with every change of contract, default and rule.
-- **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main`
-  and the version; builds the server for the four platforms with the browser application
-  inside, reproducibly, and the container image from the Linux ones (ADM-8.1); generates a
-  bill of materials and a signed provenance attestation for each; attaches binaries,
-  checksums, bills of materials, every contract schema with its examples and test kit, the
-  design tokens, the conformance suite, the traceability table and the compatibility matrix.
-  Each of these from the version of CIN-4.5 that builds it; the release body is the release
-  notes, `spec/releases/<version>.md`.
+- **CIN-4.2.** Before tagging: every gate of the version green on that commit (RDM-3), with
+  `rule-coverage` over the whole scope of the version, the last `full-matrix`, `speed-absolute` and
+  the 24-hour `soak` on that commit; its coverage scope closed; no known defect in
+  `records/defects.json`; its reference images approved and committed (FLU-6.5); the manual
+  checklist signed (TST-2.2); from 0.7.0, the observation with people done and its stopping notes
+  closed (TST-2.6); the release notes written, with every change of contract, default or rule.
+- **CIN-4.3.** The release workflow, triggered by the tag: checks the tag against `main` and the
+  version; builds the server for the four platforms with the browser application inside,
+  reproducibly, and the container image from the Linux ones (ADM-8.1); generates a bill of
+  materials and a signed provenance attestation for each; attaches them, their checksums, every
+  contract schema with its examples and test kit, the design tokens, the conformance suite, the
+  traceability table and the compatibility matrix. Each of these from the version of CIN-4.5 that
+  builds it; its body is the release notes, `spec/releases/<version>.md`.
 - **CIN-4.4.** If a step fails, nothing partial is attached; it is corrected with a new
   patch version. A published tag is never moved or reused.
 - **CIN-4.5.** What a release attaches, and from which version, until 0.3.0; from 0.4.0, REL-1.1:
@@ -492,7 +492,8 @@ This chapter defines no error code.
 | 31 | The nightly run on a commit of `main` that passed in full the night before | It reports that result and runs no job | CIN-3.16 |
 | 32 | Two pull requests pushed while a run is in progress | The first waits and is dropped when the second arrives; one run at a time; the dropped one reports as cancelled | CIN-3.17 |
 | 33 | A pull request that changes only `spec/status.md` and `.github/approved-issues.txt` | Kind `text`: only the checks of CIN-3.9 run, `full-matrix` is skipped | CIN-3.9 |
-| 34 | The end-to-end matrix of a pull request of kind `full` | Four parts run at once; the check `full-matrix end-to-end` passes only when the four passed, and fails when one fails | CIN-3.18 |
+| 34 | The end-to-end matrix of a pull request of kind `full` | Eight parts run at once; the check `full-matrix end-to-end` passes only when the eight passed, and fails when one fails | CIN-3.18 |
 | 35 | A run of `ci` ends; the head of pull request A was dropped, then B was dropped; nothing waits | `requeue` re-runs the run of A only; when that one ends, the run of B | CIN-3.19 |
+| 35a | The `ci` of a pull request passed and its `release` was dropped; `main` passed | `requeue` re-runs that `release` | CIN-3.19 |
 | 36 | A run of `ci` ends while another waits; a dropped head that was pushed over since | `requeue` re-runs nothing; the old head is never re-run | CIN-3.19 |
 | 37 | The last commit of `main` was dropped and a pull request head too | The run of `main` first | CIN-3.19 |

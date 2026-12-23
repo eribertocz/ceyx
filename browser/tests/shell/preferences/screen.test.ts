@@ -7,7 +7,7 @@
 // after a session is ended (DSG-5.8, design-system test case 25).
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, describe, expect, test, vi } from "vitest";
 
 import "../../base_components/resize_observer";
 import { catalogOf } from "../../../src/texts";
@@ -217,14 +217,11 @@ describe("saving a change (NAV-14.4, navigation-preferences test cases 4 and 5)"
     expect((within(theme).getAllByRole("radio")[0] as HTMLInputElement).checked).toBe(true);
     const card = theme.closest("section");
     expect(card).not.toBeNull();
-    if (card !== null) {
-      const notice = within(card).getByText(
-        "The connection was lost. Ceyx tries again when it returns.",
-      );
-      expect(notice.closest('[data-component="notice"]')?.getAttribute("data-tone")).toBe(
-        "negative",
-      );
-    }
+    assert(card !== null);
+    const notice = within(card).getByText(
+      "The connection was lost. Ceyx tries again when it returns.",
+    );
+    expect(notice.closest('[data-component="notice"]')?.getAttribute("data-tone")).toBe("negative");
     expect(view.getByRole("main").querySelector(".ceyx-head .ceyx-chip")).toBeNull();
     expect(liveRegion(view).textContent?.trim()).toBe(
       "The connection was lost. Ceyx tries again when it returns.",
@@ -390,17 +387,14 @@ describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)"
     for (const card of ["Language and formats", "Appearance"] as const) {
       const section = view.getByRole("heading", { name: card }).closest("section");
       const choice = card === "Appearance" ? "Dark" : "Español";
-      if (section !== null) {
-        await fireEvent.click(
-          within(section as HTMLElement).getAllByText(choice)[0] as HTMLElement,
-        );
-        editor.failed({ kind: "unreachable" });
-        await tick();
-        const close = within(section as HTMLElement).getByRole("button", { name: /Close|Cerrar/u });
-        await fireEvent.click(close);
-        await tick();
-        expect(section.querySelector('[data-component="notice"]')).toBeNull();
-      }
+      assert(section !== null);
+      await fireEvent.click(within(section as HTMLElement).getAllByText(choice)[0] as HTMLElement);
+      editor.failed({ kind: "unreachable" });
+      await tick();
+      const close = within(section as HTMLElement).getByRole("button", { name: /Close|Cerrar/u });
+      await fireEvent.click(close);
+      await tick();
+      expect(section.querySelector('[data-component="notice"]')).toBeNull();
     }
   });
 

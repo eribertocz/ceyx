@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import {
   type Catalog,
@@ -214,9 +214,8 @@ describe("the texts of the codes", () => {
     expect(shown(catalogOf("es"), "signin.wait", one)).toBe(
       "Puede intentarlo de nuevo en 1 segundo.",
     );
-    if (keys !== undefined) {
-      expect(shown(catalogOf("en"), keys.title)).not.toMatch(/\d/);
-    }
+    assert(keys !== undefined);
+    expect(shown(catalogOf("en"), keys.title)).not.toMatch(/\d/);
     expect(formatText(catalogOf("en"), "signin.wait")).toEqual({
       ok: false,
       problem: "missing_argument",

@@ -42,7 +42,11 @@
             header: "admin.health.server.configuration" as const,
             width: "wide" as const,
           },
-          { key: "life" as const, header: "admin.health.server.last_sign_of_life" as const },
+          {
+            key: "life" as const,
+            header: "admin.health.server.last_sign_of_life" as const,
+            hasFigures: true,
+          },
         ],
   );
 </script>

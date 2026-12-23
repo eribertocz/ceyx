@@ -161,6 +161,7 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
     isLost = false;
     await fireEvent.click(retry);
     await notFoundDrawn();
+    expect(document.body.textContent).toContain("This page does not exist.");
   });
 
   test("nav_16_1_a_read_answered_after_the_shell_stopped_changes_nothing", async () => {

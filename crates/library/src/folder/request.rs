@@ -100,17 +100,4 @@ impl TreeRequest {
             | Self::Reassign { folder, .. } => Some(folder),
         }
     }
-
-    /// The state the act is made on; `None` for `create_folder`.
-    #[must_use]
-    pub const fn on(&self) -> Option<&Identity> {
-        match self {
-            Self::Create { .. } => None,
-            Self::Rename { on, .. }
-            | Self::Move { on, .. }
-            | Self::Delete { on, .. }
-            | Self::Recover { on, .. }
-            | Self::Reassign { on, .. } => Some(on),
-        }
-    }
 }

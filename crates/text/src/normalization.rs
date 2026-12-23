@@ -7,6 +7,13 @@
 use icu_normalizer::ComposingNormalizerBorrowed;
 
 /// Whether a text is in Unicode Normalization Form C (CON-1.12, CNV-4.4).
+///
+/// ```
+/// use ceyx_text::normalization::is_nfc;
+///
+/// assert!(is_nfc("caf\u{e9}"));
+/// assert!(!is_nfc("cafe\u{301}"));
+/// ```
 #[must_use]
 pub fn is_nfc(text: &str) -> bool {
     ComposingNormalizerBorrowed::new_nfc().is_normalized(text)

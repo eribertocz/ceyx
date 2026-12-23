@@ -197,7 +197,7 @@ function drawRoot(session: Session, language: "en" | "es" = "en") {
 
 describe("the warning (SGN-4.7, sign-in test case 26)", () => {
   test("sgn_4_4_sgn_4_7_two_minutes_before_the_idle_end_an_alert_dialog_with_the_time_left_and_continue", async () => {
-    const open = vi.fn();
+    const open = vi.fn<() => void>();
     vi.stubGlobal("open", open);
     const double = new Double();
     const session = sessionOf(double);
@@ -216,7 +216,7 @@ describe("the warning (SGN-4.7, sign-in test case 26)", () => {
 
   test("sgn_4_7_without_a_warning_nothing_is_drawn_over_the_page", async () => {
     const double = new Double();
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     const session = sessionOf(double, leave);
     const view = drawRoot(session);
     await session.heard({ id: "f1:1", event: "session_ending", data: "{}" });
@@ -271,7 +271,7 @@ describe("the warning (SGN-4.7, sign-in test case 26)", () => {
 describe("Continue (SGN-4.4, SGN-4.7, sign-in test case 27)", () => {
   test("sgn_4_4_sgn_4_7_before_an_idle_end_continue_asks_the_capabilities_as_an_act_and_closes", async () => {
     const double = new Double();
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     const session = sessionOf(double, leave);
     const view = drawRoot(session);
     session.heard(ending(120, "idle"));
@@ -290,8 +290,8 @@ describe("Continue (SGN-4.4, SGN-4.7, sign-in test case 27)", () => {
 
   test("sgn_4_7_before_the_longest_life_continue_goes_in_the_same_tab_to_sign_in_with_the_place", async () => {
     const double = new Double();
-    const leave = vi.fn();
-    const open = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
+    const open = vi.fn<() => void>();
     vi.stubGlobal("open", open);
     const session = sessionOf(double, leave, "/preferences?tab=sessions");
     const view = drawRoot(session);
@@ -384,8 +384,8 @@ describe("a page left open (SGN-4.8, sign-in test case 25)", () => {
 
 describe("after sign-out (SGN-7.3)", () => {
   test("sgn_7_3_the_page_is_replaced_so_back_does_not_bring_it_back", () => {
-    const replace = vi.fn();
-    const assign = vi.fn();
+    const replace = vi.fn<(address: string) => void>();
+    const assign = vi.fn<(address: string) => void>();
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     vi.stubGlobal("location", { pathname: "/", replace, assign });
     browserEnvironment().leave("https://id.example.org/end");
@@ -397,7 +397,7 @@ describe("after sign-out (SGN-7.3)", () => {
 describe("the start of the session part (SGN-4.7)", () => {
   test("sgn_4_7_the_shell_opens_the_event_stream_draws_its_warning_and_closes_it_when_removed", async () => {
     const double = new Double();
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     const stop = await startShell(document, document.body, {
       ports: double.ports,
       timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],

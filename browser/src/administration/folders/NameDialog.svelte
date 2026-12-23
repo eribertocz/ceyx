@@ -39,7 +39,10 @@
   const properties: Properties = $props();
 
   let name = $state(untrack(() => properties.initial));
-  const run = new ActRun(["name"], properties.readAgain);
+  const run = new ActRun(
+    ["name"],
+    untrack(() => properties.readAgain),
+  );
   const typed = $derived(name.trim());
 
   /** Sends the act, once, by its Primary Button or by Enter; only with a name. */

@@ -36,6 +36,12 @@ impl Vision {
     pub(super) const ALL: [Self; 3] = [Self::Normal, Self::Protan, Self::Deutan];
 
     /// The name of the vision in the name of a test.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Vision;
+    ///
+    /// assert_eq!(Vision::Deutan.as_str(), "deutan");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

@@ -42,7 +42,7 @@ for (const [width, formWidth] of [
   });
 }
 
-test("nav_21_14_the_test_case_14_from_1024_px_the_hero_has_a_drawing_except_in_high_contrast", async ({
+test("nav_13_5_nav_21_14_the_test_case_14_from_1024_px_the_hero_has_a_drawing_except_in_high_contrast", async ({
   page,
   t,
 }, testInfo) => {

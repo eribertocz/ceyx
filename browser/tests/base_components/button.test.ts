@@ -31,11 +31,13 @@ function ruleOf(sheet: string, selector: string): string {
 
 describe("the Primary emphasis (DSG-10.5)", () => {
   test("dsg_10_5_a_button_is_standard_unless_it_is_primary", () => {
-    const standard = render(Button, { props: { text: "common.continue", onActivate: vi.fn() } });
+    const standard = render(Button, {
+      props: { text: "common.continue", onActivate: vi.fn<() => void>() },
+    });
     expect(standard.getByRole("button").dataset["emphasis"]).toBe("standard");
     cleanup();
     const primary = render(Button, {
-      props: { text: "signin.button", onActivate: vi.fn(), emphasis: "primary" },
+      props: { text: "signin.button", onActivate: vi.fn<() => void>(), emphasis: "primary" },
     });
     expect(primary.getByRole("button", { name: "Sign in" }).dataset["emphasis"]).toBe("primary");
   });
@@ -56,7 +58,7 @@ describe("the Primary emphasis (DSG-10.5)", () => {
 
 describe("the busy state (DSG-10.5)", () => {
   test("dsg_10_5_pressed_twice_one_act_busy_with_loader_circle_in_place_of_its_icon", async () => {
-    const onActivate = vi.fn();
+    const onActivate = vi.fn<() => void>();
     const view = render(Button, {
       props: {
         text: "signin.button",
@@ -81,7 +83,12 @@ describe("the busy state (DSG-10.5)", () => {
   test("dsg_10_5_under_reduced_motion_the_loader_still_turns", async () => {
     document.documentElement.dataset["motion"] = "reduced";
     const view = render(Button, {
-      props: { text: "signin.button", onActivate: vi.fn(), icon: "log-in", leavesPage: true },
+      props: {
+        text: "signin.button",
+        onActivate: vi.fn<() => void>(),
+        icon: "log-in",
+        leavesPage: true,
+      },
     });
     await fireEvent.click(view.getByRole("button"));
     expect(view.getByRole("button").querySelector('[data-icon="loader-circle"]')).not.toBeNull();
@@ -94,7 +101,7 @@ describe("the busy state (DSG-10.5)", () => {
   });
 
   test("dsg_10_5_a_button_whose_act_stays_on_the_page_is_never_busy", async () => {
-    const onActivate = vi.fn();
+    const onActivate = vi.fn<() => void>();
     const view = render(Button, {
       props: { text: "common.continue", onActivate, icon: "check" },
     });
@@ -107,7 +114,7 @@ describe("the busy state (DSG-10.5)", () => {
   test("dsg_10_5_busy_is_not_the_skeleton_of_loading", async () => {
     const controlSheet = await sourceOf("control.css");
     const view = render(Button, {
-      props: { text: "common.retry", onActivate: vi.fn(), status: "loading" },
+      props: { text: "common.retry", onActivate: vi.fn<() => void>(), status: "loading" },
     });
     const button = view.getByRole("button");
     expect(button.getAttribute("aria-busy")).toBe("true");

@@ -12,6 +12,19 @@ use super::error::{ArchiveError, Refusal};
 /// `limit_of` gives the most bytes of the entry of each name; an entry whose size is above it
 /// is refused before its bytes are read, and its bytes are never read beyond it.
 ///
+/// ```
+/// use std::io::Cursor;
+///
+/// use ceyx_archive::{ArchiveError, Entry, Refusal, read_archive, write_archive};
+///
+/// let entries = [Entry { name: "a.json".to_owned(), bytes: b"{}".to_vec() }];
+/// let file = write_archive(Cursor::new(Vec::new()), &entries).unwrap();
+/// assert_eq!(read_archive(file.clone(), |_| 2).unwrap(), entries);
+/// let too_large =
+///     ArchiveError::Refused { refusal: Refusal::TooLarge, entry: Some("a.json".to_owned()) };
+/// assert_eq!(read_archive(file, |_| 1), Err(too_large));
+/// ```
+///
 /// # Errors
 ///
 /// [`ArchiveError::Refused`] when the file is not a ZIP file or is damaged

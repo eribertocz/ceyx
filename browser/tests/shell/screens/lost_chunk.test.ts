@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("err_5_4_administration_that_does_not_load_says_so_and_retry_loads_the_page_again", async () => {
-  const reload = vi.fn();
+  const reload = vi.fn<() => void>();
   vi.stubGlobal("location", {
     toString: () => "https://ceyx.invalid/admin",
     origin: "https://ceyx.invalid",

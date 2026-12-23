@@ -32,6 +32,12 @@ impl Theme {
     ];
 
     /// The name of the theme in data.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Theme;
+    ///
+    /// assert_eq!(Theme::HighContrastDark.as_str(), "high-contrast-dark");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

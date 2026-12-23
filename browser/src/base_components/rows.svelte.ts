@@ -9,6 +9,7 @@ import { Virtualizer } from "@tanstack/virtual-core";
 
 import { TOKENS_DOCUMENT } from "../design_layer";
 import { afterPaint, isLaidOut } from "./after_paint.svelte";
+import { whenResized } from "./resized";
 
 /** The rows drawn beyond the edges of the view, on each side. */
 const MARGIN_ROWS = 6;
@@ -79,21 +80,6 @@ function comfortableRow(): number {
   return ROOT_SIZE * (typeof measure === "object" ? measure.value : Number.parseFloat(measure));
 }
 
-/**
- * Run `act` whenever the height of `sample` changes, as when the person enlarges the text; the
- * returned function stops it.
- */
-function whenResized(sample: HTMLElement, act: () => void): () => void {
-  if (typeof ResizeObserver === "undefined") {
-    return () => undefined;
-  }
-  const observer = new ResizeObserver(act);
-  observer.observe(sample);
-  return () => {
-    observer.disconnect();
-  };
-}
-
 /** The rows in view of a list the page scrolls, and the room around them. */
 export class RowWindow {
   /** The rows drawn, in order. */
@@ -154,7 +140,7 @@ export class RowWindow {
     });
     this.#virtualizer = virtualizer;
     const stop = virtualizer._didMount();
-    const watched = whenResized(sample, () => {
+    const watched = whenResized([sample], () => {
       virtualizer.measure();
     });
     virtualizer._willUpdate();

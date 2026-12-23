@@ -48,8 +48,8 @@
       "budget_bytes": 100000,
       "bytes": 24431,
       "raised": {
-        "to": 25418,
-        "why": "Whose person each one is, and the providers in Health, when there are several (REL-6.2); Enter submits, and what is typed is never lost (UXQ-1.6, UXQ-1.9)."
+        "to": 25900,
+        "why": "Whose person each one is, and the providers in Health, when there are several (REL-6.2); Enter submits, and what is typed is never lost (UXQ-1.6, UXQ-1.9). Before: every key of a text is declared where it is used (ENG-3.17, #793)."
       }
     },
     {
@@ -57,7 +57,11 @@
       "chunk": "One's own activity",
       "source": "src/shell/screens/ActivityScreen.svelte",
       "budget_bytes": 100000,
-      "bytes": 3588
+      "bytes": 3588,
+      "raised": {
+        "to": 3988,
+        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+      }
     },
     {
       "rule": "UXQ-6.3",

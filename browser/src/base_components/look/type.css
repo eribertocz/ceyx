@@ -27,6 +27,17 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * Figures of one width (DSG-4.3): a main figure, and a line whose figure changes in place, such as
+ * a count, the seconds of a wait or the time left in the title of an alert dialog. The figures in a
+ * column are those of the List with columns; no other text has them, because they widen its hyphen.
+ */
+.ceyx-figure,
+.ceyx-changing,
+.ceyx-dialog[role="alertdialog"] .ceyx-heading {
+  font-variant-numeric: tabular-nums;
+}
+
 /* A main figure (NAV-21.12). */
 .ceyx-figure {
   margin: 0;

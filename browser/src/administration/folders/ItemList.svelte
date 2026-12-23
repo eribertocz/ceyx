@@ -14,6 +14,7 @@
     Tile,
     catalogInUse,
     textIn,
+    whenResized,
     type Sort,
   } from "../../base_components";
   import { widthOf } from "../../design_layer";
@@ -96,6 +97,15 @@
       : { column: "published", direction: "descending" },
   );
 
+  /** Follows the width of the list. */
+  function followWidth(element: HTMLElement): { readonly destroy: () => void } {
+    const measure = (): void => {
+      width = element.clientWidth;
+    };
+    measure();
+    return { destroy: whenResized([element], measure) };
+  }
+
   /** Opens the menu of the row of the event's target, as Shift+F10 and the Menu key ask. */
   function onKeyDown(event: KeyboardEvent): void {
     const button = rowMenuButton(event);
@@ -107,7 +117,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: Shift+F10 and the Menu key open the menu of the row, whose button is the control (NAV-18.4) -->
-<div class="items" onkeydown={onKeyDown} bind:clientWidth={width}>
+<div class="items" onkeydown={onKeyDown} use:followWidth>
   <ListWithColumns
     label={{ key: "folders.list", arguments: { name: properties.folderName } }}
     {columns}

@@ -36,6 +36,8 @@ pub enum StoredGrants {
     Open {
         /// The last step, the one a new step follows.
         last: Option<Step>,
+        /// The step that holds the grants, `None` when it has no state.
+        state: Option<Step>,
         /// The grants, in the order the act gave.
         grants: Vec<Grant>,
     },
@@ -65,10 +67,11 @@ pub async fn read_folder_grants(
         SequenceState::Gone { .. } => Ok(StoredGrants::Gone),
         SequenceState::Open { last, state } => Ok(StoredGrants::Open {
             last,
-            grants: match state {
+            grants: match &state {
                 Some(step) => grants_of_body(step.document().body.as_ref().ok_or_else(corrupt)?)?,
                 None => Vec::new(),
             },
+            state,
         }),
     }
 }

@@ -49,8 +49,9 @@ pub(crate) fn day_start(date: &Date) -> Option<WallTime> {
 }
 
 /// The instant `instant` writes, of the form of CON-1.12: a UTC day, a time to the second and
-/// 0 to 9 digits of fraction.
-pub(crate) fn wall_time_of(instant: &Instant) -> Option<WallTime> {
+/// 0 to 9 digits of fraction. `None` for another form.
+#[must_use]
+pub fn wall_time_of(instant: &Instant) -> Option<WallTime> {
     let text = instant.as_str().as_bytes();
     let start = Date::parse(instant.as_str().get(..10)?).and_then(|date| day_start(&date))?;
     let seconds = number(text.get(11..13)?)? * 3_600

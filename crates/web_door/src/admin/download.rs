@@ -5,7 +5,9 @@
 //! The answer is streamed: the records of one day at a time are read and sent, never the whole
 //! range in memory. It is not an export and is not recorded.
 
-use ceyx_activity_log::read::{Filters, MOST_PER_PAGE, Position, ReadRecord, read_page};
+use ceyx_activity_log::read::{
+    Filters, KeptSteps, MOST_PER_PAGE, Position, ReadRecord, read_page_keeping,
+};
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Instant, write_activity_record};
@@ -50,8 +52,9 @@ impl AdminRoutes<'_, '_> {
 /// time; it stops at the first failure of the store or once the answer is closed, and the
 /// download then ends short.
 async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSender) {
+    let kept = KeptSteps::default();
     for day in range.days() {
-        let Ok(records) = records_of_day(store, day).await else {
+        let Ok(records) = records_of_day(store, &kept, day).await else {
             return;
         };
         for record in records.iter().rev() {
@@ -64,13 +67,15 @@ async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSen
     }
 }
 
-/// The records of the UTC day `day`, newest first, as a reader receives them.
+/// The records of the UTC day `day`, newest first, as a reader receives them; the steps read are
+/// held in `kept`.
 ///
 /// # Errors
 ///
 /// The failure of the store; [`Failure::internal`] for a day outside the years Ceyx writes.
 pub(super) async fn records_of_day(
     store: &dyn ObjectStore,
+    kept: &KeptSteps,
     day: &str,
 ) -> Result<Vec<ReadRecord>, Failure> {
     let next = following_day(day).ok_or_else(Failure::internal)?;
@@ -83,7 +88,7 @@ pub(super) async fn records_of_day(
     };
     let mut records = Vec::new();
     loop {
-        let page = read_page(store, &filters, MOST_PER_PAGE).await?;
+        let page = read_page_keeping(store, kept, &filters, MOST_PER_PAGE).await?;
         records.extend(page.records);
         match page.next {
             Some(next) => {
