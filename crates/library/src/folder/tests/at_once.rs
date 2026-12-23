@@ -63,7 +63,7 @@ impl ObjectStore for Slow {
 }
 
 /// `acts` of `world`, its steps written through `store`.
-fn through(
+pub(super) fn through(
     world: &World,
     acts: FolderActs<'static>,
     store: &'static dyn ObjectStore,
