@@ -10,7 +10,7 @@ describe("the interface typeface (DSG-4.1)", () => {
   });
 
   test("uxq_1_2_the_first_drawing_waits_for_its_weights_and_not_for_one_that_fails", async () => {
-    const load = vi.fn((face: string) =>
+    const load = vi.fn<(face: string) => Promise<unknown>>((face) =>
       face.startsWith("700") ? Promise.reject(new Error("lost")) : Promise.resolve([]),
     );
     await typefaceReady({ fonts: { load } } as unknown as Document);

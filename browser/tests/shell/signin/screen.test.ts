@@ -250,7 +250,7 @@ describe("the button (NAV-13.2, DSG-10.5, test case 4)", () => {
 
 describe("the page the browser kept as it left (UXQ-1.6)", () => {
   test("uxq_1_6_back_from_the_identity_provider_the_button_can_be_pressed_again", async () => {
-    const onSignIn = vi.fn();
+    const onSignIn = vi.fn<() => void>();
     const view = await drawSignIn({ onSignIn });
     const press = () => fireEvent.click(view.getByRole("button", { name: "Sign in" }));
     await press();
