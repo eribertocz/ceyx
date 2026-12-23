@@ -1,9 +1,8 @@
 //! The step `identity.discovery` of `ceyx check` (ADM-2.3, ADM-7.6, SGN-2.2, SGN-2.12), its
 //! calls to the provider made by a fake port: no test reaches the network.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
-use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, Value, ValueKind};
 use ceyx_http_client::OutboundFailure;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 
@@ -24,7 +23,7 @@ const ED25519_KEY: &str = "-----BEGIN PRIVATE KEY-----\n\
                            -----END PRIVATE KEY-----\n";
 
 /// A provider that gives one answer to every request, and keeps the addresses asked.
-struct FakeProvider {
+pub(super) struct FakeProvider {
     /// The answer.
     answer: Result<ProviderReply, OutboundFailure>,
     /// The addresses of the requests received, in order.
@@ -33,22 +32,27 @@ struct FakeProvider {
 
 impl FakeProvider {
     /// A provider answering `status` with `body`.
-    fn answering(status: u16, body: &str) -> Self {
-        Self {
+    fn answering(status: u16, body: &str) -> Arc<Self> {
+        Arc::new(Self {
             answer: Ok(ProviderReply {
                 status,
                 body: body.as_bytes().to_vec(),
             }),
             addresses: Mutex::new(Vec::new()),
-        }
+        })
+    }
+
+    /// A provider whose discovery document passes SGN-2.2.
+    pub(super) fn valid() -> Arc<Self> {
+        Self::answering(200, &document(""))
     }
 
     /// A provider ending every request without an answer, as `failure`.
-    fn failing(failure: OutboundFailure) -> Self {
-        Self {
+    fn failing(failure: OutboundFailure) -> Arc<Self> {
+        Arc::new(Self {
             answer: Err(failure),
             addresses: Mutex::new(Vec::new()),
-        }
+        })
     }
 }
 
@@ -60,6 +64,11 @@ impl ProviderCalls for FakeProvider {
     }
 }
 
+/// The calls to `provider`.
+fn calls(provider: &Arc<FakeProvider>) -> Arc<dyn ProviderCalls> {
+    Arc::clone(provider) as _
+}
+
 /// A discovery document of `ISSUER` that passes SGN-2.2, with the members `more` added.
 fn document(more: &str) -> String {
     format!(
@@ -68,10 +77,11 @@ fn document(more: &str) -> String {
     )
 }
 
-/// A configuration of the store folder `name` and the table `identity` proved by `proof`.
+/// A configuration of the store folder `name` and one issuer entry proved by `proof`.
 fn configuration(name: &str, proof: &str) -> std::path::PathBuf {
     let text = format!(
-        "[storage]\n{}\n[identity]\nissuer = \"{ISSUER}\"\n{proof}\n",
+        "[storage]\n{}\n[[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\n\
+         client_id = \"ceyx\"\n{proof}\n",
         folder_line(name)
     );
     file(&format!("{name}.toml"), &text)
@@ -91,10 +101,10 @@ fn check(
     name: &str,
     proof: &str,
     source: &MemorySource,
-    provider: &FakeProvider,
+    provider: &Arc<FakeProvider>,
 ) -> (String, ExitStatus) {
     let path = configuration(name, proof);
-    let outcome = run_check_with_provider(&path, &registry_0_2_0(), source, Some(provider));
+    let outcome = run_check_with_provider(&path, &registry_0_2_0(), source, &calls(provider));
     (outcome.output, outcome.status)
 }
 
@@ -127,7 +137,7 @@ fn adm_2_3_adm_7_6_test_case_38_an_issuer_answering_302_fails_at_the_issuer() {
         output,
         format!(
             "ok configuration\nok secrets\n{FOLDER_PASSES}\
-             FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer\nfailed\n"
+             FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuers/0/issuer\nfailed\n"
         )
     );
     assert_eq!(status, ExitStatus::Failed);
@@ -148,7 +158,7 @@ fn adm_2_3_sgn_2_2_no_answer_and_an_invalid_document_fail_at_the_issuer() {
         let (output, _) = check("identity-unavailable", KEY_PROOF, &key_source(), provider);
         assert!(
             output.ends_with(
-                "FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer\n\
+                "FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuers/0/issuer\n\
                  failed\n"
             ),
             "{output}"
@@ -170,7 +180,7 @@ fn adm_2_3_sgn_2_12_test_case_38_an_algorithm_the_key_lacks_fails_at_the_client_
         output,
         format!(
             "ok configuration\nok secrets\n{FOLDER_PASSES}\
-             FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key \
+             FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/issuers/0/client_key \
              accepted RS256 ES256\nfailed\n"
         )
     );
@@ -201,7 +211,7 @@ fn adm_2_3_sgn_2_12_only_the_algorithms_a_client_key_gives_are_accepted() {
     let (output, _) = check("identity-accepted", KEY_PROOF, &key_source(), &provider);
     assert!(
         output.ends_with(
-            "FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted ES256\n\
+            "FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/issuers/0/client_key accepted ES256\n\
              failed\n"
         ),
         "{output}"
@@ -218,7 +228,7 @@ fn adm_2_3_sgn_2_12_a_method_list_without_private_key_jwt_and_no_algorithm_accep
     assert!(
         output.ends_with(
             "ok storage.layout\n\
-             FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key\nfailed\n"
+             FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/issuers/0/client_key\nfailed\n"
         ),
         "{output}"
     );
@@ -259,9 +269,9 @@ fn adm_2_3_test_case_39_an_unreadable_secret_compares_the_method_only() {
     let (output, status) = check("identity-unreadable", KEY_PROOF, &source, &without_method);
     assert_eq!(
         output,
-        "ok configuration\nFAIL secrets CYX_ADM_SECRET_UNREADABLE /identity/client_key\n\
+        "ok configuration\nFAIL secrets CYX_ADM_SECRET_UNREADABLE /identity/issuers/0/client_key\n\
          skip storage.folder\nskip storage.proof\nskip storage.layout\n\
-         FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted ES256\n\
+         FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/issuers/0/client_key accepted ES256\n\
          failed\n"
     );
     assert_eq!(status, ExitStatus::Failed);
@@ -290,7 +300,7 @@ fn adm_2_3_adm_7_6_without_an_issuer_identity_discovery_prints_nothing_and_asks_
         &path,
         &registry_0_2_0(),
         &MemorySource::default(),
-        Some(&provider),
+        &calls(&provider),
     );
     assert_eq!(
         outcome.output,
@@ -304,13 +314,13 @@ fn adm_2_3_adm_7_6_a_failed_configuration_skips_identity_discovery_and_asks_noth
     let provider = FakeProvider::answering(200, &document(""));
     let path = file(
         "identity-broken.toml",
-        &format!("[identity]\nissuer = \"{ISSUER}\"\nunknown = 1\n"),
+        &format!("[[identity.issuers]]\nissuer = \"{ISSUER}\"\nunknown = 1\n"),
     );
     let outcome = run_check_with_provider(
         &path,
         &registry_0_2_0(),
         &MemorySource::default(),
-        Some(&provider),
+        &calls(&provider),
     );
     assert!(
         outcome
@@ -357,22 +367,11 @@ fn adm_2_3_sgn_2_12_the_algorithm_of_a_p256_key_is_es256() {
     let (output, _) = check("identity-p256", KEY_PROOF, &source, &listing("\"EdDSA\""));
     assert!(
         output.ends_with(
-            "FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/client_key accepted EdDSA\n\
+            "FAIL identity.discovery CYX_ADM_CONFIG_INVALID /identity/issuers/0/client_key accepted EdDSA\n\
              failed\n"
         ),
         "{output}"
     );
-}
-
-/// The registry of 0.2.0 with `identity.groups_from` (CFG-3.6), `id_token` by default.
-fn registry_with_groups_from() -> Registry {
-    let mut keys = registry_0_2_0().keys().to_vec();
-    keys.push(KeySpec {
-        path: KeyPath::parse("identity.groups_from").unwrap(),
-        kind: ValueKind::Choice(&["id_token", "userinfo"]),
-        default: KeyDefault::Constant(Value::Choice("id_token")),
-    });
-    Registry::new(keys, Vec::new()).unwrap()
 }
 
 #[test]
@@ -381,7 +380,7 @@ fn adm_2_3_sgn_3_21_groups_from_userinfo_needs_a_userinfo_endpoint() {
     let source = MemorySource::with_variable("SECRET", "s3cr3t-value");
     let userinfo = format!("{secret}\ngroups_from = \"userinfo\"");
     let id_token = format!("{secret}\ngroups_from = \"id_token\"");
-    let refused = "FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuer\n\
+    let refused = "FAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE /identity/issuers/0/issuer\n\
                    failed\n";
     let passed = "ok identity.discovery\npassed\n";
     let without = FakeProvider::answering(200, &document(""));
@@ -404,8 +403,7 @@ fn adm_2_3_sgn_3_21_groups_from_userinfo_needs_a_userinfo_endpoint() {
     for (proof, provider, ending) in cases {
         let path = configuration("identity-groups-from", proof);
         let output =
-            run_check_with_provider(&path, &registry_with_groups_from(), &source, Some(provider))
-                .output;
+            run_check_with_provider(&path, &registry_0_2_0(), &source, &calls(provider)).output;
         assert!(output.ends_with(ending), "{proof}: {output}");
     }
 }

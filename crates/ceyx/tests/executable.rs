@@ -51,18 +51,18 @@ fn ceyx(arguments: &[&std::ffi::OsStr]) -> std::io::Result<Output> {
         .output()
 }
 
-/// The configuration of 0.3.0 of the store folder `folder`, with the tables 0.3.0 requires and
+/// The configuration of 0.4.0 of the store folder `folder`, with the tables 0.4.0 requires and
 /// their secrets in variables; its issuer is under `.invalid`, so that no provider answers.
 fn configuration_of(folder: &Path) -> String {
     format!(
         "[storage]\nfolder = '{}'\n\n\
-         [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:8443\"\n\
+         [server]\naddress = \"https://ceyx.example\"\nlisten_port = 8443\n\
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
-         [identity]\nissuer = \"https://issuer.invalid\"\nclient_id = \"ceyx\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"https://issuer.invalid\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
          [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\
          signing = [{{ env = \"SIGNING_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example\"\n",
+         [accipiter]\naddress = \"https://accipiter.example\"\n",
         folder.display()
     )
 }
@@ -104,7 +104,7 @@ fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_fails_only_ident
         String::from_utf8(output.stdout).unwrap(),
         "ok configuration\nok secrets\nok storage.folder\nok storage.proof\n\
          ok storage.layout\nFAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE \
-         /identity/issuer\nfailed\n"
+         /identity/issuers/0/issuer\nfailed\n"
     );
 }
 

@@ -10,6 +10,7 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_configuration::{Configuration, Secrets};
 use ceyx_contracts::error::Failure;
+use ceyx_http_client::HttpClient;
 use ceyx_http_server::ServerSettings;
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::feed::FeedWriter;
@@ -25,13 +26,16 @@ pub struct Ports<'lookup> {
     pub randomness: Arc<dyn Randomness>,
     /// The environment variable of a name, as the store reads its credentials (STO-4.7).
     pub variable: &'lookup dyn Fn(&str) -> Option<String>,
-    /// The calls to the identity provider of `ceyx check` (SGN-2.2), or `None` when its client
-    /// could not be built: the step `identity.discovery` then fails as `CYX_INTERNAL`.
-    pub identity_provider: Option<&'lookup dyn ProviderCalls>,
+    /// The calls to the identity provider (SGN-2.2), made of the client of the command.
+    pub identity_provider: ProviderDoor<'lookup>,
     /// The server `ceyx serve` hands its start to, or `None` when there is none: the step
     /// `server.listen` then fails as `CYX_INTERNAL`.
     pub server: Option<&'lookup dyn ServerDoor>,
 }
+
+/// Makes the calls to the identity provider of the client given, which trusts the authorities of
+/// the configuration (REL-3.3). The composition root gives the client itself.
+pub type ProviderDoor<'lookup> = &'lookup dyn Fn(HttpClient) -> Arc<dyn ProviderCalls>;
 
 /// What `ceyx serve` hands to the server once `server.listen` opened its address
 /// (ADM-7.13). The store, the clock and the randomness live as long as the process: every
@@ -51,6 +55,9 @@ pub struct StartedServer {
     pub store: &'static GuardedStore,
     /// What proves the store again while the server runs, past the mode (STO-4.2, STO-4.5).
     pub proof: Arc<dyn StoreProof>,
+    /// The calls to the identity provider, with the authorities of the configuration trusted
+    /// (SGN-2.2, REL-3.3).
+    pub calls: Arc<dyn ProviderCalls>,
     /// The clock port.
     pub clock: &'static dyn Clock,
     /// The randomness port.

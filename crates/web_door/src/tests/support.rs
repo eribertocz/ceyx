@@ -96,7 +96,7 @@ pub(super) fn application() -> Application {
     Application::new(entry_document(), [(SCRIPT_NAME.to_owned(), script())])
 }
 
-/// The minimal configuration of 0.2.0 followed by `more`, the lines of further tables.
+/// The minimal configuration of 0.4.0 followed by `more`, the lines of further tables.
 pub(super) fn configuration(more: &str) -> Configuration {
     let folder = if cfg!(windows) {
         "'C:\\srv\\ceyx'"
@@ -105,12 +105,13 @@ pub(super) fn configuration(more: &str) -> Configuration {
     };
     let text = format!(
         "[storage]\nfolder = {folder}\n\n\
-         [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example.com\"\n\n{more}"
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.com\"\n\n{more}"
     );
-    read(&text, &Registry::installation_0_2_0()).unwrap()
+    read(&text, &Registry::installation_0_4_0()).unwrap()
 }
 
 /// The table `server` of an installation with a public address.
@@ -120,7 +121,7 @@ pub(super) const PUBLIC_SERVER: &str = "[server]\naddress = \"https://ceyx.examp
 
 /// The table `server` of an installation in development mode (ADM-8.8).
 pub(super) const DEVELOPMENT_SERVER: &str = "[server]\naddress = \"https://localhost:8443\"\n\
-     listen = \"127.0.0.1:8443\"\ndevelopment = true\n\
+     development = true\n\
      tls_certificate = { file = \"/run/ceyx/certificate.pem\" }\n\
      tls_key = { file = \"/run/ceyx/key.pem\" }\n";
 

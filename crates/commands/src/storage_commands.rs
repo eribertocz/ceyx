@@ -8,10 +8,11 @@ use ceyx_configuration::{Configuration, Registry, SecretSource};
 use ceyx_storage::store::named_store;
 
 use crate::arguments::Confirmation;
-use crate::configuration_steps::read_configuration;
+use crate::configuration_steps::read_inputs;
 use crate::layout_commands::{run_backup, run_rollback};
 use crate::lines::{Lines, OutputBroken};
 use crate::ports::Ports;
+use crate::reach::Reach;
 use crate::restore_steps::run_restore;
 use crate::status::ExitStatus;
 
@@ -35,8 +36,8 @@ pub(crate) fn storage_rollback(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    with_configuration(path, inputs, lines, |configuration, lines| {
-        run_rollback(named_store(configuration), inputs.ports, lines)
+    with_configuration(path, inputs, lines, |configuration, reach, lines| {
+        run_rollback(named_store(configuration), reach, lines)
     })
 }
 
@@ -51,8 +52,8 @@ pub(crate) fn backup(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    with_configuration(path, inputs, lines, |configuration, lines| {
-        run_backup(named_store(configuration), archive, inputs.ports, lines)
+    with_configuration(path, inputs, lines, |configuration, reach, lines| {
+        run_backup(named_store(configuration), archive, reach, lines)
     })
 }
 
@@ -69,19 +70,19 @@ pub(crate) fn restore(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    with_configuration(path, inputs, lines, |configuration, lines| {
+    with_configuration(path, inputs, lines, |configuration, reach, lines| {
         run_restore(
             named_store(configuration),
             archive,
             confirmation,
-            inputs.ports,
+            reach,
             lines,
         )
     })
 }
 
-/// The steps `configuration` and `secrets` of the configuration at `path`, then `steps` on it,
-/// then the last line.
+/// The steps `configuration` and `secrets` of the configuration at `path`, then `steps` on it
+/// with what the command reaches the world through, then the last line.
 ///
 /// # Errors
 ///
@@ -90,11 +91,11 @@ fn with_configuration(
     path: &Path,
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
-    steps: impl FnOnce(&Configuration, &mut Lines<'_>) -> Result<bool, OutputBroken>,
+    steps: impl FnOnce(&Configuration, &Reach<'_, '_>, &mut Lines<'_>) -> Result<bool, OutputBroken>,
 ) -> Result<ExitStatus, OutputBroken> {
-    match read_configuration(path, inputs.registry, inputs.secrets, lines)? {
-        Ok(configuration) => {
-            let passed = steps(&configuration, lines)?;
+    match read_inputs(path, inputs, lines)? {
+        Ok(read) => {
+            let passed = steps(&read.configuration, &read.reach, lines)?;
             lines.verdict(passed)
         }
         Err(status) => Ok(status),

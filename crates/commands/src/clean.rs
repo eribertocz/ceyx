@@ -30,7 +30,7 @@ use ceyx_storage::work::{CleaningDue, Work, cleaning_due, read_work};
 use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex;
 
-use crate::configuration_steps::read_configuration_and_secrets;
+use crate::configuration_steps::{ReadInputs, read_inputs};
 use crate::layout_commands::run_after_layout;
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::status::ExitStatus;
@@ -52,11 +52,14 @@ pub(crate) fn storage_clean(
     inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let (configuration, secrets) =
-        match read_configuration_and_secrets(path, inputs.registry, inputs.secrets, lines)? {
-            Ok(read) => read,
-            Err(status) => return Ok(status),
-        };
+    let ReadInputs {
+        configuration,
+        secrets,
+        reach,
+    } = match read_inputs(path, inputs, lines)? {
+        Ok(read) => read,
+        Err(status) => return Ok(status),
+    };
     let steps = async |store: &dyn ObjectStore, lines: &mut Lines<'_>| {
         let turned = match CleanSettings::read(&configuration, &secrets) {
             Ok(settings) => {
@@ -68,7 +71,7 @@ pub(crate) fn storage_clean(
         print_turn(turned, lines)
     };
     let named = named_store(&configuration);
-    let passed = run_after_layout(named, &TURN_STEPS, steps, inputs.ports, lines)?;
+    let passed = run_after_layout(named, &TURN_STEPS, steps, &reach, lines)?;
     lines.verdict(passed)
 }
 
