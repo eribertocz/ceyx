@@ -16,6 +16,7 @@ use crate::installation::json::{library_request, list, member, text, with_text};
 use crate::installation::session::Session;
 use crate::measured::{Measured, RUNS, percentile_95};
 use crate::people::{TEAMS, team};
+use crate::run::print;
 use crate::site::{Served, Site};
 
 /// The requests of a run.
@@ -76,28 +77,31 @@ async fn without_snapshots(store: &dyn ObjectStore) -> Result<(), String> {
     Ok(())
 }
 
-/// Waits until a server of `site` that runs wrote a snapshot in `store`.
+/// Waits until a server of `site` that runs wrote a snapshot in `store`, as long as one may take,
+/// and tells when none did. What is measured next is then what an installation without one gives:
+/// a start as slow as that is a value to publish, never one to leave out (PRF-8.6).
 ///
 /// # Errors
 ///
-/// The code of a failure of the store, or that none did in the time it has.
+/// The code of a failure of the store.
 async fn snapshot_written(site: &Site, store: &dyn ObjectStore) -> Result<(), String> {
     let start = site.now();
     while store.list(SNAPSHOTS).await.map_err(told)?.is_empty() {
         if site.since(start) > SNAPSHOT_WAIT {
-            return Err("no server wrote a snapshot".to_owned());
+            print("no server wrote a snapshot: what follows is measured without one");
+            return Ok(());
         }
         site.wait(LOOK_EVERY).await;
     }
     Ok(())
 }
 
-/// Leaves the installation of `site` as one at rest, with a snapshot: no time measured after
-/// holds the work a server does once.
+/// Leaves the installation of `site` as one at rest, with a snapshot when it writes one: no
+/// time measured after holds the work a server does once.
 ///
 /// # Errors
 ///
-/// Why a server did not start, or that it wrote no snapshot.
+/// Why a server did not start, or the failure of the store.
 pub(crate) async fn at_rest(site: &Site, store: &Arc<dyn ObjectStore>) -> Result<(), String> {
     let _server = site.serve().await?;
     snapshot_written(site, &**store).await
@@ -108,7 +112,7 @@ pub(crate) async fn at_rest(site: &Site, store: &Arc<dyn ObjectStore>) -> Result
 ///
 /// # Errors
 ///
-/// Why a server did not start, or that none wrote a snapshot.
+/// Why a server did not start, or the failure of the store.
 pub(crate) async fn index_starts(
     site: &Site,
     store: &Arc<dyn ObjectStore>,

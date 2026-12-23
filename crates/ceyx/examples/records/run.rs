@@ -44,7 +44,7 @@ const NOT_MEASURED: u8 = 2;
 const STORE: [&str; 2] = ["CEYX_LOAD_ENDPOINT", "CEYX_LOAD_BUCKET"];
 
 /// Prints `line`.
-fn print(line: &str) {
+pub(crate) fn print(line: &str) {
     // A line that cannot be printed is one the check does not find, and it fails.
     let _ = writeln!(std::io::stdout().lock(), "{line}");
 }
