@@ -257,7 +257,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   a test implementation of the Server client and invented data, and uploads it as an artifact.
   A separate workflow, whose code is that of `main` and which runs nothing from the pull
   request, publishes the artifact. The preview is served from an origin that shares nothing with
-  any Ceyx installation, requires sign-in, and is removed when the pull request closes.
+  any Ceyx installation, requires sign-in, and is removed after the pull request closes: the end of
+  each run of `ci` (`workflow_run`) removes the deployments of every closed pull request.
   The host is Cloudflare Pages, in the project `ceyx-preview`, with every deployment of the
   project behind Cloudflare Access, so that only the people its policy names can open it. The
   publishing workflow deploys the preview of pull request N as the branch `pr-N` (never the

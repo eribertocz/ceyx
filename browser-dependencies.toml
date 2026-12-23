@@ -227,6 +227,14 @@ licence = "MIT"
 use = "Code checks (9.8)"
 
 [[package]]
+name = "@sveltejs/ts-content-mapper"
+kind = "devDependencies"
+door = "tool"
+version = "0.2.2"
+licence = "MIT"
+use = "Lets svelte-check read the components with TypeScript 7 (9.8)"
+
+[[package]]
 name = "oxlint"
 kind = "devDependencies"
 door = "tool"
