@@ -89,7 +89,12 @@ async function showMoment(page: Page, moment: number): Promise<void> {
     // Where each one is is written as a style, so that it is drawn with the page and not as a layer
     // of its own, whose edges between two pixels change from run to run.
     const placed = moving.filter(
-      (movement) => now < endOf(movement) && !(movement instanceof CSSTransition),
+      (movement) =>
+        now < endOf(movement) &&
+        !(movement instanceof CSSTransition) &&
+        // What already left the page is not drawn anywhere.
+        movement.effect instanceof KeyframeEffect &&
+        movement.effect.target?.checkVisibility() === true,
     );
     placed.forEach((movement) => {
       movement.commitStyles();

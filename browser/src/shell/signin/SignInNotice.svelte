@@ -1,6 +1,6 @@
 <!--
   The notice of a failed sign-in in the form (NAV-13.2, SGN-10.1, ERR-5.2): "Could not sign
-  in" in `negative`, with its icon and the word `common.error`, the sentence of what to do and the
+  in" under its icon and the word `common.error` in `negative`, the sentence of what to do and the
   request identifier under `common.details`; "Too many attempts" in `warning`, with the icon `clock` and the seconds
   left (`signin.wait`) while there are any; "No role" in `text-muted`, with the icon `lock`. It
   never shows the code (ERR-5.5) and never takes the focus.
@@ -42,9 +42,11 @@
 <div class="notice ceyx-told" data-part="notice" data-kind={kind} data-tone={TONES[kind]}>
   <span class="tone"><Icon name={ICONS[kind]} /></span>
   <div class="ceyx-stack body">
-    <p class="title ceyx-strong tone">
-      {#if kind === "could-not-sign-in"}<span>{textIn(catalog, "common.error")}</span>{/if}
-      <span>{textIn(catalog, titleOf(properties.notice))}</span>
+    {#if kind === "could-not-sign-in"}
+      <p class="title ceyx-strong tone">{textIn(catalog, "common.error")}</p>
+    {/if}
+    <p class={kind === "could-not-sign-in" ? "title ceyx-strong" : "title ceyx-strong tone"}>
+      {textIn(catalog, titleOf(properties.notice))}
     </p>
     {#if properties.notice.kind === "could-not-sign-in"}
       <p class="ceyx-text">{textIn(catalog, "error.sign_failed.action")}</p>
@@ -80,9 +82,6 @@
   }
 
   .title {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
     margin: 0;
   }
 </style>

@@ -207,6 +207,22 @@ describe("new folder, tags and delete (NAV-19.2, NAV-19.4, NAV-19.8)", () => {
     expect(button.getAttribute("aria-busy")).toBe("true");
   });
 
+  test("nav_19_4_the_dialog_of_tags_marks_its_field_for_the_first_focus_while_it_can_be_used", async () => {
+    const library = sales();
+    library.entries[0] = { ...library.entries[0], tags: ["Budget"] };
+    const { view } = await drawAt(library, "f_sales");
+    const dialog = await dialogOf(screen, "Budget review", "Tags");
+    expect(dialog.querySelector("[data-first-focus]")).toBe(
+      within(dialog).getByRole("textbox", { name: /New tag/ }),
+    );
+    view.unmount();
+    const tags = Array.from({ length: 20 }, (_, index) => `tag ${String(index)}`);
+    library.entries[0] = { ...library.entries[0], tags };
+    await drawAt(library, "f_sales");
+    const full = await dialogOf(screen, "Budget review", "Tags");
+    expect(full.querySelector("[data-first-focus]")).toBeNull();
+  });
+
   test("nav_19_4_the_test_case_12_a_21st_tag_and_a_tag_of_another_case", async () => {
     const library = sales();
     const tags = Array.from({ length: 19 }, (_, index) => `tag ${String(index)}`);

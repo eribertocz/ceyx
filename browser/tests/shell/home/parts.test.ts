@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { ServerCalls } from "../../../src/server_client/calls/index";
 import { Favorites, homeHref, readItem } from "../../../src/shell/home";
 import { shownHomeFailure } from "../../../src/shell/home/failure";
-import { homeFolder, homeIcon, homeKind } from "../../../src/shell/home/items";
+import { homeFolder, homeIcon, homeKey, homeKind } from "../../../src/shell/home/items";
 import { HomeFolderNames, placeText } from "../../../src/shell/home/names.svelte";
 import { Library, entry, errorAnswer, folder } from "../../administration/library";
 import { id } from "../../administration/ports.svelte";
@@ -117,6 +117,22 @@ describe("pages that fail after the first (NAV-17.2)", () => {
     expect(favorites.state).toBe("ready");
     expect(favorites.items).toHaveLength(20);
     expect(favorites.failure?.cause).toBe("connection.lost");
+  });
+
+  test("nav_21_5_a_favorite_added_while_the_list_is_read_or_read_again_is_read_too", async () => {
+    const shelf = library(3);
+    let ids = [id("d_00")];
+    const favorites = new Favorites(new ServerCalls(shelf.ports()), () => ids);
+    const first = favorites.load();
+    ids = [id("d_01"), id("d_00")];
+    await favorites.follow();
+    await first;
+    expect(favorites.items.map(homeKey)).toEqual(["entry d_01", "entry d_00"]);
+    const again = favorites.refresh();
+    ids = [id("d_02"), id("d_01"), id("d_00")];
+    await again;
+    expect(favorites.items.map(homeKey)).toEqual(["entry d_02", "entry d_01", "entry d_00"]);
+    expect(shelf.sent("GET", "/entries/d_02")).toHaveLength(1);
   });
 
   test("nav_21_5_a_list_that_changes_is_read_only_for_what_is_new_and_only_once_it_was_read", async () => {
