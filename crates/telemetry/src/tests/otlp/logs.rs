@@ -36,7 +36,7 @@ async fn adm_6_8_the_address_of_the_logs_path() {
 }
 
 #[tokio::test]
-async fn adm_6_9_adm_6_13_a_log_record_and_its_resource() {
+async fn rel_4_6_adm_6_9_adm_6_13_a_log_record_and_its_resource() {
     let harness = Harness::logs(&[]);
     harness.emit(|| {
         error!(event = "storage_read_failed", request_id = %Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0001), code = "CYX_STO_UNAVAILABLE", neighbor_code = "NoSuchKey", neighbor_status = 503u16);
@@ -48,7 +48,7 @@ async fn adm_6_9_adm_6_13_a_log_record_and_its_resource() {
     let body = &calls[0].1;
     for text in [
         "storage_read_failed",
-        "event",
+        "message",
         "request_id",
         "01900000-0000-7000-8000-000000000001",
         "code",
@@ -65,7 +65,7 @@ async fn adm_6_9_adm_6_13_a_log_record_and_its_resource() {
     ] {
         assert!(holds(body, text.as_bytes()), "{text}");
     }
-    for text in ["time", "level", "error\"", "host", "process"] {
+    for text in ["event", "time", "level", "error\"", "host", "process"] {
         assert!(!holds(body, text.as_bytes()), "{text}");
     }
 }
@@ -79,7 +79,7 @@ async fn adm_6_9_no_secret_reaches_a_log_record() {
     harness.advance_five_seconds().await;
     let calls = harness.calls();
     assert_eq!(calls.len(), 1);
-    for text in ["MARKED", "token", "password", "message"] {
+    for text in ["MARKED", "token", "password", "message MARKED"] {
         assert!(!holds(&calls[0].1, text.as_bytes()), "{text}");
     }
 }
@@ -97,41 +97,33 @@ async fn adm_6_9_eng_4_2_the_time_of_a_log_record_is_the_clock_s() {
     assert_eq!(super::count(&calls[0].1, &time), 2);
 }
 
-/// The start of a log record of level information without times: field 2 (severity number) 9,
-/// then field 3 (severity text) `INFO`.
-const INFO_WITHOUT_TIMES: &[u8] = &[0x10, 0x09, 0x1a, 0x04, b'I', b'N', b'F', b'O'];
+/// The fields of the time (1) and the observed time (11) of a log record at `nanoseconds`.
+fn time_fields(nanoseconds: u64) -> [Vec<u8>; 2] {
+    [0x09, 0x59].map(|field| {
+        let mut bytes = vec![field];
+        bytes.extend(nanoseconds.to_le_bytes());
+        bytes
+    })
+}
 
 #[tokio::test]
-async fn adm_6_9_no_time_outside_its_years() {
+async fn rel_4_6_the_times_of_a_record_are_those_of_its_line_as_far_as_otlp_holds_them() {
     let harness = Harness::logs(&[]);
+    let start = u64::try_from(START_NANOSECONDS).expect("time");
     harness.emit(|| info!(event = "inside"));
     harness.advance_five_seconds().await;
     harness
         .clock
-        .set_wall_time(WallTime::from_unix_nanoseconds(-1));
-    harness.emit(|| info!(event = "outside"));
+        .set_wall_time(WallTime::from_unix_nanoseconds(i128::MAX));
+    harness.emit(|| info!(event = "after"));
     harness.advance_five_seconds().await;
     let calls = harness.calls();
     assert_eq!(calls.len(), 2);
-    let time = u64::try_from(START_NANOSECONDS)
-        .expect("time")
-        .to_le_bytes();
-    let mut time_field = vec![0x09];
-    time_field.extend(time);
-    let mut observed_time_field = vec![0x59];
-    observed_time_field.extend(time);
-    assert!(holds(&calls[0].1, &time_field));
-    assert!(holds(&calls[0].1, &observed_time_field));
-    let body = &calls[1].1;
-    assert!(holds(body, b"outside"));
-    assert!(!holds(body, &[0x59]));
-    let position = body
-        .windows(INFO_WITHOUT_TIMES.len())
-        .position(|window| window == INFO_WITHOUT_TIMES)
-        .expect("record");
-    // The record begins with its severity: field 2 of the scope (`log_records`), its length,
-    // then no time.
-    assert_eq!(body[position - 2], 0x12);
+    for (call, time) in calls.iter().zip([start, u64::MAX]) {
+        for field in time_fields(time) {
+            assert!(holds(&call.1, &field), "{time}");
+        }
+    }
 }
 
 #[tokio::test]

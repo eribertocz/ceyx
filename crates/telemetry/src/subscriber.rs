@@ -9,7 +9,7 @@ use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Metadata, Subscriber};
 
 use crate::fields::EventFields;
-use crate::line::build_line;
+use crate::line::{RecordLevel, build_line};
 use crate::log_records::emit_record;
 use crate::members::{checked_members, place_of};
 use crate::sink::LineSink;
@@ -56,19 +56,19 @@ impl LogLines {
     }
 }
 
-/// The name of a level in a line, or `None` for a level that writes no line.
-fn level_name(level: Level) -> Option<&'static str> {
+/// The level of a line, or `None` for a level that writes no line.
+fn record_level(level: Level) -> Option<RecordLevel> {
     match level {
-        Level::ERROR => Some("error"),
-        Level::WARN => Some("warning"),
-        Level::INFO => Some("information"),
+        Level::ERROR => Some(RecordLevel::Error),
+        Level::WARN => Some(RecordLevel::Warn),
+        Level::INFO => Some(RecordLevel::Info),
         _ => None,
     }
 }
 
 impl Subscriber for LogLines {
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        level_name(*metadata.level()).is_some()
+        record_level(*metadata.level()).is_some()
     }
 
     fn new_span(&self, _attributes: &Attributes<'_>) -> Id {
@@ -83,7 +83,7 @@ impl Subscriber for LogLines {
 
     fn event(&self, event: &Event<'_>) {
         let metadata = event.metadata();
-        let Some(level) = level_name(*metadata.level()) else {
+        let Some(level) = record_level(*metadata.level()) else {
             return;
         };
         let mut fields = EventFields::default();
@@ -95,8 +95,7 @@ impl Subscriber for LogLines {
         let wall_time = self.clock.wall_time();
         match &self.destination {
             Destination::Lines(sink) => {
-                let time = format_time(wall_time);
-                sink.write_line(&build_line(time.as_deref(), level, &members));
+                sink.write_line(&build_line(&format_time(wall_time), level, &members));
             }
             Destination::Records(logger) => {
                 emit_record(logger, *metadata.level(), wall_time, members);

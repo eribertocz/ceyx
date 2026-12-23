@@ -19,13 +19,15 @@
 //! `storage rollback`, refused in this version after `storage.layout` (ADM-7.10); `backup`
 //! (ADM-7.11); `restore` (ADM-7.12); `activity verify`, which gives each problem the Activity
 //! log finds the name of its object (ADM-7.15); and `storage clean`, one cleaning turn of
-//! Maintenance (ADM-7.16). Every command reads its store on one runtime of the
+//! Maintenance (ADM-7.16); `version` (REL-4.1); `probe`, which asks a running server whether it is
+//! ready (REL-4.2); and `backup verify`, which checks an archive by itself (REL-4.4). Every command reads its store on one runtime of the
 //! current thread, a local folder without the lock but for `serve`. Every other command of ADM-7.1 enters
 //! that table with the issue that brings it; until then it is refused as a command not in
 //! ADM-7.1 (ADM-7.5).
 
 mod activity;
 mod arguments;
+mod backup_verify;
 mod calendar;
 mod check;
 mod clean;
@@ -36,6 +38,7 @@ mod lines;
 mod opened_store;
 mod pem;
 mod ports;
+mod probe;
 mod reach;
 mod restore_steps;
 mod runtime;
@@ -46,6 +49,7 @@ mod storage_check;
 mod storage_commands;
 mod storage_steps;
 mod store_check_steps;
+mod version;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -60,10 +64,14 @@ pub use clean::RemovedDays;
 pub use ports::{Ports, ProviderDoor, ServerDoor, ServingFuture, StartedServer};
 pub use status::ExitStatus;
 
+/// The first word of `ceyx serve`, whose lines are records of the technical log (REL-4.7).
+const SERVE: &str = "serve";
+
 /// Runs the command written in `arguments`, the arguments after the program name, and prints
 /// its lines to `output`. The configuration is read with `registry`; `environment` gives the
 /// environment variable of a name (`CEYX_CONFIG`, CFG-1.1); the secrets are read from
-/// `secrets`; the store is opened with `ports`.
+/// `secrets`; the store is opened with `ports`. Each line of `ceyx serve`, its arguments refused
+/// included, is a record of the technical log at the time of the clock of `ports` (REL-4.7).
 ///
 /// Arguments that are not those of ADM-7.5 print `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`
 /// and `not run`, before anything is read. When `output` cannot be written, the command stops
@@ -76,7 +84,13 @@ pub fn run(
     ports: &Ports<'_>,
     output: &mut dyn Write,
 ) -> ExitStatus {
-    let mut lines = Lines::new(output);
+    let mut arguments = arguments.into_iter().peekable();
+    let is_serve = arguments.peek().is_some_and(|first| first == SERVE);
+    let mut lines = if is_serve {
+        Lines::records(output, std::sync::Arc::clone(&ports.clock))
+    } else {
+        Lines::new(output)
+    };
     let inputs = Inputs {
         registry,
         secrets,
@@ -108,6 +122,10 @@ fn run_invocation(
             print,
         } => check::check(&configuration, print, inputs, lines),
         Invocation::Schema => schema::schema(inputs.registry, lines),
+        Invocation::Version => version::version(lines),
+        Invocation::Probe { configuration } => {
+            probe::probe(configuration.as_deref(), inputs, lines)
+        }
         Invocation::StorageCheck {
             configuration,
             repair,
@@ -119,6 +137,7 @@ fn run_invocation(
             configuration,
             archive,
         } => storage_commands::backup(&configuration, &archive, inputs, lines),
+        Invocation::BackupVerify { archive } => backup_verify::backup_verify(&archive, lines),
         Invocation::Restore {
             configuration,
             archive,

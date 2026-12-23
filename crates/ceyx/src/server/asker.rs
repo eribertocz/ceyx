@@ -6,7 +6,7 @@
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{PersonPreferencesLanguage, SessionsSessionKind};
 use ceyx_http_server::RequestHead;
-use ceyx_index::library::Freshness;
+use ceyx_index::library::{FolderView, Freshness};
 use ceyx_index::session::SessionPerson;
 use ceyx_library::folder::NewOwner;
 use ceyx_roles::Person;
@@ -82,6 +82,7 @@ impl LibrarySessions for ServerPorts {
     fn person_of<'request>(&'request self, head: &'request RequestHead) -> PersonFuture<'request> {
         Box::pin(async move {
             let session = valid_session(self.0, head).await?;
+            self.0.read_access().await?;
             let record = session.record();
             let person = &record.entry.person;
             let (name, language) = name_and_language(self.0, person).await?;
@@ -132,6 +133,7 @@ impl AdminSessions for ServerPorts {
     ) -> AdminFuture<'request, AdminAsker> {
         Box::pin(async move {
             let session = valid_session(self.0, head).await?;
+            self.0.read_access().await?;
             let record = session.record();
             let person = record.entry.person.clone();
             let (_, language) = name_and_language(self.0, &person).await?;
@@ -183,6 +185,10 @@ impl Freshness for ServerPorts {
 
     fn is_unsettled(&self, sequence: &SequenceName) -> bool {
         self.0.library.following.is_unsettled(sequence)
+    }
+
+    fn stored_access(&self) -> Result<Option<FolderView>, Failure> {
+        self.0.stored_access()
     }
 }
 

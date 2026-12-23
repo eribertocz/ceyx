@@ -23,9 +23,9 @@ enum OptionName {
     Confirm,
     /// `--archive`, followed by the path of the archive (STO-11.4, STO-11.10).
     Archive,
-    /// `--from`, followed by the first day (ADM-7.15).
+    /// `--from`, followed by the first day (ADM-7.15), or by the folder of a backup (REL-4.3).
     From,
-    /// `--to`, followed by the last day (ADM-7.15).
+    /// `--to`, followed by the last day (ADM-7.15), or by the folder of a backup (REL-4.3).
     To,
 }
 
@@ -61,12 +61,18 @@ enum CommandName {
     Check,
     /// `ceyx schema` (ADM-7.7).
     Schema,
+    /// `ceyx version` (REL-4.1).
+    Version,
+    /// `ceyx probe` (REL-4.2).
+    Probe,
     /// `ceyx storage check` (ADM-7.9).
     StorageCheck,
     /// `ceyx storage rollback` (ADM-7.10).
     StorageRollback,
     /// `ceyx backup` (ADM-7.11).
     Backup,
+    /// `ceyx backup verify` (REL-4.4).
+    BackupVerify,
     /// `ceyx restore` (ADM-7.12).
     Restore,
     /// `ceyx storage clean` (ADM-7.16).
@@ -104,6 +110,16 @@ const COMMANDS: &[CommandEntry] = &[
         options: &[],
     },
     CommandEntry {
+        words: &["version"],
+        name: CommandName::Version,
+        options: &[],
+    },
+    CommandEntry {
+        words: &["probe"],
+        name: CommandName::Probe,
+        options: &[OptionName::Config],
+    },
+    CommandEntry {
         words: &["storage", "check"],
         name: CommandName::StorageCheck,
         options: &[OptionName::Config, OptionName::Repair, OptionName::Confirm],
@@ -116,12 +132,22 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         words: &["backup"],
         name: CommandName::Backup,
-        options: &[OptionName::Config, OptionName::Archive],
+        options: &[OptionName::Config, OptionName::Archive, OptionName::To],
+    },
+    CommandEntry {
+        words: &["backup", "verify"],
+        name: CommandName::BackupVerify,
+        options: &[OptionName::Archive, OptionName::From],
     },
     CommandEntry {
         words: &["restore"],
         name: CommandName::Restore,
-        options: &[OptionName::Config, OptionName::Archive, OptionName::Confirm],
+        options: &[
+            OptionName::Config,
+            OptionName::Archive,
+            OptionName::From,
+            OptionName::Confirm,
+        ],
     },
     CommandEntry {
         words: &["storage", "clean"],
@@ -134,6 +160,21 @@ const COMMANDS: &[CommandEntry] = &[
         options: &[OptionName::Config, OptionName::From, OptionName::To],
     },
 ];
+
+/// The row of the table whose words begin `arguments`, the longest when several do.
+fn command_of(arguments: &[String]) -> Option<&'static CommandEntry> {
+    COMMANDS
+        .iter()
+        .filter(|entry| {
+            entry.words.len() <= arguments.len()
+                && entry
+                    .words
+                    .iter()
+                    .zip(arguments)
+                    .all(|(word, argument)| word == argument)
+        })
+        .max_by_key(|entry| entry.words.len())
+}
 
 /// The options written after the words of a command, each with its value when it takes one.
 type Options = BTreeMap<OptionName, Option<String>>;
@@ -159,29 +200,11 @@ pub(crate) fn read_arguments(
         .map_err(|_| ArgumentsInvalid)?;
     let entry = command_of(&arguments).ok_or(ArgumentsInvalid)?;
     let options = read_options(entry, arguments.get(entry.words.len()..).unwrap_or(&[]))?;
-    if entry.name == CommandName::Schema {
-        return Ok(Invocation::Schema);
-    }
     invocation_of(
         entry.name,
         &options,
-        configuration_path(&options, environment)?,
+        configuration_path(&options, environment),
     )
-}
-
-/// The row of the table whose words begin `arguments`, the longest when several do.
-fn command_of(arguments: &[String]) -> Option<&'static CommandEntry> {
-    COMMANDS
-        .iter()
-        .filter(|entry| {
-            entry.words.len() <= arguments.len()
-                && entry
-                    .words
-                    .iter()
-                    .zip(arguments)
-                    .all(|(word, argument)| word == argument)
-        })
-        .max_by_key(|entry| entry.words.len())
 }
 
 /// The options `written` after the words of the command of `entry`, each with its value when

@@ -5,16 +5,17 @@
 
 use std::time::Duration;
 
-use ceyx_clock_and_randomness::WallTime;
-use ceyx_contracts::error::Failure;
+use ceyx_clock_and_randomness::{MonotonicInstant, WallTime};
+use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     HealthIdentityProviderState, HealthStorageState, Identity, Instant,
 };
 use ceyx_http_server::CURRENT_VERSION;
 use ceyx_storage::feed::Version;
 use ceyx_storage::sequence::{SequenceName, StepNumber, read_step};
-use ceyx_web_door::admin::{HealthFuture, HealthPorts, Observed, ServerAlive};
+use ceyx_web_door::admin::{DamageFound, HealthFuture, HealthPorts, Observed, ServerAlive};
 
+use super::fail_closed::object_of;
 use super::handlers::ServerPorts;
 use super::index_start::is_corrupt;
 use super::shared::Shared;
@@ -59,12 +60,39 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
         read_only: shared.proving.is_read_only(),
         servers: servers(shared)?,
         feeds_lag_seconds: age.as_secs(),
-        damage: shared.store.damage(),
+        damage: damage(shared, now)?,
         limits: (
             shared.library.settings.requests_per_minute,
             u64::from(shared.alive.count(now).get()),
         ),
     })
+}
+
+/// What the reads of this server found damaged, a feed it cannot follow named by the step it
+/// stands at (STO-5.17, CON-67.5).
+///
+/// # Errors
+///
+/// [`Failure::internal`] for an instant outside the years Ceyx writes.
+fn damage(shared: &Shared, now: MonotonicInstant) -> Result<Vec<DamageFound>, Failure> {
+    let mut damage = shared.store.damage();
+    let feeds = shared.library.following.stopped();
+    damage.retain(|found| {
+        feeds
+            .iter()
+            .all(|feed| feed.place.sequence.as_str() != found.sequence)
+    });
+    for feed in feeds {
+        let stood = now.duration_since(feed.since).unwrap_or_default();
+        let since = shared.clock.wall_time().unix_nanoseconds()
+            - i128::try_from(stood.as_nanos()).unwrap_or_default();
+        damage.push(DamageFound {
+            found_at: instant(WallTime::from_unix_nanoseconds(since))?,
+            sequence: object_of(&feed.place),
+            finding: ErrorCode::STO_CORRUPT.as_str().to_owned(),
+        });
+    }
+    Ok(damage)
 }
 
 /// The state of storage: unreachable when it does not answer a read now, whatever the mode; a

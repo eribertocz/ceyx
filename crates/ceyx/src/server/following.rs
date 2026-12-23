@@ -10,7 +10,7 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::MonotonicInstant;
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::Uuid;
-use ceyx_index::follow::{AliveServer, FeedSink, Follower};
+use ceyx_index::follow::{AliveServer, FeedSink, Follower, StoppedFeed};
 use ceyx_index::session::{SessionIndex, is_session_sequence};
 use ceyx_index::snapshot::Positions;
 use ceyx_storage::feed::{FeedRecord, Notice};
@@ -38,6 +38,8 @@ struct Reached {
     sessions: BTreeMap<SequenceName, StepNumber>,
     /// The records read since the last snapshot.
     records: u64,
+    /// The feeds the last round could not follow past a step (STO-5.17).
+    stopped: Vec<StoppedFeed>,
 }
 
 /// Where the rounds of the feeds are.
@@ -48,7 +50,9 @@ impl Following {
     /// Notes what `follower` reached after a round.
     pub(crate) fn reached(&self, follower: &Follower<'_>) {
         let positions = follower.positions();
+        let stopped = follower.stopped_feeds().unwrap_or_default();
         let mut held = self.lock();
+        held.stopped = stopped;
         held.alive = follower.alive();
         held.unsettled = positions
             .unsettled
@@ -90,11 +94,7 @@ impl Following {
         if current {
             return Ok(());
         }
-        Err(
-            RetryAfterSeconds::new(BEHIND_WAIT).map_or_else(Failure::internal, |wait| {
-                Failure::retry_after(RetryAfterErrorCode::STO_INDEX_BEHIND, wait)
-            }),
-        )
+        Err(behind())
     }
 
     /// Whether an announcement of `sequence` was not settled after the last round (STO-5.8).
@@ -106,6 +106,22 @@ impl Following {
     /// (STO-7.5).
     pub(crate) fn alive(&self) -> Vec<AliveServer> {
         self.lock().alive.clone()
+    }
+
+    /// The feeds the last round could not follow past a step, from the first round that finds it.
+    pub(crate) fn stopped(&self) -> Vec<StoppedFeed> {
+        self.lock().stopped.clone()
+    }
+
+    /// The steps at which a feed has stood for more than the time of STO-5.10 at `now`: while there
+    /// is one, the index is not trusted for what must fail closed (STO-5.17).
+    pub(crate) fn not_followed(&self, now: MonotonicInstant) -> Vec<StepPlace> {
+        self.lock()
+            .stopped
+            .iter()
+            .filter(|feed| now.duration_since(feed.since).unwrap_or_default() > BEHIND_AFTER)
+            .map(|feed| feed.place.clone())
+            .collect()
     }
 
     /// The records read since the last snapshot (STO-5.5).
@@ -150,6 +166,13 @@ impl Following {
     fn lock(&self) -> MutexGuard<'_, Reached> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// `CYX_STO_INDEX_BEHIND`, with a wait of 2 seconds (STO-5.10, STO-4.16).
+pub(super) fn behind() -> Failure {
+    RetryAfterSeconds::new(BEHIND_WAIT).map_or_else(Failure::internal, |wait| {
+        Failure::retry_after(RetryAfterErrorCode::STO_INDEX_BEHIND, wait)
+    })
 }
 
 impl FeedSink for Following {
