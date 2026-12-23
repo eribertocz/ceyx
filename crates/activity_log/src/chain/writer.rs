@@ -4,12 +4,12 @@
 use std::collections::VecDeque;
 
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordDocument, Identity};
+use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordDocument, Identity, Uuid};
 use ceyx_storage::sequence::{NewStep, Step, StepHolding, StepWriter, WriteOutcome};
 
 use super::end::{Chain, ChainEnd, DayChain, Found, read_end};
 use super::failures::{act_unavailable, corrupt, is_corrupt, unwritten};
-use super::group::{Group, Waiting, next_group, read_group};
+use super::group::{Group, MOST_RECORDS, Waiting, next_group, read_group};
 use super::records::{Closer, Day, chain_closed, chain_opened, check_given};
 
 /// What a write did (CON-15.4): the first `written` records given are in the chain, so their
@@ -22,32 +22,15 @@ pub struct WriteReport {
     pub failure: Option<Failure>,
 }
 
-/// A write that stopped: the records written before, and why.
-struct Stopped {
-    /// The records given that are in the chain.
-    written: usize,
-    /// Why the write stopped.
-    failure: Failure,
-}
-
-impl Stopped {
-    /// A write that stopped before writing a record.
-    const fn at_start(failure: Failure) -> Self {
-        Self {
-            written: 0,
-            failure,
-        }
-    }
-}
-
-/// How closing the open chain ended.
-enum Closing {
-    /// No chain was open.
-    Nothing,
-    /// This writer wrote `chain_closed`.
-    ByThisWriter,
-    /// The day-close work had closed the chain first (STO-8.3).
-    ByDayClose,
+/// How sending a step of the chain ended.
+enum Sent {
+    /// The step is in the chain.
+    Written,
+    /// The day-close work had closed the chain first (STO-8.3): nothing more is written to it.
+    ClosedFirst,
+    /// A step this writer sent before, whose answer it never knew, arrived first: the end is
+    /// read again, and the step is sent after it (STO-3.17).
+    EarlierFirst,
 }
 
 /// The writer of the chains of one server (STO-8.1): the only writer of its chains, one per
@@ -92,16 +75,64 @@ impl<'a> ChainWriter<'a> {
     /// `CYX_STO_READ_ONLY` (ADM-6.6). A step of the chain that is damaged is `CYX_STO_CORRUPT`. A record
     /// with `previous`, of a record act of a chain or of the digests, or too large for a group
     /// alone is [`Failure::internal`], a defect of the caller, and nothing is written.
+    ///
+    /// A call dropped before it ends leaves the chain right for the next one (STO-3.17); its
+    /// records are the caller's, who may give them again to `write_next`.
     pub async fn write(&mut self, records: Vec<ActivityRecordDocument>) -> WriteReport {
-        match self.write_all(records).await {
-            Ok(written) => WriteReport {
-                written,
-                failure: None,
-            },
-            Err(stopped) => WriteReport {
-                written: stopped.written,
-                failure: Some(stopped.failure),
-            },
+        let mut report = WriteReport {
+            written: 0,
+            failure: check_given(&records).err(),
+        };
+        let records: Vec<&ActivityRecordDocument> = records.iter().collect();
+        while report.failure.is_none() && report.written < records.len() {
+            let waiting = records.get(report.written..).unwrap_or_default();
+            match self.write_next(waiting).await {
+                Ok(written) => report.written += written,
+                Err(failure) => report.failure = Some(failure),
+            }
+        }
+        report
+    }
+
+    /// Writes the first of `records`, each checked with `check_given`, as [`Self::write`] does,
+    /// in one step, and answers how many of them are in the chain now: 0 when only the opening
+    /// of the chain fitted in the step.
+    ///
+    /// When a call before was dropped, or failed, with its step in doubt (STO-3.17), the end of
+    /// the chain is read first, and the first of `records` found there are answered at once: so
+    /// a caller that gives again the records whose answer it does not know, in the same order,
+    /// loses none and writes none twice.
+    ///
+    /// # Errors
+    ///
+    /// Those of the report of [`Self::write`]: none of `records` is known to be in the chain.
+    pub(crate) async fn write_next(
+        &mut self,
+        records: &[&ActivityRecordDocument],
+    ) -> Result<usize, Failure> {
+        loop {
+            let day = self.day_of_write()?;
+            let found = self.settle().await?;
+            let is_found = |record: &&&ActivityRecordDocument| found.contains(&record.record_id);
+            let written = records.iter().take_while(is_found).count();
+            if written > 0 {
+                return Ok(written);
+            }
+            match self.close_before(&day).await? {
+                Sent::Written => {}
+                Sent::ClosedFirst => return Err(act_unavailable()),
+                Sent::EarlierFirst => continue,
+            }
+            let opened = self.opened(day)?;
+            let Some(group) = self.group_of(opened, records)? else {
+                return Ok(0);
+            };
+            let given = group.given;
+            match self.send(group).await? {
+                Sent::Written => return Ok(given),
+                Sent::ClosedFirst => return Err(act_unavailable()),
+                Sent::EarlierFirst => {}
+            }
         }
     }
 
@@ -114,67 +145,41 @@ impl<'a> ChainWriter<'a> {
     /// `CYX_ACT_UNAVAILABLE` when the step fails, `CYX_STO_READ_ONLY` while the server is
     /// read-only; the end of the chain is read again before the next write. `CYX_STO_CORRUPT` when a step of the chain is damaged.
     pub async fn close(&mut self) -> Result<(), Failure> {
-        self.settle().await?;
-        self.close_open().await.map(|_| ())
-    }
-
-    /// Writes `records`, or says where it stopped.
-    async fn write_all(&mut self, records: Vec<ActivityRecordDocument>) -> Result<usize, Stopped> {
-        check_given(&records).map_err(Stopped::at_start)?;
-        if records.is_empty() {
-            return Ok(0);
+        loop {
+            self.settle().await?;
+            if !matches!(self.close_open().await?, Sent::EarlierFirst) {
+                return Ok(());
+            }
         }
-        let day = self.day_of_write().map_err(Stopped::at_start)?;
-        self.settle().await.map_err(Stopped::at_start)?;
-        self.close_before(&day).await.map_err(Stopped::at_start)?;
-        let mut waiting: VecDeque<Waiting> = records
-            .into_iter()
-            .map(|record| Waiting {
-                record,
-                given: true,
-            })
-            .collect();
-        let chain = match std::mem::take(&mut self.chain) {
-            Chain::Open(open) => open,
-            Chain::Closed if self.latest_day.as_ref() == Some(&day) => {
-                self.chain = Chain::Closed;
-                return Err(Stopped::at_start(act_unavailable()));
-            }
-            Chain::Unsure(chain) => {
-                self.chain = Chain::Unsure(chain);
-                return Err(Stopped::at_start(Failure::internal()));
-            }
-            other @ (Chain::Absent | Chain::Closed) => match self.open(day) {
-                Ok((opened, chain)) => {
-                    waiting.push_front(opened);
-                    chain
-                }
-                Err(failure) => {
-                    self.chain = other;
-                    return Err(Stopped::at_start(failure));
-                }
-            },
-        };
-        self.append(chain, waiting).await
     }
 
-    /// The new chain of `day`, with its `chain_opened` (CON-15.11).
-    fn open(&mut self, day: Day) -> Result<(Waiting, DayChain), Failure> {
+    /// Makes the chain of `day` the open one when it is not, and answers its `chain_opened`,
+    /// waiting to be its first record, unless it has a step (CON-15.11).
+    ///
+    /// # Errors
+    ///
+    /// `CYX_ACT_UNAVAILABLE` when the chain of `day` is closed (STO-8.3).
+    fn opened(&mut self, day: Day) -> Result<Option<Waiting>, Failure> {
+        match &self.chain {
+            Chain::Open(chain) if chain.end.is_some() => return Ok(None),
+            Chain::Closed if self.latest_day.as_ref() == Some(&day) => {
+                return Err(act_unavailable());
+            }
+            Chain::Open(_) | Chain::Closed | Chain::Absent => {}
+        }
         let sequence = day.chain_of(&self.steps.server)?;
         let record = chain_opened(&self.steps, &sequence, self.previous_chain_end.clone())?;
         self.latest_day = Some(day.clone());
-        let chain = DayChain {
+        self.chain = Chain::Open(DayChain {
             day,
             sequence,
             end: None,
-        };
-        Ok((
-            Waiting {
-                record,
-                given: false,
-            },
-            chain,
-        ))
+            in_doubt: false,
+        });
+        Ok(Some(Waiting {
+            record,
+            given: false,
+        }))
     }
 
     /// The day of a write: the UTC day of the clock, never before the latest chain.
@@ -186,203 +191,144 @@ impl<'a> ChainWriter<'a> {
         })
     }
 
-    /// Writes `waiting` into `chain`, step after step, until nothing waits or a step fails.
-    async fn append(
-        &mut self,
-        mut chain: DayChain,
-        mut waiting: VecDeque<Waiting>,
-    ) -> Result<usize, Stopped> {
-        let mut written = 0;
-        loop {
-            let previous = chain.end.as_ref().map(|end| end.last.clone());
-            let group = match next_group(&mut waiting, previous) {
-                Ok(Some(group)) => group,
-                Ok(None) => break,
-                Err(failure) => {
-                    self.chain = keep(chain);
-                    return Err(Stopped { written, failure });
-                }
-            };
-            let given = group.given;
-            match self.write_group(chain, group).await {
-                Ok(next) => {
-                    chain = next;
-                    written += given;
-                }
-                Err(failure) => return Err(Stopped { written, failure }),
-            }
-        }
-        self.chain = keep(chain);
-        Ok(written)
+    /// The group of the next step of the open chain: `first`, then the first of `records`.
+    fn group_of(
+        &self,
+        first: Option<Waiting>,
+        records: &[&ActivityRecordDocument],
+    ) -> Result<Option<Group>, Failure> {
+        let given = records.iter().take(MOST_RECORDS).map(|record| Waiting {
+            record: (*record).clone(),
+            given: true,
+        });
+        let mut waiting: VecDeque<Waiting> = first.into_iter().chain(given).collect();
+        let previous = match &self.chain {
+            Chain::Open(chain) => chain.end.as_ref().map(|end| end.last.clone()),
+            Chain::Absent | Chain::Closed => None,
+        };
+        next_group(&mut waiting, previous)
     }
 
-    /// Writes `group` as the next step of `chain`, and answers the chain with its new end. On
-    /// a failure, the state of the chain is set.
-    async fn write_group(&mut self, chain: DayChain, group: Group) -> Result<DayChain, Failure> {
+    /// Sends `group` as the next step of the open chain. From before it is sent until its
+    /// answer is known the chain is in doubt, so that a call dropped meanwhile, for whatever
+    /// reason, is followed by a read of the end (STO-3.17, STO-3.9).
+    async fn send(&mut self, group: Group) -> Result<Sent, Failure> {
+        let Chain::Open(chain) = &mut self.chain else {
+            return Err(Failure::internal());
+        };
         let step = NewStep {
             holding: StepHolding::Change(group.body),
             record_id: None,
             claim: None,
         };
+        chain.in_doubt = true;
         let after = chain.end.as_ref().map(|end| &end.step);
         match self.steps.write(&chain.sequence, after, step).await {
             Ok(WriteOutcome::Written(step)) => {
                 let count = chain.end.as_ref().map_or(0, |end| end.count) + group.records;
-                let end = ChainEnd {
+                chain.end = Some(ChainEnd {
                     step,
                     last: group.last,
                     count,
-                };
-                Ok(DayChain {
-                    end: Some(end),
-                    ..chain
-                })
+                });
+                chain.in_doubt = false;
+                Ok(Sent::Written)
             }
-            Ok(WriteOutcome::Taken(step)) => Err(self
-                .taken(chain, &step)
-                .err()
-                .unwrap_or_else(act_unavailable)),
-            Err(failure) => {
-                self.chain = Chain::Unsure(chain);
-                Err(unwritten(failure))
-            }
+            Ok(WriteOutcome::Taken(step)) => self.taken(&step),
+            Err(failure) => Err(unwritten(failure)),
         }
     }
 
-    /// Takes in `step`, which another writer created in `chain` (STO-8.3): a group ending with
-    /// `chain_closed` closes the chain, whose closing record the next `chain_opened` names.
+    /// Takes in `step`, found in the chain where a step of this writer was to go: a group ending
+    /// with `chain_closed` closes the chain, whose closing record the next `chain_opened` names
+    /// (STO-8.3); another group of this server is a step this writer sent before, whose answer
+    /// it never knew, and the chain stays in doubt.
     ///
     /// # Errors
     ///
     /// `CYX_STO_CORRUPT` for any other step (CON-41.1): only this server and the day-close
     /// work write the chain. Its end is read again before the next write.
-    fn taken(&mut self, chain: DayChain, step: &Step) -> Result<(), Failure> {
-        match read_group(step) {
-            Ok(group) if group.last_act == ActivityRecordAct::ChainClosed => {
-                self.previous_chain_end = Some(group.last);
-                self.chain = Chain::Closed;
-                Ok(())
-            }
-            _ => {
-                self.chain = Chain::Unsure(chain);
-                Err(corrupt())
-            }
+    fn taken(&mut self, step: &Step) -> Result<Sent, Failure> {
+        let group = read_group(step).map_err(|_| corrupt())?;
+        if group.last_act == ActivityRecordAct::ChainClosed {
+            self.previous_chain_end = Some(group.last);
+            self.chain = Chain::Closed;
+            return Ok(Sent::ClosedFirst);
         }
+        if step.document().server == self.steps.server {
+            return Ok(Sent::EarlierFirst);
+        }
+        Err(corrupt())
     }
 
-    /// Reads the end of a chain whose step failed (STO-3.5), so that no step is written after
-    /// a step this writer did not see.
+    /// Reads the end of a chain in doubt (STO-3.5), so that no step is written after a step this
+    /// writer did not see, and answers the identifiers of the records found after the end it
+    /// knew, in their order. The chain stays in doubt until its end is read.
     ///
     /// # Errors
     ///
     /// `CYX_STO_CORRUPT` when a step is damaged; `CYX_ACT_UNAVAILABLE` for any other failure.
-    async fn settle(&mut self) -> Result<(), Failure> {
-        let chain = match std::mem::take(&mut self.chain) {
-            Chain::Unsure(chain) => chain,
-            other => {
-                self.chain = other;
-                return Ok(());
-            }
+    async fn settle(&mut self) -> Result<Vec<Uuid>, Failure> {
+        let chain = match &mut self.chain {
+            Chain::Open(chain) if chain.in_doubt => chain,
+            Chain::Open(_) | Chain::Absent | Chain::Closed => return Ok(Vec::new()),
         };
-        match read_end(self.steps.store, &chain).await {
-            Ok(Found::Open(end)) => {
-                self.chain = keep(DayChain { end, ..chain });
-                Ok(())
+        let read = read_end(self.steps.store, chain).await.map_err(|failure| {
+            if is_corrupt(&failure) {
+                failure
+            } else {
+                act_unavailable()
             }
-            Ok(Found::Closed(identity)) => {
+        })?;
+        match read.found {
+            Found::Open(Some(end)) => {
+                chain.end = Some(end);
+                chain.in_doubt = false;
+            }
+            Found::Open(None) => self.chain = Chain::Absent,
+            Found::Closed(identity) => {
                 self.previous_chain_end = Some(identity);
                 self.chain = Chain::Closed;
-                Ok(())
-            }
-            Err(failure) => {
-                self.chain = Chain::Unsure(chain);
-                Err(if is_corrupt(&failure) {
-                    failure
-                } else {
-                    act_unavailable()
-                })
             }
         }
+        Ok(read.record_ids)
     }
 
-    /// Closes the open chain when it is of a day before `day` (STO-8.3).
+    /// Closes the open chain when it is of a day before `day` (STO-8.3): [`Sent::Written`] when
+    /// no chain of an earlier day is open any more.
     ///
     /// # Errors
     ///
-    /// The failure of the close, or `CYX_ACT_UNAVAILABLE` when the day-close work had closed
-    /// it: the records of this write are not written.
-    async fn close_before(&mut self, day: &Day) -> Result<(), Failure> {
-        let before = matches!(&self.chain, Chain::Open(open) if open.day < *day);
-        if !before {
-            return Ok(());
-        }
-        match self.close_open().await? {
-            Closing::ByDayClose => Err(act_unavailable()),
-            Closing::Nothing | Closing::ByThisWriter => Ok(()),
+    /// The failure of the close.
+    async fn close_before(&mut self, day: &Day) -> Result<Sent, Failure> {
+        match &self.chain {
+            Chain::Open(open) if open.day < *day => self.close_open().await,
+            Chain::Open(_) | Chain::Absent | Chain::Closed => Ok(Sent::Written),
         }
     }
 
-    /// Writes `chain_closed` after the end of the open chain (CON-15.11).
-    async fn close_open(&mut self) -> Result<Closing, Failure> {
-        let chain = match std::mem::take(&mut self.chain) {
-            Chain::Open(chain) => chain,
-            other => {
-                self.chain = other;
-                return Ok(Closing::Nothing);
-            }
+    /// Writes `chain_closed` after the end of the open chain, when there is one (CON-15.11).
+    async fn close_open(&mut self) -> Result<Sent, Failure> {
+        let (sequence, last, count) = match &self.chain {
+            Chain::Open(chain) => match &chain.end {
+                Some(end) => (&chain.sequence, end.last.clone(), end.count),
+                None => return Ok(Sent::Written),
+            },
+            Chain::Absent | Chain::Closed => return Ok(Sent::Written),
         };
-        let Some(end) = chain.end.clone() else {
-            self.chain = Chain::Absent;
-            return Ok(Closing::Nothing);
-        };
-        match chain_closed(
-            &self.steps,
-            &chain.sequence,
-            end.last,
-            end.count,
-            Closer::Own,
-        ) {
-            Ok(record) => self.write_closing(chain, record).await,
-            Err(failure) => {
-                self.chain = Chain::Open(chain);
-                Err(failure)
-            }
-        }
-    }
-
-    /// Writes the step of `closing`, the `chain_closed` of `chain`, after its end.
-    async fn write_closing(
-        &mut self,
-        chain: DayChain,
-        closing: ActivityRecordDocument,
-    ) -> Result<Closing, Failure> {
-        let mut waiting = VecDeque::from([Waiting {
-            record: closing,
+        let closing = Waiting {
+            record: chain_closed(&self.steps, sequence, last, count, Closer::Own)?,
             given: false,
-        }]);
-        let previous = chain.end.as_ref().map(|end| end.last.clone());
-        let Some(group) = next_group(&mut waiting, previous)? else {
-            self.chain = keep(chain);
-            return Err(Failure::internal());
         };
+        let group = self
+            .group_of(Some(closing), &[])?
+            .ok_or_else(Failure::internal)?;
         let last = group.last.clone();
-        match self.write_group(chain, group).await {
-            Ok(_) => {
-                self.previous_chain_end = Some(last);
-                self.chain = Chain::Closed;
-                Ok(Closing::ByThisWriter)
-            }
-            Err(_) if matches!(self.chain, Chain::Closed) => Ok(Closing::ByDayClose),
-            Err(failure) => Err(failure),
+        let sent = self.send(group).await?;
+        if matches!(sent, Sent::Written) {
+            self.previous_chain_end = Some(last);
+            self.chain = Chain::Closed;
         }
-    }
-}
-
-/// The state of `chain` once a write leaves it: open when it has a step, absent otherwise.
-fn keep(chain: DayChain) -> Chain {
-    if chain.end.is_some() {
-        Chain::Open(chain)
-    } else {
-        Chain::Absent
+        Ok(sent)
     }
 }

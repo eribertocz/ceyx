@@ -13,6 +13,8 @@ use crate::sequence::{ContentName, Step};
 pub struct HeldTree {
     /// The last step of `folders`, `None` before the first.
     pub(super) last: Option<Step>,
+    /// The step that holds the tree: the last one that is not void (STO-3.2).
+    pub(super) state: Option<Step>,
     /// The folders, by `id`, in increasing byte order of `id`.
     pub(super) folders: BTreeMap<String, Folder>,
     /// The content name of the part of each bucket that has a folder.
@@ -24,6 +26,13 @@ impl HeldTree {
     #[must_use]
     pub const fn last(&self) -> Option<&Step> {
         self.last.as_ref()
+    }
+
+    /// The step that holds the tree: the last one that is not void, whose body has the identity
+    /// the record of an act on folders names (STO-3.2, CON-15.4). `None` before the first.
+    #[must_use]
+    pub const fn state(&self) -> Option<&Step> {
+        self.state.as_ref()
     }
 
     /// The folder `id`, or `None`.

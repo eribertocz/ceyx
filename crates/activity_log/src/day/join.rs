@@ -16,7 +16,7 @@ use ceyx_storage::sequence::{NewStep, SequenceName, StepHolding, StepWriter, Wri
 use super::chains::chains_of;
 use crate::chain::failures::corrupt;
 use crate::chain::records::{Day, hexadecimal, safe_count};
-use crate::read::{Delivered, delivered};
+use crate::read::{Delivered, KeptSteps, outcomes};
 
 /// The records of one part of a joined day (CON-58.1).
 const RECORDS_PER_PART: usize = 1_000;
@@ -119,20 +119,17 @@ async fn day_records(
         (first.at.as_str(), first.record_id.as_str().as_bytes())
             .cmp(&(second.at.as_str(), second.record_id.as_str().as_bytes()))
     });
-    let mut items = Vec::with_capacity(records.len());
-    for record in records {
-        let delivered = if record.outcome == ActivityRecordOutcome::Attempted {
-            Some(match delivered(steps.store, &record).await? {
-                Delivered::Done => ActivityDayRecordsItemDelivered::Done,
-                _ => ActivityDayRecordsItemDelivered::NotDone,
-            })
-        } else {
-            None
+    let given: Vec<&ActivityRecordDocument> = records.iter().collect();
+    let outcomes = outcomes(steps.store, &KeptSteps::default(), &given).await?;
+    let items = records.into_iter().zip(outcomes).map(|(record, outcome)| {
+        let delivered = match outcome {
+            Delivered::Done => ActivityDayRecordsItemDelivered::Done,
+            _ => ActivityDayRecordsItemDelivered::NotDone,
         };
-        items.push(ActivityDayRecordsItem {
-            delivered,
+        ActivityDayRecordsItem {
+            delivered: (record.outcome == ActivityRecordOutcome::Attempted).then_some(delivered),
             record: Box::new(record),
-        });
-    }
-    Ok(items)
+        }
+    });
+    Ok(items.collect())
 }
