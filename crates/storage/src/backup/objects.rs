@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use ceyx_archive::Entry;
 use ceyx_contracts::error::Failure;
 
 use crate::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, corrupt};
@@ -23,9 +24,15 @@ impl ArchiveObjects {
         self.0.get(name).map(Vec::as_slice)
     }
 
-    /// Every object, in the order of the names.
-    pub(super) fn iter(&self) -> impl Iterator<Item = (&ObjectName, &Vec<u8>)> {
-        self.0.iter()
+    /// Every object as an entry of an archive, in the order of the names (STO-11.16).
+    pub(super) fn entries(&self) -> Vec<Entry> {
+        self.0
+            .iter()
+            .map(|(name, bytes)| Entry {
+                name: name.as_str().to_owned(),
+                bytes: bytes.clone(),
+            })
+            .collect()
     }
 }
 

@@ -3,8 +3,10 @@
 //!
 //! [`backup_store`] makes a consistent cut of a store (STO-11.9) and writes it as one archive
 //! (STO-11.16, through the door `archive`) beside its path, verifies it as a restore does and
-//! renames it to the path (STO-11.17). [`verify_archive`] reads an archive whole and verifies
-//! it before anything is written (STO-11.10, STO-11.18); [`restore_archive`] writes a verified
+//! renames it to the path (STO-11.17); the archive of a folder is the one [`archive_in`] names
+//! (REL-4.3). [`verify_archive`] reads an archive whole and verifies
+//! it before anything is written (STO-11.10, STO-11.18); [`verify_backup`] also tells whether any
+//! byte of the file changed (REL-4.4); [`restore_archive`] writes a verified
 //! archive into an empty store. Neither registers a feed identity, and backup writes nothing to
 //! the store.
 //!
@@ -17,9 +19,9 @@
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 
-pub use file::backup_store;
+pub use file::{archive_in, backup_store};
 pub use restore::restore_archive;
-pub use verify::{VerifiedArchive, verify_archive};
+pub use verify::{VerifiedArchive, verify_archive, verify_backup};
 
 mod cut;
 mod file;
