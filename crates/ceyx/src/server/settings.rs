@@ -5,7 +5,9 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use ceyx_configuration::{Configuration, KeyPath, SecretValue, Secrets, Value};
+use ceyx_configuration::{
+    ClientProofSecret, Configuration, IssuerEntry, KeyPath, SecretValue, Secrets,
+};
 use ceyx_contracts::error::Failure;
 use ceyx_crypto::SignatureAlgorithm;
 use ceyx_events::SessionLifetimes;
@@ -20,9 +22,13 @@ use ceyx_web_door::sign_in::IdentitySettings;
 
 use super::client_key::client_key;
 
-/// The choice of `identity.groups_from` that reads the groups from the user information
+/// The choice of `groups_from` of an issuer entry that reads the groups from the user information
 /// endpoint (SGN-3.21).
 const USER_INFORMATION: &str = "userinfo";
+
+/// The place among the issuer entries of the one the server signs people in with: the first
+/// (REL-3.4).
+const SERVED_ENTRY: usize = 0;
 
 /// The settings of the server, read once at start.
 pub(crate) struct ServerValues {
@@ -78,17 +84,6 @@ fn optional_duration(
         .map(|duration| Duration::from_millis(duration.as_milliseconds())))
 }
 
-/// The text of the key `table.name`.
-///
-/// # Errors
-///
-/// `CYX_INTERNAL` when the configuration has none.
-fn text<'a>(configuration: &'a Configuration, table: &str, name: &str) -> Result<&'a str, Failure> {
-    configuration
-        .text(&key(table, name)?)
-        .ok_or_else(Failure::internal)
-}
-
 /// The number of the key `sign_in.name`, a count.
 ///
 /// # Errors
@@ -106,15 +101,18 @@ impl ServerValues {
     ///
     /// # Errors
     ///
-    /// `CYX_INTERNAL` when a key the registry of 0.2.0 requires or gives a default is missing,
+    /// `CYX_INTERNAL` when a key the registry of 0.4.0 requires or gives a default is missing,
     /// or a secret is not in the form its key checked.
     pub(crate) fn read(configuration: &Configuration, secrets: &Secrets) -> Result<Self, Failure> {
         let address = configuration
             .address(&key("server", "address")?)
             .ok_or_else(Failure::internal)?;
-        let client_id = text(configuration, "identity", "client_id")?.to_owned();
+        let entry = configuration
+            .issuers()
+            .nth(SERVED_ENTRY)
+            .ok_or_else(Failure::internal)?;
         Ok(Self {
-            identity: identity(configuration, secrets, client_id.clone())?,
+            identity: identity(entry, secrets)?,
             attempts: AttemptSettings {
                 return_address: ReturnAddress::of_server(address),
                 life: duration(configuration, "sign_in", "attempt_life")?,
@@ -124,10 +122,9 @@ impl ServerValues {
                 count(configuration, "pending_attempts")?,
             )),
             sign_out: SignOutSettings {
-                client_id,
+                client_id: entry.client_id().to_owned(),
                 public_address: address.to_owned(),
-                accepts_logout_hint: configuration.boolean(&key("identity", "logout_hint")?)
-                    == Some(true),
+                accepts_logout_hint: entry.accepts_logout_hint(),
             },
             keys: session_keys(secrets)?,
             lifetimes: SessionLifetimes {
@@ -150,49 +147,38 @@ impl ServerValues {
     }
 }
 
-/// The settings of the issuer of people, Ceyx proved by its client secret or its client key.
+/// The settings of the issuer of people `entry`, the served one, Ceyx proved by its client secret
+/// or its client key.
 ///
 /// # Errors
 ///
-/// `CYX_INTERNAL` when a key is missing or the proof is not one of the two.
-fn identity(
-    configuration: &Configuration,
-    secrets: &Secrets,
-    client_id: String,
-) -> Result<IdentitySettings, Failure> {
-    let secret = secrets.get(&key("identity", "client_secret")?);
-    let proof = match (secret, secrets.get(&key("identity", "client_key")?)) {
-        (Some(secret), None) => ClientProof::Secret(SecretText::new(
+/// `CYX_INTERNAL` when `secrets` hold no proof or an algorithm is not one Crypto knows, which the
+/// configuration refuses before a server starts.
+fn identity(entry: &IssuerEntry, secrets: &Secrets) -> Result<IdentitySettings, Failure> {
+    let proof = match secrets.client_proof(SERVED_ENTRY) {
+        Some(ClientProofSecret::Secret(secret)) => ClientProof::Secret(SecretText::new(
             String::from_utf8(secret.expose().to_vec()).map_err(|_| Failure::internal())?,
         )),
-        (None, Some(key)) => ClientProof::Key(client_key(key.expose())?),
-        _ => return Err(Failure::internal()),
+        Some(ClientProofSecret::Key(key)) => ClientProof::Key(client_key(key.expose())?),
+        None => return Err(Failure::internal()),
     };
-    let algorithms = configuration
-        .list(&key("identity", "algorithms")?)
-        .ok_or_else(Failure::internal)?
+    let algorithms = entry
+        .algorithms()
         .iter()
-        .map(|item| match item {
-            Value::Choice(name) => SignatureAlgorithm::from_name(name),
-            _ => None,
-        })
+        .map(|name| SignatureAlgorithm::from_name(name))
         .collect::<Option<Vec<_>>>()
         .ok_or_else(Failure::internal)?;
-    let groups_from =
-        if configuration.choice(&key("identity", "groups_from")?) == Some(USER_INFORMATION) {
-            GroupsSource::UserInformation
-        } else {
-            GroupsSource::IdToken
-        };
+    let groups_from = if entry.groups_from() == USER_INFORMATION {
+        GroupsSource::UserInformation
+    } else {
+        GroupsSource::IdToken
+    };
     Ok(IdentitySettings {
-        issuer: configuration
-            .address(&key("identity", "issuer")?)
-            .ok_or_else(Failure::internal)?
-            .to_owned(),
-        client: ClientIdentity::new(client_id, proof),
+        issuer: entry.issuer().to_owned(),
+        client: ClientIdentity::new(entry.client_id().to_owned(), proof),
         algorithms,
         groups_from,
-        groups_claim: text(configuration, "identity", "groups_claim")?.to_owned(),
+        groups_claim: entry.groups_claim().to_owned(),
     })
 }
 

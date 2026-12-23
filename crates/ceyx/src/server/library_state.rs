@@ -85,7 +85,7 @@ pub(crate) struct LibraryState {
     pub(crate) settings: LibrarySettings,
 }
 
-/// The keys of `keys.signing` of `secrets`, in their order (CFG-3.23).
+/// The keys of `keys.signing` of `secrets`, in their order (CFG-3.23, REL-3.6).
 ///
 /// # Errors
 ///
@@ -97,11 +97,17 @@ pub(crate) fn signing_keys(secrets: &Secrets) -> Result<Vec<SigningKey>, Failure
         .list(&path)
         .unwrap_or_default()
         .iter()
-        .map(|value| {
-            let document = private_key_document(value.expose()).ok_or_else(Failure::internal)?;
-            SigningKey::from_pkcs8(&document).map_err(|_| Failure::internal())
-        })
+        .map(|value| signing_key(value.expose()).ok_or_else(Failure::internal))
         .collect()
+}
+
+/// The key of an item of `keys.signing`: 64 hexadecimal digits (REL-3.6) or a PEM block
+/// (CFG-3.23); `None` when it is neither.
+fn signing_key(item: &[u8]) -> Option<SigningKey> {
+    SigningKey::from_hexadecimal(item).ok().or_else(|| {
+        let document = private_key_document(item)?;
+        SigningKey::from_pkcs8(&document).ok()
+    })
 }
 
 impl LibraryState {

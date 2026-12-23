@@ -11,7 +11,7 @@ fn hash(from: &str, to: &str, session_key: &'static str) -> String {
     let folder = folder("configuration-hash");
     let text = configuration_text(&folder, 8443);
     assert!(text.contains(from), "{from}");
-    let configuration = read(&text.replace(from, to), &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(&text.replace(from, to), &Registry::installation_0_4_0()).unwrap();
     let mut values = secrets().0;
     values.insert("SESSION_KEY", session_key);
     let secrets = read_secrets(&configuration, &Secrets(values)).unwrap();
@@ -59,7 +59,7 @@ fn sto_7_5_the_hash_tells_each_source_of_credentials_and_each_kind_of_value_apar
             &folder.join("credentials").display().to_string(),
         );
         let text = format!("{storage}\n{}", &text[server..]);
-        let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+        let configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
         let secrets = read_secrets(&configuration, &secrets()).unwrap();
         let hash = configuration_hash(&configuration, &secrets).unwrap();
         hash.as_str().to_owned()
@@ -68,4 +68,24 @@ fn sto_7_5_the_hash_tells_each_source_of_credentials_and_each_kind_of_value_apar
     hashes.sort();
     hashes.dedup();
     assert_eq!(hashes.len(), 4);
+}
+
+#[test]
+fn rel_3_4_rel_3_5_sto_7_5_the_hash_tells_an_issuer_entry_and_a_mapped_role_apart() {
+    let entry = "client_id = \"ceyx\"\n";
+    let mapping = |role: &str| format!("[roles.mapping]\nstaff = \"{role}\"\n\n[keys]\n");
+    let mut hashes = vec![
+        hash(entry, entry, SESSION_KEY),
+        hash(entry, "client_id = \"other\"\n", SESSION_KEY),
+        hash(
+            entry,
+            "client_id = \"ceyx\"\ngroup_prefix = \"people/\"\n",
+            SESSION_KEY,
+        ),
+        hash("[keys]\n", &mapping("reader"), SESSION_KEY),
+        hash("[keys]\n", &mapping("author"), SESSION_KEY),
+    ];
+    hashes.sort();
+    hashes.dedup();
+    assert_eq!(hashes.len(), 5);
 }
