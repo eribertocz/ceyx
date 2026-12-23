@@ -2,12 +2,14 @@
 // 11, CIN-1.4), which run inside the container of Playwright pinned by its digest (TST-2.1,
 // CIN-1.1). An image passes only when no pixel differs from its reference image, and a missing
 // reference image fails instead of being written (TST-2.1, FLU-6.5). Nothing is retried and a
-// focused test fails the run (TST-1.3). The projects are those of `matrix.ts`.
+// focused test fails the run (TST-1.3). The projects are those of `matrix.ts` and those of the walks
+// (`walks/projects.ts`).
 import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
 import { matrixProjects } from "./matrix";
 import { testPageAddress } from "./server";
+import { walkProjects } from "./walks/projects";
 
 const browserFolder = fileURLToPath(new URL("../..", import.meta.url));
 const resultsFolder = fileURLToPath(new URL("../../../target/end-to-end", import.meta.url));
@@ -31,7 +33,7 @@ export default defineConfig({
     },
   },
   use: { baseURL: testPageAddress, trace: "off" },
-  projects: matrixProjects(),
+  projects: [...matrixProjects(), ...walkProjects()],
   webServer: {
     command: "npx vite --config tests/end-to-end/vite.config.ts",
     cwd: browserFolder,
