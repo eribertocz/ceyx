@@ -1,18 +1,14 @@
 //! Reading the arguments of a command (ADM-7.1, ADM-7.5).
 
+mod building;
 mod invocation;
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::path::PathBuf;
 
-use crate::calendar::Day;
+use building::{configuration_path, invocation_of};
 
 pub(crate) use invocation::{AskedDays, Confirmation, Invocation, RepairRequest};
-
-/// The environment variable that names the configuration when `--config` is not given
-/// (CFG-1.1).
-const CONFIGURATION_VARIABLE: &str = "CEYX_CONFIG";
 
 /// An option of ADM-7.5 that a command of this version reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -27,9 +23,9 @@ enum OptionName {
     Confirm,
     /// `--archive`, followed by the path of the archive (STO-11.4, STO-11.10).
     Archive,
-    /// `--from`, followed by the first day (ADM-7.15).
+    /// `--from`, followed by the first day (ADM-7.15), or by the folder of a backup (REL-4.3).
     From,
-    /// `--to`, followed by the last day (ADM-7.15).
+    /// `--to`, followed by the last day (ADM-7.15), or by the folder of a backup (REL-4.3).
     To,
 }
 
@@ -65,12 +61,18 @@ enum CommandName {
     Check,
     /// `ceyx schema` (ADM-7.7).
     Schema,
+    /// `ceyx version` (REL-4.1).
+    Version,
+    /// `ceyx probe` (REL-4.2).
+    Probe,
     /// `ceyx storage check` (ADM-7.9).
     StorageCheck,
     /// `ceyx storage rollback` (ADM-7.10).
     StorageRollback,
     /// `ceyx backup` (ADM-7.11).
     Backup,
+    /// `ceyx backup verify` (REL-4.4).
+    BackupVerify,
     /// `ceyx restore` (ADM-7.12).
     Restore,
     /// `ceyx storage clean` (ADM-7.16).
@@ -108,6 +110,16 @@ const COMMANDS: &[CommandEntry] = &[
         options: &[],
     },
     CommandEntry {
+        words: &["version"],
+        name: CommandName::Version,
+        options: &[],
+    },
+    CommandEntry {
+        words: &["probe"],
+        name: CommandName::Probe,
+        options: &[OptionName::Config],
+    },
+    CommandEntry {
         words: &["storage", "check"],
         name: CommandName::StorageCheck,
         options: &[OptionName::Config, OptionName::Repair, OptionName::Confirm],
@@ -120,12 +132,22 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         words: &["backup"],
         name: CommandName::Backup,
-        options: &[OptionName::Config, OptionName::Archive],
+        options: &[OptionName::Config, OptionName::Archive, OptionName::To],
+    },
+    CommandEntry {
+        words: &["backup", "verify"],
+        name: CommandName::BackupVerify,
+        options: &[OptionName::Archive, OptionName::From],
     },
     CommandEntry {
         words: &["restore"],
         name: CommandName::Restore,
-        options: &[OptionName::Config, OptionName::Archive, OptionName::Confirm],
+        options: &[
+            OptionName::Config,
+            OptionName::Archive,
+            OptionName::From,
+            OptionName::Confirm,
+        ],
     },
     CommandEntry {
         words: &["storage", "clean"],
@@ -138,6 +160,21 @@ const COMMANDS: &[CommandEntry] = &[
         options: &[OptionName::Config, OptionName::From, OptionName::To],
     },
 ];
+
+/// The row of the table whose words begin `arguments`, the longest when several do.
+fn command_of(arguments: &[String]) -> Option<&'static CommandEntry> {
+    COMMANDS
+        .iter()
+        .filter(|entry| {
+            entry.words.len() <= arguments.len()
+                && entry
+                    .words
+                    .iter()
+                    .zip(arguments)
+                    .all(|(word, argument)| word == argument)
+        })
+        .max_by_key(|entry| entry.words.len())
+}
 
 /// The options written after the words of a command, each with its value when it takes one.
 type Options = BTreeMap<OptionName, Option<String>>;
@@ -163,144 +200,11 @@ pub(crate) fn read_arguments(
         .map_err(|_| ArgumentsInvalid)?;
     let entry = command_of(&arguments).ok_or(ArgumentsInvalid)?;
     let options = read_options(entry, arguments.get(entry.words.len()..).unwrap_or(&[]))?;
-    if entry.name == CommandName::Schema {
-        return Ok(Invocation::Schema);
-    }
     invocation_of(
         entry.name,
         &options,
-        configuration_path(&options, environment)?,
+        configuration_path(&options, environment),
     )
-}
-
-/// The command `name` with `options`, on the configuration at `configuration`.
-///
-/// # Errors
-///
-/// [`ArgumentsInvalid`] when a required option is missing, a day is not one, or two options do
-/// not go together.
-fn invocation_of(
-    name: CommandName,
-    options: &Options,
-    configuration: PathBuf,
-) -> Result<Invocation, ArgumentsInvalid> {
-    Ok(match name {
-        CommandName::Serve => Invocation::Serve { configuration },
-        CommandName::Check => Invocation::Check {
-            configuration,
-            print: options.contains_key(&OptionName::Print),
-        },
-        CommandName::Schema => Invocation::Schema,
-        CommandName::StorageCheck => Invocation::StorageCheck {
-            configuration,
-            repair: repair_of(options)?,
-        },
-        CommandName::StorageRollback => Invocation::StorageRollback { configuration },
-        CommandName::StorageClean => Invocation::StorageClean { configuration },
-        CommandName::Backup => Invocation::Backup {
-            archive: archive_path(options)?,
-            configuration,
-        },
-        CommandName::Restore => Invocation::Restore {
-            archive: archive_path(options)?,
-            configuration,
-            confirmation: if options.contains_key(&OptionName::Confirm) {
-                Confirmation::Confirmed
-            } else {
-                Confirmation::Unconfirmed
-            },
-        },
-        CommandName::ActivityVerify => Invocation::ActivityVerify {
-            configuration,
-            days: days_of(options)?,
-        },
-    })
-}
-
-/// What `--repair` and `--confirm` of `options` ask.
-///
-/// # Errors
-///
-/// [`ArgumentsInvalid`] for `--confirm` without `--repair`.
-fn repair_of(options: &Options) -> Result<RepairRequest, ArgumentsInvalid> {
-    match (
-        options.contains_key(&OptionName::Repair),
-        options.contains_key(&OptionName::Confirm),
-    ) {
-        (false, false) => Ok(RepairRequest::None),
-        (true, false) => Ok(RepairRequest::Unconfirmed),
-        (true, true) => Ok(RepairRequest::Confirmed),
-        (false, true) => Err(ArgumentsInvalid),
-    }
-}
-
-/// The days `--from` and `--to` of `options` ask.
-///
-/// # Errors
-///
-/// [`ArgumentsInvalid`] when a day is not a date of the calendar, or `--to` is before `--from`.
-fn days_of(options: &Options) -> Result<AskedDays, ArgumentsInvalid> {
-    let day = |name| match options.get(&name).cloned().flatten() {
-        Some(text) => Day::parse(&text).map(Some).ok_or(ArgumentsInvalid),
-        None => Ok(None),
-    };
-    let days = AskedDays {
-        from: day(OptionName::From)?,
-        to: day(OptionName::To)?,
-    };
-    match (days.from, days.to) {
-        (Some(from), Some(to)) if to < from => Err(ArgumentsInvalid),
-        _ => Ok(days),
-    }
-}
-
-/// The path of the archive: the value of `--archive` in `options`, a required option.
-///
-/// # Errors
-///
-/// [`ArgumentsInvalid`] when it is not given.
-fn archive_path(options: &Options) -> Result<PathBuf, ArgumentsInvalid> {
-    options
-        .get(&OptionName::Archive)
-        .cloned()
-        .flatten()
-        .map(PathBuf::from)
-        .ok_or(ArgumentsInvalid)
-}
-
-/// The path of the configuration: the value of `--config` in `options`, else `CEYX_CONFIG`
-/// read through `environment`.
-///
-/// # Errors
-///
-/// [`ArgumentsInvalid`] when neither is given.
-fn configuration_path(
-    options: &Options,
-    environment: impl Fn(&'static str) -> Option<OsString>,
-) -> Result<PathBuf, ArgumentsInvalid> {
-    options
-        .get(&OptionName::Config)
-        .cloned()
-        .flatten()
-        .map(OsString::from)
-        .or_else(|| environment(CONFIGURATION_VARIABLE))
-        .map(PathBuf::from)
-        .ok_or(ArgumentsInvalid)
-}
-
-/// The row of the table whose words begin `arguments`, the longest when several do.
-fn command_of(arguments: &[String]) -> Option<&'static CommandEntry> {
-    COMMANDS
-        .iter()
-        .filter(|entry| {
-            entry.words.len() <= arguments.len()
-                && entry
-                    .words
-                    .iter()
-                    .zip(arguments)
-                    .all(|(word, argument)| word == argument)
-        })
-        .max_by_key(|entry| entry.words.len())
 }
 
 /// The options `written` after the words of the command of `entry`, each with its value when

@@ -4,6 +4,7 @@
 mod issuers;
 mod keys;
 mod leaving;
+mod listening;
 mod roles;
 mod secrets;
 

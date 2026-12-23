@@ -14,9 +14,9 @@ fn emit_events(harness: &Harness, count: usize) {
     });
 }
 
-/// How many log records a body of the export carries: one `event` attribute each.
+/// How many log records a body of the export carries: one `message` attribute each.
 fn records(body: &[u8]) -> usize {
-    super::count(body, b"event")
+    super::count(body, b"message")
 }
 
 #[tokio::test]
