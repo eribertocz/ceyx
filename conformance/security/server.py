@@ -6,7 +6,10 @@ Everything it lets out is kept: its standard output and error, every answer it g
 header lines and body) and the files of its storage, so that a case can search them all.
 """
 import http.client
+import json
 import os
+import re
+import signal
 import socket
 import ssl
 import subprocess
@@ -30,6 +33,28 @@ READY_WITHIN_SECONDS = 60
 READY_PAUSE_SECONDS = 0.2
 STOP_WITHIN_SECONDS = 20
 REQUEST_TIMEOUT_SECONDS = 30
+# The signal to stop (ADM-7.14). On Windows it reaches a group of processes, so the server has one
+# of its own, or the test would stop too.
+STOP_SIGNAL = getattr(signal, "CTRL_BREAK_EVENT", signal.SIGTERM)
+NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+# The form of a record of the technical log (REL-4.6, ADM-6.9).
+TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
+LEVELS = {"error", "warn", "info"}
+OTHER_MEMBERS = {"request_id", "code", "place", "neighbor_code", "neighbor_status"}
+
+
+def record_of(line):
+    """The record the output line `line` is, failing when it is not one of REL-4.6."""
+    record = json.loads(line)
+    members = list(record)
+    if members[:3] != ["timestamp", "level", "message"]:
+        raise AssertionError(f"not a record: {line!r}")
+    if not TIMESTAMP.fullmatch(record["timestamp"]) or record["level"] not in LEVELS:
+        raise AssertionError(f"a record out of its form: {line!r}")
+    unknown = set(members[3:]) - OTHER_MEMBERS
+    if unknown:
+        raise AssertionError(f"members no record has: {unknown}")
+    return record
 
 
 def free_port():
@@ -40,19 +65,19 @@ def free_port():
 
 
 def configuration(folder, port, issuer, key_count, extra=""):
-    """The configuration of 0.3.0 for the store `folder`, the address `port`, `issuer` and
+    """The configuration of 0.4.0 for the store `folder`, the address `port`, `issuer` and
     `key_count` session keys, read from the variables `SESSION_KEY_0`, `SESSION_KEY_1`…"""
     keys = ", ".join(f"{{ env = \"SESSION_KEY_{index}\" }}" for index in range(key_count))
     return (
         f"[storage]\nfolder = '{folder}'\n\n"
-        f"[server]\naddress = \"https://{HOST}:{port}\"\nlisten = \"127.0.0.1:{port}\"\n"
+        f"[server]\naddress = \"https://{HOST}:{port}\"\nlisten_port = {port}\n"
         "tls_certificate = { env = \"TLS_CERTIFICATE\" }\ntls_key = { env = \"TLS_KEY\" }\n\n"
-        f"[identity]\nissuer = \"{issuer}\"\nclient_id = \"{CLIENT_ID}\"\n"
+        f"[[identity.issuers]]\nid = \"people\"\nissuer = \"{issuer}\"\nclient_id = \"{CLIENT_ID}\"\n"
         "client_secret = { env = \"CLIENT_SECRET\" }\n\n"
         f"[roles]\nreaders = [\"{READERS_GROUP}\"]\n\n"
         f"[keys]\nsessions = [{keys}]\n"
         "signing = [{ env = \"SIGNING_KEY\" }]\n\n"
-        "[accipiter]\nresource = \"https://accipiter.example\"\n"
+        "[accipiter]\naddress = \"https://accipiter.example\"\n"
         f"{extra}"
     )
 
@@ -122,7 +147,8 @@ class Server:
         environment["SIGNING_KEY"] = SIGNING_KEY
         return environment
 
-    def __enter__(self):
+    def launch(self):
+        """Starts the server, without waiting for anything of it."""
         binary = os.environ.get(BINARY_VARIABLE)
         if not binary:
             raise RuntimeError(f"{BINARY_VARIABLE} does not name the executable ceyx")
@@ -132,9 +158,26 @@ class Server:
                 env=self.environment(),
                 stdout=output,
                 stderr=subprocess.STDOUT,
+                creationflags=NEW_PROCESS_GROUP,
             )
+
+    def __enter__(self):
+        self.launch()
         self.wait_until_ready()
         return self
+
+    def ask_to_stop(self):
+        """Sends the signal to stop of the platform (ADM-7.14), as a service manager does."""
+        self.process.send_signal(STOP_SIGNAL)
+
+    def records(self):
+        """Every line the server wrote to its standard output and error, each a record of the
+        technical log (REL-4.6, REL-4.7)."""
+        return [record_of(line) for line in self.printed().splitlines()]
+
+    def messages(self):
+        """The `message` of each record."""
+        return [record["message"] for record in self.records()]
 
     def __exit__(self, *_details):
         if self.process.poll() is None:

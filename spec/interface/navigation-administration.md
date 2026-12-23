@@ -258,7 +258,7 @@ offers the acts 0.3.0 records.
 | `admin.health.checked_at` | Last checked | Última comprobación | NAV-15.8 |
 | `admin.health.last_proof_at` | Last proof of writing | Última prueba de escritura | NAV-15.8 |
 | `admin.health.clock_offset` | Clock offset | Desfase del reloj | NAV-15.8 |
-| `admin.health.seconds` | {seconds, plural, one {# second} other {# seconds}} | {seconds, plural, one {# segundo} other {# segundos}} | NAV-15.8 |
+| `admin.health.seconds` | {seconds, plural, one {# second} other {# seconds}} | {seconds, plural, one {# segundo} many {# segundos} other {# segundos}} | NAV-15.8 |
 | `admin.health.server.name` | Name | Nombre | NAV-15.8 |
 | `admin.health.server.version` | Version | Versión | NAV-15.8 |
 | `admin.health.server.configuration` | Configuration | Configuración | NAV-15.8 |
@@ -269,7 +269,7 @@ offers the acts 0.3.0 records.
 | `admin.health.damage.found_at` | Found | Encontrado | NAV-15.8 |
 | `admin.health.damage.sequence` | Where | Dónde | NAV-15.8 |
 | `admin.health.damage.finding` | Finding | Hallazgo | NAV-15.8 |
-| `admin.health.damaged` | {count, plural, one {# damaged object in the last verification} other {# damaged objects in the last verification}} | {count, plural, one {# objeto dañado en la última verificación} other {# objetos dañados en la última verificación}} | NAV-15.8 |
+| `admin.health.damaged` | {count, plural, one {# damaged object in the last verification} other {# damaged objects in the last verification}} | {count, plural, one {# objeto dañado en la última verificación} many {# objetos dañados en la última verificación} other {# objetos dañados en la última verificación}} | NAV-15.8 |
 | `admin.health.limits.requests_per_minute` | Requests per minute | Solicitudes por minuto | NAV-15.8 |
 | `admin.health.limits.servers_alive` | Servers that share it | Servidores que lo comparten | NAV-15.8 |
 

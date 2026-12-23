@@ -100,7 +100,7 @@ fn server_randomness() -> ScriptedRandomness {
     ScriptedRandomness::new(first.chain(varied).collect())
 }
 
-/// The grants of a configuration of 0.2.0 that makes `bi-authors` authors.
+/// The grants of a configuration of 0.4.0 that makes `bi-authors` authors.
 fn grants() -> RoleGrants {
     let folder = if cfg!(windows) {
         "'C:\\srv\\ceyx'"
@@ -112,13 +112,14 @@ fn grants() -> RoleGrants {
          [server]\naddress = \"https://ceyx.example.com\"\n\
          tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
          tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n\n\
-         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"{CLIENT_ID}\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\nclient_id = \"{CLIENT_ID}\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example.com\"\n\n\
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.com\"\n\n\
          [roles]\nauthors = [\"bi-authors\"]\n"
     );
-    RoleGrants::from_configuration(&read(&text, &Registry::installation_0_2_0()).unwrap())
+    RoleGrants::from_configuration(&read(&text, &Registry::installation_0_4_0()).unwrap())
 }
 
 /// One invented server: its store, ports, provider and the state its requests share.

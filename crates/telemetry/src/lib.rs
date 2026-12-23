@@ -4,7 +4,7 @@
 //! warning or information becomes at most one record holding only the members of ADM-6.9, each
 //! only when its value is in its form: every other field, the message and every field of a span
 //! are dropped, so nothing secret reaches it (ADM-6.3, ERR-6.2). The time is the clock port's
-//! (ENG-4.2). The composition root installs the subscriber. On standard output a record is one
+//! (ENG-4.2). A line begins with `timestamp`, `level` and `message` (REL-4.6). The composition root installs the subscriber. On standard output a record is one
 //! line of JSON, written to a [`LineSink`] ([`StandardOutput`] in a running server).
 //!
 //! [`OtlpExport`] sends logs and traces to OTLP destinations (ADM-6.8): the subscriber of
@@ -53,6 +53,7 @@ mod trace_names;
 mod trace_pipeline;
 
 pub use export::{OtlpDestinations, OtlpExport, Signal};
+pub use line::{RecordLevel, panic_line, text_line};
 pub use metrics::{ActivityOutcome, MaintenanceWork, Metrics, StorageOperation};
 pub use request_tracer::{CallSpan, RequestSpan, RequestTracer};
 pub use sender::{OtlpSendFailure, OtlpSendFuture, OtlpSender};

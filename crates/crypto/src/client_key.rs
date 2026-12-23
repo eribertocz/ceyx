@@ -46,6 +46,19 @@ pub struct KeyNotAccepted;
 impl ClientKey {
     /// The key of the PKCS #8 document `document` (RFC 5208 or RFC 5958, DER).
     ///
+    /// ```
+    /// use ceyx_crypto::{ClientKey, KeyNotAccepted, SignatureAlgorithm};
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = ClientKey::from_pkcs8(&document).unwrap();
+    /// assert_eq!(key.algorithm(), SignatureAlgorithm::EdDsa);
+    /// assert_eq!(ClientKey::from_pkcs8(b"no key").unwrap_err(), KeyNotAccepted);
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`KeyNotAccepted`] when `document` is not the document of a key of those types.
@@ -60,6 +73,25 @@ impl ClientKey {
                 Ed25519KeyPair::from_pkcs8_maybe_unchecked(document).map(KeyPairOfType::Ed25519)
             })
             .map_err(|_| KeyNotAccepted)?;
+        Self::of(pair)
+    }
+
+    /// The Ed25519 key whose private key is `private_key` (RFC 8032, 5.1.5).
+    ///
+    /// # Errors
+    ///
+    /// [`KeyNotAccepted`] when the library does not accept it.
+    pub(crate) fn from_ed25519(private_key: &[u8; 32]) -> Result<Self, KeyNotAccepted> {
+        let pair = Ed25519KeyPair::from_seed_unchecked(private_key).map_err(|_| KeyNotAccepted)?;
+        Self::of(KeyPairOfType::Ed25519(pair))
+    }
+
+    /// The key of `pair`, with its public key and its thumbprint.
+    ///
+    /// # Errors
+    ///
+    /// [`KeyNotAccepted`] when the library gives a public key of an unexpected form.
+    fn of(pair: KeyPairOfType) -> Result<Self, KeyNotAccepted> {
         let public = public_key_of(&pair).ok_or(KeyNotAccepted)?;
         let thumbprint = thumbprint_of(&public);
         Ok(Self {
@@ -70,6 +102,18 @@ impl ClientKey {
     }
 
     /// The algorithm the key signs with: `RS256`, `ES256` or `EdDSA` (SGN-2.12).
+    ///
+    /// ```
+    /// use ceyx_crypto::{ClientKey, SignatureAlgorithm};
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = ClientKey::from_pkcs8(&document).unwrap();
+    /// assert_eq!(key.algorithm(), SignatureAlgorithm::EdDsa);
+    /// ```
     #[must_use]
     pub const fn algorithm(&self) -> SignatureAlgorithm {
         match self.pair {
@@ -80,6 +124,19 @@ impl ClientKey {
     }
 
     /// The JWK thumbprint of the public key (RFC 7638), with SHA-256, in base64url.
+    ///
+    /// ```
+    /// use ceyx_crypto::ClientKey;
+    ///
+    /// # let seed = b"\x9d\x61\xb1\x9d\xef\xfd\x5a\x60\xba\x84\x4a\xf4\x92\xec\x2c\xc4\
+    /// #     \x44\x49\xc5\x69\x7b\x32\x69\x19\x70\x3b\xac\x03\x1c\xae\x7f\x60";
+    /// # let prefix = b"\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20";
+    /// # let document = [prefix.as_slice(), seed].concat();
+    /// // `document` is the PKCS #8 document of the Ed25519 key of RFC 8037, appendix A.1.
+    /// let key = ClientKey::from_pkcs8(&document).unwrap();
+    /// // The thumbprint of RFC 8037, appendix A.3.
+    /// assert_eq!(key.thumbprint(), "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k");
+    /// ```
     #[must_use]
     pub fn thumbprint(&self) -> &str {
         &self.thumbprint

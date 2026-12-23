@@ -224,12 +224,19 @@ describe("the places of the items (NAV-16.3)", () => {
     const announcer = new Announcer(() => undefined);
     const calls = new ServerCalls(invented().ports());
     const ports = screenPorts(
-      { calls, announcer, changePerson: vi.fn(), open: vi.fn(), again: vi.fn(), now: () => 0 },
+      {
+        calls,
+        announcer,
+        changePerson: vi.fn<() => void>(),
+        open: vi.fn<() => void>(),
+        again: vi.fn<() => void>(),
+        now: () => 0,
+      },
       {
         person: { id: PERSON } as unknown as PersonDocument,
         held: { may: [], areas: [] },
         lists: () => ({ favorites: [], pinned: [] }),
-        changePerson: vi.fn(),
+        changePerson: vi.fn<() => void>(),
         formats: "en-US",
       },
     );

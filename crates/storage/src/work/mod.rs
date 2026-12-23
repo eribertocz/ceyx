@@ -6,7 +6,7 @@
 //! or has done it when the step names what the work wrote (CON-53.3). The next step is due by
 //! the time since the last step on the taker's clock ([`snapshots_due`], [`day_close_due`],
 //! [`cleaning_due`], [`verification_due`], CON-53.4). Never a clock slot, and no lock is held
-//! or released. The works themselves, and the notice of each step, are the caller's.
+//! or released. [`wall_time_of`] reads the instant a document writes. The works themselves, and the notice of each step, are the caller's.
 //!
 //! Nothing here logs a step or a body.
 
@@ -17,6 +17,7 @@ mod take;
 
 pub use body::{CleaningPhase, VerificationPhase, WorkStep};
 pub use due::{CleaningDue, cleaning_due, day_close_due, snapshots_due, verification_due};
+pub use instant::wall_time_of;
 pub(crate) use instant::{has_passed, step_time};
 pub use take::{HeldWork, read_work, take_work};
 

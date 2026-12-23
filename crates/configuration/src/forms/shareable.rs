@@ -30,12 +30,40 @@ pub struct ShareableGroup {
 
 impl ShareableGroup {
     /// The group, compared by exact text (SGN-6.1).
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, Value, ValueKind, read};
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let kind = ValueKind::List { item: Box::new(ValueKind::ShareableGroup), least: 0, most: 1 };
+    /// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
+    /// let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let configuration = read("[example]\nkey = [{ group = 'sales', name = 'Sales team' }]\n", &registry).unwrap();
+    /// let [Value::ShareableGroup(shareable)] = configuration.list(&path).unwrap() else {
+    ///     unreachable!("the file writes one shareable group");
+    /// };
+    /// assert_eq!(shareable.group(), "sales");
+    /// ```
     #[must_use]
     pub fn group(&self) -> &str {
         &self.group
     }
 
     /// The name people see for the group.
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, Value, ValueKind, read};
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let kind = ValueKind::List { item: Box::new(ValueKind::ShareableGroup), least: 0, most: 1 };
+    /// let key = KeySpec { path: path.clone(), kind, default: KeyDefault::Required };
+    /// let registry = Registry::new(vec![key], Vec::new()).unwrap();
+    /// let configuration = read("[example]\nkey = [{ group = 'sales', name = 'Sales team' }]\n", &registry).unwrap();
+    /// let [Value::ShareableGroup(shareable)] = configuration.list(&path).unwrap() else {
+    ///     unreachable!("the file writes one shareable group");
+    /// };
+    /// assert_eq!(shareable.name(), "Sales team");
+    /// ```
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name

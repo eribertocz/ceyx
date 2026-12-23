@@ -4,16 +4,18 @@
  */
 
 import { Refusal, asList, asObject, asText, sortedEntries, strings } from "./json.mjs";
-import { Module, SOURCE, contractModule, documented } from "./module.mjs";
+import { SOURCE, contractModule, documented } from "./module.mjs";
 import { Names, pascalCase, shortName, targetOf } from "./names.mjs";
 import { choiceType, listType, mapType, oneOfType } from "./shapes.mjs";
 import { IDENTIFIER_FORM, VALUES_KEYWORD } from "./subset.mjs";
-import { Statics, conditionsOf, texts } from "./tables.mjs";
+import { conditionsOf, texts } from "./tables.mjs";
 import { structureWriter } from "./writers.mjs";
 
 /**
  * @typedef {import("./json.mjs").Json} Json
  * @typedef {import("./json.mjs").JsonObject} JsonObject
+ * @typedef {import("./module.mjs").Module} Module
+ * @typedef {import("./tables.mjs").Statics} Statics
  */
 
 /**

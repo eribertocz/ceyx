@@ -14,6 +14,8 @@ pub(crate) struct EventFields {
     pub(crate) request_id: Option<String>,
     /// The text of `code`.
     pub(crate) code: Option<String>,
+    /// The text of `place`, for a record about an object rather than about its source line.
+    pub(crate) place: Option<String>,
     /// The text of `neighbor_code`.
     pub(crate) neighbor_code: Option<String>,
     /// The integer of `neighbor_status`.
@@ -27,6 +29,7 @@ impl EventFields {
             "event" => Some(&mut self.event),
             "request_id" => Some(&mut self.request_id),
             "code" => Some(&mut self.code),
+            "place" => Some(&mut self.place),
             "neighbor_code" => Some(&mut self.neighbor_code),
             _ => None,
         }

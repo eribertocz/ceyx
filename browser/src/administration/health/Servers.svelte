@@ -4,7 +4,7 @@
   row is the name with the version and the mark under it.
 -->
 <script lang="ts">
-  import { ListWithColumns, catalogInUse, textIn } from "../../base_components";
+  import { ListWithColumns } from "../../base_components";
   import type { HealthDocument } from "../../server_client/calls/administration";
   import { momentText } from "../folders/dates";
   import { nothingToDo } from "../folders/items";
@@ -31,7 +31,6 @@
     empty: { cause: "common.no_results", action: "common.retry", onAction: nothingToDo },
   } as const;
 
-  const catalog = catalogInUse();
   const name = { key: "name", header: "admin.health.server.name" } as const;
   const columns = $derived(
     narrow

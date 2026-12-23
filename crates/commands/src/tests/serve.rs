@@ -8,15 +8,15 @@ mod pki;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use ceyx_configuration::Registry;
 use ceyx_contracts::error::Failure;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 use ceyx_storage::store::{FolderUse, LocalFolder};
 
-use super::{MemorySource, file, ports, randomness, store_folder};
+use super::{MemorySource, file, messages, ports, randomness, store_folder};
 use crate::{ExitStatus, ServerDoor, ServingFuture, StartedServer, run};
 
 /// The configured issuer.
@@ -24,6 +24,10 @@ const ISSUER: &str = "https://issuer.example";
 
 /// The key of `keys.sessions`: the bytes 0x20 to 0x3f.
 const SESSION_KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f";
+
+/// The key of `keys.signing`: that of the test vector 1 of RFC 8032, as an installer writes it
+/// (REL-3.6).
+const INSTALLED_KEY: &str = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
 
 /// The lines of the steps of `ceyx check` that pass on a local folder with an issuer.
 const CHECK_PASSES: &str = "ok configuration\nok secrets\nok storage.folder\nok storage.proof\n\
@@ -91,25 +95,23 @@ fn free_port() -> u16 {
         .port()
 }
 
-/// The configuration of 0.2.0 of the store folder `folder`, its secrets in variables, with
+/// The configuration of 0.4.0 of the store folder `folder`, its secrets in variables, with
 /// the lines `more` at its end.
 fn configuration(name: &str, folder: &Path, more: &str) -> PathBuf {
     file(&format!("{name}.toml"), &configuration_text(folder, more))
 }
 
-/// The table `keys` of [`configuration_text`].
-pub(super) const CONFIGURED_KEYS: &str = "[keys]\n";
-
 /// The text of [`configuration`].
 pub(super) fn configuration_text(folder: &Path, more: &str) -> String {
     format!(
         "[storage]\nfolder = '{}'\n\n\
-         [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:{}\"\n\
+         [server]\naddress = \"https://ceyx.example\"\nlisten_port = {}\n\
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
-         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example\"\n{more}",
+         [keys]\nsessions = {{ env = \"SESSION_KEY\" }}\n\
+         signing = {{ env = \"SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example\"\n{more}",
         folder.display(),
         free_port()
     )
@@ -121,6 +123,7 @@ pub(super) fn secrets() -> MemorySource {
     for (name, value) in [
         ("SESSION_KEY", SESSION_KEY),
         ("TLS_CERTIFICATE", pki::CERTIFICATE),
+        ("SIGNING_KEY", INSTALLED_KEY),
         ("TLS_KEY", pki::KEY),
     ] {
         source.variables.insert(name.to_owned(), value.to_owned());
@@ -128,12 +131,12 @@ pub(super) fn secrets() -> MemorySource {
     source
 }
 
-/// Runs `ceyx serve --config <path>` with the registry of 0.2.0, `source`, the provider and
-/// `door`; gives the output and the status.
+/// Runs `ceyx serve --config <path>` with the registry of 0.4.0, `source`, the provider and
+/// `door`; gives the messages of its records and the status.
 fn serve(path: &Path, source: &MemorySource, door: Option<&Door>) -> (String, ExitStatus) {
     let mut output = Vec::new();
     let status = serve_to(path, source, door, &mut output);
-    (String::from_utf8(output).unwrap(), status)
+    (messages(&String::from_utf8(output).unwrap()), status)
 }
 
 /// Runs `ceyx serve --config <path>` as [`serve`] does, its lines written to `output`.
@@ -150,11 +153,11 @@ fn serve_to(
     ];
     let no_variable = |_: &str| None;
     let mut ports = ports(&no_variable);
-    ports.identity_provider = Some(&Provider);
+    ports.identity_provider = &|_| Arc::new(Provider);
     ports.server = door.map(|door| door as &dyn ServerDoor);
     run(
         arguments,
-        &Registry::installation_0_2_0(),
+        &Registry::installation_0_4_0(),
         |_: &str| None,
         source,
         &ports,
@@ -163,7 +166,7 @@ fn serve_to(
 }
 
 #[test]
-fn adm_7_13_every_step_passes_then_the_server_serves_and_ends_with_passed() {
+fn rel_4_7_adm_7_13_every_step_passes_then_the_server_serves_and_ends_with_passed() {
     let folder = store_folder("serve-passes");
     let path = configuration("serve-passes", &folder, "");
     let door = Door::default();
@@ -209,7 +212,7 @@ fn adm_7_13_sto_4_3_test_case_17_a_second_serve_on_the_same_folder_is_refused() 
 }
 
 #[test]
-fn adm_7_13_adm_7_6_a_failed_configuration_or_secret_does_not_run() {
+fn rel_4_7_adm_7_13_adm_7_6_a_failed_configuration_or_secret_does_not_run() {
     let folder = store_folder("serve-not-run");
     let path = file(
         "serve-not-run.toml",
@@ -263,8 +266,8 @@ fn adm_7_13_an_address_in_use_fails_server_listen() {
         .unwrap()
         .lines()
         .map(|line| {
-            if line.starts_with("listen = ") {
-                format!("listen = \"127.0.0.1:{port}\"")
+            if line.starts_with("listen_port = ") {
+                format!("listen_port = {port}")
             } else {
                 line.to_owned()
             }

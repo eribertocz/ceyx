@@ -27,6 +27,14 @@ BUILDS = Path(os.environ.get(FOLDER_VARIABLE, ROOT / "target" / "upgrade"))
 # The keys 0.3.0 adds, which an older version refuses (CFG-1.2).
 KEYS_OF_0_3_0 = re.compile(r"^(signing|shareable_groups) = .*\n", re.MULTILINE)
 VERSION_0_3_0 = (0, 3, 0)
+VERSION_0_4_0 = (0, 4, 0)
+# The keys that left in 0.4.0, as the version before writes them (REL-3.9): the pattern of what
+# 0.4.0 writes, and what an older version writes in its place.
+BEFORE_0_4_0 = (
+    (re.compile(r"^listen_port = (\d+)$", re.MULTILINE), r'listen = "127.0.0.1:\1"'),
+    (re.compile(r'^\[\[identity\.issuers\]\]\nid = "people"$', re.MULTILINE), "[identity]"),
+    (re.compile(r"^\[accipiter\]\naddress = ", re.MULTILINE), "[accipiter]\nresource = "),
+)
 ROLES = re.compile(r"^\[roles\]\n(?:.+\n)*", re.MULTILINE)
 # STO-12.8: a change on one server is seen on the others within this time.
 SEEN_WITHIN_SECONDS = 5
@@ -59,6 +67,9 @@ class VersionServer(ObjectStoreServer):
         super().__init__(folder, certificates, provider, "", store)
         self.build = build
         text = ROLES.sub(lambda _found: roles_table(), self.configuration.read_text(encoding="utf-8"))
+        if numbers(build.version) < VERSION_0_4_0:
+            for written, before in BEFORE_0_4_0:
+                text = written.sub(before, text)
         if numbers(build.version) < VERSION_0_3_0:
             text = KEYS_OF_0_3_0.sub("", text)
         self.configuration.write_text(text, encoding="utf-8")

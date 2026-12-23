@@ -7,6 +7,7 @@ mod asker;
 mod brand;
 mod configuration_hash;
 mod door;
+mod fail_closed;
 mod feed_left;
 mod folder_access;
 mod issuer;
@@ -19,6 +20,7 @@ mod readiness;
 mod renewal;
 mod rounds;
 mod stopping;
+mod technical_log;
 mod watched_store;
 
 use std::collections::BTreeMap;
@@ -121,18 +123,18 @@ fn free_port() -> u16 {
         .port()
 }
 
-/// The text of a configuration of 0.3.0 of the store in `folder`, listening on `port`.
+/// The text of a configuration of 0.4.0 of the store in `folder`, listening on `port`.
 fn configuration_text(folder: &Path, port: u16) -> String {
     format!(
         "[storage]\nfolder = '{}'\n\n\
-         [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:{port}\"\n\
+         [server]\naddress = \"https://ceyx.example\"\nlisten_port = {port}\n\
          drain = \"5s\"\n\
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
-         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
          [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\
          signing = [{{ env = \"SIGNING_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example\"\n",
+         [accipiter]\naddress = \"https://accipiter.example\"\n",
         folder.join("store").display()
     )
 }
@@ -181,7 +183,7 @@ fn built_on(
     randomness: &'static dyn Randomness,
     calls: Arc<dyn ProviderCalls>,
 ) -> (&'static Shared, Configuration) {
-    let configuration = read(text, &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(text, &Registry::installation_0_4_0()).unwrap();
     let secrets = read_secrets(&configuration, &secrets()).unwrap();
     let store: &'static GuardedStore = Box::leak(Box::new(GuardedStore::new(store)));
     let clock_port: Arc<dyn Clock> = Arc::clone(clock) as _;
@@ -201,12 +203,13 @@ fn built_on(
     let door = WebServer {
         clock: clock_port,
         randomness: Arc::new(SystemRandomness),
-        calls,
         signal: Box::new(|| -> StopSignal { Box::pin(std::future::pending()) }),
+        install_log: |_| {},
     };
     let lasting = Lasting {
         store,
         proof,
+        calls,
         clock: static_clock,
         randomness,
         feed,

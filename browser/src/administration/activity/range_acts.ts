@@ -5,7 +5,7 @@
  */
 import { textIn, type Text } from "../../base_components";
 import type { ActivityVerificationDocument } from "../../server_client/calls/administration";
-import type { Catalog } from "../../texts";
+import type { Catalog, TextKey } from "../../texts";
 import { type ActivityRange, rangeOf } from "../areas/range";
 import { dayText } from "../people/person";
 
@@ -41,6 +41,17 @@ export function daysOf(range: ActivityRange, now: number, timeZone: string): Day
   };
 }
 
+/** What was found wrong in the log. */
+type Problem = NonNullable<ActivityVerificationDocument["first_problem"]>["what"];
+
+/** The text of each problem of the log. */
+const PROBLEM_TEXTS: Readonly<Record<Problem, TextKey>> = {
+  missing_record: "admin.activity.what.missing_record",
+  altered_record: "admin.activity.what.altered_record",
+  missing_day: "admin.activity.what.missing_day",
+  signature: "admin.activity.what.signature",
+};
+
 /** The notice of `verification`: whole, or its first problem with its day (CON-67.6). */
 export function verificationNotice(
   verification: ActivityVerificationDocument,
@@ -56,7 +67,7 @@ export function verificationNotice(
     message: {
       key: "admin.activity.broken",
       arguments: {
-        what: textIn(catalog, `admin.activity.what.${problem.what}`),
+        what: textIn(catalog, PROBLEM_TEXTS[problem.what]),
         day: dayText(problem.day, formats),
       },
     },

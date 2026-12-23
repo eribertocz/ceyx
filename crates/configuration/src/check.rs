@@ -4,7 +4,10 @@
 use crate::brand::{BrandColor, check_brand_color};
 use crate::duration::Duration;
 use crate::finding::{ConfigurationCode, Finding};
-use crate::forms::{Credentials, check_form, check_shareable_group, path, repeated_group};
+use crate::forms::{
+    Credentials, check_form, check_issuer_entry, check_mapping, check_shareable_group, path,
+    repeated_entry, repeated_group,
+};
 use crate::key::pointer;
 use crate::kind::{Value, ValueKind};
 use crate::secret::SecretReference;
@@ -26,6 +29,9 @@ pub(crate) fn check_value(
         ValueKind::Credentials => check_credentials(value, place),
         ValueKind::Color => check_color(value, place),
         ValueKind::ShareableGroup => check_shareable_group(value, place),
+        ValueKind::Secrets { most } => check_secrets(value, *most, place),
+        ValueKind::Mapping { words, most } => check_mapping(value, (words, *most), place, kind),
+        ValueKind::IssuerEntry => check_issuer_entry(value, place),
         _ => check_single(value, kind).ok_or_else(|| vec![invalid(place, kind)]),
     }
 }
@@ -60,7 +66,12 @@ fn check_single(value: &toml::Value, kind: &ValueKind) -> Option<Value> {
             .as_str()
             .and_then(|text| words.iter().find(|word| **word == text))
             .map(|word| Value::Choice(word)),
-        ValueKind::Secret => value
+        ValueKind::PathOrSecret if value.is_str() => value
+            .as_str()
+            .filter(|text| path(text).is_some())
+            .and_then(SecretReference::file)
+            .map(Value::Secret),
+        ValueKind::Secret | ValueKind::PathOrSecret => value
             .as_table()
             .and_then(secret_reference)
             .map(Value::Secret),
@@ -120,10 +131,25 @@ fn check_credentials(value: &toml::Value, place: &str) -> Result<Value, Vec<Find
     }
 }
 
+/// The secrets `value` written at `place` (REL-3.6): a list of 1 to `most` of them, or one alone,
+/// which is a list of one; or every finding, one at `place` when it is neither.
+fn check_secrets(value: &toml::Value, most: u32, place: &str) -> Result<Value, Vec<Finding>> {
+    if value.is_array() {
+        let list = ValueKind::List {
+            item: Box::new(ValueKind::Secret),
+            least: 1,
+            most,
+        };
+        return check_value(value, &list, place);
+    }
+    check_value(value, &ValueKind::Secret, place).map(|secret| Value::List(vec![secret]))
+}
+
 /// The list `value` written at `place`, of items of the kind `item` and from `least` to
 /// `most` of them, or every finding: one at `place` when it is not an array or has too few or
 /// too many items, one at `place/<index>` for each wrong item, and one at the group of each
-/// shareable group whose group an earlier one has (CFG-3.8). An empty list that must have
+/// shareable group whose group an earlier one has (CFG-3.8), or at the `id` or the `issuer` of an
+/// issuer entry that repeats one (REL-3.4). An empty list that must have
 /// items is a finding with `accepted` empty, as CFG-1.7 says of a role list.
 fn check_list(
     value: &toml::Value,
@@ -150,6 +176,7 @@ fn check_list(
         match check_value(written, item, &format!("{place}/{index}")) {
             Ok(value) => {
                 findings.extend(repeated_group(&checked, &value, place, index));
+                findings.extend(repeated_entry(&checked, &value, place, index));
                 checked.push(value);
             }
             Err(item_findings) => findings.extend(item_findings),
