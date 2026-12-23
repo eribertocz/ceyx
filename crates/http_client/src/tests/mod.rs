@@ -4,6 +4,8 @@
 mod connecting;
 mod limits;
 mod neighbor;
+mod pki;
 mod requests;
 mod telemetry_export;
 mod time_limits;
+mod trusted_authorities;

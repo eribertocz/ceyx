@@ -361,6 +361,7 @@ dependencies = [
  "hyper-rustls",
  "hyper-util",
  "rustls",
+ "rustls-native-certs",
  "serde",
  "tokio",
  "tracing",
