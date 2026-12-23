@@ -11,6 +11,6 @@ for (const movement of MOVEMENTS) {
   test(`uxq_5_4_uxq_5_1_the_film_of_${movement.name}_looks_as_approved`, async ({ page, t }) => {
     await prepareFilm(page);
     await openMovement(page, t, movement);
-    await film(page, movement.name, () => movement.start(page, t));
+    await film(page, movement, () => movement.start(page, t));
   });
 }

@@ -35,6 +35,13 @@ export async function openScene(page: Page, scene: Scene, width: number): Promis
   await expect(page.getByRole("main")).toBeVisible();
 }
 
+/** Waits until what the scene of `page` reads is drawn: rows, cards or figures, and none waiting. */
+export async function contentsDrawn(page: Page): Promise<void> {
+  const contents = "[role='row'][aria-rowindex], article, .ceyx-figure";
+  await expect(page.getByRole("main").locator(contents).first()).toBeVisible();
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
+}
+
 /** Makes the window as high as the page, so that the whole screen is in its image. */
 export async function fitHeight(page: Page, width: number): Promise<void> {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);

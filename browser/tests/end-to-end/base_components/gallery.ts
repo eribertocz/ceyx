@@ -51,3 +51,26 @@ export async function settled(page: Page): Promise<void> {
     await Promise.allSettled(moving.map((movement) => movement.finished));
   });
 }
+
+/** How long a page is left as it is before it is measured, in milliseconds. */
+const QUIET = 100;
+
+/** Waits until nothing is added to `page` or taken out of it, such as the pinned items read. */
+export async function quiet(page: Page, time = QUIET): Promise<void> {
+  await page.evaluate(
+    (calm) =>
+      new Promise<void>((resolve) => {
+        const end = () => {
+          observer.disconnect();
+          resolve();
+        };
+        let waiting = setTimeout(end, calm);
+        const observer = new MutationObserver(() => {
+          clearTimeout(waiting);
+          waiting = setTimeout(end, calm);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }),
+    time,
+  );
+}

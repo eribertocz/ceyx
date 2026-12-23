@@ -5,11 +5,11 @@
 import type { Page } from "@playwright/test";
 
 import { brandStylesheet } from "../../../src/design_layer";
-import { settled } from "../base_components/gallery";
+import { quiet, settled } from "../base_components/gallery";
 import { openDialog, openPeopleDialog } from "./dialogs";
 import { boxesOf, contrastOver, roleColor, hexOf, styleOf, textEdges } from "./measures";
 import type { Scene } from "./scenes";
-import { expect, openScene, test } from "./screens";
+import { expect, contentsDrawn, openScene, test } from "./screens";
 
 /** The scales the server derives from brands of four hues (DSG-2.2), and the blue scale. */
 const BRANDS: Readonly<Record<string, readonly string[]>> = {
@@ -32,35 +32,10 @@ const LISTS: readonly Scene[] = [
   "admin-activity",
 ];
 
-/** How long a page is left as it is before it is measured, in milliseconds. */
-const QUIET = 100;
-
-/** Waits until nothing is added to `page` or taken out of it, such as the pinned items read. */
-async function quiet(page: Page): Promise<void> {
-  await page.evaluate(
-    (time) =>
-      new Promise<void>((resolve) => {
-        const end = () => {
-          observer.disconnect();
-          resolve();
-        };
-        let waiting = setTimeout(end, time);
-        const observer = new MutationObserver(() => {
-          clearTimeout(waiting);
-          waiting = setTimeout(end, time);
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-      }),
-    QUIET,
-  );
-}
-
 /** Opens `scene` at `width` px, once its lists are drawn and nothing moves. */
 async function openStill(page: Page, scene: Scene, width: number): Promise<void> {
   await openScene(page, scene, width);
-  const drawn = "[role='row'][aria-rowindex], article, .ceyx-figure";
-  await expect(page.getByRole("main").locator(drawn).first()).toBeVisible();
-  await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
+  await contentsDrawn(page);
   await page.evaluate(() => document.fonts.ready);
   await quiet(page);
   await settled(page);
