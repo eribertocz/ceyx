@@ -466,8 +466,9 @@ can run it as another user. From another machine, ask `GET /readyz` (ADM-6.1).
 ### Stopping
 
 Send `SIGTERM` or `SIGINT`; on Windows, Ctrl-C or Ctrl-Break (ADM-7.14). The server answers "not
-ready", gives the requests in course `server.drain`, 30 seconds by default, to finish (ADM-8.6), and
-ends with exit code 0 within 60 seconds, even when the store no longer answers (REL-4.5).
+ready", gives the requests in course `server.drain`, 30 seconds by default, to finish, ends the open
+event streams, whose browsers go to another server (ADM-8.6, CON-33.4), and ends with exit code 0
+within 60 seconds, even when the store no longer answers (REL-4.5).
 
 Make the service manager wait those 60 seconds before it kills the process (`TimeoutStopSec` above).
 When you raise `server.drain`, raise that wait by as much: with `server.drain = "90s"`, 120 seconds
@@ -502,6 +503,54 @@ A script that read `time`, `event` or the levels `warning` and `information` of 
 reads sessions, folders and access from storage at each request, which is slower, so that nobody
 keeps an access that ended (STO-5.17). Health names the same object. With every server stopped, run
 `ceyx storage check`, and then with `--repair --confirm` (ADM-7.9).
+
+### Metrics and traces
+
+Ceyx sends its metrics, its traces and, if you want, its log to a receiver of OpenTelemetry, over
+OTLP with protobuf bodies. Name a destination for each one you want; nothing is sent without it
+(ADM-6.8):
+
+```text
+[observability]
+logs = "https://collector.example.com:4318"
+metrics = "https://collector.example.com:4318"
+traces = "https://collector.example.com:4318"
+```
+
+| Key | What the destination receives | Path | When |
+|---|---|---|---|
+| `observability.logs` | Each record of the technical log | `/v1/logs` | Every 5 seconds, or at 512 records |
+| `observability.metrics` | Every metric below, with its value since the start | `/v1/metrics` | Every 60 seconds |
+| `observability.traces` | One span for each request, and one under it for each call to the store made for it | `/v1/traces` | Every 5 seconds, or at 512 spans |
+
+What still waits when the server stops is sent then (ADM-6.12). Every call carries the attributes
+`service.name`, always `ceyx`, and `service.version`, and no other (ADM-6.13). Nothing sent holds a
+token, a password, an address, the name of a person, of a folder or of a dashboard, or a value
+(ADM-6.3).
+
+A destination that is slow or does not answer never delays a request. What does not fit in its queue
+of 2 048, or was in a call that failed, is lost, and `ceyx_telemetry_dropped_total` counts it
+(ADM-6.10).
+
+| Metric | What it tells |
+|---|---|
+| `ceyx_requests_total`, `ceyx_request_duration_seconds`, `ceyx_requests_in_progress` | The requests, their time and those being answered |
+| `ceyx_requests_over_limit_total` | The requests refused because a person sent too many in a minute |
+| `ceyx_refusals_without_session_total` | The requests refused because nobody had signed in |
+| `ceyx_sign_ins_total`, `ceyx_sessions_open` | The sign-ins, with those that failed, and the sessions open |
+| `ceyx_storage_requests_total`, `ceyx_storage_request_duration_seconds` | The calls to the store, their time and those it did not answer |
+| `ceyx_storage_conflicts_total`, `ceyx_storage_void_steps_total` | Two writers that met at one step, and the steps written to settle an act that stopped halfway |
+| `ceyx_feeds_round_age_seconds` | How long ago this server last read what the others wrote: over 10 it is not ready |
+| `ceyx_index_entries`, `ceyx_index_memory_bytes` | The entries of the index and the memory it takes |
+| `ceyx_servers_alive` | The servers this one knows alive, itself included |
+| `ceyx_activity_records_total`, `ceyx_activity_days_closed_total` | The records of the activity log and the days closed |
+| `ceyx_maintenance_turns_total`, `ceyx_maintenance_turn_duration_seconds` | The turns of maintenance this server took, or failed, and their time |
+| `ceyx_imports_total` | The imports, with those refused |
+| `ceyx_telemetry_dropped_total` | The records, spans and calls of metrics that were lost |
+
+The name of a span is the route, as in the label `route`. Its attribute `ceyx.request_id` is the
+identifier that every error shows the person and that the technical log names, so one leads to the
+other (ADM-6.15).
 
 ## 8. Backups
 

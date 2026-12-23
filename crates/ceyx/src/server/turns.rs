@@ -8,6 +8,7 @@
 use std::future::Future;
 use std::time::Duration;
 
+use ceyx_clock_and_randomness::Clock;
 use ceyx_commands::RemovedDays;
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::CURRENT_VERSION;
@@ -16,7 +17,7 @@ use ceyx_maintenance::cleaning::{Cleaned, CleaningInputs};
 use ceyx_maintenance::{CleaningBy, DayClosed, Snapshotted, Turns, Verified};
 use ceyx_storage::bundle::parse_version;
 use ceyx_storage::work::{CleaningDue, Work, cleaning_due, read_work, snapshots_due};
-use ceyx_telemetry::{MaintenanceWork, Outcome};
+use ceyx_telemetry::{MaintenanceWork, Metrics, Outcome};
 
 use super::handlers::ServerPorts;
 use super::shared::Shared;
@@ -51,33 +52,44 @@ pub(super) async fn turns_once(shared: &'static Shared) {
         condemned: &ports,
         settings: library.settings.turns,
     };
-    counted(shared, MaintenanceWork::DayClose, async {
-        let closed = turns.day_close_turn(&library.signing).await?;
-        let took = matches!(closed, DayClosed::Closed(_));
-        if took {
-            shared.metrics.activity_day_closed();
-        }
-        Ok(took)
-    })
-    .await;
-    counted(shared, MaintenanceWork::Snapshots, snapshot(shared, &turns)).await;
-    counted(shared, MaintenanceWork::Cleaning, clean(shared, &turns)).await;
-    counted(shared, MaintenanceWork::Verification, async {
+    let (clock, metrics) = (shared.clock, &shared.metrics);
+    let close = close_day(shared, &turns);
+    counted(clock, metrics, MaintenanceWork::DayClose, close).await;
+    let snapshot = snapshot(shared, &turns);
+    counted(clock, metrics, MaintenanceWork::Snapshots, snapshot).await;
+    let clean = clean(shared, &turns);
+    counted(clock, metrics, MaintenanceWork::Cleaning, clean).await;
+    let verify = async {
         let verified = turns.verification_turn().await?;
         Ok(matches!(verified, Verified::Done(_)))
-    })
-    .await;
+    };
+    counted(clock, metrics, MaintenanceWork::Verification, verify).await;
+}
+
+/// The turn of the day close, and whether this server took it; the day closed is counted.
+///
+/// # Errors
+///
+/// The failures of storage, of signing and of the feed.
+async fn close_day(shared: &Shared, turns: &Turns<'_, '_>) -> Result<bool, Failure> {
+    let closed = turns.day_close_turn(&shared.library.signing).await?;
+    let took = matches!(closed, DayClosed::Closed(_));
+    if took {
+        shared.metrics.activity_day_closed();
+    }
+    Ok(took)
 }
 
 /// Runs `turn`, which answers whether this server took it, and counts it with its time when it
-/// did or when it failed; the code of a failure goes to the log. A look that found nothing due is
+/// did or when it failed (ADM-6.11); the code of a failure goes to the log. A look that found nothing due is
 /// no turn.
-async fn counted(
-    shared: &Shared,
+pub(super) async fn counted(
+    clock: &dyn Clock,
+    metrics: &Metrics,
     work: MaintenanceWork,
     turn: impl Future<Output = Result<bool, Failure>>,
 ) {
-    let started = shared.clock.monotonic();
+    let started = clock.monotonic();
     let outcome = match turn.await {
         Ok(false) => return,
         Ok(true) => Outcome::Ok,
@@ -87,9 +99,9 @@ async fn counted(
             Outcome::Error(failure.class())
         }
     };
-    let passed = shared.clock.monotonic().duration_since(started);
+    let passed = clock.monotonic().duration_since(started);
     let seconds = passed.unwrap_or_default().as_secs_f64();
-    shared.metrics.maintenance_turn_done(work, outcome, seconds);
+    metrics.maintenance_turn_done(work, outcome, seconds);
 }
 
 /// The turn of snapshots, and whether this server took it: the index is read out only when one

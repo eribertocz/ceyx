@@ -57,7 +57,7 @@ use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::HeldSessions;
 use ceyx_storage::store::{GuardedStore, ObjectStore, StoreProof};
-use ceyx_telemetry::{LogLines, Metrics};
+use ceyx_telemetry::LogLines;
 use ceyx_web_door::route_table;
 use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::net::TcpListener;
@@ -125,9 +125,7 @@ impl ServerDoor for WebServer {
         let (observability, lines) =
             Observability::open(&configuration, &secrets, &self.clock, &self.randomness)?;
         (self.install_log)(lines);
-        let metrics = observability.metrics();
-        let shared = shared_state(lasting, &configuration, &secrets, self, metrics)?;
-        observability.read_gauges(|metrics| gauges::record_gauges(shared, metrics));
+        let shared = shared_state(lasting, &configuration, &secrets, self, &observability)?;
         let door = web_door(shared, &configuration)?
             .with_activity(&secrets)?
             .with_key_set(&secrets)?;
@@ -172,7 +170,8 @@ struct Lasting {
 
 /// What the server shares, for the life of its process: `lasting`, the settings of
 /// `configuration` and `secrets`, with the ports of `door` shared, the recorder of the activity
-/// log. The server counts in `metrics`, and its store with it from now on.
+/// log. The server counts in the metrics of `observability`, which reads its gauges, and
+/// its store with it from now on.
 ///
 /// # Errors
 ///
@@ -183,9 +182,10 @@ fn shared_state(
     configuration: &Configuration,
     secrets: &Secrets,
     door: &WebServer,
-    metrics: Metrics,
+    observability: &Observability,
 ) -> Result<&'static Shared, Failure> {
     let values = ServerValues::read(configuration, secrets)?;
+    let metrics = observability.metrics();
     if let Some(telemetry) = lasting.store.telemetry() {
         telemetry.install(Arc::clone(&door.clock), metrics.clone());
     }
@@ -228,7 +228,9 @@ fn shared_state(
         in_course: AtomicUsize::new(0),
         values,
     };
-    Ok(Box::leak(Box::new(shared)))
+    let shared: &'static Shared = Box::leak(Box::new(shared));
+    observability.read_gauges(|metrics| gauges::record_gauges(shared, metrics));
+    Ok(shared)
 }
 
 /// Serves `server` on `listener` with the rounds of `shared` until `signal`, then stops it

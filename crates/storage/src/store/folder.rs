@@ -72,8 +72,8 @@ impl LocalFolder {
 }
 
 impl LocalFolder {
-    /// Runs `work`, one request of `operation`, inside `spawn_blocking`, and counts it; a failed
-    /// join is `CYX_STO_UNAVAILABLE`.
+    /// Runs `work`, one request of `operation`, inside `spawn_blocking`, and counts it, `ok`
+    /// when its answer `is_clear` (STO-3.8); a failed join is `CYX_STO_UNAVAILABLE`.
     fn blocking<T: Send + 'static>(
         &self,
         operation: StorageOperation,
@@ -96,16 +96,13 @@ impl LocalFolder {
     }
 }
 
-/// Whether the answer of a create is clear (STO-3.8).
-fn is_clear_create(answer: &CreateOutcome) -> bool {
-    *answer != CreateOutcome::Unclear
-}
-
 impl ObjectStore for LocalFolder {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
         let (root, name, randomness) = (self.root.clone(), name.clone(), self.randomness.clone());
         let work = move || create_object(&root, &name, &body, randomness.as_ref());
-        self.blocking(StorageOperation::Create, work, is_clear_create)
+        self.blocking(StorageOperation::Create, work, |answer| {
+            *answer != CreateOutcome::Unclear
+        })
     }
 
     fn read<'a>(

@@ -3,7 +3,6 @@
 
 use std::future::Future;
 use std::sync::{Arc, Mutex};
-use std::time::SystemTime;
 
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant, WallTime};
 use opentelemetry::trace::{SpanBuilder, SpanKind, SpanRef, Status, TraceContextExt, Tracer};
@@ -65,10 +64,10 @@ impl StartedSpan {
     /// cannot be written or `make` gives none.
     fn start(
         state: &Arc<TracerState>,
-        make: impl FnOnce(SystemTime) -> Option<Context>,
+        make: impl FnOnce(WallTime) -> Option<Context>,
     ) -> Option<Self> {
         let (wall_time, monotonic) = (state.clock.wall_time(), state.clock.monotonic());
-        let context = make(otlp_time(wall_time)?)?;
+        let context = make(otlp_time(wall_time))?;
         Some(Self {
             state: Arc::clone(state),
             context,
@@ -89,7 +88,7 @@ impl StartedSpan {
             .unwrap_or_default();
         let passed = i128::try_from(passed.as_nanos()).unwrap_or(i128::MAX);
         let end = self.wall_time.unix_nanoseconds().saturating_add(passed);
-        let Some(end) = otlp_time(WallTime::from_unix_nanoseconds(end)) else {
+        let Some(end) = otlp_time(WallTime::from_unix_nanoseconds(end)).system_time() else {
             return;
         };
         let span: SpanRef<'_> = self.context.span();
@@ -125,7 +124,7 @@ impl RequestTracer {
             StartedSpan::start(state, |start| {
                 let builder = SpanBuilder::from_name(name)
                     .with_kind(SpanKind::Server)
-                    .with_start_time(start)
+                    .with_start_time(start.system_time()?)
                     .with_attributes([
                         KeyValue::new("ceyx.request_id", request_id.to_string()),
                         KeyValue::new("ceyx.door", door.name()),
@@ -155,7 +154,7 @@ impl RequestParent {
         CallSpan(StartedSpan::start(state, |start| {
             let builder = SpanBuilder::from_name(call.name())
                 .with_kind(SpanKind::Client)
-                .with_start_time(start);
+                .with_start_time(start.system_time()?);
             let _making = lock(&state.making);
             let span = state.tracer.build_with_context(builder, &request.context);
             Some(Context::new().with_span(span))

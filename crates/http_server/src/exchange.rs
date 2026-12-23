@@ -4,9 +4,9 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use ceyx_clock_and_randomness::{Clock, Randomness, new_identifier};
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness, new_identifier};
 use ceyx_contracts::error::ErrorClass;
-use ceyx_telemetry::{Door, Metrics, Outcome, RequestTracer};
+use ceyx_telemetry::{Door, Metrics, Outcome, RequestSpan, RequestTracer};
 
 use crate::answer::{AnswerFrame, CACHE_CONTROL_HEADER};
 use crate::body::RequestBody;
@@ -60,19 +60,40 @@ pub(crate) struct Exchange {
     pub(crate) trusted_proxies: TrustedProxies,
 }
 
-/// How a request was counted: its door, its route and its outcome (ADM-6.11).
-struct Counted {
-    /// The door.
+/// One request as the metrics and its span tell it (ADM-6.11, ADM-6.15), told when it is dropped:
+/// also a request whose handler broke, which is `internal`.
+struct Observed<'exchange> {
+    /// Where it is told.
+    exchange: &'exchange Exchange,
+    /// When it came.
+    started: MonotonicInstant,
+    /// Its door.
     door: Door,
-    /// The route.
+    /// Its route, or its method while no route is found.
     route: &'static str,
-    /// The outcome.
+    /// Its outcome: until it is answered, that of a handler that broke.
     outcome: Outcome,
+    /// Its span, once its identifier is made.
+    span: Option<RequestSpan>,
+}
+
+impl Drop for Observed<'_> {
+    fn drop(&mut self) {
+        let Exchange { clock, metrics, .. } = self.exchange;
+        let seconds = clock
+            .monotonic()
+            .duration_since(self.started)
+            .map_or(0.0, |elapsed| elapsed.as_secs_f64());
+        metrics.request_done(self.door, self.route, self.outcome, seconds);
+        if let Some(span) = self.span.take() {
+            span.end(self.outcome);
+        }
+    }
 }
 
 impl Exchange {
     /// The answer to the request `head` with `body` from the peer `peer`, counted in the
-    /// metrics.
+    /// metrics and traced.
     pub(crate) async fn answer(
         &self,
         head: RequestHead,
@@ -80,53 +101,54 @@ impl Exchange {
         peer: IpAddr,
     ) -> Answer {
         let _in_progress = self.metrics.request_started();
-        let started = self.clock.monotonic();
+        let mut observed = Observed {
+            exchange: self,
+            started: self.clock.monotonic(),
+            door: door_of(path_of(&head.target)),
+            route: unmatched_route(&head.method),
+            outcome: Outcome::Error(ErrorClass::Internal),
+            span: None,
+        };
         let under_api = is_api_path(path_of(&head.target));
-        let (mut answer, counted) = self.respond(head, body, peer).await;
-        if under_api || counted.route == SCREEN_ROUTE {
+        let mut answer = self.respond(head, body, peer, &mut observed).await;
+        if under_api || observed.route == SCREEN_ROUTE {
             answer
                 .headers
                 .push((VERSION_HEADER.to_owned(), CURRENT_VERSION.to_string()));
         }
-        let seconds = self
-            .clock
-            .monotonic()
-            .duration_since(started)
-            .map_or(0.0, |elapsed| elapsed.as_secs_f64());
-        self.metrics
-            .request_done(counted.door, counted.route, counted.outcome, seconds);
         answer
     }
 
-    /// The answer to the request and how it is counted.
+    /// The answer to the request, what it is counted with left in `observed`.
     async fn respond(
         &self,
         head: RequestHead,
         body: RequestBody,
         peer: IpAddr,
-    ) -> (Answer, Counted) {
-        let door = door_of(path_of(&head.target));
-        let unmatched = |class| Counted {
-            door,
-            route: unmatched_route(&head.method),
-            outcome: Outcome::Error(class),
-        };
+        observed: &mut Observed<'_>,
+    ) -> Answer {
         let Ok(request_id) = new_identifier(self.clock.as_ref(), self.randomness.as_ref()) else {
-            return (internal_answer(), unmatched(ErrorClass::Internal));
+            return internal_answer();
         };
-        let accepted = match check_request(&self.table, &head, &self.own_origin, request_id) {
+        let checked = check_request(&self.table, &head, &self.own_origin, request_id);
+        observed.route = match checked.as_ref().map(|accepted| &accepted.route) {
+            Ok(AcceptedRoute::Route(route)) => route.label(),
+            Ok(AcceptedRoute::Screen) => SCREEN_ROUTE,
+            Err(_) => observed.route,
+        };
+        let tracer = &self.tracer;
+        let span = tracer.start_request(observed.route, request_id, observed.door);
+        let span = observed.span.insert(span);
+        let accepted = match checked {
             Ok(accepted) => accepted,
             Err(refusal) => {
-                let answer = secured(refusal.answer, ContentPolicy::Application);
-                let counted = unmatched(refusal.class);
-                let span = self.tracer.start_request(counted.route, request_id, door);
-                span.end(counted.outcome);
-                return (answer, counted);
+                observed.outcome = Outcome::Error(refusal.class);
+                return secured(refusal.answer, ContentPolicy::Application);
             }
         };
-        let (route, label) = match accepted.route {
-            AcceptedRoute::Route(route) => (FoundRoute::Route(route.clone()), route.label()),
-            AcceptedRoute::Screen => (FoundRoute::Screen, SCREEN_ROUTE),
+        let route = match accepted.route {
+            AcceptedRoute::Route(route) => FoundRoute::Route(route.clone()),
+            AcceptedRoute::Screen => FoundRoute::Screen,
         };
         let frame = AnswerFrame {
             request_id,
@@ -141,16 +163,10 @@ impl Exchange {
             head,
             body,
         };
-        let span = self.tracer.start_request(label, request_id, door);
         let reply = span.run(self.handler.handle(request)).await;
         let (answer, outcome) = finish(reply, frame, codings);
-        span.end(outcome);
-        let counted = Counted {
-            door,
-            route: label,
-            outcome,
-        };
-        (answer, counted)
+        observed.outcome = outcome;
+        answer
     }
 }
 

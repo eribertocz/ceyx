@@ -63,4 +63,6 @@ async fn con_43_4_a_start_whose_provider_cannot_be_read_answers_the_page_of_prov
         ))
     );
     assert_eq!(server.stored_attempts(), 0);
+    // ADM-6.11: the sign-in ended here.
+    assert_eq!(*server.refusals.1.lock().unwrap(), ["unavailable"]);
 }

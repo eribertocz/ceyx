@@ -38,8 +38,7 @@ use ceyx_storage::store::{
     FolderUse, GuardedStore, NamedStore, ObjectStore, StoreOpening, StoreProof,
 };
 
-use ceyx_telemetry::Metrics;
-
+use super::observability::Observability;
 use super::proving::StorageProved;
 use super::shared::Shared;
 use super::{Lasting, StopSignal, WebServer, shared_state};
@@ -225,7 +224,7 @@ fn built_on(
         &configuration,
         &secrets,
         &door,
-        Metrics::disabled(),
+        &Observability::default(),
     )
     .unwrap();
     (shared, configuration)

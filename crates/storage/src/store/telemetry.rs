@@ -45,8 +45,8 @@ impl StoreTelemetry {
     }
 
     /// Waits for `request`, one request of `operation`, and counts it with the outcome
-    /// `outcome_of` gives of its answer. One abandoned before its answer counts as
-    /// `unavailable`.
+    /// `outcome_of` gives of its answer. One this server left before its answer, as
+    /// a step read ahead of need, counts as `cancelled`.
     pub(super) async fn measured<Answer>(
         &self,
         operation: StorageOperation,
@@ -61,7 +61,7 @@ impl StoreTelemetry {
             operation,
             started: installed.clock.monotonic(),
             span: Some(start_call_of_request(call_name(operation))),
-            outcome: Outcome::Error(ErrorClass::Unavailable),
+            outcome: Outcome::Error(ErrorClass::Cancelled),
         };
         let answer = request.await;
         sent.outcome = outcome_of(&answer);
@@ -89,7 +89,7 @@ struct Sent<'store> {
     started: MonotonicInstant,
     /// Its span, until it ends.
     span: Option<CallSpan>,
-    /// Its outcome: until it is answered, that of a request nobody answered.
+    /// Its outcome: until it is answered, that of a request left.
     outcome: Outcome,
 }
 

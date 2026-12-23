@@ -1,8 +1,6 @@
 //! The times of telemetry: the member `timestamp` of a log line, RFC 3339 in UTC with
 //! milliseconds (REL-4.6), and the time of an OTLP record or span.
 
-use std::time::SystemTime;
-
 use ceyx_clock_and_randomness::WallTime;
 
 /// The last nanosecond of the year 9999.
@@ -31,12 +29,12 @@ fn within_years(wall_time: WallTime) -> WallTime {
 }
 
 /// `wall_time` as OTLP holds it: within the years of a line and 64 bits, down to the step that the
-/// `SystemTime` of every platform keeps, so that the same bytes leave on the four (ENG-4.1).
-pub(crate) fn otlp_time(wall_time: WallTime) -> Option<SystemTime> {
+/// system time of every platform keeps, so that the same bytes leave on the four (ENG-4.1).
+pub(crate) fn otlp_time(wall_time: WallTime) -> WallTime {
     let nanoseconds = within_years(wall_time)
         .unix_nanoseconds()
         .min(LATEST_OTLP_NANOSECOND);
-    WallTime::from_unix_nanoseconds(nanoseconds - nanoseconds % SYSTEM_TIME_STEP).system_time()
+    WallTime::from_unix_nanoseconds(nanoseconds - nanoseconds % SYSTEM_TIME_STEP)
 }
 
 /// `wall_time` as `YYYY-MM-DDTHH:MM:SS.mmmZ`, the nearest end of the years 1970 to 9999 when it

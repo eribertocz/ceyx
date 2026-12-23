@@ -42,7 +42,7 @@ pub(crate) fn emit_record(
         return;
     };
     let mut record = logger.create_log_record();
-    if let Some(time) = otlp_time(wall_time) {
+    if let Some(time) = otlp_time(wall_time).system_time() {
         record.set_timestamp(time);
         record.set_observed_timestamp(time);
     }

@@ -160,7 +160,6 @@ impl Metrics {
 
     /// Counts one more request in `ceyx_requests_in_progress`, for as long as what it gives
     /// lives.
-    #[must_use]
     pub fn request_started(&self) -> RequestInProgress {
         let count = self
             .0

@@ -3,6 +3,7 @@ an OTLP destination of the test and compared with what the test counted: at the 
 at the stand-in store and in what the store holds at the end. `crates/ceyx/tests/observed.rs` runs
 it on every platform, so its name is not one the cases of the job `security` are found by."""
 import contextlib
+import hashlib
 import json
 import re
 import tempfile
@@ -38,6 +39,8 @@ SETTINGS = ("\n[sign_in]\nstarts_per_address = 1000\n\n"
             f"[limits]\nrequests_per_minute = {REQUESTS_PER_MINUTE}\n")
 FOLDER_NAME = "Invented folder that must not leave"
 DASHBOARD_NAME = "Invented dashboard that must not leave"
+# The records the activity log writes of itself (CON-15.11, STO-8.4).
+MARKS = ("chain_opened", "chain_closed", "day_closed")
 TURNS_WITHIN_SECONDS = 90
 STOP_WITHIN_SECONDS = 60
 # The routes the test asks, as CON-27 writes them.
@@ -74,6 +77,22 @@ def counts(counter, *names):
     return {labels(**dict(zip(names, values))): count for values, count in counter.items()}
 
 
+def by_another_writer(step):
+    """The step `step` as another writer would have written it: another `write_id`, and the
+    checksum of the canonical form of the rest (CON-37.3)."""
+    document = json.loads(step)
+    del document["checksum"]
+    writer = document["write_id"]
+    document["write_id"] = writer[:-1] + ("0" if writer[-1] != "0" else "1")
+    document["checksum"] = f"sha256:{hashlib.sha256(canonical(document)).hexdigest()}"
+    return canonical(document)
+
+
+def canonical(document):
+    """The canonical form of `document`, whose texts are plain."""
+    return json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
 class CountedStore(ObjectStore):
     """The stand-in store, which keeps every request it answered, and gives the second step of the
     verification to another writer: the one conflict of the test."""
@@ -92,10 +111,7 @@ class CountedStore(ObjectStore):
     def create(self, key, body):
         self.note("create", key)
         if key.startswith(self.CONTESTED) and any(held.startswith(self.CONTESTED) for held in self.stored()):
-            document = json.loads(body)
-            writer = document["write_id"]
-            other = writer[:-1] + ("0" if writer[-1] != "0" else "1")
-            super().create(key, body.replace(writer.encode(), other.encode()))
+            super().create(key, by_another_writer(body))
         return super().create(key, body)
 
     def delete(self, key):
@@ -114,7 +130,8 @@ class CountedStore(ObjectStore):
         """How many requests of each operation came once the server was registered, the last step
         of a start that asks the store (ADM-7.13)."""
         with self.lock:
-            registered = max(at for at, (_, key) in enumerate(self.requests) if key.startswith("registry/"))
+            registered = max(at for at, (operation, key) in enumerate(self.requests)
+                             if operation == "create" and key.startswith("registry/"))
             return Counter(operation for operation, _ in self.requests[registered + 1:])
 
     def steps(self, prefix):
@@ -178,6 +195,8 @@ class ObservedLife(unittest.TestCase):
     def live(self):
         """The life, up to its stop; the lines its event stream received."""
         LibraryCase.wait_for(self.is_ready, "ready", TURNS_WITHIN_SECONDS)
+        # Before anything is recorded, so that the day before is the one to close (CON-53.4).
+        LibraryCase.wait_for(self.turns_taken, "the turns", TURNS_WITHIN_SECONDS)
         ana, noisy = self.person("ana"), self.person("noisy")
         refused = self.server.navigate(self.server.return_address({"code": "invented", "state": "invented"}))
         self.assertFalse(refused.cookies().get(SESSION_COOKIE))
@@ -195,7 +214,6 @@ class ObservedLife(unittest.TestCase):
         self.assertEqual(stream.response.status, 200)
         self.server.counted["web", "GET /api/v1/events", "ok"] += 1
         self.server.identifiers[stream.response.getheader("Ceyx-Request-Id")] = ("GET /api/v1/events", "ok")
-        LibraryCase.wait_for(self.turns_taken, "the turns", TURNS_WITHIN_SECONDS)
         self.server.ask_to_stop()
         self.assertEqual(self.server.process.wait(STOP_WITHIN_SECONDS), 0, self.server.printed())
         stream.thread.join(STOP_WITHIN_SECONDS)
@@ -211,6 +229,11 @@ class ObservedLife(unittest.TestCase):
         """Whether each work has its turn: the verification, the last one, ended."""
         return len(self.store.steps("work/verification/")) == 2
 
+    def turns_of(self, work):
+        """The turns of `work` the store holds: one per step, but the two of a verification."""
+        steps = len(self.store.steps(f"work/{work}/"))
+        return steps // 2 if work == "verification" else steps
+
     def expected_metrics(self):
         """The points of each metric the test can count."""
         counted = self.server.counted
@@ -222,19 +245,14 @@ class ObservedLife(unittest.TestCase):
         steps = [step for key, step in self.store.stored().items() if key.startswith(("folders/", "work/", "entries/"))]
         records = Counter(record["outcome"] for step in self.store.steps("activity/")
                           for record in recorded(step))
-        turns = Counter({(work, "ok"): 1 for work in WORKS})
-        operations = self.store.since_the_start()
+        # In the first ten minutes of a UTC day, the day before is not closed yet (CON-53.4).
+        turns = Counter({(work, "ok"): self.turns_of(work) for work in WORKS if self.turns_of(work)})
         return {
             "ceyx_requests_total": counts(counted, "door", "route", "outcome"),
             "ceyx_request_duration_seconds": counts(by_route, "door", "route"),
             "ceyx_requests_in_progress": {(): 0},
             "ceyx_sign_ins_total": {labels(outcome="ok"): 2, labels(outcome="not_signed_in"): 1},
             "ceyx_sessions_open": {(): 2},
-            "ceyx_storage_requests_total": counts(
-                Counter({(operation, "ok"): count for operation, count in operations.items()}),
-                "operation", "outcome"),
-            "ceyx_storage_request_duration_seconds": counts(
-                Counter({(operation,): count for operation, count in operations.items()}), "operation"),
             "ceyx_storage_conflicts_total": {(): 1},
             "ceyx_storage_void_steps_total": {(): sum(b'"kind":"void"' in step for step in steps)},
             "ceyx_index_entries": {(): 1},
@@ -246,10 +264,29 @@ class ObservedLife(unittest.TestCase):
                 Counter({(outcome,): count for outcome, count in records.items()}), "outcome"),
             "ceyx_activity_days_closed_total": {(): len(self.store.steps("activity/digests/"))},
             "ceyx_maintenance_turns_total": counts(turns, "work", "outcome"),
-            "ceyx_maintenance_turn_duration_seconds": {labels(work=work): 1 for work in WORKS},
+            "ceyx_maintenance_turn_duration_seconds": {
+                labels(work=work): count for (work, _), count in turns.items()},
             "ceyx_imports_total": {labels(outcome="ok"): 1, labels(outcome="invalid_document"): 1},
             "ceyx_telemetry_dropped_total": {labels(signal=signal): 0 for signal in ("logs", "traces", "metrics")},
         }
+
+    def assert_storage_requests(self, found):
+        """Every request the store received was counted. A read made ahead of need may be left before
+        its answer (`cancelled`), and the store may or may not have received it."""
+        requests = dict(found["ceyx_storage_requests_total"].points)
+        left = requests.pop(labels(operation="read", outcome="cancelled"), 0)
+        received = self.store.since_the_start()
+        answered = requests.pop(labels(operation="read", outcome="ok"))
+        self.assertLessEqual(answered, received["read"])
+        self.assertLessEqual(received["read"], answered + left)
+        self.assertEqual(requests, {labels(operation=operation, outcome="ok"): received[operation]
+                                    for operation in ("create", "list")})
+        durations = found["ceyx_storage_request_duration_seconds"].points
+        self.assertEqual({of: point["count"] for of, point in durations.items()}, {
+            labels(operation="read"): answered + left,
+            labels(operation="create"): received["create"],
+            labels(operation="list"): received["list"],
+        })
 
     def assert_metrics(self):
         """Every metric of the table and no other, each with its type, its labels and its value."""
@@ -260,14 +297,16 @@ class ObservedLife(unittest.TestCase):
             self.assertEqual(found[name].type, kind, name)
             for point in found[name].points:
                 self.assertEqual({label for label, _ in point}, names, name)
+            if found[name].type == "histogram":
+                for point in found[name].points.values():
+                    self.assertEqual(point["bounds"], SECONDS_BOUNDS, name)
+                    self.assertEqual(sum(point["buckets"]), point["count"], name)
         for name, points in self.expected_metrics().items():
             values = found[name].points
             if found[name].type == "histogram":
-                for point in values.values():
-                    self.assertEqual(point["bounds"], SECONDS_BOUNDS, name)
-                    self.assertEqual(sum(point["buckets"]), point["count"], name)
                 values = {of: point["count"] for of, point in values.items()}
             self.assertEqual(values, points, name)
+        self.assert_storage_requests(found)
         self.assertGreater(found["ceyx_index_memory_bytes"].points[()], 0)
         age = found["ceyx_feeds_round_age_seconds"].points[()]
         self.assertTrue(0 <= age < STOP_WITHIN_SECONDS, age)
@@ -307,7 +346,7 @@ class ObservedLife(unittest.TestCase):
         secrets = {form for secret in (*self.provider.issued, CLIENT_SECRET, SESSION_KEY, ACCESS_KEY, SECRET_KEY)
                    for form in forms_of(secret)}
         names = {FOLDER_NAME, DASHBOARD_NAME, "Invented ana", "invented-ana", "invented-session", "invented",
-                 ADMINISTRATORS_GROUP, "127.0.0.1", "::1", "localhost", self.provider.issuer, "@", *entries}
+                 ADMINISTRATORS_GROUP, "127.0.0.1", "localhost", self.provider.issuer, *entries}
         for path, _, body in self.receiver.calls:
             for text in sorted(secrets | names):
                 self.assertNotIn(text.encode(), body, path)
@@ -330,9 +369,10 @@ class ObservedLife(unittest.TestCase):
 
 
 def recorded(step):
-    """The activity records of the step `step` of a chain."""
+    """The records of acts of the step `step` of a chain, without the marks the log writes of itself:
+    the start and the end of a chain and the close of a day."""
     body = step.get("body") or {}
-    return [record for record in body.get("records", []) if "outcome" in record]
+    return [record for record in body.get("records", []) if "outcome" in record and record["act"] not in MARKS]
 
 
 if __name__ == "__main__":

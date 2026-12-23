@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_telemetry::Metrics;
+use ceyx_telemetry::{Metrics, RequestTracer};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::oneshot;
@@ -24,8 +24,9 @@ use crate::tls::tls_settings;
 use crate::{
     BodyLimit, Caching, ContentCoding, ContentPolicy, CookieName, CookieValue, Delivery,
     EventSender, EventStream, FoundRoute, Handler, HttpMethod, InboundRequest, RedirectAddress,
-    ReleaseVersion, Reply, ReplyBody, ReplyFuture, RouteTable, Server, ServerParts, ServerSettings,
-    SetCookie, StaticFile, Status, TlsVersions, TrustedProxies, listen,
+    ReleaseVersion, Reply, ReplyBody, ReplyFuture, RouteTable, ServedConnections, Server,
+    ServerParts, ServerSettings, SetCookie, StaticFile, Status, TlsVersions, TrustedProxies,
+    listen,
 };
 
 /// The version of the routes of the test table: served by this build.
@@ -179,6 +180,18 @@ pub(super) struct Running {
     pub(super) handler: Arc<TestHandler>,
     /// Stops it when sent.
     stop: Option<oneshot::Sender<()>>,
+    /// The connections it left open, once it stopped.
+    served: tokio::task::JoinHandle<ServedConnections>,
+}
+
+impl Running {
+    /// Stops accepting, and gives the connections left open.
+    pub(super) async fn stopped(mut self) -> ServedConnections {
+        if let Some(stop) = self.stop.take() {
+            let _ = stop.send(());
+        }
+        (&mut self.served).await.unwrap()
+    }
 }
 
 impl Drop for Running {
@@ -191,6 +204,15 @@ impl Drop for Running {
 
 /// Starts a server of the test table accepting `versions` and trusting `proxies`.
 pub(super) async fn start(versions: TlsVersions, proxies: TrustedProxies) -> Running {
+    start_traced(versions, proxies, RequestTracer::disabled()).await
+}
+
+/// The server of [`start`], whose requests `tracer` traces.
+pub(super) async fn start_traced(
+    versions: TlsVersions,
+    proxies: TrustedProxies,
+    tracer: RequestTracer,
+) -> Running {
     let settings = ServerSettings {
         listen: "127.0.0.1:0".parse().unwrap(),
         own_origin: "https://ceyx.example".to_owned(),
@@ -208,17 +230,18 @@ pub(super) async fn start(versions: TlsVersions, proxies: TrustedProxies) -> Run
         ))),
         randomness: Arc::new(ScriptedRandomness::new(vec![9; 10_000])),
         metrics: Metrics::disabled(),
-        tracer: ceyx_telemetry::RequestTracer::disabled(),
+        tracer,
     };
     let (stop, stopped) = oneshot::channel();
     let server = Server::new(settings, parts);
-    tokio::spawn(server.serve(listener, async {
+    let connections = tokio::spawn(server.serve(listener, async {
         let _ = stopped.await;
     }));
     Running {
         address,
         handler,
         stop: Some(stop),
+        served: connections,
     }
 }
 

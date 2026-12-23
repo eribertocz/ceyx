@@ -1,6 +1,9 @@
 //! The end of the connections of a server that stops (ADM-8.6): each is told to close, and ends once
 //! the answers it began are written.
 
+use std::future::Future;
+use std::pin::Pin;
+
 use tokio::sync::watch;
 
 /// The connections a server that accepts no more left open (ADM-8.6).
@@ -26,5 +29,21 @@ impl ServedConnections {
 pub(crate) async fn told(closing: &mut watch::Receiver<bool>) {
     if closing.wait_for(|closes| *closes).await.is_err() {
         std::future::pending::<()>().await;
+    }
+}
+
+/// Serves `connection` to its end; once `closing` says that the connections close, `shut_down`
+/// tells it to take no other request.
+pub(crate) async fn until_closed<Connection: Future>(
+    mut connection: Pin<&mut Connection>,
+    shut_down: fn(Pin<&mut Connection>),
+    mut closing: watch::Receiver<bool>,
+) {
+    tokio::select! {
+        _ = &mut connection => {}
+        () = told(&mut closing) => {
+            shut_down(connection.as_mut());
+            connection.await;
+        }
     }
 }

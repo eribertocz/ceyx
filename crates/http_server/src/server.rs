@@ -30,7 +30,7 @@ use crate::exchange::{Exchange, internal_answer};
 use crate::handler::Handler;
 use crate::reply::EventStream;
 use crate::request::{Answer, RequestHead};
-use crate::served::{ServedConnections, told};
+use crate::served::{ServedConnections, told, until_closed};
 use crate::settings::ServerSettings;
 use crate::table::RouteTable;
 use crate::tls::HTTP_2;
@@ -213,30 +213,22 @@ async fn serve_connection(
     });
     let connection = TokioIo::new(stream);
     if is_http_2 {
-        let mut served = pin!(
+        let served = pin!(
             http2::Builder::new(TokioExecutor::new())
                 .timer(TokioTimer::new())
                 .auto_date_header(false)
                 .max_header_list_size(HTTP_2_HEADER_LIST_BYTES)
                 .serve_connection(connection, service)
         );
-        tokio::select! {
-            _ = &mut served => return,
-            () = told(&mut closing) => served.as_mut().graceful_shutdown(),
-        }
-        let _ = served.await;
+        until_closed(served, http2::Connection::graceful_shutdown, closing).await;
     } else {
-        let mut served = pin!(
+        let served = pin!(
             http1::Builder::new()
                 .timer(TokioTimer::new())
                 .auto_date_header(false)
                 .serve_connection(connection, service)
         );
-        tokio::select! {
-            _ = &mut served => return,
-            () = told(&mut closing) => served.as_mut().graceful_shutdown(),
-        }
-        let _ = served.await;
+        until_closed(served, http1::Connection::graceful_shutdown, closing).await;
     }
 }
 

@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use ceyx_clock_and_randomness::Clock;
 use ceyx_telemetry::{
-    Door, OtlpDestinations, OtlpExport, OtlpSendFuture, OtlpSender, Outcome,
+    Door, OtlpDestinations, OtlpExport, OtlpSendFuture, OtlpSender, Outcome, StorageOperation,
 };
 use uuid::Uuid;
 
@@ -122,7 +122,7 @@ async fn adm_6_11_each_request_sent_counts_a_retry_included_and_nothing_names_th
 }
 
 #[tokio::test]
-async fn adm_6_15_the_requests_a_request_makes_are_its_spans_and_one_abandoned_is_unavailable() {
+async fn adm_6_15_the_requests_a_request_makes_are_its_spans_and_one_left_is_cancelled() {
     let folder = TestFolder::new(70);
     let inner = LocalFolder::open(folder.path(), randomness(), FolderUse::Command);
     let store = GuardedStore::new(Arc::new(inner.unwrap()));
@@ -138,8 +138,11 @@ async fn adm_6_15_the_requests_a_request_makes_are_its_spans_and_one_abandoned_i
             store.read(&secret, 0).await.unwrap_err();
             store.list("secret/").await.unwrap();
             store.delete(&secret).await.unwrap();
-            // Asked once, then left.
-            let mut left = store.list("secret/");
+            // Sent and never answered, then left.
+            let telemetry = store.telemetry().unwrap();
+            let sent = std::future::pending::<()>();
+            let mut left =
+                Box::pin(telemetry.measured(StorageOperation::List, sent, |()| Outcome::Ok));
             std::future::poll_fn(|context| {
                 let _ = left.as_mut().poll(context);
                 std::task::Poll::Ready(())
@@ -159,7 +162,7 @@ async fn adm_6_15_the_requests_a_request_makes_are_its_spans_and_one_abandoned_i
     ] {
         assert_eq!(count(&body, name.as_bytes()), times, "{name}");
     }
-    assert_eq!(count(&body, &pair("ceyx.outcome", "unavailable")), 1);
+    assert_eq!(count(&body, &pair("ceyx.outcome", "cancelled")), 1);
     assert_eq!(count(&body, b"secret"), 0);
 }
 
@@ -179,7 +182,10 @@ async fn adm_6_4_a_step_taken_is_a_conflict_and_a_void_step_is_counted() {
     }
     for settled in 1..=7 {
         let other = sequence(&format!("items/void-{settled}"));
-        writer.write(&other, None, void("items/a", 9)).await.unwrap();
+        writer
+            .write(&other, None, void("items/a", 9))
+            .await
+            .unwrap();
     }
     export.stop().await;
     let body = destination.last("/v1/metrics");
@@ -190,6 +196,12 @@ async fn adm_6_4_a_step_taken_is_a_conflict_and_a_void_step_is_counted() {
             .unwrap();
         body[at..at + 80].to_vec()
     };
-    assert_eq!(count(&after("ceyx_storage_conflicts_total"), &integer(3)), 1);
-    assert_eq!(count(&after("ceyx_storage_void_steps_total"), &integer(7)), 1);
+    assert_eq!(
+        count(&after("ceyx_storage_conflicts_total"), &integer(3)),
+        1
+    );
+    assert_eq!(
+        count(&after("ceyx_storage_void_steps_total"), &integer(7)),
+        1
+    );
 }
