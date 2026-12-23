@@ -208,7 +208,7 @@ describe("the warning (SGN-4.7, sign-in test case 26)", () => {
     });
     const continueButton = within(dialog).getByRole("button", { name: "Continue" });
     expect(within(dialog).getAllByRole("button")).toEqual([continueButton]);
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     expect(open).not.toHaveBeenCalled();
     expect(view.container.querySelector("iframe")).toBeNull();
   });

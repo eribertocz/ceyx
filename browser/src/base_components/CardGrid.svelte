@@ -1,14 +1,19 @@
 <!--
   A grid of Cards (NAV-17.2, NAV-18.3): one column under 640 px; while its items are read, four
-  skeletons. An item that enters, leaves or changes place moves as UXQ-5.1 says.
+  skeletons. A long grid is drawn a few cards after each paint, so that no task is long (PRF-3.26).
+  An item that enters, leaves or changes place moves as UXQ-5.1 says.
 -->
 <script lang="ts" generics="Item">
   import { untrack, type Snippet } from "svelte";
 
+  import { afterPaint, isLaidOut } from "./after_paint.svelte";
   import { ListMovement } from "./movement";
 
   /** The skeletons of a grid whose items are being read. */
   const SKELETONS = [0, 1, 2, 3];
+
+  /** The most cards drawn in one task. */
+  const CARDS_AT_ONCE = 4;
 
   /** The properties of a grid of cards. */
   interface Properties {
@@ -28,6 +33,15 @@
 
   const movement = new ListMovement();
   let grid: HTMLElement | null = $state(null);
+  let shown = $state(isLaidOut() ? CARDS_AT_ONCE : Infinity);
+
+  $effect(() =>
+    loading || shown >= items.length
+      ? undefined
+      : afterPaint(() => {
+          shown += CARDS_AT_ONCE;
+        }),
+  );
 
   $effect.pre(() => {
     void items;
@@ -52,7 +66,7 @@
   </ul>
 {:else}
   <ul class="cards ceyx-arrives" data-narrow={narrow ? "" : undefined} bind:this={grid}>
-    {#each items as item (keyOf(item))}
+    {#each items.slice(0, shown) as item (keyOf(item))}
       <li data-key={keyOf(item)}>{@render card?.(item)}</li>
     {/each}
   </ul>

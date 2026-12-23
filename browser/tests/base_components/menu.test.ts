@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "./resize_observer";
 import ItemMenu from "./ItemMenu.svelte";
 
 afterEach(() => {
@@ -27,7 +28,7 @@ describe("the menu of an item (NAV-18.4)", () => {
     const view = render(ItemMenu);
     await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
     await tick();
-    const menu = view.getByRole("menu", { hidden: true });
+    const menu = await view.findByRole("menu", { hidden: true });
     const order = [...menu.querySelectorAll("[role='separator'], [role='menuitem']")].map(
       (element) =>
         element.getAttribute("role") === "separator" ? "|" : (element.textContent ?? "").trim(),
@@ -46,7 +47,7 @@ describe("the menu of an item (NAV-18.4)", () => {
     const view = render(ItemMenu);
     await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
     await tick();
-    const pin = view.getByRole("menuitem", { name: "Pin to the side bar", hidden: true });
+    const pin = await view.findByRole("menuitem", { name: "Pin to the side bar", hidden: true });
     expect(pin.getAttribute("aria-disabled")).toBe("true");
     const describedBy = pin.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(describedBy)?.textContent).toContain(

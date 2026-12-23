@@ -65,7 +65,9 @@
     }
     stand();
     addEventListener("scroll", stand, { passive: true, capture: true });
+    addEventListener("keydown", onKeyDown, { capture: true });
     return () => {
+      removeEventListener("keydown", onKeyDown, { capture: true });
       removeEventListener("scroll", stand, { capture: true });
     };
   });
@@ -85,14 +87,12 @@
 
   /** Escape dismisses a shown tooltip, and only it, wherever the focus is. */
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.key === "Escape" && shown) {
+    if (event.key === "Escape") {
       event.stopPropagation();
       on("escape");
     }
   }
 </script>
-
-<svelte:window onkeydowncapture={onKeyDown} />
 
 <span
   class="tooltip-holder"
@@ -103,6 +103,7 @@
   onpointerleave={() => on("leave")}
   onfocusin={() => on("focus")}
   onfocusout={() => on("blur")}
+  onclick={() => on("press")}
 >
   {@render trigger(joining === "describes" ? id : undefined)}
   <span

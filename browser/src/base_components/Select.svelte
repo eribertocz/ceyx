@@ -3,6 +3,7 @@
   side. A `combobox` with a `listbox`, named by its label. Enter, Space or Arrow down open it;
   the arrow keys, Home and End move, a letter jumps, Enter chooses, and Escape closes only the
   list, giving the focus back to the select (NAV-10.2, DSG-5.8).
+  Its list is drawn when it is first opened (UXQ-6.3).
 -->
 <script lang="ts">
   import { Select, createListCollection } from "@ark-ui/svelte";
@@ -62,6 +63,7 @@
   <Select.Root
     {collection}
     {disabled}
+    lazyMount
     value={[value]}
     positioning={{ placement: "bottom-start", sameWidth: true, gutter: 4 }}
     onValueChange={(details) => {

@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "../base_components/resize_observer";
 import FolderView from "../../src/administration/folders/FolderView.svelte";
 import { VisitView } from "../../src/administration/folders/visit.svelte";
 import type { FolderDocument } from "../../src/server_client/calls/index";

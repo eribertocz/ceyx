@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import type { Ports } from "../../../src/server_client";
 import { CAPABILITIES } from "../../../src/server_client/test_server/data";
 import { startShell } from "../../../src/shell";
@@ -183,9 +184,6 @@ describe("the interface language is the person's (DSG-9.2)", () => {
     const sent: string[] = [];
     await start("/preferences", ports({}, sent, { offered: true }));
     const main = within(document.body).getByRole("main");
-    await waitFor(() => {
-      expect(within(main).getAllByRole("option", { hidden: true }).length).toBe(3);
-    });
     const [end] = await within(main).findAllByRole("button", { name: "End session" });
     if (end !== undefined) {
       await fireEvent.click(end);

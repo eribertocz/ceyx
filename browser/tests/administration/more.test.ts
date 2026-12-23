@@ -4,8 +4,9 @@
 // top, the grants and their preview at 390 px, an area not drawn in 0.3.0, and the small parts of
 // the logic each screen leans on.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 
+import "../base_components/resize_observer";
 import { Administration, type AdministrationPorts, type Area } from "../../src/administration";
 import { ItemActions } from "../../src/administration/folders/actions.svelte";
 import { ActRun } from "../../src/administration/folders/run.svelte";
@@ -30,20 +31,7 @@ import { TestPorts, english, id } from "./ports.svelte";
 afterEach(async () => {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 50));
-  vi.unstubAllGlobals();
 });
-
-/** Gives the page a `ResizeObserver` that sees nothing, as the placing of a Select asks. */
-function stubResizeObserver(): void {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {}
-    },
-  );
-}
 
 /** Every may of an administrator. */
 const ALL = ["view", "favorites", "folders", "create", "organize", "delete", "grant", "endorse"];
@@ -112,7 +100,6 @@ describe("Escape closes every dialog (NAV-19.1)", () => {
     const library = sales();
     await drawFolders(library, "f_company");
     await screen.findByText("Sales");
-    stubResizeObserver();
     for (const act of [
       "Rename",
       "Move",
@@ -135,7 +122,6 @@ describe("Escape closes every dialog (NAV-19.1)", () => {
   });
 
   test("nav_15_3_escape_in_a_dialog_of_the_area_folders_and_an_endorsement_there", async () => {
-    stubResizeObserver();
     globalThis.innerWidth = 1440;
     const library = sales();
     const test = new TestPorts(library);
@@ -190,7 +176,6 @@ describe("the cards, the keys of a row and the toolbar (NAV-18.3, NAV-18.4, NAV-
   });
 
   test("nav_18_6_at_390_px_new_folder_and_import_are_icon_buttons", async () => {
-    stubResizeObserver();
     await drawFolders(sales(), "f_sales", 390);
     await screen.findByText("Budget review");
     await fireEvent.click(screen.getByRole("button", { name: "New folder" }));
@@ -216,7 +201,6 @@ describe("the cards, the keys of a row and the toolbar (NAV-18.3, NAV-18.4, NAV-
 
 describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
   test("nav_19_10_at_390_px_the_group_with_its_level_under_it_and_levels_chosen", async () => {
-    stubResizeObserver();
     const library = sales();
     library.preview = {
       contract: "ceyx.access_preview",
@@ -249,7 +233,6 @@ describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
   });
 
   test("nav_19_6_the_level_of_a_new_group_is_chosen_before_it_is_added", async () => {
-    stubResizeObserver();
     const library = sales();
     await drawFolders(library, "f_company");
     await choose("Sales", "Who can view, edit and manage");

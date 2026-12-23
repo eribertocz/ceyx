@@ -6,7 +6,7 @@
   in its own place.
 -->
 <script lang="ts">
-  import { EmptyState, ErrorState, LoadMore } from "../../base_components";
+  import { EmptyState, ErrorState, Following, LoadMore } from "../../base_components";
   import { countOf } from "./dates";
   import ItemCards from "./ItemCards.svelte";
   import ItemList from "./ItemList.svelte";
@@ -44,6 +44,8 @@
   const properties: Properties = $props();
 
   const listing = $derived(properties.listing);
+  /** How the items are drawn, a paint after the choice, which answers first (UXQ-1.3). */
+  const view = new Following(() => properties.view);
   const rows = $derived(listing.rows);
   const loading = $derived(listing.entries.state === "loading" && listing.folder !== undefined);
   const selected = $derived(
@@ -64,7 +66,7 @@
     cause="folders.empty"
     {...properties.mayCreate ? { action: "folders.import", onAction: properties.onImport } : {}}
   />
-{:else if properties.view === "list"}
+{:else if view.current === "list"}
   <ItemList
     folderName={properties.folderName}
     items={rows}

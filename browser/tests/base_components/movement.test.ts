@@ -185,7 +185,7 @@ describe("the picture of what left (UXQ-5.2)", () => {
 describe("a dialog (UXQ-5.1, UXQ-5.2, excellence test case 15)", () => {
   /** A dialog in the page, with its scrim, and what is inside it. */
   function dialog(isSheet = false): { readonly inside: HTMLElement; remove: () => void } {
-    const scrim = drawn('<div class="scrim"></div>');
+    const scrim = drawn('<div class="ceyx-dialog-backdrop"></div>');
     const positioner = drawn(
       '<div class="ceyx-dialog-positioner"><div class="ceyx-dialog"><h2>Move</h2><p>Text</p></div></div>',
     );
@@ -207,6 +207,24 @@ describe("a dialog (UXQ-5.1, UXQ-5.2, excellence test case 15)", () => {
   function pictures(): HTMLElement[] {
     return [...document.querySelectorAll<HTMLElement>("body > [data-leaving]")];
   }
+
+  test("uxq_5_1_a_scrim_that_comes_after_the_dialog_fades_and_nothing_else_is_taken_for_it", async () => {
+    const page = drawn('<div class="frame"></div>');
+    const { inside, remove } = dialog();
+    const scrim = document.querySelector(".ceyx-dialog-backdrop");
+    scrim?.remove();
+    const movement = dialogMovement(inside);
+    expect(played).toHaveLength(1);
+    if (scrim !== null) {
+      inside.closest(".ceyx-dialog-positioner")?.before(scrim);
+    }
+    await Promise.resolve();
+    expect(played[1]?.element).toBe(scrim);
+    movement.destroy();
+    expect(pictures().some((picture) => picture.className === page.className)).toBe(false);
+    page.remove();
+    remove();
+  });
 
   test("uxq_5_1_it_rises_and_grows_with_its_opacity_while_the_scrim_fades", () => {
     dialogMovement(dialog().inside);

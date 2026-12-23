@@ -14,6 +14,7 @@
 
   import { widthOf } from "../design_layer";
   import type { IconName } from "../icons";
+  import { Following } from "./after_paint.svelte";
   import { FocusReturn } from "./focus";
   import IconButton from "./IconButton.svelte";
   import { dialogMovement } from "./movement";
@@ -59,6 +60,7 @@
   let body: HTMLElement | undefined = $state();
   const sheet = $derived(widthOf(viewportWidth) === "narrow");
   const focusReturn = new FocusReturn();
+  const answered = new Following(() => open, false);
 
   $effect.pre(() => {
     if (open) {
@@ -78,7 +80,7 @@
 <svelte:window bind:innerWidth={viewportWidth} />
 
 <Dialog.Root
-  {open}
+  open={open && answered.current}
   role={kind}
   modal
   closeOnEscape={kind === "dialog"}
@@ -124,7 +126,7 @@
             icon="x"
             emphasis="quiet"
             tooltip="end"
-            onActivate={onClose}
+            onActivate={() => onClose?.()}
           />
         </span>
       {/if}

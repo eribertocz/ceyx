@@ -168,9 +168,9 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
   test("nav_16_2_at_390_px_nav_21_2_the_test_case_2_more_holds_the_trash_bin_and_the_pinned_items_after_favorites", async () => {
     drawFrame(pinnable(), [id("d_budget")], 390, ["folders"], "/trash", true);
     const bar = screen.getByRole("navigation", { name: "Main navigation" });
-    await waitFor(() => expect(document.body.textContent).toContain("Budget review"));
     await fireEvent.click(within(bar).getByRole("button", { name: "More" }));
     const menu = await screen.findByRole("menu");
+    await within(menu).findByText("Budget review");
     const items = within(menu).getAllByRole("menuitem");
     expect(items.map((item) => item.textContent?.trim())).toEqual([
       "Favorites",

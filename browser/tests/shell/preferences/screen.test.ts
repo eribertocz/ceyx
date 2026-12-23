@@ -9,6 +9,7 @@ import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import { catalogOf } from "../../../src/texts";
 import { SESSIONS, type DrawnScreen, drawPreferences, handleOf, personState } from "./screen";
 
@@ -371,14 +372,10 @@ describe("every control of the screen saves its preference (NAV-14.2, NAV-14.4)"
     });
     const { view, writes } = await drawPreferences();
     const formats = view.getByRole("combobox", { name: "Number and date formats" });
-    await waitFor(() => {
-      expect(view.getAllByRole("option", { hidden: true }).length).toBeGreaterThan(1);
-    });
     await fireEvent.click(formats);
-    await tick();
-    const spain = view
-      .getAllByRole("option", { hidden: true })
-      .find((option) => option.textContent?.trim() === "Spanish (Spain)");
+    const spain = (await view.findAllByRole("option", { hidden: true })).find(
+      (option) => option.textContent?.trim() === "Spanish (Spain)",
+    );
     expect(spain).toBeDefined();
     if (spain !== undefined) {
       await fireEvent.click(spain);

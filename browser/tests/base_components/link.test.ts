@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "./resize_observer";
 import { Link, elementsOutsideTheCatalog, linkOpening } from "../../src/base_components";
 import MenuWithLink from "./MenuWithLink.svelte";
 
@@ -60,12 +61,15 @@ describe("the link item of the Menu (DSG-10.3, components test case 8)", () => {
     const view = render(MenuWithLink);
     await fireEvent.click(view.getByRole("button", { name: "More" }));
     await tick();
-    const help = view.getByRole("menuitem", { name: "Help", hidden: true });
+    const help = await view.findByRole("menuitem", { name: "Help", hidden: true });
     expect(help.tagName).toBe("A");
     expect(help.getAttribute("href")).toBe("https://help.example.org/start");
     expect(help.getAttribute("target")).toBe("_blank");
     expect(help.getAttribute("rel")).toBe("noopener noreferrer");
-    const shortcuts = view.getByRole("menuitem", { name: "Keyboard shortcuts", hidden: true });
+    const shortcuts = await view.findByRole("menuitem", {
+      name: "Keyboard shortcuts",
+      hidden: true,
+    });
     expect(shortcuts.getAttribute("href")).toBe("#shortcuts");
     expect(shortcuts.hasAttribute("target")).toBe(false);
     expect(view.getByRole("menuitem", { name: "Sign out", hidden: true }).tagName).not.toBe("A");
@@ -76,7 +80,10 @@ describe("the link item of the Menu (DSG-10.3, components test case 8)", () => {
     const view = render(MenuWithLink);
     await fireEvent.click(view.getByRole("button", { name: "More" }));
     await tick();
-    const shortcuts = view.getByRole("menuitem", { name: "Keyboard shortcuts", hidden: true });
+    const shortcuts = await view.findByRole("menuitem", {
+      name: "Keyboard shortcuts",
+      hidden: true,
+    });
     await fireEvent.click(shortcuts);
     await tick();
     expect(view.getByTestId("followed").textContent).toBe("#shortcuts");

@@ -10,43 +10,17 @@
   now says why in its tooltip (NAV-18.4). The screen may open it, as Shift+F10 on a row does. An
   item may have an icon before its text, and the act that removes is in the color of what removes
   (DSG-12.6). The button is standard, Quiet in a row or on a card (DSG-11.1), an item of the bar of a
-  phone (DSG-11.5), or the initials of the person (NAV-21.1).
+  phone (DSG-11.5), or the initials of the person (NAV-21.1). The menu itself (`MenuItems.svelte`)
+  is made when it is first opened, so that a list with a menu in each row scrolls at the rate of
+  the screen (UXQ-6.3).
 -->
 <script lang="ts">
-  import { Menu } from "@ark-ui/svelte";
-
   import { Icon, type IconName } from "../icons";
-  import { linkOpening } from "./catalog/link";
-  import { catalogInUse, shownIn, textIn, type Shown, type Text } from "./texts";
+  import { Following, afterPaint } from "./after_paint.svelte";
+  import { firstMenuValue, type MenuEntry } from "./menu";
+  import MenuItems from "./MenuItems.svelte";
+  import { catalogInUse, textIn, type Text } from "./texts";
   import Tooltip from "./Tooltip.svelte";
-
-  /** An act of the menu. */
-  interface MenuAct {
-    /** What names the act to the code. */
-    readonly value: string;
-    /** Its text, a verb. */
-    readonly text: Text;
-    /** Whether it cannot be done now. */
-    readonly disabled?: boolean;
-    /** Why it cannot be done now, its tooltip while it is disabled. */
-    readonly why?: Text;
-    /** Whether a separator stands before it. */
-    readonly separated?: boolean;
-    /** The icon before its text. */
-    readonly icon?: IconName;
-    /** Whether it takes something away (DSG-12.6). */
-    readonly removes?: boolean;
-  }
-
-  /** A link of the menu, which goes to an address and does no act. */
-  interface MenuLink {
-    /** The address it goes to. */
-    readonly href: string;
-    /** Its text, which names where it goes: of the catalog, or content such as a name (NAV-16.2). */
-    readonly text: Shown;
-    /** The icon before its text. */
-    readonly icon?: IconName;
-  }
 
   /**
    * How the button is drawn: a control with its text; quiet, with its icon alone; an item of the bar
@@ -59,7 +33,7 @@
     /** The text of the button. */
     text: Text;
     /** The acts and the links of the menu, in their order. */
-    acts: readonly (MenuAct | MenuLink)[];
+    acts: readonly MenuEntry[];
     /** What is done when an act is chosen, by its value; a menu of links alone has none. */
     onAct?: (value: string) => void;
     /** The icon the button shows alone, its text being its name and its tooltip. */
@@ -83,126 +57,118 @@
   }: Properties = $props();
 
   const catalog = catalogInUse();
+  const id = $props.id();
   let open = $state(false);
+  let highlighted: string | null = $state(null);
+  /** Whether the menu is made, a task apart from drawing what it holds. */
+  let made = $state(false);
+  const drawn = new Following(() => made && open);
+
+  /** Makes the menu, when it is not, after the answer to the press is seen. */
+  function make(): void {
+    if (!made) {
+      afterPaint(() => {
+        made = true;
+      });
+    }
+  }
 
   /** Opens the menu at its first item, as Shift+F10 or the Menu key on its row asks (NAV-18.4). */
   export function openMenu(): void {
+    highlighted = firstMenuValue(acts);
     open = true;
+    make();
   }
-  const links = $derived(new Set(acts.flatMap((item) => ("href" in item ? [item.href] : []))));
+
+  /** Opens the menu, or closes it: at its first item when a key pressed the button. */
+  function onClick(event: MouseEvent): void {
+    if (open) {
+      open = false;
+      return;
+    }
+    openMenu();
+    if (event.detail > 0) {
+      highlighted = null;
+    }
+  }
+
+  /** Arrow down opens the menu too. */
+  function onKeyDown(event: KeyboardEvent): void {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      openMenu();
+    }
+  }
+
+  /** The pointer leaves the focus where it is, and the menu is made while it is down. */
+  function onPointerDown(event: PointerEvent): void {
+    event.preventDefault();
+    make();
+  }
+
+  /** What the button is drawn as, in each look. */
+  const drawnAs = $derived.by(() => {
+    if (look === "bottom") {
+      return "ceyx-place ceyx-presses bottom";
+    }
+    if (look === "person") {
+      return "ceyx-control ceyx-presses person";
+    }
+    return icon === undefined
+      ? "ceyx-control ceyx-button ceyx-presses"
+      : "ceyx-control ceyx-icon-button ceyx-presses";
+  });
+  const isNamedByText = $derived(look === "bottom" || (look !== "person" && icon === undefined));
 </script>
 
-{#snippet words(item: MenuAct)}
-  {#if item.icon !== undefined}<Icon name={item.icon} />{/if}
-  <span>{textIn(catalog, item.text)}</span>
+{#snippet button()}
+  <button
+    id={`${id}-button`}
+    type="button"
+    class={drawnAs}
+    data-place={look === "bottom" ? "bottom" : undefined}
+    data-emphasis={look === "person" || look === "quiet" ? "quiet" : undefined}
+    aria-label={isNamedByText ? undefined : textIn(catalog, text)}
+    aria-haspopup="menu"
+    aria-expanded={open}
+    aria-controls={made ? `${id}-menu` : undefined}
+    aria-current={current ? "true" : undefined}
+    onclick={onClick}
+    onkeydown={onKeyDown}
+    onpointerdown={onPointerDown}
+  >
+    {#if look === "person"}
+      <span class="ceyx-initials" data-size="small" data-initials={initials} aria-hidden="true"
+      ></span>
+      <Icon name="chevron-down" size={16} />
+    {:else if icon === undefined}
+      <span>{textIn(catalog, text)}</span>
+      <Icon name="chevron-down" />
+    {:else}
+      <Icon name={icon} />
+      {#if look === "bottom"}<span class="text">{textIn(catalog, text)}</span>{/if}
+    {/if}
+  </button>
 {/snippet}
 
 <span class="menu-button" data-look={look} data-component="menu-button">
-  <Menu.Root
-    {open}
-    onOpenChange={(details) => (open = details.open)}
-    positioning={{ placement: look === "control" ? "bottom-start" : "bottom-end", gutter: 4 }}
-    onSelect={(details) => {
-      if (!links.has(details.value)) {
-        onAct?.(details.value);
-      }
-    }}
-  >
-    {#if look === "bottom" && icon !== undefined}
-      <Menu.Trigger
-        class="ceyx-place ceyx-presses bottom"
-        data-place="bottom"
-        aria-current={current ? "true" : undefined}
-      >
-        <Icon name={icon} />
-        <span class="text">{textIn(catalog, text)}</span>
-      </Menu.Trigger>
-    {:else if look === "person"}
-      <Tooltip {text} joining="names" side="end">
-        {#snippet trigger()}
-          <Menu.Trigger
-            class="ceyx-control ceyx-presses person"
-            data-emphasis="quiet"
-            aria-label={textIn(catalog, text)}
-          >
-            <span
-              class="ceyx-initials"
-              data-size="small"
-              data-initials={initials}
-              aria-hidden="true"
-            ></span>
-            <Icon name="chevron-down" size={16} />
-          </Menu.Trigger>
-        {/snippet}
-      </Tooltip>
-    {:else if icon === undefined}
-      <Menu.Trigger class="ceyx-control ceyx-button ceyx-presses">
-        <span>{textIn(catalog, text)}</span>
-        <Icon name="chevron-down" />
-      </Menu.Trigger>
-    {:else}
-      <Tooltip {text} joining="names" side={look === "quiet" ? "end" : "start"}>
-        {#snippet trigger()}
-          <Menu.Trigger
-            class="ceyx-control ceyx-icon-button ceyx-presses"
-            data-emphasis={look === "quiet" ? "quiet" : undefined}
-            aria-label={textIn(catalog, text)}
-          >
-            <Icon name={icon} />
-          </Menu.Trigger>
-        {/snippet}
-      </Tooltip>
-    {/if}
-    <Menu.Positioner>
-      <Menu.Content class="ceyx-layer ceyx-grows menu" data-component="menu">
-        {#each acts as item ("href" in item ? item.href : item.value)}
-          {#if "href" in item}
-            {@const opening = linkOpening(item.href, location.origin)}
-            <Menu.Item class="ceyx-option" value={item.href}>
-              {#snippet asChild(properties)}
-                <a
-                  {...properties()}
-                  href={item.href}
-                  target={opening.tab === "new" ? "_blank" : undefined}
-                  rel={opening.tab === "new" ? opening.rel : undefined}
-                >
-                  {#if item.icon !== undefined}<Icon name={item.icon} />{/if}
-                  <span>{shownIn(catalog, item.text)}</span>
-                </a>
-              {/snippet}
-            </Menu.Item>
-          {:else}
-            {#if item.separated === true}
-              <Menu.Separator class="ceyx-line separator" />
-            {/if}
-            {#if item.disabled === true && item.why !== undefined}
-              <Tooltip text={item.why}>
-                {#snippet trigger(describedBy)}
-                  <Menu.Item
-                    class="ceyx-option"
-                    value={item.value}
-                    disabled={true}
-                    aria-describedby={describedBy}
-                  >
-                    {@render words(item)}
-                  </Menu.Item>
-                {/snippet}
-              </Tooltip>
-            {:else}
-              <Menu.Item
-                class="ceyx-option"
-                value={item.value}
-                disabled={item.disabled ?? false}
-                data-removes={item.removes === true ? "" : undefined}
-              >
-                {@render words(item)}
-              </Menu.Item>
-            {/if}
-          {/if}
-        {/each}
-      </Menu.Content>
-    </Menu.Positioner>
-  </Menu.Root>
+  {#if isNamedByText}
+    {@render button()}
+  {:else}
+    <Tooltip {text} joining="names" side={look === "control" ? "start" : "end"} trigger={button} />
+  {/if}
+  {#if made}
+    <MenuItems
+      button={`${id}-button`}
+      id={`${id}-menu`}
+      open={drawn.current && open}
+      onOpen={(isOpen) => (open = isOpen)}
+      bind:highlighted
+      side={look === "control" ? "start" : "end"}
+      {acts}
+      {onAct}
+    />
+  {/if}
 </span>
 
 <style>
@@ -216,50 +182,18 @@
     min-inline-size: 0;
   }
 
-  .menu-button :global(.bottom) {
+  .menu-button .bottom {
     inline-size: 100%;
     margin: 0;
     cursor: pointer;
   }
 
-  .menu-button :global(.bottom:not([aria-current])) {
+  .menu-button .bottom:not([aria-current]) {
     background-color: transparent;
   }
 
-  .menu-button :global(.person) {
+  .menu-button .person {
     padding-inline: var(--space-4) var(--space-8);
     border-radius: var(--radius-full);
-  }
-
-  .menu-button :global(.menu) {
-    flex-direction: column;
-    gap: var(--space-2);
-    min-inline-size: calc(var(--space-48) * 5);
-    max-inline-size: calc(100dvw - var(--space-24));
-    max-block-size: calc(100dvh - var(--space-48));
-    padding: var(--space-8);
-    overflow-y: auto;
-  }
-
-  .menu-button :global(.menu:not([hidden])) {
-    display: flex;
-  }
-
-  .menu-button :global(.menu:focus-visible) {
-    outline: none;
-  }
-
-  .menu-button :global(.separator) {
-    flex: none;
-    margin-block: var(--space-4);
-  }
-
-  .menu-button :global(.menu .tooltip-holder) {
-    display: flex;
-  }
-
-  .menu-button :global(.menu .ceyx-option) {
-    flex: 1 0 auto;
-    gap: var(--space-12);
   }
 </style>

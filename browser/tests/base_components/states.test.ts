@@ -78,8 +78,7 @@ describe("empty is never drawn like error (DSG-6.3, DSG-6.4)", () => {
 
   test("dsg_6_3_empty_inside_a_dialog_is_no_results_alone_and_the_close_of_the_dialog_closes_it", async () => {
     const view = render(EmptyInDialog);
-    await tick();
-    const dialog = view.getByRole("dialog", { name: "Preferences" });
+    const dialog = await view.findByRole("dialog", { name: "Preferences" });
     const state = dialog.querySelector("[data-state='empty']");
     expect(state?.textContent?.trim()).toBe("No results");
     expect(state?.querySelectorAll("button, a[href]")).toHaveLength(0);

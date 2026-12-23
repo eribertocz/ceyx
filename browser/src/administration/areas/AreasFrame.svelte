@@ -17,6 +17,8 @@
     ports: AdministrationPorts;
     /** The area open. */
     area: Area;
+    /** The area whose content is drawn. */
+    drawn: Area;
     /** Its content. */
     children: Snippet;
   }
@@ -43,7 +45,7 @@
     tabs={areas.map((area) => ({ href: properties.ports.areaHref(area), text: AREA_TEXTS[area] }))}
     open={properties.ports.areaHref(properties.area)}
   />
-  {#key properties.area}
+  {#key properties.drawn}
     <section aria-labelledby="area-heading" use:arrives>
       {@render properties.children()}
     </section>

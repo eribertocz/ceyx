@@ -6,6 +6,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import "../base_components/resize_observer";
 import {
   Administration,
   OwnActivity,
@@ -52,9 +53,9 @@ async function chooseOption(select: HTMLElement, text: string): Promise<void> {
     value: () => undefined,
   });
   await fireEvent.click(select);
-  const option = screen
-    .getAllByRole("option", { hidden: true })
-    .find((each) => each.textContent?.trim() === text);
+  const option = (await screen.findAllByRole("option", { hidden: true })).find(
+    (each) => each.textContent?.trim() === text,
+  );
   if (option === undefined) {
     throw new Error(`no option ${text}`);
   }
@@ -98,7 +99,12 @@ async function drawFolders(
 /** Chooses `act` in the menu of the item `name`. */
 async function choose(name: string, act: string): Promise<void> {
   await fireEvent.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
-  await fireEvent.click(await screen.findByRole("menuitem", { name: act }));
+  const menu = await waitFor(() => {
+    const open = document.querySelector<HTMLElement>("[role='menu'][data-state='open']");
+    expect(open).not.toBeNull();
+    return open ?? document.body;
+  });
+  await fireEvent.click(await within(menu).findByRole("menuitem", { name: act }));
 }
 
 /** Presses Cancel in the dialog open, and waits until it is closed. */
@@ -264,7 +270,7 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
       (request) => request.path.endsWith("/acts"),
       () => "network",
     );
-    await choose("Plan", "Move to the trash bin").catch(() => undefined);
+    await choose("Plan", "Move to the trash bin");
     await cancel();
     await choose("Budget review", "Mark as reviewed").catch(() => undefined);
   });

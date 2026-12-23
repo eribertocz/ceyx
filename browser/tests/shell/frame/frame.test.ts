@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/sv
 import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import { elementsOutsideTheCatalog } from "../../../src/base_components";
 import type { Ports } from "../../../src/server_client";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
@@ -190,8 +191,7 @@ describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
   /** The names of the items of the person's menu, once it is open. */
   async function menuItems(view: ReturnType<typeof drawRoot>): Promise<HTMLElement[]> {
     await fireEvent.click(view.getByRole("button", { name: /Your menu/u }));
-    await tick();
-    return view.getAllByRole("menuitem", { hidden: true });
+    return view.findAllByRole("menuitem");
   }
 
   test("nav_1_5_with_help_the_menu_is_preferences_help_keyboard_shortcuts_sign_out", async () => {
@@ -427,8 +427,7 @@ function environment(
 /** Opens the person's menu of `body` and chooses "Sign out". */
 async function chooseSignOut(body: HTMLElement): Promise<void> {
   await fireEvent.click(within(body).getByRole("button", { name: /Your menu/u }));
-  await tick();
-  const items = within(body).getAllByRole("menuitem", { hidden: true });
+  const items = await within(body).findAllByRole("menuitem", { hidden: true });
   const signOut = items.find((item) => item.textContent?.trim() === "Sign out");
   if (signOut !== undefined) {
     await fireEvent.click(signOut);

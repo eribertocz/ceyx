@@ -6,6 +6,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
 
+  import { Following } from "../../base_components";
   import ActivityArea from "../activity/ActivityArea.svelte";
   import FoldersArea from "../folders/FoldersArea.svelte";
   import HealthArea from "../health/HealthArea.svelte";
@@ -26,17 +27,19 @@
 
   const properties: Properties = $props();
 
+  /** The area drawn: the tabs answer a press first (UXQ-1.3). */
+  const drawn = new Following(() => properties.area);
   const memory = new AdministrationMemory(untrack(() => properties.ports.calls));
 </script>
 
-<AreasFrame ports={properties.ports} area={properties.area}>
-  {#if properties.area === "folders"}
+<AreasFrame ports={properties.ports} area={properties.area} drawn={drawn.current}>
+  {#if drawn.current === "folders"}
     <FoldersArea ports={properties.ports} known={memory.people} />
-  {:else if properties.area === "people"}
+  {:else if drawn.current === "people"}
     <PeopleArea ports={properties.ports} {memory} />
-  {:else if properties.area === "library"}
+  {:else if drawn.current === "library"}
     <LibraryArea ports={properties.ports} />
-  {:else if properties.area === "activity"}
+  {:else if drawn.current === "activity"}
     <ActivityArea ports={properties.ports} {memory} />
   {:else}
     <HealthArea ports={properties.ports} />

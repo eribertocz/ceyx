@@ -115,7 +115,9 @@ describe("the list of every folder (NAV-21.10)", () => {
 
   test("nav_21_10_at_390_px_who_has_access_stands_under_the_name", async () => {
     draw(company(), 390);
-    expect(within(await screen.findByRole("treegrid")).getAllByRole("columnheader")).toHaveLength(1);
+    expect(within(await screen.findByRole("treegrid")).getAllByRole("columnheader")).toHaveLength(
+      1,
+    );
     const cell = (await rowOf("Ana Ruiz")).querySelector("[data-item]");
     expect(cell?.textContent).toContain("Personal folder");
   });

@@ -60,6 +60,7 @@ export {
   type SegmentedOptions,
   type SegmentedOutcome,
 } from "./catalog/segmented";
+export { Following } from "./after_paint.svelte";
 export { OTHER_ORIGIN_RELATION, linkOpening, type LinkOpening } from "./catalog/link";
 export { breadcrumbItems, type BreadcrumbItems, type PathFolder } from "./catalog/breadcrumb";
 export { fileChoice, type FileChoice, type FileFacts, type FileRule } from "./catalog/file-choice";
