@@ -237,6 +237,25 @@ describe("the list in pages (NAV-18.3, NAV-12.3)", () => {
     room.mockRestore();
   });
 
+  test("nav_18_3_a_list_answered_after_its_screen_left_draws_nothing", async () => {
+    const observed = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observed;
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { view } = await drawAt(threeLevels(), "f_sales");
+    view.unmount();
+    observed.mockClear();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(observed).not.toHaveBeenCalled();
+    expect(document.querySelector("[role='row']")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   test("nav_18_3_the_name_of_a_folder_is_a_link_and_of_an_entry_text_never_published", async () => {
     const library = threeLevels();
     library.entries.push(entry("d_a", "Alpha", "f_sales", ["view"]));

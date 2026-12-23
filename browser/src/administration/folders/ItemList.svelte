@@ -14,6 +14,7 @@
     Tile,
     catalogInUse,
     textIn,
+    whenResized,
     type Sort,
   } from "../../base_components";
   import { widthOf } from "../../design_layer";
@@ -62,6 +63,7 @@
   const catalog = catalogInUse();
   /** The width of the list, in CSS px; 0 while the page has not drawn it. */
   let width = $state(0);
+  let list: HTMLElement | undefined = $state();
   /** Whether the kind stands under the name: on a phone, or beside the tree of a small screen. */
   const isKindUnder = $derived(properties.narrow || (width > 0 && widthOf(width) === "narrow"));
   const columns = $derived(
@@ -96,6 +98,18 @@
       : { column: "published", direction: "descending" },
   );
 
+  $effect(() => {
+    const element = list;
+    if (element === undefined) {
+      return undefined;
+    }
+    const measure = (): void => {
+      width = element.clientWidth;
+    };
+    measure();
+    return whenResized([element], measure);
+  });
+
   /** Opens the menu of the row of the event's target, as Shift+F10 and the Menu key ask. */
   function onKeyDown(event: KeyboardEvent): void {
     const button = rowMenuButton(event);
@@ -107,7 +121,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: Shift+F10 and the Menu key open the menu of the row, whose button is the control (NAV-18.4) -->
-<div class="items" onkeydown={onKeyDown} bind:clientWidth={width}>
+<div class="items" onkeydown={onKeyDown} bind:this={list}>
   <ListWithColumns
     label={{ key: "folders.list", arguments: { name: properties.folderName } }}
     {columns}
