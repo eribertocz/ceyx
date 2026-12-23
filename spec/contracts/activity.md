@@ -27,8 +27,8 @@ this file fixes what a record is, when it is written and how the log proves it i
   and answers `CYX_ACT_UNAVAILABLE`: a session just created by a sign-in is ended again and the
   sign-in shows "Could not sign in"; a session that a sign-out or `sessions_ended` ended stays
   ended. The step that names the record is in the sequence of STO-2.3 that the
-  act changes, found from the record alone; the reader looks at the step after each one
-  whose body has the identity `object.version` (CON-1) when the record has `object.version`, and at every step of the
+  act changes, found from the record alone; the reader looks at the first step that is
+  not void after each one whose body has the identity `object.version` (CON-1) when the record has `object.version`, and at every step of the
   sequence otherwise:
 
   | Acts of 0.3.0 | Sequence of the step |
