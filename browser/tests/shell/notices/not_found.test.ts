@@ -205,7 +205,7 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
     history.replaceState(null, "", "/d/sales");
     stops.push(
       await startShell(document, document.body, {
-        ports: testServerPorts(),
+        ports: { ...testServerPorts(), wait: () => new Promise((done) => setTimeout(done, 0)) },
         timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
         system: { prefersDark: false, prefersMoreContrast: false },
         path: "/d/sales",

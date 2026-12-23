@@ -5,6 +5,7 @@
  * the notice screen "Not found" (NAV-1.3), and so does one of a screen the person's capabilities
  * do not hold (NAV-1.2). It also follows the addresses the router shows (NAV-1.7, NAV-16.1).
  */
+import { afterPaint } from "../../base_components";
 import { type Area, firstArea, shownArea } from "../../administration/areas/areas";
 import {
   type Address,
@@ -88,12 +89,14 @@ export interface Followed {
  * Follows the addresses of the router in the properties of the root: each one shown is read for
  * what it shows, a later address replacing a read still running, and what the one before it showed
  * stays until then; and a press on a link of the
- * page to an address of a screen opens it without loading the page (NAV-1.7). A link to a part of
+ * page to an address of a screen opens it without loading the page (NAV-1.7), once the page has
+ * shown that the link was pressed (UXQ-1.3). A link to a part of
  * the page shown is left to the browser, and the part of another page is told to the root, which
  * goes there once it is drawn (NAV-16.2).
  */
 export function followAddresses({ target, router, reads, properties }: Following): Followed {
   let running: AbortController | undefined;
+  let stopOpening: () => void = () => undefined;
   const again = (): void => {
     running?.abort();
     const current = new AbortController();
@@ -120,14 +123,18 @@ export function followAddresses({ target, router, reads, properties }: Following
       return;
     }
     event.preventDefault();
-    router.open(href);
-    properties.fragment = fragment;
+    stopOpening();
+    stopOpening = afterPaint(() => {
+      router.open(href);
+      properties.fragment = fragment;
+    });
   };
   target.addEventListener("click", pressed);
   again();
   return {
     again,
     stop: () => {
+      stopOpening();
       running?.abort();
       stopListening();
       target.removeEventListener("click", pressed);
