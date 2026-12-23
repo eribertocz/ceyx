@@ -154,12 +154,13 @@ describe("the notice (NAV-13.2, SGN-10.1, ERR-1.7, ERR-5.2, test case 3)", () =>
       "Try signing in again. If it happens again, ask your administrator.",
     );
     expect(notice?.textContent).toContain("Details");
-    expect(notice?.textContent).toContain("Request identifier: r1");
+    expect(notice?.textContent).toContain("Request identifier:");
+    expect(within(form).getByRole("button", { name: "Copy r1" })).toBeDefined();
     expect(
       within(form)
         .getAllByRole("button")
         .map((button) => button.textContent?.trim()),
-    ).toEqual(["Retry"]);
+    ).toEqual(["", "Retry"]);
     expect(within(form).getByText("You will sign in with your company account.")).toBeDefined();
   });
 

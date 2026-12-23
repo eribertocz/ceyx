@@ -10,7 +10,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { PanelDrawing, SegmentedControl, provideCatalog, textIn } from "../../base_components";
+  import {
+    PanelDrawing,
+    SegmentedControl,
+    provideCatalog,
+    provideVoice,
+    textIn,
+  } from "../../base_components";
   import { widthOf, type Theme } from "../../design_layer";
   import type { InstallationDocument } from "../../server_client/calls/index";
   import { brandOf } from "../frame/brand";
@@ -43,6 +49,7 @@
   const width = $derived(widthOf(viewportWidth));
   const halves = $derived(width === "computer" || width === "wide");
   const announcer = new Announcer(() => undefined);
+  provideVoice((said) => announcer.say(said));
 
   $effect(() => {
     document.documentElement.lang = catalog.language;
@@ -107,7 +114,7 @@
   }
 
   .screen[data-halves] {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: 1fr;
   }
 
@@ -142,6 +149,10 @@
   .switch {
     display: flex;
     justify-content: flex-end;
+  }
+
+  .screen[data-width="narrow"] .switch {
+    margin: calc(var(--space-4) * -1);
   }
 
   .place {

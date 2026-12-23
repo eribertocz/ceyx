@@ -47,6 +47,37 @@ export const SCENES = [
 /** A scene of the test page. */
 export type Scene = (typeof SCENES)[number];
 
+/** The address of each scene. */
+export const ADDRESSES: Readonly<Record<Scene, string>> = {
+  home: "/",
+  "home-empty": "/",
+  search: "/?search=store",
+  "search-empty": "/?search=nothing",
+  folders: "/folders/f_sales",
+  "folders-top": "/folders",
+  "folders-empty": "/folders/f_south",
+  "folders-failed": "/folders/f_sales",
+  place: "/folders/f_sales?item=d_margin",
+  trash: "/trash",
+  "trash-empty": "/trash",
+  "admin-folders": "/admin/folders",
+  "admin-library": "/admin/library",
+  "admin-people": "/admin/people",
+  "admin-people-loading": "/admin/people",
+  "admin-people-empty": "/admin/people",
+  "admin-people-failed": "/admin/people",
+  "admin-activity": "/admin/activity",
+  "admin-activity-person": "/admin/people",
+  "admin-activity-loading": "/admin/activity",
+  "admin-activity-empty": "/admin/activity",
+  "admin-activity-failed": "/admin/activity",
+  "admin-health": "/admin/health",
+  "admin-health-trouble": "/admin/health",
+  "admin-health-loading": "/admin/health",
+  "admin-health-failed": "/admin/health",
+  activity: "/activity",
+};
+
 /** Whether `name` names a scene. */
 export function isScene(name: string): name is Scene {
   return SCENES.some((scene) => scene === name);

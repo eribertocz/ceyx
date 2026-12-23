@@ -16,6 +16,8 @@ export interface Answers {
   readonly areas: readonly string[];
   /** The members the person's record holds besides the required ones. */
   readonly person: Sent;
+  /** The installation values besides those of the test server. */
+  readonly installation?: Sent;
   /** What the event stream sends once it is open. */
   readonly events?: string;
 }
@@ -118,7 +120,7 @@ export function applicationPorts(library: Library, answers: Answers): Ports {
     ...answers.person,
   };
   const documents: Readonly<Record<string, () => unknown>> = {
-    "/installation": () => INSTALLATION,
+    "/installation": () => ({ ...INSTALLATION, ...answers.installation }),
     "/api/v1/me": () => record,
     "/api/v1/me/sessions": () => SESSIONS,
     "/api/v1/capabilities": () => ({

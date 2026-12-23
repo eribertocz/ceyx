@@ -157,7 +157,9 @@
   .middle {
     flex: 1;
     min-block-size: 0;
+    margin-inline: calc(var(--space-4) * -1);
     padding-block: var(--space-16) var(--space-8);
+    padding-inline: var(--space-4);
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;

@@ -183,7 +183,7 @@
     data-lead={lead === undefined ? undefined : ""}
     data-acts={acts === undefined ? undefined : actsRoom}
     style:--template={template}
-    role="table"
+    role={levelOf === undefined ? "table" : "treegrid"}
     aria-label={textIn(catalog, label)}
     aria-rowcount={total ?? items.length}
     aria-busy={loading ? "true" : undefined}
@@ -245,15 +245,15 @@
               role="row"
               class="row item"
               data-key={keyOf(item)}
+              aria-level={level}
               aria-rowindex={drawn.index + 1}
               aria-current={chosen ? "true" : undefined}
             >
               {#each columns as column, index (column.key)}
                 <div
-                  role="cell"
+                  role={levelOf === undefined ? "cell" : "gridcell"}
                   class="cell"
                   class:number={column.isNumber === true}
-                  aria-level={index === 0 ? level : undefined}
                   style:--level={index === 0 && level !== undefined ? level : undefined}
                 >
                   {#if index === 0 && lead !== undefined}{@render lead(item)}{/if}
@@ -262,7 +262,9 @@
                 </div>
               {/each}
               {#if acts !== undefined}
-                <div role="cell" class="acts">{@render acts(item)}</div>
+                <div role={levelOf === undefined ? "cell" : "gridcell"} class="acts">
+                  {@render acts(item)}
+                </div>
               {/if}
             </div>
           {/if}

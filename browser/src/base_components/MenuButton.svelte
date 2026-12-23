@@ -125,7 +125,12 @@
             data-emphasis="quiet"
             aria-label={textIn(catalog, text)}
           >
-            <span class="ceyx-initials" data-size="small" aria-hidden="true">{initials}</span>
+            <span
+              class="ceyx-initials"
+              data-size="small"
+              data-initials={initials}
+              aria-hidden="true"
+            ></span>
             <Icon name="chevron-down" size={16} />
           </Menu.Trigger>
         {/snippet}

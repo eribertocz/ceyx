@@ -37,7 +37,7 @@
 
 .ceyx-place:focus-visible {
   outline: var(--stroke-focus) solid var(--color-focus);
-  outline-offset: calc(var(--stroke-focus) * -1);
+  outline-offset: var(--stroke-focus-offset);
 }
 
 .ceyx-place[aria-current],
@@ -134,8 +134,9 @@
   gap: var(--space-4);
   box-sizing: border-box;
   isolation: isolate;
-  margin: 0;
-  padding: 0 0 var(--space-8);
+  /* The room of the focus ring, which what scrolls sideways would cut. */
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+  padding: var(--space-4) var(--space-4) var(--space-8);
   border-block-end: var(--stroke-1) solid var(--color-border);
   overflow-x: auto;
   overscroll-behavior-x: contain;

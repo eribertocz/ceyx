@@ -1,8 +1,8 @@
 // The Sign-in screen in a real browser (TST-2.5 kind 10, NAV-13): the logo scaled into its box
 // (navigation-sign-in test case 2), the notices and the countdown (test case 3), the busy button
-// (test case 4, DSG-10.5), the language switch (test case 5, NAV-6.5), the place of the card and of
-// the switch (NAV-13.2, NAV-13.3), the background (NAV-13.5) and the keyboard (test case 7).
-import { answerLogo, cardOf, expect, openSignIn, test } from "./signin";
+// (test case 4, DSG-10.5), the language switch (test case 5, NAV-6.5), the two halves with the
+// place of the form and of the switch (NAV-21.14, NAV-13.3) and the keyboard (test case 7).
+import { answerLogo, formOf, expect, openSignIn, test } from "./signin";
 
 const LOGO = `/brand/${"e".repeat(64)}`;
 
@@ -15,51 +15,80 @@ for (const [width, height, shown] of [
   }) => {
     await answerLogo(page, LOGO, width, height);
     await openSignIn(page, { name: "Sales", logo: LOGO });
-    const logo = page.getByRole("img", { name: "Sales" });
+    const logo = page.locator('[data-part="logo"]');
     await expect(logo).toBeVisible();
     const box = await logo.boundingBox();
     expect([Math.round(box?.width ?? 0), Math.round(box?.height ?? 0)]).toEqual(shown);
   });
 }
 
-for (const [width, cardWidth] of [
+for (const [width, formWidth] of [
   [1440, 400],
+  [834, 400],
   [390, 358],
 ] as const) {
-  test(`nav_13_2_at_${width}_px_the_card_is_${cardWidth}_wide_centered_at_45_percent`, async ({
+  test(`nav_21_14_at_${width}_px_the_form_is_${formWidth}_wide_in_the_middle_of_its_side`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await openSignIn(page);
-    const card = await cardOf(page).boundingBox();
-    expect(Math.round(card?.width ?? 0)).toBe(cardWidth);
-    expect(Math.round((card?.x ?? 0) + (card?.width ?? 0) / 2)).toBe(width / 2);
-    expect(Math.round((card?.y ?? 0) + (card?.height ?? 0) / 2)).toBe(405);
+    const form = await formOf(page).boundingBox();
+    const hero = await page.locator('[data-part="hero"]').boundingBox();
+    expect(Math.round(form?.width ?? 0)).toBe(formWidth);
+    const start = width >= 1024 ? (hero?.width ?? 0) : 0;
+    expect(Math.round(hero?.width ?? 0)).toBe(width >= 1024 ? width / 2 : width);
+    const middle = (form?.x ?? 0) + (form?.width ?? 0) / 2;
+    expect(Math.round(middle)).toBe(Math.round((start + width) / 2));
   });
 }
+
+test("nav_21_14_the_test_case_14_from_1024_px_the_hero_has_a_drawing_except_in_high_contrast", async ({
+  page,
+  t,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSignIn(page);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(t("signin.panel"));
+  const drawing = page.locator('[data-part="drawing"]');
+  await expect(drawing).toHaveAttribute("aria-hidden", "true");
+  const plain = /high-contrast|forced-colors/u.test(testInfo.project.name);
+  await (plain ? expect(drawing).toBeHidden() : expect(drawing).toBeVisible());
+  await page.setViewportSize({ width: 834, height: 900 });
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+  await expect(drawing).toHaveCount(0);
+});
 
 for (const [width, gap] of [
   [1440, 24],
   [390, 12],
 ] as const) {
-  test(`nav_13_3_at_${width}_px_the_switch_is_${gap}_px_from_the_top_and_the_end`, async ({
+  test(`nav_13_3_at_${width}_px_the_switch_is_${gap}_px_from_the_top_and_the_end_of_its_side`, async ({
     page,
     t,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await openSignIn(page);
-    const box = await page.getByRole("radiogroup", { name: t("signin.language") }).boundingBox();
-    expect(Math.round(box?.y ?? 0)).toBe(gap);
+    const hero = await page.locator('[data-part="hero"]').boundingBox();
+    const top = width >= 1024 ? 0 : (hero?.height ?? 0);
+    const box = await page
+      .getByRole("radiogroup", { name: t("signin.language") })
+      .locator(".ceyx-segments")
+      .boundingBox();
+    expect(Math.round((box?.y ?? 0) - top)).toBe(gap);
     expect(Math.round(width - (box?.x ?? 0) - (box?.width ?? 0))).toBe(gap);
   });
 }
 
-test("nav_13_2_could_not_sign_in_is_in_the_card_with_retry", async ({ page, t }) => {
+test("nav_13_2_could_not_sign_in_is_in_the_form_with_retry", async ({ page, t }) => {
   await openSignIn(page, { code: "CYX_SIGN_FAILED", request: "r1" });
-  const card = cardOf(page);
-  await expect(card).toContainText(t("error.sign_failed.title"));
-  await expect(card).toContainText(t("common.request_id", { id: "r1" }));
-  await expect(card.getByRole("button")).toHaveText([t("common.retry")]);
+  const form = formOf(page);
+  await expect(form).toContainText(t("error.sign_failed.title"));
+  await expect(form.getByText("r1", { exact: true }).first()).toBeVisible();
+  await expect(form.getByRole("button")).toHaveCount(2);
+  await expect(form.getByRole("button").first()).toHaveAccessibleName(
+    t("common.copy", { name: "r1" }),
+  );
+  await expect(form.getByRole("button").last()).toHaveText(t("common.retry"));
 });
 
 test("nav_13_2_too_many_attempts_counts_3_2_1_then_enables_the_button", async ({ page, t }) => {
@@ -80,7 +109,7 @@ test("nav_13_2_too_many_attempts_counts_3_2_1_then_enables_the_button", async ({
 
 test("nav_13_2_no_role_has_no_button_and_no_help_line", async ({ page, t }) => {
   await openSignIn(page, { code: "CYX_SIGN_NO_ROLE", request: "r1" });
-  await expect(cardOf(page)).toContainText(t("error.sign_no_role.title"));
+  await expect(formOf(page)).toContainText(t("error.sign_no_role.title"));
   await expect(page.getByRole("button")).toHaveCount(0);
   await expect(page.getByText(t("signin.help"))).toHaveCount(0);
 });
@@ -101,13 +130,13 @@ test("nav_13_3_a_choice_of_language_redraws_at_once_and_a_reload_forgets_it", as
 }) => {
   await openSignIn(page);
   const other = t("signin.button") === "Sign in" ? "Español" : "English";
-  const otherHeading = other === "Español" ? "Iniciar sesión" : "Sign in";
+  const otherButton = other === "Español" ? "Iniciar sesión" : "Sign in";
   await page.getByRole("radiogroup").getByText(other).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(otherHeading);
+  await expect(page.getByRole("button", { name: otherButton })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", other === "Español" ? "es" : "en");
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("signin.button"));
+  await expect(page.getByRole("button", { name: t("signin.button") })).toBeVisible();
 });
 
 test("nav_13_6_tab_reaches_the_switch_then_the_button_each_with_its_focus", async ({ page, t }) => {
@@ -120,14 +149,4 @@ test("nav_13_6_tab_reaches_the_switch_then_the_button_each_with_its_focus", asyn
   await expect(button).toBeFocused();
   const outline = await button.evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).not.toBe("none");
-});
-
-test("nav_13_5_the_background_is_drawn_except_under_high_contrast_and_forced_colors", async ({
-  page,
-}, testInfo) => {
-  await openSignIn(page);
-  const backdrop = page.locator('[data-part="backdrop"]');
-  const plain = /high-contrast|forced-colors/u.test(testInfo.project.name);
-  await (plain ? expect(backdrop).toBeHidden() : expect(backdrop).toBeAttached());
-  await expect(backdrop).toHaveAttribute("aria-hidden", "true");
 });

@@ -150,7 +150,7 @@ test("nav_15_4_a_session_ended_by_the_keyboard_keeps_the_focus_in_the_list", asy
 test("nav_15_6_see_activity_shows_one_person_and_show_everyone_shows_all", async ({ page, t }) => {
   await openScene(page, "admin-activity-person", 1440);
   await openPersonActivity(page, t);
-  await expect(page.locator("body")).toHaveAttribute("data-opened", "/admin/activity");
+  await expect(page).toHaveURL(/\/admin\/activity$/u);
   const table = page.getByRole("table");
   await expect(table.getByText("Ana Ruiz")).toBeVisible();
   await expect(table.getByText("Luis Peña")).toBeHidden();

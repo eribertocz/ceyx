@@ -41,3 +41,13 @@ export async function openFixture(
 export function output(page: Page, name: string) {
   return page.getByTestId(name);
 }
+
+/** Waits until nothing on `page` is in the middle of a movement but the marks of waiting. */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const isFinite = (movement: Animation): boolean =>
+      movement.effect?.getComputedTiming().endTime !== Infinity;
+    const moving = document.getAnimations().filter(isFinite);
+    await Promise.allSettled(moving.map((movement) => movement.finished));
+  });
+}

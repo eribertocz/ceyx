@@ -119,15 +119,14 @@ test.describe("the components of 0.3.0 through the keyboard (DSG-10.3)", () => {
     await expect(table).toHaveAttribute("aria-rowcount", "100000");
     const rows = table.locator("[role='row'][aria-rowindex]");
     await expect(rows.first()).toHaveAttribute("aria-rowindex", "1");
-    await page
-      .getByTestId("list")
-      .locator(".scroller")
-      .evaluate((body) => {
-        body.scrollTop = body.scrollHeight;
-      });
+    // The page scrolls, and the list with it (DSG-11.2).
+    await table.evaluate((list) => list.scrollIntoView({ block: "end" }));
     await expect(rows.last()).toHaveAttribute("aria-rowindex", "100000");
     await expect(rows.last()).toContainText("Item 100000");
-    expect(await rows.count()).toBeLessThanOrEqual(5 + 2 * 4 + 1);
+    // Those in the window, and 6 more on each side.
+    const height = (await rows.last().boundingBox())?.height ?? 1;
+    const inView = Math.ceil((page.viewportSize()?.height ?? 0) / height) + 1;
+    expect(await rows.count()).toBeLessThanOrEqual(inView + 2 * 6);
     const indexes = await rows.evaluateAll((drawn) =>
       drawn.map((row) => Number(row.getAttribute("aria-rowindex"))),
     );

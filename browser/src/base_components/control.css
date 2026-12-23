@@ -210,8 +210,12 @@ a.ceyx-option {
 
 .ceyx-option[data-highlighted] {
   background-color: var(--color-surface-sunken);
+}
+
+/* The keyboard moves inside a menu or a list of options, which has the focus itself. */
+:is([role="menu"], [role="listbox"]):focus-visible .ceyx-option[data-highlighted] {
   outline: var(--stroke-focus) solid var(--color-focus);
-  outline-offset: calc(var(--stroke-focus) * -1);
+  outline-offset: var(--stroke-focus-offset);
 }
 
 .ceyx-option[data-state="checked"] {

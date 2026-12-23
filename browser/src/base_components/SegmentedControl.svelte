@@ -258,9 +258,19 @@
     border-color: var(--color-border-control);
   }
 
+  /* What is pressed is as high as the whole control (DSG-5.4). */
+  .ceyx-segments :global(.ceyx-segment)::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((var(--space-2) + var(--stroke-1) * 2) * -1);
+    inset-inline: 0;
+    z-index: -1;
+  }
+
   @media (pointer: coarse) {
     .ceyx-segments :global(.ceyx-segment) {
-      block-size: var(--row-comfortable);
+      block-size: calc(var(--row-comfortable) - var(--space-4) - var(--stroke-2));
+      min-block-size: 0;
     }
   }
 

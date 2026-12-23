@@ -6,7 +6,7 @@
   never shows the code (ERR-5.5) and never takes the focus.
 -->
 <script lang="ts">
-  import { catalogInUse, textIn } from "../../base_components";
+  import { Identifier, catalogInUse, textIn } from "../../base_components";
   import { Icon, type IconName } from "../../icons";
   import type { SignInNotice } from "./notice";
   import { titleOf, waitText } from "./screen";
@@ -50,11 +50,9 @@
       <p class="ceyx-text">{textIn(catalog, "error.sign_failed.action")}</p>
       {#if properties.notice.request !== undefined}
         <p class="ceyx-second">{textIn(catalog, "common.details")}</p>
-        <p class="ceyx-second">
-          {textIn(catalog, {
-            key: "common.request_id",
-            arguments: { id: properties.notice.request },
-          })}
+        <p class="ceyx-second ceyx-beside">
+          <span>{textIn(catalog, { key: "common.request_id", arguments: { id: "" } }).trim()}</span>
+          <Identifier value={properties.notice.request} />
         </p>
       {/if}
     {:else if properties.notice.kind === "too-many-attempts" && properties.seconds > 0}

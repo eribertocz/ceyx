@@ -1,12 +1,20 @@
 /**
- * The entry of the preview of a pull request (CIN-3.6, FLU-6.4): the application, composed with
- * the test implementation of the server client and its invented data instead of a Ceyx server.
- * It has no page of its own: it shows what the entry of the application mounts, so until the
- * Shell mounts a screen the preview is an empty document.
+ * The entry of the preview of a pull request (CIN-3.6, FLU-6.4, UXQ-5.4): the application as its
+ * own entry starts it, with an invented company in the memory of the page in the place of a Ceyx
+ * server, so that the maintainer uses every screen and sees every movement, on a phone too. What a
+ * person does is kept until the page is loaded again. "Sign out" shows the Sign-in screen, and
+ * "Sign in" comes back.
  */
-import "../src/main";
-import { ServerCalls } from "../src/server_client/calls/index";
-import { testServerPorts } from "../src/server_client/test_server/index";
+import { browserEnvironment, startShell } from "../src/shell";
+import { SIGNED_OUT, previewPorts } from "./ports";
 
-/** The calls of the preview to its test server, for the application to take once it asks. */
-export const previewCalls = new ServerCalls(testServerPorts());
+/** The address the application leaves to, in the preview: out, or in again. */
+function leave(address: string): void {
+  location.replace(address === SIGNED_OUT ? address : "/");
+}
+
+void startShell(document, document.body, {
+  ...browserEnvironment(),
+  ports: previewPorts(new URLSearchParams(location.search).has("signed-out")),
+  leave,
+});

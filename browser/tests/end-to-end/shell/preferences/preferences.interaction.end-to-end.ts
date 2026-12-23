@@ -29,7 +29,7 @@ test("nav_14_4_dsg_9_2_language_changed_to_espanol_without_a_reload_and_saved_an
   const region = main.locator('[aria-live="polite"]');
   await expect(region).toHaveText(SPANISH["preferences.saved"]);
   await expect(region.getByText(SPANISH["preferences.saved"], { exact: true })).toHaveCount(1);
-  await expect(main.locator(".saved")).toHaveText(SPANISH["preferences.saved"]);
+  await expect(main.locator(".ceyx-head .ceyx-chip")).toHaveText(SPANISH["preferences.saved"]);
   expect(await page.evaluate(() => "notReloaded" in window)).toBe(true);
   expect(sent.changes).toHaveLength(1);
 });
@@ -81,7 +81,7 @@ test("nav_14_3_nav_14_6_at_390_px_each_control_under_its_label_at_full_width_and
   for (const name of ["preferences.density", "preferences.high_contrast"] as const) {
     const select = page.getByRole("combobox", { name: t(name) });
     const segmented = page.getByRole("radiogroup", { name: t(name) });
-    const control = select.or(segmented.locator(".segments"));
+    const control = select.or(segmented.locator(".ceyx-segments"));
     const row = page.locator(".row").filter({ has: select.or(segmented) });
     const label = await row.getByText(t(name), { exact: true }).boundingBox();
     const box = await control.boundingBox();
@@ -103,9 +103,15 @@ test("nav_14_3_nav_14_6_at_1024_px_the_control_at_the_end_of_its_row_and_the_ind
     t("preferences.sessions"),
   ]);
   await expect(index.getByRole("link").first()).toHaveAttribute("aria-current", "true");
-  const group = page.getByRole("radiogroup", { name: t("preferences.density") });
-  const label = await group.getByText(t("preferences.density"), { exact: true }).boundingBox();
-  const control = await group.locator(".segments").boundingBox();
+  const row = page.locator(".row").filter({ hasText: t("preferences.high_contrast") });
+  const label = await row
+    .getByText(t("preferences.high_contrast"), { exact: true })
+    .first()
+    .boundingBox();
+  const control = await row
+    .getByRole("combobox")
+    .or(row.locator(".ceyx-segmented .ceyx-segments"))
+    .boundingBox();
   expect((control?.x ?? 0) > (label?.x ?? 0) + (label?.width ?? 0)).toBe(true);
   const column = await page.locator(".column").boundingBox();
   expect(((await index.boundingBox())?.x ?? 0) < (column?.x ?? 0)).toBe(true);

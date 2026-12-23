@@ -122,6 +122,11 @@
   line-height: 1;
 }
 
+/* On the button of the person's menu they are drawn, never read: its name says what it opens. */
+.ceyx-initials[data-initials]::before {
+  content: attr(data-initials);
+}
+
 .ceyx-initials[data-size="small"] {
   inline-size: calc(var(--space-32) + var(--space-4));
   block-size: calc(var(--space-32) + var(--space-4));

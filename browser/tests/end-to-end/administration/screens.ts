@@ -15,7 +15,7 @@ const HARNESS = `/@fs${fileURLToPath(new URL("harness.ts", import.meta.url))}`;
 /** The module `harness.ts`, as the page loads it. */
 interface HarnessModule {
   /** Draws the scene `name`. */
-  readonly mountScene: (name: string) => void;
+  readonly mountScene: (name: string) => Promise<void>;
 }
 
 /** The two widths of the reference images (FLU-6.4): a phone and a computer. */
@@ -28,7 +28,7 @@ export async function openScene(page: Page, scene: Scene, width: number): Promis
   await page.evaluate(
     async ([address, name]) => {
       const harness = (await import(/* @vite-ignore */ address)) as HarnessModule;
-      harness.mountScene(name);
+      await harness.mountScene(name);
     },
     [HARNESS, scene] as const,
   );
