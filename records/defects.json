@@ -1,1 +1,27 @@
-{}
+{
+  "act.move": {
+    "issue": 806,
+    "value": 301.671,
+    "fixed_work": 85.163
+  },
+  "act.share": {
+    "issue": 806,
+    "value": 515.448,
+    "fixed_work": 85.163
+  },
+  "activity.page": {
+    "issue": 806,
+    "value": 228.289,
+    "fixed_work": 85.163
+  },
+  "folder.first_page": {
+    "issue": 806,
+    "value": 274.448,
+    "fixed_work": 85.163
+  },
+  "search.heaviest": {
+    "issue": 806,
+    "value": 122.977,
+    "fixed_work": 85.163
+  }
+}
