@@ -1,5 +1,6 @@
 //! The head of a request, the answer of a refusal and what an accepted request holds.
 
+use crate::download::DownloadWork;
 use crate::reply::EventStream;
 use crate::route::Route;
 
@@ -49,6 +50,8 @@ pub struct Answer {
     /// The event stream whose messages are the body, which is then empty, or `None` when there
     /// is no stream (CON-33.6).
     pub(crate) stream: Option<EventStream>,
+    /// What writes the stream of a download: it runs in the course of the request (CON-67.7).
+    pub(crate) work: Option<DownloadWork>,
 }
 
 /// The contract major versions the server supports (CON-29.4, CON-1.17).

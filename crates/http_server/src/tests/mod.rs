@@ -5,6 +5,7 @@ mod checks;
 mod connections;
 mod cookies;
 mod counting;
+mod downloads;
 mod encoding;
 mod import_body;
 mod left;

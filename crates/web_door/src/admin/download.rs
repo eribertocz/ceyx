@@ -3,7 +3,8 @@
 //! first (CON-67.7).
 //!
 //! The answer is streamed: the records of one day at a time are read and sent, never the whole
-//! range in memory. It is not an export and is not recorded.
+//! range in memory. It is read in the course of its request, and stops as soon as the answer is
+//! closed (STO-3.17). It is not an export and is not recorded.
 
 use ceyx_activity_log::read::{
     Filters, KeptSteps, MOST_PER_PAGE, Position, ReadRecord, read_page_keeping,
@@ -37,20 +38,23 @@ impl AdminRoutes<'_, '_> {
             Ok(range) => range,
             Err(invalid) => return Ok(parameter_invalid(invalid.name())),
         };
-        let name = format!("ceyx-activity-{}-{}.ndjson", range.first(), range.last());
-        let (sender, download) =
-            Download::channel(RECORDS_MEDIA_TYPE, &name).ok_or_else(Failure::internal)?;
-        let store = self.store;
-        tokio::spawn(async move {
-            send_range(store, &range, &sender).await;
-        });
+        let download = download_of(self.store, range).ok_or_else(Failure::internal)?;
         Ok(Reply::new(Status::Ok, ReplyBody::Download(download)))
     }
 }
 
+/// The file of the records of `range` in `store`; `None` should its name not be plain, which its form
+/// excludes.
+pub(super) fn download_of(store: &'static dyn ObjectStore, range: DayRange) -> Option<Download> {
+    let name = format!("ceyx-activity-{}-{}.ndjson", range.first(), range.last());
+    Download::new(RECORDS_MEDIA_TYPE, &name, |sender| async move {
+        send_range(store, &range, &sender).await;
+    })
+}
+
 /// Sends the records of `range` through `sender`, one line each, oldest first, a day at a
-/// time; it stops at the first failure of the store or once the answer is closed, and the
-/// download then ends short.
+/// time; it stops at the first failure of the store, and the download then ends short. The server
+/// gives it up once the answer is closed.
 async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSender) {
     let kept = KeptSteps::default();
     for day in range.days() {

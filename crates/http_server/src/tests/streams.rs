@@ -41,16 +41,17 @@ fn con_33_6_the_answer_of_a_stream_is_text_event_stream_no_store_with_the_policy
 
 #[test]
 fn con_67_7_a_download_is_streamed_with_its_type_and_its_file_name_never_stored() {
-    let (_sender, download) = Download::channel(
+    let download = Download::new(
         "application/x-ndjson",
         "ceyx-activity-2026-12-01-2026-12-03.ndjson",
+        |_sender| std::future::pending(),
     )
     .unwrap();
     let reply = Reply::new(Status::Ok, ReplyBody::Download(download));
     let answer = finished(reply);
     assert_eq!(answer.status, 200);
     assert!(answer.body.is_empty());
-    assert!(answer.stream.is_some());
+    assert!(answer.stream.is_some() && answer.work.is_some());
     assert_eq!(values_of(&answer, "Content-Type"), ["application/x-ndjson"]);
     assert_eq!(
         values_of(&answer, "Content-Disposition"),
@@ -60,7 +61,7 @@ fn con_67_7_a_download_is_streamed_with_its_type_and_its_file_name_never_stored(
     assert!(values_of(&answer, "Content-Encoding").is_empty());
     for name in ["", "a\"b", "a/b", "a b"] {
         assert!(
-            Download::channel("application/x-ndjson", name).is_none(),
+            Download::new("application/x-ndjson", name, |_| async {}).is_none(),
             "{name}"
         );
     }

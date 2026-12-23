@@ -26,7 +26,7 @@ use tokio_rustls::TlsAcceptor;
 
 use crate::accept::{ACCEPT_PAUSE, HANDSHAKE_LIMIT, Listener, OPEN_CONNECTIONS, OpenConnection};
 use crate::body::RequestBody;
-use crate::course::Courses;
+use crate::course::{Course, Courses};
 use crate::exchange::{Exchange, internal_answer};
 use crate::handler::Handler;
 use crate::reply::EventStream;
@@ -177,7 +177,10 @@ async fn serve_connection(
         let course = courses
             .clone()
             .run(async move { answer(&exchange, request, peer).await });
-        async move { Ok::<_, Infallible>(response(course.await.unwrap_or_else(internal_answer))) }
+        async move {
+            let (answer, held) = course.await.unwrap_or_else(|| (internal_answer(), None));
+            Ok::<_, Infallible>(response(answer, held))
+        }
     });
     let connection = TokioIo::new(stream);
     let served = if is_http_2 {
@@ -218,11 +221,11 @@ async fn answer(exchange: &Exchange, request: Request<Incoming>, peer: IpAddr) -
         .await
 }
 
-/// The response of `answer`; when one of its lines cannot be written, the answer of an
+/// The response of `answer`, a download holding its place `held`; when one of its lines cannot be written, the answer of an
 /// unexpected failure: 500 with no body, with the headers of ADM-8.4.
-fn response(answer: Answer) -> Response<AnswerBody> {
-    written(answer)
-        .or_else(|()| written(internal_answer()))
+fn response(answer: Answer, held: Option<Course>) -> Response<AnswerBody> {
+    written(answer, held)
+        .or_else(|()| written(internal_answer(), None))
         .unwrap_or_else(|()| {
             let mut failed = Response::new(AnswerBody::Whole(None));
             *failed.status_mut() = hyper::StatusCode::INTERNAL_SERVER_ERROR;
@@ -231,13 +234,16 @@ fn response(answer: Answer) -> Response<AnswerBody> {
 }
 
 /// The response of `answer`, or `Err` when a line of it cannot be written.
-fn written(answer: Answer) -> Result<Response<AnswerBody>, ()> {
+fn written(answer: Answer, held: Option<Course>) -> Result<Response<AnswerBody>, ()> {
     let mut builder = Response::builder().status(answer.status);
     for (name, value) in &answer.headers {
         builder = builder.header(name.as_str(), value.as_str());
     }
     let body = match answer.stream {
-        Some(stream) => AnswerBody::Streamed(stream),
+        Some(stream) => AnswerBody::Streamed {
+            stream,
+            _held: held,
+        },
         None => AnswerBody::Whole(Some(Bytes::from(answer.body))),
     };
     builder.body(body).map_err(|_| ())
@@ -249,8 +255,14 @@ pub(crate) enum AnswerBody {
     /// All its bytes in one frame.
     Whole(Option<Bytes>),
     /// Each message of an event stream in its own frame, as it comes; the body ends when the
-    /// sender of the stream is dropped (CON-33.6).
-    Streamed(EventStream),
+    /// sender of the stream is dropped (CON-33.6). A download holds the place of its request
+    /// (CON-67.7).
+    Streamed {
+        /// The messages.
+        stream: EventStream,
+        /// The place of a download.
+        _held: Option<Course>,
+    },
 }
 
 impl Body for AnswerBody {
@@ -268,7 +280,7 @@ impl Body for AnswerBody {
                     .filter(|bytes| !bytes.is_empty())
                     .map(|bytes| Ok(Frame::data(bytes))),
             ),
-            Self::Streamed(stream) => stream
+            Self::Streamed { stream, .. } => stream
                 .poll_message(context)
                 .map(|message| message.map(|bytes| Ok(Frame::data(Bytes::from(bytes))))),
         }
@@ -277,7 +289,7 @@ impl Body for AnswerBody {
     fn is_end_stream(&self) -> bool {
         match self {
             Self::Whole(bytes) => bytes.as_ref().is_none_or(Bytes::is_empty),
-            Self::Streamed(_) => false,
+            Self::Streamed { .. } => false,
         }
     }
 
@@ -287,7 +299,7 @@ impl Body for AnswerBody {
                 let length = bytes.as_ref().map_or(0, Bytes::len);
                 SizeHint::with_exact(u64::try_from(length).unwrap_or(u64::MAX))
             }
-            Self::Streamed(_) => SizeHint::new(),
+            Self::Streamed { .. } => SizeHint::new(),
         }
     }
 }

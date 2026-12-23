@@ -1,11 +1,43 @@
-//! A file streamed to be saved (CON-67.7): its lines written as the handler sends them, never
-//! held whole, with its media type and the name it is saved under.
+//! A file streamed to be saved (CON-67.7): its lines written as the handler gives them, never held
+//! whole, with its media type and the name it is saved under. What writes them is part of the
+//! request: it runs in its course, and stops as soon as the answer is closed (STO-3.17).
+
+use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
 
 use crate::reply::{EventSender, EventStream};
 
-/// The body of a file streamed to be saved (CON-67.7): its lines, written as its
-/// [`EventSender`] sends them, never held whole; its media type and the name it is saved
-/// under, given in `Content-Disposition: attachment`.
+/// What writes the bytes of a download, to its end or until its answer is closed.
+pub struct DownloadWork(Pin<Box<dyn Future<Output = ()> + Send>>);
+
+impl DownloadWork {
+    /// Runs it. It ends once every byte was given to the answer, or as soon as the answer is closed:
+    /// what it was waiting for, as a read of the store, is given up, and nothing more begins.
+    pub async fn run(self) {
+        self.0.await;
+    }
+}
+
+/// Nothing is told of what it does.
+impl fmt::Debug for DownloadWork {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("DownloadWork")
+    }
+}
+
+/// A work is equal only to itself.
+impl PartialEq for DownloadWork {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
+}
+
+impl Eq for DownloadWork {}
+
+/// The body of a file streamed to be saved (CON-67.7): its lines, written as its work gives them,
+/// never held whole; its media type and the name it is saved under, given in
+/// `Content-Disposition: attachment`.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Download {
     /// The media type, such as `application/x-ndjson`.
@@ -13,15 +45,25 @@ pub struct Download {
     /// The name of the file, of letters, digits, `-`, `_` and `.` only.
     pub(crate) file_name: String,
     /// The bytes, as they come.
-    pub(crate) stream: EventStream,
+    stream: EventStream,
+    /// What writes them.
+    work: DownloadWork,
 }
 
 impl Download {
-    /// A new download of `media_type` saved as `file_name`, and the sender the handler keeps;
-    /// `None` when `file_name` holds a character other than an ASCII letter, a digit, `-`, `_`
-    /// or `.`, or is empty.
+    /// A new download of `media_type` saved as `file_name`, whose bytes `write` gives to the sender;
+    /// `None` when `file_name` holds a character other than an ASCII letter, a digit, `-`, `_` or
+    /// `.`, or is empty. The server runs `write` once it answers, as part of the request, which is in
+    /// course until it ends, and drops it as soon as the answer is closed (STO-3.17).
     #[must_use]
-    pub fn channel(media_type: &str, file_name: &str) -> Option<(EventSender, Self)> {
+    pub fn new<Work>(
+        media_type: &str,
+        file_name: &str,
+        write: impl FnOnce(EventSender) -> Work,
+    ) -> Option<Self>
+    where
+        Work: Future<Output = ()> + Send + 'static,
+    {
         let plain = !file_name.is_empty()
             && file_name
                 .bytes()
@@ -30,13 +72,27 @@ impl Download {
             return None;
         }
         let (sender, stream) = EventStream::channel();
-        Some((
-            sender,
-            Self {
-                media_type: media_type.to_owned(),
-                file_name: file_name.to_owned(),
-                stream,
-            },
-        ))
+        let answer = sender.again();
+        let writing = write(sender);
+        let work = async move {
+            // The answer is looked at first, so that nothing begins once it is closed.
+            tokio::select! {
+                biased;
+                () = answer.closed() => {}
+                () = writing => {}
+            }
+        };
+        Some(Self {
+            media_type: media_type.to_owned(),
+            file_name: file_name.to_owned(),
+            stream,
+            work: DownloadWork(Box::pin(work)),
+        })
+    }
+
+    /// The bytes and what writes them, as the server takes them.
+    #[must_use]
+    pub fn into_course(self) -> (EventStream, DownloadWork) {
+        (self.stream, self.work)
     }
 }

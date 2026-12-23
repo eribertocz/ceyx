@@ -184,6 +184,16 @@ pub enum Delivery {
 pub struct EventSender(mpsc::Sender<Vec<u8>>);
 
 impl EventSender {
+    /// Another sender of the same answer, which ends when both are dropped.
+    pub(crate) fn again(&self) -> Self {
+        Self(self.0.clone())
+    }
+
+    /// Waits until the answer has ended, because its connection closed or its client left it.
+    pub(crate) async fn closed(&self) {
+        self.0.closed().await;
+    }
+
     /// Sends `message`, the bytes of one or more whole messages of the stream, waiting while
     /// [`WAITING_MESSAGES`] messages wait to be written. An empty message writes nothing.
     pub async fn send(&self, message: Vec<u8>) -> Delivery {
@@ -211,6 +221,12 @@ impl EventStream {
     pub fn channel() -> (EventSender, Self) {
         let (sender, receiver) = mpsc::channel(WAITING_MESSAGES);
         (EventSender(sender), Self(receiver))
+    }
+
+    /// The next message, or `None` once the sender is dropped and every message was given: what a
+    /// client of the answer receives.
+    pub async fn next(&mut self) -> Option<Vec<u8>> {
+        self.0.recv().await
     }
 
     /// The next message to write, or `None` once the sender is dropped and every message is
