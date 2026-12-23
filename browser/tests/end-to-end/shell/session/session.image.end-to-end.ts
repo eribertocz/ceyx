@@ -15,8 +15,9 @@ test("sgn_4_7_the_session_warning_looks_as_approved", async ({ page, locale }) =
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.clock.install({ time: MOMENT });
   await page.clock.pauseAt(MOMENT);
-  await openWarning(page, languageOf(locale), 120, "idle");
-  await page.clock.runFor(OPENING_MILLISECONDS);
+  await openWarning(page, languageOf(locale), 120, "idle", () =>
+    page.clock.runFor(OPENING_MILLISECONDS),
+  );
   const warning = page.getByRole("alertdialog");
   await expect(warning.getByRole("button")).toBeFocused();
   await expect(warning).toHaveScreenshot("warning.png");

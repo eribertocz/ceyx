@@ -127,3 +127,21 @@ test("nav_14_1_the_column_is_at_most_760_px_wide", async ({ page }) => {
   await openPreferences(page);
   expect((await page.locator(".column").boundingBox())?.width).toBe(760);
 });
+
+test("nav_21_15_the_test_case_15_the_arrows_choose_a_theme_that_changes_at_once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPreferences(page, { language: "en" });
+  const themes = page.getByRole("radiogroup", { name: ENGLISH["preferences.theme"] });
+  const theme = (name: "light" | "dark") =>
+    themes.getByRole("radio", { name: ENGLISH[`preferences.theme.${name}`] });
+  await theme("light").focus();
+  await page.keyboard.press("Space");
+  await expect(theme("light")).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", /light$/u);
+  await page.keyboard.press("ArrowRight");
+  await expect(theme("dark")).toBeFocused();
+  await expect(theme("dark")).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", /dark$/u);
+});

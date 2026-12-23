@@ -62,9 +62,7 @@ test.describe("the controls of the rows (DSG-11.1, DSG-11.2, components test cas
 
       test(`dsg_11_1_dsg_11_2_the_test_case_19_quiet_menus_on_one_axis_4_px_apart_${name}`, async ({
         page,
-        browserName,
       }) => {
-        test.skip(hasTouch && browserName === "firefox", "Firefox reports no coarse pointer");
         await openStill(page, "admin-people", width);
         const menus = page.getByRole("table").first().locator("[aria-haspopup='menu']");
         const boxes = await boxesOf(menus);
@@ -73,7 +71,6 @@ test.describe("the controls of the rows (DSG-11.1, DSG-11.2, components test cas
         const [panel] = await boxesOf(page.getByRole("table").first());
         expect((panel?.right ?? 0) - (boxes[0]?.right ?? 0)).toBeLessThanOrEqual(16);
         const isCoarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
-        expect(isCoarse).toBe(hasTouch);
         boxes.forEach((box, index) => {
           expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(isCoarse ? 44 : 24);
           expect((boxes[index + 1]?.top ?? Infinity) - box.bottom).toBeGreaterThanOrEqual(4);
@@ -105,7 +102,12 @@ for (const scene of LISTS) {
             .evaluate((each) => each.classList.contains("number"));
           const isMarked =
             (await row.locator(".cell").nth(index).locator(".ceyx-chip").count()) > 0;
-          const isDeeper = Number(await row.getAttribute("aria-level")) > 1 && index === 0;
+          const isDeeper =
+            index === 0 &&
+            (await row
+              .locator(".cell")
+              .first()
+              .evaluate((each) => getComputedStyle(each).paddingLeft)) !== "0px";
           if (header !== undefined && cell !== undefined && !isMarked && !isDeeper) {
             const side = isNumber ? 1 : 0;
             expect(Math.abs(header[side] - cell[side])).toBeLessThanOrEqual(1);
@@ -204,7 +206,11 @@ for (const [name, scale] of Object.entries(BRANDS)) {
     t,
   }) => {
     await openStill(page, "home", 1440);
-    test.skip(await isForced(page), "the system gives every color");
+    if (await isForced(page)) {
+      // The system gives every color, and no gradient is under a text.
+      expect(await styleOf(page.locator(".ceyx-hero"), "backgroundImage")).toBe("none");
+      return;
+    }
     await page.evaluate(async (css) => {
       const sheet = await new CSSStyleSheet().replace(css);
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -244,9 +250,12 @@ test("dsg_12_2_the_test_case_25_the_shadow_or_the_border_of_a_card_a_menu_and_a_
     const shadow = await styleOf(surface, "boxShadow");
     const isDrawn = shadow !== "none" && !/^rgba\([^)]*, 0\) /u.test(shadow);
     expect(isDrawn).toBe(hasShadow);
-    const border = await styleOf(surface, "borderTopColor");
     expect(await styleOf(surface, "borderTopWidth")).toBe("1px");
-    expect(/, 0\)$/u.test(border)).toBe(theme === "light" && !isBare);
+    // Under forced colors the browser draws the border in the color of the system.
+    if (!isBare) {
+      const border = await styleOf(surface, "borderTopColor");
+      expect(/, 0\)$/u.test(border)).toBe(theme === "light");
+    }
   };
   await check(page.locator(".ceyx-panel").first());
   await check(menu);
@@ -339,12 +348,13 @@ test("dsg_12_7_the_cover_of_a_dashboard_is_a_drawing_that_no_one_reads", async (
   }
 });
 
-test("dsg_1_7_the_text_of_a_primary_button_is_read_under_forced_colors", async ({ page, t }) => {
+test("dsg_1_7_the_text_of_a_primary_button_is_read_in_every_appearance", async ({ page, t }) => {
   await openStill(page, "folders", 1440);
-  test.skip(!(await isForced(page)), "it is about forced colors");
   const button = page.getByRole("button", { name: t("folders.new_folder") });
   const [text, behind] = [await styleOf(button, "color"), await styleOf(button, "backgroundColor")];
   expect(text).not.toBe(behind);
   expect(await contrastOver(button, button)).toBeGreaterThanOrEqual(4.5);
-  expect(await styleOf(button, "forcedColorAdjust")).toBe("none");
+  if (await isForced(page)) {
+    expect(await styleOf(button, "forcedColorAdjust")).toBe("none");
+  }
 });

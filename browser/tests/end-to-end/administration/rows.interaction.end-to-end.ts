@@ -9,7 +9,7 @@ import { expect, openScene, test } from "./screens";
 /** The numbers of the rows wholly in the view under the header of the list, from 1. */
 function rowsInView(page: Page): Promise<number[]> {
   return page.evaluate(() => {
-    const [head] = document.querySelectorAll("[role='treegrid'] > [role='rowgroup']");
+    const [head] = document.querySelectorAll("[role='table'] > [role='rowgroup']");
     const top = head?.getBoundingClientRect().bottom ?? 0;
     return [...document.querySelectorAll("[role='row'][aria-rowindex]")]
       .filter((row) => {

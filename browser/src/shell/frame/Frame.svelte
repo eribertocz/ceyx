@@ -204,10 +204,7 @@
     min-block-size: calc(var(--row-comfortable) + var(--space-24));
     padding-block: var(--space-8);
     /* What it holds starts and ends where the content does (DSG-11.3). */
-    padding-inline: max(
-      var(--space-32),
-      calc((100% - var(--content)) / 2 + var(--space-32))
-    );
+    padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
   }
 
   .frame[data-place="bottom"] .top {
