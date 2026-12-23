@@ -190,7 +190,7 @@
       {#if barPlace === "bottom"}
         <Logo brand={properties.brand} />
       {:else}
-        <span class="place"><Breadcrumb path={properties.place} /></span>
+        <span class="place"><Breadcrumb path={properties.place} nested /></span>
       {/if}
       {#if barPlace === "left"}{@render development()}{/if}
       {#if properties.search !== undefined && barPlace === "left"}

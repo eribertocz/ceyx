@@ -148,10 +148,9 @@
   text-overflow: ellipsis;
 }
 
-/* A chip whose words are wider than its column takes two lines, and never the next column. */
+/* A chip may take the room between its column and the next one, and two lines before more. */
 .ceyx-list .cell > .ceyx-chip {
-  flex: 0 1 auto;
-  min-inline-size: 0;
+  max-inline-size: calc(100% + var(--space-16));
   padding-inline: var(--space-8);
 }
 
