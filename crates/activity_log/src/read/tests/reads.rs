@@ -159,6 +159,31 @@ async fn sto_8_2_a_page_reads_only_the_last_parts_of_a_joined_day_it_needs() {
     assert_eq!(count, 2_102);
 }
 
+/// How many reads joining a day of `count` acts on folders takes.
+async fn reads_of_a_join(count: usize) -> usize {
+    let store = CountingStore::default();
+    let ports = Ports::new(1);
+    let recorder = recorder(&ports, &store);
+    acts_on_folders(&store, (&ports, &recorder), count).await;
+    recorder.close().await.unwrap();
+    let closer = Ports::new(2);
+    closer.to_july_1();
+    store.take_reads();
+    let steps = steps_of(&closer, &store, OTHER_SERVER);
+    join_day(&steps, "2026-06-30", &NothingCondemned)
+        .await
+        .unwrap();
+    store.take_reads().len()
+}
+
+#[tokio::test]
+async fn prf_1_15_sto_8_2_the_reads_of_the_join_of_a_day_grow_as_its_acts_on_folders() {
+    let once = reads_of_a_join(100).await;
+    let twice = reads_of_a_join(200).await;
+    assert!(once >= 100, "{once}");
+    assert!(twice <= 2 * once, "{once} reads, then {twice}");
+}
+
 #[tokio::test]
 async fn con_15_15_an_outcome_asked_is_derived_from_the_newest_record_on() {
     let store = CountingStore::default();
