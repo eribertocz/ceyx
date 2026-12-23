@@ -212,7 +212,7 @@
       <div class="told"><ReadOnlyLine /></div>
     {/if}
   </header>
-  <div class="bar">
+  <div class="bar" {...barPlace === "bottom" ? { [COVERS_ATTRIBUTE]: "bottom" } : {}}>
     <Bar
       place={barPlace}
       width={barWidth}
