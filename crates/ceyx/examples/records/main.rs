@@ -47,6 +47,8 @@ mod opened;
 #[path = "../../../maintenance/examples/library_load/people.rs"]
 mod people;
 #[cfg(not(test))]
+mod person;
+#[cfg(not(test))]
 mod run;
 #[path = "../../../maintenance/examples/library_load/seeded.rs"]
 mod seeded;

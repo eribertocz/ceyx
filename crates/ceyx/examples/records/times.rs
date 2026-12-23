@@ -10,12 +10,11 @@ use ceyx_contracts::error::Failure;
 use ceyx_http_client::Method;
 use ceyx_storage::store::ObjectStore;
 
-use crate::installation::browser::{Answer, Browser};
 use crate::installation::configuration::ADMINISTRATORS;
-use crate::installation::json::{library_request, list, member, text, with_text};
-use crate::installation::session::Session;
+use crate::installation::json::{library_request, with_text};
 use crate::measured::{Measured, RUNS, percentile_95};
 use crate::people::{TEAMS, team};
+use crate::person::Person;
 use crate::run::print;
 use crate::site::{Served, Site};
 
@@ -31,9 +30,6 @@ const SNAPSHOT_WAIT: Duration = Duration::from_mins(10);
 
 /// How often a snapshot is looked for.
 const LOOK_EVERY: Duration = Duration::from_millis(500);
-
-/// The media type of a request.
-const JSON: &str = "application/json";
 
 /// What the requests ask for.
 pub(crate) struct Asked {
@@ -141,89 +137,24 @@ pub(crate) async fn index_starts(
     Ok((measured, last.ok_or("no run")?))
 }
 
-/// The administrator at a server, whose requests are timed.
-struct Person<'a> {
-    /// The site.
-    site: &'a Site,
-    /// The browser.
-    browser: &'a Browser,
-    /// The session.
-    session: Session,
-}
-
-impl Person<'_> {
-    /// The answer to a request, and the time it took. An answer that is not "done" is an error:
-    /// a time of something else is never a record.
-    async fn timed(
-        &self,
-        method: Method,
-        path: &str,
-        body: Option<Vec<u8>>,
-    ) -> Result<(Answer, Duration), String> {
-        let start = self.site.now();
-        let body = body.map(|body| (JSON, body));
-        let answer = self.browser.ask(method, path, &self.session, body).await;
-        let took = self.site.since(start);
-        match answer {
-            Ok(answer) if answer.is_done() => Ok((answer, took)),
-            Ok(answer) => Err(format!("{path} answered {}", answer.code())),
-            Err(silence) => Err(format!("{path}: {silence:?}")),
-        }
-    }
-
-    /// The time of a read that must hold at least `least` items.
-    async fn read(
-        &self,
-        method: Method,
-        path: &str,
-        body: Option<Vec<u8>>,
-        least: usize,
-    ) -> Result<Duration, String> {
-        let (answer, took) = self.timed(method, path, body).await?;
-        let page = answer.json().ok_or("an answer that is no page")?;
-        let items = list(&page, "items").len();
-        if items < least {
-            return Err(format!("{path} answered {items} items, not {least}"));
-        }
-        Ok(took)
-    }
-
-    /// The time of the act `request` of the item at `path`, on its state now, with `members`.
-    async fn act(
-        &self,
-        path: &str,
-        request: &str,
-        members: Vec<(String, ceyx_contracts::document::Node)>,
-    ) -> Result<Duration, String> {
-        let (item, _) = self.timed(Method::Get, path, None).await?;
-        let item = item.json().ok_or("an answer that is no item")?;
-        let mut all = vec![with_text("on", text(&item, "identity").unwrap_or_default())];
-        all.extend(members);
-        let body = library_request(request, all);
-        let (after, took) = self
-            .timed(Method::Post, &format!("{path}/acts"), Some(body))
-            .await?;
-        let is_item = after
-            .json()
-            .is_some_and(|item| member(&item, "id").is_some());
-        is_item.then_some(took).ok_or("no item answered".to_owned())
-    }
-}
-
 /// The record `name` of `RUNS` runs of `REQUESTS` requests each; `ask` makes the request of a
-/// number, each number once.
+/// number, each number once. The longest of all is told beside it: a 95th percentile hides one.
 async fn runs_of<Asking: Future<Output = Result<Duration, String>>>(
     name: &'static str,
     ask: impl Fn(usize) -> Asking,
 ) -> Result<Measured, String> {
     let mut runs = Vec::with_capacity(RUNS);
+    let mut longest = Duration::ZERO;
     for run in 0..RUNS {
         let mut times = Vec::with_capacity(REQUESTS);
         for request in 0..REQUESTS {
             times.push(ask(run * REQUESTS + request).await?);
         }
+        longest = times.iter().copied().fold(longest, Duration::max);
         runs.push(percentile_95(times));
     }
+    let milliseconds = longest.as_millis();
+    print(&format!("the longest request of {name}: {milliseconds} ms"));
     Ok(Measured::times(name, &runs))
 }
 
