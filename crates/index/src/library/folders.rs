@@ -7,7 +7,7 @@ use ceyx_contracts::document::{ContractName, Identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{GrantsGrantsItem, read_grants};
 use ceyx_storage::claim::FoldedName;
-use ceyx_storage::tree::{Folder, FolderKind, HeldTree, NameForm};
+use ceyx_storage::tree::{Folder, HeldTree, NameForm};
 use ceyx_text::unique_name::UniqueName;
 
 use super::body::{StoredBody, corrupt, read_body};
@@ -51,22 +51,11 @@ impl FolderView {
         let folders: usize = self
             .folders()
             .map(|folder| {
-                map_bytes::<String, Folder>(1)
-                    + 2 * folder.id.as_str().len()
-                    + folder.name.capacity()
-                    + folder
-                        .parent
-                        .as_ref()
-                        .map_or(0, |parent| parent.as_str().len())
-                    + kind_bytes(&folder.kind)
-                    + folder.trash.as_ref().map_or(0, |trash| {
-                        trash.from.as_ref().map_or(0, |from| from.as_str().len())
-                            + trash.with.as_ref().map_or(0, |with| with.as_str().len())
-                            + trash.since.as_str().len()
-                            + trash.until.as_str().len()
-                            + trash.by.issuer.capacity()
-                            + trash.by.subject.capacity()
-                    })
+                // The key of the map, and the folder behind its count of owners.
+                map_bytes::<String, Arc<Folder>>(1)
+                    + folder.id.as_str().len()
+                    + 2 * size_of::<usize>()
+                    + folder.memory_bytes()
             })
             .sum();
         let grants: usize = self
@@ -83,17 +72,6 @@ impl FolderView {
             })
             .sum();
         folders + grants
-    }
-}
-
-/// The bytes `kind` takes besides itself.
-fn kind_bytes(kind: &FolderKind) -> usize {
-    match kind {
-        FolderKind::Shared => 0,
-        FolderKind::Personal {
-            owner,
-            last_used_on,
-        } => owner.issuer.capacity() + owner.subject.capacity() + last_used_on.as_str().len(),
     }
 }
 

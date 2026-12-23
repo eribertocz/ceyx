@@ -113,6 +113,7 @@ async fn person_reply(
         memory: &shared.memory,
         session_limits: shared.values.session_limits,
         forms: &forms,
+        kept: shared.library.index.kept_tree(),
         roles: &shared.grants,
     };
     if is_session_ending(&request) {

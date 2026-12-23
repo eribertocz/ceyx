@@ -14,6 +14,7 @@ use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::{ContentName, StepWriter};
 use ceyx_storage::store::ObjectStore;
+use ceyx_storage::tree::KeptTree;
 use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex;
 
@@ -72,6 +73,8 @@ pub(crate) struct LibraryServer {
     pub(crate) declared: DeclaredGroups,
     /// The form of names.
     pub(crate) forms: &'static TextNameForm,
+    /// What it keeps of the folder tree.
+    pub(crate) kept: &'static KeptTree,
 }
 
 impl LibraryServer {
@@ -105,6 +108,7 @@ impl LibraryServer {
             roles: kept(RoleGrants::from_configuration(&configuration)),
             declared: DeclaredGroups::from_configuration(&configuration),
             forms: kept(TextNameForm::new()?),
+            kept: kept(KeptTree::default()),
         })
     }
 
@@ -115,6 +119,7 @@ impl LibraryServer {
                 store: self.store,
                 forms: self.forms,
                 roles: self.roles,
+                kept: self.kept,
             },
             writer: self.writer,
             witnesses: Witnesses {

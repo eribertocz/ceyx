@@ -7,9 +7,9 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
 use ceyx_storage::feed::{FeedRecord, Outcome};
 use ceyx_storage::removal::SequenceState;
-use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace, state_of};
+use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace};
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::{NameForm, ReadFuture, Several, read_tree};
+use ceyx_storage::tree::{KeptTree, NameForm, ReadFuture, Several};
 use ceyx_telemetry::Metrics;
 
 use super::aside::aside;
@@ -46,6 +46,8 @@ pub(super) struct Held {
 pub struct LibraryIndex {
     /// What the index holds.
     pub(super) held: Mutex<Held>,
+    /// What the server keeps of the folder tree, for the index and for the acts (STO-3.13).
+    kept: KeptTree,
 }
 
 impl LibraryIndex {
@@ -53,6 +55,13 @@ impl LibraryIndex {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// What the server keeps of the folder tree: the index reads the tree through it, and so does
+    /// whoever acts on the tree of the same server (STO-3.13).
+    #[must_use]
+    pub const fn kept_tree(&self) -> &KeptTree {
+        &self.kept
     }
 
     /// Reads every step the feeds named since the last call, in the order they were named,
@@ -149,19 +158,19 @@ impl LibraryIndex {
         self.lock()?.hold(taken).map(|()| false)
     }
 
-    /// Reads the folder tree whole and keeps it, with the body of its state (STO-3.13).
+    /// Reads the folder tree, with the parts that changed since the last time, and keeps it, with
+    /// the body of its state (STO-3.13).
     pub(super) async fn take_tree(
         &self,
         store: &dyn ObjectStore,
         forms: &dyn NameForm,
     ) -> Result<(), Failure> {
-        let tree = read_tree(store, forms).await?;
-        let state = state_of(store, tree.last().cloned()).await?;
+        let tree = self.kept.read(store, forms).await?;
         let mut held = self.lock()?;
         let sequence = SequenceName::new(FOLDERS)?;
-        match (tree.last(), state) {
+        match (tree.last(), tree.state()) {
             (Some(last), Some(state)) => {
-                let body = StoredBody::of(state_body(&state)?)?;
+                let body = StoredBody::of(state_body(state)?)?;
                 held.others.insert(
                     sequence,
                     IndexedState {
@@ -174,7 +183,7 @@ impl LibraryIndex {
                 held.others.remove(&sequence);
             }
         }
-        held.folders.tree = Some(Arc::new(tree));
+        held.folders.tree = Some(tree);
         Ok(())
     }
 
@@ -255,7 +264,8 @@ impl LibraryIndex {
                     + state.body.bytes()
             })
             .sum();
-        let total = held.entries.bytes() + others + held.folders.bytes();
+        let total =
+            held.entries.bytes() + others + held.folders.bytes() + self.kept.list_bytes()?;
         u64::try_from(total).map_err(|_| Failure::internal())
     }
 

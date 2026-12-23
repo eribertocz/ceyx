@@ -213,8 +213,14 @@ impl ObjectStore for Interleaved {
     fn read<'a>(&'a self, name: &'a ObjectName, maximum: u64) -> StoreFuture<'a, ReadOutcome> {
         Box::pin(async move {
             if !self.is_done.swap(true, Ordering::SeqCst) {
+                // The act of another server, which keeps its own tree.
                 let admin = Someone::administrator();
-                self.world.create(&admin, None, "Between").await;
+                let request = TreeRequest::Create {
+                    parent: None,
+                    name: "Between".to_owned(),
+                };
+                let acts = self.world.acts_of_another();
+                run_tree_act(acts, &admin.requester(), &request).await?;
             }
             self.world.store.read(name, maximum).await
         })

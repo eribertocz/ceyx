@@ -4,7 +4,7 @@
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::AccessPreviewDocument;
 use ceyx_roles::{Action, Item};
-use ceyx_storage::tree::{HeldTree, read_tree};
+use ceyx_storage::tree::HeldTree;
 
 use super::check::{EntryInput, check_act, refused};
 use super::request::{EntryChange, EntryRequest};
@@ -62,7 +62,7 @@ pub async fn try_move_entry(
         day: &day,
     };
     let store = acts.reading.store;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = acts.reading.tree().await?;
     let stored = read_entry(store, &request.entry)
         .await?
         .ok_or_else(|| refused(ErrorCode::LIB_NOT_FOUND))?;

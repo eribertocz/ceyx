@@ -7,9 +7,9 @@ use std::sync::Arc;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::GrantsGrantsItem;
 use ceyx_storage::removal::{SequenceState, read_sequence, read_sequence_after};
-use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepRead, end_after, read_step};
+use ceyx_storage::sequence::{SequenceName, Step, StepNumber, StepRead, read_step};
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::{NameForm, ReadFuture, Several, read_tree};
+use ceyx_storage::tree::{KeptTree, NameForm, ReadFuture, Several};
 
 use super::folders::{FolderView, grants_of};
 use super::index::is_corrupt;
@@ -45,7 +45,7 @@ pub struct StoredAccess {
 }
 
 impl StoredAccess {
-    /// The folder tree and the grants storage holds now.
+    /// The folder tree and the grants storage holds now, the tree read through `kept`.
     ///
     /// # Errors
     ///
@@ -54,27 +54,11 @@ impl StoredAccess {
         &mut self,
         store: &dyn ObjectStore,
         forms: &dyn NameForm,
+        kept: &KeptTree,
     ) -> Result<FolderView, Failure> {
-        self.read_folders(store, forms).await?;
+        self.view.tree = Some(kept.read(store, forms).await?);
         self.read_grants(store).await?;
         Ok(self.view.clone())
-    }
-
-    /// Reads the folder tree whole, unless no step follows the last one known (STO-3.13).
-    async fn read_folders(
-        &mut self,
-        store: &dyn ObjectStore,
-        forms: &dyn NameForm,
-    ) -> Result<(), Failure> {
-        let known = self.view.tree().and_then(|tree| tree.last().cloned());
-        if let Some(known) = known {
-            let number = known.number();
-            if end_after(store, known).await?.number() == number {
-                return Ok(());
-            }
-        }
-        self.view.tree = Some(Arc::new(read_tree(store, forms).await?));
-        Ok(())
     }
 
     /// Reads every sequence of grants, several at once, each after its last step known. A damaged

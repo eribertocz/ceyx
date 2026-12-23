@@ -82,6 +82,7 @@ impl MeRoutes<'_, '_> {
             store: self.store,
             forms: self.forms,
             roles: self.roles,
+            kept: self.kept,
         }
     }
 

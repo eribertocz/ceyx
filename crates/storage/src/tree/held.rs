@@ -1,6 +1,7 @@
 //! The folder tree as a server read it: the state its acts are made on (STO-3.13).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
 
@@ -15,8 +16,8 @@ pub struct HeldTree {
     pub(super) last: Option<Step>,
     /// The step that holds the tree: the last one that is not void (STO-3.2).
     pub(super) state: Option<Step>,
-    /// The folders, by `id`, in increasing byte order of `id`.
-    pub(super) folders: BTreeMap<String, Folder>,
+    /// The folders, by `id`, in increasing byte order of `id`, shared with the parts kept.
+    pub(super) folders: BTreeMap<String, Arc<Folder>>,
     /// The content name of the part of each bucket that has a folder.
     pub(super) parts: BTreeMap<u8, ContentName>,
 }
@@ -38,12 +39,12 @@ impl HeldTree {
     /// The folder `id`, or `None`.
     #[must_use]
     pub fn folder(&self, id: &Identifier) -> Option<&Folder> {
-        self.folders.get(id.as_str())
+        self.folders.get(id.as_str()).map(Arc::as_ref)
     }
 
     /// Every folder, in increasing byte order of `id`.
     pub fn folders(&self) -> impl Iterator<Item = &Folder> {
-        self.folders.values()
+        self.folders.values().map(Arc::as_ref)
     }
 
     /// The content name of the part of `bucket`, or `None` when no folder is in it.

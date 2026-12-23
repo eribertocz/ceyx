@@ -17,13 +17,10 @@ mod refusal;
 mod search;
 mod slots;
 
-use std::sync::Arc;
-
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::EntryDocument;
 use ceyx_roles::Action;
-use ceyx_storage::tree::read_tree;
 
 use act::{NewEntry, create_entry, new_entry_id};
 use check::{checked_draft, dashboard_bytes};
@@ -73,7 +70,7 @@ pub async fn run_import(
     let wall = acts.writer.clock.wall_time();
     let (now, day) = (instant_of(wall)?, day_of(wall)?);
     let store = acts.reading.store;
-    let tree = Arc::new(read_tree(store, acts.reading.forms).await?);
+    let tree = acts.reading.tree().await?;
     let folder = match request.folder {
         Some(folder) => folder.clone(),
         None => personal_folder_id_in(&tree, &viewer.owner())?,
