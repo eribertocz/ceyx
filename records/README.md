@@ -21,18 +21,18 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 | What | Record | Bound | Data | Machine | Commit | Day |
 |---|---|---|---|---|---|---|
 | Memory of the index per item | 3172.4 bytes | 5368.7 bytes | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Memory of the index per item, a tenth of the data | 3195.5 bytes | 5368.7 bytes | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
+| Memory of the index per item, a tenth of the data | 3172.3 bytes | 5368.7 bytes | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
 | Requests to the store: importing a dashboard | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: renaming an item | 290 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: tagging an item | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: moving an item | 297 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: endorsing an item | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: removing an endorsement | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: deleting an item | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: recovering an item | 287 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: creating a folder | 274 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: renaming a folder | 294 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: moving a folder | 306 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: deleting a folder | 294 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: recovering a folder | 294 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: sharing a folder | 279 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
+| Requests to the store: renaming an item | 38 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: tagging an item | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: moving an item | 45 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: endorsing an item | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: removing an endorsement | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: deleting an item | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: recovering an item | 35 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: creating a folder | 22 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: renaming a folder | 42 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: moving a folder | 54 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: deleting a folder | 42 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: recovering a folder | 42 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: sharing a folder | 27 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |

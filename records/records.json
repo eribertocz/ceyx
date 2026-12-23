@@ -32,10 +32,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 3195.473,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 3172.279,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -72,10 +72,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 290.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 38.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -92,10 +92,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 283.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -112,10 +112,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 297.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 45.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -132,10 +132,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 283.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -152,10 +152,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 283.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -172,10 +172,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 283.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -192,10 +192,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 287.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 35.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -212,10 +212,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 274.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 22.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -232,10 +232,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 294.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 42.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -252,10 +252,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 306.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 54.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -272,10 +272,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 294.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 42.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -292,10 +292,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 294.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 42.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     },
     {
@@ -312,10 +312,10 @@
       "arguments": [
         "counts"
       ],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
-      "value": 279.0,
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 27.0,
       "fixed_work": null,
-      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
       "day": "2026-12-23"
     }
   ]
