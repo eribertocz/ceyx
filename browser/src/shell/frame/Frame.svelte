@@ -106,9 +106,11 @@
     if (next === isReadOnly) {
       return;
     }
-    const slides = [...(content?.children ?? [])]
-      .filter((part) => part instanceof HTMLElement && !part.hasAttribute("aria-live"))
-      .map((part) => ({ element: part as HTMLElement, old: part.getBoundingClientRect().top }));
+    const parts = document.querySelectorAll<HTMLElement>(`#${CONTENT} > :not([aria-live])`);
+    const slides = Array.from(parts, (element) => ({
+      element,
+      old: element.getBoundingClientRect().top,
+    }));
     pushing += 1;
     const push = pushing;
     isPushed = true;

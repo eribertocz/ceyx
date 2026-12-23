@@ -3,7 +3,7 @@
 // typed and not added is saved with the others, and a group typed and not added keeps the act from
 // going without it.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import "../base_components/resize_observer";
 import FolderView from "../../src/administration/folders/FolderView.svelte";
@@ -14,6 +14,7 @@ import { TestPorts, id } from "./ports.svelte";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 /** Draws the folder Sales, with the folder North and the dashboard Budget review in it. */
@@ -90,6 +91,17 @@ describe("what is typed in a dialog (UXQ-1.6, UXQ-1.9)", () => {
         "costs",
       ]),
     );
+  });
+
+  test("uxq_1_2_what_changes_scrolls_in_its_place_and_the_keyboard_reaches_it", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(192);
+    await drawSales();
+    const dialog = await openDialog("North", "Who can view, edit and manage");
+    const field = await type(dialog, /Group/, "finance");
+    await fireEvent.keyDown(field, { key: "Enter" });
+    const said = await within(dialog).findByText("No one gains or loses access.");
+    expect(said.closest(".preview")?.getAttribute("tabindex")).toBe("0");
   });
 
   test("uxq_1_6_access_is_not_applied_while_a_group_is_typed_and_not_added", async () => {
