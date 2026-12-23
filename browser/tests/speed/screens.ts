@@ -24,10 +24,16 @@ function press(name: string | RegExp): (page: Page) => Promise<void> {
   return (page) => page.getByRole("button", { name }).first().tap();
 }
 
-/** Opens the menu of the first row, then presses `act` in it. */
-function act(name: string): (page: Page) => Promise<void> {
+/** The button that opens the menu of the first item of a list, whose folders come first. */
+const ITEM = /^Actions for Item/;
+
+/** The button that opens the menu of the first folder of a list. */
+const FOLDER_ROW = /^Actions for Folder/;
+
+/** Opens the menu of the row whose button is `row`, then presses `name` in it. */
+function act(name: string, row = ITEM): (page: Page) => Promise<void> {
   return async (page) => {
-    await press(/^Actions for/)(page);
+    await press(row)(page);
     await settled(page);
     await page.getByRole("menuitem", { name, exact: true }).tap();
     await page.getByRole(name.startsWith("Forget") ? "alertdialog" : "dialog").waitFor();
@@ -45,14 +51,18 @@ export const SCREENS: readonly Screen[] = [
   { name: "The menu More", address: "/", reach: press("More") },
   { name: "Folders", address: "/folders" },
   { name: "A folder", address: FOLDER },
-  { name: "The menu of an item", address: FOLDER, reach: press(/^Actions for/) },
+  { name: "The menu of an item", address: FOLDER, reach: press(ITEM) },
   { name: "New folder", address: FOLDER, reach: press("New folder") },
   { name: "Import", address: FOLDER, reach: press("Import") },
   { name: "Rename", address: FOLDER, reach: act("Rename") },
   { name: "Tags", address: FOLDER, reach: act("Tags") },
   { name: "Move", address: FOLDER, reach: act("Move") },
   { name: "Move to the trash bin", address: FOLDER, reach: act("Move to the trash bin") },
-  { name: "Who can view", address: "/folders", reach: act("Who can view, edit and manage") },
+  {
+    name: "Who can view",
+    address: "/folders",
+    reach: act("Who can view, edit and manage", FOLDER_ROW),
+  },
   { name: "The Trash bin", address: "/trash" },
   { name: "Your activity", address: "/activity" },
   { name: "Preferences", address: "/preferences" },

@@ -30,9 +30,14 @@ async function reached(page: Page, screen: Screen): Promise<Control[]> {
 async function pressed(page: Page, screen: Screen, control: Control): Promise<Press> {
   const found = await reached(page, screen);
   expect(found[control.number], "the screen has the same controls each time").toEqual(control);
-  const target = controlOf(page, control.number);
-  await target.scrollIntoViewIfNeeded();
+  await controlOf(page, control.number).scrollIntoViewIfNeeded();
   await settled(page);
+  // A long list draws its rows anew when it is scrolled: one of the same kind is found again.
+  const same = (await controlsOf(page)).find(({ kind }) => kind === control.kind);
+  if (same === undefined) {
+    throw new Error(`${control.name} left the page when it was scrolled to`);
+  }
+  const target = controlOf(page, same.number);
   const events = await traced(page, WATCHED, async () => {
     await target.tap({ noWaitAfter: true });
     // A press may take longer than it is watched: its answer is waited for, however late.

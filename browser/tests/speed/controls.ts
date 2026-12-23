@@ -12,6 +12,8 @@ const MARK = "data-speed-control";
 export interface Control {
   /** Its number on the screen, the same each time the screen is opened. */
   readonly number: number;
+  /** Its kind, one of each on a screen: rows of a list have controls of the same kinds. */
+  readonly kind: string;
   /** Its name in the report. */
   readonly name: string;
 }
@@ -43,10 +45,13 @@ export function controlsOf(page: Page): Promise<Control[]> {
       const visible = { visibilityProperty: true, opacityProperty: true };
       return element.checkVisibility(visible) && width > 1 && isInPage;
     };
+    for (const marked of document.querySelectorAll(`[${mark}]`)) {
+      marked.removeAttribute(mark);
+    }
     const layers = [...document.querySelectorAll("[role=menu],[role=dialog],[role=alertdialog]")];
     const layer = layers.filter(isShown).at(-1) ?? document.body;
     const kinds = new Set<string>();
-    const found: { number: number; name: string }[] = [];
+    const found: { number: number; kind: string; name: string }[] = [];
     for (const element of layer.querySelectorAll(PRESSED)) {
       if (!isShown(element) || element.matches(":disabled, [aria-disabled=true]")) {
         continue;
@@ -63,7 +68,7 @@ export function controlsOf(page: Page): Promise<Control[]> {
       kinds.add(kind);
       const number = found.length;
       element.setAttribute(mark, String(number));
-      found.push({ number, name: `${component ?? role} "${text.slice(0, 40)}"` });
+      found.push({ number, kind, name: `${component ?? role} "${text.slice(0, 40)}"` });
     }
     return found;
   }, MARK);
