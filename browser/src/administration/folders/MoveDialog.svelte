@@ -42,7 +42,7 @@
   let chosen: string | undefined = $state();
   let step: MoveStep = $state("check");
   let preview: AccessPreviewDocument | undefined = $state();
-  const run = new ActRun([], properties.readAgain);
+  const run = new ActRun([], () => properties.readAgain());
 
   const nodes = $derived(
     treeNodesOf(properties.tree, leftOutOfMove(properties.tree, properties.item)),

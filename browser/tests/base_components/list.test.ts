@@ -41,7 +41,7 @@ describe("the List with columns (DSG-10.3)", () => {
   });
 
   test("dsg_10_3_the_test_case_12_sorting_by_a_header_sets_aria_sort", async () => {
-    const onSort = vi.fn();
+    const onSort = vi.fn<(sort: { column: string; direction: string }) => void>();
     const view = render(LongList, { props: { count: 10_000, onSort } });
     const header = view.getByRole("columnheader", { name: "Language" });
     expect(header.getAttribute("aria-sort")).toBe("none");
@@ -75,7 +75,7 @@ describe("the List with columns (DSG-10.3)", () => {
   });
 
   test("dsg_10_3_dsg_6_3_an_empty_list_draws_the_state_empty_with_its_action", async () => {
-    const onEmpty = vi.fn();
+    const onEmpty = vi.fn<() => void>();
     const view = render(LongList, { props: { count: 0, onEmpty } });
     expect(view.getByText("No results")).toBeTruthy();
     expect(view.getByText("There is nothing here yet.")).toBeTruthy();

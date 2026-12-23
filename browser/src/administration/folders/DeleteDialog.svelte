@@ -27,7 +27,7 @@
   const properties: Properties = $props();
 
   const catalog = catalogInUse();
-  const run = new ActRun([], properties.readAgain);
+  const run = new ActRun([], () => properties.readAgain());
 
   /** Sends the deletion, once. */
   async function act(): Promise<void> {

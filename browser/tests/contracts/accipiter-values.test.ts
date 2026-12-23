@@ -94,18 +94,14 @@ describe("the values of Accipiter", () => {
       ["5e-324", "5e-324"],
       ["0.1", "0.1"],
       ["9007199254740993", "9007199254740992"],
-      ["Infinity", undefined],
     ] as const;
     for (const [read, expected] of cases) {
-      if (expected === undefined) {
-        expect(findingsOf(`"member":${read}`)).toEqual([["CYX_CON_NOT_JSON", ""]]);
-        continue;
-      }
       const text = written(`"member":${read}`);
       expect(text, read).toBe(
         `{"contract":"ceyx.error","contract_version":"1.0.0","member":${expected}}`,
       );
     }
+    expect(findingsOf('"member":Infinity')).toEqual([["CYX_CON_NOT_JSON", ""]]);
   });
 
   test("con_1_27_a_value_is_kept_with_its_form", () => {

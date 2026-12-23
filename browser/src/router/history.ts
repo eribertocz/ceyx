@@ -89,10 +89,11 @@ export class Router {
     this.#tell();
   }
 
-  /** Tells every listener the current address. */
+  /** Tells the current address to every listener there is when it is called. */
   #tell(): void {
     const address = this.address;
-    for (const listener of [...this.#listeners]) {
+    const listeners = [...this.#listeners];
+    for (const listener of listeners) {
       listener(address);
     }
   }

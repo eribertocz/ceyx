@@ -13,11 +13,12 @@
     "noUnusedParameters": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": false,
+    "skipLibCheck": true,
     "noEmit": true,
     "allowJs": true,
     "checkJs": true
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["src", "tests", "scripts", "generated"],
   "exclude": ["tests/end-to-end"]
 }

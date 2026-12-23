@@ -12,9 +12,9 @@
 # lock file, the platform and the week, so that they start from an empty cache once a week
 # (CIN-3.14); each has a time limit of 60 minutes (CIN-3.15).
 #
-# CIN-3.18: the end-to-end cases run in four parallel parts of Playwright (`--shard=1/4` to
-# `--shard=4/4`), each a job on its own runner; every case still runs once, in every browser,
-# language and appearance. The last job, `full-matrix end-to-end`, passes only when the four
+# CIN-3.18: the end-to-end cases run in eight parallel parts of Playwright (`--shard=1/8` to
+# `--shard=8/8`), each a job on its own runner; every case still runs once, in every browser,
+# language and appearance. The last job, `full-matrix end-to-end`, passes only when the eight
 # parts passed, so the check keeps its name. A part that fails names its cases at the end of
 # its log, in the summary of the list reporter.
 #
@@ -83,7 +83,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   end-to-end-part:
-    name: full-matrix end-to-end part ${{ matrix.part }} of 4
+    name: full-matrix end-to-end part ${{ matrix.part }} of 8
     needs: previous
     if: ${{ needs.previous.outputs.passed != 'true' }}
     # TST-2.5 kinds 9 to 11, TST-2.3, CIN-3.18
@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -108,7 +108,7 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - env:
           PART: ${{ matrix.part }}
-        run: npm --prefix browser run full-matrix -- "--shard=${PART}/4"
+        run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is
       # taken from it. A part that passes uploads nothing.
@@ -123,7 +123,7 @@ jobs:
     name: full-matrix end-to-end
     needs: [previous, end-to-end-part]
     if: ${{ !cancelled() && needs.previous.outputs.passed != 'true' }}
-    # CIN-3.18: passes only when the four parts passed.
+    # CIN-3.18: passes only when the eight parts passed.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -36,7 +36,7 @@
   const properties: Properties = $props();
 
   let name = $state(untrack(() => properties.initial));
-  const run = new ActRun(["name"], properties.readAgain);
+  const run = new ActRun(["name"], () => properties.readAgain?.() ?? Promise.resolve());
   const typed = $derived(name.trim());
 
   /** Sends the act, once; its Primary Button is enabled only with a name. */
