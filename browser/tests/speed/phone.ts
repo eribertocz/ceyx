@@ -3,7 +3,7 @@
  * An ordinary phone (PRF-2.4): the processor slowed 4 times, from before the application loads,
  * and what is traced of it.
  */
-import type { CDPSession, Page } from "@playwright/test";
+import { expect, type CDPSession, type Page, type Request } from "@playwright/test";
 
 import { CATEGORIES, eventsOf, type TraceEvent } from "./trace";
 
@@ -17,32 +17,76 @@ export async function slowed(page: Page): Promise<CDPSession> {
   return session;
 }
 
+/** The address of the event stream, which stays open. */
+const EVENTS = "/api/v1/events";
+
+/** The longest a page that draws nothing waits to be looked at again, in milliseconds. */
+const LOOK_EVERY = 100;
+
+/** What each page asked for and was not answered yet. */
+const waiting = new WeakMap<Page, Set<Request>>();
+
+/** What `page` asked for and was not answered yet, followed from the first call on. */
+function waitingOf(page: Page): Set<Request> {
+  const known = waiting.get(page);
+  if (known !== undefined) {
+    return known;
+  }
+  const asked = new Set<Request>();
+  waiting.set(page, asked);
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname !== EVENTS) {
+      asked.add(request);
+    }
+  });
+  page.on("requestfinished", (request) => asked.delete(request));
+  page.on("requestfailed", (request) => asked.delete(request));
+  return asked;
+}
+
 /** Opens `address` in `page`, until its screen is drawn and nothing more is asked. */
 export async function opened(page: Page, address: string): Promise<void> {
+  // What the document that is left asked for is owed to nobody.
+  waitingOf(page).clear();
   await page.goto(address);
   await page.getByRole("main").waitFor();
   await settled(page);
 }
 
-/** Waits until `page` asks for nothing more and has drawn what came. */
-export async function settled(page: Page): Promise<void> {
-  // The event stream stays open, so the network is never idle: the main thread is asked instead.
+/** Waits until the main thread of `page` has nothing to do and no part of it waits. */
+async function quiet(page: Page): Promise<void> {
   await page.evaluate(
-    () =>
+    (every) =>
       new Promise<void>((resolve) => {
-        let quiet = 0;
+        let looks = 0;
         const look = (): void => {
           const busy = document.querySelector("[aria-busy=true]") !== null;
-          quiet = busy ? 0 : quiet + 1;
-          if (quiet > 3) {
+          looks = busy ? 0 : looks + 1;
+          if (looks > 3) {
             resolve();
           } else {
-            requestIdleCallback(look);
+            // A page that draws nothing may never be called idle, so the wait has an end.
+            requestIdleCallback(look, { timeout: every });
           }
         };
-        requestIdleCallback(look);
+        requestIdleCallback(look, { timeout: every });
       }),
+    LOOK_EVERY,
   );
+}
+
+/**
+ * Waits until `page` asks for nothing more and has drawn what came. A screen goes on reading
+ * after it is drawn, as the tree of 10 000 folders does page by page: a press meanwhile would
+ * measure that work too, and another part of it each time.
+ */
+export async function settled(page: Page): Promise<void> {
+  const asked = waitingOf(page);
+  const left = async (): Promise<number> => {
+    await quiet(page);
+    return asked.size;
+  };
+  await expect.poll(left, { message: "the screen asks for nothing more" }).toBe(0);
 }
 
 /** The events of the trace of `page` while `act` is done and `lasts` milliseconds after. */

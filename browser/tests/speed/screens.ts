@@ -7,6 +7,7 @@
 import type { Page } from "@playwright/test";
 
 import { LONG_FOLDER } from "./data";
+import { settled } from "./phone";
 
 /** A screen, or a state of one that a press opens. */
 export interface Screen {
@@ -27,6 +28,7 @@ function press(name: string | RegExp): (page: Page) => Promise<void> {
 function act(name: string): (page: Page) => Promise<void> {
   return async (page) => {
     await press(/^Actions for/)(page);
+    await settled(page);
     await page.getByRole("menuitem", { name, exact: true }).tap();
     await page.getByRole(name.startsWith("Forget") ? "alertdialog" : "dialog").waitFor();
   };

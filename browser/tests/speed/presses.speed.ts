@@ -13,7 +13,7 @@ import { judge } from "./judge";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
 
-/** How long after a press what it does is watched, in milliseconds. */
+/** How long what a press does is watched once it was answered, in milliseconds. */
 const WATCHED = 600;
 
 /** Opens `screen` in `page` and reaches its state. */
@@ -33,7 +33,12 @@ async function pressed(page: Page, screen: Screen, control: Control): Promise<Pr
   const target = controlOf(page, control.number);
   await target.scrollIntoViewIfNeeded();
   await settled(page);
-  const press = pressOf(await traced(page, WATCHED, () => target.tap({ noWaitAfter: true })));
+  const events = await traced(page, WATCHED, async () => {
+    await target.tap({ noWaitAfter: true });
+    // A press may take longer than it is watched: its answer is waited for, however late.
+    await page.waitForFunction(() => true);
+  });
+  const press = pressOf(events);
   if (press === undefined) {
     throw new Error(`the trace holds no press of ${control.name}`);
   }
