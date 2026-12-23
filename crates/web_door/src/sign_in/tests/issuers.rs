@@ -154,3 +154,25 @@ async fn rel_5_3_test_case_23_a_group_of_an_entry_with_a_prefix_gives_no_role_by
     let refused = failure_page_of("CYX_SIGN_NO_ROLE").with_cookie(attempt_cleared());
     assert_eq!(reply, refused, "partner/bi-authors is not bi-authors");
 }
+
+#[tokio::test]
+async fn adm_6_11_adm_6_4_the_sign_ins_of_every_entry_are_counted_together_by_outcome_alone() {
+    let server = two_issuers();
+    let feed = server.feed().await;
+    let routes = server.routes(&feed);
+    let cookie = attempt_cookie();
+    // One started at `partner`, one whose provider is down, one sent back to choose.
+    for target in [
+        "/signin?issuer=partner",
+        "/signin?issuer=main",
+        "/signin?issuer=nobody",
+    ] {
+        let _ = get(&routes, target, &[]).await;
+    }
+    let target = return_at("/signin/return/partner");
+    let _ = get(&routes, &target, &[("Cookie", &cookie)]).await;
+    // A return address of no entry is an unknown path, not a sign-in.
+    let unknown = return_at("/signin/return/nobody");
+    let _ = get(&routes, &unknown, &[("Cookie", &cookie)]).await;
+    assert_eq!(*server.refusals.1.lock().unwrap(), ["unavailable", "ok"]);
+}

@@ -177,6 +177,14 @@ impl OtlpExport {
             .map_or_else(Metrics::disabled, |metrics| metrics.handle.clone())
     }
 
+    /// Has `read` record the gauges that are read, not counted, just before each call of the
+    /// metrics; the first `read` given stays. Without a metrics destination it is never called.
+    pub fn read_gauges(&self, read: impl Fn(&Metrics) + Send + Sync + 'static) {
+        if let Some(metrics) = &self.metrics {
+            let _ = metrics.gauges.set(Box::new(read));
+        }
+    }
+
     /// The items of `signal` dropped since the start (ADM-6.10).
     #[must_use]
     pub fn dropped(&self, signal: Signal) -> u64 {

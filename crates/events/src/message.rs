@@ -20,6 +20,9 @@ pub const MOST_EVENT_BYTES: usize = 2_048;
 /// (CON-33.3).
 pub const KEEP_ALIVE: &[u8] = b":\n";
 
+/// The comment that ends a stream of a server that is stopping (CON-33.4).
+pub const CLOSING: &[u8] = b": closing\n";
+
 /// One event to send: what it says, where the stream was, and the detail of `session_ending`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant};
 
-use crate::store::{CreateOutcome, ObjectName, ObjectStore, StoreFuture};
+use crate::store::{CreateOutcome, ObjectName, ObjectStore, StoreFuture, StoreTelemetry};
 
 /// The time after its announcement within which an act sends the "create" of its step, and any
 /// repeat of it (STO-3.16).
@@ -78,5 +78,8 @@ impl ObjectStore for DeadlineStore<'_> {
 
     fn delete<'b>(&'b self, name: &'b ObjectName) -> StoreFuture<'b, ()> {
         self.store.delete(name)
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        self.store.telemetry()
     }
 }

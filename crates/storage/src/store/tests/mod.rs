@@ -18,6 +18,7 @@ mod s3_location;
 mod s3_neighbor;
 mod s3_read;
 mod s3_signature;
+mod telemetry;
 mod web_identity;
 
 use std::path::{Path, PathBuf};

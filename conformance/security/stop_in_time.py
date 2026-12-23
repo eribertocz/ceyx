@@ -1,6 +1,6 @@
 """Delivery test case 19 (REL-4.5): the signal to stop with 100 streams open, a request in course
 and a store that no longer answers. The server ends with 0 within 60 seconds, `server.drain` at
-its default. `crates/ceyx/tests/stopping.rs` runs it on every platform, Windows included, so its
+its default, and OTLP destinations that never answer (ADM-6.10). `crates/ceyx/tests/stopping.rs` runs it on every platform, Windows included, so its
 name is not one the cases of the job `security` are found by."""
 import contextlib
 import http.client
@@ -15,6 +15,7 @@ from conformance.security.isolation import EventStream
 from conformance.security.library import KeptConnection, Person, request_document, with_people
 from conformance.security.library import ADMINISTRATORS_GROUP, LIMITS
 from conformance.security.object_store import ObjectStore, ObjectStoreServer
+from conformance.security.otlp import Receiver
 from conformance.security.pki import Certificates
 from conformance.security.provider import Provider
 
@@ -48,8 +49,10 @@ class StopInTime(unittest.TestCase):
         self.provider = self.stack.enter_context(Provider(self.certificates))
         self.store = self.stack.enter_context(ObjectStore(self.certificates))
         self.stack.callback(self.store.answering.set)
+        self.receiver = self.stack.enter_context(Receiver(self.certificates, silent=True))
+        extra = LIMITS + self.receiver.configuration("logs", "traces", "metrics")
         self.server = with_people(SilentStoreServer(
-            f"{self.folder}/server", self.certificates, self.provider, LIMITS, self.store))
+            f"{self.folder}/server", self.certificates, self.provider, extra, self.store))
 
     def person(self, number):
         """The person `number`, an administrator who just signed in."""
@@ -91,9 +94,12 @@ class StopInTime(unittest.TestCase):
         self.assertTrue(all(stream.thread.is_alive() for stream in streams), "a stream closed before the signal")
 
         self.assert_stops_in_time()
+        for signal in ("traces", "metrics"):
+            self.assertTrue(self.receiver.bodies(signal), f"no call of {signal}")
         for stream in streams:
             stream.thread.join(STOP_WITHIN_SECONDS)
             self.assertFalse(stream.thread.is_alive(), "a stream outlived the server")
+            self.assertEqual(stream.lines[-1], ": closing\n", "CON-33.4")
             stream.close()
 
     def test_rel_4_5_a_store_silent_since_the_start_never_delays_the_signal(self):
