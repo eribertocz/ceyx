@@ -542,7 +542,7 @@ jobs:
     # 4 times, in the Chromium of the container of Playwright 1.66.0 pinned by its digest, as an
     # unprivileged user. It needs no store.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -556,6 +556,8 @@ jobs:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-browser-speed-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
       - run: npm --prefix browser ci --no-audit --no-fund
+      - name: The processor of the runner
+        run: grep --max-count=1 'model name' /proc/cpuinfo
       - run: npm --prefix browser run speed
 
   upgrade:

@@ -7,7 +7,7 @@
  */
 import { test, type CDPSession, type Page } from "@playwright/test";
 
-import { controlOf, controlsOf } from "./controls";
+import { controlsOf, shown } from "./controls";
 import { figuresOf } from "./figures";
 import { heapOf, type Memory } from "./heap";
 import { judge } from "./judge";
@@ -58,9 +58,9 @@ async function gone(page: Page, address: string): Promise<void> {
 /** Uses the screen of `page`: opens each menu it has, and closes it. */
 async function used(page: Page): Promise<void> {
   for (const control of await controlsOf(page)) {
-    const target = controlOf(page, control.number);
-    if ((await target.getAttribute("aria-haspopup").catch(() => null)) !== null) {
-      await target.click();
+    if (control.opens) {
+      await (await shown(page, control)).click();
+      await settled(page);
       await page.keyboard.press("Escape");
       await settled(page);
     }
@@ -103,7 +103,7 @@ for (const screen of WALKED) {
         memory: (last.held / kept) * 100,
         detached: names.length,
       }),
-      [recordVerdict(record, last.whole, publishedRecords())],
+      { others: [recordVerdict(record, last.whole, publishedRecords())] },
     );
   });
 }

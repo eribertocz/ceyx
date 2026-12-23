@@ -9,6 +9,7 @@ use ceyx_commands::Ports;
 use ceyx_configuration::{Registry, SystemSecretSource};
 use ceyx_crypto::SystemRandomness;
 use ceyx_sign_in::attempt::ProviderCalls;
+use ceyx_telemetry::LogLines;
 
 use super::provider::InventedProvider;
 use super::server::{StopSignal, WebServer, signal_to_stop};
@@ -39,6 +40,13 @@ fn operating_system_signal() -> StopSignal {
     Box::pin(signal_to_stop())
 }
 
+/// Makes `lines` the subscriber of the process, so that the log of a server says why it did what a
+/// night or a measurement found (REL-4.7).
+fn install_log(lines: LogLines) {
+    // It is installed once, by the one server a process serves.
+    let _ = tracing::subscriber::set_global_default(lines);
+}
+
 /// Runs the command of the arguments.
 pub(crate) fn ceyx() -> ExitCode {
     let shift = Shift::default();
@@ -56,7 +64,7 @@ pub(crate) fn ceyx() -> ExitCode {
         clock: Arc::clone(&clock),
         randomness: Arc::clone(&randomness),
         signal: Box::new(operating_system_signal),
-        install_log: |_| {},
+        install_log,
     };
     let variable = |name: &str| std::env::var(name).ok();
     let ports = Ports {
@@ -72,7 +80,7 @@ pub(crate) fn ceyx() -> ExitCode {
         std::env::var_os,
         &SystemSecretSource,
         &ports,
-        &mut std::io::stdout().lock(),
+        &mut std::io::stdout(),
     );
     ExitCode::from(status.code())
 }

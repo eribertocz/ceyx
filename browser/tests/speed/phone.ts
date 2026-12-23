@@ -53,15 +53,23 @@ export async function opened(page: Page, address: string): Promise<void> {
   await settled(page);
 }
 
-/** Waits until the main thread of `page` has nothing to do and no part of it waits. */
+/** Waits until the main thread of `page` has nothing to do, no part of it waits and none moves. */
 async function quiet(page: Page): Promise<void> {
   await page.evaluate(
     (every) =>
       new Promise<void>((resolve) => {
         let looks = 0;
         const look = (): void => {
-          const busy = document.querySelector("[aria-busy=true]") !== null;
-          looks = busy ? 0 : looks + 1;
+          const waits = document.querySelector("[aria-busy=true]") !== null;
+          // The marks of waiting turn without end: they are in what waits.
+          const moves = document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === "running" &&
+                animation.effect?.getComputedTiming().endTime !== Infinity,
+            );
+          looks = waits || moves ? 0 : looks + 1;
           if (looks > 3) {
             resolve();
           } else {

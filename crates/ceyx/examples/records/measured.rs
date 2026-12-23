@@ -35,6 +35,13 @@ impl Measured {
         }
     }
 
+    /// The time of the fixed work before and after what was measured (PRF-8.3), whose value is
+    /// the slower of the two: a machine that slowed down in the middle is seen.
+    pub(crate) fn fixed_work(before: Duration, after: Duration) -> Self {
+        // The value of two runs is the greater, as `value` takes it.
+        Self::times("fixed_work", &[before, after])
+    }
+
     /// The median of the runs.
     pub(crate) fn value(&self) -> f64 {
         let mut sorted = self.runs.clone();

@@ -21,6 +21,8 @@ mod counts;
 #[cfg_attr(test, expect(dead_code, reason = "the tests have a size of their own"))]
 mod data;
 mod day;
+#[cfg_attr(test, expect(dead_code, reason = "a test does not time the work"))]
+mod fixed_work;
 mod heaviest;
 #[path = "../chaos/installation/mod.rs"]
 #[expect(
@@ -46,6 +48,8 @@ mod memory_store;
 mod opened;
 #[path = "../../../maintenance/examples/library_load/people.rs"]
 mod people;
+#[cfg(not(test))]
+mod person;
 #[cfg(not(test))]
 mod run;
 #[path = "../../../maintenance/examples/library_load/seeded.rs"]
