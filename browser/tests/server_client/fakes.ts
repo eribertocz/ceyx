@@ -10,6 +10,8 @@ export interface SentRequest {
   readonly url: string;
   /** The method. */
   readonly method: string;
+  /** Whether the cache of the browser may take part, as `fetch` was told. */
+  readonly cache: RequestCache | undefined;
   /** The headers sent. */
   readonly headers: Headers;
 }
@@ -39,6 +41,7 @@ export class FakeServer {
     const request = {
       url,
       method: init.method ?? "GET",
+      cache: init.cache,
       headers: new Headers(init.headers),
     };
     this.sent.push(request);

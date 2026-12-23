@@ -65,6 +65,15 @@ describe("the event stream read with fetch", () => {
     expect(sent?.headers.has("Last-Event-ID")).toBe(false);
   });
 
+  test("rel_6_4_the_stream_of_a_tab_never_waits_for_that_of_another", async () => {
+    const server = new FakeServer([streamAnswer([], true)]);
+    const stream = streamOf(server, new FakeTimers((length) => length === IDLE));
+    stream.start();
+    await settle();
+    stream.close();
+    expect(server.sent[0]?.cache).toBe("no-store");
+  });
+
   test("con_33_2_a_reconnection_sends_the_last_id_seen", async () => {
     const received = new Received();
     const server = new FakeServer([
