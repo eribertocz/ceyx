@@ -48,7 +48,7 @@ pub(super) fn keys_of_0_3_0() -> Vec<KeySpec> {
 
 /// Rule 1 of CFG-1.9 in 0.3.0: the table `keys` requires `sessions` and `signing`.
 fn tables_of_0_3_0_are_written(configuration: &Configuration) -> Vec<Finding> {
-    missing_tables(configuration, tables_requiring(&KEYS_REQUIRED))
+    missing_tables(configuration, &tables_requiring(&KEYS_REQUIRED))
 }
 
 /// `roles.shareable_groups` (CFG-3.8), left out empty, and `keys.signing` (CFG-3.23), 1 to 4

@@ -43,8 +43,8 @@ Ceyx never prints or logs a secret (PRI-15, ADM-6.3).
 
 ### A minimal configuration of 0.4.0
 
-The tables `storage`, `server`, `identity`, `keys` and `accipiter` are required (CFG-1.9). With a
-local folder as the store, a configuration of 0.4.0 can be as small as this:
+The tables `storage`, `server`, `identity` and `keys` are required (CFG-1.9). With a local folder
+as the store, a configuration of 0.4.0 can be as small as this:
 
 ```toml
 [storage]
@@ -98,8 +98,8 @@ the server does not start until the file is changed:
 | `server.listen` | `server.listen_address` and `server.listen_port` |
 | `identity.issuer`, `identity.client_id`, `identity.client_secret`, `identity.client_key`, `identity.algorithms`, `identity.logout_hint`, `identity.groups_claim`, `identity.groups_from` | The same name in the first entry of `identity.issuers`, which also needs an `id` |
 
-`accipiter.address` is required from 0.4.0 (CFG-4.1), and `accipiter.resource`, when it is left
-out, has its value (REL-3.1). Every other key of 0.3.0 stays as it is.
+Every other key of 0.3.0 stays as it is. `accipiter.address` is new; a file of 0.3.0 starts without
+it (REL-3.9). With it, `accipiter.resource` may be left out and has its value (REL-3.1).
 
 One file of 0.3.0:
 

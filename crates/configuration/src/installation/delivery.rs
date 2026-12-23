@@ -53,16 +53,13 @@ impl Registry {
     /// ```
     /// use ceyx_configuration::{Registry, read};
     ///
-    /// let refused = read(
-    ///     "[server]\nlisten = \"127.0.0.1:8443\"\n",
-    ///     &Registry::installation_0_4_0(),
-    /// )
-    /// .unwrap_err();
-    /// assert_eq!(refused.findings()[0].place(), "/server/listen");
-    /// assert_eq!(
-    ///     refused.findings()[0].accepted(),
-    ///     ["/server/listen_address", "/server/listen_port"]
-    /// );
+    /// let file = "[identity]\nissuer = \"https://id.example.com\"\n";
+    /// let refused = read(file, &Registry::installation_0_4_0()).unwrap_err();
+    /// let [finding] = refused.findings() else {
+    ///     panic!("one finding");
+    /// };
+    /// assert_eq!(finding.place(), "/identity/issuer");
+    /// assert_eq!(finding.accepted(), ["/identity/issuers/0/issuer"]);
     /// ```
     #[must_use]
     pub fn installation_0_4_0() -> Self {
@@ -79,12 +76,18 @@ impl Registry {
             each_entry_proves_itself,
             server::development_address_is_local,
         );
-        rules.extend([development_listens_locally, one_entry_is_served]);
+        rules.extend([
+            accipiter_is_named,
+            development_listens_locally,
+            one_entry_is_served,
+        ]);
+        let mut required_tables = required_tables_of_0_2_0();
+        required_tables.retain(|table| *table != ACCIPITER);
         Self::of_version(
             sorted(keys),
             rules,
             vec![complete_storage, complete_accipiter],
-            required_tables_of_0_2_0(),
+            required_tables,
         )
         .with_leaving(leaving)
     }
@@ -118,7 +121,8 @@ fn server_keys() -> Vec<KeySpec> {
 }
 
 /// The new and changed keys of `identity`, `roles`, `keys` and `accipiter` (REL-3.1). The
-/// default of `accipiter.resource` is computed ([`complete_accipiter`]).
+/// default of `accipiter.resource` is computed ([`complete_accipiter`]), and `accipiter.address`
+/// is required as [`accipiter_is_named`] says.
 fn other_keys() -> Vec<KeySpec> {
     let accipiter = |key, kind, default| spec(KeyPath::known(ACCIPITER, key), kind, default);
     let secrets = |key| {
@@ -148,7 +152,7 @@ fn other_keys() -> Vec<KeySpec> {
         ),
         secrets("sessions"),
         secrets("signing"),
-        accipiter("address", ValueKind::HttpsAddress, KeyDefault::Required),
+        accipiter("address", ValueKind::HttpsAddress, KeyDefault::Optional),
         accipiter(
             "resource",
             ValueKind::Text { least: 1, most: 64 },
@@ -175,18 +179,29 @@ fn leaving_keys() -> Vec<LeavingKey> {
         .collect()
 }
 
-/// Rule 1 of CFG-1.9 in 0.4.0: `identity` requires `issuers`, `keys` its two keys and
-/// `accipiter` its address.
+/// Rule 1 of CFG-1.9 in 0.4.0: `identity` requires `issuers` and `keys` its two keys. The table
+/// `accipiter` may be left out (REL-3.9).
 fn tables_of_0_4_0_are_written(configuration: &Configuration) -> Vec<Finding> {
     missing_tables(
         configuration,
-        [
+        &[
             (SERVER, &server::REQUIRED),
             (IDENTITY, &[ISSUERS]),
             (KEYS, &KEYS_REQUIRED),
-            (ACCIPITER, &["address"]),
         ],
     )
+}
+
+/// `accipiter.address` is required when the table `accipiter` is written (CFG-1.3), unless it
+/// writes `resource`, all a file of 0.3.0 holds there: such a file needs no other key (REL-3.9).
+fn accipiter_is_named(configuration: &Configuration) -> Vec<Finding> {
+    let written = |key| configuration.is_written(&KeyPath::known(ACCIPITER, key));
+    if configuration.is_table_written(ACCIPITER) && !written("address") && !written("resource") {
+        let address = KeyPath::known(ACCIPITER, "address");
+        vec![Finding::invalid(&address, Vec::new())]
+    } else {
+        Vec::new()
+    }
 }
 
 /// Rule 2 of CFG-1.9 for each issuer entry (REL-3.4): exactly one of `client_secret` and

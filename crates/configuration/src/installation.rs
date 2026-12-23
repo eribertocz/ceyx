@@ -138,7 +138,7 @@ fn cross_rules_with(
 /// Rule 1 of CFG-1.9: the tables `server`, `identity`, `keys` and `accipiter` are required;
 /// each missing one is a finding at its table, accepting its required keys.
 fn tables_of_0_2_0_are_written(configuration: &Configuration) -> Vec<Finding> {
-    missing_tables(configuration, tables_requiring(&people::KEYS_REQUIRED))
+    missing_tables(configuration, &tables_requiring(&people::KEYS_REQUIRED))
 }
 
 /// The four tables of rule 1 of CFG-1.9 with the keys each requires up to 0.3.0, the table
@@ -158,10 +158,10 @@ const fn tables_requiring<'keys>(
 /// keys it requires.
 fn missing_tables(
     configuration: &Configuration,
-    tables: [(&'static str, &[&str]); 4],
+    tables: &[(&'static str, &[&str])],
 ) -> Vec<Finding> {
     tables
-        .into_iter()
+        .iter()
         .filter(|(table, _)| !configuration.is_table_written(table))
         .map(|(table, required)| {
             Finding::new(

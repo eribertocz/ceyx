@@ -78,9 +78,9 @@ struct SingleKeys {
     written_keys: BTreeSet<KeyPath>,
     /// The findings.
     findings: Vec<Finding>,
-    /// Whether the file writes a key that left the registry (REL-3.9): it is then a file of the
-    /// version before.
-    is_of_the_version_before: bool,
+    /// The places of the keys that replace those the file writes and that left the registry
+    /// (REL-3.9).
+    replacements: Vec<String>,
 }
 
 impl SingleKeys {
@@ -96,7 +96,7 @@ impl SingleKeys {
                     Err(findings) => self.findings.extend(findings),
                 }
             } else if let Some(leaving) = registry.leaving(table_name, key_name) {
-                self.is_of_the_version_before = true;
+                self.replacements.extend_from_slice(&leaving.replaced_by);
                 self.findings
                     .push(Finding::invalid(&leaving.path, leaving.replaced_by.clone()));
             } else {
@@ -107,9 +107,9 @@ impl SingleKeys {
     }
 
     /// Gives each key the file leaves out its constant default; a required key is a finding
-    /// when its table is used, that is when the file holds that table with at least one key. In
-    /// a file of the version before, a key this version requires besides is not one: the keys
-    /// that left are told first (REL-3.9).
+    /// when its table is used, that is when the file holds that table with at least one key. The
+    /// key that holds what replaces a key that left, as `identity.issuers` does, is not one
+    /// while the file writes that key: its finding already names it (REL-3.9).
     fn add_defaults(&mut self, registry: &Registry, file: &toml::Table) {
         for spec in registry.keys() {
             let table = file.get(spec.path.table()).and_then(toml::Value::as_table);
@@ -121,7 +121,7 @@ impl SingleKeys {
                     self.values.insert(spec.path.clone(), default.clone());
                 }
                 KeyDefault::Required
-                    if !self.is_of_the_version_before
+                    if !self.is_replacement(&spec.path)
                         && table.is_some_and(|table| !table.is_empty()) =>
                 {
                     self.findings.push(unknown(&spec.path.pointer()));
@@ -129,6 +129,14 @@ impl SingleKeys {
                 KeyDefault::Required | KeyDefault::Optional => {}
             }
         }
+    }
+
+    /// Whether `path` holds a key that replaces one the file writes and that left the registry.
+    fn is_replacement(&self, path: &KeyPath) -> bool {
+        let inside = format!("{}/", path.pointer());
+        self.replacements
+            .iter()
+            .any(|place| place.starts_with(&inside))
     }
 }
 

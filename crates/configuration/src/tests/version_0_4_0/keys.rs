@@ -190,6 +190,23 @@ fn rel_3_1_the_resource_of_accipiter_is_its_address_unless_it_is_written() {
 }
 
 #[test]
+fn rel_3_9_the_table_accipiter_may_be_left_out_or_hold_what_0_3_0_wrote() {
+    assert!(changed(&[("accipiter", "-")]).is_empty());
+    let of_0_3_0 = [
+        ("accipiter", "-address"),
+        ("accipiter", "resource = \"accipiter\""),
+    ];
+    assert!(changed(&of_0_3_0).is_empty());
+    let neither = [
+        ("accipiter", "-address"),
+        ("accipiter", "version = \"0.2.0\""),
+    ];
+    assert_eq!(changed(&neither), one("/accipiter/address", &[]));
+    let schema = schema_text(&Registry::installation_0_4_0());
+    assert!(schema.contains("\"required\":[\"identity\",\"keys\",\"server\",\"storage\"]"));
+}
+
+#[test]
 fn rel_3_7_the_version_of_accipiter_may_be_left_out() {
     let left_out = read_0_4_0(&file(&[])).unwrap();
     assert!(left_out.value(&key("accipiter.version")).is_none());
@@ -244,7 +261,7 @@ fn rel_3_8_development_mode_listens_only_on_this_machine() {
 
 #[test]
 fn rel_3_1_each_missing_table_accepts_the_keys_0_4_0_requires() {
-    let cases: [(&str, &str, &[&str]); 4] = [
+    let cases: [(&str, &str, &[&str]); 3] = [
         (
             "server",
             "/server",
@@ -252,7 +269,6 @@ fn rel_3_1_each_missing_table_accepts_the_keys_0_4_0_requires() {
         ),
         ("identity", "/identity", &["issuers"]),
         ("keys", "/keys", &["sessions", "signing"]),
-        ("accipiter", "/accipiter", &["address"]),
     ];
     for (table, place, required) in cases {
         assert_eq!(changed(&[(table, "-")]), one(place, required));

@@ -75,6 +75,24 @@ fn rel_3_9_a_key_that_leaves_is_refused_beside_the_one_that_replaces_it() {
 }
 
 #[test]
+fn rel_3_9_only_the_issuers_may_be_missing_while_a_key_that_leaves_is_written() {
+    let mut changes = LEAVING.to_vec();
+    changes.push(("server", "-tls_key"));
+    changes.push(("keys", "-signing"));
+    let found = findings(&file_0_2_0(&changes));
+    assert_eq!(found.len(), 10);
+    assert!(found.contains(&("/server/tls_key".to_owned(), Vec::new())));
+    assert!(found.contains(&("/keys/signing".to_owned(), Vec::new())));
+    let only_listen = [
+        ("server", "listen = \"127.0.0.1:8443\""),
+        ("identity", "-issuers"),
+        ("identity", "other = 1"),
+    ];
+    let found = changed(&only_listen);
+    assert!(found.contains(&("/identity/issuers".to_owned(), Vec::new())));
+}
+
+#[test]
 fn rel_3_9_what_else_is_wrong_in_the_file_is_told_too() {
     let mut changes = LEAVING.to_vec();
     changes.push(("session", "idel = \"2h\""));
