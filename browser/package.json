@@ -11,7 +11,7 @@
     "typecheck": "npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && npm run declarations && npm run components && npm run components -- --tsconfig tests/end-to-end/tsconfig.json",
     "declarations": "find src -name '*.d.ts' -exec tsc --ignoreConfig --noEmit --strict --skipLibCheck false --lib ES2023,DOM {} +",
     "components": "svelte-check --fail-on-warnings --output human",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
+    "lint": "oxlint --format default --deny-warnings --report-unused-disable-directives",
     "test": "npm run icons && npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && vitest run",
     "coverage": "npm run icons && npm run generate -- tests/contracts/schemas ../crates/contracts/build/test_schemas && vitest run --coverage",
     "format": "prettier --check .",
