@@ -1,6 +1,7 @@
 <!--
   Forget a person (NAV-15.4, CON-19.3): an `alertdialog`, which Escape does not close, that says
-  `admin.people.forget.what` and acts only by its Button `admin.people.forget.confirm`.
+  `admin.people.forget.what` and acts only by its Button `admin.people.forget.confirm`,
+  drawn as what takes something away, with the first focus on Cancel (DSG-12.6).
 -->
 <script lang="ts">
   import { Dialog, catalogInUse, textIn } from "../../base_components";
@@ -40,22 +41,19 @@
   }
 </script>
 
-<Dialog title="admin.people.forget" open={true} kind="alertdialog" onClose={properties.onClose}>
-  <p class="text">
+<Dialog title="admin.people.forget" icon="user-x" removes={true} open={true} kind="alertdialog">
+  <p class="ceyx-muted">
     {textIn(catalog, { key: "admin.people.forget.what", arguments: { name } })}
   </p>
-  <DialogButtons
-    act={{ key: "admin.people.forget.confirm", arguments: { name } }}
-    enabled={true}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void forget()}
-    onCancel={properties.onClose}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      removes={true}
+      act={{ key: "admin.people.forget.confirm", arguments: { name } }}
+      enabled={true}
+      sending={run.sending}
+      refusal={run.atTop}
+      onAct={() => void forget()}
+      onCancel={properties.onClose}
+    />
+  {/snippet}
 </Dialog>
-
-<style>
-  .text {
-    margin: 0;
-  }
-</style>

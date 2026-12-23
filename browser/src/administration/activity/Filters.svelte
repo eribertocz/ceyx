@@ -33,7 +33,7 @@
   };
 </script>
 
-<div class="filters">
+<div class="ceyx-filters">
   <Select
     label="activity.range"
     options={RANGES.map((range) => ({ value: range, text: RANGE_TEXTS[range] }))}
@@ -61,12 +61,3 @@
     onChoose={(value) => onFilter({ ...filters, outcome: chosenOutcome(value) })}
   />
 </div>
-
-<style>
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-16);
-  }
-</style>

@@ -8,6 +8,7 @@ import type { Identifier } from "../../contracts";
 import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
 import { type ShownFailure, shownFailure } from "./failure";
 import { personalFolderList, readEveryPage } from "../people/listing.svelte";
+import type { PersonalFolder } from "../people/person";
 import { type LibraryItem, entryItem, folderItem } from "./items";
 import { PAGE_SIZE, PagedList } from "./paged.svelte";
 import type { FolderPorts } from "./ports";
@@ -25,7 +26,9 @@ export type TreeState =
 /** The open folder of the screen of folders. */
 export class FolderListing {
   /** The tree of every folder the person may view. */
-  tree: TreeState = $state({ kind: "loading" });
+  tree: TreeState = $state.raw({ kind: "loading" });
+  /** The personal folders of everyone, in Administration (NAV-15.3). */
+  personal: readonly PersonalFolder[] = $state.raw([]);
   /** The order of the entries. */
   order: EntryOrder = $state("name");
   /** The entries of the open folder, read in pages. */
@@ -66,7 +69,7 @@ export class FolderListing {
    * `everyone` when given, by their `id`s (NAV-15.3).
    */
   async readTree(everyone?: readonly string[]): Promise<void> {
-    this.tree = { kind: "loading" };
+    this.#waitForTree();
     const reading = await readEveryFolder(this.#ports.calls);
     this.tree =
       reading.kind === "read"
@@ -79,7 +82,7 @@ export class FolderListing {
    * `GET /admin/personal_folders`, whose order the personal folders of everyone take.
    */
   async readTreeOfEveryone(): Promise<void> {
-    this.tree = { kind: "loading" };
+    this.#waitForTree();
     const personal = personalFolderList(this.#ports.calls);
     await personal.load();
     await readEveryPage(personal);
@@ -87,7 +90,15 @@ export class FolderListing {
       this.tree = { kind: "failed", failure: personal.failure };
       return;
     }
+    this.personal = personal.items;
     await this.readTree(personal.items.map((each) => each.folder.text));
+  }
+
+  /** The tree is being read: the one on screen stays until then. */
+  #waitForTree(): void {
+    if (this.tree.kind !== "read") {
+      this.tree = { kind: "loading" };
+    }
   }
 
   /** Sorts the entries by `order`, reading their first page again; no step of the history. */

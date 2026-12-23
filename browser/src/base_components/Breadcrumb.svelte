@@ -35,13 +35,15 @@
     {#each items.links as folder, index (folder.href)}
       <li>
         {#if index > 0}<Icon name="chevron-right" size={16} />{/if}
-        <Link text={folder.name} href={folder.href} />
+        <Link text={folder.name} href={folder.href} names="path" />
       </li>
     {/each}
     {#if items.current !== undefined}
       <li>
         {#if items.links.length > 0}<Icon name="chevron-right" size={16} />{/if}
-        <span class="current" aria-current="page">{shownIn(catalog, items.current.name)}</span>
+        <span class="current ceyx-strong" aria-current="page">
+          {shownIn(catalog, items.current.name)}
+        </span>
       </li>
     {/if}
   </ol>
@@ -52,13 +54,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
-    margin: 0;
+    gap: var(--space-2);
+    /* The first name, whose link has room around it, starts where the page does. */
+    margin: 0 0 0 calc(var(--space-4) * -1);
     padding: 0;
     list-style: none;
+    color: var(--color-text-muted);
     font-family: var(--font-size-text-font-family);
-    font-size: var(--font-size-text-font-size);
-    line-height: var(--font-size-text-line-height);
+    font-size: var(--font-size-table-value-font-size);
+    line-height: var(--font-size-table-value-line-height);
   }
 
   li {
@@ -67,7 +71,15 @@
     gap: var(--space-4);
   }
 
+  li:last-child {
+    min-inline-size: 0;
+  }
+
   .current {
+    overflow: hidden;
+    color: var(--color-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
     padding-inline: var(--space-4);
   }
 </style>

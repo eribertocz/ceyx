@@ -1,6 +1,5 @@
 <!--
-  A card of the Preferences screen (NAV-14.2): `surface-raised-1`, `radius.panel`, with its `h2`
-  when it has one, and the error notice of a change of the card that failed (NAV-14.4).
+  A card of the Preferences screen (NAV-14.2): a panel, with its `h2` when it has one, and the error notice of a change of the card that failed (NAV-14.4).
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -25,9 +24,11 @@
   const catalog = catalogInUse();
 </script>
 
-<section class="card" aria-labelledby={heading?.id}>
+<section class="card ceyx-panel" aria-labelledby={heading?.id}>
   {#if heading !== undefined}
-    <h2 class="heading" id={heading.id} tabindex="-1">{textIn(catalog, heading.text)}</h2>
+    <h2 class="heading ceyx-heading" id={heading.id} tabindex="-1">
+      {textIn(catalog, heading.text)}
+    </h2>
   {/if}
   {#if failure !== undefined}
     <Notice tone="negative" message={failure} onClose={onDismiss} />
@@ -40,22 +41,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
-    padding: var(--space-24);
-    border: var(--stroke-1) solid var(--color-border);
-    border-radius: var(--radius-panel);
-    background-color: var(--color-surface-raised-1);
-    color: var(--color-text);
+    padding: var(--space-24) var(--space-24) var(--space-16);
   }
 
   .heading {
-    margin: 0;
-    font-size: var(--font-size-panel-title-font-size);
-    font-weight: var(--font-size-panel-title-font-weight);
-    line-height: var(--font-size-panel-title-line-height);
-    scroll-margin-block-start: var(--space-24);
-  }
-
-  .heading:focus {
-    outline: none;
+    scroll-margin-block-start: calc(var(--space-48) * 2);
   }
 </style>

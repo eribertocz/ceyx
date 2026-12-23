@@ -14,7 +14,7 @@ from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 CHECK = SCRIPTS / "check_size_budget.mjs"
 BUDGETS = SCRIPTS / "size_budgets.json"
 ENTRY = "index.html"
-ADMINISTRATION = "src/administration/areas/index.ts"
+ADMINISTRATION = "src/shell/screens/AdministrationScreen.svelte"
 KB = 1000
 
 
@@ -24,9 +24,10 @@ def incompressible(size, seed=0):
 
 
 def budgets_of_the_repository():
-    """Return the rule, the source and the budget of each row of the budgets."""
+    """Return the rule, the source and the budget of each row that has a budget."""
     rows = json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]
-    return [(row["rule"], row["source"], row["budget_bytes"]) for row in rows]
+    return [(row["rule"], row["source"], row["budget_bytes"]) for row in rows
+            if "budget_bytes" in row]
 
 
 def compressed_size(path):
@@ -44,9 +45,10 @@ class SizeBudgetTest(unittest.TestCase):
         self.build = TemporaryRepository(self)
         self.manifest = {}
 
-    def add_chunk(self, source, files):
-        """Add a chunk to the build: its script first, then style sheets and assets by suffix."""
-        entry = {}
+    def add_chunk(self, source, files, imports=()):
+        """Add a chunk to the build: its script first, then style sheets and assets by suffix, and
+        the keys of the chunks it imports."""
+        entry = {"imports": list(imports)}
         for name, content in files.items():
             path = self.build.write(name, "")
             path.write_bytes(content)
@@ -60,9 +62,11 @@ class SizeBudgetTest(unittest.TestCase):
 
     def run_check(self, budgets=None):
         """Run the check with `budgets`, or with those of the repository, whose build has every
-        chunk they name: a small one for Administration."""
+        chunk they name: a small one for each screen."""
         if budgets is None:
-            self.add_chunk(ADMINISTRATION, {"assets/administration.js": b"export {};\n"})
+            for index, row in enumerate(json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]):
+                if row["source"] not in self.manifest:
+                    self.add_chunk(row["source"], {f"assets/{index}.js": b"export {};\n"})
         self.build.write("manifest.json", json.dumps(self.manifest))
         arguments = ["node", str(CHECK), str(self.build.root)]
         if budgets is not None:
@@ -77,12 +81,13 @@ class SizeBudgetTest(unittest.TestCase):
         self.assertEqual(status, 1)
         size = compressed_size(self.build.root / "assets/main.js")
         self.assertGreater(size, 200 * KB)
-        self.assertEqual(lines, [f"PRF-3.17: chunk {ENTRY} is {size} bytes with Brotli, "
-                                 "more than its budget of 200000"])
+        self.assertEqual(lines[0], f"PRF-3.17: chunk {ENTRY} is {size} bytes with Brotli, "
+                                   "more than its budget of 200000")
 
     def test_prf_3_17_entry_chunk_within_200_kb_passes(self):
         self.add_chunk(ENTRY, {"assets/main.js": incompressible(199 * KB)})
-        self.assertEqual(self.run_check(), (0, []))
+        row = {"rule": "PRF-3.17", "chunk": "Entry", "source": ENTRY, "budget_bytes": 200 * KB}
+        self.assertEqual(self.run_check([row]), (0, []))
 
     def test_prf_3_17_the_budget_of_the_entry_is_200_kb_of_1000_bytes(self):
         self.assertIn(("PRF-3.17", ENTRY, 200 * KB), budgets_of_the_repository())
@@ -105,16 +110,17 @@ class SizeBudgetTest(unittest.TestCase):
         fonts = {f"assets/inter.{extension}": incompressible(50 * KB, seed=index)
                  for index, extension in enumerate(("woff2", "woff", "ttf", "otf"), start=3)}
         self.add_chunk(ENTRY, {"assets/main.js": incompressible(150 * KB, seed=1), **fonts})
-        self.assertEqual(self.run_check(), (0, []))
+        row = {"rule": "PRF-3.17", "chunk": "Entry", "source": ENTRY, "budget_bytes": 151 * KB}
+        self.assertEqual(self.run_check([row]), (0, []))
 
     def test_prf_3_16_prf_3_17_a_script_over_the_budget_fails_beside_its_fonts(self):
         self.add_chunk(ENTRY, {"assets/main.js": incompressible(201 * KB, seed=1),
                                "assets/inter.woff2": incompressible(50 * KB, seed=3)})
         status, lines = self.run_check()
         size = compressed_size(self.build.root / "assets/main.js")
-        self.assertEqual((status, lines),
-                         (1, [f"PRF-3.17: chunk {ENTRY} is {size} bytes with Brotli, "
-                              "more than its budget of 200000"]))
+        self.assertEqual((status, lines[0]),
+                         (1, f"PRF-3.17: chunk {ENTRY} is {size} bytes with Brotli, "
+                             "more than its budget of 200000"))
 
     def test_prf_3_16_eng_7_4_a_chunk_no_row_names_fails(self):
         self.add_chunk(ENTRY, {"assets/main.js": b"export {};\n"})
@@ -141,6 +147,48 @@ class SizeBudgetTest(unittest.TestCase):
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 1)
         self.assertTrue(result.stdout.startswith("PRF-3.16: the build cannot be measured: "))
+
+    def screen(self, size, **row):
+        """Add the entry and a screen of `size` bytes, half of them in a chunk it shares with
+        another; return the rows of the budgets, `row` in that of the screen."""
+        shared = "_shared-abc.js"
+        self.add_chunk(ENTRY, {"assets/main.js": incompressible(KB, seed=9)})
+        self.add_chunk(shared, {"assets/shared.js": incompressible(size // 2, seed=1)}, [ENTRY])
+        self.add_chunk("src/Screen.svelte",
+                       {"assets/screen.js": incompressible(size - size // 2, seed=2)},
+                       [ENTRY, shared])
+        return [{"rule": "PRF-3.17", "chunk": "Entry", "source": ENTRY, "budget_bytes": 2 * KB},
+                {"rule": "UXQ-6.3", "chunk": "Screen", "source": "src/Screen.svelte", **row}]
+
+    def test_uxq_6_3_the_test_case_21_a_screen_3_percent_bigger_without_a_reason_fails(self):
+        budgets = self.screen(103 * KB, bytes=100 * KB)
+        status, lines = self.run_check(budgets)
+        size = sum(compressed_size(self.build.root / name)
+                   for name in ("assets/shared.js", "assets/screen.js"))
+        self.assertEqual((status, lines),
+                         (1, [f"UXQ-6.3: chunk src/Screen.svelte is {size} bytes with Brotli, more "
+                              "than 2 % over the 100000 written in its row; say in its `raised` "
+                              "the new size and why"]))
+
+    def test_uxq_6_3_a_screen_within_2_percent_or_raised_with_a_reason_passes(self):
+        self.assertEqual(self.run_check(self.screen(101 * KB, bytes=100 * KB)), (0, []))
+        reason = {"to": 110 * KB, "why": "The list of the versions of an item (NAV-22.1)."}
+        self.assertEqual(self.run_check(self.screen(110 * KB, bytes=100 * KB, raised=reason)),
+                         (0, []))
+
+    def test_uxq_6_3_a_raise_with_no_reason_or_to_less_than_it_is_fails(self):
+        for reason in ({"to": 110 * KB, "why": " "}, {"to": 105 * KB, "why": "A list."}):
+            budgets = self.screen(110 * KB, bytes=100 * KB, raised=reason)
+            status, lines = self.run_check(budgets)
+            self.assertEqual((status, len(lines)), (1, 1))
+
+    def test_uxq_6_3_each_screen_of_the_application_has_its_row_with_its_bytes(self):
+        rows = json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]
+        screens = sorted(path.name for path in
+                         (SCRIPTS.parent.parent / "browser/src/shell/screens").glob("*Screen.svelte"))
+        named = [row["source"].rsplit("/", 1)[-1] for row in rows]
+        self.assertEqual([name for name in screens if name not in named], [])
+        self.assertEqual([row["source"] for row in rows if "bytes" not in row], [])
 
 
 if __name__ == "__main__":

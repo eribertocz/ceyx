@@ -31,7 +31,7 @@
 >
   {@render children()}
   {#if hint !== undefined}
-    <p class="hint">{textIn(catalog, hint)}</p>
+    <p class="hint ceyx-second">{textIn(catalog, hint)}</p>
   {/if}
 </div>
 
@@ -43,13 +43,9 @@
       "label control"
       "hint control";
     align-items: center;
-    column-gap: var(--space-16);
+    column-gap: var(--space-24);
     row-gap: var(--space-2);
     padding-block: var(--space-16);
-  }
-
-  .row + :global(.row) {
-    border-block-start: var(--stroke-1) solid var(--color-border);
   }
 
   .row[data-stacked] {
@@ -66,51 +62,40 @@
     display: contents;
   }
 
-  .row :global(.label) {
+  .row :global([data-part="label"]) {
     grid-area: label;
     align-self: center;
-    font-size: var(--font-size-text-font-size);
-    font-weight: var(--font-size-text-font-weight);
-    line-height: var(--font-size-text-line-height);
   }
 
-  .row:not([data-hinted]):not([data-stacked]) :global(.label) {
+  .row:not([data-hinted]):not([data-stacked]) :global([data-part="label"]) {
     grid-row: 1 / span 2;
   }
 
-  .row[data-hinted] :global(.label) {
+  .row[data-hinted] :global([data-part="label"]) {
     align-self: end;
   }
 
-  .row :global(.segments),
+  .row :global(.ceyx-segments),
   .row :global([data-component="select"] [data-part="control"]) {
     grid-area: control;
   }
 
-  .row[data-stacked] :global(.segments),
+  .row[data-stacked] :global(.ceyx-segments),
   .row[data-stacked] :global([data-component="select"] [data-part="control"]) {
     margin-block-start: var(--space-8);
   }
 
-  .row[data-stacked] :global(.segments) {
+  .row[data-stacked] :global(.ceyx-segments) {
     display: flex;
   }
 
-  .row[data-stacked] :global(.segments > *) {
+  .row[data-stacked] :global(.ceyx-segments > *) {
     flex: auto;
     padding-inline: var(--space-8);
-  }
-
-  .row[data-stacked] :global([data-component="select"] .trigger) {
-    inline-size: 100%;
   }
 
   .hint {
     grid-area: hint;
     align-self: start;
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
   }
 </style>

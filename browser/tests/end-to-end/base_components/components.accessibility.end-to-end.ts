@@ -4,7 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { expect, openFixture, test } from "./gallery";
+import { expect, openFixture, settled, test } from "./gallery";
 
 /** The rule set of WCAG 2.2 at level AA, as the tags of the automatic checker. */
 const wcagLevelAa = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -14,6 +14,7 @@ const wcagLevelAa = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
  * the targets beneath it on purpose), each as its rule and the elements it names.
  */
 async function violations(page: Page, layer?: string) {
+  await settled(page);
   const checker = new AxeBuilder({ page }).withTags(wcagLevelAa);
   const results = await (layer === undefined ? checker : checker.include(layer)).analyze();
   return results.violations.map((violation) => ({

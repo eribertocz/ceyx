@@ -231,8 +231,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.2.** Six sizes and no other, as size/weight: 40/600 main figure; 28/700 screen title;
   18/600 panel title; 15/400 text; 14/400 table value; 12/500 label. No text below 12 px. The px
   values are at the browser's default font size (DSG-4.7).
-- **DSG-4.3.** Figures always tabular (`font-variant-numeric: tabular-nums`) and right-aligned in
-  columns.
+- **DSG-4.3.** Figures are tabular (`font-variant-numeric: tabular-nums`) in columns, right-aligned,
+  and where they change in place. No other text is: it would widen the hyphen of names and words.
 - **DSG-4.4.** Numbers and dates are formatted with `Intl` as DSG-4.5 decides; the minus sign shown
   is U+2212 (DSG-4.6).
 - **DSG-4.5.** Who decides a format. This rule is the only authority; other rules cite it.
@@ -270,8 +270,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   typeface lacks uses the fallback and is wrapped in `<bdi dir="auto">`. A company typeface is
   accepted as DSG-4.11 says. Hosted pieces receive the font files by CON-20; map labels by
   MAP-3.
-- **DSG-4.9.** A public view uses the dashboard's `language` and the installation's default
-  locale (DSG-4.5).
+- **DSG-4.9.** A public view uses the dashboard's `language` and the default locale (DSG-4.5).
 - **DSG-4.10.** Files: CSV and Parquet are never formatted by locale; the options are those of
   EXP-3 (DSG-4.5).
 - **DSG-4.11.** A company typeface (ADM-10.5) is accepted only with tabular figures, U+2212,
@@ -298,8 +297,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 ## DSG-5 Space, shape, layers
 - **DSG-5.1.** Spacing: 2, and multiples of 4: 4, 8, 12, 16, 24, 32, 48.
 - **DSG-5.2.** Radius: 4 chart marks, 6 controls, 12 panels, full for chips.
-- **DSG-5.3.** Layers: 0 panel (border only), 1 menus and notices, 2 dialogs. In the dark theme a
-  higher layer is a lighter surface (DSG-2.3), not a stronger shadow.
+- **DSG-5.3.** Layers: 0 panel, 1 menus and notices, 2 dialogs. Dark: a higher layer is a lighter surface.
 - **DSG-5.4.** Two densities, chosen by each person (`preferences.density`, CON-19.6):
   comfortable (row 44 px) and compact (row 32 px). Every pointer target is at least 24 × 24 CSS px, or has 24 px between
   its center and the center of the next target, in both densities. On a coarse pointer (`pointer:
@@ -331,6 +329,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `stroke.1`, `stroke.1-5`, `stroke.2` | 1, 1.5 and 2 px |
 | `space.2` | 2 px |
 | `radius.mark` | 4 px |
+| `font.family.code` | `ui-monospace, monospace` (identifiers for machines, DSG-11.6) |
 | `mark.bar.min`, `mark.bar.max` | 4 px, 48 px (thickness of a bar) |
 | `easing.enter` | `cubic-bezier(0, 0, 0.2, 1)` |
 | `easing.exit` | `cubic-bezier(0.4, 0, 1, 1)` |
@@ -339,6 +338,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | `delay.feedback` | 200 ms (no "updating" mark before it, DSH-6.1) |
 | `delay.rest` | 300 ms (pointer at rest before a tooltip or a preview) |
 | `delay.long-wait` | 10 s (DSH-6.1) |
+| `delay.notice` | 6 s (what was done stays in sight, NAV-21.6) |
 | `row` per density | 44 px comfortable, 32 px compact (minimums, DSG-4.7) |
 | `panel-header` per density | 44 px comfortable, 32 px compact (minimums) |
 | `breakpoint` | 640, 1024, 1440 px (DSG-5.6) |

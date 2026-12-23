@@ -1,5 +1,5 @@
 /**
- * The values the rules of 0.2.0 name for the tokens document, written out from their text, each
+ * The values the rules of 0.4.0 name for the tokens document, written out from their text, each
  * with the rule that names it. The tests compare the document with this table in both
  * directions: every value named here is a token with this value, and every token is named here
  * (CON-23.1, CON-23.4). A value is written as `flatten.ts` writes the token: a color as its
@@ -57,6 +57,46 @@ const ROLES: Readonly<Record<string, readonly [string, string, string, string]>>
   "chip-selection-text": ["#ffffff", "#0e1116", "#ffffff", "#0e1116"],
   "chip-drill-surface": ["#eceef2", "#252b33", "#ffffff", "#0e1116"],
   "chip-drill-text": ["#0e1116", "#f6f7f9", "#0e1116", "#ffffff"],
+};
+
+/** The roles of DSG-12.1, in the same four themes, "brand" being the blue scale. */
+const DEPTH_ROLES: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  "bar-surface": ["#0a2d5c", "#16191d", "#ffffff", "#0e1116"],
+  "bar-text": ["#cfe2fa", "#c9ced6", "#0e1116", "#ffffff"],
+  "bar-selected-surface": ["#0e4a99", "#0e4a99", "#e8f1fc", "#0a2d5c"],
+  "bar-selected-text": ["#ffffff", "#ffffff", "#0e1116", "#ffffff"],
+  "hero-surface": ["#0a2d5c", "#0a2d5c", "#ffffff", "#0e1116"],
+  "hero-text": ["#ffffff", "#ffffff", "#0e1116", "#ffffff"],
+  "bar-glow": ["#0b3a78", "#0a2d5c", "#ffffff", "#0e1116"],
+  "hero-glow": ["#1463c9", "#0e4a99", "#ffffff", "#0e1116"],
+};
+
+/** What a shadow is in high contrast: nothing drawn (DSG-12.2). */
+const NO_SHADOW = "0px 0px 0px 0px #0e1116 alpha 0";
+
+/**
+ * The shadows of DSG-12.2 in the same four themes: the layers of a CSS shadow, each its two
+ * offsets, its blur, its spread and its color, whose two last digits are its transparency.
+ */
+const SHADOWS: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  panel: [
+    "0px 1px 2px 0px #0a2d5c alpha 0.058824, 0px 4px 14px 0px #0a2d5c alpha 0.05098",
+    "0px 1px 2px 0px #0e1116 alpha 0.4",
+    NO_SHADOW,
+    NO_SHADOW,
+  ],
+  raised: [
+    "0px 2px 4px 0px #0a2d5c alpha 0.078431, 0px 18px 40px 0px #0a2d5c alpha 0.141176",
+    "0px 18px 40px 0px #0e1116 alpha 0.501961",
+    NO_SHADOW,
+    NO_SHADOW,
+  ],
+  over: [
+    "0px 2px 6px 0px #0a2d5c alpha 0.078431, 0px 16px 48px 0px #0a2d5c alpha 0.219608",
+    "0px 18px 48px 0px #0e1116 alpha 0.658824",
+    NO_SHADOW,
+    NO_SHADOW,
+  ],
 };
 
 /** The categorical palette `ceyx` of DSG-3.1, its eight slots in order, per theme. */
@@ -125,6 +165,12 @@ function themeTokens(theme: Theme, column: number): ReadonlyMap<string, Named> {
   for (const [role, values] of Object.entries(ROLES)) {
     tokens.set(`${theme}.color.${role}`, { value: values[column] ?? "", rule: "DSG-2.3" });
   }
+  for (const [role, values] of Object.entries(DEPTH_ROLES)) {
+    tokens.set(`${theme}.color.${role}`, { value: values[column] ?? "", rule: "DSG-12.1" });
+  }
+  for (const [name, values] of Object.entries(SHADOWS)) {
+    tokens.set(`${theme}.shadow.${name}`, { value: values[column] ?? "", rule: "DSG-12.2" });
+  }
   CATEGORICAL[theme].forEach((value, index) => {
     tokens.set(`${theme}.color.chart.ceyx.${index + 1}`, { value, rule: "DSG-3.1" });
   });
@@ -147,10 +193,11 @@ const TYPE_SIZES: readonly (readonly [string, number, number, number])[] = [
   ["label", 12, 500, 1.45],
 ];
 
-/** The tokens of type: the interface family (DSG-4.1) and the six sizes (DSG-4.2, DSG-5.10). */
+/** The tokens of type: the interface family (DSG-4.1), that of code (DSG-5.10) and the six sizes (DSG-4.2, DSG-5.10). */
 function typeTokens(): ReadonlyMap<string, Named> {
   const tokens = new Map<string, Named>([
     ["font.family.interface", { value: "Inter, system-ui, sans-serif", rule: "DSG-4.8" }],
+    ["font.family.code", { value: "ui-monospace, monospace", rule: "DSG-5.10" }],
   ]);
   for (const [name, pixels, weight, lineHeight] of TYPE_SIZES) {
     const path = `font.size.${name}`;
@@ -195,6 +242,7 @@ const SHARED: readonly (readonly [string, string, string])[] = [
   ["delay.feedback", "200ms", "DSG-5.10"],
   ["delay.rest", "300ms", "DSG-5.10"],
   ["delay.long-wait", "10000ms", "DSG-5.10"],
+  ["delay.notice", "6000ms", "DSG-5.10"],
   // Heights that contain text are in rem (DSG-4.7): 44 px and 32 px.
   ["row.comfortable", "2.75rem", "DSG-5.10"],
   ["row.compact", "2rem", "DSG-5.10"],
@@ -225,7 +273,7 @@ export const SIZE_CLASS_TOKENS: readonly string[] = ["large", "medium", "small"]
   `size-class.${name}.height`,
 ]);
 
-/** Every token of the document of 0.2.0 but those of `size-class`, with its value and rule. */
+/** Every token of the document of 0.4.0 but those of `size-class`, with its value and rule. */
 export function expectedTokens(): ReadonlyMap<string, Named> {
   const tokens = new Map<string, Named>();
   THEMES.forEach((theme, column) => {

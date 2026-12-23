@@ -35,6 +35,10 @@ export function id(text: string): Identifier {
 export class TestPorts {
   /** What the polite live region said, in English. */
   readonly said: string[] = [];
+  /** What the acts did, said and shown (NAV-21.6). */
+  readonly done: string[] = [];
+  /** The paths of the open folder told, each as its names (NAV-21.1). */
+  readonly paths: string[][] = [];
   /** The notices shown. */
   readonly notices: ScreenNotice[] = [];
   /** The addresses opened. */
@@ -75,6 +79,10 @@ export class TestPorts {
         say: (said: Text | WrittenWords) => {
           this.said.push(typeof said === "object" && "kind" in said ? said.heading : english(said));
         },
+        done: (said) => {
+          this.done.push(english(said));
+          this.said.push(english(said));
+        },
         notice: (notice) => {
           this.notices.push(notice);
         },
@@ -92,6 +100,13 @@ export class TestPorts {
         this.opened.push(href);
       },
       may: this.#may,
+      showPath: (path) => {
+        this.paths.push(
+          path.map(({ name }) =>
+            typeof name === "object" && "content" in name ? name.content : english(name),
+          ),
+        );
+      },
       formats: "en-US",
     };
   }

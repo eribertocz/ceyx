@@ -13,11 +13,9 @@ export function focusBeside(element: Element | null | undefined): HTMLElement | 
 /** Gives the focus to the menu button of the row `key` in `area`, or to the heading of its list. */
 export function focusRow(area: HTMLElement | undefined, key: string): void {
   const button = area?.querySelector<HTMLElement>(
-    `[data-row="${CSS.escape(key)}"] [aria-haspopup='menu']`,
+    `[data-key="${CSS.escape(key)}"] [aria-haspopup='menu']`,
   );
-  const heading = key.startsWith("folder ")
-    ? area?.querySelector("h3")
-    : area?.closest("section")?.querySelector("h2");
+  const heading = area?.querySelector(key.startsWith("folder ") ? "h3" : "h2");
   heading?.setAttribute("tabindex", "-1");
   (button ?? heading)?.focus();
 }

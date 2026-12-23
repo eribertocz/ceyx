@@ -108,8 +108,7 @@ describe("recovering (NAV-20.3)", () => {
     const { view, test } = drawAt(library);
     await view.findByText("Old reports");
     const folders = view.getByRole("table", { name: "Folders" });
-    await fireEvent.click(within(folders).getByRole("button", { name: "Actions for Old reports" }));
-    await fireEvent.click(await view.findByRole("menuitem", { name: "Recover" }));
+    await fireEvent.click(within(folders).getByRole("button", { name: "Recover" }));
     await waitFor(() => expect(test.notices).toHaveLength(1));
     expect(library.sent("POST", "/folders/f_old/acts")[0]?.body["request"]).toBe("recover_folder");
     const notice = test.notices[0];
@@ -129,8 +128,8 @@ describe("recovering (NAV-20.3)", () => {
     const { view, test } = drawAt(library);
     await view.findByText("Alone");
     const entries = view.getByRole("table", { name: "Dashboards and other items" });
-    await fireEvent.click(within(entries).getByRole("button", { name: "Actions for Alone" }));
-    await fireEvent.click(await view.findByRole("menuitem", { name: "Recover" }));
+    const row = within(entries).getByText("Alone").closest<HTMLElement>("[role='row']") ?? entries;
+    await fireEvent.click(within(row).getByRole("button", { name: "Recover" }));
     await waitFor(() => expect(test.notices[0]?.tone).toBe("negative"));
     expect(english(test.notices[0]?.message ?? "common.retry")).toBe(
       english("error.lib_not_allowed.title"),

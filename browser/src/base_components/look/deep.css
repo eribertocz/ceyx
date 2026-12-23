@@ -1,0 +1,149 @@
+/*
+ * The deep surfaces (DSG-12.1): the bar at the side and the hero. Each is its color with a glow at
+ * its start, the only gradients of the application; high contrast gives the two ends one color,
+ * and forced colors have none. Inside them the ring of the focus is the color of their text.
+ */
+
+.ceyx-bar {
+  background-color: var(--color-bar-surface);
+  background-image: linear-gradient(to bottom, var(--color-bar-glow), var(--color-bar-surface) 34%);
+  color: var(--color-bar-text);
+}
+
+.ceyx-hero {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--color-hero-surface);
+  background-image: radial-gradient(
+    90% 150% at 88% -20%,
+    var(--color-hero-glow),
+    var(--color-hero-surface) 78%
+  );
+  color: var(--color-hero-text);
+}
+
+/* The hero of a screen is a raised panel; that of Sign-in is a half of the window. */
+.ceyx-hero[data-shape="panel"] {
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+}
+
+/* A fine grid of points that comes in towards the glow. */
+.ceyx-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    circle,
+    var(--color-hero-text) var(--stroke-1),
+    transparent var(--stroke-1-5)
+  );
+  background-size: var(--space-24) var(--space-24);
+  mask-image: linear-gradient(100deg, transparent 35%, var(--color-hero-text));
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.ceyx-hero-title {
+  margin: 0;
+  max-inline-size: 18ch;
+  font-size: var(--font-size-figure-font-size);
+  font-weight: var(--font-size-figure-font-weight);
+  line-height: var(--font-size-figure-line-height);
+  text-wrap: balance;
+}
+
+.ceyx-hero-title[data-narrow] {
+  font-size: var(--font-size-title-font-size);
+  font-weight: var(--font-size-title-font-weight);
+}
+
+.ceyx-hero-title:focus {
+  outline: none;
+}
+
+.ceyx-bar :focus-visible {
+  outline-color: var(--color-bar-text);
+}
+
+.ceyx-hero :focus-visible,
+.ceyx-hero .ceyx-field:focus-within {
+  outline-color: var(--color-hero-text);
+}
+
+[data-theme="dark"] .ceyx-bar {
+  border-inline-end: var(--stroke-1) solid var(--color-border);
+}
+
+[data-theme^="high-contrast"] .ceyx-bar,
+[data-theme^="high-contrast"] .ceyx-hero {
+  background-image: none;
+}
+
+[data-theme^="high-contrast"] .ceyx-bar {
+  border-inline-end: var(--stroke-1) solid var(--color-border-control);
+}
+
+[data-theme^="high-contrast"] .ceyx-hero {
+  border: var(--stroke-1) solid var(--color-border-control);
+}
+
+[data-theme^="high-contrast"] .ceyx-hero::before {
+  content: none;
+}
+
+.ceyx-bar .ceyx-line {
+  border-color: var(--color-bar-selected-surface);
+}
+
+[data-theme^="high-contrast"] .ceyx-bar .ceyx-line {
+  border-color: var(--color-border-control);
+}
+
+/* The controls of the bar: quiet, in its colors. */
+.ceyx-bar .ceyx-control,
+:is([data-theme="light"], [data-theme="dark"]) .ceyx-bar .ceyx-control:hover:not(:disabled) {
+  border-color: transparent;
+  background-color: transparent;
+  color: inherit;
+}
+
+:is([data-theme="light"], [data-theme="dark"]) .ceyx-bar .ceyx-control:hover:not(:disabled) {
+  color: var(--color-bar-selected-text);
+}
+
+[data-theme^="high-contrast"] .ceyx-bar .ceyx-control {
+  border-color: var(--color-border-control);
+}
+
+@media (forced-colors: active) {
+  .ceyx-bar .ceyx-line {
+    border-color: CanvasText;
+  }
+
+  .ceyx-bar,
+  .ceyx-hero {
+    border: var(--stroke-1) solid CanvasText;
+    background-image: none;
+  }
+
+  .ceyx-hero::before {
+    content: none;
+  }
+
+  .ceyx-bar :focus-visible,
+  .ceyx-hero :focus-visible,
+  .ceyx-hero .ceyx-field:focus-within {
+    outline-color: Highlight;
+  }
+}
+
+/* The plate of a logo made for a light surface, on a deep one (NAV-21.1). */
+.ceyx-plate {
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+}
