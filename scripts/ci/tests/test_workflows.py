@@ -637,6 +637,15 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(recipes()["upgrade"], UPGRADE)
         self.assertNotIn('run "upgrade"', "\n".join(recipes()["check"]))
 
+    def test_prf_8_2_the_records_generate_what_the_application_is_built_from(self):
+        # A clean checkout has no generated files: without them the build fails.
+        text = (ROOT / "justfile").read_text(encoding="utf-8")
+        recipe = text.split('\nrecords run="night":\n')[1].split("\n\n")[0]
+        lines = [line.strip() for line in recipe.split("\n")]
+        start = lines.index("npm --prefix browser ci --no-audit --no-fund")
+        self.assertEqual(lines[start + 1:start + 3], ["npm --prefix browser run generate",
+                                                      "npm --prefix browser run build"])
+
     def test_prf_8_3_prf_9_1_the_records_the_chaos_and_the_browser_run_at_night(self):
         text = workflow("storage-load.yml")
         for path in ("crates/ceyx/examples/**", "browser/tests/speed/**", "records/**"):

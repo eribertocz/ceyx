@@ -200,6 +200,7 @@ records run="night":
     mkdir -p target
     if [ "{{run}}" = night ]; then
         npm --prefix browser ci --no-audit --no-fund
+        npm --prefix browser run generate
         npm --prefix browser run build
         export CEYX_APPLICATION="{{justfile_directory()}}/target/browser"
     fi
