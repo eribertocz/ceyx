@@ -23,6 +23,7 @@ import {
   familyValue,
   measureValue,
   numberValue,
+  shadowValue,
   typographyValue,
   type Part,
 } from "./values";
@@ -96,6 +97,7 @@ export function stylesheetOf(document: TokensDocument): string {
     const declarations = [
       ...declarationsOf(group.color, [theme, "color"], colorValue),
       ...declarationsOf(group.map, [theme, "map"], colorValue),
+      ...declarationsOf(group.shadow, [theme, "shadow"], shadowValue),
     ];
     rules.push(ruleText(`[data-theme="${theme}"]`, declarations));
   }

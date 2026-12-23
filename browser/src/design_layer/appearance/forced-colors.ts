@@ -25,6 +25,14 @@ const ROLE_COLORS: readonly (readonly [role: string, systemColor: string])[] = [
   ["text-on-action", "Canvas"],
   ["focus", "Highlight"],
   ["selection", "Highlight"],
+  ["bar-surface", "Canvas"],
+  ["bar-glow", "Canvas"],
+  ["bar-text", "CanvasText"],
+  ["bar-selected-surface", "Canvas"],
+  ["bar-selected-text", "CanvasText"],
+  ["hero-surface", "Canvas"],
+  ["hero-glow", "Canvas"],
+  ["hero-text", "CanvasText"],
 ];
 
 /** The rules for elements: each selector and its declarations. */
