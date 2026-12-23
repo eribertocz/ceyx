@@ -1,12 +1,14 @@
 //! The kinds of value of a key, the checked values and the keys of a registry (CFG-1.2,
 //! CFG-1.3).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use crate::duration::Duration;
 use crate::forms::{
-    CREDENTIAL_WORDS, Credentials, Destination, LONGEST_PORT, LONGEST_PREFIX, SHAREABLE_GROUP_KEYS,
-    STANDARD_OUTPUT, ShareableGroup, storage_name_accepted,
+    CREDENTIAL_WORDS, Credentials, Destination, ISSUER_ENTRY_REQUIRED, IssuerEntry, LONGEST_PORT,
+    LONGEST_PREFIX, SHAREABLE_GROUP_KEYS, STANDARD_OUTPUT, ShareableGroup, identifier_accepted,
+    storage_name_accepted,
 };
 use crate::key::KeyPath;
 use crate::secret::SecretReference;
@@ -98,6 +100,32 @@ pub enum ValueKind {
     /// A shareable group: the table `{ group = "<group>", name = "<text>" }` (CFG-1.7,
     /// CFG-3.8).
     ShareableGroup,
+    /// An IPv4 or IPv6 address, never a name nor with a port (REL-3.1).
+    IpAddress,
+    /// A [`ValueKind::Secret`], or an absolute path in place of `{ file = "<path>" }`
+    /// (REL-3.2).
+    PathOrSecret,
+    /// A [`ValueKind::Secret`] alone, which is a list of one, or a list of 1 to `most` of them
+    /// (REL-3.6).
+    Secrets {
+        /// The greatest number of secrets accepted.
+        most: u32,
+    },
+    /// A TOML table that gives one of the words to each of at most `most` groups, each of 1 to
+    /// 256 characters (REL-3.5).
+    Mapping {
+        /// The words accepted, in their order.
+        words: &'static [&'static str],
+        /// The greatest number of groups accepted.
+        most: u32,
+    },
+    /// An issuer entry, a TOML table (REL-3.4).
+    IssuerEntry,
+    /// A version, `MAJOR.MINOR.PATCH` of at most 40 characters (CFG-1.7).
+    Version,
+    /// An identifier in the form of the contracts, 2 to 64 characters of `a`–`z`, `0`–`9` and
+    /// `_` that start with a letter (CON-1.6, REL-3.4).
+    Identifier,
 }
 
 impl ValueKind {
@@ -116,11 +144,15 @@ impl ValueKind {
                 vec![least.as_text().to_owned(), most.as_text().to_owned()]
             }
             Self::Choice(words) => words.iter().map(|word| (*word).to_owned()).collect(),
-            Self::List { most, .. } => vec![most.to_string()],
+            Self::List { most, .. } | Self::Mapping { most, .. } => vec![most.to_string()],
             Self::Subset(words) => words.iter().map(|word| (*word).to_owned()).collect(),
             Self::ListeningAddress => vec!["1".to_owned(), LONGEST_PORT.to_string()],
-            Self::Secret => vec!["env".to_owned(), "file".to_owned()],
-            Self::Path | Self::Network | Self::Color => Vec::new(),
+            Self::Secret | Self::PathOrSecret | Self::Secrets { .. } => {
+                vec!["env".to_owned(), "file".to_owned()]
+            }
+            Self::Path | Self::Network | Self::Color | Self::IpAddress | Self::Version => {
+                Vec::new()
+            }
             Self::Address => vec!["http".to_owned(), "https".to_owned()],
             Self::HttpsAddress
             | Self::Issuer
@@ -142,14 +174,17 @@ impl ValueKind {
             Self::Bucket | Self::Region => storage_name_accepted(),
             Self::Prefix => vec!["0".to_owned(), LONGEST_PREFIX.to_string()],
             Self::ShareableGroup => SHAREABLE_GROUP_KEYS.map(str::to_owned).to_vec(),
+            Self::IssuerEntry => ISSUER_ENTRY_REQUIRED.map(str::to_owned).to_vec(),
+            Self::Identifier => identifier_accepted(),
         }
     }
 }
 
 /// A checked value: one variant for each [`ValueKind`], except that an address, an https
-/// address and an issuer are all [`Value::Address`]; a bucket, a region, a prefix, a listening address, a
-/// network and a color are [`Value::Text`]; and a subset is a [`Value::List`] of
-/// [`Value::Choice`].
+/// address and an issuer are all [`Value::Address`]; a bucket, a region, a prefix, a listening
+/// address, an IP address, a network, a color, a version and an identifier are [`Value::Text`]; a
+/// path in place of a secret is a [`Value::Secret`]; and a subset is a [`Value::List`] of
+/// [`Value::Choice`], secrets one of [`Value::Secret`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Value {
     /// The value of a [`ValueKind::Boolean`].
@@ -179,6 +214,10 @@ pub enum Value {
     Credentials(Credentials),
     /// The value of a [`ValueKind::ShareableGroup`].
     ShareableGroup(ShareableGroup),
+    /// The value of a [`ValueKind::Mapping`]: the word of each group.
+    Mapping(BTreeMap<String, &'static str>),
+    /// The value of a [`ValueKind::IssuerEntry`].
+    IssuerEntry(Box<IssuerEntry>),
 }
 
 /// What a key takes when the file leaves it out (CFG-1.3, CFG-1.8).

@@ -29,37 +29,29 @@ pub fn read_file(path: &Path, registry: &Registry) -> Result<Configuration, Conf
 ///
 /// One finding `CYX_ADM_CONFIG_INVALID` at `""` when `text` is not valid TOML. Otherwise
 /// every problem found, each a finding `CYX_ADM_CONFIG_INVALID` at its place: an unknown
-/// table or key, a value of the wrong type, form or bounds, a missing required key, and,
-/// once every single key is valid, the findings of each cross rule, in their order. When there
-/// is none, the rules of the registry that complete a configuration give their values
-/// (CFG-1.8).
+/// table or key, one that left the registry with the keys that replace it (REL-3.9), a value
+/// of the wrong type, form or bounds, a missing required key, and, once every single key is
+/// valid, the findings of each cross rule, in their order. When there is none,
+/// the rules of the registry that complete a configuration give their values (CFG-1.8).
 pub fn read(text: &str, registry: &Registry) -> Result<Configuration, ConfigurationRefusal> {
     let file: toml::Table = text.parse().map_err(|_| whole_file_refusal())?;
-    let mut values = BTreeMap::new();
-    let mut written_keys = BTreeSet::new();
-    let mut findings = Vec::new();
+    let mut single = SingleKeys::default();
     for (table_name, written) in &file {
-        let Some(table) = written
+        match written
             .as_table()
             .filter(|_| registry.has_table(table_name))
-        else {
-            findings.push(unknown(&pointer(&[table_name])));
-            continue;
-        };
-        for (key_name, written) in table {
-            match registry.key(table_name, key_name) {
-                Some(spec) => match check_value(written, &spec.kind, &spec.path.pointer()) {
-                    Ok(value) => {
-                        values.insert(spec.path.clone(), value);
-                        written_keys.insert(spec.path.clone());
-                    }
-                    Err(key_findings) => findings.extend(key_findings),
-                },
-                None => findings.push(unknown(&pointer(&[table_name, key_name]))),
-            }
+        {
+            Some(table) => single.check_table(table_name, table, registry),
+            None => single.findings.push(unknown(&pointer(&[table_name]))),
         }
     }
-    add_defaults(registry, &file, &mut values, &mut findings);
+    single.add_defaults(registry, &file);
+    let SingleKeys {
+        values,
+        written_keys,
+        findings,
+        ..
+    } = single;
     if let Some(refusal) = ConfigurationRefusal::from_findings(findings) {
         return Err(refusal);
     }
@@ -77,27 +69,65 @@ pub fn read(text: &str, registry: &Registry) -> Result<Configuration, Configurat
     Ok(configuration)
 }
 
-/// Gives each key the file leaves out its constant default; a required key is a finding when
-/// its table is used, that is when the file holds that table with at least one key.
-fn add_defaults(
-    registry: &Registry,
-    file: &toml::Table,
-    values: &mut BTreeMap<KeyPath, Value>,
-    findings: &mut Vec<Finding>,
-) {
-    for spec in registry.keys() {
-        let table = file.get(spec.path.table()).and_then(toml::Value::as_table);
-        if table.is_some_and(|table| table.contains_key(spec.path.key())) {
-            continue;
+/// The keys of a file, each checked alone.
+#[derive(Default)]
+struct SingleKeys {
+    /// The value of each valid key.
+    values: BTreeMap<KeyPath, Value>,
+    /// The keys the file wrote.
+    written_keys: BTreeSet<KeyPath>,
+    /// The findings.
+    findings: Vec<Finding>,
+    /// Whether the file writes a key that left the registry (REL-3.9): it is then a file of the
+    /// version before.
+    is_of_the_version_before: bool,
+}
+
+impl SingleKeys {
+    /// Checks each key the file writes in `table`, the table `table_name` of `registry`.
+    fn check_table(&mut self, table_name: &str, table: &toml::Table, registry: &Registry) {
+        for (key_name, written) in table {
+            if let Some(spec) = registry.key(table_name, key_name) {
+                match check_value(written, &spec.kind, &spec.path.pointer()) {
+                    Ok(value) => {
+                        self.values.insert(spec.path.clone(), value);
+                        self.written_keys.insert(spec.path.clone());
+                    }
+                    Err(findings) => self.findings.extend(findings),
+                }
+            } else if let Some(leaving) = registry.leaving(table_name, key_name) {
+                self.is_of_the_version_before = true;
+                self.findings
+                    .push(Finding::invalid(&leaving.path, leaving.replaced_by.clone()));
+            } else {
+                self.findings
+                    .push(unknown(&pointer(&[table_name, key_name])));
+            }
         }
-        match &spec.default {
-            KeyDefault::Constant(default) => {
-                values.insert(spec.path.clone(), default.clone());
+    }
+
+    /// Gives each key the file leaves out its constant default; a required key is a finding
+    /// when its table is used, that is when the file holds that table with at least one key. In
+    /// a file of the version before, a key this version requires besides is not one: the keys
+    /// that left are told first (REL-3.9).
+    fn add_defaults(&mut self, registry: &Registry, file: &toml::Table) {
+        for spec in registry.keys() {
+            let table = file.get(spec.path.table()).and_then(toml::Value::as_table);
+            if table.is_some_and(|table| table.contains_key(spec.path.key())) {
+                continue;
             }
-            KeyDefault::Required if table.is_some_and(|table| !table.is_empty()) => {
-                findings.push(unknown(&spec.path.pointer()));
+            match &spec.default {
+                KeyDefault::Constant(default) => {
+                    self.values.insert(spec.path.clone(), default.clone());
+                }
+                KeyDefault::Required
+                    if !self.is_of_the_version_before
+                        && table.is_some_and(|table| !table.is_empty()) =>
+                {
+                    self.findings.push(unknown(&spec.path.pointer()));
+                }
+                KeyDefault::Required | KeyDefault::Optional => {}
             }
-            KeyDefault::Required | KeyDefault::Optional => {}
         }
     }
 }
