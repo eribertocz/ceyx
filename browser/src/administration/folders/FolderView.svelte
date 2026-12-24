@@ -26,7 +26,7 @@
   import DialogHost from "./DialogHost.svelte";
   import { noticeDeleted, saidAfter } from "./done";
   import ImportDialog from "./ImportDialog.svelte";
-  import { entryItem, idOf, keyOf, nameOf, type LibraryItem } from "./items";
+  import { entryItem, idOf, keyOf, nameOf, nothingToDo, type LibraryItem } from "./items";
   import { FolderListing } from "./listing.svelte";
   import { FolderNames } from "./names.svelte";
   import NameDialog from "./NameDialog.svelte";
@@ -133,7 +133,7 @@
   /** Moves the focus to the placed entry, or to the `h1` (NAV-16.3, NAV-18.7). */
   async function focusFirst(): Promise<void> {
     const { placed } = properties;
-    await focusItems(placed === undefined ? [] : [keyOf(entryItem(placed))], () => undefined);
+    await focusItems(placed === undefined ? [] : [keyOf(entryItem(placed))], nothingToDo);
   }
 
   /** Moves the focus to the first of the items `keys`, or to the `h1` without any (NAV-21.17). */
@@ -171,9 +171,8 @@
       ?.focus();
   }
 
-  /** Shows what the act `done` did (NAV-19.1, NAV-19.8). */
-  function done(finished: DialogDone): void {
-    const before = actions.dialog?.item ?? finished.item;
+  /** Shows what the act `finished` did to the item `before` (NAV-19.1, NAV-19.8). */
+  function done(finished: DialogDone, before: LibraryItem): void {
     actions.close();
     void focusMenuNamed(nameOf(finished.item));
     const said = saidAfter(finished);

@@ -38,14 +38,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Draws Folders with Sales open, once its list is shown. */
-async function drawSales(): Promise<void> {
+/** Draws Folders with Sales open, once its list, which holds `first`, is shown. */
+async function drawSales(first = "Budget"): Promise<void> {
   const called = await new ServerCalls(library.ports()).library().folder(id("f_sales"), "act");
   if (called.kind !== "document") {
     throw new Error("no folder");
   }
   render(FolderView, { props: { ports: ports.ports, folder: called.value, visit } });
-  await screen.findByText("Budget");
+  await screen.findByText(first);
 }
 
 /** Another person adds the dashboard `name`, with the identifier `added`, to Sales. */
@@ -127,6 +127,18 @@ describe("the changes of another person in Folders (NAV-21.17)", () => {
     expect(rows()).toContain("Annual plan · New");
   });
 
+  test("nav_21_17_none_in_sight_the_first_one_is_brought_into_it", async () => {
+    await drawSales();
+    await offerTwo();
+    const below = new DOMRect(0, globalThis.innerHeight, 100, 40);
+    const place = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(below);
+    ports.offered?.onTake();
+    await waitFor(() => {
+      expect(document.activeElement?.textContent.trim()).toBe("Annual plan");
+    });
+    place.mockRestore();
+  });
+
   test("nav_21_17_the_test_case_17_shown_as_cards_they_stand_out_too", async () => {
     visit.view = "cards";
     await drawSales();
@@ -197,6 +209,30 @@ describe("the changes of another person in Folders (NAV-21.17)", () => {
     expect(offered()).toBeUndefined();
   });
 
+  test("nav_21_17_load_more_after_the_offer_has_the_whole_part_read_again", async () => {
+    library.entries = Array.from({ length: 120 }, (_, number) => {
+      const place = String(number).padStart(3, "0");
+      return entry(`d_${place}`, `Plan ${place}`, "f_sales", MAY);
+    });
+    await drawSales("Plan 000");
+    rename("d_002", "Plan 002 of 2027");
+    await changed();
+    await waitFor(() => {
+      expect(offered()).toBe("1 change in this folder");
+    });
+    await fireEvent.click(screen.getByRole("button", { name: /^Load 50 more/u }));
+    const shown = (): string | null => screen.getByRole("table").getAttribute("aria-rowcount");
+    const before = shown();
+    await waitFor(() => {
+      expect(shown()).not.toBe(before);
+    });
+    ports.offered?.onTake();
+    await screen.findByText("Plan 002 of 2027");
+    const limits = library.sent("GET", "/entries").map(({ query }) => query.get("limit"));
+    expect(limits).toEqual(["50", "50", "50", "100"]);
+    expect(Number(shown()) - Number(before)).toBe(50);
+  });
+
   test("nav_21_17_the_test_case_19_closed_it_comes_back_with_another_change", async () => {
     await drawSales();
     await offerTwo();
@@ -247,11 +283,44 @@ describe("the changes of another person in Folders (NAV-21.17)", () => {
 });
 
 describe("the changes of another person in Folders of Administration (NAV-21.17)", () => {
-  test("nav_21_17_they_are_offered_in_the_open_folder_and_shown", async () => {
+  /** Draws the area, under the heading of its frame, with Sales open. */
+  async function drawArea(): Promise<void> {
     const known = new KnownPeople(ports.ports.calls);
     render(FoldersArea, { props: { ports: ports.ports, known } });
     await fireEvent.click(await screen.findByRole("button", { name: "Sales" }));
     await screen.findByText("Budget");
+  }
+
+  test("nav_21_17_there_too_the_focus_goes_to_the_heading_when_items_only_left", async () => {
+    await drawArea();
+    library.entries = library.entries.filter((each) => each["id"] !== "d_budget");
+    await changed();
+    await waitFor(() => {
+      expect(offered()).toBe("1 change in this folder");
+    });
+    ports.offered?.onTake();
+    await waitFor(() => {
+      expect(rows()).toEqual(["North", "Cash"]);
+      expect(document.activeElement?.id).toBe("area-heading");
+    });
+  });
+
+  test("nav_21_17_there_too_a_folder_that_cannot_be_read_is_asked_for_again", async () => {
+    await drawArea();
+    library.refuse(({ method }) => method === "GET", notFound, 2);
+    await changed();
+    await waitFor(() => {
+      expect(offered()).toBe("This folder changed");
+    });
+    add("d_plan", "Annual plan");
+    ports.offered?.onTake();
+    await waitFor(() => {
+      expect(rows()).toEqual(["North", "Annual plan", "Budget", "Cash"]);
+    });
+  });
+
+  test("nav_21_17_they_are_offered_in_the_open_folder_and_shown", async () => {
+    await drawArea();
     await offerTwo();
     ports.offered?.onTake();
     await waitFor(() => {

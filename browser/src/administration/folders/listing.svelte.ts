@@ -19,6 +19,8 @@ export type EntryOrder = "name" | "changed";
 
 /** The part of the open folder that is shown, read again (NAV-21.17). */
 export interface FolderPart extends ReadPart {
+  /** The folder. */
+  readonly folder: Identifier;
   /** The order it was read in. */
   readonly order: EntryOrder;
   /** Every folder directly in it. */
@@ -88,11 +90,6 @@ export class FolderListing {
     this.entries = new PagedList((after) => this.#readEntries(after));
   }
 
-  /** The open folder; none at the top. */
-  get folder(): Identifier | undefined {
-    return this.#folder;
-  }
-
   /** The entry whose place is shown, if any. */
   get placed(): EntryDocument | undefined {
     return this.#placed;
@@ -122,14 +119,10 @@ export class FolderListing {
   }
 
   /**
-   * Reads again the part of the folder that is shown, beside the list (NAV-21.17): its folders and as
-   * many of its entries; none when it is refused, or at the top.
+   * Reads again the part of `folder`, the open one, that is shown, beside the list (NAV-21.17): its
+   * folders and as many of its entries; none when it is refused.
    */
-  async readPart(): Promise<FolderPart | undefined> {
-    const folder = this.#folder;
-    if (folder === undefined) {
-      return undefined;
-    }
+  async readPart(folder: Identifier): Promise<FolderPart | undefined> {
     const order = this.order;
     const library = this.#ports.calls.library();
     const shown = Math.max(PAGE_SIZE, this.entries.items.length);
@@ -140,6 +133,7 @@ export class FolderListing {
     return level === undefined || entries === undefined
       ? undefined
       : {
+          folder,
           order,
           folders: level.items,
           entries: entries.items,
@@ -157,10 +151,8 @@ export class FolderListing {
 
   /** Shows `part`, read beside the list. */
   show(part: FolderPart): void {
-    if (this.#folder !== undefined) {
-      this.#known.keepLevel(this.#folder, part.folders);
-      this.entries.replace(part.entries, part.after);
-    }
+    this.#known.keepLevel(part.folder, part.folders);
+    this.entries.replace(part.entries, part.after);
   }
 
   /** Reads the page of entries after `after`. */

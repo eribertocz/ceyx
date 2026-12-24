@@ -184,4 +184,12 @@ describe("the watch of the open folder (NAV-21.17)", () => {
     await vi.advanceTimersByTimeAsync(READ_EVERY * 2);
     expect(reads).toBe(1);
   });
+
+  test("nav_21_17_a_folder_left_while_it_is_read_offers_nothing", async () => {
+    read = "abcd";
+    watch.changed();
+    watch.stop();
+    await vi.advanceTimersByTimeAsync(READ_EVERY * 2);
+    expect(counts()).toEqual([]);
+  });
 });

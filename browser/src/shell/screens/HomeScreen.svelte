@@ -8,6 +8,7 @@
   import { ItemActions, type DialogDone } from "../../administration/folders/actions.svelte";
   import DialogHost from "../../administration/folders/DialogHost.svelte";
   import { noticeDeleted, saidAfter } from "../../administration/folders/done";
+  import type { LibraryItem } from "../../administration/folders/items";
   import ItemMenu from "../../administration/folders/ItemMenu.svelte";
   import type { ItemAct } from "../../administration/folders/menu";
   import type { FolderPorts } from "../../administration/folders/ports";
@@ -34,7 +35,7 @@
   /** An act of the menu of an item; the dialogs that need the folders ask for them. */
   function act(item: HomeItem, chosen: ItemAct): void {
     if (chosen === "move" || chosen === "access") {
-      acting?.folders.follow();
+      void acting?.folders.open(undefined, true);
     }
     acting?.actions.act(item, chosen);
   }
@@ -50,8 +51,7 @@
   });
 
   /** A dialog did its act: it is said, and Home reads its items again (NAV-19.1). */
-  function done(ports: FolderPorts, finished: DialogDone): void {
-    const before = acting?.actions.dialog?.item ?? finished.item;
+  function done(ports: FolderPorts, finished: DialogDone, before: LibraryItem): void {
     void acting?.folders.touched(touchedBy(before, finished.item));
     close();
     const said = saidAfter(finished);
@@ -80,7 +80,7 @@
     tree={acting.folders.drawn}
     onOpenLevel={(folder) => void acting.folders.foldersOf(folder)}
     ports={acting.ports}
-    onDone={(finished) => done(acting.ports, finished)}
+    onDone={(finished, before) => done(acting.ports, finished, before)}
     onClose={close}
   />
 {/if}

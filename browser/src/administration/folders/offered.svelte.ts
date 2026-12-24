@@ -70,7 +70,7 @@ export class ChangesOffered implements ItemNews {
     const listing = this.#screen.listing();
     const watch = new FolderWatch<FolderPart>({
       shown: () => listing.rows,
-      read: () => this.#read(listing),
+      read: () => this.#read(listing, folder),
       offer: (offered) => this.#offer(offered),
     });
     listing.onRead = () => {
@@ -104,12 +104,12 @@ export class ChangesOffered implements ItemNews {
    * Reads the part shown, once the person is doing nothing; when what is shown changed meanwhile, by
    * their act, it is read once more, or that act would seem another person's.
    */
-  async #read(listing: FolderListing): Promise<FolderPart | undefined> {
+  async #read(listing: FolderListing, folder: Identifier): Promise<FolderPart | undefined> {
     let part: FolderPart | undefined;
     let before: string;
     do {
       before = stateOf(listing.rows);
-      part = await listing.readPart();
+      part = await listing.readPart(folder);
       await until(() => !this.#screen.isActing() && !listing.isLoading);
     } while (part !== undefined && before !== stateOf(listing.rows));
     return part;
@@ -144,7 +144,7 @@ export class ChangesOffered implements ItemNews {
     const listing = this.#screen.listing();
     const taken = this.#watch?.take()?.part;
     const isWhole = taken !== undefined && listing.holdsShown(taken);
-    const part = taken === undefined || isWhole ? taken : await listing.readPart();
+    const part = taken === undefined || isWhole ? taken : await listing.readPart(taken.folder);
     if (part === undefined) {
       this.#screen.unread();
       return;

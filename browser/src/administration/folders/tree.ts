@@ -247,12 +247,9 @@ export function whenChosen(
   }
 }
 
-/** The folders directly in `folder`, or at the top without one. */
-export function childrenOf(
-  tree: FolderTree,
-  folder: Identifier | undefined,
-): readonly FolderDocument[] {
-  return folder === undefined ? tree.roots : (tree.children.get(folder.text) ?? []);
+/** The folders directly in `folder`, as far as `tree` knows them. */
+export function childrenOf(tree: FolderTree, folder: Identifier): readonly FolderDocument[] {
+  return tree.children.get(folder.text) ?? [];
 }
 
 /** The folders from the top down to `folder`, itself last; none when it is not in the tree. */

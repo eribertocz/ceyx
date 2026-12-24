@@ -67,7 +67,7 @@ export class LibraryTree {
   /** The levels being read, by the folder that holds them. */
   readonly #asked = new Map<string, Promise<void>>();
   /** What a failed read asks again (NAV-18.5). */
-  #retries: (() => Promise<void>)[] = [];
+  #failed: (() => Promise<void>)[] = [];
   /** The folders an event named, or all of them, to read again when the person next opens one. */
   #marked: Map<string, Identifier> | "all" = new Map();
   #pages: Reading = { folders: [] };
@@ -132,9 +132,9 @@ export class LibraryTree {
 
   /** `folder` was just read: at the top and another than the one known, the top changed. */
   #noticeTop(folder: FolderDocument): void {
-    const known = this.tree.byId.get(folder.id.text);
-    const isTop = folder.parent === undefined || known?.parent === undefined;
-    if (known !== undefined && isTop && known.identity !== folder.identity) {
+    const known = this.tree.byId.get(folder.id.text) ?? folder;
+    const isTop = folder.parent === undefined || known.parent === undefined;
+    if (isTop && known.identity !== folder.identity) {
       void this.#readAgain();
     }
   }
@@ -166,7 +166,7 @@ export class LibraryTree {
   /** Asks again for what failed, and goes on. */
   async retry(): Promise<void> {
     this.failure = undefined;
-    await Promise.all([this.#readPages(), ...this.#retries.splice(0).map((read) => read())]);
+    await Promise.all([this.#readPages(), ...this.#failed.splice(0).map((read) => read())]);
   }
 
   /**
@@ -208,7 +208,7 @@ export class LibraryTree {
         throw error;
       }
       this.failure = shownFailure(error.failure);
-      this.#retries.push(again);
+      this.#failed.push(again);
     }
   }
 

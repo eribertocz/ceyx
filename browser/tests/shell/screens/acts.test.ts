@@ -16,7 +16,13 @@ import type {
   PersonChange,
   PersonDocument,
 } from "../../../src/server_client/calls/index";
-import { errorAnswer, PERSON, type Library, type Received } from "../../administration/library";
+import {
+  errorAnswer,
+  folder,
+  PERSON,
+  type Library,
+  type Received,
+} from "../../administration/library";
 import { english } from "../../administration/ports.svelte";
 import { EventFeed } from "./feed";
 import { ADMINISTRATOR, applicationPorts, invented, start, stopAll } from "./application";
@@ -78,6 +84,32 @@ describe("the dialogs of an item of Home (NAV-19.1, NAV-19.8)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     const said = english({ key: "dialog.renamed", arguments: { name: "Plan" } });
     expect(await screen.findByText(said)).toBeTruthy();
+  });
+
+  test("nav_19_5_a_folder_opened_in_move_on_home_has_its_folders_asked_for", async () => {
+    const library = invented();
+    const may = ["view", "folders"];
+    library.folders = [
+      folder("p_own", "Ana Ruiz", may),
+      ...library.folders,
+      ...Array.from({ length: 250 }, (_, number) =>
+        folder(`f_under_${String(number)}`, `Under ${String(number)}`, may, {
+          parent: "f_finance",
+        }),
+      ),
+    ];
+    library.refuse(
+      ({ path, query }) =>
+        path === "/folders" && query.get("after") === "200" && !query.has("parent"),
+      unavailable,
+    );
+    await start(library, "/");
+    await chooseOnHome("item.move");
+    const dialog = await screen.findByRole("dialog");
+    await fireEvent.keyDown(within(dialog).getByRole("treeitem", { name: /^Finance/u }), {
+      key: "ArrowRight",
+    });
+    expect(await within(dialog).findByRole("treeitem", { name: /^Under 249/u })).toBeTruthy();
   });
 
   test("nav_19_1_escape_closes_the_dialog_and_sends_nothing", async () => {

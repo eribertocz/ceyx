@@ -14,12 +14,15 @@ import FolderView from "../../src/administration/folders/FolderView.svelte";
 import { entryItem, folderItem, nothingToDo } from "../../src/administration/folders/items";
 import { whenAct } from "../../src/administration/folders/menu";
 import { asksForMenu, rowMenuButton } from "../../src/administration/folders/keys";
+import { EveryonesFolders } from "../../src/administration/folders/everyone.svelte";
 import { LibraryTree } from "../../src/administration/folders/library_tree.svelte";
 import { FolderListing } from "../../src/administration/folders/listing.svelte";
 import { mayMoveInto, previewNameOf } from "../../src/administration/folders/move";
 import { datesIn } from "../../src/administration/folders/dates";
 import { FolderNames } from "../../src/administration/folders/names.svelte";
+import { readUpTo } from "../../src/administration/folders/paged.svelte";
 import { sayPreview, shownPreview } from "../../src/administration/folders/preview";
+import { touchedBy } from "../../src/administration/folders/touched";
 import { trashDate } from "../../src/administration/folders/trash.svelte";
 import { folderNameIn, folderTreeOf, whenChosen } from "../../src/administration/folders/tree";
 import { VisitView } from "../../src/administration/folders/visit.svelte";
@@ -381,6 +384,40 @@ describe("the small parts of the logic (NAV-18, NAV-19, NAV-20)", () => {
     expect(
       await run.sendWith(undefined, () => Promise.resolve({ kind: "document", value: 3 })),
     ).toBeUndefined();
+  });
+
+  test("nav_21_17_what_is_shown_is_read_again_in_as_many_pages_as_it_takes", async () => {
+    const library = new Library(
+      [],
+      Array.from({ length: 300 }, (_, number) =>
+        entry(`d_${String(number)}`, `Plan ${String(number)}`, "f_sales", ["view"]),
+      ),
+    );
+    const calls = new ServerCalls(library.ports()).library();
+    const read = await readUpTo(250, (page) =>
+      calls.entries({ folder: id("f_sales"), order: "name", ...page }, "auto"),
+    );
+    expect(read?.items).toHaveLength(250);
+    expect(read?.after).toBe("250");
+    const limits = library.sent("GET", "/entries").map(({ query }) => query.get("limit"));
+    expect(limits).toEqual(["200", "50"]);
+  });
+
+  test("nav_18_1_a_folder_moved_changes_the_folder_it_left_and_the_one_it_reached", async () => {
+    const inSales = folderItem(await folderOf("f_north", "North", ALL, { parent: "f_sales" }));
+    const inFinance = folderItem(await folderOf("f_north", "North", ALL, { parent: "f_fin" }));
+    const texts = touchedBy(inSales, inFinance).map((each) => each?.text);
+    expect(texts).toEqual(["f_sales", "f_fin"]);
+    expect(touchedBy(inSales, inSales).map((each) => each?.text)).toEqual(["f_sales"]);
+  });
+
+  test("uxq_1_2_the_top_of_administration_is_drawn_once_every_folder_is_read", async () => {
+    const { ports } = new TestPorts(sales());
+    const everyone = new EveryonesFolders(ports);
+    const top = new FolderListing(ports, undefined, everyone);
+    expect(top.folders).toBeUndefined();
+    await everyone.read();
+    expect(top.folders?.map(({ name }) => name)).toEqual(["Company"]);
   });
 
   test("nav_18_3_the_top_has_no_entries_and_the_library_finds_the_folder_of_an_entry", async () => {

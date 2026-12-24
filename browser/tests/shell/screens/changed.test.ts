@@ -27,10 +27,10 @@ afterEach(() => {
   cleanup();
 });
 
-/** Another person adds "Net income" to Sales, and the offer comes. */
-async function offered(): Promise<HTMLElement> {
+/** Another person adds "Net income" to Sales, `say` says it, and the offer comes. */
+async function offered(say = () => feed.changed("f_sales")): Promise<HTMLElement> {
   library.entries.push(entry("d_net", "Net income", "f_sales", ["view"]));
-  feed.changed("f_sales");
+  say();
   return waitFor(() => {
     const offer = document.querySelector<HTMLElement>('[data-component="offer"]');
     if (offer === null) {
@@ -67,6 +67,13 @@ describe("the offer of what another person changed (NAV-21.17)", () => {
     await waitFor(() => {
       expect(document.querySelector('[data-component="offer"]')).not.toBeNull();
     });
+  });
+
+  test("con_14_9_events_lost_have_the_open_folder_read_again", async () => {
+    const offer = await offered(() => {
+      feed.lost();
+    });
+    expect(within(offer).getByText(OFFERED)).toBeTruthy();
   });
 
   test("nav_21_17_escape_in_it_closes_it", async () => {

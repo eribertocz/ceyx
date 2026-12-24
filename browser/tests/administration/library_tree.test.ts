@@ -145,6 +145,39 @@ describe("what the screen shows comes first (NAV-18.1)", () => {
 });
 
 describe("every folder is read behind, once (NAV-18.1)", () => {
+  test("rol_9_6_nor_is_it_the_way_to_a_folder_under_it", async () => {
+    const owner = { issuer: PERSON.issuer, subject: "someone-else" };
+    const library = new Library([
+      folder("p_other", "Other", ["view"], { owner }),
+      folder("f_under", "Under", ["view"], { parent: "p_other" }),
+    ]);
+    const tree = treeOf(library);
+    const open = await read(library, "f_under");
+    await tree.open(open, false);
+    expect(pathTo(tree.tree, open.id).map(({ name }) => name)).toEqual(["Under"]);
+  });
+
+  test("nav_18_1_the_way_to_a_folder_the_whole_tree_does_not_hold_asks_nothing", async () => {
+    const library = new Library([folder("f_alpha", "Alpha", ["view"])]);
+    const tree = treeOf(library);
+    await tree.open(undefined, true);
+    await whole(tree);
+    library.folders = [folder("f_late", "Late", ["view"], { parent: "f_unknown" })];
+    const open = await read(library, "f_late");
+    library.received.length = 0;
+    await tree.open(open, false);
+    expect(asked(library)).toEqual([]);
+    expect(pathTo(tree.tree, open.id).map(({ name }) => name)).toEqual(["Late"]);
+  });
+
+  test("nav_18_1_a_level_asked_for_twice_at_once_is_one_read", async () => {
+    const library = large();
+    const tree = treeOf(library);
+    await Promise.all([tree.foldersOf(id("f_alpha")), tree.foldersOf(id("f_alpha"))]);
+    expect(asked(library)).toEqual(["level f_alpha"]);
+    expect(under(tree.tree, "f_alpha")).toEqual(["Low"]);
+  });
+
   test("nav_18_1_leaving_stops_the_pages_and_coming_back_goes_on_from_there", async () => {
     const library = large();
     const tree = treeOf(library);
@@ -215,6 +248,18 @@ describe("every folder is read behind, once (NAV-18.1)", () => {
     expect(tree.tree.isWhole).toBe(true);
     const first = library.sent("GET", "/folders").filter(({ query }) => !query.has("after"));
     expect(first).toHaveLength(1);
+  });
+
+  test("err_1_1_what_is_no_refusal_of_a_read_is_not_shown_as_one", async () => {
+    /** Calls with a defect, which is no answer of the server. */
+    class Defective extends ServerCalls {
+      override library(): never {
+        throw new RangeError("a defect");
+      }
+    }
+    const tree = new LibraryTree(new Defective(large().ports()), PERSON);
+    await expect(tree.foldersOf(id("f_alpha"))).rejects.toThrow(RangeError);
+    expect(tree.failure).toBeUndefined();
   });
 });
 
@@ -315,6 +360,32 @@ describe("what changed is read again, and nothing else (NAV-18.1)", () => {
     rename(library, "f_beta", "Better");
     await tree.open(await read(library, "f_beta"), true);
     await vi.waitFor(() => expect(tops(tree.tree)).toEqual(["Alpha", "Better", "Zeta"]));
+  });
+
+  test("nav_18_1_a_page_read_before_the_top_changed_is_left_out", async () => {
+    const library = new Library([folder("f_alpha", "Alpha", ["view"])]);
+    const tree = treeOf(library);
+    library.held.add("/folders");
+    void tree.open(undefined, true);
+    await vi.waitFor(() => expect(asked(library)).toEqual(["page"]));
+    const touched = tree.touched([undefined]);
+    library.release();
+    await touched;
+    expect(asked(library)).toEqual(["page", "page"]);
+    expect(tops(tree.tree)).toEqual(["Alpha"]);
+  });
+
+  test("nav_18_1_a_folder_an_event_named_that_is_gone_or_was_not_read_asks_no_level", async () => {
+    const library = large();
+    const tree = treeOf(library);
+    const open = await read(library, "f_beta");
+    await tree.open(open, false);
+    library.received.length = 0;
+    tree.mark(id("f_low"));
+    tree.mark(id("f_gone"));
+    await tree.open(open, false);
+    expect(asked(library)).toEqual(["one f_low", "one f_gone"]);
+    expect(tree.failure).toBeUndefined();
   });
 
   test("con_14_9_events_missed_mark_every_folder", async () => {
