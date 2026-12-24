@@ -406,7 +406,7 @@ Where every chapter and every rule lives.
 | UXQ-2 | Before it is built | [`interface/excellence.md`](interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4 |
 | UXQ-3 | Every component that shows or asks for data | [`interface/excellence.md`](interface/excellence.md) | UXQ-3.1, UXQ-3.2, UXQ-3.3, UXQ-3.4, UXQ-3.5, UXQ-3.6 |
 | UXQ-4 | The builder of dashboards | [`interface/excellence.md`](interface/excellence.md) | UXQ-4.1, UXQ-4.2, UXQ-4.3 |
-| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5 |
+| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5, UXQ-5.6 |
 | UXQ-6 | How the interface is made | [`interface/excellence.md`](interface/excellence.md) | UXQ-6.1, UXQ-6.2, UXQ-6.3, UXQ-6.4 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |
