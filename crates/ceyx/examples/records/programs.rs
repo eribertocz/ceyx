@@ -96,9 +96,9 @@ pub(crate) async fn in_turns<Measure>(
             turns.reverse();
         }
         for (program, own) in turns {
-            let measured = measure(Turn { program, number }).await;
+            let answer = measure(Turn { program, number }).await;
             let of_which = |wrong| format!("{}: {wrong}", program.title());
-            own.push(measured.map_err(of_which)?);
+            own.push(answer.map_err(of_which)?);
             number += 1;
         }
     }

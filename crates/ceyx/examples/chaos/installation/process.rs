@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Write;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 
 use super::itself::ceyx;
 use super::role::ceyx_of;
@@ -26,7 +26,7 @@ impl ServerProcess {
     ///
     /// The error of the operating system.
     pub(crate) fn start(configuration: &Path, log: &Path) -> std::io::Result<Self> {
-        Self::serve(ceyx()?, configuration, log)
+        Self::start_of(&std::env::current_exe()?, configuration, log)
     }
 
     /// The same of `executable`, the program of another commit (PRF-8.3).
@@ -39,14 +39,9 @@ impl ServerProcess {
         configuration: &Path,
         log: &Path,
     ) -> std::io::Result<Self> {
-        Self::serve(ceyx_of(executable), configuration, log)
-    }
-
-    /// Starts the server of `ceyx`.
-    fn serve(mut ceyx: Command, configuration: &Path, log: &Path) -> std::io::Result<Self> {
         let output = File::options().create(true).append(true).open(log)?;
         let errors = output.try_clone()?;
-        let mut child = ceyx
+        let mut child = ceyx_of(executable)
             .arg("serve")
             .arg("--config")
             .arg(configuration)
