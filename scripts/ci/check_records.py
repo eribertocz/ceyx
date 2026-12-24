@@ -5,25 +5,29 @@ page `records/README.md`, written from it.
     check_records.py show FILE           each value of FILE beside its record; fails only when
                                          one was not measured (`just records`, PRF-8.2)
     check_records.py compare RUN FILE    fails when a value is worse than its record allows
-                                         (PRF-8.3): a count more than 1 %, what varies from one
-                                         run to another more than 15 %;
-                                         both on a machine as fast as the one of the record;
-                                         over its bound, unless `records/defects.json` names the
-                                         open defect (PRF-8.6), and even then when it is more than
-                                         15 % worse than the value the defect was found with;
-                                         without a record; not measured; or when the page is not
-                                         the one of the records
+                                         (PRF-8.3): a count more than 1 % worse than its record,
+                                         a time of the server more than 15 % worse than that of the
+                                         reference in the same run; over its bound, unless
+                                         `records/defects.json` names the open defect (PRF-8.6),
+                                         and even then when a count is more than 15 % worse than
+                                         the value the defect was found with; without a record;
+                                         not measured; or when the page is not the one of the
+                                         records
+    check_records.py reference           prints the commit of the reference: the one every time of
+                                         the server has in the records
     check_records.py page                fails when the page is not the one of the records
     check_records.py write-page          writes the page
     check_records.py propose FILE --commit COMMIT --day DAY --machine MACHINE
-                                         puts each better value of FILE, and each without a
-                                         record, in the records, and writes the page
+                                         puts each better count of FILE, and each without a
+                                         record, in the records, and all the times of the server
+                                         when one is better than that of the reference; writes the
+                                         page
 
 FILE is what the program of `records_catalog.py` printed: a line `<name> <value> <unit> runs
-<value>...` for each measurement. RUN is `counts`, for the records a pull request compares, or
-`night`, for all those of the server, with the time of the fixed work beside them; the suite of the
-browser compares its own (`browser/tests/speed/records.ts`), where no Python is. A value is never
-measured again to pass (PRF-7.6).
+<value>...` for each measurement, and for each time of the reference one whose name starts with
+`reference.`. RUN is `counts`, for the records a pull request compares, or `night`, for all those of
+the server; the suite of the browser compares its own (`browser/tests/speed/records.ts`), where no
+Python is. A value is never measured again to pass (PRF-7.6).
 """
 import argparse
 import json
@@ -31,7 +35,8 @@ import math
 import re
 import sys
 
-from records_catalog import CATALOG, COUNTS, FIXED_WORK, PROGRAM
+from records_catalog import (CATALOG, COUNTS, DEFECTS_HEAD, FIXED_WORK, PAGE_HEAD, PROGRAM,
+                             REFERENCE)
 from repository_files import repository_root
 
 RULE = "PRF-8.3"
@@ -47,43 +52,10 @@ BROWSER = re.compile(r"^browser\.(press|scroll|movement|growth)\.[A-Z][A-Za-z ,]
 TIMED = re.compile(r"\.(answered|longest_task|longest_frame|late_frames)$")
 COUNT_TOLERANCE = 0.01
 VARYING_TOLERANCE = 0.15
-# How much slower than with the record the machine may be; above it nothing is judged.
-SLOWEST = 1.5
 LOWER = "lower"
 LINE = re.compile(r"^([a-z0-9_.]+) ([0-9]+\.[0-9]+) ([a-z]+) runs((?: [0-9]+\.[0-9]+)+)$")
 FIELDS = ("name", "rule", "unit", "better", "data", "program", "arguments", "machine", "value",
-          "fixed_work", "commit", "day")
-PAGE_HEAD = """# Records
-
-The best value Ceyx ever had of each thing it measures of itself (PRF-8). No version is worse
-than these: a count more than 1 % worse fails its pull request; a time, or the memory of the
-browser, more than 15 % worse fails the night and stops a release. A better value enters by a pull request.
-
-Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
-requests, asked over HTTPS of a running server that holds the index, with its store beside it.
-A count is the same on every machine. A time is not, so each is kept with that of a fixed piece of
-work that is not Ceyx, and a night on a slower machine allows as much more as that work took more:
-at most 1.5 times, above which the night fails as not measured. The bounds are never raised by it.
-The memory of the browser holds the code it compiled, which
-is not the same in every run.
-
-To repeat them all on this machine, which prints each value beside the one published here:
-
-    just records
-
-This page is written from `records.json` by `python3 scripts/ci/check_records.py write-page`.
-
-"""
-DEFECTS_HEAD = """
-## Not reached yet
-
-These measurements are over their bound. Each is an open defect, printed every night with its
-value until it is repaired; no bound is raised for it, and it fails the night when it is more
-than 15 % worse than the value here, the first one measured. No version is released while this
-list has a line. The names that start with `browser.` are what a person feels, measured in the
-browser by `npm --prefix browser run speed`.
-
-"""
+          "commit", "day")
 
 
 class RecordsError(Exception):
@@ -118,10 +90,10 @@ def is_number(value):
 
 
 def is_fixed_work(name, value):
-    """Tell whether `value` is what the measurement `name` keeps of the fixed work: its time when
-    it depends on the speed of the machine, and nothing when it does not."""
-    timed = {entry.name: entry.unit == "ms" for entry in CATALOG}
-    if not timed.get(name, name.startswith("browser.") and TIMED.search(name) is not None):
+    """Tell whether `value` is what the defect `name` keeps of the fixed work of the browser: its
+    time when it depends on the speed of the machine, and nothing when it does not. The server has
+    none: its times are compared with those of the reference."""
+    if not name.startswith("browser.") or TIMED.search(name) is None:
         return value is None
     return is_number(value) and value > 0
 
@@ -152,10 +124,27 @@ def read_records(root):
             raise RecordsError(f"{RECORDS}: {name} is no record of the catalog, or is twice")
         value = record.get("value")
         if (set(record) != set(FIELDS) or {**record, **facts(entry)} != record
-                or not is_number(value) or not is_fixed_work(name, record[FIXED_WORK])):
+                or not is_number(value)):
             raise RecordsError(f"{RECORDS}: {name} does not hold what the catalog says")
         records[name] = record
+    if len(commits_of_times(records)) > 1:
+        raise RecordsError(f"{RECORDS}: the times of the server are not all of one commit, the"
+                           " reference")
     return records
+
+
+def commits_of_times(records):
+    """Return the commits the times of the server have in `records`."""
+    return {records[entry.name]["commit"] for entry in CATALOG
+            if entry.is_time and entry.name in records}
+
+
+def reference_of(root):
+    """Return the commit of the reference (PRF-8.3)."""
+    commits = commits_of_times(read_records(root))
+    if not commits:
+        raise RecordsError(f"{RECORDS}: no time of the server names the commit of the reference")
+    return commits.pop()
 
 
 def facts(entry):
@@ -182,72 +171,93 @@ def entries_of(run):
             or run == NIGHT and entry.program == PROGRAM]
 
 
-def slower(kept, fixed_work):
-    """Return how many times slower than with `kept`, a record or a defect, the machine is by its
-    `fixed_work`: never less than 1, and None when it is too slow to compare."""
-    if kept[FIXED_WORK] is None:
-        return 1.0
-    factor = max(1.0, fixed_work / kept[FIXED_WORK])
-    return factor if factor <= SLOWEST else None
+def worse(value, best, tolerance):
+    """Tell whether `value` is worse than `best` by more than `tolerance`."""
+    return value > best * (1 + tolerance)
 
 
-def judge(entry, measured, record, defects, fixed_work):
-    """Return the line of one measurement, and why it fails, or None."""
+def change_of(value, best):
+    """Return how much worse `value` is than `best`, as a part of it."""
+    return (value - best) / best if best else 0.0
+
+
+def beside_the_record(entry, value, record):
+    """Return what the line of `value` says of its `record`, and its problem or None. A time is
+    printed beside its record and never judged by it: it is of another machine."""
+    if record is None:
+        return ", no record", "has no record"
+    best = written(record["value"], entry.unit)
+    change = change_of(value, record["value"])
+    said = f", record {best} ({change:+.1%})"
+    allowed = VARYING_TOLERANCE if entry.varies else COUNT_TOLERANCE
+    if entry.is_time or not worse(value, record["value"], allowed):
+        return said, None
+    return said, f"is {change:.1%} worse than its record {best}"
+
+
+def beside_the_reference(entry, value, reference):
+    """Return what the line of the time `value` says of that of the `reference` in the same run,
+    and its problem or None."""
+    if reference is None or reference[1] != entry.unit or reference[0] <= 0:
+        return ", its reference not measured", "was not measured: its reference was not"
+    best = written(reference[0], entry.unit)
+    change = change_of(value, reference[0])
+    said = f", reference {best} ({change:+.1%})"
+    if not worse(value, reference[0], VARYING_TOLERANCE):
+        return said, None
+    return said, f"is {change:.1%} worse than the reference in this run, {best}"
+
+
+def beside_the_bound(entry, value, defect):
+    """Return what the line of `value` says of its bound, and its problem or None."""
+    if entry.bound is None or value <= entry.bound:
+        return "", None
+    bound = written(entry.bound, entry.unit)
+    said = f", over its bound {bound}"
+    if defect is None:
+        return said, f"is over its bound {bound}"
+    found = written(defect["value"], entry.unit)
+    said += f" (defect #{defect['issue']}, found at {found})"
+    if entry.is_time or not worse(value, defect["value"], VARYING_TOLERANCE):
+        return said, None
+    return said, f"is more than 15 % worse than its open defect, {found}"
+
+
+def judge(entry, measured, reference, record, defect):
+    """Return the line of one measurement, and why it fails, or None. `reference` is what was
+    measured of the reference, or None for a run that measures none."""
     if measured is None:
         return f"{entry.name}: not measured", f"{entry.name} was not measured"
     value, unit = measured
     if unit != entry.unit:
         return f"{entry.name}: in {unit}", f"{entry.name} was measured in {unit}, not {entry.unit}"
-    line = f"{entry.name}: {written(value, unit)}"
-    is_over = entry.bound is not None and value > entry.bound
-    defect = defects.get(entry.name) if is_over else None
-    for kept in (record, defect):
-        if kept is not None and slower(kept, fixed_work) is None:
-            problem = (f"was not measured: the fixed work took {written(fixed_work, 'ms')}, and"
-                       f" {written(kept[FIXED_WORK], 'ms')} with the value it is compared with")
-            return f"{line}, on a machine too slow to compare", f"{entry.name} {problem}"
-    problems = []
-    if record is None:
-        line += ", no record"
-        problems.append("has no record")
-    else:
-        best = record["value"]
-        change = (value - best) / best if best else 0.0
-        line += f", record {written(best, unit)} ({change:+.1%})"
-        allowed = VARYING_TOLERANCE if entry.varies else COUNT_TOLERANCE
-        if value > best * (1 + allowed) * slower(record, fixed_work):
-            problems.append(f"is {change:.1%} worse than its record {written(best, unit)}")
-    if is_over:
-        line += f", over its bound {written(entry.bound, unit)}"
-        if defect is not None:
-            found = written(defect["value"], unit)
-            line += f" (defect #{defect['issue']}, found at {found})"
-            if value > defect["value"] * (1 + VARYING_TOLERANCE) * slower(defect, fixed_work):
-                problems.append(f"is more than 15 % worse than its open defect, {found}")
-        else:
-            problems.append(f"is over its bound {written(entry.bound, unit)}")
+    found = [beside_the_record(entry, value, record), beside_the_bound(entry, value, defect)]
+    if entry.is_time and reference is not None:
+        found.insert(1, beside_the_reference(entry, value, reference.get(entry.name)))
+    line = f"{entry.name}: {written(value, unit)}" + "".join(said for said, _ in found)
+    problems = [problem for _, problem in found if problem]
     return line, f"{entry.name} {' and '.join(problems)}" if problems else None
 
 
-def fixed_work_of(measurements):
-    """Return the time of the fixed work among `measurements`, in milliseconds, or None."""
-    time, unit = measurements.get(FIXED_WORK, (None, None))
-    return time if unit == "ms" and time > 0 else None
+def references_of(measurements):
+    """Return what was measured of the reference among `measurements`, by the name of the record."""
+    return {name.removeprefix(REFERENCE): measured for name, measured in measurements.items()
+            if name.startswith(REFERENCE)}
 
 
 def compare(root, run, text, output):
-    """Print each value of `text` beside its record; return the problems of `run`."""
+    """Print each value of `text` beside its record, and each time beside that of the reference;
+    return the problems of `run`. Only `night` needs the reference."""
     records, defects = read_records(root), read_defects(root)
     measurements = read_measurements(text)
+    references = references_of(measurements)
+    if run == NIGHT and not references:
+        return [f"{RULE}: the reference was not measured, so no time of the server is compared"]
     problems = []
-    fixed_work = fixed_work_of(measurements)
-    if run != COUNTS:
-        if fixed_work is None:
-            return [f"{RULE}: {FIXED_WORK} was not measured"]
-        print(f"{FIXED_WORK}: {written(fixed_work, 'ms')}", file=output)
     for entry in entries_of(run):
-        line, problem = judge(entry, measurements.get(entry.name), records.get(entry.name), defects,
-                              fixed_work)
+        line, problem = judge(entry, measurements.get(entry.name),
+                              references if references else None, records.get(entry.name),
+                              defects.get(entry.name))
         print(line, file=output)
         if problem:
             problems.append(f"{RULE}: {problem}")
@@ -302,29 +312,36 @@ def page_problems(root):
             " python3 scripts/ci/check_records.py write-page"]
 
 
-def is_better(value, fixed_work, best):
-    """Tell whether `value`, with its `fixed_work`, is better than the record `best`: less, and
-    less for the speed of its machine too, so that no fast machine makes a record by itself."""
-    if value >= best["value"]:
+def moves_the_reference(measurements, records):
+    """Tell whether the times of `measurements` take the place of those of `records`, all of them:
+    when a time has no record; or when one is better than that of the reference in the same run by
+    more than what it may be worse, for two runs of one program differ too, and none is worse."""
+    entries = [entry for entry in CATALOG if entry.is_time]
+    if any(measurements.get(entry.name, (None, None))[1] != entry.unit for entry in entries):
         return False
-    return fixed_work is None or value / fixed_work <= best["value"] / best[FIXED_WORK]
+    if any(entry.name not in records for entry in entries):
+        return True
+    references = references_of(measurements)
+    if any(entry.name not in references for entry in entries):
+        return False
+    pairs = [(measurements[entry.name][0], references[entry.name][0]) for entry in entries]
+    return (any(value < best * (1 - VARYING_TOLERANCE) for value, best in pairs)
+            and not any(worse(value, best, VARYING_TOLERANCE) for value, best in pairs))
 
 
 def propose(root, text, commit, day, machine):
-    """Put each better value of `text`, and each without a record, in the records of `root`."""
+    """Put what is better in `text`, and each count without a record, in the records of `root`."""
     records = read_records(root)
     measurements = read_measurements(text)
+    moves = moves_the_reference(measurements, records)
     for entry in CATALOG:
-        measured = measurements.get(entry.name)
+        value, unit = measurements.get(entry.name, (None, None))
         best = records.get(entry.name)
-        if measured is None or measured[1] != entry.unit:
+        if unit != entry.unit:
             continue
-        fixed_work = fixed_work_of(measurements) if entry.unit == "ms" else None
-        if entry.unit == "ms" and fixed_work is None:
-            raise RecordsError(f"{FIXED_WORK} was not measured")
-        if best is None or is_better(measured[0], fixed_work, best):
-            records[entry.name] = {**facts(entry), "machine": machine, "value": measured[0],
-                                   FIXED_WORK: fixed_work, "commit": commit, "day": day}
+        if moves if entry.is_time else best is None or value < best["value"]:
+            records[entry.name] = {**facts(entry), "machine": machine, "value": value,
+                                   "commit": commit, "day": day}
     ordered = [{field: records[entry.name][field] for field in FIELDS}
                for entry in CATALOG if entry.name in records]
     (root / RECORDS).write_text(json.dumps({"records": ordered}, indent=2) + "\n", encoding="utf-8")
@@ -341,6 +358,7 @@ def arguments_of(arguments):
     comparing.add_argument("file")
     commands.add_parser("page")
     commands.add_parser("write-page")
+    commands.add_parser("reference")
     proposing = commands.add_parser("propose")
     proposing.add_argument("file")
     for name in ("--commit", "--day", "--machine"):
@@ -362,6 +380,8 @@ def main(root, arguments, output=sys.stdout):
             problems = compare(root, asked.run, text, output) + page_problems(root)
         elif asked.command == "page":
             problems = page_problems(root)
+        elif asked.command == "reference":
+            print(reference_of(root), file=output)
         elif asked.command == "write-page":
             (root / PAGE).write_text(page_of(root), encoding="utf-8")
         else:

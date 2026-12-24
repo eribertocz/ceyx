@@ -345,8 +345,10 @@ jobs:
     needs: previous
     if: ${{ needs.previous.outputs.passed != 'true' }}
     # PRF-8.3, PRF-8.4: the records, measured on this runner with the store beside the server
-    # and no delay, and compared with the best ones published. What was measured, as the records it
-    # would make, is printed for the pull request that brings a better one.
+    # and no delay. The counts are compared with the best ones published, and each time with that of
+    # the reference, the program of the commit the records name, measured here in turns with the new
+    # one; a reference that does not build or run fails the night as not measured. What was measured,
+    # as the records it would make, is printed for the pull request that brings a better one.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -430,6 +432,29 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      - name: The commit of the reference
+        id: reference
+        run: |
+          set -euo pipefail
+          commit="$(python3 scripts/ci/check_records.py reference)"
+          echo "The reference is ${commit}."
+          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ steps.reference.outputs.commit }}
+          path: reference
+      - name: Build the reference
+        # With the build of the new program, so that the dependencies of both are built once.
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/target"
+          if ! just --justfile reference/justfile records build; then
+            echo "PRF-8.3: the times of the server were not measured: the reference does not build."
+            exit 1
+          fi
+          cp target/release/examples/records "${RUNNER_TEMP}/reference"
+          echo "CEYX_LOAD_REFERENCE=${RUNNER_TEMP}/reference" >> "${GITHUB_ENV}"
       - run: just records server
       - name: Compare with the records
         run: python3 scripts/ci/check_records.py compare night target/records.txt
