@@ -137,6 +137,15 @@ them are listed in TST-1.7.
   each answer in the issue of the screen, with its kind, its date and what was shown. Without it
   the issue is not approved, the work does not start and the version is not released. A
   functional screen whose later issue is dropped or moved is presented again.
+- **FLU-6.7.** **And the maintainer's yes to the real screen.** Once a screen is built, and before
+  its pull request is offered for the merge, the specification author shows the maintainer the
+  screen as the program draws it: a preview, or a page with its image tests, at 390 and 1 440 px,
+  light and dark, with every state the sketch showed, and says in plain words that it is no longer
+  a sketch. What moves is shown moving, or the author says that the images do not show it. The pull
+  request is offered for the merge only after an explicit yes to that. A yes to the sketch, a
+  silence and a merge are none of them that yes. If the maintainer asks for more, the pull request
+  waits and the round starts again: a sketch when a part, text or movement changes, then the real
+  screen. The comment of the review keeps the date of each yes.
 
 ## FLU-7 Doubts of the implementer
 
