@@ -90,7 +90,11 @@ pub(crate) fn side_by_side(programs: Vec<Program>, folder: &Path) -> std::io::Re
     std::fs::create_dir_all(folder)?;
     let copies = programs.into_iter().map(|program| {
         let copied = program.copied_to(folder)?;
-        std::fs::File::open(copied.executable())?.sync_all()?;
+        // Windows writes to the disk only what a file open for writing holds.
+        let written = std::fs::File::options()
+            .write(true)
+            .open(copied.executable())?;
+        written.sync_all()?;
         Ok(copied)
     });
     let copies = copies.collect::<std::io::Result<Vec<Program>>>()?;
