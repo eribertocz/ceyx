@@ -182,11 +182,11 @@ CI_FULL_MATRIX_GATE = (
     "    if: ${{ !cancelled() && github.event_name == 'pull_request' && "
     "needs.changes.outputs.kind != 'text' }}\n"
 )
-# CIN-3.9: for the kind `text` each check is a step of `changes`; its own job runs only for the
-# other kinds, or when its step failed.
+# CIN-3.9: for the kind `text` each check is a step of `changes`; its own job runs unless that step
+# is known to have passed, since a skipped job counts as passed.
 IN_TEXT = "steps.kind.outputs.kind == 'text'"
-JOB_IF = ("    needs: changes\n    if: ${{{{ !cancelled() && {event}(needs.changes.outputs.kind != 'text'"
-          " || needs.changes.outputs.{check} == 'failure') }}}}\n")
+JOB_IF = ("    needs: changes\n"
+          "    if: ${{{{ always() && {event}needs.changes.outputs.{check} != 'success' }}}}\n")
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
 CHANGES = "python3 scripts/ci/changed_paths.py"
@@ -840,8 +840,7 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIn(expected, body)
 
     def test_cin_3_9_case_33_a_text_pull_request_runs_every_check_as_a_step_of_one_job(self):
-        """Test case 33: no step stops another, each runs what its job runs, and the job of a
-        check runs, under its name, only when its step failed."""
+        """Test case 33: no step stops another, and each runs what its job runs."""
         found = jobs(workflow("ci.yml"))
         changes = found["changes"]
         self.assertEqual(set(ci_time.TEXT_CHECKS), ALWAYS_RUN)
@@ -864,6 +863,25 @@ class WorkflowsTest(unittest.TestCase):
                          after.count(f"if: ${{{{ !cancelled() && {IN_TEXT}"))
         self.assertIn(RUN_SUMMARY, run_blocks(changes))
         self.assertNotRegex(changes, r"\n      [a-z-]+: write")
+
+    def test_cin_3_9_the_job_of_a_text_check_is_skipped_only_when_its_step_passed(self):
+        """A skipped job counts as passed, so whatever is not known to have passed runs."""
+        found = jobs(workflow("ci.yml"))
+        for check in ci_time.TEXT_CHECKS:
+            body = found[check]
+            self.assertIn(f"    name: {check}\n", body)
+            [condition] = re.findall(r"(?:^|\n)    if: \$\{\{ (.+) \}\}\n", body)
+            for case, output, runs in (("its step passed", "success", False),
+                                       ("its step failed", "failure", True),
+                                       ("its step was cancelled", "cancelled", True),
+                                       ("its step did not run: another kind", "skipped", True),
+                                       ("`changes` ended with no output", "", True)):
+                with self.subTest(check=check, case=case):
+                    written = condition.replace("always()", "True").replace("&&", "and")
+                    written = written.replace("github.event_name", "'pull_request'")
+                    written = written.replace(f"needs.changes.outputs.{check}", repr(output))
+                    self.assertNotIn("needs.", written)
+                    self.assertEqual(eval(written, {"__builtins__": {}}), runs)
 
     def test_cin_3_9_no_pull_request_workflow_filters_paths(self):
         triggers = workflow("ci.yml").split("\non:\n", 1)[1].split("\njobs:\n", 1)[0]
