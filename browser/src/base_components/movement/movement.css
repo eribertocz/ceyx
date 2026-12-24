@@ -29,9 +29,14 @@
   scale: none;
 }
 
-/* The color of what stands out fades (NAV-21.17); under it, the card shrinks with its item. */
-.ceyx-tints::before {
+/* The light of what stands out fades (NAV-21.17); under it, the card shrinks with its item. */
+.ceyx-tints::before,
+.ceyx-tints .ceyx-tile::before {
   transition: opacity var(--duration-move) var(--easing-exit);
+}
+
+.ceyx-tints .ceyx-tile {
+  transition: color var(--duration-move) var(--easing-exit);
 }
 
 .ceyx-tints > .ceyx-presses:has(.ceyx-covers:active) {

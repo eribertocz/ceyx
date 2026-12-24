@@ -5,7 +5,7 @@
  */
 import type { StandingOut } from "../../base_components";
 import type { TextKey } from "../../texts";
-import { type LibraryItem, identityOf, keyOf } from "./items";
+import { type LibraryItem, identityOf, keyOf, nameOf } from "./items";
 
 /** What happened to an item that is still there. */
 export type ItemChange = "added" | "edited";
@@ -26,6 +26,8 @@ export interface ItemNews extends StandingOut {
 export interface Changes {
   /** The items added and changed, by their key. */
   readonly items: ReadonlyMap<string, ItemChange>;
+  /** Their names: of those added and changed, in the order of the folder, then of those removed. */
+  readonly names: readonly string[];
   /** How many items were added, changed and removed. */
   readonly count: number;
   /** What tells them from other changes, of the same items too. */
@@ -33,7 +35,7 @@ export interface Changes {
 }
 
 /** No difference. */
-export const NO_CHANGES: Changes = { items: new Map(), count: 0, state: "" };
+export const NO_CHANGES: Changes = { items: new Map(), names: [], count: 0, state: "" };
 
 /**
  * The changes between the items `shown` and those `read`, both in the order of the folder. The read
@@ -64,6 +66,7 @@ export function changesBetween(
   const states = read.filter((item) => items.has(keyOf(item)));
   return {
     items,
+    names: [...states, ...gone].map(nameOf),
     count: items.size + gone.length,
     state: [
       ...states.map((item) => `${keyOf(item)} ${identityOf(item)}`),

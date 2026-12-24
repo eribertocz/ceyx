@@ -15,4 +15,4 @@
   const { change }: Properties = $props();
 </script>
 
-{#if change !== undefined}<Chip text={CHANGE_TEXTS[change]} />{/if}
+{#if change !== undefined}<Chip text={CHANGE_TEXTS[change]} tone="news" />{/if}

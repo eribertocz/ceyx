@@ -44,8 +44,10 @@ describe("the offer of what another person changed (NAV-21.17)", () => {
   test("nav_21_17_it_comes_with_the_event_is_said_once_and_shows_the_change", async () => {
     const offer = await offered();
     expect(within(offer).getByText(OFFERED)).toBeTruthy();
+    expect(within(offer).getByText("Net income")).toBeTruthy();
     const region = document.querySelector('[aria-live="polite"]');
     expect(region?.textContent).toContain(OFFERED);
+    expect(region?.textContent).not.toContain("Net income");
     expect(offer.closest("[aria-live]")).toBeNull();
     expect(offer.contains(document.activeElement)).toBe(false);
     await fireEvent.click(within(offer).getByRole("button", { name: "Show" }));

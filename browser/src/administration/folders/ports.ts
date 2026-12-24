@@ -56,6 +56,8 @@ export interface ScreenVoice {
 export interface ScreenOffer {
   /** What is offered, in one line. */
   readonly message: Text;
+  /** The names of what it is about, as people wrote them; none when they are not known. */
+  readonly names: readonly string[];
   /** The text of the Button that shows it. */
   readonly act: Text;
   /** Shows it. */

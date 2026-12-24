@@ -18,6 +18,12 @@ import {
 } from "../../src/base_components/movement";
 import { ghostOf, removeAfter } from "../../src/base_components/movement/ghost";
 import {
+  lightMovement,
+  riseMovement,
+  turnMovement,
+  wordsMovement,
+} from "../../src/base_components/movement/rise";
+import {
   EASING_ENTER,
   EASING_EXIT,
   EASING_MOVE,
@@ -465,5 +471,49 @@ describe("the items of a list (UXQ-5.1, UXQ-5.2)", () => {
     movement.move(null);
     movement.move(element);
     expect(played).toEqual([]);
+  });
+});
+
+describe("an offer (UXQ-5.1, NAV-21.17)", () => {
+  /** The start and the end of a movement in. */
+  const ENTER = { duration: MOVE_DURATION, easing: EASING_ENTER };
+
+  test("uxq_5_1_it_rises_16_px_and_grows_with_its_opacity_and_goes_the_same_way_back", () => {
+    const offer = drawn("<div>offer</div>");
+    const { destroy } = riseMovement(offer);
+    const start = { opacity: 0, transform: "translateY(16px) scale(0.96)" };
+    const end = { opacity: 1, transform: "translateY(0px) scale(1)" };
+    expect(played[0]?.frames).toEqual([start, end]);
+    expect(played[0]?.options).toEqual({ duration: OPEN_DURATION, easing: EASING_ENTER });
+    if (played[0] !== undefined) {
+      played[0].animation.progress = null;
+    }
+    destroy();
+    expect(played[1]?.frames).toEqual([end, start]);
+    expect(played[1]?.options).toEqual({ duration: TOUCH_DURATION, easing: EASING_EXIT });
+  });
+
+  test("uxq_5_1_its_light_fades_in_and_its_icon_turns_half_a_turn_once", () => {
+    lightMovement(drawn("<span></span>"));
+    turnMovement(drawn("<span></span>"), "1 change");
+    expect(played.map(({ frames }) => frames)).toEqual([
+      [{ opacity: 0 }, { opacity: 1 }],
+      [{ transform: "rotate(-180deg)" }, { transform: "none" }],
+    ]);
+    expect(played.map(({ options }) => options)).toEqual([ENTER, ENTER]);
+  });
+
+  test("uxq_5_1_another_count_moves_its_words_and_turns_the_icon_once_more", () => {
+    const words = wordsMovement(drawn("<p></p>"), "1 change");
+    const icon = turnMovement(drawn("<span></span>"), "1 change");
+    expect(played).toHaveLength(1);
+    words.update("2 changes");
+    icon.update("2 changes");
+    expect(played).toHaveLength(3);
+    expect(played[1]?.frames).toEqual([
+      { opacity: 0, transform: "translateY(6px)" },
+      { opacity: 1, transform: "none" },
+    ]);
+    expect(played[1]?.options).toEqual(ENTER);
   });
 });

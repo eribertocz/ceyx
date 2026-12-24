@@ -106,6 +106,7 @@ describe("the changes of another person in Folders (NAV-21.17)", () => {
     });
     const before = rows();
     await offerTwo();
+    expect(ports.offered?.names).toEqual(["Annual plan", "Cash flow"]);
     expect(rows()).toEqual(before);
     expect(document.activeElement).toBe(focused);
   });
@@ -256,6 +257,7 @@ describe("the changes of another person in Folders (NAV-21.17)", () => {
     await waitFor(() => {
       expect(offered()).toBe("This folder changed");
     });
+    expect(ports.offered?.names).toEqual([]);
     ports.offered?.onTake();
     await waitFor(() => {
       expect(ports.opened).toEqual(["again"]);

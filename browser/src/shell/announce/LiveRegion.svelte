@@ -90,9 +90,10 @@
 </div>
 <div class="floats">
   {#if offered !== undefined}
-    <div class="notice">
+    <div class="notice offered">
       <Offer
         message={offered.message}
+        names={offered.names}
         act={offered.act}
         onTake={offered.onTake}
         onClose={offered.onClose}
@@ -117,6 +118,11 @@
   /* Over the bottom bar of a phone, which floats at the edge. */
   :global([data-place="bottom"]) .floats {
     inset-block-end: calc(var(--space-48) + var(--space-16) * 2 + var(--space-8));
+  }
+
+  /* On a phone an offer is as wide as the screen less its margins (NAV-21.17). */
+  :global([data-place="bottom"]) .offered {
+    inline-size: 100%;
   }
 
   .notice {

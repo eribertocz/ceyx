@@ -40,6 +40,12 @@
   color: var(--color-negative);
 }
 
+.ceyx-chip[data-tone="news"] {
+  border-color: color-mix(in srgb, var(--color-action) 28%, transparent);
+  background-color: var(--color-selection);
+  color: var(--color-action);
+}
+
 .ceyx-chip[data-tone="tag"] {
   flex: 0 1 auto;
   padding-block: 0;
@@ -157,7 +163,9 @@
   }
 
   .ceyx-tile,
-  .ceyx-tile[data-tone] {
+  .ceyx-tile[data-tone],
+  .ceyx-chip[data-tone="news"] {
+    border-color: CanvasText;
     background-color: Canvas;
     color: CanvasText;
   }

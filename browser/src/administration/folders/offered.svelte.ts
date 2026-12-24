@@ -1,6 +1,6 @@
 /**
  * What another person changed in the open folder, offered and shown (NAV-21.17): the offer on the
- * screen, and, once it is taken, which items are new or changed, and for how long their color says so.
+ * screen, and, once it is taken, which items are new or changed, and for how long their light says so.
  */
 import { NOTICE_DELAY, type Text } from "../../base_components";
 import type { Identifier } from "../../contracts";
@@ -29,7 +29,7 @@ export interface OfferedScreen {
 
 /** The changes offered in the open folder, and the ones shown. */
 export class ChangesOffered implements ItemNews {
-  /** Whether what changed has the color of a selected one. */
+  /** Whether what changed is lit. */
   isTinted = $state(false);
   /** The key of the item to bring into sight, if any. */
   sought: string | undefined = $state();
@@ -122,6 +122,7 @@ export class ChangesOffered implements ItemNews {
         ? undefined
         : {
             message: this.#messageOf(offered),
+            names: offered.kind === "read" ? offered.changes.names : [],
             act: "folders.changed.show",
             onTake: () => void this.#take(),
             onClose: () => this.#watch?.close(),

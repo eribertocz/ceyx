@@ -58,6 +58,11 @@ describe("what changed in the folder (NAV-21.17)", () => {
     expect(between("", "a")).toEqual([1, "a added"]);
   });
 
+  test("nav_21_17_their_names_go_in_the_order_of_the_folder_and_those_removed_come_last", () => {
+    const { names } = changesBetween(items("abcd"), items("eBch"), false);
+    expect(names).toEqual(["e", "b", "h", "a", "d"]);
+  });
+
   test("nav_21_17_another_place_of_an_item_that_is_the_same_is_no_change", () => {
     expect(between("abc", "cab")).toEqual([0]);
   });

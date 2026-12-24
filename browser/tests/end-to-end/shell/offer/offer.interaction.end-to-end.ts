@@ -1,10 +1,17 @@
 // The offer of what another person changed, in a real browser (TST-2.5 kind 10, NAV-21.17; the finished
-// screens, test cases 16, 17 and 21): one line over the bottom bar of a phone, with controls of 44 px,
+// screens, test cases 16, 17 and 21): one layer over the bottom bar of a phone, with controls of 44 px,
 // that takes no focus and moves nothing; with less motion only its opacity changes.
+import type { Locator } from "@playwright/test";
+
 import { expect, offered, openSales, test } from "./offer";
 
 /** The least side of a control on a phone, in CSS px (NAV-21.17, 5). */
 const CONTROL = 44;
+
+/** Whether `line`, which never goes on in a second one, holds more than it shows. */
+function isCut(line: Locator): Promise<boolean> {
+  return line.evaluate((element) => element.scrollWidth > element.clientWidth);
+}
 
 test("nav_21_17_test_case_21_on_a_phone_it_is_one_line_over_the_bottom_bar", async ({ page }) => {
   await openSales(page, 390);
@@ -17,13 +24,11 @@ test("nav_21_17_test_case_21_on_a_phone_it_is_one_line_over_the_bottom_bar", asy
   expect(
     await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().top)),
   ).toEqual(before);
-  const message = offer.locator("p");
-  expect(await message.evaluate((line) => line.getClientRects().length)).toBe(1);
-  expect(
-    await message.evaluate(
-      (line) => line.clientHeight < 2 * Number.parseFloat(getComputedStyle(line).lineHeight),
-    ),
-  ).toBe(true);
+  const [count, names] = [offer.locator("p").first(), offer.locator("p").nth(1)];
+  await expect(names).toContainText("Budget review bis");
+  // Each has one line: the count is whole, and the names are cut with an ellipsis.
+  expect(await isCut(count)).toBe(false);
+  expect(await isCut(names)).toBe(true);
   const bar = await page.locator("nav [data-place='bottom']").first().boundingBox();
   const box = await offer.boundingBox();
   expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);

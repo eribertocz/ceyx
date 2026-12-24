@@ -86,8 +86,8 @@ body {
 }
 
 /*
- * What stands out for a while (NAV-21.17): the color of a selected one, by the opacity of a layer
- * between its own surface and what it holds. It makes no stacking context, or the menu of a row would
+ * What stands out for a while (NAV-21.17): a light at its start, by the opacity of a layer between its
+ * own surface and what it holds, and the light of the hero in its square. It makes no stacking context, or the menu of a row would
  * open under the rows after it.
  */
 .ceyx-tints {
@@ -99,21 +99,51 @@ body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-color: var(--color-selection);
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-hero-glow) 20%, transparent),
+    transparent 85%
+  );
   opacity: 0;
   pointer-events: none;
 }
 
-.ceyx-tints[data-tinted]::before {
+.ceyx-tints .ceyx-tile {
+  position: relative;
+  isolation: isolate;
+}
+
+.ceyx-tints .ceyx-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--stroke-1) * -1);
+  border-radius: inherit;
+  background-color: var(--color-hero-surface);
+  background-image: linear-gradient(
+    to bottom left,
+    var(--color-hero-glow),
+    var(--color-hero-surface)
+  );
+  opacity: 0;
+}
+
+.ceyx-tints[data-tinted]::before,
+.ceyx-tints[data-tinted] .ceyx-tile::before {
   opacity: 1;
+}
+
+.ceyx-tints[data-tinted] .ceyx-tile {
+  color: var(--color-hero-text);
 }
 
 .ceyx-tints > * {
   position: relative;
 }
 
-/* As a selected one, by a line around it where its color alone says too little or hides what it holds. */
+/* A line around it says it where there is no light. */
 [data-theme^="high-contrast"] .ceyx-tints::before {
+  background-image: none;
   outline: var(--stroke-2) solid var(--color-action);
   outline-offset: calc(var(--stroke-2) * -1);
 }
@@ -122,8 +152,24 @@ body {
   .ceyx-tints::before {
     outline: var(--stroke-2) solid Highlight;
     outline-offset: calc(var(--stroke-2) * -1);
-    background-color: Canvas;
+    background-image: none;
   }
+
+  .ceyx-tints .ceyx-tile::before {
+    display: none;
+  }
+
+  .ceyx-tints[data-tinted] .ceyx-tile {
+    color: inherit;
+  }
+}
+
+[data-theme^="high-contrast"] .ceyx-tints .ceyx-tile::before {
+  display: none;
+}
+
+[data-theme^="high-contrast"] .ceyx-tints[data-tinted] .ceyx-tile {
+  color: var(--color-action);
 }
 
 /* A card lends its surface to what is behind it, where the color is. */
