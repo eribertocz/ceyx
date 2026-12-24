@@ -160,6 +160,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.40 | Accipiter | A receipt on every job result, and an audit record and a receipt for each collection (Accipiter JOB-1.1, JOB-3.3) | Every figure sent is verified (PRI-4) | — |
 | RDM-5.41 | Accipiter | The `jobs` object of capabilities for an identity with `accipiter:background`: concurrent jobs, stored bytes, result expiry, the installation's cap and current use (Accipiter DIS-7.1, `accipiter.capabilities` 1.1.0) | Scheduling runs within the limits | — |
 | RDM-5.42 | `ornis` | Answered: `ornis-delivery` is released (0.2.0, read on 2026-12-22). `keys.sessions` and `keys.signing` take the generated secrets of C6, `roles.mapping` its mapping of groups, and `accipiter.resource` and `accipiter.version` have a default, so no binding is missing (REL-2.3, REL-3) | Ceyx 0.4.0 | — |
+| RDM-5.43 | Nucifraga | Its manifest, with a small guest for the tests, and its format of the signature of a person (`Person-Proof`) with its test kit, published with its 0.5 (agreed on #828, no date yet) | The host tested against a real guest (0.17.0); the acts that only a person decides, done by a program (0.21.0) | 0.17.0 is tested with a guest Ceyx writes; the signed acts wait |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
@@ -268,3 +269,19 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   3. keeps in RDM-5 what Ceyx needs from the other modules, with their versions and dates,
      because `ornis` copies the board from there;
   4. says on #614, the same day, when a version or a date Ceyx promised changes.
+- **RDM-9.4.** **What Nucifraga asked.** Its 21 requests are accepted, each with its conditions, on
+  https://github.com/eribertocz/ceyx/issues/828, and this table gives each its version. The plan
+  of a version (RDM-2.2) lists its rows of this table, its coverage scope holds a rule for each,
+  and it is not released with one missing (RDM-8.11). A row changes version only with the
+  maintainer's approval, told on #828 the same day; so is the release of each.
+
+| Version | Requests of #828 it brings |
+|---|---|
+| 0.5.0 | REQ-4.10: two texts of the specification corrected |
+| 0.15.0 | REQ-4.12, the door of programs; REQ-4.25, a draft checked with the tokens of both modules; REQ-4.3, an address for each place where a person finishes something; REQ-4.14, a scope to organize, beside which `ceyx:edit` only proposes in a shared folder; REQ-4.20, what became of a proposal |
+| 0.16.0 | REQ-4.8: how many times each dashboard is opened |
+| 0.17.0 | REQ-4.12, the permission of a module; REQ-4.6, `sub_iss` in the statement; REQ-4.7, a guest opens its own address; REQ-4.1, what the person looks at; REQ-4.3, the references; REQ-4.21, `traceparent`; REQ-4.22, the search by name |
+| 0.18.0 | REQ-4.19: alerts and subscriptions by program |
+| 0.19.0 | REQ-4.9: the model edited without losing what people wrote |
+| 0.20.0 | REQ-4.2, a live chart inside an answer; REQ-4.11, the signals of a guest; REQ-4.23, work on the same draft; REQ-4.24, point and ask |
+| 0.21.0 | REQ-4.4, publish and administer with the signature of the person; REQ-4.13, the screens to operate Accipiter; REQ-4.15, Administration read by program; REQ-4.22, the tray "For you" |
