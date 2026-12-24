@@ -14,14 +14,18 @@
       "bytes": 2586,
       "raised": {
         "to": 2915,
-        "why": "One button for each identity provider when there are several (REL-6.1)."
+        "why": "The choice of an identity provider when there are several (REL-6.1)."
       }
     },
     {
       "rule": "UXQ-6.3",
       "chunk": "Home",
       "source": "src/shell/screens/HomeScreen.svelte",
-      "bytes": 11644
+      "bytes": 11644,
+      "raised": {
+        "to": 11901,
+        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.4 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1): not one byte more before Brotli."
+      }
     },
     {
       "rule": "UXQ-6.3",
@@ -33,7 +37,11 @@
       "rule": "UXQ-6.3",
       "chunk": "Dashboards",
       "source": "src/shell/screens/FoldersScreen.svelte",
-      "bytes": 14627
+      "bytes": 14627,
+      "raised": {
+        "to": 14946,
+        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.4 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1): not one byte more before Brotli."
+      }
     },
     {
       "rule": "UXQ-6.3",

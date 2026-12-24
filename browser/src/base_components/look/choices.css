@@ -1,0 +1,200 @@
+/*
+ * The look of the choices of a screen that asks for one (REL-6.1): a card over the page whose rows
+ * are parted by a thin line, and the one surface that goes from row to row behind them. The corners
+ * of that surface have the center of those of the card, and the focus ring fits between the two.
+ * What moves is in `movement/`.
+ */
+
+.ceyx-choices {
+  --square: calc(var(--space-32) + var(--space-8));
+  --corner: calc(var(--radius-panel) - var(--space-4) - var(--stroke-1));
+  isolation: isolate;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--stroke-1) solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised);
+  list-style: none;
+}
+
+.ceyx-choices .item {
+  position: relative;
+}
+
+/* The line that parts a row from the one before, from where the names start: under the surface. */
+.ceyx-choices .item + .item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: calc(var(--stroke-1) / -2);
+  inset-inline: calc(var(--space-12) + var(--square) + var(--space-16)) var(--space-12);
+  border-block-start: var(--stroke-1) solid var(--color-border);
+}
+
+.ceyx-choices .item[data-lit]::before,
+.ceyx-choices .item[data-lit] + .item::before {
+  opacity: 0;
+}
+
+.ceyx-choices .mark {
+  position: absolute;
+  box-sizing: border-box;
+  inset: 0;
+  border: var(--stroke-2) solid transparent;
+  border-radius: var(--corner);
+  background-color: var(--color-chip-filter-surface);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ceyx-choices .item[data-lit] .mark {
+  opacity: 1;
+}
+
+.ceyx-choices .choice {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: calc(var(--space-48) + var(--space-12));
+  margin: 0;
+  padding-block: var(--space-8);
+  padding-inline: var(--space-12);
+  border: 0;
+  border-radius: var(--corner);
+  background: none;
+  color: inherit;
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+  line-height: var(--font-size-text-line-height);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ceyx-choices .choice:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+/* It fades back by its opacity alone, so that its colors do not jump first (UXQ-1.4). */
+.ceyx-choices .choice:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.ceyx-choices .choice[data-busy] {
+  cursor: default;
+}
+
+.ceyx-choices .choice > * {
+  opacity: 1;
+}
+
+.ceyx-choices .choice:disabled > * {
+  opacity: 0.5;
+}
+
+/* The square has the corners of that of an item, and over it the one of the row with the surface. */
+.ceyx-choices .square {
+  position: relative;
+  border-radius: calc(var(--radius-panel) - var(--space-2));
+}
+
+.ceyx-choices .square::after {
+  content: attr(data-initials);
+  position: absolute;
+  inset: calc(var(--stroke-1) * -1);
+  display: grid;
+  place-items: center;
+  border: var(--stroke-1) solid transparent;
+  border-radius: inherit;
+  /* The light of the hero parts it from the surface behind, whose color it has in the dark theme. */
+  background-color: var(--color-hero-surface);
+  background-image: linear-gradient(
+    to bottom left,
+    var(--color-hero-glow),
+    var(--color-hero-surface)
+  );
+  background-origin: border-box;
+  color: var(--color-hero-text);
+  opacity: 0;
+}
+
+.ceyx-choices .item[data-lit] .square::after {
+  opacity: 1;
+}
+
+.ceyx-choices .name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The end of a row has one place for its chevron, at rest and lit, and for the mark of waiting. */
+.ceyx-choices .end {
+  display: grid;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.ceyx-choices .end > * {
+  display: inline-flex;
+  grid-area: 1 / 1;
+}
+
+.ceyx-choices :is(.led, .waits) {
+  color: var(--color-chip-filter-text);
+}
+
+.ceyx-choices .item:not([data-lit]) .led,
+.ceyx-choices .choice[data-busy] :is(.rest, .led) {
+  opacity: 0;
+}
+
+[data-theme^="high-contrast"] .ceyx-choices {
+  border-color: var(--color-border-control);
+}
+
+[data-theme^="high-contrast"] .ceyx-choices .mark {
+  border-color: var(--color-action);
+}
+
+[data-theme^="high-contrast"] .ceyx-choices .square::after {
+  border-color: var(--color-action);
+}
+
+/* The focus ring stands in the place of the border of the surface. */
+[data-theme^="high-contrast"] .ceyx-choices .mark:has(+ .choice:focus-visible) {
+  border-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .ceyx-choices {
+    border-color: CanvasText;
+  }
+
+  .ceyx-choices .mark,
+  .ceyx-choices .square::after {
+    border-color: Highlight;
+  }
+
+  .ceyx-choices .choice:disabled {
+    color: GrayText;
+  }
+
+  .ceyx-choices .choice:disabled > * {
+    opacity: 1;
+  }
+
+  .ceyx-choices .mark:has(+ .choice:focus-visible) {
+    border-color: Canvas;
+  }
+}

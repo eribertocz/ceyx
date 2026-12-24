@@ -7,12 +7,11 @@
   the help line, except with "No role".
 
   With several identity providers (REL-6.1) the `h1` is `signin.choose`, under it the name of the
-  installation, and in place of the one button there is one for each of them, in their order: the
-  first Primary, each with the text `signin.with`, also after "Could not sign in". The one pressed
-  is busy and the others are disabled until the page leaves.
+  installation, and in place of the one button the card of the choices: a row for each of them, in
+  their order, named by `signin.with`, also after "Could not sign in".
 -->
 <script lang="ts">
-  import { Button, catalogInUse, textIn } from "../../base_components";
+  import { Button, Choices, catalogInUse, textIn } from "../../base_components";
   import type { BrandMark } from "../frame/brand";
   import type { Issuer } from "./address";
   import type { SignInNotice as Notice } from "./notice";
@@ -30,6 +29,8 @@
     seconds: number;
     /** The identity providers, when there are several; none with one. */
     issuers: readonly Issuer[];
+    /** Whether the browser brought the page back: nothing comes in again. */
+    isBack: boolean;
     /** What a button does: go to the provider, the one of the button when there are several. */
     onSignIn: (issuer?: Issuer) => void;
   }
@@ -41,12 +42,17 @@
   const isChoice = $derived(properties.issuers.length > 0);
   const kind = $derived(properties.notice?.kind);
   const isWaiting = $derived(kind === "too-many-attempts" && properties.seconds > 0);
-  let pressed: Issuer | undefined = $state.raw();
+  const choices = $derived(
+    properties.issuers.map(({ id, name }) => ({
+      key: id.text,
+      name,
+      text: { key: "signin.with", arguments: { name } } as const,
+    })),
+  );
 
-  /** Goes to `issuer`, whose button stays busy while the others wait for the page to leave. */
-  function choose(issuer: Issuer): void {
-    pressed = issuer;
-    properties.onSignIn(issuer);
+  /** Goes to the identity provider whose identifier is `key`. */
+  function choose(key: string): void {
+    properties.onSignIn(properties.issuers.find(({ id }) => id.text === key));
   }
 </script>
 
@@ -64,20 +70,7 @@
   {#if kind !== "no-role"}
     <div class="action">
       {#if isChoice}
-        <div class="choices">
-          {#each properties.issuers as issuer, index (issuer.id.text)}
-            <Button
-              text={{ key: "signin.with", arguments: { name: issuer.name } }}
-              icon="log-in"
-              emphasis={index === 0 ? "primary" : "standard"}
-              leavesPage={true}
-              status={isWaiting || (pressed !== undefined && pressed !== issuer)
-                ? "disabled"
-                : "enabled"}
-              onActivate={() => choose(issuer)}
-            />
-          {/each}
-        </div>
+        <Choices {choices} disabled={isWaiting} arrives={!properties.isBack} onChoose={choose} />
       {:else}
         <Button
           text={kind === "could-not-sign-in" ? "common.retry" : "signin.button"}
@@ -109,11 +102,6 @@
     block-size: auto;
     max-inline-size: var(--signin-logo-width);
     max-block-size: var(--signin-logo-height);
-  }
-
-  .choices {
-    display: grid;
-    gap: var(--space-8);
   }
 
   .action {

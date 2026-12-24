@@ -949,7 +949,7 @@
       "text": "Sign in"
     },
     {
-      "icon": "log-in",
+      "icon": "none",
       "text": "Sign in with {name}"
     }
   ]

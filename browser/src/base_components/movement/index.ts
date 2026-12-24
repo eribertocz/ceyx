@@ -8,4 +8,4 @@ import "./movement.css";
 export { dialogMovement } from "./dialog";
 export { KEY_ATTRIBUTE, ListMovement } from "./list";
 export { play, type MovementPlayed, type MovementState } from "./play";
-export { screenArrives, slideFrom, slideMark, type Place } from "./slide";
+export { choicesArrive, screenArrives, showMark, slideFrom, slideMark, type Place } from "./slide";

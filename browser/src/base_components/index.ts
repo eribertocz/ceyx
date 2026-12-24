@@ -12,6 +12,7 @@ import "./look/places.css";
 import "./look/deep.css";
 import "./look/layout.css";
 import "./look/list.css";
+import "./look/choices.css";
 
 export { default as Breadcrumb } from "./Breadcrumb.svelte";
 export { default as Button } from "./Button.svelte";
@@ -19,6 +20,7 @@ export { default as Card } from "./Card.svelte";
 export { default as CardGrid } from "./CardGrid.svelte";
 export { default as Checkbox } from "./Checkbox.svelte";
 export { default as Chip } from "./Chip.svelte";
+export { default as Choices } from "./Choices.svelte";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as EmptyState } from "./EmptyState.svelte";
 export { default as ErrorState } from "./ErrorState.svelte";

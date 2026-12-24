@@ -104,7 +104,7 @@ describe("the catalogs of es and en", () => {
       catalogOf("es").texts[key],
     ]);
     expect(said).toEqual([
-      ["Choose your account", "Elija su cuenta"],
+      ["Choose your company", "Elija su empresa"],
       ["Sign in with {name}", "Entrar con {name}"],
       [
         "Ceyx is read-only now: nothing can be saved",

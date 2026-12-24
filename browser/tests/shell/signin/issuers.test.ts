@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The Sign-in screen with several identity providers (REL-6.1, REL-5.4), started over the answer
-// of `GET /installation`: a button for each, in their order, the notices of a failed sign-in, the
-// button pressed, and the address of a sign-in that named none.
+// of `GET /installation`: a row for each, in their order, the notices of a failed sign-in, the
+// row pressed, and the address of a sign-in that named none.
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -75,31 +75,30 @@ function form(): HTMLElement {
   return found;
 }
 
-/** The buttons that sign in. */
+/** The rows that sign in. */
 function buttons(): HTMLElement[] {
   return within(form()).getAllByRole("button", { name: /^(Sign in with|Entrar con) / });
 }
 
-describe("a button for each identity provider (REL-6.1)", () => {
-  test("rel_6_1_one_button_for_each_in_their_order_the_first_primary", async () => {
+describe("a row for each identity provider (REL-6.1)", () => {
+  test("rel_6_1_one_row_for_each_in_their_order_all_alike", async () => {
     const left = await open({ name: "Sales" });
     expect(within(form()).getByRole("heading", { level: 1 }).textContent).toBe(
-      "Choose your account",
+      "Choose your company",
     );
     expect(within(form()).getByText("Sales")).toBeDefined();
     expect(within(form()).queryByText("Sign in to see your dashboards.")).toBeNull();
-    expect(buttons().map((button) => button.textContent?.trim())).toEqual([
-      "Sign in with Company 1",
-      "Sign in with Company 2",
-      "Sign in with Company 3",
-    ]);
-    expect(buttons().map((button) => button.dataset["emphasis"])).toEqual([
-      "primary",
-      "standard",
-      "standard",
-    ]);
+    const names = ["Company 1", "Company 2", "Company 3"];
+    expect(within(form()).getAllByRole("listitem")).toHaveLength(3);
+    expect(buttons().map((button) => button.getAttribute("aria-label"))).toEqual(
+      names.map((name) => `Sign in with ${name}`),
+    );
+    expect(buttons().map((button) => button.textContent?.trim())).toEqual(names);
+    const initials = buttons().map((button) => button.querySelector("[data-initials]"));
+    expect(initials.map((each) => each?.getAttribute("data-initials"))).toEqual(["C1", "C2", "C3"]);
     for (const button of buttons()) {
-      expect(button.querySelector('[data-icon="log-in"]')).not.toBeNull();
+      expect(button.querySelector('[data-icon="chevron-right"]')).not.toBeNull();
+      expect(button.querySelector('[data-icon="log-in"]')).toBeNull();
     }
     expect(within(form()).getByText("You will sign in with your company account.")).toBeDefined();
     expect(left).toEqual([]);
@@ -112,11 +111,11 @@ describe("a button for each identity provider (REL-6.1)", () => {
 
   test("rel_6_1_the_screen_is_in_the_language_chosen", async () => {
     await open({ language: "es", count: 2 });
-    expect(within(form()).getByRole("heading", { level: 1 }).textContent).toBe("Elija su cuenta");
-    expect(buttons()[1]?.textContent?.trim()).toBe("Entrar con Company 2");
+    expect(within(form()).getByRole("heading", { level: 1 }).textContent).toBe("Elija su empresa");
+    expect(buttons()[1]?.getAttribute("aria-label")).toBe("Entrar con Company 2");
   });
 
-  test("rel_6_1_the_one_pressed_goes_with_its_issuer_and_is_busy_and_the_others_disabled", async () => {
+  test("rel_6_1_test_case_30a_the_one_pressed_goes_with_its_issuer_and_is_busy_and_the_others_disabled", async () => {
     const left = await open();
     const [first, second, third] = buttons();
     await fireEvent.click(second as HTMLElement);
@@ -124,6 +123,8 @@ describe("a button for each identity provider (REL-6.1)", () => {
     await fireEvent.click(first as HTMLElement);
     expect(left).toEqual(["/signin?place=%2Ffolders%2Ff_sales&issuer=i2"]);
     expect(second?.getAttribute("aria-busy")).toBe("true");
+    expect(second?.querySelector('[data-icon="loader-circle"]')).not.toBeNull();
+    expect(second?.closest("li")?.hasAttribute("data-lit")).toBe(true);
     expect(second?.hasAttribute("disabled")).toBe(false);
     expect(first?.hasAttribute("disabled")).toBe(true);
     expect(third?.hasAttribute("disabled")).toBe(true);

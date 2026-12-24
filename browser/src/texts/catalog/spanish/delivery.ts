@@ -4,7 +4,7 @@
  */
 /** The Spanish texts of the delivery of 0.4.0. */
 export const SPANISH_DELIVERY = {
-  "signin.choose": "Elija su cuenta",
+  "signin.choose": "Elija su empresa",
   "signin.with": "Entrar con {name}",
   "frame.read_only": "Ceyx está en modo de solo lectura: no se puede guardar nada",
 } as const;

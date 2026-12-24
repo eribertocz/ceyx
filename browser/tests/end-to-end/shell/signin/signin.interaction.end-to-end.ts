@@ -2,6 +2,10 @@
 // (navigation-sign-in test case 2), the notices and the countdown (test case 3), the busy button
 // (test case 4, DSG-10.5), the language switch (test case 5, NAV-6.5), the two halves with the
 // place of the form and of the switch (NAV-21.14, NAV-13.3) and the keyboard (test case 7).
+import type { Locator } from "@playwright/test";
+
+import { settled } from "../../base_components/gallery";
+import { holdFromTheStart, prepareFilm } from "../../movement/film";
 import { answerLogo, formOf, expect, openSignIn, test } from "./signin";
 
 const LOGO = `/brand/${"e".repeat(64)}`;
@@ -152,7 +156,7 @@ test("nav_13_6_tab_reaches_the_switch_then_the_button_each_with_its_focus", asyn
 });
 
 for (const issuers of ["2", "8"]) {
-  test(`rel_6_1_test_case_30_the_keyboard_reaches_the_buttons_of_${issuers}_issuers_in_order`, async ({
+  test(`rel_6_1_test_case_30_the_keyboard_reaches_the_rows_of_${issuers}_issuers_in_order`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });
@@ -167,3 +171,99 @@ for (const issuers of ["2", "8"]) {
     }
   });
 }
+
+/** The places in the window of `parts`, in whole px. */
+async function placesOf(parts: Locator): Promise<number[][]> {
+  return parts.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height].map(Math.round);
+    }),
+  );
+}
+
+test("rel_6_1_test_case_30a_a_row_pressed_waits_the_others_are_disabled_and_nothing_jumps", async ({
+  page,
+  t,
+}) => {
+  await openSignIn(page, { name: "Sales", issuers: "8" });
+  const rows = page.getByRole("main").getByRole("button");
+  await rows.nth(1).hover();
+  await settled(page);
+  const parts = page.locator(".ceyx-choices, .ceyx-choices :is(.choice, .square, .name, .end)");
+  const before = await placesOf(parts);
+  await rows.nth(1).click();
+  await expect(page.getByTestId("left")).toHaveText("/signin?place=%2F&issuer=company_2");
+  await expect(rows.nth(1)).toHaveAttribute("aria-busy", "true");
+  await expect(rows.nth(1)).toHaveAccessibleName(t("signin.with", { name: "Patagonia Logistics" }));
+  await expect(page.locator(".ceyx-choices button:disabled")).toHaveCount(7);
+  await expect(page.locator("[data-lit]")).toHaveCount(1);
+  await page.mouse.move(0, 0);
+  await expect(rows.nth(1).locator('[data-icon="loader-circle"]')).toBeVisible();
+  await settled(page);
+  expect(await placesOf(parts)).toEqual(before);
+});
+
+test("rel_6_1_test_case_30a_a_row_pressed_while_the_rows_still_come_goes_at_once", async ({
+  page,
+}) => {
+  await prepareFilm(page);
+  await holdFromTheStart(page);
+  await openSignIn(page, { name: "Sales", issuers: "8" });
+  const last = page.getByRole("main").getByRole("button").last();
+  const item = page.getByRole("listitem").last();
+  await expect(item).toHaveCSS("opacity", "0");
+  const box = await last.boundingBox();
+  await page.mouse.click((box?.x ?? 0) + 100, (box?.y ?? 0) + 20);
+  await expect(page.getByTestId("left")).toHaveText("/signin?place=%2F&issuer=company_8");
+  await expect(item).toHaveCSS("opacity", "0");
+});
+
+test.describe("reduced motion (REL-6.1, DSG-7.3)", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("rel_6_1_test_case_30a_every_row_is_there_from_the_first_frame", async ({ page }) => {
+    await prepareFilm(page);
+    await holdFromTheStart(page);
+    await openSignIn(page, { name: "Sales", issuers: "8" });
+    const rows = page.getByRole("listitem");
+    await expect(rows).toHaveCount(8);
+    for (const row of await rows.all()) {
+      await expect(row).toHaveCSS("opacity", "1");
+    }
+  });
+});
+
+test("rel_6_1_one_surface_goes_from_row_to_row_and_leaves_with_the_pointer", async ({ page }) => {
+  await openSignIn(page, { name: "Sales", issuers: "8" });
+  const rows = page.getByRole("main").getByRole("button");
+  const mark = page.locator(".ceyx-choices .mark");
+  for (const index of [0, 7, 3]) {
+    await rows.nth(index).hover();
+    await settled(page);
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toHaveCSS("opacity", "1");
+    expect(await placesOf(mark)).toEqual(await placesOf(rows.nth(index)));
+  }
+  await page.mouse.move(0, 0);
+  await expect(mark).toHaveCSS("opacity", "0");
+});
+
+test("rel_6_1_each_row_is_60_px_high_and_a_name_on_two_lines_is_centered_with_its_square", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openSignIn(page, { name: "Sales", issuers: "8" });
+  await settled(page);
+  const middles = async (part: string): Promise<number[]> =>
+    page.locator(`.ceyx-choices ${part}`).evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return Math.round(top + height / 2);
+      }),
+    );
+  expect(await middles(".name")).toEqual(await middles(".square"));
+  const heights = (await placesOf(page.locator(".choice"))).map(([, , , height]) => height ?? 0);
+  expect(Math.min(...heights)).toBe(60);
+  expect(heights.at(-1)).toBeGreaterThan(60);
+});
