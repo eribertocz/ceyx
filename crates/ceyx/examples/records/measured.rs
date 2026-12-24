@@ -69,3 +69,10 @@ pub(crate) fn percentile_95(mut times: Vec<Duration>) -> Duration {
     let place = (times.len() * 95).div_ceil(100).saturating_sub(1);
     times.get(place).copied().unwrap_or_default()
 }
+
+/// The time that half of `times` do not pass; zero for none.
+pub(crate) fn median(times: &[Duration]) -> Duration {
+    let mut sorted = times.to_vec();
+    sorted.sort_unstable();
+    sorted.get(sorted.len() / 2).copied().unwrap_or_default()
+}

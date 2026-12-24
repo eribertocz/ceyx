@@ -15,7 +15,7 @@ use crate::data::DataSize;
 use crate::day::{Before, DAY_CLOSE, close_day, printed_time};
 use crate::heaviest::heaviest_word;
 use crate::library_data::LibraryData;
-use crate::measured::{Measured, RUNS, percentile_95};
+use crate::measured::{Measured, RUNS, median, percentile_95};
 use crate::opened::{Ports, open_server};
 use crate::programs::{Program, in_turns, programs};
 use crate::store_copy::copy;
@@ -233,4 +233,11 @@ fn prf_8_4_a_run_of_requests_is_its_95th_percentile() {
         Duration::from_millis(7)
     );
     assert_eq!(percentile_95(Vec::new()), Duration::ZERO);
+}
+
+#[test]
+fn prf_8_4_the_median_told_beside_a_run_is_the_one_of_its_starts() {
+    let starts = [90, 40, 95, 41, 42].map(Duration::from_millis);
+    assert_eq!(median(&starts), Duration::from_millis(42));
+    assert_eq!(median(&[]), Duration::ZERO);
 }

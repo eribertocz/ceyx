@@ -32,7 +32,8 @@ than these: a count more than 1 % worse fails its pull request; a time, or the m
 browser, more than 15 % worse fails the night and stops a release. A better value enters by a pull request.
 
 Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
-requests, asked over HTTPS of a running server that holds the index, with its store beside it.
+requests, asked over HTTPS of a running server that holds the index, with its store beside it. A
+run of the start on an empty folder is the 95th percentile of 20 starts.
 A count is the same on every machine. A time is not, so no time of the server is compared with the
 one of another machine: a night also measures the reference, which is the program of the commit the
 times below name, on the same machine, store and data, in turns with the new program, and compares
