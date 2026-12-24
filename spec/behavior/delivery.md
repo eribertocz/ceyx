@@ -291,7 +291,8 @@ sheet itself belongs to C6 and is not repeated.
   of `signin.what` (NAV-21.14), the name of the installation. In place of the one button of NAV-13.2 there is
   one card (`surface`, `border`, `shadow.raised`, corners of 20 px: `radius.panel` and `space.8`) with a list: one row for each issuer, in the
   order received, all alike. The second sketch, which the maintainer approved on 2026-12-24, is
-  the least it must be: the finish goes beyond it (DSG-12, UXQ-6).
+  the least it must be: the finish goes beyond it (DSG-12, UXQ-6). The maintainer approved the real
+  screen on 2026-12-24 (FLU-6.7).
   1. **A row** is one button as wide as the card and at least 68 px high: a square of 48 px with round corners and the
      initials of the name (NAV-3.11) in `chip-filter`, for decoration; the name, whole, on as many lines as it needs;
      and `chevron-right`. A thin line in `border` parts it from the next, from where the names start. Its accessible name is
@@ -305,10 +306,10 @@ sheet itself belongs to C6 and is not repeated.
   4. **At the start** the `h1`, the name of the installation and the rows come one after another (UXQ-5.1), and each
      row can be pressed from its first frame.
   5. **A light follows the choice.** While a row has the surface, a soft light in `hero-glow` stands behind the card at the
-     height of that row, wider than the card, and, where the hero is one half of the screen (NAV-21.14), another stands in
+     height of that row, wider than the card and 224 px high, at 28 % in the light theme and 60 % in the dark one, and, where the hero is one half of the screen (NAV-21.14), another stands in
      it at the same height, and its drawing moves 6 px up and to the end. Both go with the surface from row to row and fade
      with it. They are decoration: hidden from assistive technology, never in the way of the pointer, never a reason to
-     scroll, and every text over them keeps its contrast. Under high contrast and forced colors there is none.
+     scroll, and every text over them keeps its contrast; the help line stands 32 px under the card. Under high contrast and forced colors there is none.
      Under reduced motion they fade in at their place and nothing else moves.
 
   With one issuer the screen is that of NAV-21.14.
