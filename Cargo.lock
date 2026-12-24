@@ -193,6 +193,7 @@ name = "ceyx"
 version = "0.4.0"
 dependencies = [
  "ceyx-activity-log",
+ "ceyx-archive",
  "ceyx-clock-and-randomness",
  "ceyx-commands",
  "ceyx-configuration",
