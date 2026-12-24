@@ -1,6 +1,6 @@
 /**
- * The tree of folders (NAV-18.1): built from every page of `GET /folders`, read one after the
- * other when the screen opens, so that a level opens without a read. First the person's own
+ * The tree of folders (NAV-18.1): the folders read so far, from the pages of `GET /folders` and from
+ * the reads of one level; a tree is never changed, and a read gives another one. First the person's own
  * personal folder, then the shared folders at the top, each level in the order of the answer, the
  * order `name` of CON-16.4. A personal folder of another person is not in it (ROL-9.6), but in the
  * area Folders of Administration, whose tree holds every folder (NAV-15.3): there they come last.
@@ -15,6 +15,9 @@ import type {
   ServerCalls,
 } from "../../server_client/calls/index";
 import { folderItem, iconOf } from "./items";
+
+/** The folders a page asks for: the most of one (CON-64.3), so that few pages are read. */
+export const FOLDERS_A_PAGE = 200;
 
 /** The name of an item of the Tree, and its icon. */
 export interface FolderName {
@@ -32,10 +35,26 @@ export interface FolderTree {
   readonly roots: readonly FolderDocument[];
   /** The folders directly in each folder, by the text of its `id`, in their order. */
   readonly children: ReadonlyMap<string, readonly FolderDocument[]>;
+  /** The folders whose own folders were read by themselves, every one of them. */
+  readonly known: ReadonlySet<string>;
+  /** The folders at the top known only as the way to the open folder, not from a page. */
+  readonly way: ReadonlySet<string>;
+  /** Whether every folder is in the tree. */
+  readonly isWhole: boolean;
 }
 
+/** The tree before anything was read. */
+export const NOTHING_READ: FolderTree = {
+  byId: new Map(),
+  roots: [],
+  children: new Map(),
+  known: new Set(),
+  way: new Set(),
+  isWhole: false,
+};
+
 /** Whether `folder` is a personal folder of someone other than `self` (ROL-9.6). */
-function isOthersPersonal(folder: FolderDocument, self: PersonIdentity): boolean {
+export function isOthersPersonal(folder: FolderDocument, self: PersonIdentity): boolean {
   return (
     folder.kind === "personal" &&
     (folder.owner?.issuer !== self.issuer || folder.owner.subject !== self.subject)
@@ -55,25 +74,147 @@ export function folderTreeOf(
   const kept =
     everyone === undefined ? folders.filter((folder) => !isOthersPersonal(folder, self)) : folders;
   const byId = new Map(kept.map((folder) => [folder.id.text, folder]));
-  const children = new Map<string, FolderDocument[]>();
-  const tops: FolderDocument[] = [];
-  for (const folder of kept) {
-    const parent = folder.parent?.text;
-    if (parent === undefined || !byId.has(parent)) {
-      tops.push(folder);
-    } else {
-      children.set(parent, [...(children.get(parent) ?? []), folder]);
-    }
-  }
+  const tops = kept.filter(
+    (folder) => folder.parent === undefined || !byId.has(folder.parent.text),
+  );
   const others = tops.filter((folder) => isOthersPersonal(folder, self));
   const place = new Map(everyone?.map((id, index) => [id, index]));
   others.sort((one, other) => placeIn(place, one) - placeIn(place, other));
-  const roots = [
-    ...tops.filter((folder) => folder.kind === "personal" && !others.includes(folder)),
-    ...tops.filter((folder) => folder.kind !== "personal"),
-    ...others,
+  const own = tops.filter((folder) => !isOthersPersonal(folder, self));
+  return {
+    byId,
+    roots: [...personalFirst(own), ...others],
+    children: withChildren(new Map(), kept),
+    known: new Set(),
+    way: new Set(),
+    isWhole: true,
+  };
+}
+
+/** `folders` with the personal one, the person's own, first (NAV-18.1). */
+function personalFirst(folders: readonly FolderDocument[]): readonly FolderDocument[] {
+  return [
+    ...folders.filter((folder) => folder.kind === "personal"),
+    ...folders.filter((folder) => folder.kind !== "personal"),
   ];
-  return { byId, roots, children };
+}
+
+/** `children` with each of `folders` after those already in the folder that holds it. */
+function withChildren(
+  children: FolderTree["children"],
+  folders: readonly FolderDocument[],
+): FolderTree["children"] {
+  const added = new Map<string, FolderDocument[]>();
+  for (const folder of folders) {
+    if (folder.parent !== undefined) {
+      const beside = added.get(folder.parent.text) ?? [...(children.get(folder.parent.text) ?? [])];
+      beside.push(folder);
+      added.set(folder.parent.text, beside);
+    }
+  }
+  return new Map([...children, ...added]);
+}
+
+/**
+ * `tree` with the folders of the next page of `GET /folders`, for the person `self`. The pages come
+ * in the order `name`, so a folder at the top goes after those of the pages before it and before
+ * one that was only read as the way to the open folder (`withWay`).
+ */
+export function withPage(
+  tree: FolderTree,
+  page: readonly FolderDocument[],
+  self: PersonIdentity,
+): FolderTree {
+  const kept = page.filter((folder) => !isOthersPersonal(folder, self));
+  const tops = kept.filter((folder) => folder.parent === undefined);
+  const isNew = (folder: FolderDocument): boolean => !tree.known.has(folder.parent?.text ?? "");
+  return {
+    ...tree,
+    byId: withFolders(tree.byId, kept),
+    roots: tops.length === 0 ? tree.roots : rootsWith(tree, tops),
+    children: withChildren(tree.children, kept.filter(isNew)),
+    way: withoutThose(tree.way, tops),
+  };
+}
+
+/** `byId` with each of `folders`, in the place of what was read of it before. */
+function withFolders(
+  byId: FolderTree["byId"],
+  folders: readonly FolderDocument[],
+): FolderTree["byId"] {
+  return new Map([...byId, ...folders.map((folder) => [folder.id.text, folder] as const)]);
+}
+
+/** `ids` without those of `folders`. */
+function withoutThose(
+  ids: ReadonlySet<string>,
+  folders: readonly FolderDocument[],
+): ReadonlySet<string> {
+  const gone = new Set(folders.map((folder) => folder.id.text));
+  return new Set([...ids].filter((id) => !gone.has(id)));
+}
+
+/** The folders at the top of `tree` with `tops`, those of the next page. */
+function rootsWith(tree: FolderTree, tops: readonly FolderDocument[]): readonly FolderDocument[] {
+  const way = withoutThose(tree.way, tops);
+  const isPaged = (folder: FolderDocument): boolean => !tree.way.has(folder.id.text);
+  const isAhead = (folder: FolderDocument): boolean => way.has(folder.id.text);
+  return personalFirst([...tree.roots.filter(isPaged), ...tops, ...tree.roots.filter(isAhead)]);
+}
+
+/**
+ * `tree` with `folder`, a folder on the way to the open one. One that `isTop`, since nothing the
+ * person may view holds it, is at the top.
+ */
+export function withWay(tree: FolderTree, folder: FolderDocument, isTop: boolean): FolderTree {
+  const id = folder.id.text;
+  const byId = withFolders(tree.byId, [folder]);
+  return !isTop || tree.roots.some((root) => root.id.text === id)
+    ? { ...tree, byId }
+    : {
+        ...tree,
+        byId,
+        roots: personalFirst([...tree.roots, folder]),
+        way: new Set([...tree.way, id]),
+      };
+}
+
+/** `tree` with `folders`, every folder directly in `parent`, in the place of those it held. */
+export function withFoldersOf(
+  tree: FolderTree,
+  parent: Identifier,
+  folders: readonly FolderDocument[],
+): FolderTree {
+  const here = new Set(folders.map((folder) => folder.id.text));
+  const gone = (tree.children.get(parent.text) ?? []).filter(
+    ({ id }) => !here.has(id.text) && tree.byId.get(id.text)?.parent?.text === parent.text,
+  );
+  const byId = new Map(withFolders(tree.byId, folders));
+  for (const { id } of gone) {
+    byId.delete(id.text);
+  }
+  return {
+    ...tree,
+    byId,
+    children: new Map([...tree.children, [parent.text, folders]]),
+    known: new Set([...tree.known, parent.text]),
+  };
+}
+
+/**
+ * `tree` once its last page is in it. `inOrder` are the folders of every page: one whose parent the
+ * person may not view stands at the top, in its place among them.
+ */
+export function wholeTree(tree: FolderTree, inOrder: readonly FolderDocument[]): FolderTree {
+  const tops = inOrder
+    .flatMap(({ id }) => tree.byId.get(id.text) ?? [])
+    .filter(({ parent }) => parent === undefined || !tree.byId.has(parent.text));
+  return { ...tree, roots: personalFirst(tops), way: new Set(), isWhole: true };
+}
+
+/** Whether every folder directly in the folder `id` is in `tree`. */
+export function knowsFoldersOf(tree: FolderTree, id: string): boolean {
+  return tree.isWhole || tree.known.has(id);
 }
 
 /** The place of `folder` in `places`; after every other when it has none. */
@@ -139,23 +280,33 @@ export function folderAndUnder(tree: FolderTree, folder: Identifier): ReadonlySe
   return found;
 }
 
-/** The nodes of the Tree of `tree`, without the folders of `left`. */
+/**
+ * The nodes of the Tree of `tree`, without the folders of `left`. The nodes under one are made when
+ * the Tree opens it, so that a tree of 10 000 folders costs what is on the screen. One whose folders
+ * are not known yet keeps the mark of a level that opens, and has no children to show (NAV-18.1).
+ */
 export function treeNodesOf(
   tree: FolderTree,
   left: ReadonlySet<string> = new Set(),
 ): readonly TreeNode<FolderName>[] {
+  const isKept = (folder: FolderDocument): boolean => !left.has(folder.id.text);
   const nodeOf = (folder: FolderDocument): TreeNode<FolderName> => {
-    const children = (tree.children.get(folder.id.text) ?? []).filter(
-      (child) => !left.has(child.id.text),
-    );
+    const id = folder.id.text;
+    const name = { text: { content: folder.name }, icon: iconOf(folderItem(folder)) };
+    if (!knowsFoldersOf(tree, id)) {
+      return { id, name, hasChildren: true };
+    }
+    const under = (tree.children.get(id) ?? []).filter(isKept);
     return {
-      id: folder.id.text,
-      name: { text: { content: folder.name }, icon: iconOf(folderItem(folder)) },
-      hasChildren: children.length > 0,
-      children: children.map(nodeOf),
+      id,
+      name,
+      hasChildren: under.length > 0,
+      get children() {
+        return under.map(nodeOf);
+      },
     };
   };
-  return tree.roots.filter((folder) => !left.has(folder.id.text)).map(nodeOf);
+  return tree.roots.filter(isKept).map(nodeOf);
 }
 
 /** A read of every page that failed: the failure of the page that failed. */
@@ -171,7 +322,9 @@ export async function readEveryFolder(calls: ServerCalls): Promise<TreeReading> 
   const folders: FolderDocument[] = [];
   let after: string | undefined;
   do {
-    const called = await calls.library().folders(after === undefined ? {} : { after }, "act");
+    const called = await calls
+      .library()
+      .folders({ limit: FOLDERS_A_PAGE, ...(after === undefined ? {} : { after }) }, "act");
     if (called.kind !== "document") {
       return { kind: "failed", failure: called };
     }

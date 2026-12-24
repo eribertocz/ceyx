@@ -19,11 +19,11 @@ export type PagedState = "loading" | "ready" | "failed";
 /** A list read in pages. */
 export class PagedList<T> {
   /** The items read, in the order of the answers. */
-  items: readonly T[] = $state([]);
+  items: readonly T[] = $state.raw([]);
   /** Whether it is being read for the first time, read, or failed. */
   state: PagedState = $state("loading");
   /** What the Error state shows, when the last read failed. */
-  failure: ShownFailure | undefined = $state();
+  failure: ShownFailure | undefined = $state.raw();
   /** The cursor of the next page; none on the last page. */
   after: string | undefined = $state();
 
