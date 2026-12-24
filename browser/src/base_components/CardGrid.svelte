@@ -1,12 +1,13 @@
 <!--
   A grid of Cards (NAV-17.2, NAV-18.3): one column under 640 px; while its items are read, four
-  skeletons. A long grid is drawn a few cards after each paint, so that no task is long (PRF-3.26).
+  skeletons. A long grid is drawn a few cards after each paint, so that no task is long (PRF-3.26):
+  first those of the window, then the ones under it, which wait for a movement to end (UXQ-5.3).
   An item that enters, leaves or changes place moves as UXQ-5.1 says.
 -->
 <script lang="ts" generics="Item">
   import { untrack, type Snippet } from "svelte";
 
-  import { afterPaint, isLaidOut } from "./after_paint.svelte";
+  import { afterMovement, afterPaint, isLaidOut } from "./after_paint.svelte";
   import { ListMovement } from "./movement";
 
   /** The skeletons of a grid whose items are being read. */
@@ -35,13 +36,30 @@
   let grid: HTMLElement | null = $state(null);
   let shown = $state(isLaidOut() ? CARDS_AT_ONCE : Infinity);
 
-  $effect(() =>
-    loading || shown >= items.length
-      ? undefined
-      : afterPaint(() => {
-          shown += CARDS_AT_ONCE;
-        }),
-  );
+  /** Whether the cards drawn go past the end of the window. */
+  function fillsWindow(): boolean {
+    return grid !== null && grid.getBoundingClientRect().bottom > innerHeight;
+  }
+
+  $effect(() => {
+    if (loading || shown >= items.length) {
+      return undefined;
+    }
+    const next = shown + CARDS_AT_ONCE;
+    const draw = (): void => {
+      shown = next;
+    };
+    let cancel = afterPaint(() => {
+      if (fillsWindow()) {
+        cancel = afterMovement(draw);
+      } else {
+        draw();
+      }
+    });
+    return () => {
+      cancel();
+    };
+  });
 
   $effect.pre(() => {
     void items;

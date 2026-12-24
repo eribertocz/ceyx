@@ -8,7 +8,7 @@
 import { Virtualizer } from "@tanstack/virtual-core";
 
 import { TOKENS_DOCUMENT } from "../design_layer";
-import { afterPaint, isLaidOut } from "./after_paint.svelte";
+import { afterMovement, afterPaint, isLaidOut } from "./after_paint.svelte";
 import { whenResized } from "./resized";
 
 /** The rows drawn beyond the edges of the view, on each side. */
@@ -192,10 +192,28 @@ export class RowWindow {
     };
     this.#stopGrowing?.();
     this.#stopGrowing =
-      rowCount(next) === rowCount(wanted)
-        ? undefined
-        : afterPaint(() => {
-            this.#read(virtualizer);
-          });
+      rowCount(next) === rowCount(wanted) ? undefined : this.#grow(virtualizer, next);
+  }
+
+  /**
+   * Draws what is left of the rows once those of `drawn` are painted. Only the margin left, which
+   * nobody sees yet, it waits for a movement to end (UXQ-5.3).
+   */
+  #grow(virtualizer: Virtualizer<HTMLElement, HTMLElement>, drawn: RowsInView): () => void {
+    const read = (): void => {
+      this.#read(virtualizer);
+    };
+    const view = this.inView;
+    const holdsView = view === undefined || (drawn.first <= view.first && drawn.last >= view.last);
+    let cancel = afterPaint(() => {
+      if (holdsView) {
+        cancel = afterMovement(read);
+      } else {
+        read();
+      }
+    });
+    return () => {
+      cancel();
+    };
   }
 }

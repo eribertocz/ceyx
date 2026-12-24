@@ -22,6 +22,44 @@ export function afterPaint(act: () => void): () => void {
   };
 }
 
+/** Whether `animation` moves something now, and ends: the marks of waiting turn without end. */
+function isMoving(animation: Animation): boolean {
+  return (
+    animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity
+  );
+}
+
+/** What a person does that ends a wait for a movement. */
+const PRESSES = ["pointerdown", "keydown", "wheel"] as const;
+
+/**
+ * Run `act` once no movement of the page runs, or as soon as the person presses something or scrolls:
+ * work nobody waits for, which would take a frame of the movement (UXQ-5.3). Without a movement it
+ * runs at once. The returned function cancels it.
+ */
+export function afterMovement(act: () => void): () => void {
+  const moving = (document.getAnimations?.() ?? []).filter(isMoving);
+  if (moving.length === 0) {
+    act();
+    return () => undefined;
+  }
+  const waiting = new AbortController();
+  const go = (): void => {
+    if (!waiting.signal.aborted) {
+      waiting.abort();
+      act();
+    }
+  };
+  for (const press of PRESSES) {
+    addEventListener(press, go, { capture: true, passive: true, signal: waiting.signal });
+  }
+  // A movement that is cancelled ends the wait as one that finished does.
+  void Promise.allSettled(moving.map((animation) => animation.finished)).then(go);
+  return () => {
+    waiting.abort();
+  };
+}
+
 /** Whether the page is laid out, so that what is drawn takes time and has a place. */
 export function isLaidOut(): boolean {
   return document.documentElement.clientHeight > 0;
