@@ -20,13 +20,13 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 
 | What | Record | Bound | Data | Machine | Commit | Day |
 |---|---|---|---|---|---|---|
-| Opening a folder of 1 000 items, first page | 274.4 ms | 100.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| The heaviest search, first page | 123.0 ms | 100.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Opening a page of the activity log | 228.3 ms | 100.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Opening a folder of 1 000 items, first page | 274.4 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| The heaviest search, first page | 123.0 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Opening a page of the activity log | 228.3 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Closing the day of the activity log on which the data was made | 47.8 s | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Renaming one item, until it is stored | 276.6 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Moving one item, until it is stored | 301.7 ms | 300.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Sharing one folder, until it is stored | 515.4 ms | 300.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Moving one item, until it is stored | 301.7 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Sharing one folder, until it is stored | 515.4 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Loading the index at start, from a snapshot | 9.4 s | 30.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Loading the index at start, without a snapshot | 47.2 s | 600.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | The program ready after its start, on an empty folder | 262.0 ms | 1.0 s | None | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
@@ -68,9 +68,6 @@ than 15 % worse than the value here, the first one measured. No version is relea
 list has a line. The names that start with `browser.` are what a person feels, measured in the
 browser by `npm --prefix browser run speed`.
 
-- `act.move`: 301.671, #806
-- `act.share`: 515.448, #806
-- `activity.page`: 228.289, #806
 - `browser.growth.A folder.detached`: 1, #822
 - `browser.growth.Administration, Activity.detached`: 1, #822
 - `browser.growth.Administration, Folders.detached`: 1, #822
@@ -108,5 +105,3 @@ browser by `npm --prefix browser run speed`.
 - `browser.press.Who can view.answered`: 101.6, #822
 - `browser.press.Your activity.answered`: 102.9, #822
 - `browser.press.Your activity.longest_task`: 97.4, #822
-- `folder.first_page`: 274.448, #806
-- `search.heaviest`: 122.977, #806
