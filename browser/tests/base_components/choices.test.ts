@@ -2,10 +2,9 @@
 // The choices of a screen that asks for one (REL-6.1): which row has the one surface of the card,
 // for the pointer, the focus and the press, and that a press acts once.
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
-import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { Choices } from "../../src/base_components";
+import { Choices, type LitRow } from "../../src/base_components";
 import { PointedRow } from "../../src/base_components/pointed.svelte";
 
 const NAMES = ["Andina Retail", "Norte Foods", "Selva Research"];
@@ -27,7 +26,7 @@ afterEach(() => {
 });
 
 /** The choices drawn, and what a press told. */
-function drawn(more: { disabled?: boolean; arrives?: boolean } = {}) {
+function drawn(more: { disabled?: boolean; onLit?: (row: LitRow | undefined) => void } = {}) {
   const onChoose = vi.fn<(key: string) => void>();
   const choices = NAMES.map((name) => ({
     key: name,
@@ -40,7 +39,9 @@ function drawn(more: { disabled?: boolean; arrives?: boolean } = {}) {
 
 /** The names of the rows that have the surface. */
 function lit(): string[] {
-  return [...document.querySelectorAll("[data-lit]")].map((row) => row.textContent?.trim() ?? "");
+  return [...document.querySelectorAll(".item[data-lit]")].map(
+    (row) => row.textContent?.trim() ?? "",
+  );
 }
 
 /** The row `index` of `rows`. */
@@ -54,7 +55,7 @@ function at(rows: readonly HTMLElement[], index: number): HTMLElement {
 
 describe("the surface of the choices (REL-6.1, UXQ-5.1)", () => {
   test("rel_6_1_one_surface_follows_the_pointer_and_fades_where_it_was_when_it_leaves", async () => {
-    const { view, rows } = drawn({ arrives: false });
+    const { view, rows } = drawn();
     expect(lit()).toEqual([]);
     expect(document.querySelector(".mark")).toBeNull();
     await fireEvent.pointerEnter(at(rows, 0), { clientX: 1, clientY: 1 });
@@ -68,11 +69,13 @@ describe("the surface of the choices (REL-6.1, UXQ-5.1)", () => {
   });
 
   test("uxq_5_1_the_surface_fades_in_at_first_and_slides_from_the_row_before", async () => {
-    const { rows } = drawn({ arrives: false });
-    Element.prototype.getBoundingClientRect = function (this: Element) {
+    const { rows } = drawn();
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
       const index = rows.findIndex((row) => row.contains(this));
       return new DOMRect(0, index * 60, 300, 60);
-    };
+    });
     vi.spyOn(globalThis, "getComputedStyle").mockReturnValue({
       opacity: "1",
     } as CSSStyleDeclaration);
@@ -84,18 +87,6 @@ describe("the surface of the choices (REL-6.1, UXQ-5.1)", () => {
       { transform: "none" },
     ]);
     expect(played).toHaveLength(2);
-    Reflect.deleteProperty(Element.prototype, "getBoundingClientRect");
-  });
-
-  test("uxq_5_1_the_rows_come_at_the_start_and_not_when_the_page_comes_back", async () => {
-    drawn();
-    await tick();
-    expect(played.map(({ element }) => element.tagName)).toEqual(["LI", "LI", "LI"]);
-    cleanup();
-    played.length = 0;
-    drawn({ arrives: false });
-    await tick();
-    expect(played).toEqual([]);
   });
 
   test("rel_6_1_test_case_30a_the_one_pressed_keeps_the_surface_and_acts_once", async () => {
@@ -115,6 +106,39 @@ describe("the surface of the choices (REL-6.1, UXQ-5.1)", () => {
     await fireEvent.pointerEnter(at(rows, 0));
     expect(lit()).toEqual([]);
     expect(view.getAllByRole("button").every((row) => row.hasAttribute("disabled"))).toBe(true);
+  });
+});
+
+describe("the light that follows the choice (REL-6.1)", () => {
+  test("rel_6_1_the_light_stands_at_the_row_and_is_told_to_who_asks", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockReturnValue(document.body);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(68);
+    let changed: () => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(act: () => void) {
+          changed = act;
+        }
+        observe = vi.fn<() => void>();
+        disconnect = vi.fn<() => void>();
+      },
+    );
+    const told: (number | undefined)[] = [];
+    const { view, rows } = drawn({ onLit: (row) => told.push(row?.middle) });
+    const light = document.querySelector<HTMLElement>(".ceyx-light");
+    expect(light?.getAttribute("aria-hidden")).toBe("true");
+    expect(light?.hasAttribute("data-lit")).toBe(false);
+    await fireEvent.pointerEnter(at(rows, 1));
+    expect(light?.hasAttribute("data-lit")).toBe(true);
+    expect(light?.style.getPropertyValue("--height")).toBe("34px");
+    light?.style.removeProperty("--height");
+    changed();
+    expect(light?.style.getPropertyValue("--height")).toBe("34px");
+    await fireEvent.pointerLeave(view.getByRole("list"));
+    expect(light?.hasAttribute("data-lit")).toBe(false);
+    expect(told).toEqual([undefined, 34, undefined]);
+    vi.unstubAllGlobals();
   });
 });
 

@@ -6,7 +6,14 @@
  * screen does, one after another.
  */
 import { motionIsReduced } from "../../design_layer";
-import { EASING_ENTER, EASING_MOVE, OPEN_DURATION, RISE, TOUCH_DURATION } from "../timing";
+import {
+  EASING_ENTER,
+  EASING_MOVE,
+  MOVE_DURATION,
+  OPEN_DURATION,
+  RISE,
+  TOUCH_DURATION,
+} from "../timing";
 import { play, type MovementPlayed } from "./play";
 
 /** What comes in fades and rises 8 px. */
@@ -24,13 +31,14 @@ export type Place = Pick<DOMRect, "left" | "top" | "width" | "height">;
 const CHOICE_STEP = 30;
 
 /**
- * The choices of a screen come one after another: each fades and rises 8 px. Under reduced motion
- * every one is there from the first frame (REL-6.1).
+ * A screen that asks for a choice starts: its title, the line under it and its choices, in this
+ * order, come one after another, each with a fade and a rise of 8 px. Under reduced motion every one
+ * is there from the first frame (REL-6.1).
  */
 export function choicesArrive(choices: readonly Element[]): void {
   choices.forEach((choice, index) => {
     if (!motionIsReduced(choice)) {
-      play(choice, { ...ARRIVAL, delay: index * CHOICE_STEP });
+      play(choice, { ...ARRIVAL, duration: MOVE_DURATION, delay: index * CHOICE_STEP });
     }
   });
 }
@@ -60,6 +68,30 @@ export function showMark(mark: Element, opacity: number): void {
       duration: TOUCH_DURATION,
       easing: EASING_ENTER,
     });
+  }
+}
+
+/** The row of a list that has its surface, for the light that follows it (REL-6.1). */
+export interface LitRow {
+  /** The list. */
+  readonly list: HTMLElement;
+  /** The middle of the row from the top of the list, in CSS px. */
+  readonly middle: number;
+}
+
+/**
+ * Puts the light that follows a choice at `height`, in CSS px. It goes there from where it is at
+ * this moment (UXQ-5.2), by a transition of `movement.css`, which no script waits for or reads. With
+ * `isStill` it is there at once, unless it is still seen as it fades out.
+ */
+export function putAtHeight(light: HTMLElement, height: number, isStill: boolean): void {
+  const isAtOnce = isStill && Number(getComputedStyle(light).opacity) === 0;
+  light.toggleAttribute("data-still", isAtOnce);
+  light.style.setProperty("--height", `${String(height)}px`);
+  if (isAtOnce) {
+    // Its new place is taken before it may move again.
+    light.getBoundingClientRect();
+    light.removeAttribute("data-still");
   }
 }
 

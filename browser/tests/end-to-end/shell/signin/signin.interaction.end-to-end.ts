@@ -1,11 +1,12 @@
 // The Sign-in screen in a real browser (TST-2.5 kind 10, NAV-13): the logo scaled into its box
 // (navigation-sign-in test case 2), the notices and the countdown (test case 3), the busy button
 // (test case 4, DSG-10.5), the language switch (test case 5, NAV-6.5), the two halves with the
-// place of the form and of the switch (NAV-21.14, NAV-13.3) and the keyboard (test case 7).
-import type { Locator } from "@playwright/test";
+// place of the form and of the switch (NAV-21.14, NAV-13.3) and the keyboard (test case 7); and
+// the choice of a company, its surface and its light (REL-6.1, delivery test cases 30, 30a, 30b).
+import type { Locator, Page } from "@playwright/test";
 
 import { settled } from "../../base_components/gallery";
-import { holdFromTheStart, prepareFilm } from "../../movement/film";
+import { changedBy, hold, holdFromTheStart, prepareFilm } from "../../movement/film";
 import { answerLogo, formOf, expect, openSignIn, test } from "./signin";
 
 const LOGO = `/brand/${"e".repeat(64)}`;
@@ -197,7 +198,7 @@ test("rel_6_1_test_case_30a_a_row_pressed_waits_the_others_are_disabled_and_noth
   await expect(rows.nth(1)).toHaveAttribute("aria-busy", "true");
   await expect(rows.nth(1)).toHaveAccessibleName(t("signin.with", { name: "Patagonia Logistics" }));
   await expect(page.locator(".ceyx-choices button:disabled")).toHaveCount(7);
-  await expect(page.locator("[data-lit]")).toHaveCount(1);
+  await expect(page.locator(".item[data-lit]")).toHaveCount(1);
   await page.mouse.move(0, 0);
   await expect(rows.nth(1).locator('[data-icon="loader-circle"]')).toBeVisible();
   await settled(page);
@@ -249,7 +250,7 @@ test("rel_6_1_one_surface_goes_from_row_to_row_and_leaves_with_the_pointer", asy
   await expect(mark).toHaveCSS("opacity", "0");
 });
 
-test("rel_6_1_each_row_is_60_px_high_and_a_name_on_two_lines_is_centered_with_its_square", async ({
+test("rel_6_1_each_row_is_68_px_high_and_a_name_on_two_lines_is_centered_with_its_square", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
@@ -264,6 +265,180 @@ test("rel_6_1_each_row_is_60_px_high_and_a_name_on_two_lines_is_centered_with_it
     );
   expect(await middles(".name")).toEqual(await middles(".square"));
   const heights = (await placesOf(page.locator(".choice"))).map(([, , , height]) => height ?? 0);
-  expect(Math.min(...heights)).toBe(60);
-  expect(heights.at(-1)).toBeGreaterThan(60);
+  expect(Math.min(...heights)).toBe(68);
+  expect(heights.at(-1)).toBeGreaterThan(68);
+});
+
+/** The middle of `part` in the window, from its top. */
+async function middleOf(part: Locator): Promise<number> {
+  const box = await part.boundingBox();
+  return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+}
+
+/** How much of the page there is to scroll, both ways. */
+async function sizeOf(page: Page): Promise<number[]> {
+  return page.evaluate(() => {
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    return [scrollWidth, scrollHeight];
+  });
+}
+
+/** The least contrast of the text of `part` with what is drawn behind it. */
+async function contrastOf(page: Page, part: Locator): Promise<number> {
+  const color = await part.evaluate((element) => getComputedStyle(element).color);
+  const box = await part.boundingBox();
+  const style = await page.addStyleTag({
+    content: "h1, h2, p { color: transparent !important; }",
+  });
+  const picture = await page.screenshot({
+    clip: box ?? { x: 0, y: 0, width: 1, height: 1 },
+    animations: "disabled",
+  });
+  await style.evaluate((element) => {
+    (element as Element).remove();
+  });
+  return page.evaluate(
+    async ({ encoded, text }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${encoded}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height + 1;
+      const context = canvas.getContext("2d");
+      if (context === null) {
+        return 0;
+      }
+      context.drawImage(image, 0, 0);
+      context.fillStyle = text;
+      context.fillRect(0, image.height, 1, 1);
+      const lightness = (pixels: Uint8ClampedArray, at: number): number =>
+        [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
+          const part = (pixels[at + index] ?? 0) / 255;
+          return sum + weight * (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
+        }, 0);
+      const own = lightness(context.getImageData(0, image.height, 1, 1).data, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      let least = 21;
+      for (let at = 0; at < data.length; at += 4) {
+        const behind = lightness(data, at);
+        const [low, high] = [Math.min(own, behind), Math.max(own, behind)];
+        least = Math.min(least, (high + 0.05) / (low + 0.05));
+      }
+      return least;
+    },
+    { encoded: picture.toString("base64"), text: color },
+  );
+}
+
+for (const width of [390, 1440]) {
+  test(`rel_6_1_test_case_30b_the_light_stands_at_the_first_and_the_last_row_at_${width}_px`, async ({
+    page,
+    t,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openSignIn(page, { name: "Sales", issuers: "8" });
+    await settled(page);
+    const size = await sizeOf(page);
+    const lights = page.locator(".ceyx-light");
+    await expect(lights).toHaveCount(width === 1440 ? 2 : 1);
+    const isPlain = /high-contrast|forced-colors/u.test(testInfo.project.name);
+    const rows = page.getByRole("main").getByRole("button");
+    for (const row of [rows.first(), rows.last()]) {
+      await row.hover();
+      await settled(page);
+      expect(await sizeOf(page)).toEqual(size);
+      for (const light of await lights.all()) {
+        if (isPlain) {
+          await expect(light).toBeHidden();
+        } else {
+          await expect(light).not.toHaveCSS("opacity", "0");
+          expect(Math.abs((await middleOf(light)) - (await middleOf(row)))).toBeLessThan(1);
+        }
+      }
+      const texts = [
+        page.getByRole("heading", { level: 1 }),
+        page.getByText("Sales", { exact: true }),
+        page.getByText(t("signin.help")),
+        page.getByText(t("frame.product_name"), { exact: true }),
+        ...(width === 1440 ? [page.getByRole("heading", { level: 2 })] : []),
+      ];
+      for (const text of testInfo.project.name.includes("forced-colors") ? [] : texts) {
+        await text.scrollIntoViewIfNeeded();
+        expect(await contrastOf(page, text)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    await page.mouse.move(0, 0);
+    await settled(page);
+    await expect(page.locator(".ceyx-light[data-lit]")).toHaveCount(0);
+  });
+}
+
+test("rel_6_1_test_case_30b_a_row_pointed_at_on_the_way_turns_the_lights_from_where_they_are", async ({
+  page,
+}) => {
+  await page.emulateMedia({
+    colorScheme: "light",
+    contrast: "no-preference",
+    forcedColors: "none",
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSignIn(page, { name: "Sales", issuers: "8" });
+  await page.getByRole("main").getByRole("button").first().hover();
+  await settled(page);
+  // With no frame in between: the clock of the page stands, and only the test moves it.
+  const [first, onTheWay, turned] = await page.evaluate(async () => {
+    const rows = [...document.querySelectorAll(".ceyx-choices .item")];
+    const tops = (): number[] =>
+      // The light behind the card, the one of the hero, and the surface.
+      [
+        document.querySelector(".ceyx-light[data-place='card']"),
+        document.querySelector(".ceyx-light[data-place='hero']"),
+        document.querySelector(".ceyx-choices .mark"),
+      ].map((part) => part?.getBoundingClientRect().top ?? 0);
+    const pointAt = async (index: number): Promise<void> => {
+      rows[index]?.dispatchEvent(new PointerEvent("pointerenter", { clientX: 1, clientY: index }));
+      while (rows[index]?.hasAttribute("data-lit") === false) {
+        await Promise.resolve();
+      }
+    };
+    const start = tops();
+    await pointAt(7);
+    for (const movement of document.getAnimations()) {
+      movement.pause();
+      movement.currentTime = 100;
+    }
+    const middle = tops();
+    await pointAt(3);
+    return [start, middle, tops()];
+  });
+  for (const [index, top] of (turned ?? []).entries()) {
+    expect(onTheWay?.[index]).toBeGreaterThan((first?.[index] ?? 0) + 20);
+    expect(Math.abs(top - (onTheWay?.[index] ?? 0))).toBeLessThanOrEqual(1);
+  }
+});
+
+test.describe("reduced motion (REL-6.1, DSG-7.3)", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("rel_6_1_test_case_30b_the_lights_are_at_their_place_and_only_fade", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({
+      colorScheme: "light",
+      contrast: "no-preference",
+      forcedColors: "none",
+    });
+    await prepareFilm(page);
+    await openSignIn(page, { name: "Sales", issuers: "8" });
+    const rows = page.getByRole("main").getByRole("button");
+    await hold(page);
+    await rows.first().hover();
+    await expect.poll(() => changedBy(page)).toEqual(["opacity"]);
+    await rows.last().hover();
+    await expect(page.locator(".item[data-lit]")).toHaveCount(1);
+    for (const light of await page.locator(".ceyx-light").all()) {
+      expect(Math.abs((await middleOf(light)) - (await middleOf(rows.last())))).toBeLessThan(1);
+    }
+    expect(await changedBy(page)).toEqual(["opacity"]);
+  });
 });

@@ -196,6 +196,14 @@ export const MOVEMENTS: readonly Movement[] = [
     start: async (page) => choice(page, 2).hover(),
   },
   {
+    name: "choices-light",
+    scene: "sign-in",
+    moves: ".ceyx-light",
+    isStillWhenReduced: true,
+    ready: async (page) => choice(page, 0).hover(),
+    start: async (page) => choice(page, 5).hover(),
+  },
+  {
     name: "choices-wait",
     scene: "sign-in",
     moves: ".ceyx-choices",

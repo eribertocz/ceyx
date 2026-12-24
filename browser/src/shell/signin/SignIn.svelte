@@ -11,11 +11,13 @@
   import { onMount, untrack } from "svelte";
 
   import {
+    Light,
     PanelDrawing,
     SegmentedControl,
     provideCatalog,
     provideVoice,
     textIn,
+    type LitRow,
   } from "../../base_components";
   import { widthOf, type Theme } from "../../design_layer";
   import type { InstallationDocument } from "../../server_client/calls/index";
@@ -47,6 +49,8 @@
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
   let returns = $state(0);
+  /** The row of the choices that has the surface, which the light of the hero follows (REL-6.1). */
+  let lit: LitRow | undefined = $state.raw();
   const width = $derived(widthOf(viewportWidth));
   const halves = $derived(width === "computer" || width === "wide");
   const announcer = new Announcer(() => undefined);
@@ -85,6 +89,7 @@
     {#if halves}
       <h2 class="ceyx-hero-title">{textIn(catalog, "signin.panel")}</h2>
       <PanelDrawing />
+      <Light at={lit} place="hero" />
     {/if}
   </div>
   <div class="side">
@@ -108,6 +113,9 @@
           {notice}
           seconds={countdown.seconds}
           isBack={returns > 0}
+          onLit={(row) => {
+            lit = row;
+          }}
           onSignIn={properties.values.onSignIn}
         />
       {/key}
@@ -147,8 +155,10 @@
     gap: var(--space-12);
   }
 
+  /* The light of the choices ends with its half, and never makes the page scroll (REL-6.1). */
   .side {
     display: flex;
+    overflow: clip;
     flex-direction: column;
     padding: var(--space-24);
   }

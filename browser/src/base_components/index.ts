@@ -29,6 +29,7 @@ export { default as FileChooser } from "./FileChooser.svelte";
 export { default as IconButton } from "./IconButton.svelte";
 export { default as Identifier } from "./Identifier.svelte";
 export { default as Initials } from "./Initials.svelte";
+export { default as Light } from "./Light.svelte";
 export { default as Link } from "./Link.svelte";
 export { default as ListWithColumns } from "./ListWithColumns.svelte";
 export { default as LoadMore } from "./LoadMore.svelte";
@@ -107,6 +108,6 @@ export {
   type Text,
   type TextWithArguments,
 } from "./texts";
-export { ListMovement, screenArrives, slideFrom } from "./movement";
+export { ListMovement, choicesArrive, screenArrives, slideFrom, type LitRow } from "./movement";
 export { FEEDBACK_DELAY, NOTICE_DELAY, REST_DELAY } from "./timing";
 export { provideVoice, voiceInUse, type Voice } from "./voice";

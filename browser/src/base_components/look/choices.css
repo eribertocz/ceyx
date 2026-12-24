@@ -1,19 +1,26 @@
 /*
  * The look of the choices of a screen that asks for one (REL-6.1): a card over the page whose rows
  * are parted by a thin line, and the one surface that goes from row to row behind them. The corners
- * of that surface have the center of those of the card, and the focus ring fits between the two.
+ * of that surface have the center of those of the card, and the focus ring fits between the two. And
+ * the light that follows the choice, behind the card and in the hero.
  * What moves is in `movement/`.
  */
 
+.ceyx-choosing {
+  position: relative;
+}
+
 .ceyx-choices {
-  --square: calc(var(--space-32) + var(--space-8));
-  --corner: calc(var(--radius-panel) - var(--space-4) - var(--stroke-1));
-  isolation: isolate;
+  --card-corner: calc(var(--radius-panel) + var(--space-8));
+  --card-edge: calc(var(--space-4) + var(--space-2));
+  --corner: calc(var(--card-corner) - var(--card-edge) - var(--stroke-1));
+  --square: var(--space-48);
+  position: relative;
   box-sizing: border-box;
   margin: 0;
-  padding: var(--space-4);
+  padding: var(--card-edge);
   border: var(--stroke-1) solid var(--color-border);
-  border-radius: var(--radius-panel);
+  border-radius: var(--card-corner);
   background-color: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-raised);
@@ -28,7 +35,7 @@
 .ceyx-choices .item + .item::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   inset-block-start: calc(var(--stroke-1) / -2);
   inset-inline: calc(var(--space-12) + var(--square) + var(--space-16)) var(--space-12);
   border-block-start: var(--stroke-1) solid var(--color-border);
@@ -41,6 +48,7 @@
 
 .ceyx-choices .mark {
   position: absolute;
+  z-index: 1;
   box-sizing: border-box;
   inset: 0;
   border: var(--stroke-2) solid transparent;
@@ -56,13 +64,13 @@
 
 .ceyx-choices .choice {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-16);
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: calc(var(--space-48) + var(--space-12));
+  min-block-size: calc(var(--space-48) + var(--space-16) + var(--space-4));
   margin: 0;
   padding-block: var(--space-8);
   padding-inline: var(--space-12);
@@ -105,7 +113,10 @@
 /* The square has the corners of that of an item, and over it the one of the row with the surface. */
 .ceyx-choices .square {
   position: relative;
-  border-radius: calc(var(--radius-panel) - var(--space-2));
+  inline-size: var(--square);
+  block-size: var(--square);
+  border-radius: var(--radius-panel);
+  font-size: var(--font-size-text-font-size);
 }
 
 .ceyx-choices .square::after {
@@ -116,7 +127,7 @@
   place-items: center;
   border: var(--stroke-1) solid transparent;
   border-radius: inherit;
-  /* The light of the hero parts it from the surface behind, whose color it has in the dark theme. */
+  /* The glow of the hero parts it from the surface behind, whose color it has in the dark theme. */
   background-color: var(--color-hero-surface);
   background-image: linear-gradient(
     to bottom left,
@@ -159,6 +170,57 @@
   opacity: 0;
 }
 
+/*
+ * The light: a layer of its own that only changes place and opacity, with no filter, so that it
+ * follows a quick pointer. Its middle is at the height it is given.
+ */
+.ceyx-light {
+  --height: 0;
+  --reach: calc(var(--space-48) * 2 + var(--space-16));
+  --side: calc(var(--space-48) + var(--space-24));
+  position: absolute;
+  z-index: -1;
+  inset-block-start: calc(var(--reach) * -1);
+  inset-inline: calc(var(--side) * -1);
+  block-size: calc(var(--reach) * 2);
+  /* It ends so slowly that it shows no edge. */
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-hero-glow) 85%, transparent),
+    color-mix(in srgb, var(--color-hero-glow) 70%, transparent) 30%,
+    color-mix(in srgb, var(--color-hero-glow) 30%, transparent) 65%,
+    color-mix(in srgb, var(--color-hero-glow) 8%, transparent) 86%,
+    transparent
+  );
+  opacity: 0;
+  transform: translateY(var(--height));
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* As strong as the words over it allow: 4.5 to 1 for the name and the help line (DSG-2.1). */
+.ceyx-light[data-lit] {
+  opacity: 0.28;
+}
+
+[data-theme="dark"] .ceyx-light[data-lit] {
+  opacity: 0.6;
+}
+
+/* In the hero it comes from the side of the card, under the fine grid of points. */
+.ceyx-light[data-place="hero"] {
+  z-index: -2;
+  inset-inline: 40% -40%;
+}
+
+:is([data-theme="light"], [data-theme="dark"]) .ceyx-light[data-place="hero"][data-lit] {
+  opacity: 0.5;
+}
+
+[data-theme^="high-contrast"] .ceyx-light {
+  display: none;
+}
+
 [data-theme^="high-contrast"] .ceyx-choices {
   border-color: var(--color-border-control);
 }
@@ -177,6 +239,10 @@
 }
 
 @media (forced-colors: active) {
+  .ceyx-light {
+    display: none;
+  }
+
   .ceyx-choices {
     border-color: CanvasText;
   }

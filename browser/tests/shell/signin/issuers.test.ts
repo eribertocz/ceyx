@@ -3,6 +3,7 @@
 // of `GET /installation`: a row for each, in their order, the notices of a failed sign-in, the
 // row pressed, and the address of a sign-in that named none.
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { startShell } from "../../../src/shell";
@@ -128,6 +129,22 @@ describe("a row for each identity provider (REL-6.1)", () => {
     expect(second?.hasAttribute("disabled")).toBe(false);
     expect(first?.hasAttribute("disabled")).toBe(true);
     expect(third?.hasAttribute("disabled")).toBe(true);
+  });
+
+  test("uxq_5_1_the_title_the_name_and_the_rows_come_at_the_start_and_not_when_the_page_comes_back", async () => {
+    const came: string[] = [];
+    Element.prototype.animate = function (this: Element) {
+      came.push(this.tagName);
+      return new EventTarget() as Animation;
+    };
+    await open({ count: 2 });
+    expect(came).toEqual(["H1", "P", "LI", "LI"]);
+    const back = new Event("pageshow");
+    Object.defineProperty(back, "persisted", { value: true });
+    globalThis.dispatchEvent(back);
+    await tick();
+    expect(came).toHaveLength(4);
+    Reflect.deleteProperty(Element.prototype, "animate");
   });
 
   test("rel_6_1_the_page_the_browser_kept_and_brings_back_has_every_button_again", async () => {

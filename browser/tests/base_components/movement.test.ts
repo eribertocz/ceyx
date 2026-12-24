@@ -9,6 +9,7 @@ import {
   dialogMovement,
   ListMovement,
   play,
+  putAtHeight,
   screenArrives,
   showMark,
   slideFrom,
@@ -19,6 +20,7 @@ import {
   EASING_ENTER,
   EASING_EXIT,
   EASING_MOVE,
+  MOVE_DURATION,
   OPEN_DURATION,
   TOUCH_DURATION,
 } from "../../src/base_components/timing";
@@ -132,7 +134,7 @@ describe("the choices of a screen (REL-6.1, UXQ-5.1)", () => {
     choicesArrive([drawn("<i></i>"), drawn("<i></i>"), drawn("<i></i>")]);
     expect(played.map(({ options }) => options)).toEqual(
       [0, 30, 60].map((delay) => ({
-        duration: OPEN_DURATION,
+        duration: MOVE_DURATION,
         easing: EASING_ENTER,
         delay,
         fill: "backwards",
@@ -145,6 +147,24 @@ describe("the choices of a screen (REL-6.1, UXQ-5.1)", () => {
     document.documentElement.setAttribute("data-motion", "reduced");
     choicesArrive([drawn("<i></i>"), drawn("<i></i>")]);
     expect(played).toEqual([]);
+  });
+
+  test("rel_6_1_the_light_is_at_once_at_its_first_row_and_goes_by_itself_to_the_next", () => {
+    const light = drawn("<i></i>");
+    const still = vi.spyOn(light, "toggleAttribute");
+    light.style.opacity = "0";
+    putAtHeight(light, 34, true);
+    expect(still.mock.calls).toEqual([["data-still", true]]);
+    expect(light.style.getPropertyValue("--height")).toBe("34px");
+    expect(light.hasAttribute("data-still")).toBe(false);
+    light.style.opacity = "1";
+    putAtHeight(light, 102, true);
+    putAtHeight(light, 170, false);
+    expect(still.mock.calls.slice(1)).toEqual([
+      ["data-still", false],
+      ["data-still", false],
+    ]);
+    expect(light.style.getPropertyValue("--height")).toBe("170px");
   });
 
   test("uxq_5_2_a_surface_that_was_fading_out_comes_back_from_the_opacity_it_had", () => {

@@ -99,6 +99,11 @@
   transition: opacity var(--duration-touch) var(--easing-enter);
 }
 
+/* The light that follows a choice comes and goes with a fade; it goes from where it is to its row. */
+.ceyx-light {
+  transition: opacity var(--duration-open) var(--easing-enter);
+}
+
 .ceyx-choices .mark {
   transition:
     opacity var(--duration-touch) var(--easing-exit),
@@ -110,6 +115,38 @@
     transition:
       opacity var(--duration-touch) var(--easing-enter),
       transform var(--duration-touch) var(--easing-enter);
+  }
+
+  :root:not([data-motion="reduced"]) .ceyx-light:not([data-still]) {
+    transition:
+      opacity var(--duration-open) var(--easing-enter),
+      transform var(--duration-move) var(--easing-enter);
+  }
+
+  /* The square of the row grows to its size as its light comes. */
+  :root:not([data-motion="reduced"]) .ceyx-choices .square::after {
+    scale: 0.92;
+    transition:
+      opacity var(--duration-touch) var(--easing-enter),
+      scale var(--duration-touch) var(--easing-enter);
+  }
+
+  :root:not([data-motion="reduced"]) .ceyx-choices .item[data-lit] .square::after {
+    scale: 1;
+  }
+
+  /* The drawing of the hero goes up and to the end while a light stands in it. */
+  :root:not([data-motion="reduced"]) .ceyx-hero > [data-part="drawing"] {
+    transition: transform var(--duration-move) var(--easing-enter);
+  }
+
+  :root:not([data-motion="reduced"])
+    .ceyx-hero:has(> .ceyx-light[data-lit])
+    > [data-part="drawing"] {
+    transform: translate(
+      calc(var(--space-4) + var(--space-2)),
+      calc(var(--space-4) * -1 - var(--space-2))
+    );
   }
 
   :root:not([data-motion="reduced"]) .ceyx-choices .item[data-lit] .end {
