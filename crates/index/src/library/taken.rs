@@ -42,7 +42,7 @@ pub(super) enum Taken {
     Entry(Box<ReadEntry>),
     /// The grants of a folder.
     Grants(Identifier, IndexedState),
-    /// The folder tree, which is read whole apart (STO-3.13).
+    /// The folder tree, which is read apart (STO-3.13).
     Tree,
     /// A sequence without a state, or gone (CON-61.3).
     Dropped(IndexedKind, StepNumber),
@@ -112,7 +112,7 @@ pub(super) fn taken_of((sequence, state): (SequenceName, IndexedState)) -> Resul
 }
 
 /// What the sequence of `place`, read from its step on, gives; nothing when the step is absent.
-/// The folder tree is not read here: it is read whole, once (STO-3.13).
+/// The folder tree is not read here: it is read apart, once (STO-3.13).
 ///
 /// # Errors
 ///

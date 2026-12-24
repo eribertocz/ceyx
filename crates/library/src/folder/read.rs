@@ -9,7 +9,7 @@ use ceyx_contracts::generated::{Date, FolderDocument};
 use ceyx_roles::{Action, Asker, Item, RoleGrants};
 use ceyx_storage::sequence::end_after;
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::{FolderOwner, HeldTree, NameForm, read_tree};
+use ceyx_storage::tree::{FolderOwner, HeldTree, KeptTree, NameForm};
 
 use super::document::deliver;
 use super::id::personal_folder_id_in;
@@ -21,7 +21,8 @@ use super::recover::trashed_may;
 /// `ceyx.folder` and takes no part in its identity (CON-50.1).
 const UNSTORED_DAY: &str = "1970-01-01";
 
-/// What reading a folder needs: the store, the form of names and the roles of groups.
+/// What reading a folder needs: the store, the form of names, the roles of groups and the parts
+/// of the tree already verified.
 #[derive(Clone, Copy)]
 pub struct FolderReading<'a> {
     /// The store.
@@ -30,6 +31,8 @@ pub struct FolderReading<'a> {
     pub forms: &'a dyn NameForm,
     /// Which group grants which role (ROL-1.2, CON-17.3).
     pub roles: &'a RoleGrants,
+    /// What the server keeps of the folder tree (STO-3.13).
+    pub kept: &'a KeptTree,
 }
 
 /// The person who asks: their session and their name in `ceyx.person`, if any.
@@ -52,6 +55,18 @@ impl Viewer<'_> {
     }
 }
 
+impl FolderReading<'_> {
+    /// The folder tree as storage holds it now: its last step read, and the parts that changed
+    /// since the ones kept (STO-3.13, STO-5.4).
+    ///
+    /// # Errors
+    ///
+    /// The failures of [`KeptTree::read`].
+    pub(crate) async fn tree(&self) -> Result<Arc<HeldTree>, Failure> {
+        self.kept.read(self.store, self.forms).await
+    }
+}
+
 /// `CYX_LIB_NOT_FOUND`: the same answer for "does not exist" and "may not be seen" (PRI-8).
 fn not_found() -> Failure {
     Failure::new(ErrorCode::LIB_NOT_FOUND)
@@ -60,11 +75,11 @@ fn not_found() -> Failure {
 /// The folder tree as storage holds it now, when the caller read it before as `read`
 /// (STO-5.4): one read confirms that no step follows the last one of `read` (STO-3.5), and then
 /// the tree is `read` itself, since a step holds the whole tree and never changes (STO-3.13);
-/// otherwise the tree is read whole again.
+/// otherwise it is read again, with the parts that changed.
 ///
 /// # Errors
 ///
-/// The failures of [`read_tree`].
+/// The failures of [`KeptTree::read`].
 pub(crate) async fn read_tree_again(
     reading: FolderReading<'_>,
     read: &Arc<HeldTree>,
@@ -74,7 +89,7 @@ pub(crate) async fn read_tree_again(
     {
         return Ok(Arc::clone(read));
     }
-    read_tree(reading.store, reading.forms).await.map(Arc::new)
+    reading.tree().await
 }
 
 /// The folder `id` as `viewer` receives it, read from storage (STO-5.4): its name and their own
@@ -94,7 +109,7 @@ pub async fn read_folder(
     viewer: &Viewer<'_>,
     id: &Identifier,
 ) -> Result<FolderDocument, Failure> {
-    let tree = read_tree(reading.store, reading.forms).await?;
+    let tree = reading.tree().await?;
     let Some(folder) = tree.folder(id) else {
         let owner = viewer.owner();
         if *id != personal_folder_id_in(&tree, &owner)?

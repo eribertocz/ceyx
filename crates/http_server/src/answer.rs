@@ -76,6 +76,7 @@ pub(crate) fn bare_answer(frame: AnswerFrame, status: u16) -> Answer {
         headers: headers(frame, false, None),
         body: Vec::new(),
         stream: None,
+        work: None,
     }
 }
 
@@ -99,6 +100,7 @@ pub(crate) fn error_answer_with_status(
         headers: headers(frame, true, wait),
         body: canonical_bytes(&error_body(frame.request_id, failure, detail, status)),
         stream: None,
+        work: None,
     }
 }
 

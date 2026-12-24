@@ -8,7 +8,7 @@ use ceyx_storage::sequence::{ContentName, StepPlace};
 use ceyx_storage::store::ObjectStore;
 use ceyx_storage::tree::NameForm;
 
-use super::content::{IndexContent, Positions, SESSIONS_PREFIX, SnapshotSequence};
+use super::content::{Positions, SESSIONS_PREFIX};
 use super::read::read_snapshot_content;
 use crate::library::{IndexedState, LibraryIndex};
 
@@ -154,36 +154,5 @@ pub async fn load_snapshot(
     Ok(LoadedSnapshot {
         positions: content.positions,
         sessions,
-    })
-}
-
-/// The index as a snapshot holds it (CON-54.3): every sequence `library` holds, with the body of
-/// its state, and the live `sessions`, each with the last step the index knows, at `positions`.
-///
-/// # Errors
-///
-/// [`Failure::internal`] when the lock of the library is broken.
-pub fn index_content(
-    library: &LibraryIndex,
-    sessions: &[StepPlace],
-    positions: Positions,
-) -> Result<IndexContent, Failure> {
-    let mut sequences: Vec<SnapshotSequence> = library
-        .states()?
-        .into_iter()
-        .map(|(sequence, state)| SnapshotSequence {
-            sequence,
-            number: state.number,
-            body: Some(state.body),
-        })
-        .collect();
-    sequences.extend(sessions.iter().map(|place| SnapshotSequence {
-        sequence: place.sequence.clone(),
-        number: place.number,
-        body: None,
-    }));
-    Ok(IndexContent {
-        positions,
-        sequences,
     })
 }

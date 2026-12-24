@@ -2,6 +2,8 @@
 //! recorder and feed of a server, one file per part.
 
 mod acts;
+mod at_once;
+mod at_size;
 pub(crate) mod grants;
 mod outcomes;
 pub(crate) mod personal;
@@ -22,7 +24,7 @@ use ceyx_storage::claim::FoldedName;
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::{ContentName, StepWriter};
-use ceyx_storage::tree::{HeldTree, NameForm, read_tree};
+use ceyx_storage::tree::{HeldTree, KeptTree, NameForm, read_tree};
 use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex;
 
@@ -90,6 +92,8 @@ pub(crate) struct World {
     pub(crate) roles: &'static RoleGrants,
     /// The declared groups.
     pub(crate) declared: DeclaredGroups,
+    /// What the server keeps of the folder tree.
+    pub(crate) kept: &'static KeptTree,
 }
 
 /// `value`, kept for the whole test.
@@ -135,6 +139,7 @@ impl World {
             feed: kept(Mutex::new(feed)),
             roles: kept(RoleGrants::from_configuration(&configuration)),
             declared: DeclaredGroups::from_configuration(&configuration),
+            kept: kept(KeptTree::default()),
         }
     }
 
@@ -144,6 +149,7 @@ impl World {
             store: self.store,
             forms: &Lowercase,
             roles: self.roles,
+            kept: self.kept,
         }
     }
 
@@ -160,6 +166,16 @@ impl World {
             levels: LEVELS,
             keep_trash: std::time::Duration::from_hours(30 * 24),
         }
+    }
+
+    /// What the acts of another server over the same store need: it keeps a tree of its own.
+    pub(crate) fn acts_of_another(&self) -> FolderActs<'static> {
+        let acts = self.acts();
+        let reading = FolderReading {
+            kept: kept(KeptTree::default()),
+            ..acts.reading
+        };
+        FolderActs { reading, ..acts }
     }
 
     /// The tree in storage.

@@ -125,6 +125,7 @@ impl<'a> LibraryRoutes<'a> {
             store: self.writer.store,
             forms: self.forms,
             roles: self.roles,
+            kept: self.index.kept_tree(),
         }
     }
 

@@ -1,7 +1,7 @@
 //! What a reader of the log keeps of the steps and the contents it read, which never change
 //! (STO-1.2), so that no page reads them again: the records of the steps of the chains and of
 //! the parts of the joined days, the joined days, and what the steps of the items say of the
-//! acts. Each is kept within a bound, and read again when it is not kept.
+//! acts; and the days of the log. Each is kept within a bound, and read again when it is not kept.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -10,6 +10,7 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{ActivityJoinedDocument, ActivityRecordDocument};
 use ceyx_storage::sequence::{SequenceName, StepNumber};
 
+use super::days::KnownDays;
 use super::item_step::ItemStep;
 use crate::chain::records::Day;
 
@@ -29,6 +30,8 @@ pub(super) type RecordsPlace = (Day, String, u64);
 /// What a [`KeptSteps`] holds.
 #[derive(Default)]
 struct Held {
+    /// The days of the log.
+    days: KnownDays,
     /// The records, by their place.
     records: BTreeMap<RecordsPlace, Records>,
     /// How many records they are in all.
@@ -55,6 +58,26 @@ impl KeptSteps {
     /// [`Failure::internal`] when the lock is broken.
     fn lock(&self) -> Result<MutexGuard<'_, Held>, Failure> {
         self.0.lock().map_err(|_| Failure::internal())
+    }
+
+    /// The days known.
+    pub(super) fn days(&self) -> Result<KnownDays, Failure> {
+        Ok(self.lock()?.days.clone())
+    }
+
+    /// Keeps `days` as the days known.
+    pub(super) fn keep_days(&self, days: KnownDays) -> Result<(), Failure> {
+        self.lock()?.days = days;
+        Ok(())
+    }
+
+    /// Lets go what is kept of `day`, which cleaning removed.
+    pub(super) fn forget(&self, day: &Day) -> Result<(), Failure> {
+        let mut held = self.lock()?;
+        held.joined.remove(day);
+        held.records.retain(|place, _| place.0 != *day);
+        held.count = held.records.values().map(|records| records.len()).sum();
+        Ok(())
     }
 
     /// The records kept at `place`.

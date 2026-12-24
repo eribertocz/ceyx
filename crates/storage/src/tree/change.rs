@@ -2,6 +2,7 @@
 //! folders of one parent the same name, make a cycle or pass the depth (STO-3.13, CON-17.9).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -33,7 +34,7 @@ pub struct ChangedTree {
     /// The last step of the tree the change was made on.
     pub(super) after: Option<Step>,
     /// The folders after the change.
-    pub(super) folders: BTreeMap<String, Folder>,
+    pub(super) folders: BTreeMap<String, Arc<Folder>>,
     /// The parts kept as they were.
     pub(super) kept: BTreeMap<u8, ContentName>,
     /// The parts written again, with their canonical bytes; `None` for a bucket left empty.
@@ -50,7 +51,7 @@ impl ChangedTree {
 
 /// The level of `folder` in `folders`: 1 at the top. Bounded by the number of folders, since
 /// the tree is checked against cycles first.
-fn level_of(folders: &BTreeMap<String, Folder>, folder: &Folder) -> usize {
+fn level_of(folders: &BTreeMap<String, Arc<Folder>>, folder: &Folder) -> usize {
     let mut level = 1;
     let mut current = folder.parent.as_ref();
     while let Some(parent) = current
@@ -65,7 +66,7 @@ fn level_of(folders: &BTreeMap<String, Folder>, folder: &Folder) -> usize {
 }
 
 /// Whether `ancestor` is `folder` or one of its parents in `folders`.
-fn descends_from(folders: &BTreeMap<String, Folder>, folder: &Folder, ancestor: &str) -> bool {
+fn descends_from(folders: &BTreeMap<String, Arc<Folder>>, folder: &Folder, ancestor: &str) -> bool {
     let mut current = Some(folder);
     let mut steps = 0;
     while let Some(at) = current
@@ -78,7 +79,8 @@ fn descends_from(folders: &BTreeMap<String, Folder>, folder: &Folder, ancestor: 
         current = at
             .parent
             .as_ref()
-            .and_then(|parent| folders.get(parent.as_str()));
+            .and_then(|parent| folders.get(parent.as_str()))
+            .map(Arc::as_ref);
     }
     false
 }
@@ -88,7 +90,7 @@ fn descends_from(folders: &BTreeMap<String, Folder>, folder: &Folder, ancestor: 
 /// personal folder, and a folder in the trash bin, take part in no such comparison, CON-50.3,
 /// CON-66.3), and that neither it nor a folder inside it passes `levels`.
 fn check_placed(
-    folders: &BTreeMap<String, Folder>,
+    folders: &BTreeMap<String, Arc<Folder>>,
     folder: &Folder,
     forms: &dyn NameForm,
     levels: usize,
@@ -127,7 +129,7 @@ fn check_placed(
 
 /// Applies `change` to `folders`, checked, and answers the bucket it changes.
 fn change_folders(
-    folders: &mut BTreeMap<String, Folder>,
+    folders: &mut BTreeMap<String, Arc<Folder>>,
     change: TreeChange,
     forms: &dyn NameForm,
     levels: usize,
@@ -154,7 +156,7 @@ fn change_folders(
         _ => {}
     }
     let bucket = bucket_of(&folder.id);
-    folders.insert(folder.id.as_str().to_owned(), folder.clone());
+    folders.insert(folder.id.as_str().to_owned(), Arc::new(folder.clone()));
     check_placed(folders, &folder, forms, levels)?;
     Ok(bucket)
 }
@@ -221,9 +223,13 @@ pub fn apply_all(
 ///
 /// `CYX_LIB_TOO_MANY` when the part would pass 64 MB (CON-50.4); [`Failure::internal`] when it
 /// would not be written.
-fn part_of(folders: &BTreeMap<String, Folder>, bucket: u8) -> Result<Option<Vec<u8>>, Failure> {
+fn part_of(
+    folders: &BTreeMap<String, Arc<Folder>>,
+    bucket: u8,
+) -> Result<Option<Vec<u8>>, Failure> {
     let mut in_bucket = folders
         .values()
+        .map(Arc::as_ref)
         .filter(|folder| bucket_of(&folder.id) == bucket)
         .peekable();
     if in_bucket.peek().is_none() {
@@ -256,7 +262,7 @@ pub fn last_used(on: &HeldTree, id: &Identifier, day: &Date) -> Option<TreeChang
                 owner: owner.clone(),
                 last_used_on: day.clone(),
             },
-            ..folder.clone()
+            ..Folder::clone(folder)
         })
     })
 }

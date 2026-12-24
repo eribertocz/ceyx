@@ -2,7 +2,7 @@
 //! written as a snapshot, then a step of `work/snapshots` names it and commits it.
 
 use ceyx_contracts::error::Failure;
-use ceyx_index::snapshot::{IndexContent, SnapshotTaken, take_snapshot};
+use ceyx_index::snapshot::{SnapshotSource, SnapshotTaken, take_snapshot};
 use ceyx_storage::work::{Work, WorkStep, read_work, snapshots_due, take_work};
 
 use crate::turn::Turns;
@@ -20,7 +20,7 @@ pub enum Snapshotted {
 }
 
 impl Turns<'_, '_> {
-    /// The turn of snapshots, of the index `content`, whose feeds hold `records_after` records
+    /// The turn of snapshots, of the index `source` gives, whose feeds hold `records_after` records
     /// after the positions of the last snapshot (CON-53.4).
     ///
     /// # Errors
@@ -28,7 +28,7 @@ impl Turns<'_, '_> {
     /// The failures of storage and of the feed.
     pub async fn snapshots_turn(
         &self,
-        content: &IndexContent,
+        source: &dyn SnapshotSource,
         records_after: u64,
     ) -> Result<Snapshotted, Failure> {
         let store = self.writer.store;
@@ -43,8 +43,7 @@ impl Turns<'_, '_> {
         if !due {
             return Ok(Snapshotted::NotDue);
         }
-        let SnapshotTaken::Written(snapshot) =
-            take_snapshot(store, self.condemned, content).await?
+        let SnapshotTaken::Written(snapshot) = take_snapshot(store, self.condemned, source).await?
         else {
             return Ok(Snapshotted::NotTaken);
         };

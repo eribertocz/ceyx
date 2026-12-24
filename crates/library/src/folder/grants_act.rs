@@ -14,7 +14,7 @@ use ceyx_roles::{Action, DeclaredGroups, Grant, Item};
 use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
 use ceyx_storage::sequence::StepHolding;
 use ceyx_storage::store::{ObjectStore, StoreFuture};
-use ceyx_storage::tree::{Folder, FolderKind, HeldTree, read_tree};
+use ceyx_storage::tree::{Folder, FolderKind, HeldTree};
 
 use super::document::folder_identity;
 use super::grants::{StoredGrants, grants_body, grants_sequence, read_folder_grants};
@@ -177,7 +177,7 @@ pub async fn set_grants(
 ) -> Result<(), Failure> {
     let sequence = grants_sequence(&request.folder)?;
     for _ in 0..MOST_TURNS {
-        let tree = Arc::new(read_tree(acts.reading.store, acts.reading.forms).await?);
+        let tree = acts.reading.tree().await?;
         let (_, before) =
             checked_folder(&acts, requester, &tree, &request.folder, &request.on).await?;
         declared.check(&request.grants)?;
@@ -238,7 +238,7 @@ pub async fn try_set_grants(
     request: &GrantsRequest,
 ) -> Result<AccessPreviewDocument, Failure> {
     let store = acts.reading.store;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = acts.reading.tree().await?;
     checked_folder(&acts, requester, &tree, &request.folder, &request.on).await?;
     declared.check(&request.grants)?;
     let before = read_all_grants(store, tree.folders()).await?;
@@ -272,7 +272,7 @@ pub async fn try_move_folder(
     parent: Option<&Identifier>,
 ) -> Result<AccessPreviewDocument, Failure> {
     let store = acts.reading.store;
-    let tree = read_tree(store, acts.reading.forms).await?;
+    let tree = acts.reading.tree().await?;
     super::tree_act::check_move(acts, requester, &tree, folder, on, parent).await?;
     let grants = read_all_grants(store, tree.folders()).await?;
     let before = |at: &Folder| at.parent.clone();

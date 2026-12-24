@@ -2,11 +2,13 @@
 //! sequences.
 
 mod act;
+mod kept;
 mod read;
 mod several;
 mod trash;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::Date;
@@ -71,9 +73,9 @@ fn personal(folder: &str, day: &str, issuer: usize) -> Folder {
 
 /// Writes `folders` as the first step of `folders`, every part new, and reads the tree back.
 async fn seed(store: &dyn ObjectStore, folders: Vec<Folder>) -> HeldTree {
-    let folders: BTreeMap<String, Folder> = folders
+    let folders: BTreeMap<String, Arc<Folder>> = folders
         .into_iter()
-        .map(|folder| (folder.id.as_str().to_owned(), folder))
+        .map(|folder| (folder.id.as_str().to_owned(), Arc::new(folder)))
         .collect();
     let mut buckets: BTreeMap<u8, Vec<&Folder>> = BTreeMap::new();
     for folder in folders.values() {
@@ -224,9 +226,10 @@ fn con_50_4_a_folder_whose_part_would_pass_64_mb_is_refused_with_too_many() {
     let mut folders = BTreeMap::new();
     for (index, folder) in ids.by_ref().take(count).enumerate() {
         let folder = renamed(folder, index);
-        folders.insert(folder.id.as_str().to_owned(), folder);
+        folders.insert(folder.id.as_str().to_owned(), Arc::new(folder));
     }
-    let size = part_bytes(bucket, folders.values()).unwrap().len();
+    let written = part_bytes(bucket, folders.values().map(Arc::as_ref));
+    let size = written.unwrap().len();
     for _ in 0..size.saturating_sub(64_000_000).div_ceil(each) {
         folders.pop_last();
     }
@@ -236,7 +239,7 @@ fn con_50_4_a_folder_whose_part_would_pass_64_mb_is_refused_with_too_many() {
         folders,
         parts: BTreeMap::new(),
     };
-    let size = part_bytes(bucket, on.folders.values()).unwrap().len();
+    let size = part_bytes(bucket, on.folders()).unwrap().len();
     assert!(size > 63_990_000 && size <= 64_000_000, "{size}");
     let last = large(ids.next().unwrap());
     match apply(&on, TreeChange::Create(last), &Lowercase, LEVELS) {
@@ -273,7 +276,7 @@ fn three_levels() -> HeldTree {
         state: None,
         folders: folders
             .into_iter()
-            .map(|folder| (folder.id.as_str().to_owned(), folder))
+            .map(|folder| (folder.id.as_str().to_owned(), Arc::new(folder)))
             .collect(),
         parts: BTreeMap::new(),
     }
