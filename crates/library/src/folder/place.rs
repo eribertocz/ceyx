@@ -7,7 +7,7 @@ use ceyx_roles::{
     Actions, Asker, Effective, FolderGrants, Grant, Item, Person, Place, RoleGrants, may,
 };
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::{Folder, FolderKind, HeldTree};
+use ceyx_storage::tree::{Folder, FolderKind, HeldTree, ReadFuture, Several};
 
 use super::grants::{StoredGrants, read_folder_grants};
 
@@ -117,8 +117,13 @@ pub async fn read_place(
         });
     }
     let mut grants = Vec::with_capacity(chain.len());
-    for folder in chain {
-        let held = match read_folder_grants(store, &folder.id).await? {
+    // The folders of a chain do not depend on each other: a deep one takes no longer.
+    let reads = chain
+        .iter()
+        .map(|folder| -> ReadFuture<'_, _> { Box::pin(read_folder_grants(store, &folder.id)) });
+    let mut reads = Several::new(reads);
+    for folder in &chain {
+        let held = match reads.next().await.ok_or_else(Failure::internal)?? {
             StoredGrants::Open { grants, .. } => grants,
             StoredGrants::Gone => Vec::new(),
         };
