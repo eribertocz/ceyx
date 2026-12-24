@@ -12,10 +12,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 274.448,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 50.956,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "search.heaviest",
@@ -29,10 +29,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 122.977,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 82.911,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "activity.page",
@@ -46,10 +46,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 228.289,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 70.829,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "activity.day_close",
@@ -63,10 +63,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 47774.712,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 76492.173,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "act.rename",
@@ -80,10 +80,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 276.648,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 107.795,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "act.move",
@@ -97,10 +97,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 301.671,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 100.702,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "act.share",
@@ -114,10 +114,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 515.448,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 100.337,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "start.index_with_snapshot",
@@ -131,10 +131,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 9364.97,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 10371.426,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "start.index_without_snapshot",
@@ -148,10 +148,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 47232.827,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 65858.569,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "start.empty",
@@ -165,10 +165,10 @@
       },
       "program": "crates/ceyx/examples/records",
       "arguments": [],
-      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
-      "value": 261.956,
-      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
-      "day": "2026-12-23"
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "value": 77.475,
+      "commit": "71e391e9f57807db19ee2255c1bfd1f9aef6274d",
+      "day": "2026-12-24"
     },
     {
       "name": "index.memory_per_item",
