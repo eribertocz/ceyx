@@ -10,8 +10,10 @@ use crate::answer::{
     AnswerFrame, CACHE_CONTROL_HEADER, CONTENT_TYPE_HEADER, CONTRACT_VERSION_HEADER, ErrorDetail,
     REQUEST_ID_HEADER, error_answer, error_answer_with_status,
 };
+use crate::download::DownloadWork;
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
-use crate::reply::{Caching, EntityTag, EventStream, FailureDetail, Reply, ReplyBody, Status};
+use crate::event_stream::EventStream;
+use crate::reply::{Caching, EntityTag, FailureDetail, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
 
@@ -66,6 +68,7 @@ pub(crate) fn finish(
         coding,
         policy,
         stream,
+        work,
         attachment,
         ..
     } = encoded;
@@ -83,6 +86,7 @@ pub(crate) fn finish(
         headers,
         body: bytes,
         stream,
+        work,
     };
     (secured(answer, policy), Outcome::Ok)
 }
@@ -152,6 +156,8 @@ struct Encoded {
     caching: Option<Caching>,
     /// The event stream whose messages follow the bytes.
     stream: Option<EventStream>,
+    /// What writes the stream of a download.
+    work: Option<DownloadWork>,
     /// The name a download is saved as.
     attachment: Option<String>,
 }
@@ -172,6 +178,7 @@ impl Encoded {
             policy,
             caching: None,
             stream: None,
+            work: None,
             attachment: None,
         }
     }
@@ -222,20 +229,23 @@ fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failur
                 file.policy,
             ))
         }
-        ReplyBody::EventStream(stream) => {
-            Ok(streamed(EVENT_STREAM_MEDIA_TYPE.to_owned(), stream, None))
+        ReplyBody::EventStream(stream) => Ok(streamed(EVENT_STREAM_MEDIA_TYPE.to_owned(), stream)),
+        ReplyBody::Download(download) => {
+            let name = format!("attachment; filename=\"{}\"", download.file_name);
+            let media_type = download.media_type.clone();
+            let (stream, work) = download.into_course();
+            Ok(Encoded {
+                work: Some(work),
+                attachment: Some(name),
+                ..streamed(media_type, stream)
+            })
         }
-        ReplyBody::Download(download) => Ok(streamed(
-            download.media_type,
-            download.stream,
-            Some(format!("attachment; filename=\"{}\"", download.file_name)),
-        )),
     }
 }
 
 /// A body streamed as it comes, of `media_type`, never compressed nor stored, with the policy
-/// of the application, saved under `attachment` when it is a download (CON-33.6, CON-67.7).
-fn streamed(media_type: String, stream: EventStream, attachment: Option<String>) -> Encoded {
+/// of the application (CON-33.6, CON-67.7).
+fn streamed(media_type: String, stream: EventStream) -> Encoded {
     Encoded {
         bytes: Vec::new(),
         media_type: Some(media_type),
@@ -243,7 +253,8 @@ fn streamed(media_type: String, stream: EventStream, attachment: Option<String>)
         policy: ContentPolicy::Application,
         caching: Some(Caching::NoStore),
         stream: Some(stream),
-        attachment,
+        work: None,
+        attachment: None,
     }
 }
 

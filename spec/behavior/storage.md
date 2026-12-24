@@ -173,7 +173,9 @@ the measurement (STO-8 to STO-12).
   (create, rename, move, delete, reassign) is one step of it, so two such acts never both
   succeed on the same state. The step is refused when it would give two folders of one parent
   the same name (CNV-4.2), make a cycle or pass the depth of CON-17. Every step holds the whole
-  tree, its folders in parts named as content (CON-49).
+  tree, its folders in parts named as content (CON-49). A part a server has verified never changes,
+  so while it holds that part it does not read it again: an act reads the last step and the parts
+  that changed since.
 - **STO-3.14.** Every rule that spans more than one item names the sequence that decides it:
 
 | Invariant | Decided by |
@@ -240,8 +242,8 @@ the measurement (STO-8 to STO-12).
   in each feed and the announcements not yet settled. It is taken as work for one server at a
   time (STO-7.4) every 10 minutes, or every 5 000 feed records if sooner [Default]. When the
   index has not changed it names the earlier content again with the new positions. A server
-  that starts loads the last snapshot and reads the feeds after it. Their forms are CON-54 and
-  CON-55.
+  that starts loads the last snapshot and reads the feeds after it. Taking one never holds
+  the rounds of STO-5.10 nor an answer, at any size of STO-5.7. Their forms are CON-54 and CON-55.
 - **STO-5.6.** Draft edits are not announced and not indexed. After an edit is saved the server
   writes a notice (STO-5.11) with the draft and its last step, at most once per draft every 500
   ms. The index mark "has unpublished changes" is set at the first edit after a publication.
@@ -484,6 +486,8 @@ the measurement (STO-8 to STO-12).
 | 41 | The step of a feed that tells of a sign-out is damaged; the session is used on another server 11 seconds later; a folder is opened there | 401; the folder answers; Health names the feed and the step; the server stays ready | STO-5.17 |
 | 42 | The store takes 5 seconds to create a step; the person closes the connection meanwhile, during the record, the announcement and the step in turn | The act is done, its record says so, another server shows it; the next act on that server is done | STO-3.17 |
 | 43 | One connection that asks for 300 acts and leaves each at once; then the connection closes | Never more than 100 at once; its place is free when the last one ends | STO-3.17, CON-29.13 |
+| 44 | A tree of 10 000 folders held by a server; one folder is renamed | The act reads the last step and no part it holds; it writes one part | STO-3.13 |
+| 45 | An index of 100 000 items whose snapshot is due | The rounds go on and a person is answered while it is read out, built and written; the snapshot is written; its bytes are those of CON-54.1 | STO-5.5, STO-5.10 |
 
 ## To verify
 

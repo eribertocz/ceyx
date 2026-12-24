@@ -65,6 +65,33 @@ impl Folder {
     pub const fn in_trash(&self) -> bool {
         self.trash.is_some()
     }
+
+    /// The bytes the folder takes in memory, its texts included (STO-12.22).
+    #[must_use]
+    pub fn memory_bytes(&self) -> usize {
+        let id = |id: &Option<Identifier>| id.as_ref().map_or(0, |id| id.as_str().len());
+        let of = |owner: &FolderOwner| owner.issuer.capacity() + owner.subject.capacity();
+        let kind = match &self.kind {
+            FolderKind::Shared => 0,
+            FolderKind::Personal {
+                owner,
+                last_used_on,
+            } => of(owner) + last_used_on.as_str().len(),
+        };
+        let trash = self.trash.as_ref().map_or(0, |trash| {
+            id(&trash.from)
+                + id(&trash.with)
+                + trash.since.as_str().len()
+                + trash.until.as_str().len()
+                + of(&trash.by)
+        });
+        size_of::<Self>()
+            + self.id.as_str().len()
+            + self.name.capacity()
+            + id(&self.parent)
+            + kind
+            + trash
+    }
 }
 
 /// The form of CNV-4.2 of the names of folders, which the caller builds: storage never folds a

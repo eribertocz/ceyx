@@ -26,6 +26,7 @@ pub use content::{ContentName, read_content, write_content};
 pub use end::{end_after, end_of, state_of};
 pub(crate) use named::{first_gap, named_contents};
 pub use names::{SequenceName, StepNumber};
+pub(crate) use step::step_in;
 pub use step::{Step, StepRead, read_step};
 pub use write::{NewStep, StepHolding, StepPlace, StepWriter, WriteOutcome};
 

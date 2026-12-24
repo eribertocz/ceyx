@@ -153,7 +153,8 @@ impl ActivityHandler {
             to: parameters.to.clone(),
             after,
         };
-        let page = read_page_keeping(self.store, &self.kept, &filters, parameters.limit).await?;
+        let page =
+            read_page_keeping(self.store, &self.kept, now, &filters, parameters.limit).await?;
         let page = sized(page);
         let after = page
             .next

@@ -25,7 +25,7 @@ const PING_FRAME: u8 = 6;
 
 /// How many requests a client opens before it leaves them, fewer than the resets an HTTP/2
 /// server takes for an attack while they wait to be accepted.
-const LEFT_AT_ONCE: u32 = 10;
+pub(super) const LEFT_AT_ONCE: u32 = 10;
 
 /// How many times a test lets the server run before it says that something never happened.
 const MOST_TURNS: usize = 200_000;
@@ -85,7 +85,7 @@ async fn start_one(handler: &Arc<Held>) -> Limited {
 }
 
 /// A connection of HTTP/2 to `server`, its preface sent.
-async fn open_http_2(server: &Limited) -> TlsStream<TcpStream> {
+pub(super) async fn open_http_2(server: &Limited) -> TlsStream<TcpStream> {
     let mut stream = connect(server.address, &[&TLS13], &[b"h2"]).await.unwrap();
     stream.write_all(HTTP_2_PREFACE).await.unwrap();
     stream
@@ -97,7 +97,7 @@ const fn stream_of(index: u32) -> u32 {
 }
 
 /// Asks for the requests from `first`, `count` of them, on `stream`.
-async fn ask(stream: &mut TlsStream<TcpStream>, first: u32, count: u32) {
+pub(super) async fn ask(stream: &mut TlsStream<TcpStream>, first: u32, count: u32) {
     for index in first..first + count {
         let frame = healthz_headers_frame(stream_of(index));
         stream.write_all(&frame).await.unwrap();
@@ -105,7 +105,7 @@ async fn ask(stream: &mut TlsStream<TcpStream>, first: u32, count: u32) {
 }
 
 /// Waits until the server has read all that was sent on `stream`: until it answers a PING.
-async fn until_read(stream: &mut TlsStream<TcpStream>) {
+pub(super) async fn until_read(stream: &mut TlsStream<TcpStream>) {
     let mut ping = vec![0, 0, 8, PING_FRAME, 0, 0, 0, 0, 0];
     ping.extend_from_slice(b"invented");
     stream.write_all(&ping).await.unwrap();
@@ -115,7 +115,7 @@ async fn until_read(stream: &mut TlsStream<TcpStream>) {
 
 /// Leaves the requests from `first`, `count` of them, on `stream`: each is reset as no longer
 /// needed (`CANCEL`).
-async fn leave(stream: &mut TlsStream<TcpStream>, first: u32, count: u32) {
+pub(super) async fn leave(stream: &mut TlsStream<TcpStream>, first: u32, count: u32) {
     for index in first..first + count {
         let mut reset = vec![0, 0, 4, RESET_FRAME, 0];
         reset.extend_from_slice(&stream_of(index).to_be_bytes());

@@ -5,11 +5,10 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
-use ceyx_archive::write_archive;
+use ceyx_archive::ArchiveWriter;
 use ceyx_contracts::error::{ErrorCode, Failure};
 
-use super::cut::cut_of;
-use super::objects::ArchiveObjects;
+use super::cut::{Cut, cut_of};
 use super::verify::verify_archive;
 use super::{ArchiveCounts, ArchiveFailure};
 use crate::store::{ObjectStore, unavailable};
@@ -28,8 +27,8 @@ pub fn archive_in(folder: &Path) -> PathBuf {
 
 /// Backs up `store` to the file `path` (STO-11.4, STO-11.9, STO-11.17) and answers what the
 /// archive holds. It refuses a path where a file exists before it reads the store. It makes
-/// the consistent cut of the store, writes it as one archive (STO-11.16) to the file `path`
-/// followed by `.partial`, reads that file back and verifies it as a restore does, then renames
+/// the consistent cut of the store, writes it as one archive (STO-11.16), a few objects at a time
+/// and never the whole in memory (STO-11.17), to the file `path` followed by `.partial`, reads that file back and verifies it as a restore does, then renames
 /// it to `path`. On a failure after the `.partial` file is created it is removed: no file is
 /// left at the path. It writes nothing to the store and registers no feed identity.
 ///
@@ -47,10 +46,10 @@ pub async fn backup_store(
             ErrorCode::STO_ARCHIVE_EXISTS,
         )));
     }
-    let objects = cut_of(store).await?;
+    let cut = cut_of(store).await?;
     let partial = partial_path(path);
     let file = File::create(&partial).map_err(|_| ArchiveFailure::unnamed(unavailable()))?;
-    let finished = finish(file, &objects, &partial, path).await;
+    let finished = finish(store, &cut, file, (&partial, path)).await;
     if finished.is_err() {
         // A failure to remove the `.partial` file changes nothing of the failure answered.
         let _ = std::fs::remove_file(&partial);
@@ -58,17 +57,22 @@ pub async fn backup_store(
     finished
 }
 
-/// Writes `objects` to `file`, the file `partial`, verifies it and renames it to `path`.
+/// Writes the objects of `cut` to `file`, a few at a time, verifies it and renames it: from the
+/// first of `paths` to the second.
 async fn finish(
+    store: &dyn ObjectStore,
+    cut: &Cut,
     file: File,
-    objects: &ArchiveObjects,
-    partial: &Path,
-    path: &Path,
+    (partial, path): (&Path, &Path),
 ) -> Result<ArchiveCounts, ArchiveFailure> {
     let unavailable_failure = |_| ArchiveFailure::unnamed(unavailable());
-    let entries = objects.entries();
-    let mut writer = write_archive(BufWriter::new(file), &entries)
-        .map_err(|_| ArchiveFailure::unnamed(unavailable()))?;
+    let refused = |_| ArchiveFailure::unnamed(unavailable());
+    let mut archive = ArchiveWriter::new(BufWriter::new(file));
+    cut.copy(store, |object, bytes| {
+        archive.add(object.as_str(), &bytes).map_err(refused)
+    })
+    .await?;
+    let mut writer = archive.finish().map_err(refused)?;
     writer.flush().map_err(unavailable_failure)?;
     let file = writer
         .into_inner()
