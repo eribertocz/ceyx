@@ -226,18 +226,30 @@
   }
 
   /**
+   * The field of Search takes the focus at once, as the person may go on typing, after what it holds:
+   * a browser may put the caret before it.
+   */
+  function focusSearch(): void {
+    const field = document.querySelector<HTMLInputElement>(SEARCH_FIELD);
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
+  }
+
+  /**
    * The screen shown is drawn: the focus goes to the field of Search, to what the bars ask of Home
    * (NAV-16.2) or, after a navigation, to the heading of the screen (NAV-6.2).
    */
   async function focusOn(isNavigation: boolean): Promise<void> {
     await tick();
+    if (screen === "search") {
+      focusSearch();
+      return;
+    }
     // Once painted: asked for before, the focus would lay the screen out in the task that draws it.
     await new Promise<void>((resolve) => afterPaint(resolve));
-    const isFavorites = screen === "home" && properties.fragment === FAVORITES;
-    const sought = screen === "search" ? SEARCH_FIELD : isFavorites ? FAVORITES : undefined;
     const main = document.querySelector("main");
-    if (sought !== undefined) {
-      document.querySelector<HTMLElement>(sought)?.focus();
+    if (screen === "home" && properties.fragment === FAVORITES) {
+      document.querySelector<HTMLElement>(FAVORITES)?.focus();
     } else if (isNavigation && main !== null) {
       signedIn?.announcer.navigated(main);
     }
