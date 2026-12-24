@@ -143,7 +143,7 @@ says how a screen looks, and this section how it behaves in the hand.
   the press. What a person did not ask for with that press, read behind, is drawn when the movement
   ends. What they wait for is drawn at once when nothing moves; when it arrives during a movement,
   drawing it would stop that movement for a moment, so it is drawn when the movement ends, at most
-  200 ms after it arrived. Reduced motion is DSG-7.3.
+  250 ms after it arrived. Reduced motion is DSG-7.3.
 - **UXQ-5.3.** **It is smooth on an ordinary phone.** Each movement of UXQ-5.1 and the scrolling of
   each list keep 60 frames per second (PRF-1.1) with the processor slowed 4 times and lists of
   10 000 items. Measured every night, beside PRF-8.5. [to measure before 0.4.0]
