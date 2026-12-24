@@ -15,6 +15,7 @@ import {
 } from "../../contracts/index";
 import { type ShownError, readBounded } from "../error";
 import type { Outcome } from "../request";
+import { BYTES_AT_ONCE, giveWay } from "./turns";
 
 /** The versions of the contracts of these calls the browser application reads. */
 const READ_VERSIONS: readonly ContractVersion[] = ["1.0.0"].flatMap(
@@ -59,7 +60,7 @@ export interface ReadAnswer<T> {
 
 /**
  * Reads the body of `response` as `expected`: the document, or `undefined` when the body is
- * larger than its size, is not that contract or breaks.
+ * larger than its size, is not that contract or breaks. A long one is read in turns.
  */
 export async function readAnswer<T>(
   response: Response,
@@ -70,7 +71,10 @@ export async function readAnswer<T>(
   if (limits === undefined || bytes === undefined) {
     return undefined;
   }
+  const isLong = bytes.length > BYTES_AT_ONCE;
+  await (isLong ? giveWay() : undefined);
   const read = readDocument(bytes, expected.contract, READ_VERSIONS, limits, isNfc);
+  await (isLong ? giveWay() : undefined);
   const reading = read.ok ? readContract(read.document) : undefined;
   const value = reading?.ok === true ? expected.pick(reading.value) : undefined;
   return read.ok && value !== undefined ? { value, document: read.document } : undefined;

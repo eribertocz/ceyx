@@ -9,6 +9,7 @@ import {
   documentLimits,
   parseContractVersion,
   readDocument,
+  readInside,
 } from "../../src/contracts/index";
 
 const encoder = new TextEncoder();
@@ -305,5 +306,30 @@ describe("order of findings", () => {
     for (const sample of samples) {
       expect(read(sample).ok).toBe(false);
     }
+  });
+});
+
+describe("a document inside another (CON-64.2)", () => {
+  /** The tree of `document`, as strict reading accepts it. */
+  function treeOf(document: string) {
+    const result = read(document);
+    if (!result.ok) {
+      throw new Error("the document was refused");
+    }
+    return result.document.tree;
+  }
+
+  test("con_64_2_an_object_already_read_is_its_document_without_being_parsed_again", () => {
+    const tree = treeOf(withEnvelope('"code":"x"'));
+    const inside = readInside(tree, "ceyx.error", [version("1.0.0")]);
+    expect(inside?.contract).toBe("ceyx.error");
+    expect(inside?.version.text).toBe("1.0.0");
+    expect(inside?.tree).toBe(tree);
+  });
+
+  test("con_1_2_an_object_of_another_contract_or_version_is_not_the_document", () => {
+    const tree = treeOf(withEnvelope(""));
+    expect(readInside(tree, "ceyx.page", [version("1.0.0")])).toBeUndefined();
+    expect(readInside(tree, "ceyx.error", [version("1.1.0")])).toBeUndefined();
   });
 });

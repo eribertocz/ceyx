@@ -1,0 +1,77 @@
+// A long answer is read in turns (PRF-3.26, UXQ-1.3): between two of them the page does what waits,
+// so that no press is behind the read of a page of 200 items (CON-64.2). The turns are counted, so
+// the same answer always takes the same ones (ENG-4.1).
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import type { Ports } from "../../../src/server_client";
+import { ServerCalls } from "../../../src/server_client/calls/index";
+import { ITEMS_AT_ONCE } from "../../../src/server_client/calls/turns";
+import { Library, folder } from "../../administration/library";
+
+/** The most items of a page (CON-64.2). */
+const LONGEST_PAGE = 200;
+
+/** The calls to a library of `count` folders. */
+function callsOf(count: number): ServerCalls {
+  const folders = Array.from({ length: count }, (_, number) =>
+    folder(`f_${String(number)}`, `Folder ${String(number)}`, ["view"]),
+  );
+  const library = new Library(folders);
+  const ports: Ports = {
+    fetch: (url, init) => library.fetch(url, init),
+    now: () => 0,
+    random: () => 0,
+    wait: () => Promise.resolve(),
+  };
+  return new ServerCalls(ports);
+}
+
+/** Reads the first page of `count` folders: how many it has, and how often the page had its turn. */
+async function readPage(count: number): Promise<{ items: number; gaveWay: number }> {
+  let gaveWay = 0;
+  vi.stubGlobal("scheduler", {
+    yield: () => {
+      gaveWay += 1;
+      return Promise.resolve();
+    },
+  });
+  const called = await callsOf(count).library().folders({ limit: LONGEST_PAGE }, "act");
+  return { items: called.kind === "document" ? called.value.items.length : 0, gaveWay };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("the reading of a long answer (PRF-3.26)", () => {
+  test("prf_3_26_a_page_of_200_items_gives_way_before_its_checks_and_every_few_items", async () => {
+    const betweenItems = LONGEST_PAGE / ITEMS_AT_ONCE - 1;
+    expect(await readPage(LONGEST_PAGE)).toEqual({
+      items: LONGEST_PAGE,
+      gaveWay: 2 + betweenItems,
+    });
+  });
+
+  test("prf_3_26_a_short_answer_is_read_at_once", async () => {
+    expect(await readPage(3)).toEqual({ items: 3, gaveWay: 0 });
+  });
+
+  test("prf_3_26_a_browser_without_a_scheduler_does_what_waits_between_two_turns", async () => {
+    vi.stubGlobal("scheduler", undefined);
+    let isRead = false;
+    const reading = callsOf(LONGEST_PAGE)
+      .library()
+      .folders({ limit: LONGEST_PAGE }, "act")
+      .then((called) => {
+        isRead = true;
+        return called;
+      });
+    let turns = 0;
+    while (!isRead) {
+      await new Promise((resolve) => setTimeout(resolve));
+      turns += 1;
+    }
+    expect((await reading).kind).toBe("document");
+    expect(turns).toBeGreaterThan(LONGEST_PAGE / ITEMS_AT_ONCE);
+  });
+});

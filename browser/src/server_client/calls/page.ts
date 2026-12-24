@@ -6,21 +6,17 @@ import {
   type ContractName,
   type ContractVersion,
   type TypedContract,
-  canonicalBytes,
-  documentLimits,
   parseContractVersion,
   readContract,
-  readDocument,
+  readInside,
 } from "../../contracts/index";
 import type { Outcome } from "../request";
 import { type Called, type Expected, calledOf } from "./answer";
 import { OK } from "./statuses";
+import { ITEMS_AT_ONCE, giveWay } from "./turns";
 
 /** The greatest size of a page, in bytes: 16 MiB (CON-64.6). */
 export const PAGE_BYTES = 16_777_216;
-
-/** The greatest depth of an item read: deeper than any its schema accepts. */
-const ITEM_DEPTH = 32;
 
 /** The versions of the items the browser application reads. */
 const ITEM_VERSIONS: readonly ContractVersion[] = ["1.0.0"].flatMap(
@@ -53,23 +49,25 @@ const PAGE: Expected<PageDocument> = {
   pick: (typed) => (typed.contract === "ceyx.page" ? typed.value : undefined),
 };
 
-/** Whether `text` is in NFC (CON-1.12). */
-function isNfc(text: string): boolean {
-  return text.normalize("NFC") === text;
+/** The item `item` of a page read as `items`, or `undefined` when it is not that contract. */
+function itemOf<T>(item: PageDocument["items"][number], items: PageItems<T>): T | undefined {
+  // The page was read strictly with all it holds, so an item is not parsed again.
+  const document = readInside(item.asRead, items.contract, ITEM_VERSIONS);
+  const reading = document === undefined ? undefined : readContract(document);
+  return reading?.ok === true ? items.pick(reading.value) : undefined;
 }
 
-/** Each item of `page` read as `items`, or `undefined` when one is not. */
-function itemsOf<T>(page: PageDocument, items: PageItems<T>): readonly T[] | undefined {
-  const limits = documentLimits(PAGE_BYTES, ITEM_DEPTH);
+/** Each item of `page` read as `items`, a few in each turn, or `undefined` when one is not. */
+async function itemsOf<T>(
+  page: PageDocument,
+  items: PageItems<T>,
+): Promise<readonly T[] | undefined> {
   const read: T[] = [];
-  for (const item of page.items) {
-    const bytes = canonicalBytes(item.asRead);
-    const document =
-      limits === undefined || item.contract !== items.contract
-        ? undefined
-        : readDocument(bytes, items.contract, ITEM_VERSIONS, limits, isNfc);
-    const reading = document?.ok === true ? readContract(document.document) : undefined;
-    const value = reading?.ok === true ? items.pick(reading.value) : undefined;
+  for (const [index, item] of page.items.entries()) {
+    if (index > 0 && index % ITEMS_AT_ONCE === 0) {
+      await giveWay();
+    }
+    const value = itemOf(item, items);
     if (value === undefined) {
       return undefined;
     }
@@ -87,7 +85,7 @@ export async function pageOf<T>(outcome: Outcome, items: PageItems<T>): Promise<
   if (called.kind !== "document") {
     return called;
   }
-  const read = itemsOf(called.value, items);
+  const read = await itemsOf(called.value, items);
   if (read === undefined) {
     return { kind: "unreadable", status: OK };
   }

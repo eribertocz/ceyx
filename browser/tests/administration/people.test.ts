@@ -165,7 +165,10 @@ describe("the list of people (NAV-15.4, ADM-3.7)", () => {
     );
     const { test } = draw(library);
     await listWith("People", "Person 0");
-    const [people, folders] = await screen.findAllByRole("button", { name: "Load 50 more" });
+    const more = () => screen.getAllByRole("button", { name: "Load 50 more" });
+    // The two lists are read apart, and either may come first.
+    await waitFor(() => expect(more()).toHaveLength(2));
+    const [people, folders] = more();
     await fireEvent.click(people as HTMLElement);
     await waitFor(() => expect(test.said).toEqual(["3 more loaded"]));
     await fireEvent.click(folders as HTMLElement);
