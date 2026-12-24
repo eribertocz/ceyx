@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
 
-  import { Chip, ListMovement, catalogInUse, textIn } from "../../base_components";
+  import { Chip, ListMovement, Staged, catalogInUse, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import type { Announcer } from "../announce";
   import type { Language, TextKey } from "../../texts";
@@ -135,22 +135,26 @@
       onChoose={(preferences) => source.editor.choose("language", preferences)}
       onDismiss={() => source.editor.dismiss()}
     />
-    <AppearanceCard
-      id={SECTIONS.appearance.id}
-      preferences={view.preferences}
-      {stacked}
-      failure={failureOf("appearance")}
-      onChoose={(preferences) => source.editor.choose("appearance", preferences)}
-      onDismiss={() => source.editor.dismiss()}
-    />
-    <SessionsCard
-      id={SECTIONS.sessions.id}
-      rows={sessions.rows}
-      {formats}
-      failure={sessions.failure}
-      onEnd={end}
-      onDismiss={() => (sessions = { ...sessions, failure: undefined })}
-    />
+    <Staged>
+      <AppearanceCard
+        id={SECTIONS.appearance.id}
+        preferences={view.preferences}
+        {stacked}
+        failure={failureOf("appearance")}
+        onChoose={(preferences) => source.editor.choose("appearance", preferences)}
+        onDismiss={() => source.editor.dismiss()}
+      />
+    </Staged>
+    <Staged after={2}>
+      <SessionsCard
+        id={SECTIONS.sessions.id}
+        rows={sessions.rows}
+        {formats}
+        failure={sessions.failure}
+        onEnd={end}
+        onDismiss={() => (sessions = { ...sessions, failure: undefined })}
+      />
+    </Staged>
   </div>
 </div>
 
