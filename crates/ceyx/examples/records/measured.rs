@@ -2,12 +2,16 @@
 
 use std::time::Duration;
 
+use crate::programs::Program;
+
 /// The runs whose median is a value (PRF-8.3).
 pub(crate) const RUNS: usize = 5;
 
 /// A measurement.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Measured {
+    /// What its name starts with: nothing, or the mark of the reference (PRF-8.3).
+    prefix: &'static str,
     /// The name of its record.
     name: &'static str,
     /// The unit.
@@ -20,26 +24,21 @@ impl Measured {
     /// The count `value` of the record `name`, the same in every run.
     pub(crate) fn count(name: &'static str, unit: &'static str, value: f64) -> Self {
         Self {
+            prefix: "",
             name,
             unit,
             runs: vec![value],
         }
     }
 
-    /// The times of the record `name`, one of each run, in milliseconds.
-    pub(crate) fn times(name: &'static str, runs: &[Duration]) -> Self {
+    /// The times of `program` for the record `name`, one of each run, in milliseconds.
+    pub(crate) fn times(program: &Program, name: &'static str, runs: &[Duration]) -> Self {
         Self {
+            prefix: program.prefix(),
             name,
             unit: "ms",
             runs: runs.iter().map(|run| run.as_secs_f64() * 1_000.0).collect(),
         }
-    }
-
-    /// The time of the fixed work before and after what was measured (PRF-8.3), whose value is
-    /// the slower of the two: a machine that slowed down in the middle is seen.
-    pub(crate) fn fixed_work(before: Duration, after: Duration) -> Self {
-        // The value of two runs is the greater, as `value` takes it.
-        Self::times("fixed_work", &[before, after])
     }
 
     /// The median of the runs.
@@ -54,7 +53,8 @@ impl Measured {
     pub(crate) fn line(&self) -> String {
         let runs: Vec<String> = self.runs.iter().map(|run| format!("{run:.3}")).collect();
         format!(
-            "{} {:.3} {} runs {}",
+            "{}{} {:.3} {} runs {}",
+            self.prefix,
             self.name,
             self.value(),
             self.unit,

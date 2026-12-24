@@ -6,10 +6,13 @@
 //! the requests to the store of each act of the library, and the memory of the index for each
 //! item. A pull request compares these (PRF-8.3). Without an argument, the times too, of a
 //! running server that holds the index of 100 000 items in 10 000 folders (PRF-8.4), each the
-//! median of 5 runs.
+//! median of 5 runs. With the path of the reference in `CEYX_LOAD_REFERENCE`, each of these times of
+//! it too, in turns, which is what a night compares (PRF-8.3). `day` is what a program is asked for
+//! by the one that measures it.
 //!
 //! - `library_data`: the data, from a fixed seed, by the code of the rows of STO-12.
 //! - `counts` and `counted_store`: the requests and the memory; `day`: the close of a day.
+//! - `programs`: the new program and the reference, and their turns.
 //! - `store_copy` and `site`: the store and the servers; `heaviest`: the heaviest search; `times`: the times.
 //! - `measured`: a value, and the line it is printed as.
 //!
@@ -21,8 +24,6 @@ mod counts;
 #[cfg_attr(test, expect(dead_code, reason = "the tests have a size of their own"))]
 mod data;
 mod day;
-#[cfg_attr(test, expect(dead_code, reason = "a test does not time the work"))]
-mod fixed_work;
 mod heaviest;
 #[path = "../chaos/installation/mod.rs"]
 #[expect(
@@ -50,6 +51,7 @@ mod opened;
 mod people;
 #[cfg(not(test))]
 mod person;
+mod programs;
 #[cfg(not(test))]
 mod run;
 #[path = "../../../maintenance/examples/library_load/seeded.rs"]

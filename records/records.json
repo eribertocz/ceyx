@@ -14,7 +14,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 274.448,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -32,7 +31,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 122.977,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -50,7 +48,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 228.289,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -68,7 +65,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 47774.712,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -86,7 +82,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 276.648,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -104,7 +99,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 301.671,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -122,7 +116,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 515.448,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -140,7 +133,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 9364.97,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -158,7 +150,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 47232.827,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -176,7 +167,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor",
       "value": 261.956,
-      "fixed_work": 85.163,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -194,7 +184,6 @@
       "arguments": [],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 3172.378,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -214,7 +203,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 3195.473,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -234,7 +222,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 283.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -254,7 +241,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 290.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -274,7 +260,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 283.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -294,7 +279,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 297.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -314,7 +298,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 283.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -334,7 +317,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 283.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -354,7 +336,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 283.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -374,7 +355,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 287.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -394,7 +374,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 274.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -414,7 +393,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 294.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -434,7 +412,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 306.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -454,7 +431,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 294.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -474,7 +450,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 294.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -494,7 +469,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
       "value": 279.0,
-      "fixed_work": null,
       "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
       "day": "2026-12-23"
     },
@@ -514,7 +488,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 17268062.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -534,7 +507,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 16964432.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -554,7 +526,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 26246380.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -574,7 +545,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 27711878.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -594,7 +564,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 17716381.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -614,7 +583,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 18325763.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -634,7 +602,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 16599223.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -654,7 +621,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 39772952.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -674,7 +640,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 18471366.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -694,7 +659,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 18729951.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -714,7 +678,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 18968015.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -734,7 +697,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 17454324.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     },
@@ -754,7 +716,6 @@
       ],
       "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
       "value": 13380431.0,
-      "fixed_work": null,
       "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
       "day": "2026-12-23"
     }

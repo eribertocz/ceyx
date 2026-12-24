@@ -10,6 +10,7 @@
 pub(crate) mod configuration;
 pub(crate) mod json;
 pub(crate) mod provider;
+pub(crate) mod role;
 pub(crate) mod session;
 pub(crate) mod shifted_clock;
 

@@ -6,11 +6,11 @@ browser, more than 15 % worse fails the night and stops a release. A better valu
 
 Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
 requests, asked over HTTPS of a running server that holds the index, with its store beside it.
-A count is the same on every machine. A time is not, so each is kept with that of a fixed piece of
-work that is not Ceyx, and a night on a slower machine allows as much more as that work took more:
-at most 1.5 times, above which the night fails as not measured. The bounds are never raised by it.
-The memory of the browser holds the code it compiled, which
-is not the same in every run.
+A count is the same on every machine. A time is not, so no time of the server is compared with the
+one of another machine: a night also measures the reference, which is the program of the commit the
+times below name, on the same machine, store and data, in turns with the new program, and compares
+the two. The bounds are the same on every machine. The memory of the browser holds the code it
+compiled, which is not the same in every run.
 
 To repeat them all on this machine, which prints each value beside the one published here:
 
@@ -64,9 +64,9 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 
 These measurements are over their bound. Each is an open defect, printed every night with its
 value until it is repaired; no bound is raised for it, and it fails the night when it is more
-than 15 % worse than the value here, the first one measured. No version is released while this
-list has a line. The names that start with `browser.` are what a person feels, measured in the
-browser by `npm --prefix browser run speed`.
+than 15 % worse than the value here, the first one measured, or, for a time of the server, than
+that of the reference. No version is released while this list has a line. The names that start with
+`browser.` are what a person feels, measured in the browser by `npm --prefix browser run speed`.
 
 - `act.move`: 301.671, #806
 - `act.share`: 515.448, #806

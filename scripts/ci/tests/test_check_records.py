@@ -1,5 +1,6 @@
 """Tests of the comparison with the records, `check_records.py` (PRF-8.1 to PRF-8.4, PRF-8.6;
-records.md test cases 1 to 3), on invented measurements."""
+records.md test cases 1 to 3, 2a excepted: it is of the browser,
+`browser/tests/speed/verdict.test.ts`), on invented measurements."""
 import io
 import json
 import re
@@ -8,7 +9,7 @@ import unittest
 from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 
 import check_records
-from records_catalog import BROWSER_PROGRAM, CATALOG, COUNTS, MEMORY_BOUND
+from records_catalog import BROWSER_PROGRAM, CATALOG, COUNTS, MEMORY_BOUND, REFERENCE
 
 ROOT = SCRIPTS.parent.parent
 PROPOSED = ["--commit", "0123456789abcdef", "--day", "2026-12-23", "--machine", "An invented one"]
@@ -16,17 +17,21 @@ COUNT = "requests.rename"
 TIME = "act.rename"
 
 
-def printed(changes=None, fixed_work=200.0):
-    """Return what the program prints when every value is 10 but those of `changes`; a value None
-    is not printed. The fixed work took `fixed_work` ms."""
+def printed(changes=None, reference=None):
+    """Return what the program prints when every value is 10 but those of `changes`, and every time
+    of the reference is 10 but those of `reference`; a value None is not printed."""
     lines = ["the heaviest search finds 7 items"]
-    if fixed_work is not None:
-        lines.append(f"fixed_work {fixed_work:.3f} ms runs {fixed_work:.3f} {fixed_work:.3f}")
-    for entry in CATALOG:
-        value = (changes or {}).get(entry.name, 10.0)
-        if value is not None:
-            lines.append(f"{entry.name} {value:.3f} {entry.unit} runs {value:.3f}")
+    for prefix, given in ((REFERENCE, reference or {}), ("", changes or {})):
+        for entry in CATALOG:
+            value = given.get(entry.name, 10.0)
+            if value is not None and (entry.is_time or not prefix):
+                lines.append(f"{prefix}{entry.name} {value:.3f} {entry.unit} runs {value:.3f}")
     return "\n".join(lines) + "\n"
+
+
+def without_reference(text):
+    """Return `text` as a run without a reference prints it."""
+    return "".join(line for line in text.splitlines(True) if not line.startswith(REFERENCE))
 
 
 class RecordsTest(unittest.TestCase):
@@ -65,49 +70,86 @@ class RecordsTest(unittest.TestCase):
         status, output = self.run_check("compare", COUNTS, measured=printed({COUNT: 10.05}))
         self.assertEqual(status, 0, output)
 
-    def test_prf_8_3_test_case_2_a_time_20_percent_above_its_record_fails_the_night(self):
+    def test_prf_8_3_test_case_2_a_time_20_percent_above_the_reference_fails_the_night(self):
         status, output = self.run_check("compare", "night", measured=printed({TIME: 12.0}))
         self.assertEqual(status, 1)
-        self.assertIn("act.rename is 20.0% worse than its record 10.0 ms", output)
+        self.assertIn("act.rename is 20.0% worse than the reference in this run, 10.0 ms", output)
         status, output = self.run_check("compare", "night", measured=printed({TIME: 11.4}))
         self.assertEqual(status, 0, output)
 
-    def test_prf_8_3_test_case_2a_a_slower_machine_allows_as_much_more_and_no_more_than_half(self):
-        slow = printed({TIME: 12.0}, fixed_work=240.0)
-        status, output = self.run_check("compare", "night", measured=slow)
+    def test_prf_8_3_test_case_2_both_40_percent_above_the_record_pass_within_the_bound(self):
+        both = printed({TIME: 14.0}, {TIME: 14.0})
+        status, output = self.run_check("compare", "night", measured=both)
         self.assertEqual(status, 0, output)
-        self.assertIn("fixed_work: 240.0 ms", output)
-        status, output = self.run_check("compare", "night", measured=printed(fixed_work=320.0))
-        self.assertEqual(status, 1)
-        self.assertIn("act.rename was not measured: the fixed work took 320.0 ms, and 200.0 ms with"
-                      " the value it is compared with", output)
-        self.assertNotIn("worse than its record", output)
+        self.assertIn("act.rename: 14.0 ms, record 10.0 ms (+40.0%), reference 14.0 ms (+0.0%)",
+                      output)
+        fast = printed({TIME: 9.9}, {TIME: 8.0})
+        self.assertEqual(self.run_check("compare", "night", measured=fast)[0], 1,
+                         "better than the record of another machine, and worse than the reference")
 
-    def test_prf_8_3_the_fixed_work_excuses_no_more_than_it_explains(self):
-        for value, fixed_work in ((14.0, 240.0), (11.6, 100.0)):
-            measured = printed({TIME: value}, fixed_work=fixed_work)
-            status, output = self.run_check("compare", "night", measured=measured)
-            self.assertEqual(status, 1)
-            self.assertIn("worse than its record 10.0 ms", output)
-        bytes_of_memory = printed({"index.memory_per_item": 10.2}, fixed_work=240.0)
-        self.assertEqual(self.run_check("compare", "night", measured=bytes_of_memory)[0], 1)
-        status, output = self.run_check("compare", "night", measured=printed(fixed_work=None))
-        self.assertEqual((status, output), (1, "PRF-8.3: fixed_work was not measured\n"))
+    def test_prf_8_3_test_case_2b_one_program_as_both_passes_within_15_percent(self):
+        for value, expected in ((11.49, 0), (11.51, 1), (8.7, 0)):
+            measured = printed({TIME: value})
+            self.assertEqual(self.run_check("compare", "night", measured=measured)[0], expected)
+
+    def test_prf_8_3_a_night_without_its_reference_is_not_measured_and_fails(self):
+        status, output = self.run_check("compare", "night",
+                                        measured=without_reference(printed()))
+        self.assertEqual((status, output), (1, "PRF-8.3: the reference was not measured, so no time"
+                                               " of the server is compared\n"))
+        status, output = self.run_check("compare", "night", measured=printed({}, {TIME: None}))
+        self.assertEqual(status, 1)
+        self.assertIn("act.rename was not measured: its reference was not", output)
+        status, output = self.run_check("compare", "night", measured=printed({}, {TIME: 0.0}))
+        self.assertEqual(status, 1, output)
+
+    def test_prf_8_3_a_count_is_compared_with_its_record_and_never_with_a_reference(self):
+        bytes_of_memory = printed({"index.memory_per_item": 10.2})
+        status, output = self.run_check("compare", "night", measured=bytes_of_memory)
+        self.assertEqual(status, 1)
+        self.assertIn("index.memory_per_item is 2.0% worse than its record", output)
 
     def test_prf_8_6_a_slower_machine_never_raises_a_bound(self):
         self.repository.write("records/records.json", '{"records": []}\n')
         self.run_check("propose", *PROPOSED, measured=printed({TIME: 299.0}))
-        over = printed({TIME: 301.0}, fixed_work=280.0)
+        over = printed({TIME: 301.0}, {TIME: 400.0})
         status, output = self.run_check("compare", "night", measured=over)
         self.assertEqual(status, 1)
         self.assertIn("act.rename is over its bound 300.0 ms", output)
 
+    def values_after(self, measured):
+        """Return the value and the commit of each record once `measured` was proposed."""
+        self.run_check("propose", "--commit", "fedcba", *PROPOSED[2:], measured=measured)
+        records = json.loads(self.read("records/records.json"))["records"]
+        return {record["name"]: (record["value"], record["commit"]) for record in records}
+
     def test_prf_8_3_a_faster_machine_makes_no_record_by_itself(self):
-        for value, fixed_work, kept in ((9.0, 100.0, 10.0), (11.0, 280.0, 10.0), (9.0, 190.0, 9.0)):
-            self.run_check("propose", *PROPOSED, measured=printed({TIME: value}, fixed_work))
-            records = json.loads(self.read("records/records.json"))["records"]
-            values = {record["name"]: record["value"] for record in records}
-            self.assertEqual(values[TIME], kept)
+        for measured in (printed({TIME: 5.0}, {TIME: 5.0}), printed({TIME: 8.6}),
+                         without_reference(printed({TIME: 5.0})),
+                         printed({TIME: 5.0, "act.move": 12.0}),
+                         printed({TIME: 5.0, "act.move": None})):
+            self.assertEqual(self.values_after(measured)[TIME], (10.0, "0123456789abcdef"))
+
+    def test_prf_8_3_a_better_time_moves_the_reference_with_every_time(self):
+        values = self.values_after(printed({TIME: 8.4, "act.move": 11.0}))
+        self.assertEqual((values[TIME], values["act.move"], values["start.empty"]),
+                         ((8.4, "fedcba"), (11.0, "fedcba"), (10.0, "fedcba")))
+        self.assertEqual(values[COUNT], (10.0, "0123456789abcdef"))
+        self.assertEqual(self.run_check("reference"), (0, "fedcba\n"))
+
+    def test_prf_8_3_the_times_of_the_server_are_of_one_commit_the_reference(self):
+        path = "records/records.json"
+        records = json.loads(self.read(path))
+        records["records"][0]["commit"] = "another"
+        self.repository.write(path, json.dumps(records))
+        for command in (["reference"], ["page"]):
+            status, output = self.run_check(*command)
+            self.assertEqual(status, 1)
+            self.assertIn("are not all of one commit", output)
+        self.repository.write(path, '{"records": []}\n')
+        status, output = self.run_check("reference")
+        self.assertEqual(status, 1)
+        self.assertIn("no time of the server names the commit of the reference", output)
 
     def test_prf_8_3_a_pull_request_compares_the_counts_alone(self):
         status, output = self.run_check("compare", COUNTS, measured=printed({TIME: 90.0}))
@@ -133,26 +175,25 @@ class RecordsTest(unittest.TestCase):
             "name": "folder.first_page", "rule": "PRF-8.4", "unit": "ms", "better": "lower",
             "data": {"items": 100000, "folders": 10000, "seed": 20261222},
             "program": "crates/ceyx/examples/records", "arguments": [],
-            "machine": "An invented one", "value": 10.0, "fixed_work": 200.0,
+            "machine": "An invented one", "value": 10.0,
             "commit": "0123456789abcdef", "day": "2026-12-23"})
-        self.assertEqual({record["unit"] for record in records if record["fixed_work"] is None},
-                         {"bytes", "requests"})
 
     def test_prf_8_1_a_record_that_is_not_what_the_catalog_says_fails(self):
         path = "records/records.json"
         whole = json.loads(self.read(path))["records"]
         for wrong in ({"unit": "s"}, {"name": "invented"}, {"value": "fast"}, {"note": "a word"},
-                      {"fixed_work": None}):
+                      {"fixed_work": 200.0}):
             self.repository.write(path, json.dumps({"records": [{**whole[0], **wrong}]}))
             status, output = self.run_check("page")
             self.assertEqual(status, 1, wrong)
             self.assertIn("records/records.json", output)
 
     def test_prf_8_2_showing_puts_each_value_beside_its_record_and_judges_none(self):
-        status, output = self.run_check("show", measured=printed({TIME: 90.0}))
+        alone = without_reference(printed({TIME: 90.0}))
+        status, output = self.run_check("show", measured=alone)
         self.assertEqual(status, 0, output)
-        self.assertIn("act.rename: 90.0 ms, record 10.0 ms (+800.0%)", output)
-        self.assertEqual(len(output.splitlines()), len(CATALOG) + 1)
+        self.assertIn("act.rename: 90.0 ms, record 10.0 ms (+800.0%)\n", output)
+        self.assertEqual(len(output.splitlines()), len(CATALOG))
 
     def test_prf_8_3_a_value_not_measured_or_measured_twice_fails(self):
         status, output = self.run_check("compare", COUNTS, measured=printed({COUNT: None}))
@@ -173,14 +214,14 @@ class RecordsTest(unittest.TestCase):
         self.assertIn("requests.rename has no record", output)
 
     def test_prf_8_6_a_value_over_its_bound_fails_until_its_defect_is_open(self):
-        slow = printed({TIME: 400.0})
+        slow = printed({TIME: 400.0}, {TIME: 400.0})
         self.repository.write("records/records.json", '{"records": []}\n')
         self.run_check("propose", *PROPOSED, measured=slow)
         status, output = self.run_check("compare", "night")
         self.assertEqual(status, 1)
         self.assertIn("act.rename is over its bound 300.0 ms", output)
         self.repository.write("records/defects.json", json.dumps(
-            {"act.rename": {"issue": 796, "value": 400.0, "fixed_work": 200.0}}))
+            {"act.rename": {"issue": 796, "value": 400.0, "fixed_work": None}}))
         self.run_check("write-page")
         status, output = self.run_check("compare", "night")
         self.assertEqual(status, 0, output)
@@ -188,14 +229,24 @@ class RecordsTest(unittest.TestCase):
         self.assertIn("300.0 ms, not reached: #796", self.read("records/README.md"))
 
     def test_prf_8_3_prf_8_6_an_open_defect_more_than_15_percent_worse_fails(self):
-        for value, expected in ((459.0, 0), (461.0, 1)):
+        name = "index.memory_per_item"
+        for value, expected in ((6_890.0, 0), (6_910.0, 1)):
             self.repository.write("records/records.json", '{"records": []}\n')
             self.repository.write("records/defects.json", json.dumps(
-                {"act.rename": {"issue": 796, "value": 400.0, "fixed_work": 200.0}}))
-            self.run_check("propose", *PROPOSED, measured=printed({TIME: value}))
+                {name: {"issue": 796, "value": 6_000.0, "fixed_work": None}}))
+            self.run_check("propose", *PROPOSED, measured=printed({name: value}))
             status, output = self.run_check("compare", "night")
             self.assertEqual(status, expected, output)
-        self.assertIn("act.rename is more than 15 % worse than its open defect, 400.0 ms", output)
+        self.assertIn(f"{name} is more than 15 % worse than its open defect, 6000.0 bytes", output)
+
+    def test_prf_8_3_prf_8_6_a_time_of_an_open_defect_is_compared_with_the_reference(self):
+        self.repository.write("records/defects.json", json.dumps(
+            {"act.rename": {"issue": 796, "value": 400.0, "fixed_work": None}}))
+        self.run_check("write-page")
+        for value, reference, expected in ((600.0, 590.0, 0), (450.0, 380.0, 1)):
+            measured = printed({TIME: value}, {TIME: reference})
+            status, output = self.run_check("compare", "night", measured=measured)
+            self.assertEqual(status, expected, output)
 
     def test_prf_8_6_the_page_says_what_is_not_reached_and_a_defect_names_a_measurement(self):
         self.repository.write("records/defects.json", json.dumps(
@@ -205,13 +256,13 @@ class RecordsTest(unittest.TestCase):
         self.run_check("write-page")
         self.assertIn("## Not reached yet", self.read("records/README.md"))
         page = self.read("records/README.md")
-        self.assertIn("No version is released while this\nlist has a line.", page)
+        self.assertIn("No version is released while this list has a line.", page)
         self.assertIn("- `browser.press.Home, a search.answered`: 120, #795\n", page)
-        held = {"issue": 796, "value": 1.0, "fixed_work": 200.0}
+        held = {"issue": 796, "value": 1.0, "fixed_work": None}
         for wrong in ({"invented": held}, {"browser.scroll.*.rows": held}, {"browser.press": held},
                       {"act.rename": 796}, {"act.rename": {"issue": 796}},
-                      {"act.rename": {**held, "fixed_work": None}},
-                      {"browser.scroll.People.rows": held},
+                      {"act.rename": {**held, "fixed_work": 200.0}},
+                      {"browser.scroll.People.rows": {**held, "fixed_work": 200.0}},
                       {"act.rename": {"issue": "soon", "value": 1.0}}):
             self.repository.write("records/defects.json", json.dumps(wrong))
             status, output = self.run_check("page")
@@ -219,10 +270,8 @@ class RecordsTest(unittest.TestCase):
             self.assertRegex(output, "is no measurement|does not hold its issue, its first")
 
     def test_prf_8_3_only_a_better_value_enters_the_records(self):
-        self.run_check("propose", *PROPOSED, measured=printed({TIME: 9.0, COUNT: 12.0}))
-        records = json.loads(self.read("records/records.json"))["records"]
-        values = {record["name"]: record["value"] for record in records}
-        self.assertEqual((values[TIME], values[COUNT]), (9.0, 10.0))
+        values = self.values_after(printed({COUNT: 12.0, "requests.move": 9.0}))
+        self.assertEqual((values[COUNT][0], values["requests.move"]), (10.0, (9.0, "fedcba")))
         self.assertEqual(self.run_check("page"), (0, ""))
 
     def test_prf_8_4_the_catalog_holds_every_record_of_0_4_0_with_its_bound(self):
