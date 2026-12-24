@@ -9,7 +9,7 @@ use ceyx_configuration::{Registry, read};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
 use ceyx_http_client::HttpClient;
-use ceyx_storage::store::{ObjectStore, StoreOpening, named_store};
+use ceyx_storage::store::{FolderUse, ObjectStore, StoreOpening, named_store};
 
 /// The ports of the run.
 #[derive(Clone)]
@@ -39,7 +39,8 @@ pub(crate) struct Server {
 }
 
 /// Opens and proves the server of the configuration `text` with `ports`, its keys read through
-/// `variable`: the proof of STO-4.2, then the clock check of STO-4.5.
+/// `variable`: a folder first by its own step (STO-4.10), then the proof of STO-4.2 and, for an
+/// S3-compatible store, the clock check of STO-4.5.
 ///
 /// # Errors
 ///
@@ -60,11 +61,14 @@ pub(crate) async fn open_server(
         Arc::clone(&ports.randomness),
         Some(Arc::new(http)),
     );
+    if let Some(opened) = opening.open_folder(FolderUse::Command) {
+        opened?;
+    }
     opening.prove(variable).await?;
-    opening
-        .check_clock()
-        .await
-        .ok_or_else(Failure::internal)??;
+    // A folder has no clock of its own to check.
+    if let Some(checked) = opening.check_clock().await {
+        checked?;
+    }
     let store = opening.store().ok_or_else(Failure::internal)?;
     Ok(Server {
         store,

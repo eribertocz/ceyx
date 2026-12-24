@@ -880,6 +880,42 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
       - run: npm --prefix browser ci --no-audit --no-fund
       - run: npm --prefix browser run accessibility
+  speed-budgets:
+    name: speed-budgets
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    # PRF-7.2, PRF-8.1, PRF-8.3: what does not depend on the load of the machine, against the
+    # records; the records are measured again whole, times included, at night (`storage-load.yml`).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-budgets-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just records counts
   preview:
     name: preview
     needs: changes
@@ -1023,7 +1059,7 @@ jobs:
     name: timing
     # CIN-3.10: the wait in the queue and the run time of each check, in the summary of the run;
     # `full-matrix` is outside the budget (CIN-3.12) and comes after it.
-    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
+    needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, speed-budgets, preview, scope, co-author, issue-label, language, rule-coverage-issue]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -1050,7 +1086,7 @@ jobs:
   # skipped: there `full-matrix` runs nightly. A failure here opens no `red-main` issue (CIN-3.7).
   full-matrix-end-to-end-part:
     name: full-matrix end-to-end part ${{ matrix.part }} of 8
-    needs: [changes, format, lint, unsafe, size, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, contracts, conformance, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
+    needs: [changes, format, lint, unsafe, size, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, contracts, conformance, image, interaction, accessibility, speed-budgets, preview, scope, co-author, issue-label, language, rule-coverage-issue]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     # TST-2.5 kinds 9 to 11, TST-2.3: every case in Chromium, Firefox and WebKit, every language
     # and the four appearances, inside the pinned container of Playwright, in eight parallel parts
@@ -1100,7 +1136,7 @@ jobs:
         run: test "${PARTS}" = success
   full-matrix-conformance:
     name: full-matrix conformance
-    needs: [changes, format, lint, unsafe, size, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, contracts, conformance, image, interaction, accessibility, preview, scope, co-author, issue-label, language, rule-coverage-issue]
+    needs: [changes, format, lint, unsafe, size, dependencies, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, contracts, conformance, image, interaction, accessibility, speed-budgets, preview, scope, co-author, issue-label, language, rule-coverage-issue]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     # CFS-1: every case of the suite, not only the smoke list.
     runs-on: ubuntu-24.04

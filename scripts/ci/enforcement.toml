@@ -134,7 +134,9 @@ job = "size-budget"
 test = "scripts/ci/tests/test_check_size_budget.py::SizeBudgetTest::test_prf_3_17_entry_chunk_of_201_kb_fails"
 
 [speed-budgets]
-version = "0.4.0"
+workflow = ".github/workflows/ci.yml"
+job = "speed-budgets"
+test = "scripts/ci/tests/test_check_records.py::RecordsTest::test_prf_8_3_test_case_1_a_count_2_percent_above_its_record_fails_and_is_named"
 
 [platforms]
 workflow = ".github/workflows/ci.yml"
