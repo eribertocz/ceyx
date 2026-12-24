@@ -232,7 +232,9 @@ them are listed in TST-1.7.
 - **FLU-13.1.** An implementation session writes no text between tool calls and ends with one
   line (`PR: <link>` or `Blocked: <link>`). It reads only `AGENTS.md`, the principles and the
   files under "Read". Its commands print one line per check and the detail only of what fails.
-  It uses no subagents and no web searches unless the issue says so. Decisions go in the pull
+  It does one issue and is then closed. Its subagents, at
+  most two at once, only read: a search over many files, or a second review that does not know its
+  opinion. It makes no web searches unless the issue says so. Decisions go in the pull
   request, questions in the issue.
 
 ## FLU-14 Each version starts from a clean session, and is handed over
