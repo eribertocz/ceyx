@@ -8,8 +8,14 @@ The addresses and the bars are NAV-16; the acts and their answers are CON-16 and
 - **NAV-18.1.** **The tree.** At 1 024 px or more a start column, as wide as the expanded left
   bar, holds the Tree `folders.tree` (DSG-10.3): first the person's own personal folder (icon
   `folder-lock`), then the shared folders at the top, each level in the order `name` of
-  CON-16.4. It is built from every page of `GET /folders`, read one after the other when the
-  screen opens, so a level opens without a read. A personal folder of another person is not in
+  CON-16.4. First come the reads of what the screen shows, the folders of the open folder with
+  `parent`. Then every page of `GET /folders` is read behind, one after the other, and kept for
+  the visit, so a level opens without a read. That work never keeps a press waiting (PRF-3.26) and
+  stops when the person leaves Folders; what was read is kept, and the rest goes on at the return.
+  A folder opened in the tree before its folders are known asks for them at once with `parent`;
+  until they are known it keeps the mark of a level that opens. At the top, which no `parent`
+  asks for, the pages are what the screen shows. Without a tree, below the top, the pages are not
+  read. An event `library_changed` acts as CON-14.13 says. A personal folder of another person is not in
   it (ROL-9.6; NAV-15.4 lists them). Choosing a folder opens its address; the open folder is
   the selected item, and its ancestors are expanded. Under 1 024 px there is no tree: the
   folders of the open folder are the first rows of its list, and the Breadcrumb leads up.
@@ -244,7 +250,10 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | # | Case | Expected | Rule |
 |---|---|---|---|
 | 1 | An author with a personal folder and two shared folders at the top, at 1 440 px | The tree: the personal folder first, then the two by name; no personal folder of anyone else | NAV-18.1 |
-| 2 | Opening a folder three levels down; then Arrow right on a closed folder of the tree | Its ancestors expanded and it selected; the level opens without a request | NAV-18.1 |
+| 2 | Opening a folder three levels down; then Arrow right on a closed folder of the tree | Its ancestors expanded and it selected; once every folder is read, the level opens without a request | NAV-18.1 |
+| 2a | A library of 10 000 folders: the address of a folder opened, and a press while the pages are read; then another screen, and Folders again | The folders of the open folder before the second page of all; the press answered as PRF-3.26 says; no page asked for on the other screen; at the return, no page read twice | NAV-18.1 |
+| 2b | Arrow right in the tree on a folder whose folders are not known yet | One request with its `parent` before the next page; its folders under it, or its mark gone when it has none | NAV-18.1 |
+| 2c | A folder below the top at 900 px | No page of all the folders is asked for | NAV-18.1 |
 | 3 | The same folder at 900 px | No tree; its folders first in the list; the Breadcrumb | NAV-18.1, NAV-18.2 |
 | 4 | A folder whose `may` holds `view` only | No "New folder", no "Import"; the menu of its entries holds only the favorite and the pin | NAV-18.2, NAV-18.4 |
 | 5 | 60 entries in a folder | 50 rows and "Load 50 more"; after it, 60; no new history step | NAV-18.3, NAV-16.1 |
