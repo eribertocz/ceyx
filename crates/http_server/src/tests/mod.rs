@@ -1,6 +1,7 @@
 //! The tests of the route table and of the checks of a request (CON-26.8), with small
 //! invented tables.
 
+mod at_once;
 mod checks;
 mod connections;
 mod cookies;

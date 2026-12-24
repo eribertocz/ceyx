@@ -155,7 +155,9 @@ impl Server {
     }
 
     /// Serves the connection `stream` from `peer`, which holds `place`, on its own task; its
-    /// handshake limit starts now.
+    /// handshake limit starts now. What the server writes leaves at once: otherwise the last part
+    /// of an answer waits until the browser acknowledges the part before, which it puts off for
+    /// up to 40 ms (PRF-8.4). A connection that cannot be set so is served all the same.
     fn spawn_connection(
         &self,
         stream: TcpStream,
@@ -163,6 +165,7 @@ impl Server {
         place: OwnedSemaphorePermit,
         closing: watch::Receiver<bool>,
     ) {
+        let _ = stream.set_nodelay(true);
         let connection = OpenConnection {
             stream,
             peer,
