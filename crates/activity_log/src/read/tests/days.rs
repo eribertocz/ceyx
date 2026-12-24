@@ -193,6 +193,33 @@ async fn con_15_5_a_server_with_its_clock_ahead_is_read_across_midnight() {
 }
 
 #[tokio::test]
+async fn con_15_5_the_first_record_of_a_day_stored_long_after_midnight_is_on_the_next_page() {
+    let log = Log::new();
+    let kept = KeptSteps::default();
+    log.sign_ins(1).await;
+    // 2026-07-01, a day without a record, whose first one is chosen before midnight.
+    log.writer.clock.advance(DAY);
+    log.page(&kept, 200).await;
+    let written_at = log.writer.clock.wall_time();
+    // Its page is read ten minutes into 2026-07-02, by a reader that knew the day and by one
+    // that listed the whole log then.
+    log.writer.clock.advance(Duration::from_mins(14 * 60 + 10));
+    assert_eq!(log.today(), "2026-07-02");
+    let since = KeptSteps::default();
+    for kept in [&kept, &since] {
+        assert_eq!(log.page(kept, 200).await.records.len(), 3);
+    }
+    let read_at = log.writer.clock.wall_time();
+    // A slow store takes the record only now.
+    log.writer.clock.set_wall_time(written_at);
+    log.sign_ins(1).await;
+    log.writer.clock.set_wall_time(read_at);
+    for kept in [&kept, &since] {
+        assert_eq!(log.page(kept, 200).await.records.len(), 6);
+    }
+}
+
+#[tokio::test]
 async fn sto_8_5_a_day_cleaning_removed_is_no_longer_given() {
     let log = Log::new();
     let days = log.joined_days(5).await;
