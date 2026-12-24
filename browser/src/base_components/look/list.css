@@ -105,6 +105,11 @@
   background-color: var(--color-surface-sunken);
 }
 
+/* A lit row has the light alone: the ring says where the focus is (NAV-21.17). */
+.ceyx-list .item.ceyx-tints[data-tinted] {
+  background-color: transparent;
+}
+
 .ceyx-list .item[aria-current="true"],
 .ceyx-list .item[aria-current="true"]:hover {
   background-color: var(--color-selection);

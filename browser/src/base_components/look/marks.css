@@ -72,6 +72,7 @@
 }
 
 .ceyx-tile {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;

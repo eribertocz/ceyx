@@ -108,33 +108,22 @@ body {
   pointer-events: none;
 }
 
-.ceyx-tints .ceyx-tile {
-  position: relative;
-  isolation: isolate;
-}
-
-.ceyx-tints .ceyx-tile::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: calc(var(--stroke-1) * -1);
-  border-radius: inherit;
-  background-color: var(--color-hero-surface);
-  background-image: linear-gradient(
-    to bottom left,
-    var(--color-hero-glow),
-    var(--color-hero-surface)
-  );
-  opacity: 0;
-}
-
-.ceyx-tints[data-tinted]::before,
-.ceyx-tints[data-tinted] .ceyx-tile::before {
+.ceyx-tints[data-tinted]::before {
   opacity: 1;
 }
 
-.ceyx-tints[data-tinted] .ceyx-tile {
-  color: var(--color-hero-text);
+/* The square lit, icon and all, over the square at rest: the two cross as its light fades. */
+.ceyx-tile > .ceyx-lit {
+  position: absolute;
+  inset: calc(var(--stroke-1) * -1);
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  opacity: 0;
+}
+
+.ceyx-tints[data-tinted] .ceyx-tile > .ceyx-lit {
+  opacity: 1;
 }
 
 .ceyx-tints > * {
@@ -155,21 +144,13 @@ body {
     background-image: none;
   }
 
-  .ceyx-tints .ceyx-tile::before {
+  .ceyx-tile > .ceyx-lit {
     display: none;
   }
-
-  .ceyx-tints[data-tinted] .ceyx-tile {
-    color: inherit;
-  }
 }
 
-[data-theme^="high-contrast"] .ceyx-tints .ceyx-tile::before {
+[data-theme^="high-contrast"] .ceyx-tile > .ceyx-lit {
   display: none;
-}
-
-[data-theme^="high-contrast"] .ceyx-tints[data-tinted] .ceyx-tile {
-  color: var(--color-action);
 }
 
 /* A card lends its surface to what is behind it, where the color is. */

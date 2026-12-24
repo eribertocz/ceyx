@@ -134,7 +134,11 @@
     loading={properties.loading}
   >
     {#snippet lead(item)}
-      <Tile icon={iconOf(item)} tone={item.kind === "folder" ? "folder" : "item"} />
+      <Tile
+        icon={iconOf(item)}
+        tone={item.kind === "folder" ? "folder" : "item"}
+        news={properties.news?.holds(keyOf(item)) ?? false}
+      />
     {/snippet}
     {#snippet acts(item)}
       <ItemMenu
