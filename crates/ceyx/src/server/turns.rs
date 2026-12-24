@@ -12,7 +12,7 @@ use ceyx_clock_and_randomness::Clock;
 use ceyx_commands::RemovedDays;
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::CURRENT_VERSION;
-use ceyx_index::snapshot::{Readiness, index_content};
+use ceyx_index::snapshot::{IndexToSnapshot, Readiness};
 use ceyx_maintenance::cleaning::{Cleaned, CleaningInputs};
 use ceyx_maintenance::{CleaningBy, DayClosed, Snapshotted, Turns, Verified};
 use ceyx_storage::bundle::parse_version;
@@ -127,8 +127,8 @@ async fn snapshot(shared: &Shared, turns: &Turns<'_, '_>) -> Result<bool, Failur
     let Some((positions, sessions)) = library.following.for_snapshot(&shared.index)? else {
         return Ok(false);
     };
-    let content = index_content(&library.index, &sessions, positions)?;
-    let snapshotted = turns.snapshots_turn(&content, records).await?;
+    let source = IndexToSnapshot::new(&library.index, sessions, positions);
+    let snapshotted = turns.snapshots_turn(&source, records).await?;
     Ok(snapshotted == Snapshotted::Written)
 }
 

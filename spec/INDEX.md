@@ -346,7 +346,7 @@ Where every chapter and every rule lives.
 | REL-1 | The files of a release | [`behavior/delivery.md`](behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
 | REL-2 | The release sheet | [`behavior/delivery.md`](behavior/delivery.md) | REL-2.1, REL-2.2, REL-2.3, REL-2.4, REL-2.5 |
 | REL-3 | The configuration of 0.4.0 | [`behavior/delivery.md`](behavior/delivery.md) | REL-3.1, REL-3.2, REL-3.3, REL-3.4, REL-3.5, REL-3.6, REL-3.7, REL-3.8, REL-3.9 |
-| REL-4 | Running | [`behavior/delivery.md`](behavior/delivery.md) | REL-4.1, REL-4.2, REL-4.3, REL-4.4, REL-4.5, REL-4.6, REL-4.7, REL-4.8 |
+| REL-4 | Running | [`behavior/delivery.md`](behavior/delivery.md) | REL-4.1, REL-4.2, REL-4.3, REL-4.4, REL-4.5, REL-4.6, REL-4.7, REL-4.8, REL-4.9 |
 | REL-5 | Several issuers | [`behavior/delivery.md`](behavior/delivery.md) | REL-5.1, REL-5.2, REL-5.3, REL-5.4, REL-5.5, REL-5.6, REL-5.7, REL-5.8 |
 | REL-6 | The screens | [`behavior/delivery.md`](behavior/delivery.md) | REL-6.1, REL-6.2, REL-6.3, REL-6.4, REL-6.5 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |

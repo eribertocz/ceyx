@@ -205,6 +205,7 @@ pub(crate) fn internal_answer() -> Answer {
         headers: vec![(CACHE_CONTROL_HEADER.to_owned(), "no-store".to_owned())],
         body: Vec::new(),
         stream: None,
+        work: None,
     };
     secured(answer, ContentPolicy::Application)
 }

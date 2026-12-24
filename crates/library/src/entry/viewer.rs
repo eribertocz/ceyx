@@ -1,15 +1,13 @@
 //! The person who lists or searches entries, as the index applies them (CON-16.4, CON-65.2): where
-//! each entry is and their `may` on it, worked out once per folder.
+//! each entry is and their `may` on it, worked out once per folder that gives access.
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, OnceLock};
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::GrantsGrantsItem;
 use ceyx_index::library::{EntryHead, FolderView, Freshness, LibraryIndex, TextPlace, Viewer};
 use ceyx_roles::{Action, Actions, Asker, Grant, Level, RoleGrants};
-use ceyx_storage::tree::Folder;
 
 use super::place::{EntryPlace, left_of, place_in};
 use crate::trash::{EntryTrash, trash_of};
@@ -25,9 +23,9 @@ pub struct ListViewer<'a> {
     folders: FolderView,
     /// How many folders the tree has.
     most: usize,
-    /// Where the entries of each folder are and the `may` of the person on them, worked out
-    /// once per folder: every entry of a folder that was not deleted alone has the same.
-    places: Mutex<HashMap<Identifier, Arc<Placed>>>,
+    /// Where the entries of each folder that gives access are and the `may` of the person on
+    /// them, by its position, each worked out once.
+    places: Vec<OnceLock<Arc<Placed>>>,
 }
 
 /// Where an entry is in the trash bin, and the `may` of the person on it.
@@ -55,8 +53,8 @@ impl<'a> ListViewer<'a> {
             asker,
             roles,
             most: folders.folders().count(),
+            places: vec![OnceLock::new(); folders.access_givers()],
             folders,
-            places: Mutex::default(),
         })
     }
 }
@@ -106,46 +104,27 @@ impl ListViewer<'_> {
         })
     }
 
-    /// The folder whose entries have the same `may` as those of `folder`: the nearest one, itself
-    /// or above it, that adds grants of its own, or the one at the top. Grants only add going
-    /// down (ROL-3.3), and an entry anywhere in a personal folder is its owner's (ROL-9.1).
-    fn same_access<'f>(&'f self, folder: &'f Folder) -> &'f Folder {
-        let mut at = folder;
-        for _ in 0..self.most {
-            let above = at.parent.as_ref().and_then(|id| self.folders.folder(id));
-            match above.filter(|above| !above.in_trash()) {
-                Some(above) if self.folders.grants(&at.id).is_empty() => at = above,
-                _ => break,
-            }
-        }
-        at
-    }
-
-    /// Where `entry` is and the `may` of the person on it. A lock that broke is not used: the
-    /// answer is worked out again.
+    /// Where `entry` is and the `may` of the person on it: that of every entry whose folder has the
+    /// same access, but for one deleted alone. An entry anywhere in a personal folder is its
+    /// owner's (ROL-9.1), as one of the folder at the top.
     pub(super) fn placed(&self, entry: &EntryHead) -> Arc<Placed> {
-        if entry.trash.is_some() {
-            return self.work_out(entry);
-        }
-        let Ok(mut worked_out) = self.places.lock() else {
+        let giver = match entry.trash {
+            Some(_) => None,
+            None => self.folders.access_giver(&entry.folder),
+        };
+        let Some((position, giver)) = giver else {
             return self.work_out(entry);
         };
-        if let Some(placed) = worked_out.get(&entry.folder) {
-            return Arc::clone(placed);
-        }
-        let live = self.folders.folder(&entry.folder);
-        let same = live
-            .filter(|folder| !folder.in_trash())
-            .map_or(&entry.folder, |folder| &self.same_access(folder).id);
-        let placed = worked_out.get(same).cloned().unwrap_or_else(|| {
+        let of_giver = || {
             self.work_out(&EntryHead {
-                folder: same.clone(),
+                folder: giver.clone(),
                 ..entry.clone()
             })
-        });
-        worked_out.insert(same.clone(), Arc::clone(&placed));
-        worked_out.insert(entry.folder.clone(), Arc::clone(&placed));
-        placed
+        };
+        match self.places.get(position) {
+            Some(place) => Arc::clone(place.get_or_init(of_giver)),
+            None => of_giver(),
+        }
     }
 }
 

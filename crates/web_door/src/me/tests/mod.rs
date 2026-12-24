@@ -75,6 +75,8 @@ struct Server {
     forms: ceyx_index::library::TextNameForm,
     /// The roles of the groups: `everyone` readers, `bi-authors` authors.
     roles: ceyx_roles::RoleGrants,
+    /// What the server keeps of the folder tree.
+    kept: ceyx_storage::tree::KeptTree,
 }
 
 /// The roles of the groups of the tests: `everyone` readers and `bi-authors` authors.
@@ -154,6 +156,7 @@ impl Server {
             memory: tokio::sync::Mutex::new(HeldSessions::new()),
             forms: ceyx_index::library::TextNameForm::new().unwrap(),
             roles: roles(),
+            kept: ceyx_storage::tree::KeptTree::default(),
         }
     }
 
@@ -188,6 +191,7 @@ impl Server {
             issuers: &self.issuers,
             forms: &self.forms,
             roles: &self.roles,
+            kept: &self.kept,
         }
     }
 

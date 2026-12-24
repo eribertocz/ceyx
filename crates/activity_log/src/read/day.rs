@@ -1,7 +1,6 @@
 //! The records of a day of the log as a reader receives them (STO-8.2): of its joined day when it
 //! has one, of its chains otherwise. What was read is kept from one page to the next.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ceyx_contracts::document::{
@@ -20,6 +19,7 @@ use ceyx_storage::store::{ObjectStore, ReadOutcome};
 use ceyx_storage::tree::{ReadFuture, Several};
 use ceyx_text::normalization::is_nfc;
 
+use super::days::{ListedChains, is_still_joined};
 use super::kept::{KeptSteps, Records};
 use super::outcome::Delivered;
 use crate::chain::failures::corrupt;
@@ -38,37 +38,6 @@ const MOST_JOINED_BYTES: u64 = 1_000_000;
 
 /// The greatest depth of a joined day (CON-57.3).
 const DEEPEST_JOINED: u32 = 3;
-
-/// The chains of a day as the list of the log names them: the highest step listed of each, by
-/// its server.
-pub(super) type ListedChains = BTreeMap<String, u64>;
-
-/// Every day the log holds a chain or a joined day of, in order, with its chains: one list of
-/// `activity/`.
-///
-/// # Errors
-///
-/// The failure of the store.
-pub(super) async fn days_of(
-    store: &dyn ObjectStore,
-) -> Result<BTreeMap<Day, ListedChains>, Failure> {
-    let mut days: BTreeMap<Day, ListedChains> = BTreeMap::new();
-    for name in store.list("activity/").await? {
-        let mut segments = name.as_str().split('/').skip(1);
-        let (Some(day), Some(server)) = (segments.next().and_then(Day::parse), segments.next())
-        else {
-            continue;
-        };
-        let chains = days.entry(day).or_default();
-        if Uuid::parse(server).is_none() {
-            continue;
-        }
-        let number = segments.nth(1).and_then(|number| number.parse().ok());
-        let highest = chains.entry(server.to_owned()).or_default();
-        *highest = number.unwrap_or(0).max(*highest);
-    }
-    Ok(days)
-}
 
 /// Every record of the chains `listed` of `day`, one group for each step: the steps not kept are
 /// read several at once up to the last one listed, then forward until one is absent (STO-3.5).
@@ -165,27 +134,32 @@ pub(super) async fn joined_of(
 }
 
 /// The records of the part `number` of the joined day `day`, named `part`, each with the outcome
-/// it delivers (CON-58.3).
+/// it delivers (CON-58.3), or `None` when cleaning has removed the day since its joined day was
+/// read: the parts go after it (STO-9.7).
 ///
 /// # Errors
 ///
-/// `CYX_STO_CORRUPT` when it is absent or damaged; the failure of the store.
+/// `CYX_STO_CORRUPT` when it is damaged, or absent while its day is there; the failure of the store.
 pub(super) async fn records_of_part(
     store: &dyn ObjectStore,
     kept: &KeptSteps,
     day: &Day,
     (number, part): (usize, &ActivityJoinedContentName),
-) -> Result<Records, Failure> {
+) -> Result<Option<Records>, Failure> {
     let number = u64::try_from(number).map_err(|_| Failure::internal())?;
     let place = (day.clone(), String::new(), number);
     if let Some(records) = kept.records(&place)? {
-        return Ok(records);
+        return Ok(Some(records));
     }
     let digest = digest_of(&part.sha256).ok_or_else(corrupt)?;
     let generation = u32::try_from(part.generation.get()).map_err(|_| corrupt())?;
     let name = ContentName::new(digest, generation)?;
     let ReadOutcome::Found(bytes) = read_content(store, &name, MOST_PART_BYTES).await? else {
-        return Err(corrupt());
+        if is_still_joined(store, day).await? {
+            return Err(corrupt());
+        }
+        kept.forget(day)?;
+        return Ok(None);
     };
     let read = strict(
         &bytes,
@@ -207,7 +181,7 @@ pub(super) async fn records_of_part(
     }
     let records = Arc::new(records);
     kept.keep_records(place, &records)?;
-    Ok(records)
+    Ok(Some(records))
 }
 
 /// `bytes` read strictly as `contract` of version `1.0.0` within `bytes_at_most` and `depth`.

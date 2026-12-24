@@ -82,6 +82,29 @@ async fn sto_1_1_a_list_gives_the_names_of_a_prefix_sorted_without_temporary_nam
 }
 
 #[tokio::test]
+async fn sto_1_1_sto_3_6_a_list_gives_every_name_its_prefix_begins_wherever_the_prefix_ends() {
+    let folder = TestFolder::new(70);
+    let store = open(folder.path(), FolderUse::Command);
+    let mut every = ["a/b/1", "a/b/2", "a/b-c/1", "a/bc/d/1", "a/c", "ab/1", "b"];
+    for text in every {
+        store.create(&name(text), vec![0]).await.unwrap();
+    }
+    every.sort_unstable();
+    for prefix in [
+        "", "a", "a/", "a/b", "a/b/", "a/b/1", "a/b/1/", "a/b-", "a/bc/d/", "a/c/", "ab", "b/",
+        "a//", "/", "../", "./a/", "A/",
+    ] {
+        let expected = every.iter().filter(|name| name.starts_with(prefix));
+        let expected: Vec<&str> = expected.copied().collect();
+        assert_eq!(
+            texts(&store.list(prefix).await.unwrap()),
+            expected,
+            "{prefix}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn sto_1_1_a_delete_of_an_absent_name_succeeds() {
     let folder = TestFolder::new(8);
     let store = open(folder.path(), FolderUse::Command);
