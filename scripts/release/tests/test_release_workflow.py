@@ -143,7 +143,14 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertIn("COPY --chown=65532:65532 data /data\n", text)
         image = self.jobs["image"]
         self.assertIn("'65532:65532 [\"/ceyx\"] [\"serve\"]'", image)
-        self.assertIn("podman run --rm --read-only --network none", image)
+        self.assertIn("podman $STORAGE run --rm --read-only --network none", image)
+
+    def test_rel_1_6_every_command_of_podman_uses_a_storage_that_writes_no_notes_in_the_image(self):
+        image = self.jobs["image"]
+        self.in_order("image", "STORAGE=--storage-driver vfs --root $RUNNER_TEMP/storage",
+                      "podman $STORAGE build")
+        commands = re.findall(r"podman (?=[^\n]*(?:build|inspect|run|save) )(\S+)", image)
+        self.assertEqual(commands, ["$STORAGE"] * 4)
 
     def test_rel_1_5_every_file_of_c6_has_a_bundle_with_itself_as_the_only_subject(self):
         sign = self.jobs["sign"]

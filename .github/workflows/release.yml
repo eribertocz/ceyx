@@ -228,7 +228,9 @@ jobs:
 
   image:
     name: image
-    # ADM-8.1, CIN-4.6, REL-1.6: the container image, with the program of the Linux archive.
+    # ADM-8.1, CIN-4.6, REL-1.6: the container image, with the program of the Linux archive. Every
+    # command of podman uses the storage driver `vfs`, in a folder of its own: without root, its
+    # usual one writes notes of the disk of this machine in the layers, which C6 refuses (DLV-3.9).
     needs: [check-tag, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -242,28 +244,32 @@ jobs:
         with:
           name: build-linux-x86-64
           path: built
+      - name: The storage of the image
+        run: |
+          echo "STORAGE=--storage-driver vfs --root $RUNNER_TEMP/storage --runroot $RUNNER_TEMP/run" \
+            >> "$GITHUB_ENV"
       - name: Build the image
         run: |
           context="$RUNNER_TEMP/image"
           mkdir -p "$context/data"
           tar -xzf "built/ceyx-$VERSION-linux-x86-64.tar.gz" -C "$context" ceyx
-          podman build --timestamp "$(git log -1 --format=%ct)" --tag "localhost/ceyx:$VERSION" \
+          podman $STORAGE build --timestamp "$(git log -1 --format=%ct)" --tag "localhost/ceyx:$VERSION" \
             --file scripts/release/Containerfile "$context"
       - name: The image runs ceyx serve as 65532, its files read-only apart from /data
         run: |
-          configuration="$(podman image inspect --format \
+          configuration="$(podman $STORAGE image inspect --format \
             '{{.Config.User}} {{json .Config.Entrypoint}} {{json .Config.Cmd}}' \
             "localhost/ceyx:$VERSION")"
           if [ "$configuration" != '65532:65532 ["/ceyx"] ["serve"]' ]; then
             echo "ADM-8.1: the image runs $configuration, not ceyx serve as 65532:65532"
             exit 1
           fi
-          podman run --rm --read-only --network none --volume ceyx-data:/data \
+          podman $STORAGE run --rm --read-only --network none --volume ceyx-data:/data \
             "localhost/ceyx:$VERSION" schema > /dev/null
       - name: The OCI image layout archive and its bill of materials
         run: |
           mkdir assets
-          podman save --format oci-archive --output "assets/ceyx-$VERSION-linux-x86-64.oci.tar" \
+          podman $STORAGE save --format oci-archive --output "assets/ceyx-$VERSION-linux-x86-64.oci.tar" \
             "localhost/ceyx:$VERSION"
           python3 scripts/release/bill_of_materials.py \
             --bill "built/ceyx-$VERSION-linux-x86-64.cdx.json" \
