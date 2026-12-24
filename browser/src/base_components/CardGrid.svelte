@@ -33,6 +33,8 @@
   const { items, keyOf, card, narrow, loading = false }: Properties = $props();
 
   const movement = new ListMovement();
+  /** The items: a change around the grid that leaves them moves nothing. */
+  const listed = $derived(items);
   let grid: HTMLElement | null = $state(null);
   let shown = $state(isLaidOut() ? CARDS_AT_ONCE : Infinity);
 
@@ -62,14 +64,14 @@
   });
 
   $effect.pre(() => {
-    void items;
+    void listed;
     untrack(() => {
       movement.keep(grid);
     });
   });
 
   $effect(() => {
-    void items;
+    void listed;
     untrack(() => {
       movement.move(grid);
     });

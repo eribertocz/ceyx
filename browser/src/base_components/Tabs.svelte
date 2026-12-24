@@ -32,6 +32,8 @@
   const { label, tabs, open }: Properties = $props();
 
   const catalog = catalogInUse();
+  /** The address of the open one: a change around the tabs that leaves it moves nothing. */
+  const opened = $derived(open);
   let line: HTMLElement | null = $state(null);
   let old: Place | undefined;
 
@@ -50,12 +52,12 @@
   }
 
   $effect.pre(() => {
-    void open;
+    void opened;
     old = untrack(mark)?.getBoundingClientRect();
   });
 
   $effect(() => {
-    void open;
+    void opened;
     const now = untrack(mark);
     if (line !== null) {
       reveal(line);

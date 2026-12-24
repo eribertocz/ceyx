@@ -105,6 +105,8 @@
 
   $effect(() => (copy === undefined ? undefined : followRoom(copy)));
 
+  /** The option chosen: what is around it may change a hundred times while it stays the same. */
+  const chosen = $derived(value);
   let group: HTMLElement | undefined = $state();
   let old: Place | undefined;
 
@@ -114,12 +116,12 @@
   }
 
   $effect.pre(() => {
-    void value;
+    void chosen;
     old = untrack(() => markIn(group))?.getBoundingClientRect();
   });
 
   $effect(() => {
-    void value;
+    void chosen;
     const mark = untrack(() => markIn(group));
     if (mark !== undefined && old !== undefined) {
       slideMark(mark, old);

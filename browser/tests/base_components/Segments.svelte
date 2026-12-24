@@ -10,7 +10,10 @@
 
   const { onChoose }: Properties = $props();
 
-  let value: "list" | "cards" | "open" = $state("cards");
+  type View = "list" | "cards" | "open";
+
+  /** What the screen holds, made anew when anything of it changes, as the Shell does. */
+  let around: { readonly value: View } = $state.raw({ value: "cards" });
 </script>
 
 <SegmentedControl
@@ -20,9 +23,10 @@
     { value: "cards", text: "folders.view.cards" },
     { value: "open", text: "admin.library.open_folder", disabled: true },
   ]}
-  {value}
+  value={around.value}
   onChoose={(chosen) => {
-    value = chosen;
+    around = { value: chosen };
     onChoose(chosen);
   }}
 />
+<button type="button" onclick={() => (around = { ...around })}>Change what is around it</button>

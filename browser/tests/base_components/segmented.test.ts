@@ -60,6 +60,16 @@ describe("the segmented control (DSG-10.3)", () => {
     expect(document.activeElement).toBe(radio("Cards"));
   });
 
+  test("prf_3_26_a_change_around_it_that_leaves_its_option_measures_nothing", async () => {
+    draw();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const places = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+    await fireEvent.click(screen.getByRole("button", { name: "Change what is around it" }));
+    expect(places).not.toHaveBeenCalled();
+    await fireEvent.click(radio("List"));
+    expect(places).toHaveBeenCalled();
+  });
+
   test("prf_3_26_drawing_it_lays_nothing_out_before_the_frame_that_shows_it", async () => {
     const styles = vi.spyOn(globalThis, "getComputedStyle");
     const places = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
