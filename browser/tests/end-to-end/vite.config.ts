@@ -73,6 +73,8 @@ export default defineConfig({
     outDir: BUILT,
     emptyOutDir: true,
     assetsInlineLimit: 0,
+    // One style sheet, which every document links: a module a test has the page load brings none.
+    cssCodeSplit: false,
     rollupOptions: {
       input: Object.fromEntries(
         [...DOCUMENTS, ...MODULES].map((file) => [

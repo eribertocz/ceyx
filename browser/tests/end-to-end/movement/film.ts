@@ -16,6 +16,8 @@ declare global {
   interface Window {
     /** The movements held, in the order they started; none while nothing is held. */
     heldMovements?: Animation[] | undefined;
+    /** The properties whose transition started, which a slow frame may show ended already. */
+    changedProperties?: Set<string> | undefined;
     /** Those of the film: the ones its act started, and not what comes later. */
     filmedMovements?: Animation[] | undefined;
     /** What each movement of a script goes through, while its place at a moment is a style. */
@@ -51,7 +53,8 @@ export async function prepareFilm(page: Page): Promise<void> {
       held(movement);
       return movement;
     };
-    const started = (event: Event): void => {
+    const started = (event: TransitionEvent): void => {
+      window.changedProperties?.add(event.propertyName);
       if (event.target instanceof Element) {
         event.target.getAnimations({ subtree: true }).forEach(held);
       }
@@ -71,6 +74,7 @@ export async function holdFromTheStart(page: Page): Promise<void> {
 export async function hold(page: Page): Promise<void> {
   await page.evaluate(() => {
     window.heldMovements = [];
+    window.changedProperties = new Set();
     window.filmedMovements = undefined;
   });
 }
@@ -226,7 +230,7 @@ export async function film(
   await release(page);
 }
 
-/** The properties the movements held on `page` change, each once, in order. */
+/** The properties the movements of `page` change since it was held, each once, in order. */
 export async function changedBy(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const names = (window.heldMovements ?? []).flatMap((movement) =>
@@ -235,6 +239,8 @@ export async function changedBy(page: Page): Promise<string[]> {
         : [],
     );
     const timing = ["offset", "computedOffset", "easing", "composite"];
-    return [...new Set(names)].filter((each) => !timing.includes(each)).toSorted();
+    return [...new Set([...names, ...(window.changedProperties ?? [])])]
+      .filter((each) => !timing.includes(each))
+      .toSorted();
   });
 }
