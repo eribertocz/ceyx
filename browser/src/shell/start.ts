@@ -293,6 +293,7 @@ function startSignedIn(
   session.start();
   void person.capabilities.ask("auto").then(keep);
   return () => {
+    person.stop();
     followed.stop();
     session.stop();
     unmount();

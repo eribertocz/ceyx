@@ -10,7 +10,7 @@
   copy of the options, never seen, each with its check mark.
 -->
 <script lang="ts" generics="Value extends string">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
 
   import { Icon, type IconName } from "../icons";
   import {
@@ -109,15 +109,23 @@
   const chosen = $derived(value);
   let group: HTMLElement | undefined = $state();
   let old: Place | undefined;
+  /** Where the mark was when an option was pressed, before what the press changes. */
+  let pressed: Place | undefined;
 
   /** The mark of the option chosen. */
   function markIn(segments: HTMLElement | undefined): HTMLElement | undefined {
     return segments?.querySelector<HTMLElement>(".chosen") ?? undefined;
   }
 
+  /** Where the mark is now. */
+  function placeOfMark(): Place | undefined {
+    return markIn(group)?.getBoundingClientRect();
+  }
+
   $effect.pre(() => {
     void chosen;
-    old = untrack(() => markIn(group))?.getBoundingClientRect();
+    old = pressed ?? untrack(placeOfMark);
+    pressed = undefined;
   });
 
   $effect(() => {
@@ -133,10 +141,16 @@
     return options.find((option) => option.value === chosen);
   }
 
-  /** The option `value` was chosen: its radio has the focus in every browser. */
-  function choose(radio: HTMLInputElement, chosen: Value): void {
+  /**
+   * The option `chosen` was pressed: its radio has the focus in every browser. The mark is measured
+   * before what it changes, which may be the look of the whole page (PRF-3.26).
+   */
+  async function choose(radio: HTMLInputElement, chosen: Value): Promise<void> {
     radio.focus();
+    pressed = placeOfMark();
     onChoose(chosen);
+    await tick();
+    pressed = undefined;
   }
 
   /** A press of the label of the group gives the focus to the option chosen. */
@@ -222,7 +236,7 @@
             disabled={option.disabled ?? false}
             aria-labelledby={`${id}-text-${String(index)}`}
             onchange={(event) => {
-              choose(event.currentTarget, option.value);
+              void choose(event.currentTarget, option.value);
             }}
             onfocus={(event) => {
               ringed = event.currentTarget.matches(":focus-visible") ? option.value : undefined;

@@ -51,13 +51,17 @@
   );
   const person = $derived(view.person);
 
+  /** The notices shown: the view changes with each preference, and they seldom do. */
+  const notice = $derived(view.failure);
+  const sessionsNotice = $derived(sessions.failure);
+
   // The notice of a card comes and goes, and the cards under it slide to their place (UXQ-5.1).
   $effect.pre(() => {
-    void [view.failure, sessions.failure];
+    void [notice, sessionsNotice];
     cards.keep(untrack(() => column));
   });
   $effect(() => {
-    void [view.failure, sessions.failure];
+    void [notice, sessionsNotice];
     cards.move(untrack(() => column));
   });
 

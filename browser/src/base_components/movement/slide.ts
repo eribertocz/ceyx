@@ -70,17 +70,20 @@ export function slideMark(mark: Element, old: Place): void {
 
 /**
  * The mark slides from `old` once what the press opened is drawn: drawing it would take frames of the
- * way (UXQ-5.2, UXQ-5.3). Until then it stays where it was.
+ * way (UXQ-5.2, UXQ-5.3). Until then it stays where it was. Where it is now is measured in the frame that
+ * draws it, so that the press never lays out the page by itself (PRF-3.26).
  */
 export function slideOnceDrawn(mark: HTMLElement, old: Place): void {
-  const way = wayOf(mark, old);
-  if (way === undefined || typeof mark.animate !== "function" || motionIsReduced(mark)) {
-    return;
-  }
-  mark.style.transform = way.from.transform ?? "";
-  afterDrawn(() => {
-    mark.style.removeProperty("transform");
-    play(mark, way);
+  requestAnimationFrame(() => {
+    const way = wayOf(mark, old);
+    if (way === undefined || typeof mark.animate !== "function" || motionIsReduced(mark)) {
+      return;
+    }
+    mark.style.transform = way.from.transform ?? "";
+    afterDrawn(() => {
+      mark.style.removeProperty("transform");
+      play(mark, way);
+    });
   });
 }
 

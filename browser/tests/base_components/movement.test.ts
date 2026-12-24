@@ -197,12 +197,27 @@ describe("what slides (UXQ-5.1)", () => {
     placed(mark, 100, 10, 50);
     slideOnceDrawn(mark, new DOMRect(0, 10, 100, 40));
     expect(played).toHaveLength(0);
-    expect(mark.style.transform).toMatch(/^translate\(-100px/u);
+    await vi.waitFor(() => {
+      expect(mark.style.transform).toMatch(/^translate\(-100px/u);
+    });
+    expect(played).toHaveLength(0);
     await vi.waitFor(() => {
       expect(played).toHaveLength(1);
     });
     expect(mark.style.transform).toBe("");
     expect(played[0]?.frames[0]).toEqual({ transform: "translate(-100px, 0px) scale(2, 1)" });
+  });
+
+  test("prf_3_26_where_a_mark_goes_is_measured_in_the_frame_that_draws_it_not_in_the_press", async () => {
+    const mark = drawn("<span></span>");
+    placed(mark, 100, 10, 50);
+    const measured = vi.spyOn(mark, "getBoundingClientRect");
+    slideOnceDrawn(mark, new DOMRect(0, 10, 100, 40));
+    await Promise.resolve();
+    expect(measured).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(measured).toHaveBeenCalledOnce();
+    });
   });
 
   test("uxq_5_1_the_content_slides_from_where_it_was_when_the_bar_changes", () => {

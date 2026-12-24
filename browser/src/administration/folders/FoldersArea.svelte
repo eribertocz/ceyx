@@ -14,6 +14,7 @@
     EmptyState,
     ErrorState,
     LoadMore,
+    Staged,
     catalogInUse,
     textIn,
   } from "../../base_components";
@@ -206,35 +207,40 @@
       onAct={(item, act) => actions.act(item, act)}
       onReassign={reassign}
     />
-  {:else if listing.entries.state === "failed" && listing.entries.failure !== undefined}
-    <ErrorState
-      cause={listing.entries.failure.cause}
-      requestId={listing.entries.failure.requestId}
-      onRetry={() => void listing.entries.load()}
-    />
-  {:else if listing.entries.state === "ready" && listing.rows.length === 0}
-    <EmptyState place="list" icon="folder-open" cause="folders.empty" />
   {:else}
-    <ItemList
-      folderName={name}
-      items={listing.rows}
-      order={listing.order}
-      onOrder={(order) => void listing.sort(order)}
-      selected={[]}
-      news={offered}
-      {narrow}
-      parentMay={open.may}
-      lists={ports.lists()}
-      onAct={(item, act) => actions.act(item, act)}
-      loading={listing.entries.state === "loading" && listing.rows.length === 0}
-    />
-    {#if listing.entries.after !== undefined && listing.entries.state === "ready"}
-      <LoadMore
-        count={countOf(PAGE_SIZE, ports.formats)}
-        onLoad={async () => countOf(await listing.entries.more(), ports.formats)}
-        announce={(words) => ports.voice.say({ kind: "heading", heading: words })}
-      />
-    {/if}
+    <!-- The folder opened answers first with its name, and its items follow (PRF-3.26). -->
+    <Staged>
+      {#if listing.entries.state === "failed" && listing.entries.failure !== undefined}
+        <ErrorState
+          cause={listing.entries.failure.cause}
+          requestId={listing.entries.failure.requestId}
+          onRetry={() => void listing.entries.load()}
+        />
+      {:else if listing.entries.state === "ready" && listing.rows.length === 0}
+        <EmptyState place="list" icon="folder-open" cause="folders.empty" />
+      {:else}
+        <ItemList
+          folderName={name}
+          items={listing.rows}
+          order={listing.order}
+          onOrder={(order) => void listing.sort(order)}
+          selected={[]}
+          news={offered}
+          {narrow}
+          parentMay={open.may}
+          lists={ports.lists()}
+          onAct={(item, act) => actions.act(item, act)}
+          loading={listing.entries.state === "loading" && listing.rows.length === 0}
+        />
+        {#if listing.entries.after !== undefined && listing.entries.state === "ready"}
+          <LoadMore
+            count={countOf(PAGE_SIZE, ports.formats)}
+            onLoad={async () => countOf(await listing.entries.more(), ports.formats)}
+            announce={(words) => ports.voice.say({ kind: "heading", heading: words })}
+          />
+        {/if}
+      {/if}
+    </Staged>
   {/if}
 </div>
 
