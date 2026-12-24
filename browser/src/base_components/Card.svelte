@@ -68,7 +68,7 @@
   <article class="ceyx-card ceyx-panel part" data-component="card" aria-labelledby={id}>
     <div class="head">
       {#if icon !== undefined}<Tile {icon} />{/if}
-      <svelte:element this={`h${String(level)}`} class="ceyx-text ceyx-strong title" {id}>
+      <svelte:element this={`h${String(level)}`} class="ceyx-heading title" {id}>
         {shownIn(catalog, title)}
       </svelte:element>
       {@render state?.()}

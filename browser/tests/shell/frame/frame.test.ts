@@ -81,6 +81,7 @@ function windowOf(width: number): void {
     "ResizeObserver",
     class {
       observe(): void {}
+      unobserve(): void {}
       disconnect(): void {}
     },
   );
@@ -182,7 +183,7 @@ describe("the bottom bar of 0.2.0 (NAV-2.3, navigation test case 41)", () => {
     windowOf(390);
     const view = drawRoot();
     const bar = view.getByRole("navigation", { name: "Main navigation" });
-    expect(bar.getAttribute("data-covers")).toBe("bottom");
+    expect(bar.parentElement?.getAttribute("data-covers")).toBe("bottom");
     expect(document.documentElement.style.getPropertyValue("scroll-padding-bottom")).toBe("0px");
   });
 });

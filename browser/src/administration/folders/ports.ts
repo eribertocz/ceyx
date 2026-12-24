@@ -89,4 +89,6 @@ export interface FolderPorts {
   readonly may: readonly string[];
   /** The person's formats (`es-ES`, `en-US`, ...), in which dates and counts are written. */
   readonly formats: string;
+  /** Whether people sign in with several identity providers, so that whose a person is, is said (REL-6.2). */
+  readonly severalIssuers: boolean;
 }

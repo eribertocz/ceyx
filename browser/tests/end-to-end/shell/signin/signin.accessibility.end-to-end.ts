@@ -30,6 +30,20 @@ const SCREENS: readonly (readonly [string, SignInValues])[] = [
   ["no_role", { code: "CYX_SIGN_NO_ROLE", request: "r1" }],
 ];
 
+for (const width of [390, 834, 1440]) {
+  for (const issuers of ["2", "8"]) {
+    test(`rel_6_1_with_${issuers}_issuers_at_${width}_px_passes_the_checker`, async ({
+      page,
+      t,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openSignIn(page, { name: "Sales", issuers });
+      await expect(page.getByText(t("signin.choose"))).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+}
+
 for (const width of [1440, 390]) {
   for (const [name, values] of SCREENS) {
     test(`nav_13_1_${name}_at_${width}_px_passes_the_checker`, async ({ page, t }) => {

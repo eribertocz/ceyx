@@ -40,6 +40,8 @@ impl StreamSink for EventSender {
 pub(crate) enum StreamNote {
     /// An event to send.
     Event(Event),
+    /// The server became read-only, or writes again: send `read_only_changed` (REL-6.4).
+    ReadOnly(bool),
     /// The session reached a step without an event: its new place and times.
     Reached(EventCursor, SessionTimes),
     /// The session ended: send `session_ended` and close (SGN-4.3, CON-14.12).
@@ -125,6 +127,7 @@ impl Stream {
                 cursor: self.cursor,
                 detail: ending_detail(end, now),
                 folder: None,
+                read_only: None,
             };
             return Some(self.send(&ending).await);
         }
@@ -148,6 +151,10 @@ impl Stream {
             Some(StreamNote::Event(event)) => {
                 self.cursor = event.cursor;
                 self.send(&event).await
+            }
+            Some(StreamNote::ReadOnly(read_only)) => {
+                self.send(&Event::read_only_changed(read_only, self.cursor))
+                    .await
             }
             Some(StreamNote::Reached(cursor, times)) => {
                 self.cursor = cursor;

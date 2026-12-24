@@ -125,6 +125,9 @@ export class EventStream {
     try {
       response = await this.#ports.fetch(this.#url, {
         method: "GET",
+        // Else Firefox makes the stream of a second tab wait for the end of the first, which has
+        // none (REL-6.4: every stream says the mode of its server).
+        cache: "no-store",
         headers: requestHeaders("auto", more),
         signal,
       });

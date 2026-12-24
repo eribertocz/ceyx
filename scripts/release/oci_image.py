@@ -9,8 +9,10 @@ import tarfile
 
 INDEX = "index.json"
 MANIFEST = "application/vnd.oci.image.manifest.v1+json"
-# DLV-3.9: the records of an entry that say what the image is; of the attributes, only this one.
-RECORDS = {"path", "linkpath", "size", "SCHILY.xattr.security.capability"}
+# DLV-3.9, item 4, as `ornis` 0.2.2 has it: the records an entry may have.
+RECORDS = {"path", "linkpath", "size", "uid", "gid", "uname", "gname", "mtime", "atime", "ctime",
+           "SCHILY.dev", "SCHILY.ino", "SCHILY.nlink", "SCHILY.fflags", "LIBARCHIVE.creationtime",
+           "SCHILY.xattr.security.capability"}
 
 
 class ImageRefused(ValueError):

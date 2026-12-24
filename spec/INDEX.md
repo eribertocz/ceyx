@@ -267,7 +267,7 @@ Where every chapter and every rule lives.
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
 | FLU-4 | An implementation issue | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6, FLU-4.7, FLU-4.8, FLU-4.9 |
 | FLU-5 | Separation between sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4 |
-| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6 |
+| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6, FLU-6.7 |
 | FLU-7 | Doubts of the implementer | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-7.1, FLU-7.2 |
 | FLU-8 | Other modules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-8.1, FLU-8.2, FLU-8.3 |
 | FLU-9 | Repository configuration | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-9.1, FLU-9.2 |
@@ -406,7 +406,7 @@ Where every chapter and every rule lives.
 | UXQ-2 | Before it is built | [`interface/excellence.md`](interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4 |
 | UXQ-3 | Every component that shows or asks for data | [`interface/excellence.md`](interface/excellence.md) | UXQ-3.1, UXQ-3.2, UXQ-3.3, UXQ-3.4, UXQ-3.5, UXQ-3.6 |
 | UXQ-4 | The builder of dashboards | [`interface/excellence.md`](interface/excellence.md) | UXQ-4.1, UXQ-4.2, UXQ-4.3 |
-| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5 |
+| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5, UXQ-5.6 |
 | UXQ-6 | How the interface is made | [`interface/excellence.md`](interface/excellence.md) | UXQ-6.1, UXQ-6.2, UXQ-6.3, UXQ-6.4 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |

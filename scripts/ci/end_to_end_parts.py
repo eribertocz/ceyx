@@ -6,8 +6,8 @@ proportion to the weights of `PWTEST_SHARD_WEIGHTS`. A case in one browser takes
 it takes in another, so equal numbers give parts that end far from each other. This script reads
 the logs of the eight parts of one or more runs, takes the time of each case, the mean of the runs,
 and prints the cases of each part that give all eight the same time: the value of
-`PWTEST_SHARD_WEIGHTS` in `ci.yml` and in `full-matrix.yml`, which stays right while the cases of
-the browsers grow together. Every case still runs once, whatever the weights are.
+`PWTEST_SHARD_WEIGHTS` in the workflow of those runs, `ci.yml` or `full-matrix.yml`, which stays
+right while the cases of the browsers grow together. Every case still runs once, whatever the weights are.
 
 Usage: python3 scripts/ci/end_to_end_parts.py <log of part 1> ... <log of part 8> [the eight logs
        of another run of the same cases ...]

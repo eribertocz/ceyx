@@ -26,7 +26,16 @@ declare global {
 export async function prepareFilm(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const held = (movement: Animation): void => {
-      if (window.filmedMovements !== undefined && !window.filmedMovements.includes(movement)) {
+      if (movement.effect?.getComputedTiming().endTime === Infinity) {
+        // The mark of waiting turns without an end: it stays at its start, and is no part of a film.
+        if (window.heldMovements !== undefined) {
+          movement.pause();
+          movement.currentTime = 0;
+        }
+      } else if (
+        window.filmedMovements !== undefined &&
+        !window.filmedMovements.includes(movement)
+      ) {
         // It came after the film began, and is no part of it.
         movement.finish();
       } else if (window.heldMovements !== undefined && !window.heldMovements.includes(movement)) {
@@ -47,6 +56,13 @@ export async function prepareFilm(page: Page): Promise<void> {
       }
     };
     document.addEventListener("transitionrun", started, true);
+  });
+}
+
+/** Every movement of the pages `page` opens from now on waits at its start, from the first frame. */
+export async function holdFromTheStart(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.heldMovements = [];
   });
 }
 

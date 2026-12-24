@@ -14,7 +14,7 @@ Closes #
 
 ## Reference images and preview
 
-<!-- Visible work only: the reference images it matches and the preview link (FLU-6.4, FLU-6.5). Otherwise "None". -->
+<!-- Visible work only: the reference images it matches and the preview link (FLU-6.4, FLU-6.5), and for a screen the date of the maintainer's yes to its sketch and to the real screen (FLU-6.6, FLU-6.7). Otherwise "None". -->
 
 ## Out of scope, confirmed untouched
 

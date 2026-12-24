@@ -108,9 +108,12 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - env:
           PART: ${{ matrix.part }}
-          # The cases of each part that take the same time, from the times of two runs
-          # (`scripts/ci/end_to_end_parts.py`): by number alone they took from 10 to 27 minutes.
-          PWTEST_SHARD_WEIGHTS: "1288:1404:728:753:791:1032:673:861"
+          # UXQ-1.1: the walks at the nine widths, in the three browsers and the pseudo-language.
+          CEYX_WALKS: every
+          # The cases of each part that take the same time (`scripts/ci/end_to_end_parts.py`). Those
+          # of a night are more than those of `ci.yml`: the times of the walks only a night does
+          # are estimated from the ones a pull request does, until a night measures them.
+          PWTEST_SHARD_WEIGHTS: "1971:1328:1060:919:949:1133:909:822"
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is

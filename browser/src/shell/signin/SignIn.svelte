@@ -11,11 +11,13 @@
   import { onMount, untrack } from "svelte";
 
   import {
+    Light,
     PanelDrawing,
     SegmentedControl,
     provideCatalog,
     provideVoice,
     textIn,
+    type LitRow,
   } from "../../base_components";
   import { widthOf, type Theme } from "../../design_layer";
   import type { InstallationDocument } from "../../server_client/calls/index";
@@ -46,6 +48,9 @@
   const countdown = new Countdown(notice?.kind === "too-many-attempts" ? notice.seconds : 0);
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
+  let returns = $state(0);
+  /** The row of the choices that has the surface, which the light of the hero follows (REL-6.1). */
+  let lit: LitRow | undefined = $state.raw();
   const width = $derived(widthOf(viewportWidth));
   const halves = $derived(width === "computer" || width === "wide");
   const announcer = new Announcer(() => undefined);
@@ -55,6 +60,11 @@
     document.documentElement.lang = catalog.language;
   });
 
+  /** The browser brought back the page it kept as it left: no button is busy any more. */
+  function onPageShow(event: PageTransitionEvent): void {
+    returns += event.persisted ? 1 : 0;
+  }
+
   onMount(() => {
     if (notice !== undefined) {
       announcer.error("sign-in", titleOf(notice));
@@ -63,7 +73,7 @@
   });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
+<svelte:window bind:innerWidth={viewportWidth} onpageshow={onPageShow} />
 
 <div
   class="screen ceyx-page"
@@ -79,6 +89,9 @@
     {#if halves}
       <h2 class="ceyx-hero-title">{textIn(catalog, "signin.panel")}</h2>
       <PanelDrawing />
+      {#if (properties.installation.issuers ?? []).length > 0}
+        <Light at={lit} place="hero" />
+      {/if}
     {/if}
   </div>
   <div class="side">
@@ -94,13 +107,20 @@
       />
     </header>
     <main class="place">
-      <SignInForm
-        {brand}
-        name={properties.installation.name}
-        {notice}
-        seconds={countdown.seconds}
-        onSignIn={properties.values.onSignIn}
-      />
+      {#key returns}
+        <SignInForm
+          {brand}
+          name={properties.installation.name}
+          issuers={properties.installation.issuers ?? []}
+          {notice}
+          seconds={countdown.seconds}
+          isBack={returns > 0}
+          onLit={(row) => {
+            lit = row;
+          }}
+          onSignIn={properties.values.onSignIn}
+        />
+      {/key}
     </main>
   </div>
   <LiveRegion {announcer} />
@@ -109,6 +129,7 @@
 <style>
   .screen {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     min-block-size: 100dvh;
   }
@@ -136,8 +157,10 @@
     gap: var(--space-12);
   }
 
+  /* The light of the choices ends with its half, and never makes the page scroll (REL-6.1). */
   .side {
     display: flex;
+    overflow: clip;
     flex-direction: column;
     padding: var(--space-24);
   }
@@ -158,6 +181,7 @@
   .place {
     display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding-block: var(--space-32) calc(var(--space-48) + var(--space-32));
   }

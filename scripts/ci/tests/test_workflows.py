@@ -1058,17 +1058,16 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIn("    timeout-minutes: 5\n", last)
                 self.assertNotIn("container:", last)
 
-    def test_cin_3_18_both_matrices_share_out_the_cases_by_the_same_eight_weights(self):
-        found = []
+    def test_cin_3_18_each_matrix_shares_out_its_cases_by_eight_weights(self):
+        """Each has its own: a night does the walks at every width and in every browser."""
         for name, job in (("full-matrix.yml", "end-to-end-part"),
                           ("ci.yml", "full-matrix-end-to-end-part")):
-            found += re.findall(r'\n          PWTEST_SHARD_WEIGHTS: "([0-9:]+)"\n',
-                                jobs(workflow(name))[job])
-        self.assertEqual(len(found), 2)
-        self.assertEqual(found[0], found[1])
-        weights = [int(weight) for weight in found[0].split(":")]
-        self.assertEqual(len(weights), 8)
-        self.assertGreater(min(weights), 0)
+            with self.subTest(workflow=name):
+                [found] = re.findall(r'\n          PWTEST_SHARD_WEIGHTS: "([0-9:]+)"\n',
+                                     jobs(workflow(name))[job])
+                weights = [int(weight) for weight in found.split(":")]
+                self.assertEqual(len(weights), 8)
+                self.assertGreater(min(weights), 0)
 
     def test_tst_1_1_a_job_that_runs_tests_names_every_failure_in_one_run(self):
         for path in sorted(WORKFLOWS.glob("*.yml")):

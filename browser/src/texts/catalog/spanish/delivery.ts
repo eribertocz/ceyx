@@ -1,0 +1,10 @@
+/**
+ * The Spanish texts of several issuers and of a read-only server (REL-6.5), in the subset of ICU
+ * MessageFormat of ENG-3.17.
+ */
+/** The Spanish texts of the delivery of 0.4.0. */
+export const SPANISH_DELIVERY = {
+  "signin.choose": "Elija su empresa",
+  "signin.with": "Entrar con {name}",
+  "frame.read_only": "Ceyx está en modo de solo lectura: no se puede guardar nada",
+} as const;
