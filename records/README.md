@@ -21,16 +21,16 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 
 | What | Record | Bound | Data | Machine | Commit | Day |
 |---|---|---|---|---|---|---|
-| Opening a folder of 1 000 items, first page | 51.0 ms | 100.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| The heaviest search, first page | 82.9 ms | 100.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Opening a page of the activity log | 70.8 ms | 100.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Closing the day of the activity log on which the data was made | 76.5 s | — | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Renaming one item, until it is stored | 107.8 ms | 300.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Moving one item, until it is stored | 100.7 ms | 300.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Sharing one folder, until it is stored | 100.3 ms | 300.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Loading the index at start, from a snapshot | 10.4 s | 30.0 s | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| Loading the index at start, without a snapshot | 65.9 s | 600.0 s | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
-| The program ready after its start, on an empty folder | 77.5 ms | 1.0 s | None | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `71e391e` | 2026-12-24 |
+| Opening a folder of 1 000 items, first page | 51.0 ms | 100.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| The heaviest search, first page | 82.9 ms | 100.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Opening a page of the activity log | 70.8 ms | 100.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Closing the day of the activity log on which the data was made | 76.5 s | — | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Renaming one item, until it is stored | 107.8 ms | 300.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Moving one item, until it is stored | 100.7 ms | 300.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Sharing one folder, until it is stored | 100.3 ms | 300.0 ms | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Loading the index at start, from a snapshot | 10.4 s | 30.0 s | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| Loading the index at start, without a snapshot | 65.9 s | 600.0 s | 100 000 items in 10 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
+| The program ready after its start, on an empty folder | 77.5 ms | 1.0 s | None | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz | `9ce8a79` | 2026-12-24 |
 | Memory of the index per item | 3172.4 bytes | 5368.7 bytes | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
 | Memory of the index per item, a tenth of the data | 3172.3 bytes | 5368.7 bytes | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
 | Requests to the store: importing a dashboard | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `decf08e` | 2026-12-23 |
