@@ -144,6 +144,10 @@ says how a screen looks, and this section how it behaves in the hand.
   their new state in the frame after the press, before the server answers. A refusal brings back
   the old state with the notice of its code (ERR-5.10). An act on what others share waits for the
   server and says so (DSG-6.3).
+- **UXQ-5.6.** **Seen as the server sends it.** The application is tested, measured and shown in the
+  preview with the content policy of ADM-8.9, and a test fails when the browser refuses anything
+  because of it. Every icon and picture of the application is a file Ceyx serves: none is written
+  into a script or a style sheet. An icon drawn for the first time makes no task of its own.
 
 ## UXQ-6 How the interface is made
 
@@ -192,3 +196,4 @@ says how a screen looks, and this section how it behaves in the hand.
 | 19 | The star of a card pressed with a server that answers after 2 s, then one that refuses | Filled in the next frame; empty again, with the notice of the code | UXQ-5.5 |
 | 20 | The walk of each screen done 50 times in one window | No detached element; memory without compiled code at most 10 % above the 5th | UXQ-6.2 |
 | 21 | A pull request that adds 3 % to a screen without a reason | The check fails and names the screen and its bytes | UXQ-6.3 |
+| 22 | Every screen opened from the built application, with the policy of ADM-8.9 on its document | Every icon and the logo drawn; nothing refused by the browser; no address `data:` in the scripts or the style sheets | UXQ-5.6 |
