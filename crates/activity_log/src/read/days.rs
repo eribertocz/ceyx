@@ -24,6 +24,9 @@ const MOST_OPEN: usize = 8;
 /// minute, above the bound of STO-4.5.
 const CLOCKS_APART: i128 = 60_000_000_000;
 
+/// The nanoseconds of a day.
+const DAY: i128 = 86_400_000_000_000;
+
 /// The most bytes read to know whether a joined day is still there: 1 MB (CON-57.3).
 const MOST_JOINED_BYTES: u64 = 1_000_000;
 
@@ -40,7 +43,7 @@ pub(super) type Days = BTreeMap<Day, ListedChains>;
 pub(super) struct KnownDays {
     /// The days whose joined day was listed.
     joined: BTreeSet<Day>,
-    /// The days not joined to list again: those with a chain, and those a server may write on.
+    /// The days not joined to list again: those with a chain, and those a record may still arrive on.
     open: BTreeSet<Day>,
     /// The last day looked at: the ones after it are not known.
     last: Option<Day>,
@@ -55,14 +58,16 @@ struct ListedDay {
     is_joined: bool,
 }
 
-/// The first and the last day a server may write on at `now`, whatever its clock (STO-4.5).
+/// The first and the last day a record may still arrive on at `now`, whatever the clock of its
+/// server (STO-4.5). The day of a record is chosen before it is stored, and a slow store may take
+/// it long after midnight: a day is waited for one whole day more.
 fn written_on(now: WallTime) -> Result<(Day, Day), Failure> {
     let day_at = |apart: i128| {
         let instant = WallTime::from_unix_nanoseconds(now.unix_nanoseconds() + apart);
         let text = instant.rfc3339()?;
         Day::parse(text.get(..10)?)
     };
-    let days = day_at(-CLOCKS_APART).zip(day_at(CLOCKS_APART));
+    let days = day_at(-DAY - CLOCKS_APART).zip(day_at(CLOCKS_APART));
     days.ok_or_else(Failure::internal)
 }
 
@@ -102,8 +107,8 @@ pub(super) async fn days_of(
     Ok(days)
 }
 
-/// Every day of the log, by one list of all of it; a server may write on the days `first` to
-/// `last`.
+/// Every day of the log, by one list of all of it; a record may still arrive on the days `first`
+/// to `last`.
 async fn whole_log(
     store: &dyn ObjectStore,
     kept: &KeptSteps,
@@ -112,7 +117,9 @@ async fn whole_log(
     let listed = listed_days(store, "activity/").await?;
     let mut known = KnownDays {
         last: listed.keys().next_back().max(Some(&last)).cloned(),
-        open: BTreeSet::from([first, last]),
+        open: std::iter::successors(Some(first), Day::next)
+            .take_while(|day| *day <= last)
+            .collect(),
         ..KnownDays::default()
     };
     let mut days = Days::new();
@@ -130,7 +137,7 @@ async fn whole_log(
 }
 
 /// The open days of `known` that hold something, each listed alone. One found joined is known
-/// as such from now on; an empty one before `first`, on which no server writes any more, is not
+/// as such from now on; an empty one before `first`, on which no record arrives any more, is not
 /// listed again.
 async fn open_days(
     store: &dyn ObjectStore,
