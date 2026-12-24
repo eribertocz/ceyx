@@ -82,6 +82,30 @@ does not name stays: the addresses, the acts, the order of the keyboard and the 
   `smartphone` or `tablet`), for decoration.
 - **NAV-21.16.** **Nothing to show is a card** with the icon of what is missing, its text and, when
   its rule gives one, its Button, in the place of the list.
+- **NAV-21.17.** **What another person changed is offered.** In Folders, and in Folders of
+  Administration, when an event `library_changed` names the open folder, or `resync` comes, the
+  part of the folder that is on the screen is read again behind, at most once every 5 seconds, and
+  compared with what is shown. When it differs, an offer comes: a floating layer with the look of
+  the Notice of NAV-21.6 and full rounded ends, in the same place, with the icon `refresh-cw`,
+  `folders.changed` with the count of items added, changed and removed, the Button
+  `folders.changed.show` and the Icon button `common.close`. An act of the person's own makes no
+  difference to compare, so it makes no offer.
+  1. **Nothing moves until it is pressed.** The offer takes no focus and does not leave by itself.
+     The polite live region says it once, and again only when the count changes. A Notice takes its
+     place while it is shown.
+  2. **Pressed, the list shows what was read,** at once and without a load of the page: with the
+     same order, view and place of the scroll. An item enters, leaves or slides as UXQ-5.1 says. An
+     added item carries the chip `folders.changed.added` beside its name, and a changed one
+     `folders.changed.edited`, and the row or the card of each has the color of a selected one,
+     which fades after `delay.notice`; the chips stay until the folder is opened again. When none
+     of them is in sight, the first comes into it. The focus goes to it, or to the `h1` when items
+     only left.
+  3. **Closed,** the offer comes back only with another change.
+  4. **When the reading is refused,** the offer has no count, and the Button shows what the opening
+     of that folder answers now.
+  5. **The finish is that of the application** (UXQ-5), and the approved sketch is its least: the offer rises 8 px and fades in as a dialog
+     does, and goes the same way back; under reduced motion only its opacity changes. Under 640 px
+     it stands over the bottom bar, in one line in the languages of Ceyx, and each control is 44 px.
 
 ## The texts of the finished screens
 
@@ -101,6 +125,10 @@ In the subset of ICU MessageFormat of ENG-3.17.
 | `activity.own.what` | Only what you did | Solo lo que hizo usted | NAV-21.13 |
 | `signin.panel` | Your company's data, in one place. | Los datos de su empresa, en un solo lugar. | NAV-21.14 |
 | `signin.what` | Sign in to see your dashboards. | Inicie sesión para ver sus tableros. | NAV-21.14 |
+| `folders.changed` | {count, plural, =0 {This folder changed} one {# change in this folder} other {# changes in this folder}} | {count, plural, =0 {Esta carpeta cambió} one {# cambio en esta carpeta} many {# cambios en esta carpeta} other {# cambios en esta carpeta}} | NAV-21.17 |
+| `folders.changed.show` | Show | Ver | NAV-21.17 |
+| `folders.changed.added` | New | Nuevo | NAV-21.17 |
+| `folders.changed.edited` | Changed | Cambió | NAV-21.17 |
 
 ## Test cases
 
@@ -121,3 +149,9 @@ In the subset of ICU MessageFormat of ENG-3.17.
 | 13 | An administrator opens `/activity` | The request holds `person`; only their own acts | NAV-21.13 |
 | 14 | Sign-in at 1 440, 834 and 390 px, with and without a logo, and in high contrast | Two halves; a band and the form; no drawing in high contrast | NAV-21.14 |
 | 15 | The choice of the theme through the keyboard | A radio group: the arrows choose and the theme changes at once | NAV-21.15 |
+| 16 | Another person adds an item to the open folder and renames one | "2 changes in this folder"; no row moved, no focus taken; said once | NAV-21.17 |
+| 17 | "Show" pressed | The new item with "New" and the renamed one with "Changed", both tinted; the scroll where it was; the focus on the first of them | NAV-21.17 |
+| 18 | The person's own rename; 30 changes of others within 5 s | No offer; one more reading at most, and one offer with their count | NAV-21.17 |
+| 19 | The offer closed; then another change; then "Undo" offered by a Notice | Nothing until that change; the offer again; the Notice in its place, then the offer | NAV-21.17 |
+| 20 | The open folder deleted by another person | "This folder changed"; "Show" gives what its address answers | NAV-21.17 |
+| 21 | The offer at 390 px in Spanish, in both themes, and with reduced motion | One line over the bottom bar; only its opacity changes | NAV-21.17 |
