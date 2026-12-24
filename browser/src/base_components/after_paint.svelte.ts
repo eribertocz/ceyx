@@ -5,6 +5,8 @@
  */
 import { untrack } from "svelte";
 
+import { movementsOf } from "../design_layer";
+
 /** Run `act` once the page has painted what changed until now; the returned function cancels it. */
 export function afterPaint(act: () => void): () => void {
   let task: ReturnType<typeof setTimeout> | undefined;
@@ -47,21 +49,9 @@ export function afterDrawn(act: () => void): () => void {
   };
 }
 
-/** Whether `animation` moves something now, and ends: the marks of waiting turn without end. */
-function isMoving(animation: Animation): boolean {
-  return (
-    animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity
-  );
-}
-
-/** The movements of the page that run now, but for the marks of waiting. */
-function movements(): Animation[] {
-  return (document.getAnimations?.() ?? []).filter(isMoving);
-}
-
 /** Whether something of the page moves now: work in the middle of it is done in shorter tasks. */
 export function isAnythingMoving(): boolean {
-  return movements().length > 0;
+  return movementsOf(document).length > 0;
 }
 
 /** What a person does that ends a wait for a movement. */
@@ -74,7 +64,7 @@ const PRESSES = ["pointerdown", "keydown", "wheel"] as const;
  * returned function cancels it.
  */
 export function afterMovement(act: () => void): () => void {
-  const moving = movements();
+  const moving = movementsOf(document);
   if (moving.length === 0) {
     act();
     return () => undefined;

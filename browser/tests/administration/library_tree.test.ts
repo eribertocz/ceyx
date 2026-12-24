@@ -388,6 +388,31 @@ describe("what changed is read again, and nothing else (NAV-18.1)", () => {
     expect(tree.failure).toBeUndefined();
   });
 
+  test("nav_18_1_a_screen_that_asks_as_the_last_read_ends_has_its_pages_read", async () => {
+    /** A library whose pages hold one folder, so that a read is made of short moments only. */
+    class ShortPages extends Library {
+      override fetch(url: string, init: RequestInit): Promise<Response> {
+        return super.fetch(url.replace(/limit=\d+/u, "limit=1"), init);
+      }
+    }
+    for (let moment = 0; moment < 80; moment += 1) {
+      const names = ["Alpha", "Beta", "Zeta"];
+      const library = new ShortPages(
+        names.map((name) => folder(`f_${name.toLowerCase()}`, name, ["view"])),
+      );
+      const tree = treeOf(library);
+      tree.follow();
+      tree.leave();
+      // The read ends after the page under way: the person comes back in each moment around it.
+      for (let passed = 0; passed < moment; passed += 1) {
+        await Promise.resolve();
+      }
+      tree.follow();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(tree.tree.isWhole, `back after ${String(moment)} moments`).toBe(true);
+    }
+  });
+
   test("con_14_9_events_missed_mark_every_folder", async () => {
     const { library, tree } = await read3();
     const open = await read(library, "f_alpha");

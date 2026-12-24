@@ -52,16 +52,66 @@ describe("the reading of a long answer (PRF-3.26)", () => {
     });
   });
 
-  test("uxq_5_3_while_something_moves_each_turn_waits_for_a_paint", async () => {
+  /** The turns of a page of 200 items that wait for a paint while something moves. */
+  const PAINTS = 2 + LONGEST_PAGE / ITEMS_AT_ONCE - 1;
+
+  /** A page on which something moves until `endTime`, and which hears `events`. */
+  function moving(endTime: number, visibilityState = "visible", events = new EventTarget()) {
+    const animation = { playState: "running", effect: { getComputedTiming: () => ({ endTime }) } };
+    return {
+      visibilityState,
+      getAnimations: () => [animation],
+      addEventListener: events.addEventListener.bind(events),
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+  }
+
+  /** Counts the paints asked for, each of which does `paint`. */
+  function countPaints(paint: (draw: () => void) => void): () => number {
     let paints = 0;
-    vi.stubGlobal("document", { getAnimations: () => [{}] });
     vi.stubGlobal("requestAnimationFrame", (draw: () => void) => {
       paints += 1;
+      paint(draw);
+    });
+    return () => paints;
+  }
+
+  test("uxq_5_3_while_something_moves_each_turn_waits_for_a_paint", async () => {
+    vi.stubGlobal("document", moving(200));
+    const paints = countPaints((draw) => {
       draw();
     });
-    const betweenItems = LONGEST_PAGE / ITEMS_AT_ONCE - 1;
     expect(await readPage(LONGEST_PAGE)).toEqual({ items: LONGEST_PAGE, gaveWay: 0 });
-    expect(paints).toBe(2 + betweenItems);
+    expect(paints()).toBe(PAINTS);
+  });
+
+  test("uxq_5_3_a_mark_of_waiting_is_no_movement_to_wait_for", async () => {
+    vi.stubGlobal("document", moving(Infinity));
+    const paints = countPaints((draw) => {
+      draw();
+    });
+    expect(await readPage(LONGEST_PAGE)).toEqual({ items: LONGEST_PAGE, gaveWay: PAINTS });
+    expect(paints()).toBe(0);
+  });
+
+  test("prf_3_26_a_page_nobody_sees_is_read_without_a_paint", async () => {
+    vi.stubGlobal("document", moving(200, "hidden"));
+    const paints = countPaints(() => undefined);
+    expect(await readPage(LONGEST_PAGE)).toEqual({ items: LONGEST_PAGE, gaveWay: PAINTS });
+    expect(paints()).toBe(0);
+  });
+
+  test("prf_3_26_a_page_hidden_while_it_waits_for_a_paint_goes_on", async () => {
+    const events = new EventTarget();
+    const page = moving(200, "visible", events);
+    vi.stubGlobal("document", page);
+    const paints = countPaints(() => {
+      page.visibilityState = "hidden";
+      events.dispatchEvent(new Event("visibilitychange"));
+    });
+    const read = await readPage(LONGEST_PAGE);
+    expect(read).toEqual({ items: LONGEST_PAGE, gaveWay: PAINTS - 1 });
+    expect(paints()).toBe(1);
   });
 
   test("prf_3_26_a_short_answer_is_read_at_once", async () => {

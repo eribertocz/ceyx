@@ -212,26 +212,32 @@ export class LibraryTree {
     }
   }
 
-  /** Reads the pages that are left, one at a time, while a screen follows them. */
+  /**
+   * Reads the pages that are left, one at a time, while a screen follows them. It looks again once it
+   * ended: a screen may have asked for them in that moment.
+   */
   #readPages(): Promise<void> {
     const again = () => this.#readPages();
-    this.#reading ??= this.#read(() => this.#readFollowed(), again).finally(() => {
-      this.#reading = undefined;
-    });
+    this.#reading ??= this.#read(() => this.#readFollowed(), again)
+      .finally(() => {
+        this.#reading = undefined;
+      })
+      .then(() => (this.#isLeft() ? this.#readPages() : undefined));
     return this.#reading;
   }
 
   /** Reads page after page, each after what the screen asked for by itself. */
   async #readFollowed(): Promise<void> {
-    while (this.#isFollowed && !this.#isDone() && this.failure === undefined) {
+    while (this.#isLeft()) {
       await Promise.all(this.#asked.values());
       await this.#readPage();
     }
   }
 
-  /** Whether every page was read. */
-  #isDone(): boolean {
-    return this.tree.isWhole && this.#next === undefined;
+  /** Whether a page is left to read, and a screen follows them. */
+  #isLeft(): boolean {
+    const isDone = this.tree.isWhole && this.#next === undefined;
+    return this.#isFollowed && !isDone && this.failure === undefined;
   }
 
   /** Reads the next page into the tree, or into the one that takes its place after the last one. */

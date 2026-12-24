@@ -155,13 +155,17 @@
 
   onMount(() => {
     // What a press may need later is made ready once the first screen came in and nothing moves.
-    let stop = afterPaint(() => {
-      stop = afterMovement(() => {
-        prepareLayers();
-        stop = readyIcons(afterMovement);
-      });
-    });
-    return () => stop();
+    const stops: (() => void)[] = [];
+    const afterFirstScreen = (): void => {
+      prepareLayers();
+      stops.push(readyIcons(afterMovement));
+    };
+    stops.push(afterPaint(() => stops.push(afterMovement(afterFirstScreen))));
+    return () => {
+      for (const stop of stops) {
+        stop();
+      }
+    };
   });
 
   onMount(() =>
