@@ -33,8 +33,9 @@ Thirteen issues, one for each area, medium or large (FLU-4.3): one session, one 
 | 2 | Sign-in | #819 (replaces #804) | REL-5 | Large | `spec/delivery-contracts` | #816 |
 | 2 | Screens | #810 (replaces #776) | REL-6, UXQ | Large | `spec/delivery-contracts` | #816, #824 |
 | 3 | Observability | #805 | ADM-6.4, ADM-6.8 to ADM-6.15, CON-33.4 | Medium | — | #803, #801 |
-| 3 | Storage and library at size | #806 | STO-3.13, STO-11.17, CON-17.9 | Medium | `spec/at-size` | #801, #803, #796 |
+| 3 | Storage and library at size | #830 (replaces #806) | STO-3.13, STO-11.17, CON-17.9, PRF-8.4 | Medium | `spec/at-size` | #801, #803, #796 |
 | 3 | CI and release | #807 | CIN-3.19, CIN-4.2 | Medium | — | #773, #793, #796 |
+| 3 | Records on any runner | #832 | PRF-8.3 | Medium | — | #796, #830 |
 | 3 | Fluidity | #822 | PRF-8.5, UXQ-1.3, UXQ-5.3, UXQ-6.2 | Medium | — | #824, #810, #796 |
 
 **The plan was approved on 2026-12-23**, with up to five sessions at once. The maintainer chose the
