@@ -287,13 +287,32 @@ sheet itself belongs to C6 and is not repeated.
 
 ## REL-6 The screens
 
-- **REL-6.1.** **The Sign-in screen with several issuers.** In place of the one button of
-  NAV-13.2, one button for each issuer in the order received, `space.8` apart: the first Primary,
-  the others Secondary, each with the icon `log-in` and the text `signin.with` ("Sign in with
-  {name}"). Each goes to `GET /signin` with its `issuer`. From a press until the page leaves that
-  button is busy and the others disabled. After "Could not sign in" the texts do not change. The `h1`
-  is `signin.choose` and, under it, in place of `signin.what` (NAV-21.14), the name of the
-  installation. With one issuer the screen is that of NAV-21.14.
+- **REL-6.1.** **The Sign-in screen with several issuers.** The `h1` is `signin.choose` and, under it, in place
+  of `signin.what` (NAV-21.14), the name of the installation. In place of the one button of NAV-13.2 there is
+  one card (`surface`, `border`, `shadow.raised`, corners of 20 px: `radius.panel` and `space.8`) with a list: one row for each issuer, in the
+  order received, all alike. The second sketch, which the maintainer approved on 2026-12-24, is
+  the least it must be: the finish goes beyond it (DSG-12, UXQ-6). The maintainer approved the real
+  screen on 2026-12-24 (FLU-6.7).
+  1. **A row** is one button as wide as the card and at least 68 px high: a square of 48 px with round corners and the
+     initials of the name (NAV-3.11) in `chip-filter`, for decoration; the name, whole, on as many lines as it needs;
+     and `chevron-right`. A thin line in `border` parts it from the next, from where the names start. Its accessible name is
+     `signin.with` ("Sign in with {name}").
+  2. **Pointed at or focused,** a row takes the surface of `chip-filter`, its square the light of the hero (`hero-glow` to
+     `hero-surface`), which grows to its size from 0.92, and its chevron moves 4 px to the end. That surface is one for the whole card: it slides from row to row (UXQ-5.1) and
+     fades when the pointer leaves. With the keyboard the row has the focus ring too; Tab goes from row to row.
+  3. **Pressed,** it goes to `GET /signin` with its `issuer`. Until the page leaves, it keeps that surface, its
+     chevron turns into the mark of waiting with a fade, and the other rows are disabled and fade back. After "Could not sign in" the texts do not change; during "Too many attempts" every
+     row is disabled until the count reaches 0.
+  4. **At the start** the `h1`, the name of the installation and the rows come one after another (UXQ-5.1), and each
+     row can be pressed from its first frame.
+  5. **A light follows the choice.** While a row has the surface, a soft light in `hero-glow` stands behind the card at the
+     height of that row, wider than the card and 224 px high, at 28 % in the light theme and 60 % in the dark one, and, where the hero is one half of the screen (NAV-21.14), another stands in
+     it at the same height, and its drawing moves 6 px up and to the end. Both go with the surface from row to row and fade
+     with it. They are decoration: hidden from assistive technology, never in the way of the pointer, never a reason to
+     scroll, and every text over them keeps its contrast; the help line stands 32 px under the card. Under high contrast and forced colors there is none.
+     Under reduced motion they fade in at their place and nothing else moves.
+
+  With one issuer the screen is that of NAV-21.14.
 - **REL-6.2.** **Whose person.** Where Administration lists or opens a person and there are
   several issuers, the host of the person's issuer is shown under their name in `text-muted`.
   Health then shows one row for each identity provider, with its `name`; with one issuer it stays
@@ -314,7 +333,7 @@ sheet itself belongs to C6 and is not repeated.
 
 | Key | English | Spanish |
 |---|---|---|
-| `signin.choose` | Choose your account | Elija su cuenta |
+| `signin.choose` | Choose your company | Elija su empresa |
 | `signin.with` | Sign in with {name} | Entrar con {name} |
 | `frame.read_only` | Ceyx is read-only now: nothing can be saved | Ceyx está en modo de solo lectura: no se puede guardar nada |
 
@@ -355,7 +374,9 @@ sheet itself belongs to C6 and is not repeated.
 | 27 | An entry removed and the server restarted | Its sessions end at their next use; the others go on | REL-5.6 |
 | 28 | A start with the second issuer down; with both down | It starts and signs in with the first, and with the second once it answers; it does not start | REL-5.7 |
 | 29 | `GET /installation` with one issuer; with two | No `issuers`; the two in order, with no address | REL-5.8 |
-| 30 | The Sign-in screen with 1, 2 and 8 issuers at 390 and 1 440 px | Equal to its images; the keyboard reaches each button in order | REL-6.1 |
+| 30 | The Sign-in screen with 1, 2 and 8 issuers at 390 and 1 440 px | Equal to its images; the keyboard reaches each row in order | REL-6.1 |
+| 30a | A row pressed; a row pressed while the rows still come; reduced motion | It waits and the others are disabled; it goes at once; every row is there from the first frame | REL-6.1, UXQ-5.1 |
+| 30b | The light with the first and the last of 8 rows, at 390 and 1 440 px, in the four appearances and under reduced motion | At the height of its row and in its half; the page does not scroll more than without it; every text keeps its contrast; none under high contrast and forced colors | REL-6.1, UXQ-5.1 |
 | 31 | The server goes read-only with a screen open, and comes back | The line within 5 seconds, announced once; it goes by itself | REL-6.3, REL-6.4 |
 | 32 | A stream opened on a server that writes; on one that is read-only; one opened again with the cursor of 3 events ago | `read_only_changed` first, with `false`; with `true`; first, and then the 3 events | REL-6.4 |
 | 33 | An act refused by a read-only server while the stream is held by one that writes; then an act accepted | The line at once; it goes | REL-6.4 |

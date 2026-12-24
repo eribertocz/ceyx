@@ -27,11 +27,20 @@
   cursor: pointer;
 }
 
-/* What is pressed says its act in the bold weight; a field and an option do not. */
+/*
+ * What is pressed says its act in the bold weight; a field and an option do not. Its text is on one
+ * line, and on as many as it needs where the place is narrower, such as the name of a company: it
+ * never leaves its button (DSG-6.1).
+ */
 .ceyx-button {
+  min-inline-size: fit-content;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--row);
+  padding-block: var(--space-2);
   padding-inline: var(--space-16);
   font-weight: var(--font-size-panel-title-font-weight);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /*
@@ -270,6 +279,11 @@ a.ceyx-option {
     block-size: var(--row-comfortable);
     min-block-size: var(--row-comfortable);
     min-inline-size: var(--row-comfortable);
+  }
+
+  .ceyx-button {
+    min-inline-size: fit-content;
+    block-size: auto;
   }
 
   .ceyx-icon-button {

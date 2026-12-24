@@ -26,6 +26,8 @@ export interface MovementPlayed {
   readonly duration: number;
   /** Its easing, as CSS. */
   readonly easing: string;
+  /** How long after now it starts, in milliseconds, where it stays until then; at once if absent. */
+  readonly delay?: number;
 }
 
 /** The frame of `state`, without what reduced motion does not move. */
@@ -49,5 +51,6 @@ export function play(element: Element, movement: MovementPlayed): Animation | un
   return element.animate([from, frameOf(movement.to, isReduced)], {
     duration: isReduced ? Math.min(movement.duration, TOUCH_DURATION) : movement.duration,
     easing: movement.easing,
+    ...(movement.delay === undefined ? {} : { delay: movement.delay, fill: "backwards" }),
   });
 }

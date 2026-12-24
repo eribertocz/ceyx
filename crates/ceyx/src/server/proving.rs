@@ -2,7 +2,8 @@
 //! every minute while the server is read-only (ADM-6.6, STO-4.16) or while the last proof
 //! decided nothing. A proof that fails makes the server read-only and one that passes ends the
 //! mode, in the [`GuardedStore`] every read and write of the server goes through; the proof
-//! itself goes through the store. Every wait is a sleep of the clock port (ENG-4.2).
+//! itself goes through the store. Each change of mode goes at once to the event streams the
+//! server holds (REL-6.4). Every wait is a sleep of the clock port (ENG-4.2).
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -86,6 +87,10 @@ pub(crate) async fn keep_proving(shared: &'static Shared) {
             return;
         }
         let proved = shared.proving.prove(|| shared.clock.wall_time()).await;
+        // Only a broken lock fails here, and it ends every stream at its next change.
+        let _told = shared
+            .streams
+            .read_only_changed(shared.proving.is_read_only());
         wait = match proved.outcome {
             Ok(()) => PROOF_EVERY,
             Err(failure) => {

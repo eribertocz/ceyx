@@ -42,8 +42,14 @@ export async function contentsDrawn(page: Page): Promise<void> {
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
 }
 
-/** Makes the window as high as the page, so that the whole screen is in its image. */
+/**
+ * Makes the window as high as the page, so that the whole screen is in its image: as high as it is
+ * with its own fonts, whose names may take more lines than those of the fonts before them.
+ */
 export async function fitHeight(page: Page, width: number): Promise<void> {
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const height = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return document.documentElement.scrollHeight;
+  });
   await page.setViewportSize({ width, height: Math.max(height, 900) });
 }

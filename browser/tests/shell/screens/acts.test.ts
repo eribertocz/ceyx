@@ -342,6 +342,7 @@ describe("the places of the items (NAV-16.3)", () => {
         person: { id: PERSON } as unknown as PersonDocument,
         held: { may: [], areas: [] },
         formats: "en-US",
+        severalIssuers: false,
         showPath: vi.fn<FolderPorts["showPath"]>(),
       },
     );

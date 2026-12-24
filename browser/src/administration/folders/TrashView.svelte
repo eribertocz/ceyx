@@ -12,7 +12,7 @@
   import { widthOf } from "../../design_layer";
   import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
   import { recover } from "./done";
-  import { entryItem, folderItem, type LibraryItem } from "./items";
+  import { entryItem, folderItem, keyOf, type LibraryItem } from "./items";
   import { FolderNames } from "./names.svelte";
   import type { FolderPorts } from "./ports";
   import { TrashLists } from "./trash.svelte";
@@ -30,6 +30,8 @@
   const ports = untrack(() => properties.ports);
   const lists = new TrashLists(ports.calls);
   const names = new FolderNames(ports.calls);
+  /** The items being recovered, by their key. */
+  const recovering = new Set<string>();
   let viewportWidth = $state(globalThis.innerWidth);
   let heading: HTMLElement | undefined = $state();
   let screen: HTMLElement | undefined = $state();
@@ -45,10 +47,14 @@
   });
 
   /**
-   * Recovers `item`: its row leaves, and the focus goes to the Button of the row that takes its
+   * Recovers `item`, once however often it is pressed (UXQ-1.6): its row leaves, and the focus goes to the Button of the row that takes its
    * place, else to the heading (DSG-5.8).
    */
   async function bringBack(item: LibraryItem): Promise<void> {
+    if (recovering.has(keyOf(item))) {
+      return;
+    }
+    recovering.add(keyOf(item));
     const buttons = (): HTMLElement[] => [
       ...(screen?.querySelectorAll<HTMLElement>("[data-key] button") ?? []),
     ];
@@ -56,11 +62,19 @@
     await recover(ports, item, (done) => {
       lists.recovered(done);
     });
+    recovering.delete(keyOf(item));
     await tick();
     if (index >= 0 && !buttons().some((button) => button === document.activeElement)) {
       (buttons()[Math.min(index, buttons().length - 1)] ?? heading)?.focus();
     }
   }
+
+  // The entries stand under the folders, however many they are: drawn once those are there, they
+  // never move (UXQ-1.2).
+  let areFoldersRead = $state(false);
+  $effect(() => {
+    areFoldersRead ||= lists.folders.state !== "loading";
+  });
 
   onMount(() => {
     heading?.focus();
@@ -87,14 +101,16 @@
       {ports}
       onRecover={(item) => void bringBack(item)}
     />
-    <TrashSection
-      heading="trash.entries"
-      list={lists.entries}
-      itemOf={(value: EntryDocument) => entryItem(value)}
-      {narrow}
-      {names}
-      {ports}
-      onRecover={(item) => void bringBack(item)}
-    />
+    {#if areFoldersRead}
+      <TrashSection
+        heading="trash.entries"
+        list={lists.entries}
+        itemOf={(value: EntryDocument) => entryItem(value)}
+        {narrow}
+        {names}
+        {ports}
+        onRecover={(item) => void bringBack(item)}
+      />
+    {/if}
   {/if}
 </div>

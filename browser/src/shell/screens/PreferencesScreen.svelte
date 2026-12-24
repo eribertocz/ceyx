@@ -7,5 +7,5 @@
 </script>
 
 {#if context.preferences !== undefined}
-  <Preferences source={context.preferences} />
+  <Preferences source={context.preferences} announcer={context.signedIn.announcer} />
 {/if}

@@ -29,7 +29,7 @@ const SCENES: readonly (readonly [Scene, (t: TextOf) => string])[] = [
   ["admin-library", () => "Weekly report"],
   ["activity", (t) => t("activity.act.rename")],
   ["admin-people", () => "Mariana Rojas"],
-  ["admin-people-loading", (t) => t("admin.people.personal_folders")],
+  ["admin-people-loading", (t) => t("admin.area.people")],
   ["admin-people-empty", (t) => t("admin.people.personal_folders.empty")],
   ["admin-people-failed", (t) => t("connection.lost")],
   ["admin-activity", (t) => t("activity.former_member")],

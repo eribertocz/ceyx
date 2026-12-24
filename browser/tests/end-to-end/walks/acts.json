@@ -1,0 +1,956 @@
+{
+  "home": [
+    {
+      "icon": "ellipsis",
+      "text": "Actions for {name}"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "none",
+      "text": "Close"
+    },
+    {
+      "icon": "x",
+      "text": "Close"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "panel-left-open",
+      "text": "Expand the bar"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "keyboard",
+      "text": "Keyboard shortcuts"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "folder-input",
+      "text": "Move"
+    },
+    {
+      "icon": "trash",
+      "text": "Move to the trash bin"
+    },
+    {
+      "icon": "pin",
+      "text": "Pin to the side bar"
+    },
+    {
+      "icon": "settings-2",
+      "text": "Preferences"
+    },
+    {
+      "icon": "star",
+      "text": "Remove from favorites"
+    },
+    {
+      "icon": "badge-check",
+      "text": "Remove the reviewed mark"
+    },
+    {
+      "icon": "pencil",
+      "text": "Rename"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "log-out",
+      "text": "Sign out"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "tag",
+      "text": "Tags"
+    },
+    {
+      "icon": "trash",
+      "text": "Trash bin"
+    },
+    {
+      "icon": "pin",
+      "text": "Unpin"
+    },
+    {
+      "icon": "users",
+      "text": "Who can view, edit and manage"
+    },
+    {
+      "icon": "activity",
+      "text": "Your activity"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "search": [
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "folders": [
+    {
+      "icon": "ellipsis",
+      "text": "Actions for {name}"
+    },
+    {
+      "icon": "none",
+      "text": "Add"
+    },
+    {
+      "icon": "none",
+      "text": "Add the group"
+    },
+    {
+      "icon": "star",
+      "text": "Add to favorites"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "none",
+      "text": "Apply the change"
+    },
+    {
+      "icon": "none",
+      "text": "Cancel"
+    },
+    {
+      "icon": "none",
+      "text": "Choose a file"
+    },
+    {
+      "icon": "x",
+      "text": "Close"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "none",
+      "text": "Create the folder"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "none",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "file-up",
+      "text": "Import"
+    },
+    {
+      "icon": "none",
+      "text": "Import"
+    },
+    {
+      "icon": "none",
+      "text": "Last published"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "folder-input",
+      "text": "Move"
+    },
+    {
+      "icon": "none",
+      "text": "Move here"
+    },
+    {
+      "icon": "none",
+      "text": "Move to the trash bin"
+    },
+    {
+      "icon": "trash",
+      "text": "Move to the trash bin"
+    },
+    {
+      "icon": "none",
+      "text": "Name"
+    },
+    {
+      "icon": "folder-plus",
+      "text": "New folder"
+    },
+    {
+      "icon": "star",
+      "text": "Remove from favorites"
+    },
+    {
+      "icon": "badge-check",
+      "text": "Remove the reviewed mark"
+    },
+    {
+      "icon": "x",
+      "text": "Remove the tag {name}"
+    },
+    {
+      "icon": "none",
+      "text": "Rename"
+    },
+    {
+      "icon": "pencil",
+      "text": "Rename"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "none",
+      "text": "Save the tags"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "tag",
+      "text": "Tags"
+    },
+    {
+      "icon": "trash",
+      "text": "Trash bin"
+    },
+    {
+      "icon": "pin",
+      "text": "Unpin"
+    },
+    {
+      "icon": "users",
+      "text": "Who can view, edit and manage"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "trash": [
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "x",
+      "text": "Close"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "none",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "undo-2",
+      "text": "Recover"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Show it"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "administration-folders": [
+    {
+      "icon": "ellipsis",
+      "text": "Actions for {name}"
+    },
+    {
+      "icon": "none",
+      "text": "Activity"
+    },
+    {
+      "icon": "none",
+      "text": "Administration"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "none",
+      "text": "Folders"
+    },
+    {
+      "icon": "none",
+      "text": "Health"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "none",
+      "text": "Library"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "folder-plus",
+      "text": "New folder"
+    },
+    {
+      "icon": "none",
+      "text": "People"
+    },
+    {
+      "icon": "folder-output",
+      "text": "Reassign"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "administration-people": [
+    {
+      "icon": "ellipsis",
+      "text": "Actions for {name}"
+    },
+    {
+      "icon": "none",
+      "text": "Activity"
+    },
+    {
+      "icon": "none",
+      "text": "Administration"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "none",
+      "text": "Cancel"
+    },
+    {
+      "icon": "none",
+      "text": "Close"
+    },
+    {
+      "icon": "x",
+      "text": "Close"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "none",
+      "text": "End session"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "none",
+      "text": "Folders"
+    },
+    {
+      "icon": "none",
+      "text": "Forget {name}"
+    },
+    {
+      "icon": "user-x",
+      "text": "Forget this person"
+    },
+    {
+      "icon": "none",
+      "text": "Health"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "none",
+      "text": "Last sign-in"
+    },
+    {
+      "icon": "none",
+      "text": "Library"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "none",
+      "text": "Name"
+    },
+    {
+      "icon": "none",
+      "text": "People"
+    },
+    {
+      "icon": "none",
+      "text": "Reassign to {name}"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "activity",
+      "text": "See activity"
+    },
+    {
+      "icon": "monitor",
+      "text": "See sessions"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "administration-library": [
+    {
+      "icon": "ellipsis",
+      "text": "Actions for {name}"
+    },
+    {
+      "icon": "none",
+      "text": "Activity"
+    },
+    {
+      "icon": "none",
+      "text": "Administration"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "none",
+      "text": "Folders"
+    },
+    {
+      "icon": "none",
+      "text": "Health"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "none",
+      "text": "Library"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "folder",
+      "text": "Open its folder"
+    },
+    {
+      "icon": "none",
+      "text": "People"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "administration-activity": [
+    {
+      "icon": "none",
+      "text": "Activity"
+    },
+    {
+      "icon": "none",
+      "text": "Administration"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "x",
+      "text": "Close"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "download",
+      "text": "Download"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "none",
+      "text": "Folders"
+    },
+    {
+      "icon": "none",
+      "text": "Health"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "none",
+      "text": "Library"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "none",
+      "text": "People"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Show everyone"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "shield-check",
+      "text": "Verify the log"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "administration-health": [
+    {
+      "icon": "none",
+      "text": "Activity"
+    },
+    {
+      "icon": "none",
+      "text": "Administration"
+    },
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "copy",
+      "text": "Copy {name}"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "none",
+      "text": "Folders"
+    },
+    {
+      "icon": "none",
+      "text": "Health"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "none",
+      "text": "Library"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "none",
+      "text": "People"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Refresh"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "activity": [
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "preferences": [
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "sun",
+      "text": "Appearance"
+    },
+    {
+      "icon": "x",
+      "text": "Close"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "none",
+      "text": "End session"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "globe",
+      "text": "Language and formats"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    },
+    {
+      "icon": "monitor",
+      "text": "Your sessions"
+    }
+  ],
+  "not-found": [
+    {
+      "icon": "shield",
+      "text": "Administration"
+    },
+    {
+      "icon": "panel-left-close",
+      "text": "Collapse the bar"
+    },
+    {
+      "icon": "layout-dashboard",
+      "text": "Dashboards"
+    },
+    {
+      "icon": "star",
+      "text": "Favorites"
+    },
+    {
+      "icon": "none",
+      "text": "Go to Home"
+    },
+    {
+      "icon": "house",
+      "text": "Home"
+    },
+    {
+      "icon": "ellipsis",
+      "text": "More"
+    },
+    {
+      "icon": "search",
+      "text": "Search"
+    },
+    {
+      "icon": "none",
+      "text": "Skip to content"
+    },
+    {
+      "icon": "none",
+      "text": "Your menu"
+    }
+  ],
+  "sign-in": [
+    {
+      "icon": "copy",
+      "text": "Copy {name}"
+    },
+    {
+      "icon": "refresh-cw",
+      "text": "Retry"
+    },
+    {
+      "icon": "log-in",
+      "text": "Sign in"
+    },
+    {
+      "icon": "none",
+      "text": "Sign in with {name}"
+    }
+  ]
+}

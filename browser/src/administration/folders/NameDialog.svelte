@@ -45,8 +45,11 @@
   );
   const typed = $derived(name.trim());
 
-  /** Sends the act, once; its Primary Button is enabled only with a name. */
+  /** Sends the act, once, by its Primary Button or by Enter; only with a name. */
   async function act(): Promise<void> {
+    if (typed === "") {
+      return;
+    }
     const done = await run.send(() => properties.send(typed));
     if (done !== undefined) {
       properties.onDone(done);
@@ -64,6 +67,7 @@
       name = value;
       run.clear();
     }}
+    onEnter={() => void act()}
   />
   {#snippet buttons()}
     <DialogButtons

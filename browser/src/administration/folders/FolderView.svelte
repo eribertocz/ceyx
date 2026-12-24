@@ -170,7 +170,7 @@
     />
   {/if}
   <div class="main ceyx-part" bind:this={content}>
-    {#if narrow}<Breadcrumb {path} />{/if}
+    {#if narrow}<Breadcrumb {path} nested={properties.folder !== undefined} />{/if}
     <div class="ceyx-head">
       <h1 class="ceyx-title" tabindex="-1" bind:this={heading}>{title}</h1>
       <Toolbar

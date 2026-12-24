@@ -1,12 +1,14 @@
 <!--
   Forget a person (NAV-15.4, CON-19.3): an `alertdialog`, which Escape does not close, that says
   `admin.people.forget.what` and acts only by its Button `admin.people.forget.confirm`,
-  drawn as what takes something away, with the first focus on Cancel (DSG-12.6).
+  drawn as what takes something away, under the host of their identity provider where there are
+  several (REL-6.2), with the first focus on Cancel (DSG-12.6).
 -->
 <script lang="ts">
   import { Dialog, catalogInUse, textIn } from "../../base_components";
   import { PersonName } from "../../server_client/calls/index";
   import DialogButtons from "../folders/DialogButtons.svelte";
+  import Issuer from "../folders/Issuer.svelte";
   import type { FolderPorts } from "../folders/ports";
   import { ActRun } from "../folders/run.svelte";
   import { personText, type AdminPerson } from "./person";
@@ -45,6 +47,7 @@
   <p class="ceyx-muted">
     {textIn(catalog, { key: "admin.people.forget.what", arguments: { name } })}
   </p>
+  <Issuer id={properties.person.id} ports={properties.ports} />
   {#snippet buttons()}
     <DialogButtons
       removes={true}

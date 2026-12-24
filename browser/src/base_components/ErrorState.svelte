@@ -36,7 +36,7 @@
       <Identifier value={requestId} />
     </p>
   {/if}
-  <Button text="common.retry" onActivate={onRetry} />
+  <Button text="common.retry" icon="refresh-cw" onActivate={onRetry} />
 </div>
 
 <style>

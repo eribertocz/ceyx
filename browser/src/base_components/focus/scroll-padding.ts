@@ -22,7 +22,10 @@ export const COVERS_ATTRIBUTE = "data-covers";
 export interface CoveringArea {
   /** The edge it covers. */
   readonly edge: Edge;
-  /** Its height for the top and bottom edges, its width for the left and right ones. */
+  /**
+   * Its height for the top and bottom edges, its width for the left and right ones, with the room
+   * between it and the edge when it floats.
+   */
   readonly size: number;
 }
 
@@ -50,7 +53,9 @@ export function coveringAreasOf(container: ParentNode): readonly CoveringArea[] 
     const edge = element.getAttribute(COVERS_ATTRIBUTE);
     if (isEdge(edge)) {
       const box = element.getBoundingClientRect();
-      areas.push({ edge, size: edge === "top" || edge === "bottom" ? box.height : box.width });
+      const size = edge === "top" || edge === "bottom" ? box.height : box.width;
+      const room = Number.parseFloat(getComputedStyle(element)[edge]);
+      areas.push({ edge, size: size + (Number.isFinite(room) ? room : 0) });
     }
   }
   return areas;

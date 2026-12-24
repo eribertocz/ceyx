@@ -4,9 +4,14 @@
 // focus to what opened a dialog once it closes (DSG-10.3).
 import { cleanup, render, waitFor } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { Dialog, focusAfterRemoval, scrollPaddingOf } from "../../src/base_components";
+import {
+  Dialog,
+  coveringAreasOf,
+  focusAfterRemoval,
+  scrollPaddingOf,
+} from "../../src/base_components";
 import { FocusReturn } from "../../src/base_components/focus";
 
 /** A container with a heading and a list of `count` items, each a button. */
@@ -77,6 +82,20 @@ describe("the focus is never covered (DSG-5.7)", () => {
         { edge: "left", size: 120 },
       ]),
     ).toEqual({ top: 76, right: 0, bottom: 56, left: 120 });
+  });
+
+  test("uxq_1_5_a_bar_that_floats_covers_the_room_between_it_and_the_edge_too", () => {
+    document.body.innerHTML = `<header data-covers="top"></header>
+      <nav data-covers="bottom" style="position: fixed; bottom: 12px"></nav>`;
+    const height = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 390, 64));
+    expect(coveringAreasOf(document)).toEqual([
+      { edge: "top", size: 64 },
+      { edge: "bottom", size: 76 },
+    ]);
+    height.mockRestore();
+    document.body.innerHTML = "";
   });
 
   test("dsg_5_7_a_scrolling_area_without_covering_areas_has_no_scroll_padding", () => {

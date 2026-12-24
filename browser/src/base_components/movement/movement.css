@@ -88,6 +88,79 @@
   }
 }
 
+/*
+ * The choices of a screen (REL-6.1): the row that is pointed at changes its colors by the opacity of
+ * their layers, and its chevron goes 4 px to the end; the surface behind it shrinks with its press.
+ */
+.ceyx-choices .item::before,
+.ceyx-choices .square::after,
+.ceyx-choices .end > *,
+.ceyx-choices .choice > * {
+  transition: opacity var(--duration-touch) var(--easing-enter);
+}
+
+/* The light that follows a choice comes and goes with a fade; it goes from where it is to its row. */
+.ceyx-light {
+  transition: opacity var(--duration-open) var(--easing-enter);
+}
+
+.ceyx-choices .mark {
+  transition:
+    opacity var(--duration-touch) var(--easing-exit),
+    scale var(--duration-touch) var(--easing-exit);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .ceyx-choices .choice > .end {
+    transition:
+      opacity var(--duration-touch) var(--easing-enter),
+      transform var(--duration-touch) var(--easing-enter);
+  }
+
+  :root:not([data-motion="reduced"]) .ceyx-light:not([data-still]) {
+    transition:
+      opacity var(--duration-open) var(--easing-enter),
+      transform var(--duration-move) var(--easing-enter);
+  }
+
+  /* The square of the row grows to its size as its light comes. */
+  :root:not([data-motion="reduced"]) .ceyx-choices .square::after {
+    scale: 0.92;
+    transition:
+      opacity var(--duration-touch) var(--easing-enter),
+      scale var(--duration-touch) var(--easing-enter);
+  }
+
+  :root:not([data-motion="reduced"]) .ceyx-choices .item[data-lit] .square::after {
+    scale: 1;
+  }
+
+  /* The drawing of the hero goes up and to the end while a light stands in it. */
+  :root:not([data-motion="reduced"]) .ceyx-hero > [data-part="drawing"] {
+    transition: transform var(--duration-move) var(--easing-enter);
+  }
+
+  :root:not([data-motion="reduced"])
+    .ceyx-hero:has(> .ceyx-light[data-lit])
+    > [data-part="drawing"] {
+    transform: translate(
+      calc(var(--space-4) + var(--space-2)),
+      calc(var(--space-4) * -1 - var(--space-2))
+    );
+  }
+
+  :root:not([data-motion="reduced"]) .ceyx-choices .item[data-lit] .end {
+    transform: translateX(var(--space-4));
+  }
+
+  :root:not([data-motion="reduced"])
+    .ceyx-choices
+    .mark:has(+ .choice:active:not(:disabled, [data-busy])) {
+    scale: 0.98;
+    transition: none;
+  }
+}
+
 /* What was awaited takes the place of its skeleton. */
 .ceyx-arrives {
   transition: opacity var(--duration-touch) var(--easing-enter);

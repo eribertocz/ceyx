@@ -44,7 +44,7 @@ function readsOf(ports: Ports, may: readonly string[] = []): AddressReads {
   return {
     folder: (folder, signal) => library.folder(folder, "act", signal),
     entry: (entry, signal) => library.entry(entry, "act", signal),
-    may: () => Promise.resolve(may),
+    may: () => Promise.resolve({ kind: "document", value: may }),
   };
 }
 

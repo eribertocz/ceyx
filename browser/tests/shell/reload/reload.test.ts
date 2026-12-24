@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import type { Ports } from "../../../src/server_client";
 import { versionHeardPorts } from "../../../src/server_client";
 import { startShell } from "../../../src/shell";

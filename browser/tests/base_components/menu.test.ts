@@ -7,10 +7,12 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import "./resize_observer";
+import { REST_DELAY } from "../../src/base_components/timing";
 import ItemMenu from "./ItemMenu.svelte";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("the menu of an item (NAV-18.4)", () => {
@@ -53,6 +55,25 @@ describe("the menu of an item (NAV-18.4)", () => {
     expect(document.getElementById(describedBy)?.textContent).toContain(
       "You can pin up to 20 items. Unpin one first.",
     );
+  });
+
+  test("uxq_1_4_the_tooltip_of_a_menu_button_does_not_come_over_its_open_menu", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const view = render(ItemMenu);
+    const trigger = view.getByRole("button", { name: "Actions for Budget review" });
+    const holder = trigger.closest("[data-component='tooltip']") as HTMLElement;
+    const tip = (): boolean => !(holder.querySelector("[role='tooltip']") as HTMLElement).hidden;
+    const point = async (): Promise<void> => {
+      await fireEvent.pointerLeave(holder);
+      await fireEvent.pointerEnter(holder);
+      await vi.advanceTimersByTimeAsync(REST_DELAY * 2);
+    };
+    await point();
+    expect(tip()).toBe(true);
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    await vi.waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("true"));
+    await point();
+    expect(tip()).toBe(false);
   });
 
   test("nav_18_4_the_screen_opens_the_menu_as_shift_f10_on_a_row_does", async () => {

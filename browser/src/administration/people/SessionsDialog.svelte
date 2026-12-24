@@ -4,7 +4,8 @@
   marked "This device" and has no button; any other has "End session", which ends it and leaves
   "Session ended" in its place, the focus going to the session beside it (DSG-5.8). Without any,
   "No results". Without room, the button
-  is under the two moments.
+  is under the two moments. Where there are several identity providers, it starts with the person and
+  the host of theirs (REL-6.2).
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
@@ -21,10 +22,11 @@
   } from "../../base_components";
   import { PersonName } from "../../server_client/calls/index";
   import { momentText } from "../folders/dates";
+  import Issuer from "../folders/Issuer.svelte";
   import type { FolderPorts } from "../folders/ports";
   import RefusalLine from "../folders/RefusalLine.svelte";
   import { focusBeside } from "./focus";
-  import type { AdminPerson } from "./person";
+  import { personText, type AdminPerson } from "./person";
   import { DEVICE_ICONS, DEVICE_TEXTS, PersonSessions, type SessionRow } from "./sessions.svelte";
 
   /** The skeleton rows of a list being read. */
@@ -67,6 +69,12 @@
 </script>
 
 <Dialog title="admin.people.sessions" icon="monitor" open={true} onClose={close}>
+  {#if properties.ports.severalIssuers}
+    <p class="ceyx-stack">
+      <span class="ceyx-strong">{personText(properties.person)}</span>
+      <Issuer id={properties.person.id} ports={properties.ports} />
+    </p>
+  {/if}
   {#if sessions.state === "loading"}
     <div class="loading" aria-busy="true">
       {#each SKELETON_ROWS as row (row)}<span class="ceyx-skeleton line"></span>{/each}
