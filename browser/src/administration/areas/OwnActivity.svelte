@@ -20,10 +20,11 @@
     Tile,
     catalogInUse,
     textIn,
+    afterPaint,
   } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import type { ActivityRecordDocument } from "../../server_client/calls/index";
-  import { countOf, momentText } from "../folders/dates";
+  import { countOf, momentsIn } from "../folders/dates";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import {
     FIRST_FILTERS,
@@ -51,6 +52,7 @@
 
   const catalog = catalogInUse();
   const ports = untrack(() => properties.ports);
+  const moment = momentsIn(ports.formats);
   const timeZone = deviceTimeZone();
   let filters: ActivityFilters = $state(FIRST_FILTERS);
   let list = $state(listOf(FIRST_FILTERS));
@@ -80,8 +82,9 @@
   } as const;
 
   onMount(() => {
-    heading?.focus();
     reload();
+    // Once painted: before, the focus would lay the screen out in the task that draws it.
+    return afterPaint(() => heading?.focus());
   });
 
   /** The list `next` filters, of the person of the session alone (NAV-21.13). */
@@ -155,11 +158,11 @@
       {#snippet cell(record: ActivityRecordDocument, column: Column)}
         {#if column === "when" && narrow}
           <span class="ceyx-stack">
-            <span class="ceyx-strong">{momentText(record.at, ports.formats)}</span>
+            <span class="ceyx-strong">{moment(record.at)}</span>
             <span class="ceyx-second">{textIn(catalog, actText(record.act))}</span>
           </span>
         {:else if column === "when"}
-          <span class="ceyx-text ceyx-strong">{momentText(record.at, ports.formats)}</span>
+          <span class="ceyx-text ceyx-strong">{moment(record.at)}</span>
         {:else if column === "act"}
           <span class="ceyx-text">{textIn(catalog, actText(record.act))}</span>
         {:else if column === "object"}

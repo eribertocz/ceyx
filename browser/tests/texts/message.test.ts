@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { type MessageArguments, parseMessage } from "../../src/texts/index";
 import { formatMessage, pluralRuleOf } from "../../src/texts/format";
@@ -17,6 +17,16 @@ const MORE_EN = "{others, plural, one {and # more} other {and # more}}";
 const MORE_ES = "{others, plural, one {y # más} other {y # más}}";
 
 describe("the subset of ICU MessageFormat", () => {
+  test("prf_3_26_a_text_without_a_count_makes_no_plural_rules", () => {
+    const made = vi.spyOn(Intl, "PluralRules");
+    expect(format("Reviewed by {name}", "en", { name: "Ana" })).toBe("Reviewed by Ana");
+    expect(made).not.toHaveBeenCalled();
+    const outcome = format(MORE_EN, "en", { others: { count: 2, shown: "2" } });
+    expect(outcome).toBe("and 2 more");
+    expect(made).toHaveBeenCalledTimes(1);
+    made.mockRestore();
+  });
+
   test("eng_3_17_a_plain_argument_is_replaced_by_its_text", () => {
     expect(format("Request identifier: {id}", "en", { id: "r-1" })).toBe("Request identifier: r-1");
     expect(format("Example: { example }", "es", { example: "1.234,5" })).toBe("Example: 1.234,5");

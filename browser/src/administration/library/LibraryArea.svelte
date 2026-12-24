@@ -17,6 +17,7 @@
     MenuButton,
     SegmentedControl,
     Tile,
+    afterPaint,
     catalogInUse,
     textIn,
   } from "../../base_components";
@@ -46,6 +47,9 @@
   const ports = untrack(() => properties.ports);
   const names = new FolderNames(ports.calls);
   let shown: LibraryShown = $state("all");
+  /** What the list holds: it follows the choice a paint later, which answers first (UXQ-1.3). */
+  let listed: LibraryShown = $state("all");
+  let cancel = (): void => undefined;
   let list = $state(libraryList(ports.calls, "all"));
   let viewportWidth = $state(globalThis.innerWidth);
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
@@ -62,13 +66,20 @@
 
   onMount(() => {
     void list.load();
+    return () => {
+      cancel();
+    };
   });
 
   /** Shows `next`: every entry, or the trash bin of everyone. */
   function show(next: LibraryShown): void {
     shown = next;
-    list = libraryList(ports.calls, next);
-    void list.load();
+    cancel();
+    cancel = afterPaint(() => {
+      listed = next;
+      list = libraryList(ports.calls, next);
+      void list.load();
+    });
   }
 
   /** The name of the folder of `entry`, or the one it came from in the trash bin. */
@@ -101,12 +112,12 @@
   {:else if list.state === "ready" && list.items.length === 0}
     <EmptyState
       place="list"
-      icon={shown === "trash" ? "trash" : "library"}
-      cause={shown === "trash" ? "admin.library.trash.empty" : "admin.library.empty"}
+      icon={listed === "trash" ? "trash" : "library"}
+      cause={listed === "trash" ? "admin.library.trash.empty" : "admin.library.empty"}
     />
   {:else}
     <ListWithColumns
-      label={shown === "trash" ? "admin.library.trash" : "admin.library.all"}
+      label={listed === "trash" ? "admin.library.trash" : "admin.library.all"}
       {columns}
       items={list.items}
       keyOf={(entry: EntryDocument) => entry.id.text}
@@ -118,7 +129,7 @@
           text={{ key: "item.menu", arguments: { name: entry.name } }}
           icon="ellipsis"
           look="quiet"
-          acts={libraryActs(entry, shown, ports.places.folder)}
+          acts={libraryActs(entry, listed, ports.places.folder)}
           onAct={() =>
             void recover(ports, entryItem(entry), () =>
               list.remove((each) => each.id.text === entry.id.text),
