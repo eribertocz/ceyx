@@ -1,6 +1,8 @@
 //! The tests of the order of an act (STO-3.14 to STO-3.16, STO-9.8), with the fake store of the
 //! sequences.
 
+mod tries;
+
 use std::sync::Mutex;
 use std::time::Duration;
 

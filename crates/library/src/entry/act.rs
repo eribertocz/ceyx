@@ -14,7 +14,7 @@ use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
 use ceyx_storage::claim::{claim_name, release_name};
 use ceyx_storage::sequence::{StepHolding, StepPlace};
 use ceyx_storage::store::{ObjectStore, StoreFuture};
-use ceyx_storage::tree::{HeldTree, read_tree};
+use ceyx_storage::tree::HeldTree;
 
 use super::check::{EntryInput, Planned, check_act, refused};
 use super::claim::EntryHolders;
@@ -166,7 +166,7 @@ pub async fn run_entry_act(
         day: &day,
     };
     let store = acts.reading.store;
-    let tree = Arc::new(read_tree(store, acts.reading.forms).await?);
+    let tree = acts.reading.tree().await?;
     let stored = read_entry(store, &request.entry).await?;
     let planned = check_act(&input, &tree, stored.as_ref(), request).await?;
     let accepted = in_use(uses, request, &planned)?;

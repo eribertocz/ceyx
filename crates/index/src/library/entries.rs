@@ -3,6 +3,7 @@
 //! in" and search read only the entries they may find (STO-12.5).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound;
 use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
@@ -239,6 +240,13 @@ impl Entries {
     /// The entry `id`.
     pub(super) fn get(&self, id: &str) -> Option<&Arc<HeldEntry>> {
         self.at(*self.numbers.get(id)?)
+    }
+
+    /// The `id`s of the entries after `after`, or from the first, in increasing byte order.
+    pub(super) fn ids_after(&self, after: Option<&str>) -> impl Iterator<Item = &str> {
+        let from = after.map_or(Bound::Unbounded, Bound::Excluded);
+        let ids = self.numbers.range::<str, _>((from, Bound::Unbounded));
+        ids.map(|(id, _)| id.as_str())
     }
 
     /// Every entry, in increasing byte order of `id`.

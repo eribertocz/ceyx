@@ -9,7 +9,7 @@ use std::task::{Context, Poll};
 
 use ceyx_contracts::error::Failure;
 
-/// The most reads in flight at once.
+/// The most reads in flight at once, unless the caller says fewer.
 const MOST_AT_ONCE: usize = 64;
 
 /// The most reads started whose answer was not given: those in flight, and the answers that
@@ -35,6 +35,10 @@ pub struct Several<'a, T, R> {
     started: VecDeque<Slot<'a, T>>,
     /// How many of them are in flight.
     in_flight: usize,
+    /// The most in flight at once.
+    most_at_once: usize,
+    /// The most started whose answer was not given.
+    most_started: usize,
 }
 
 impl<'a, T, R: Iterator<Item = ReadFuture<'a, T>>> Several<'a, T, R> {
@@ -44,6 +48,19 @@ impl<'a, T, R: Iterator<Item = ReadFuture<'a, T>>> Several<'a, T, R> {
             waiting: reads,
             started: VecDeque::new(),
             in_flight: 0,
+            most_at_once: MOST_AT_ONCE,
+            most_started: MOST_STARTED,
+        }
+    }
+
+    /// The reads `reads`, none started, at most `most` of them started whose answer was not
+    /// given: so what they hold in memory has a bound. At least one is started.
+    pub fn at_most(most: usize, reads: R) -> Self {
+        let most = most.max(1);
+        Self {
+            most_at_once: most,
+            most_started: most,
+            ..Self::new(reads)
         }
     }
 
@@ -84,7 +101,7 @@ impl<'a, T, R: Iterator<Item = ReadFuture<'a, T>>> Several<'a, T, R> {
 
     /// Starts reads while there is room for them.
     fn start(&mut self) {
-        while self.in_flight < MOST_AT_ONCE && self.started.len() < MOST_STARTED {
+        while self.in_flight < self.most_at_once && self.started.len() < self.most_started {
             let Some(read) = self.waiting.next() else {
                 return;
             };

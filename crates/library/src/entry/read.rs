@@ -4,7 +4,7 @@
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::EntryDocument;
-use ceyx_storage::tree::{HeldTree, read_tree};
+use ceyx_storage::tree::HeldTree;
 
 use super::act::PanelUses;
 use super::document::{Received, deliver};
@@ -62,7 +62,7 @@ pub async fn read_entry_for(
     id: &Identifier,
     uses: &dyn PanelUses,
 ) -> Result<EntryDocument, Failure> {
-    let tree = read_tree(reading.store, reading.forms).await?;
+    let tree = reading.tree().await?;
     let stored = read_entry(reading.store, id)
         .await?
         .ok_or_else(|| Failure::new(ErrorCode::LIB_NOT_FOUND))?;

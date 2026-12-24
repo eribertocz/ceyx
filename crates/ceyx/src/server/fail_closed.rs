@@ -46,7 +46,9 @@ impl AccessOfStorage {
             return Ok(());
         }
         let started = shared.clock.monotonic();
-        let view = reader.read(shared.store, &shared.library.forms).await?;
+        let library = &shared.library;
+        let kept = library.index.kept_tree();
+        let view = reader.read(shared.store, &library.forms, kept).await?;
         *self.last.lock().unwrap_or_else(PoisonError::into_inner) = Some((started, view));
         Ok(())
     }

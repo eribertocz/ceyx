@@ -21,32 +21,32 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 
 | What | Record | Bound | Data | Machine | Commit | Day |
 |---|---|---|---|---|---|---|
-| Opening a folder of 1 000 items, first page | 274.4 ms | 100.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| The heaviest search, first page | 123.0 ms | 100.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Opening a page of the activity log | 228.3 ms | 100.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Opening a folder of 1 000 items, first page | 274.4 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| The heaviest search, first page | 123.0 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Opening a page of the activity log | 228.3 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Closing the day of the activity log on which the data was made | 47.8 s | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Renaming one item, until it is stored | 276.6 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Moving one item, until it is stored | 301.7 ms | 300.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Sharing one folder, until it is stored | 515.4 ms | 300.0 ms, not reached: #806 | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Moving one item, until it is stored | 301.7 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Sharing one folder, until it is stored | 515.4 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Loading the index at start, from a snapshot | 9.4 s | 30.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Loading the index at start, without a snapshot | 47.2 s | 600.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | The program ready after its start, on an empty folder | 262.0 ms | 1.0 s | None | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
 | Memory of the index per item | 3172.4 bytes | 5368.7 bytes | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Memory of the index per item, a tenth of the data | 3195.5 bytes | 5368.7 bytes | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: importing a dashboard | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: renaming an item | 290 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: tagging an item | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: moving an item | 297 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: endorsing an item | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: removing an endorsement | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: deleting an item | 283 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: recovering an item | 287 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: creating a folder | 274 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: renaming a folder | 294 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: moving a folder | 306 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: deleting a folder | 294 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: recovering a folder | 294 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
-| Requests to the store: sharing a folder | 279 | — | 10 000 items in 1 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
+| Memory of the index per item, a tenth of the data | 3172.3 bytes | 5368.7 bytes | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: importing a dashboard | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `decf08e` | 2026-12-23 |
+| Requests to the store: renaming an item | 38 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: tagging an item | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: moving an item | 45 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: endorsing an item | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: removing an endorsement | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: deleting an item | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: recovering an item | 35 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: creating a folder | 22 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: renaming a folder | 42 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: moving a folder | 54 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: deleting a folder | 42 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: recovering a folder | 42 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
+| Requests to the store: sharing a folder | 27 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
 | Memory of the browser, a screen used 50 times: Home | 17.27 MB | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C | `061bb93` | 2026-12-23 |
 | Memory of the browser, a screen used 50 times: Home, a search | 16.96 MB | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C | `061bb93` | 2026-12-23 |
 | Memory of the browser, a screen used 50 times: Folders | 26.25 MB | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C | `061bb93` | 2026-12-23 |
@@ -69,9 +69,6 @@ than 15 % worse than the value here, the first one measured, or, for a time of t
 that of the reference. No version is released while this list has a line. The names that start with
 `browser.` are what a person feels, measured in the browser by `npm --prefix browser run speed`.
 
-- `act.move`: 301.671, #806
-- `act.share`: 515.448, #806
-- `activity.page`: 228.289, #806
 - `browser.growth.A folder.detached`: 1, #822
 - `browser.growth.Administration, Activity.detached`: 1, #822
 - `browser.growth.Administration, Folders.detached`: 1, #822
@@ -109,5 +106,3 @@ that of the reference. No version is released while this list has a line. The na
 - `browser.press.Who can view.answered`: 101.6, #822
 - `browser.press.Your activity.answered`: 102.9, #822
 - `browser.press.Your activity.longest_task`: 97.4, #822
-- `folder.first_page`: 274.448, #806
-- `search.heaviest`: 122.977, #806

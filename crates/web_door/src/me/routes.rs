@@ -13,7 +13,7 @@ use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::NameForm;
+use ceyx_storage::tree::{KeptTree, NameForm};
 
 /// The end of the path of `GET` and `PATCH /me` (CON-27.3).
 const PERSON_PATH: &str = "/me";
@@ -52,6 +52,8 @@ pub struct MeRoutes<'a, 'feed> {
     pub forms: &'a dyn NameForm,
     /// Which group grants which role, to know what the person may see (ROL-1.2, CON-19.4).
     pub roles: &'a RoleGrants,
+    /// What the server keeps of the folder tree (STO-3.13).
+    pub kept: &'a KeptTree,
 }
 
 impl MeRoutes<'_, '_> {

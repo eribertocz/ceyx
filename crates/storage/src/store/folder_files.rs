@@ -256,6 +256,31 @@ pub(super) fn delete_object(root: &Path, name: &ObjectName) -> Result<(), Failur
     }
 }
 
+/// The directory under `root` that holds every object whose name starts with `prefix`, the one
+/// its last `/` ends, and that part of the prefix; `None` when there is no such directory, or
+/// when no name starts so. The directories beside it, one for each item of the library, are not
+/// read.
+///
+/// # Errors
+///
+/// `CYX_STO_UNAVAILABLE` when a directory cannot be read.
+fn directory_of_prefix(root: &Path, prefix: &str) -> Result<Option<(PathBuf, String)>, Failure> {
+    let Some((path, _)) = prefix.rsplit_once('/') else {
+        return Ok(Some((root.to_path_buf(), String::new())));
+    };
+    if ObjectName::new(path).is_err() {
+        return Ok(None);
+    }
+    let mut directory = root.to_path_buf();
+    for segment in path.split('/') {
+        directory.push(segment);
+        if !metadata_of(&directory)?.is_some_and(|metadata| metadata.is_dir()) {
+            return Ok(None);
+        }
+    }
+    Ok(Some((directory, format!("{path}/"))))
+}
+
 /// The names of the objects under `root` that start with `prefix`, sorted. Entries whose name
 /// starts with `.` are skipped, and so are files whose path is not a name.
 ///
@@ -264,7 +289,7 @@ pub(super) fn delete_object(root: &Path, name: &ObjectName) -> Result<(), Failur
 /// `CYX_STO_UNAVAILABLE` when a directory cannot be read.
 pub(super) fn list_objects(root: &Path, prefix: &str) -> Result<Vec<ObjectName>, Failure> {
     let mut names = Vec::new();
-    let mut waiting = vec![(root.to_path_buf(), String::new())];
+    let mut waiting: Vec<_> = directory_of_prefix(root, prefix)?.into_iter().collect();
     while let Some((directory, relative)) = waiting.pop() {
         let entries = match fs::read_dir(&directory) {
             Ok(entries) => entries,
@@ -282,7 +307,7 @@ pub(super) fn list_objects(root: &Path, prefix: &str) -> Result<Vec<ObjectName>,
             let path = format!("{relative}{file_name}");
             if entry.file_type().map_err(|_| unavailable())?.is_dir() {
                 let directory_path = format!("{path}/");
-                if directory_path.starts_with(prefix) || prefix.starts_with(&directory_path) {
+                if directory_path.starts_with(prefix) {
                     waiting.push((entry.path(), directory_path));
                 }
             } else if path.starts_with(prefix)
@@ -303,7 +328,7 @@ mod tests {
 
     use ceyx_contracts::error::Failure;
 
-    use super::{CreateSteps, create_answer, make_directory};
+    use super::{CreateSteps, create_answer, directory_of_prefix, make_directory};
     use crate::store::CreateOutcome;
     use crate::store::failures::unavailable;
 
@@ -359,6 +384,29 @@ mod tests {
         let missing = make_directory(&parent, &parent.join("no").join("parent")).unwrap_err();
         assert_eq!(missing, unavailable());
         fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn prf_8_4_a_list_begins_at_the_directory_of_its_prefix_never_beside_it() {
+        let root = std::env::temp_dir().join(format!("ceyx-of-prefix-{}", process::id()));
+        let item = root.join("entries").join("e_1");
+        fs::create_dir_all(&item).unwrap();
+        fs::create_dir_all(root.join(".hidden")).unwrap();
+        fs::write(root.join("file"), []).unwrap();
+        let of = |prefix: &str| directory_of_prefix(&root, prefix).unwrap();
+        for (prefix, directory, path) in [
+            ("", &root, ""),
+            ("ent", &root, ""),
+            ("entries/e_", &root.join("entries"), "entries/"),
+            ("entries/e_1/", &item, "entries/e_1/"),
+            ("entries/e_1/0000", &item, "entries/e_1/"),
+        ] {
+            assert_eq!(of(prefix), Some((directory.clone(), path.to_owned())));
+        }
+        for prefix in ["entries/e_2/", "file/", ".hidden/", "../", "/", "entries//"] {
+            assert_eq!(of(prefix), None, "{prefix}");
+        }
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

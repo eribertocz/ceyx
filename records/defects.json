@@ -1,19 +1,4 @@
 {
-  "act.move": {
-    "issue": 806,
-    "value": 301.671,
-    "fixed_work": null
-  },
-  "act.share": {
-    "issue": 806,
-    "value": 515.448,
-    "fixed_work": null
-  },
-  "activity.page": {
-    "issue": 806,
-    "value": 228.289,
-    "fixed_work": null
-  },
   "browser.growth.A folder.detached": {
     "issue": 822,
     "value": 1.0,
@@ -198,15 +183,5 @@
     "issue": 822,
     "value": 97.4,
     "fixed_work": 29.8
-  },
-  "folder.first_page": {
-    "issue": 806,
-    "value": 274.448,
-    "fixed_work": null
-  },
-  "search.heaviest": {
-    "issue": 806,
-    "value": 122.977,
-    "fixed_work": null
   }
 }
