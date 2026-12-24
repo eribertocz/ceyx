@@ -148,14 +148,14 @@ describe("every folder is read behind, once (NAV-18.1)", () => {
   test("nav_18_1_leaving_stops_the_pages_and_coming_back_goes_on_from_there", async () => {
     const library = large();
     const tree = treeOf(library);
+    library.held.add("/folders");
     void tree.open(undefined, false);
-    await vi.waitFor(() => expect(tree.tree.roots).not.toHaveLength(0));
+    await vi.waitFor(() => expect(asked(library)).toHaveLength(1));
     tree.leave();
+    library.release();
+    await vi.waitFor(() => expect(tree.tree.roots).not.toHaveLength(0));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    const before = asked(library).length;
-    expect(before).toBeLessThan(3);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(asked(library)).toHaveLength(before);
+    expect(asked(library)).toEqual(["page"]);
     void tree.open(undefined, false);
     await whole(tree);
     const cursors = library.sent("GET", "/folders").map(({ query }) => query.get("after"));

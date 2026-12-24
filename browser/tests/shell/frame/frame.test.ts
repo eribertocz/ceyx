@@ -427,7 +427,7 @@ function environment(
 /** Opens the person's menu of `body` and chooses "Sign out". */
 async function chooseSignOut(body: HTMLElement): Promise<void> {
   await fireEvent.click(within(body).getByRole("button", { name: /Your menu/u }));
-  const items = await within(body).findAllByRole("menuitem", { hidden: true });
+  const items = await within(body).findAllByRole("menuitem");
   const signOut = items.find((item) => item.textContent?.trim() === "Sign out");
   if (signOut !== undefined) {
     await fireEvent.click(signOut);

@@ -1,7 +1,9 @@
 <!--
   The menu of a Menu button (DSG-10.3), drawn the first time it opens: a `menu` of `menuitem`,
   acts and links, with their separators and icons, and the reason an act cannot be done now as its
-  tooltip (NAV-18.4). It stands beside its button, `button`, and gives it the focus back.
+  tooltip (NAV-18.4). It stands beside its button, `button`, and gives it the focus back. Its entries
+  are made with it, hidden, and shown by the next task, so that opening it is two short tasks and not
+  a long one (PRF-3.26).
 -->
 <script lang="ts">
   import { Menu } from "@ark-ui/svelte";
@@ -57,7 +59,6 @@
 
 <Menu.Root
   {open}
-  lazyMount
   onOpenChange={(details) => onOpen(details.open)}
   highlightedValue={highlighted}
   onHighlightChange={(details) => (highlighted = details.highlightedValue)}
