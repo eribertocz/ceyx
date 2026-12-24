@@ -113,6 +113,19 @@ test("uxq_1_7_test_case_7_a_color_that_is_no_token_is_named_with_its_element", a
   expect(found).toEqual([expect.stringMatching(/^wrong <p .*> has color rgb\(171, 18, 205\)$/u)]);
 });
 
+test("uxq_1_7_a_corner_is_a_token_or_has_the_center_of_the_one_around_it", async ({ page }) => {
+  await open(
+    page,
+    `<style>:root { --radius-panel: 12px; --space-8: 8px }</style>
+     <section style="border-radius: 20px; padding: 7px">
+       <div data-component="right" style="border-radius: 13px">Right</div>
+       <div data-component="wrong" style="border-radius: 15px">Wrong</div>
+     </section>`,
+  );
+  const found = (await page.evaluate(unknownValues)).filter((each) => each.includes("radius"));
+  expect(found).toEqual([expect.stringMatching(/^wrong <div .*> has border-radius 15px$/u)]);
+});
+
 test("uxq_1_5_a_part_out_of_the_window_or_over_another_or_cut_is_named", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await open(

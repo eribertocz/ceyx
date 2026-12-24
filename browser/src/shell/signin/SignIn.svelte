@@ -89,7 +89,9 @@
     {#if halves}
       <h2 class="ceyx-hero-title">{textIn(catalog, "signin.panel")}</h2>
       <PanelDrawing />
-      <Light at={lit} place="hero" />
+      {#if (properties.installation.issuers ?? []).length > 0}
+        <Light at={lit} place="hero" />
+      {/if}
     {/if}
   </div>
   <div class="side">

@@ -182,6 +182,20 @@ export function unknownValues(): string[] {
     colors.add(getComputedStyle(probe).color);
   }
   const sizes = new Set([...tokens("--font-size-", "width")].filter((size) => size.endsWith("px")));
+  /** The CSS px of the token `name`. */
+  const px = (name: string): number => Number.parseFloat(root.getPropertyValue(name));
+  /** Whether the corner of `element` has the center of that of something around it. */
+  const isConcentric = (element: Element, radius: number): boolean => {
+    const { left } = element.getBoundingClientRect();
+    for (let around = element.parentElement; around !== null; around = around.parentElement) {
+      const gap = left - around.getBoundingClientRect().left;
+      const outer = Number.parseFloat(getComputedStyle(around).borderTopLeftRadius);
+      if (gap > 0 && Math.abs(outer - gap - radius) < 0.1) {
+        return true;
+      }
+    }
+    return false;
+  };
   // A corner around another, or inside it, follows it at the width of the border between them.
   const strokes = [...tokens("--stroke-", "width")].map(Number.parseFloat);
   const rounded = [...tokens("--radius-", "width")].map(Number.parseFloat);
@@ -193,6 +207,8 @@ export function unknownValues(): string[] {
     ),
     "0px",
     "50%",
+    // The card of the choices of Sign-in, `radius.panel` and `space.8` (REL-6.1).
+    `${String(px("--radius-panel") + px("--space-8"))}px`,
   ]);
   const spaces = new Set([...tokens("--space-", "width"), "0px", "normal", "auto"]);
   const durations = tokens("--duration-", "transitionDuration").add("0s");
@@ -225,7 +241,9 @@ export function unknownValues(): string[] {
       check(element, "color", style.color, colors);
       check(element, "font-size", style.fontSize, sizes);
     }
-    check(element, "border-radius", style.borderTopLeftRadius, radii);
+    if (!isConcentric(element, Number.parseFloat(style.borderTopLeftRadius))) {
+      check(element, "border-radius", style.borderTopLeftRadius, radii);
+    }
     check(element, "gap", style.columnGap, spaces);
     check(element, "gap", style.rowGap, spaces);
     for (const duration of style.transitionDuration.split(", ")) {

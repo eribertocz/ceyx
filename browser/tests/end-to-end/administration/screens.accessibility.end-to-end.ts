@@ -6,14 +6,24 @@ import type { Page } from "@playwright/test";
 
 import { DIALOGS, PEOPLE_DIALOGS, openDialog, openPeopleDialog } from "./dialogs";
 import { SCENES } from "./scenes";
-import { settled } from "../base_components/gallery";
+import { quiet, settled } from "../base_components/gallery";
 import { WIDTHS, expect, openScene, test } from "./screens";
 
 /** The rule set of WCAG 2.2 at level AA, as the tags of the automatic checker. */
 const wcagLevelAa = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+/** Waits until `page` shows what its screen reads, or that there is none, and no place kept for it. */
+async function everythingRead(page: Page): Promise<void> {
+  const main = page.getByRole("main");
+  const read = "[role='row'][aria-rowindex], article, .ceyx-figure, [data-state]";
+  await expect(main.locator(read).first()).toBeVisible();
+  await expect(page.locator("[aria-busy='true'], .ceyx-skeleton")).toHaveCount(0);
+}
+
 /** The violations the checker finds on `page`. */
 async function violationsOf(page: Page) {
+  // What a screen reads comes in with a fade, one thing after another.
+  await quiet(page);
   await settled(page);
   const results = await new AxeBuilder({ page }).withTags(wcagLevelAa).analyze();
   return results.violations.map((violation) => ({
@@ -29,6 +39,9 @@ for (const scene of SCENES) {
     }) => {
       await openScene(page, scene, width);
       await page.waitForLoadState("networkidle");
+      if (!scene.endsWith("-loading")) {
+        await everythingRead(page);
+      }
       await expect(page.getByRole("banner")).toHaveCount(1);
       await expect(page.getByRole("main")).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
