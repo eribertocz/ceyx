@@ -60,6 +60,8 @@ export class LibraryTree {
   /** What the Error state shows, once a read failed; nothing more is read until "Retry". */
   failure: ShownFailure | undefined = $state.raw();
 
+  /** Whether the way to a folder opened was read once: its levels are open from the first drawing. */
+  #hasWay = $state(false);
   readonly #calls: ServerCalls;
   readonly #self: PersonIdentity;
   /** The levels being read, by the folder that holds them. */
@@ -82,6 +84,23 @@ export class LibraryTree {
   }
 
   /**
+   * What a tree on the screen draws; none until nothing can come over what it draws, which would move
+   * it (UXQ-1.2): the person's own folder, the first of all, and the way to the open folder are known,
+   * and a folder at the top is drawn in its turn, when the pages reach it. It is worked out each time,
+   * as a value derived here would end with the screen that first asked for the tree.
+   */
+  get drawn(): FolderTree | undefined {
+    const { tree } = this;
+    if (tree.isWhole) {
+      return tree;
+    }
+    const isOwn = (folder: FolderDocument): boolean => folder.kind === "personal";
+    return this.#hasWay && tree.roots.some(isOwn)
+      ? { ...tree, roots: tree.roots.filter((top) => isOwn(top) || !tree.way.has(top.id.text)) }
+      : undefined;
+  }
+
+  /**
    * The person opens `folder`, or the top without one: what the screen shows of it is read first.
    * With a tree on the screen, or at the top, the pages of every folder follow.
    */
@@ -95,11 +114,15 @@ export class LibraryTree {
     if (folder !== undefined) {
       this.#noticeTop(folder);
       const isMarked = marked === "all" || marked.delete(folder.id.text);
-      reads.push(isMarked ? this.#askFor(folder.id) : this.foldersOf(folder.id));
+      reads.push(isMarked ? this.#askAgain(folder.id) : this.foldersOf(folder.id));
       reads.push(this.#read(() => this.#readWayTo(folder, hasTree)));
+    } else {
+      this.#hasWay = true;
     }
     if (hasTree || folder === undefined) {
       this.follow();
+    } else {
+      this.leave();
     }
     await Promise.all(reads);
     if (marked !== "all") {
@@ -134,6 +157,12 @@ export class LibraryTree {
     }
   }
 
+  /** Keeps `folders`, just read, as every folder directly in `parent`. */
+  keepLevel(parent: Identifier, folders: readonly FolderDocument[]): void {
+    this.tree = withFoldersOf(this.tree, parent, folders);
+    this.#next &&= withFoldersOf(this.#next, parent, folders);
+  }
+
   /** Asks again for what failed, and goes on. */
   async retry(): Promise<void> {
     this.failure = undefined;
@@ -146,7 +175,7 @@ export class LibraryTree {
    */
   async touched(parents: readonly (Identifier | undefined)[]): Promise<void> {
     const levels = parents.map((parent) =>
-      parent === undefined ? this.#readAgain() : this.#askFor(parent),
+      parent === undefined ? this.#readAgain() : this.#askAgain(parent),
     );
     await Promise.all(levels);
   }
@@ -249,6 +278,12 @@ export class LibraryTree {
     return reading;
   }
 
+  /** Reads the folders directly in `parent` as they are now: after a read that began before. */
+  async #askAgain(parent: Identifier): Promise<void> {
+    await this.#asked.get(parent.text);
+    await this.#askFor(parent);
+  }
+
   /** Reads every page of the folders directly in `parent`. */
   async #readLevel(parent: Identifier): Promise<void> {
     const folders: FolderDocument[] = [];
@@ -261,8 +296,7 @@ export class LibraryTree {
       folders.push(...page.items);
       after = page.after;
     } while (after !== undefined);
-    this.tree = withFoldersOf(this.tree, parent, folders);
-    this.#next &&= withFoldersOf(this.#next, parent, folders);
+    this.keepLevel(parent, folders);
   }
 
   /**
@@ -289,6 +323,7 @@ export class LibraryTree {
       below = above;
     }
     await Promise.all(levels);
+    this.#hasWay = true;
   }
 
   /** The folder `id`, read when it is not known; none when the person may not view it. */
@@ -317,7 +352,7 @@ export class LibraryTree {
         void this.#readAgain();
       }
       if (now !== undefined && knowsFoldersOf(this.tree, id.text)) {
-        await this.#askFor(id);
+        await this.#askAgain(id);
       }
     }
   }

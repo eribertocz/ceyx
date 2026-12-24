@@ -212,6 +212,14 @@ export function wholeTree(tree: FolderTree, inOrder: readonly FolderDocument[]):
   return { ...tree, roots: personalFirst(tops), way: new Set(), isWhole: true };
 }
 
+/** The folders directly in `folder`; none while they are not known. */
+export function foldersKnownIn(
+  tree: FolderTree,
+  folder: Identifier,
+): readonly FolderDocument[] | undefined {
+  return knowsFoldersOf(tree, folder.text) ? childrenOf(tree, folder) : undefined;
+}
+
 /** Whether every folder directly in the folder `id` is in `tree`. */
 export function knowsFoldersOf(tree: FolderTree, id: string): boolean {
   return tree.isWhole || tree.known.has(id);

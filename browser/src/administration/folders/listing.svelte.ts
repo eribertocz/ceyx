@@ -1,47 +1,89 @@
 /**
- * The open folder (NAV-18.1 to NAV-18.3, NAV-16.3): the tree, read whole when the screen opens;
- * the folders directly in the open folder, from the tree, first and by name; then its entries
- * from `GET /entries` with `folder`, in pages, in the order `name` (the default) or `changed`. The
- * place of an entry draws its row first, above the list, and the list does not repeat it.
+ * The open folder (NAV-18.1 to NAV-18.3, NAV-16.3): the folders directly in it, from those known, first
+ * and by name; then its entries from `GET /entries` with `folder`, in pages, in the order `name` (the
+ * default) or `changed`. The place of an entry draws its row first, above the list, and the list does
+ * not repeat it. What another person changed is read beside it, and shown when the person asks
+ * (NAV-21.17).
  */
 import type { Identifier } from "../../contracts";
 import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
-import { type ShownFailure, shownFailure } from "./failure";
-import { personalFolderList, readEveryPage } from "../people/listing.svelte";
-import type { PersonalFolder } from "../people/person";
-import { type LibraryItem, entryItem, folderItem } from "./items";
-import { PAGE_SIZE, PagedList } from "./paged.svelte";
+import { type LibraryItem, entryItem, folderItem, nothingToDo } from "./items";
+import type { KnownFolders } from "./known";
+import { PAGE_SIZE, PagedList, readUpTo } from "./paged.svelte";
 import type { FolderPorts } from "./ports";
-import { type FolderTree, childrenOf, folderTreeOf, readEveryFolder } from "./tree";
+import { foldersKnownIn } from "./tree";
+import type { ReadPart } from "./watch";
 
 /** The order of the entries of a folder (CON-64.5). */
 export type EntryOrder = "name" | "changed";
 
-/** The state of the tree: being read, read, or failed. */
-export type TreeState =
-  | { readonly kind: "loading" }
-  | { readonly kind: "read"; readonly tree: FolderTree }
-  | { readonly kind: "failed"; readonly failure: ShownFailure };
+/** The part of the open folder that is shown, read again (NAV-21.17). */
+export interface FolderPart extends ReadPart {
+  /** The order it was read in. */
+  readonly order: EntryOrder;
+  /** Every folder directly in it. */
+  readonly folders: readonly FolderDocument[];
+  /** As many of its entries as were shown, or a page. */
+  readonly entries: readonly EntryDocument[];
+  /** The cursor of the entries after them. */
+  readonly after: string | undefined;
+}
+
+/** The rows of a folder: the entry `placed`, if any, then `folders`, then the other `entries`. */
+function rowsOf(
+  placed: EntryDocument | undefined,
+  folders: readonly FolderDocument[],
+  entries: readonly EntryDocument[],
+): readonly LibraryItem[] {
+  const others = entries.filter((entry) => entry.id.text !== placed?.id.text);
+  // The entry placed as it is now, when it is among those read.
+  const now = entries.find((entry) => entry.id.text === placed?.id.text) ?? placed;
+  return [
+    ...(now === undefined ? [] : [entryItem(now)]),
+    ...folders.map(folderItem),
+    ...others.map(entryItem),
+  ];
+}
 
 /** The open folder of the screen of folders. */
 export class FolderListing {
-  /** The tree of every folder the person may view. */
-  tree: TreeState = $state.raw({ kind: "loading" });
-  /** The personal folders of everyone, in Administration (NAV-15.3). */
-  personal: readonly PersonalFolder[] = $state.raw([]);
   /** The order of the entries. */
   order: EntryOrder = $state("name");
   /** The entries of the open folder, read in pages. */
   readonly entries: PagedList<EntryDocument>;
+  /** The folders directly in the open folder; none while they are not known. */
+  readonly folders: readonly FolderDocument[] | undefined = $derived.by(() =>
+    this.#folder === undefined
+      ? this.#known.drawn?.roots
+      : foldersKnownIn(this.#known.tree, this.#folder),
+  );
+  /** The rows of the list: the placed entry first, then the folders, then the entries. */
+  readonly rows: readonly LibraryItem[] = $derived.by(() => {
+    if (this.folders === undefined && this.#known.failure === undefined) {
+      // The folders come first: a row over those shown would move them (UXQ-1.2).
+      return [];
+    }
+    return rowsOf(this.#placed, this.folders ?? [], this.entries.items);
+  });
+
+  /** Told each time the first page of the entries was read again. */
+  onRead: () => void = nothingToDo;
 
   readonly #ports: FolderPorts;
   readonly #folder: Identifier | undefined;
+  readonly #known: KnownFolders;
   readonly #placed: EntryDocument | undefined;
 
-  /** The listing of `folder`, or of the top, with the place of `placed` when given. */
-  constructor(ports: FolderPorts, folder: Identifier | undefined, placed?: EntryDocument) {
+  /** The listing of `folder`, or of the top, among `known`, with the place of `placed` if any. */
+  constructor(
+    ports: FolderPorts,
+    folder: Identifier | undefined,
+    known: KnownFolders,
+    placed?: EntryDocument,
+  ) {
     this.#ports = ports;
     this.#folder = folder;
+    this.#known = known;
     this.#placed = placed;
     this.entries = new PagedList((after) => this.#readEntries(after));
   }
@@ -56,48 +98,17 @@ export class FolderListing {
     return this.#placed;
   }
 
-  /** Reads the tree, then the first page of entries, as the screen opens. */
-  async open(): Promise<void> {
-    await Promise.all([
-      this.readTree(),
-      this.#folder === undefined ? undefined : this.entries.load(),
-    ]);
+  /** Whether what the list shows first is still being read. */
+  get isLoading(): boolean {
+    const hasEntries = this.#folder !== undefined && this.entries.state === "loading";
+    return hasEntries || (this.folders === undefined && this.#known.failure === undefined);
   }
 
-  /**
-   * Reads every page of the tree again (NAV-18.1, NAV-19.2), with the personal folders of
-   * `everyone` when given, by their `id`s (NAV-15.3).
-   */
-  async readTree(everyone?: readonly string[]): Promise<void> {
-    this.#waitForTree();
-    const reading = await readEveryFolder(this.#ports.calls);
-    this.tree =
-      reading.kind === "read"
-        ? { kind: "read", tree: folderTreeOf(reading.folders, this.#ports.self, everyone) }
-        : { kind: "failed", failure: shownFailure(reading.failure) };
-  }
-
-  /**
-   * Reads the tree of Administration again (NAV-15.3): first every page of
-   * `GET /admin/personal_folders`, whose order the personal folders of everyone take.
-   */
-  async readTreeOfEveryone(): Promise<void> {
-    this.#waitForTree();
-    const personal = personalFolderList(this.#ports.calls);
-    await personal.load();
-    await readEveryPage(personal);
-    if (personal.failure !== undefined) {
-      this.tree = { kind: "failed", failure: personal.failure };
-      return;
-    }
-    this.personal = personal.items;
-    await this.readTree(personal.items.map((each) => each.folder.text));
-  }
-
-  /** The tree is being read: the one on screen stays until then. */
-  #waitForTree(): void {
-    if (this.tree.kind !== "read") {
-      this.tree = { kind: "loading" };
+  /** Reads the first page of the entries again; the top has none. */
+  async load(): Promise<void> {
+    if (this.#folder !== undefined) {
+      await this.entries.load();
+      this.onRead();
     }
   }
 
@@ -107,23 +118,49 @@ export class FolderListing {
       return;
     }
     this.order = order;
-    await this.entries.load();
+    await this.load();
   }
 
-  /** The folders directly in the open folder, from the tree; none while it is not read. */
-  get folders(): readonly FolderDocument[] {
-    return this.tree.kind === "read" ? childrenOf(this.tree.tree, this.#folder) : [];
+  /**
+   * Reads again the part of the folder that is shown, beside the list (NAV-21.17): its folders and as
+   * many of its entries; none when it is refused, or at the top.
+   */
+  async readPart(): Promise<FolderPart | undefined> {
+    const folder = this.#folder;
+    if (folder === undefined) {
+      return undefined;
+    }
+    const order = this.order;
+    const library = this.#ports.calls.library();
+    const shown = Math.max(PAGE_SIZE, this.entries.items.length);
+    const [level, entries] = await Promise.all([
+      readUpTo(Infinity, (page) => library.folders({ parent: folder, ...page }, "auto")),
+      readUpTo(shown, (page) => library.entries({ folder, order, ...page }, "auto")),
+    ]);
+    return level === undefined || entries === undefined
+      ? undefined
+      : {
+          order,
+          folders: level.items,
+          entries: entries.items,
+          after: entries.after,
+          items: rowsOf(this.#placed, level.items, entries.items),
+          hasMore: entries.after !== undefined,
+        };
   }
 
-  /** The rows of the list: the placed entry first, then the folders, then the entries. */
-  get rows(): readonly LibraryItem[] {
-    const placed = this.#placed;
-    const entries = this.entries.items.filter((entry) => entry.id.text !== placed?.id.text);
-    return [
-      ...(placed === undefined ? [] : [entryItem(placed)]),
-      ...this.folders.map(folderItem),
-      ...entries.map(entryItem),
-    ];
+  /** Whether `part` still holds all that is shown: neither a sort nor "Load more" came after it. */
+  holdsShown(part: FolderPart): boolean {
+    const isWhole = part.after === undefined || part.entries.length >= this.entries.items.length;
+    return part.order === this.order && isWhole;
+  }
+
+  /** Shows `part`, read beside the list. */
+  show(part: FolderPart): void {
+    if (this.#folder !== undefined) {
+      this.#known.keepLevel(this.#folder, part.folders);
+      this.entries.replace(part.entries, part.after);
+    }
   }
 
   /** Reads the page of entries after `after`. */

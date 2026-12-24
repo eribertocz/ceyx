@@ -10,6 +10,7 @@
  * reload (DSG-9.2, NAV-14.4). Signed in, a link to an address of a screen opens through the router,
  * without loading the page, and each address shown is read for what it shows (NAV-1.3, NAV-16.1).
  */
+import { FolderNews } from "../administration/folders/news";
 import { designStylesheet, typefaceReady, type SystemAppearance } from "../design_layer";
 import { type HistoryPort, Router, browserHistory, memoryHistory } from "../router";
 import { browserPorts, type Ports, type StreamMessage, versionHeardPorts } from "../server_client";
@@ -204,6 +205,15 @@ class HearingSession extends Session {
   }
 }
 
+/** Tells `news` the folder `event` names, or every folder when the stream lost some (CON-14.13). */
+function tellFolders(news: FolderNews, event: EventDocument): void {
+  if (event.event === "library_changed" && event.about?.folder !== undefined) {
+    news.tell(event.about.folder);
+  } else if (event.event === "resync") {
+    news.tell(undefined);
+  }
+}
+
 /**
  * Draws the frame in `target` in the person's preferences when their record was read, else in
  * the installation's language (DSG-9.2, CON-19.8), with the session warning (SGN-4.7).
@@ -220,6 +230,7 @@ function startSignedIn(
   const keep = (called: Called<CapabilitiesDocument>): void => {
     properties.held = heldOf(called.kind === "document" ? called.value : undefined);
   };
+  const news = new FolderNews();
   const session = new HearingSession(
     {
       ports: environment.ports,
@@ -230,6 +241,7 @@ function startSignedIn(
     (event) => {
       readOnly.heard(event);
       void person.capabilities.heard(event)?.then(keep);
+      tellFolders(news, event);
     },
   );
   const router = new Router(historyOf(environment));
@@ -255,6 +267,7 @@ function startSignedIn(
     again: () => {
       followed.again();
     },
+    news,
     now: environment.ports.now,
   };
   const state = person.record.state;

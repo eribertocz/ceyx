@@ -3,10 +3,12 @@
   ERR-5.6); its notices, which stay until they are dismissed and never take the focus (ERR-5.4);
   and what the last act did (NAV-21.6), which leaves by itself after `delay.notice`, but never while
   the pointer or the focus is in it; a refusal stays until it is dismissed. They float at the
-  bottom, in the center, over the content and the bottom bar. It is never an alert.
+  bottom, in the center, over the content and the bottom bar. It is never an alert. What the screen
+  offers to show stands in the same place while no notice does (NAV-21.17), out of the region, which
+  says it by itself, once.
 -->
 <script lang="ts">
-  import { NOTICE_DELAY, Notice, catalogInUse, textIn } from "../../base_components";
+  import { NOTICE_DELAY, Notice, Offer, catalogInUse, textIn } from "../../base_components";
   import type { Announcer } from "./announcer.svelte";
   import type { ShownNotice, Words } from "./region";
 
@@ -19,6 +21,12 @@
   const { announcer }: Properties = $props();
 
   const catalog = catalogInUse();
+  /** A notice takes the place of what is offered while it is shown (NAV-21.17). */
+  const offered = $derived(
+    announcer.content.act === undefined && announcer.content.notices.length === 0
+      ? announcer.offered
+      : undefined,
+  );
   let isPointed = $state(false);
   let isFocused = $state(false);
 
@@ -55,7 +63,7 @@
   />
 {/snippet}
 
-<div class="live-region" aria-live="polite">
+<div class="live-region floats" aria-live="polite">
   {#if announcer.content.spoken !== undefined}
     {#key announcer.content.spoken.sequence}
       <p class="ceyx-hidden">{wordsOf(announcer.content.spoken.words)}</p>
@@ -80,9 +88,21 @@
     {/key}
   {/if}
 </div>
+<div class="floats">
+  {#if offered !== undefined}
+    <div class="notice">
+      <Offer
+        message={offered.message}
+        act={offered.act}
+        onTake={offered.onTake}
+        onClose={offered.onClose}
+      />
+    </div>
+  {/if}
+</div>
 
 <style>
-  .live-region {
+  .floats {
     position: fixed;
     inset-inline: var(--space-16);
     inset-block-end: var(--space-24);
@@ -95,7 +115,7 @@
   }
 
   /* Over the bottom bar of a phone, which floats at the edge. */
-  :global([data-place="bottom"]) .live-region {
+  :global([data-place="bottom"]) .floats {
     inset-block-end: calc(var(--space-48) + var(--space-16) * 2 + var(--space-8));
   }
 

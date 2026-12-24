@@ -12,21 +12,24 @@
   import { move, tryMove } from "./acts";
   import DialogButtons from "./DialogButtons.svelte";
   import { LEVEL_TEXTS } from "./grants";
-  import { nameOf, nothingToDo, type LibraryItem } from "./items";
+  import type { Identifier } from "../../contracts";
+  import { nameOf, type LibraryItem } from "./items";
   import { leftOutOfMove, mayMoveInto, previewNameOf } from "./move";
   import type { FolderPorts } from "./ports";
   import PreviewLists from "./PreviewLists.svelte";
   import { sayPreview, shownPreview, type ShownPreview } from "./preview";
   import { ActRun } from "./run.svelte";
   import { TriedAct } from "./tried.svelte";
-  import { ancestorsOf, treeNodesOf, type FolderTree } from "./tree";
+  import { ancestorsOf, treeNodesOf, whenChosen, type FolderTree } from "./tree";
 
   /** The properties of the dialog of a move. */
   interface Properties {
     /** The item. */
     item: LibraryItem;
-    /** The tree of folders. */
+    /** The folders known now. */
     tree: FolderTree;
+    /** Asks for the folders directly in a folder, whose level opens; none when all are known. */
+    onOpenLevel?: ((folder: Identifier) => void) | undefined;
     /** What the dialog is drawn with. */
     ports: FolderPorts;
     /** Reads the item again after a refusal because it changed, in the place of `item`. */
@@ -38,9 +41,6 @@
   }
 
   const properties: Properties = $props();
-
-  /** What opening a level of the Tree asks: nothing, since every level is read. */
-  const LEVELS_READ = { onOpen: nothingToDo } as const;
 
   const catalog = catalogInUse();
   let chosen: string | undefined = $state();
@@ -129,7 +129,8 @@
     selected={chosen}
     expandedItems={ancestorsOf(properties.tree, chosenFolder?.id)}
     onChoose={choose}
-    {...LEVELS_READ}
+    onOpen={(id) =>
+      whenChosen(properties.tree, id, (folder) => properties.onOpenLevel?.(folder.id))}
   />
   {#if chosen !== undefined && !allowed}
     <p class="ceyx-muted">{textIn(catalog, "dialog.move.not_allowed")}</p>

@@ -3,7 +3,7 @@
 // pointer or the focus reaches a link that leads to it.
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { ScreenChunks } from "../../../src/shell/screens/loading";
+import { ScreenChunks } from "../../../src/shell/screens/loading.svelte";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -23,9 +23,15 @@ function wordOfLink(href: string): HTMLElement {
 describe("the chunks of the screens (UXQ-6.3)", () => {
   test("uxq_6_3_a_screen_is_asked_for_once", async () => {
     const chunks = new ScreenChunks();
+    expect(chunks.of("search")).toBeUndefined();
     const first = chunks.load("search");
-    expect(chunks.load("search")).toBe(first);
-    expect(await first).toBeDefined();
+    await chunks.load("search");
+    expect(chunks.of("search")).toBeUndefined();
+    await first;
+    const state = chunks.of("search");
+    expect(state?.kind).toBe("ready");
+    await chunks.load("search");
+    expect(chunks.of("search")).toBe(state);
   });
 
   test("uxq_6_3_a_link_the_pointer_or_the_focus_reaches_prepares_its_screen", () => {

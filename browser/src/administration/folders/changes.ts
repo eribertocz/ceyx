@@ -3,10 +3,24 @@
  * the same part of the folder read again. An item is told by its key, and a change of it by its
  * `identity` (CON-16.9).
  */
+import type { StandingOut } from "../../base_components";
+import type { TextKey } from "../../texts";
 import { type LibraryItem, identityOf, keyOf } from "./items";
 
 /** What happened to an item that is still there. */
 export type ItemChange = "added" | "edited";
+
+/** The word of each change, on the chip beside the name of its item. */
+export const CHANGE_TEXTS: Readonly<Record<ItemChange, TextKey>> = {
+  added: "folders.changed.added",
+  edited: "folders.changed.edited",
+};
+
+/** What another person changed among the items of a list, which stands out for a while. */
+export interface ItemNews extends StandingOut {
+  /** What happened to the item of `key`; none when nothing did. */
+  readonly changeOf: (key: string) => ItemChange | undefined;
+}
 
 /** The difference between what is shown and what was read. */
 export interface Changes {

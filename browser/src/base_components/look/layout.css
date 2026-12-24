@@ -53,6 +53,18 @@
   min-inline-size: 0;
 }
 
+/* A name with a chip beside it: the name is cut, and the chip stays whole. */
+.ceyx-named {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.ceyx-named > :first-child {
+  min-inline-size: 0;
+}
+
 /*
  * Lines of a panel or a dialog, one under the other with a line between them: what each is about,
  * then its words, then its acts, which go under the words when there is no room.

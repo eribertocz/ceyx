@@ -245,6 +245,19 @@ describe("what changed is read again, and nothing else (NAV-18.1)", () => {
     expect(tree.tree.byId.get("f_low")?.name).toBe("Lower");
   });
 
+  test("nav_18_1_an_act_during_a_read_of_the_same_folder_is_read_after_it", async () => {
+    const { library, tree } = await read3();
+    library.held.add("/folders");
+    const first = tree.touched([id("f_alpha")]);
+    await vi.waitFor(() => expect(asked(library)).toHaveLength(1));
+    rename(library, "f_low", "Lower");
+    const second = tree.touched([id("f_alpha")]);
+    library.release();
+    await Promise.all([first, second]);
+    expect(asked(library)).toEqual(["level f_alpha", "level f_alpha"]);
+    expect(under(tree.tree, "f_alpha")).toEqual(["Lower"]);
+  });
+
   test("nav_18_1_a_folder_that_left_is_not_in_the_tree", async () => {
     const { library, tree } = await read3();
     library.folders = library.folders.filter((each) => each["id"] !== "f_low");
@@ -315,5 +328,47 @@ describe("what changed is read again, and nothing else (NAV-18.1)", () => {
     await vi.waitFor(() =>
       expect(asked(library).toSorted()).toEqual(["level f_alpha", "page", "page", "page"]),
     );
+  });
+});
+
+describe("what a tree on the screen draws (NAV-18.1, UXQ-1.2)", () => {
+  /** The names at the top of what `tree` draws; none while it draws nothing. */
+  function drawn(tree: LibraryTree): string[] | undefined {
+    return tree.drawn === undefined ? undefined : tops(tree.drawn);
+  }
+
+  /** A large library whose person has a folder of their own, `name`. */
+  function withOwn(name: string): Library {
+    const library = large();
+    library.folders = [...library.folders, folder("p_own", name, ["view"])].sort((one, other) =>
+      String(one["name"]) < String(other["name"]) ? -1 : 1,
+    );
+    return library;
+  }
+
+  test("uxq_1_2_nothing_comes_over_a_folder_drawn_before", async () => {
+    const library = withOwn("Ana Ruiz");
+    const tree = treeOf(library);
+    const seen: string[][] = [];
+    /** Keeps what is drawn now, when it is another thing than before. */
+    const look = (): void => {
+      const names = drawn(tree);
+      if (names !== undefined && names.join() !== seen.at(-1)?.join()) {
+        seen.push(names);
+      }
+    };
+    // It is looked at before each answer.
+    library.refusals.push(() => {
+      look();
+      return undefined;
+    });
+    await tree.open(await read(library, "f_zeta"), true);
+    await whole(tree);
+    look();
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen.at(-1)).toEqual(["Ana Ruiz", "Alpha", "Beta", "Zeta"]);
+    for (const [index, names] of seen.entries()) {
+      expect(names.slice(0, seen[index - 1]?.length ?? 0)).toEqual(seen[index - 1] ?? []);
+    }
   });
 });

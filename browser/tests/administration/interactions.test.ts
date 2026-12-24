@@ -18,6 +18,7 @@ import TrashView from "../../src/administration/folders/TrashView.svelte";
 import { VisitView } from "../../src/administration/folders/visit.svelte";
 import { hrefOf } from "../../src/router";
 import { readFolder } from "./documents";
+import { chooseIn } from "../base_components/select";
 import { Library, PERSON, entry, errorAnswer, folder } from "./library";
 import { TestPorts } from "./ports.svelte";
 
@@ -44,22 +45,6 @@ function stubResizeObserver(): void {
       disconnect(): void {}
     },
   );
-}
-
-/** Chooses the option `text` of the Select `select`, as a person clicks it. */
-async function chooseOption(select: HTMLElement, text: string): Promise<void> {
-  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
-    configurable: true,
-    value: () => undefined,
-  });
-  await fireEvent.click(select);
-  const option = (await screen.findAllByRole("option", { hidden: true })).find(
-    (each) => each.textContent?.trim() === text,
-  );
-  if (option === undefined) {
-    throw new Error(`no option ${text}`);
-  }
-  await fireEvent.click(option);
 }
 
 /** Sales, in Company, with North and the entries Budget review and Plan. */
@@ -178,7 +163,7 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
     expect(within(dialog).queryByRole("table")).toBeNull();
     const levels = within(dialog).getAllByRole("combobox", { name: /Level/ });
     expect(levels.length).toBe(2);
-    await chooseOption(levels[0] ?? dialog, "Can manage");
+    await chooseIn(levels[0] ?? dialog, "Can manage");
     await waitFor(() =>
       expect(
         within(dialog)
@@ -195,10 +180,12 @@ describe("refusals, an item read again and a tree still read (NAV-19.1, NAV-18.5
   });
 
   test("nav_19_5_a_move_opened_while_the_tree_is_read_opens_once_it_is_read", async () => {
+    // On a phone below the top no tree is on the screen, so that Move is the first to ask for it.
+    vi.stubGlobal("innerWidth", 390);
     const library = sales();
-    library.held.add("/folders");
     await drawFolders(library, "f_sales");
     await screen.findByText("Budget review");
+    library.held.add("/folders");
     await choose("Budget review", "Move");
     expect(screen.queryByRole("dialog")).toBeNull();
     library.release();
@@ -635,13 +622,13 @@ describe("one's own activity filtered and in pages (NAV-15.7, NAV-15.9)", () => 
     await waitFor(() => expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("50"));
     await fireEvent.click(screen.getByRole("button", { name: "Load 50 more" }));
     await waitFor(() => expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("55"));
-    await chooseOption(screen.getByRole("combobox", { name: /Period/ }), "Last 7 days");
+    await chooseIn(screen.getByRole("combobox", { name: /Period/ }), "Last 7 days");
     await waitFor(() =>
       expect(library.sent("GET", "/activity").at(-1)?.query.get("from")).not.toBe(
         library.sent("GET", "/activity")[0]?.query.get("from"),
       ),
     );
-    await chooseOption(screen.getByRole("combobox", { name: /^Act/ }), "Signed out");
+    await chooseIn(screen.getByRole("combobox", { name: /^Act/ }), "Signed out");
     await waitFor(() =>
       expect(library.sent("GET", "/activity").at(-1)?.query.get("act")).toBe("sign_out"),
     );

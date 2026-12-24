@@ -2,6 +2,7 @@
 // What a person does in the application beyond opening a screen: the dialogs of an item of Home
 // (NAV-19.1, NAV-19.8), the bars at each width (NAV-16.2, NAV-16.4), and what the Shell says and
 // tries again when a read fails or the connection returns (ERR-5.4, PRF-5.2).
+import { FolderNews } from "../../../src/administration/folders/news";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -17,6 +18,7 @@ import type {
 } from "../../../src/server_client/calls/index";
 import { errorAnswer, PERSON, type Library, type Received } from "../../administration/library";
 import { english } from "../../administration/ports.svelte";
+import { EventFeed } from "./feed";
 import { ADMINISTRATOR, applicationPorts, invented, start, stopAll } from "./application";
 
 afterEach(() => {
@@ -318,8 +320,9 @@ describe("what fails is said and tried again (ERR-5.4, PRF-5.2)", () => {
   });
 
   test("con_12_3_an_event_that_is_no_document_changes_nothing", async () => {
-    const events = "data: {}\n\n";
-    await start(invented(), "/folders/f_sales", { ...ADMINISTRATOR, events });
+    const feed = new EventFeed();
+    await start(invented(), "/folders/f_sales", { ...ADMINISTRATOR, feed });
+    feed.send("data: {}\n\n");
     expect(await salesOpen()).toBeTruthy();
   });
 });
@@ -333,6 +336,7 @@ describe("the places of the items (NAV-16.3)", () => {
         calls,
         announcer,
         lists: new ListsShown(vi.fn<(change: PersonChange) => void>()),
+        news: new FolderNews(),
         replaceSearch: vi.fn<(text: string) => void>(),
         open: vi.fn<(href: string) => void>(),
         again: vi.fn<() => void>(),

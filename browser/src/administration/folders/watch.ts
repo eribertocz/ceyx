@@ -55,14 +55,13 @@ export class FolderWatch<Part extends ReadPart> {
     void this.#readWhenDue();
   }
 
-  /**
-   * The person's own act, or a sort, read the list again: what was offered is in it, or is found by the
-   * event that follows.
-   */
+  /** The list was read again, by an act or a sort of the person: what is left to offer is looked for. */
   renewed(): void {
-    this.#part = undefined;
-    this.#closed = undefined;
-    this.#show(undefined);
+    const wasOffered = this.#offered !== undefined;
+    this.#forget();
+    if (wasOffered) {
+      this.changed();
+    }
   }
 
   /** The person closed the offer: only another change brings it back. */
@@ -75,7 +74,7 @@ export class FolderWatch<Part extends ReadPart> {
   take(): { readonly part: Part; readonly changes: Changes } | undefined {
     const { changes } = this.#offered?.kind === "read" ? this.#offered : { changes: NO_CHANGES };
     const part = this.#part;
-    this.renewed();
+    this.#forget();
     return part === undefined ? undefined : { part, changes };
   }
 
@@ -83,6 +82,13 @@ export class FolderWatch<Part extends ReadPart> {
   stop(): void {
     this.#isStopped = true;
     clearTimeout(this.#resting);
+    this.#show(undefined);
+  }
+
+  /** Forgets what was read, and offers nothing. */
+  #forget(): void {
+    this.#part = undefined;
+    this.#closed = undefined;
     this.#show(undefined);
   }
 

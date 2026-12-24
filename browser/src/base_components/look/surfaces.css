@@ -85,6 +85,57 @@ body {
   opacity: 1;
 }
 
+/*
+ * What stands out for a while (NAV-21.17): the color of a selected one, by the opacity of a layer
+ * between its own surface and what it holds. It makes no stacking context, or the menu of a row would
+ * open under the rows after it.
+ */
+.ceyx-tints {
+  position: relative;
+}
+
+.ceyx-tints::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--color-selection);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ceyx-tints[data-tinted]::before {
+  opacity: 1;
+}
+
+.ceyx-tints > * {
+  position: relative;
+}
+
+/* As a selected one, by a line around it where its color alone says too little or hides what it holds. */
+[data-theme^="high-contrast"] .ceyx-tints::before {
+  outline: var(--stroke-2) solid var(--color-action);
+  outline-offset: calc(var(--stroke-2) * -1);
+}
+
+@media (forced-colors: active) {
+  .ceyx-tints::before {
+    outline: var(--stroke-2) solid Highlight;
+    outline-offset: calc(var(--stroke-2) * -1);
+    background-color: Canvas;
+  }
+}
+
+/* A card lends its surface to what is behind it, where the color is. */
+li.ceyx-tints {
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface);
+}
+
+li.ceyx-tints > .ceyx-card {
+  background-color: transparent;
+}
+
 /* A menu, a list of options, a tooltip, a notice: over the page (DSG-12.2). */
 .ceyx-layer {
   box-sizing: border-box;

@@ -8,6 +8,7 @@ import { Administration, type AdministrationPorts, type Area } from "../../src/a
 import { daysOf } from "../../src/administration/activity/range_acts";
 import { hrefOf } from "../../src/router";
 import { person, personId, verificationOf } from "./administration";
+import { chooseIn } from "../base_components/select";
 import { Library, errorAnswer, type Sent } from "./library";
 import { TestPorts, english } from "./ports.svelte";
 
@@ -78,12 +79,7 @@ function rowOf(text: string): string {
 /** Chooses `option` in the Select `label`. */
 async function choose(label: string, option: string): Promise<void> {
   const select = screen.getByRole("combobox", { name: new RegExp(label, "u") });
-  await fireEvent.click(select);
-  const list = document.getElementById(select.getAttribute("aria-controls") ?? "");
-  const found = within(list ?? document.body)
-    .getAllByRole("option", { hidden: true })
-    .find((each) => each.textContent?.trim() === option);
-  await fireEvent.click(found as HTMLElement);
+  await chooseIn(select, option);
 }
 
 /** Whether the list holds a record whose act is `text`. */
@@ -170,7 +166,9 @@ describe("the activity of one person (NAV-15.4, NAV-15.6)", () => {
     expect(test.opened).toEqual(["/admin/activity"]);
     await show("activity");
     const line = await screen.findByText("Activity of Ana Ruiz");
-    expect(document.activeElement).toBe(line);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(line);
+    });
     await waitFor(() => expect(listed("Renamed")).toBe(true));
     expect(listed("Signed out")).toBe(false);
     expect(library.sent("GET", "/activity")[0]?.query.get("person")).toBe(

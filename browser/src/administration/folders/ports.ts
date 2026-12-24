@@ -13,6 +13,7 @@ import type {
   PersonIdentity,
   ServerCalls,
 } from "../../server_client/calls/index";
+import type { FolderNews } from "./news";
 
 /** The one action a notice may carry: a Button that acts, or a Link to a place. */
 export type NoticeAction =
@@ -47,6 +48,20 @@ export interface ScreenVoice {
   readonly done: (said: Text) => void;
   /** Shows `notice`. */
   readonly notice: (notice: ScreenNotice) => void;
+  /** Offers `offer`, or nothing more without one (NAV-21.17). */
+  readonly offer: (offer: ScreenOffer | undefined) => void;
+}
+
+/** What a screen could show now and does not until the person asks (NAV-21.17). */
+export interface ScreenOffer {
+  /** What is offered, in one line. */
+  readonly message: Text;
+  /** The text of the Button that shows it. */
+  readonly act: Text;
+  /** Shows it. */
+  readonly onTake: () => void;
+  /** Closes the offer. */
+  readonly onClose: () => void;
 }
 
 /** The addresses of the places an item leads to (NAV-16.3), and of the Trash bin. */
@@ -83,6 +98,10 @@ export interface FolderPorts {
   readonly places: Places;
   /** Opens the address `href`, as a Link does: a step of the history (NAV-16.1). */
   readonly open: (href: string) => void;
+  /** Reads again what the address shows. */
+  readonly again: () => void;
+  /** What the event stream says of the folders (CON-14.13). */
+  readonly news: Pick<FolderNews, "hear">;
   /** Told the path of the open folder, the folder itself last, for the top bar (NAV-21.1). */
   readonly showPath: (path: readonly PathFolder<Shown>[]) => void;
   /** The actions of the person's capabilities (CON-12.2). */

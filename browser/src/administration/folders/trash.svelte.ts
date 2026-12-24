@@ -5,7 +5,7 @@
  * recovered folder takes out of the list the entries deleted with it (NAV-20.3).
  */
 import type { EntryDocument, FolderDocument, ServerCalls } from "../../server_client/calls/index";
-import { dateText } from "./dates";
+import type { InstantWriter } from "./dates";
 import { type LibraryItem, idOf } from "./items";
 import { PAGE_SIZE, PagedList } from "./paged.svelte";
 
@@ -69,8 +69,12 @@ export function whereItWas(item: LibraryItem): WhereItWas {
   return trash?.from === undefined ? { kind: "top" } : { kind: "folder", folder: trash.from };
 }
 
-/** The date `which` of the trash state of `item`, in `formats`; nothing for an item not in it. */
-export function trashDate(item: LibraryItem, which: "since" | "until", formats: string): string {
+/** The date `which` of the trash state of `item`, as `write` writes it; nothing for an item not in it. */
+export function trashDate(
+  item: LibraryItem,
+  which: "since" | "until",
+  write: InstantWriter,
+): string {
   const trash = item.kind === "folder" ? item.folder.trash : item.entry.trash;
-  return trash === undefined ? "" : dateText(trash[which], formats);
+  return trash === undefined ? "" : write(trash[which]);
 }
