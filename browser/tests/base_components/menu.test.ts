@@ -11,8 +11,8 @@ import { REST_DELAY } from "../../src/base_components/timing";
 import ItemMenu from "./ItemMenu.svelte";
 
 afterEach(() => {
-  cleanup();
   vi.useRealTimers();
+  cleanup();
 });
 
 describe("the menu of an item (NAV-18.4)", () => {

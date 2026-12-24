@@ -11,14 +11,13 @@
   item may have an icon before its text, and the act that removes is in the color of what removes
   (DSG-12.6). The button is standard, Quiet in a row or on a card (DSG-11.1), an item of the bar of a
   phone (DSG-11.5), or the initials of the person (NAV-21.1). The menu itself (`MenuItems.svelte`)
-  is made when it is first opened, so that a list with a menu in each row scrolls at the rate of
-  the screen (UXQ-6.3).
+  is a chunk of its own, made when it is first opened, so that a list with a menu in each row scrolls
+  at the rate of the screen (UXQ-6.3).
 -->
 <script lang="ts">
   import { Icon, type IconName } from "../icons";
   import { Following, afterPaint } from "./after_paint.svelte";
   import { firstMenuValue, type MenuEntry } from "./menu";
-  import MenuItems from "./MenuItems.svelte";
   import { catalogInUse, textIn, type Text } from "./texts";
   import Tooltip from "./Tooltip.svelte";
 
@@ -60,19 +59,30 @@
   const id = $props.id();
   let open = $state(false);
   let highlighted: string | null = $state(null);
-  /** Whether the menu is made, a task apart from drawing what it holds. */
-  let made = $state(false);
+  /** The menu, once its chunk is there: made a task apart from drawing what it holds. */
+  let MenuItems: typeof import("./opened").MenuItems | undefined = $state.raw();
+  const made = $derived(MenuItems !== undefined);
+  let isAsked = false;
   /** The place of the button, which stays as it is while a press shrinks the button. */
   let place: HTMLElement | null = $state(null);
   const drawn = new Following(() => made && open);
 
   /** Makes the menu, when it is not, after the answer to the press is seen. */
   function make(): void {
-    if (!made) {
-      afterPaint(() => {
-        made = true;
-      });
+    if (isAsked) {
+      return;
     }
+    isAsked = true;
+    afterPaint(() => {
+      import("./opened").then(
+        (chunk) => (MenuItems = chunk.MenuItems),
+        () => {
+          // The next press asks for it again.
+          isAsked = false;
+          open = false;
+        },
+      );
+    });
   }
 
   /** Opens the menu at its first item, as Shift+F10 or the Menu key on its row asks (NAV-18.4). */
@@ -159,7 +169,7 @@
   {:else}
     <Tooltip {text} joining="names" side={look === "control" ? "start" : "end"} trigger={button} />
   {/if}
-  {#if made}
+  {#if MenuItems !== undefined}
     <MenuItems
       button={`${id}-button`}
       {place}

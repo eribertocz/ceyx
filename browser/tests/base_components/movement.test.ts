@@ -14,6 +14,7 @@ import {
   showMark,
   slideFrom,
   slideMark,
+  slideOnceDrawn,
 } from "../../src/base_components/movement";
 import { ghostOf, removeAfter } from "../../src/base_components/movement/ghost";
 import {
@@ -189,6 +190,19 @@ describe("what slides (UXQ-5.1)", () => {
     expect(played[0]?.options).toEqual({ duration: OPEN_DURATION, easing: EASING_MOVE });
     slideMark(mark, new DOMRect(0, 10, 0, 0));
     expect(played).toHaveLength(1);
+  });
+
+  test("uxq_5_2_a_mark_stays_where_it_was_until_what_the_press_opened_is_drawn", async () => {
+    const mark = drawn("<span></span>");
+    placed(mark, 100, 10, 50);
+    slideOnceDrawn(mark, new DOMRect(0, 10, 100, 40));
+    expect(played).toHaveLength(0);
+    expect(mark.style.transform).toMatch(/^translate\(-100px/u);
+    await vi.waitFor(() => {
+      expect(played).toHaveLength(1);
+    });
+    expect(mark.style.transform).toBe("");
+    expect(played[0]?.frames[0]).toEqual({ transform: "translate(-100px, 0px) scale(2, 1)" });
   });
 
   test("uxq_5_1_the_content_slides_from_where_it_was_when_the_bar_changes", () => {

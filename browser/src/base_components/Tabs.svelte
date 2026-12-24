@@ -8,7 +8,8 @@
   import { untrack } from "svelte";
 
   import Link from "./Link.svelte";
-  import { slideMark, type Place } from "./movement";
+  import { slideOnceDrawn, type Place } from "./movement";
+  import { whenResized } from "./resized";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** An area. */
@@ -38,8 +39,8 @@
   let old: Place | undefined;
 
   /** The mark of the open tab. */
-  function mark(): Element | undefined {
-    return line?.querySelector(".mark") ?? undefined;
+  function mark(): HTMLElement | undefined {
+    return line?.querySelector<HTMLElement>(".mark") ?? undefined;
   }
 
   /** Scrolls the line, and nothing else, until the open tab is in sight. */
@@ -50,6 +51,18 @@
       element.scrollLeft = tab.offsetLeft - element.offsetLeft - room;
     }
   }
+
+  // A tab changes size when its typeface comes: the open one is brought into sight again.
+  $effect(() => {
+    void opened;
+    if (line === null) {
+      return undefined;
+    }
+    const tabs = line;
+    return whenResized([tabs, ...tabs.children], () => {
+      reveal(tabs);
+    });
+  });
 
   $effect.pre(() => {
     void opened;
@@ -63,7 +76,7 @@
       reveal(line);
     }
     if (now !== undefined && old !== undefined) {
-      slideMark(now, old);
+      slideOnceDrawn(now, old);
     }
   });
 </script>

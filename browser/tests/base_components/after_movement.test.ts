@@ -26,8 +26,10 @@ class Movement {
 const moving: Movement[] = [];
 const act = vi.fn<() => void>();
 
-/** What waits in the queue of microtasks is done. */
+/** What waits in the queue of microtasks, and then for a paint, is done. */
 async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
   await new Promise((resolve) => setTimeout(resolve));
 }
 
@@ -70,6 +72,7 @@ describe("work that waits for a movement (UXQ-5.3)", () => {
     moving.push(movement);
     afterMovement(act);
     dispatchEvent(new Event("pointerdown"));
+    await settle();
     expect(act).toHaveBeenCalledTimes(1);
     movement.end();
     dispatchEvent(new Event("keydown"));

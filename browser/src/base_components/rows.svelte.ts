@@ -8,7 +8,7 @@
 import { Virtualizer } from "@tanstack/virtual-core";
 
 import { TOKENS_DOCUMENT } from "../design_layer";
-import { afterMovement, afterPaint, isLaidOut } from "./after_paint.svelte";
+import { afterMovement, afterPaint, isAnythingMoving, isLaidOut } from "./after_paint.svelte";
 import { whenResized } from "./resized";
 
 /** The rows drawn beyond the edges of the view, on each side. */
@@ -16,6 +16,9 @@ const MARGIN_ROWS = 6;
 
 /** The most rows drawn in one task. */
 const ROWS_AT_ONCE = 6;
+
+/** The most rows drawn in one task while something moves, so that it takes less than a frame. */
+const ROWS_IN_A_FRAME = 2;
 
 /** The size of a `rem` in CSS px while the page has drawn nothing. */
 const ROOT_SIZE = 16;
@@ -53,14 +56,20 @@ function rowsOf(drawn: readonly DrawnRow[]): RowsInView | undefined {
     : { first: first.index, last: last.index };
 }
 
+/** Whether the rows `drawn` are all those in `view`. */
+function holds(drawn: RowsInView, view: RowsInView | undefined): boolean {
+  return view === undefined || (drawn.first <= view.first && drawn.last >= view.last);
+}
+
 /**
- * The rows to draw now, of the rows `wanted`: those already drawn and at most `ROWS_AT_ONCE` more,
+ * The rows to draw now, of the rows `wanted`: those already drawn and at most `atOnce` more,
  * the ones in view first, so that a long list is drawn in short tasks (PRF-3.26).
  */
 export function nextRows(
   drawn: RowsInView | undefined,
   wanted: RowsInView,
   inView: RowsInView | undefined,
+  atOnce = ROWS_AT_ONCE,
 ): RowsInView {
   const start = Math.max(wanted.first, Math.min(inView?.first ?? wanted.first, wanted.last));
   const isKept = drawn !== undefined && drawn.first <= wanted.last && drawn.last >= wanted.first;
@@ -68,10 +77,15 @@ export function nextRows(
     ? { first: Math.max(drawn.first, wanted.first), last: Math.min(drawn.last, wanted.last) }
     : { first: start, last: start - 1 };
   // What was drawn may stand under the view: the rows in view above it come before the ones below.
-  const above = Math.min(ROWS_AT_ONCE, Math.max(0, kept.first - start));
-  const below = Math.min(ROWS_AT_ONCE - above, wanted.last - kept.last);
-  const rest = Math.min(ROWS_AT_ONCE - above - below, kept.first - above - wanted.first);
+  const above = Math.min(atOnce, Math.max(0, kept.first - start));
+  const below = Math.min(atOnce - above, wanted.last - kept.last);
+  const rest = Math.min(atOnce - above - below, kept.first - above - wanted.first);
   return { first: kept.first - above - rest, last: kept.last + below };
+}
+
+/** How many rows are drawn in one task now. */
+function rowsAtOnce(): number {
+  return isAnythingMoving() ? ROWS_IN_A_FRAME : ROWS_AT_ONCE;
 }
 
 /** The height of a comfortable row in CSS px, from the tokens document, for a page not drawn. */
@@ -89,9 +103,12 @@ export class RowWindow {
   /** The rows in view; none when the list is out of the window. */
   inView = $state<RowsInView | undefined>();
 
+  /** Whether the rows in view were drawn once: until then what was awaited is not whole. */
+  isDrawn = $state(false);
+
   #virtualizer: Virtualizer<HTMLElement, HTMLElement> | undefined;
   /** Whether the page is laid out; else every row is drawn at once. */
-  #isDrawn = false;
+  #isLaidOut = false;
   /** Stops drawing the rows still to draw. */
   #stopGrowing: (() => void) | undefined;
 
@@ -100,7 +117,8 @@ export class RowWindow {
    * list, each as high as `sample`; the returned function stops it.
    */
   attach(rows: HTMLElement, sample: HTMLElement, count: number): () => void {
-    this.#isDrawn = isLaidOut();
+    this.#isLaidOut = isLaidOut();
+    this.isDrawn = !this.#isLaidOut;
     const height = (): number => sample.getBoundingClientRect().height || comfortableRow();
     const view = rows.ownerDocument.defaultView ?? globalThis.window;
     const virtualizer = new Virtualizer<HTMLElement, HTMLElement>({
@@ -154,6 +172,17 @@ export class RowWindow {
     };
   }
 
+  /** Scrolls the page until the row at `index` is in the middle of the window, so that it is drawn. */
+  reveal(index: number): void {
+    const rows = this.#virtualizer?.scrollElement;
+    const item = this.#virtualizer?.measurementsCache[index];
+    if (this.#isLaidOut && rows !== null && rows !== undefined && item !== undefined) {
+      const view = rows.ownerDocument.defaultView ?? globalThis.window;
+      const top = rows.getBoundingClientRect().top + item.start;
+      view.scrollBy({ top: top - (view.innerHeight - item.size) / 2, behavior: "instant" });
+    }
+  }
+
   /** The list now has `count` rows. */
   resize(count: number): void {
     const virtualizer = this.#virtualizer;
@@ -177,7 +206,9 @@ export class RowWindow {
       return;
     }
     const wanted = { first: first.index, last: last.index };
-    const next = this.#isDrawn ? nextRows(rowsOf(this.drawn), wanted, this.inView) : wanted;
+    const next = this.#isLaidOut
+      ? nextRows(rowsOf(this.drawn), wanted, this.inView, rowsAtOnce())
+      : wanted;
     if (next.first !== this.drawn[0]?.index || rowCount(next) !== this.drawn.length) {
       // A row that stays keeps its object, so that nothing in it is worked out again.
       const kept = new Map(this.drawn.map((row) => [row.index, row]));
@@ -190,6 +221,7 @@ export class RowWindow {
       before: items[next.first - first.index]?.start ?? 0,
       after: virtualizer.getTotalSize() - (items[next.last - first.index]?.end ?? 0),
     };
+    this.isDrawn ||= holds(next, this.inView);
     this.#stopGrowing?.();
     this.#stopGrowing =
       rowCount(next) === rowCount(wanted) ? undefined : this.#grow(virtualizer, next);
@@ -203,10 +235,8 @@ export class RowWindow {
     const read = (): void => {
       this.#read(virtualizer);
     };
-    const view = this.inView;
-    const holdsView = view === undefined || (drawn.first <= view.first && drawn.last >= view.last);
     let cancel = afterPaint(() => {
-      if (holdsView) {
+      if (holds(drawn, this.inView)) {
         cancel = afterMovement(read);
       } else {
         read();

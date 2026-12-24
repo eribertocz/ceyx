@@ -16,9 +16,11 @@
 
   import { Icon, type IconName } from "../icons";
   import { ariaSortOf, nextSort, type Sort } from "./catalog/sort";
+  import { afterMovement } from "./after_paint.svelte";
   import EmptyState from "./EmptyState.svelte";
   import { ListMovement } from "./movement";
   import { RowWindow } from "./rows.svelte";
+  import type { StandingOut } from "./standing_out";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** How much of the width a column takes, beside the others. */
@@ -80,6 +82,8 @@
     onSort?: (sort: Sort<Column>) => void;
     /** The keys of the items chosen. */
     selected?: readonly string[];
+    /** The items that stand out for a while, if any. */
+    standingOut?: StandingOut | undefined;
     /** Whether a row chosen starts with a check mark: not when its cell holds a Checkbox. */
     marksChosen?: boolean;
     /** Whether the items are being read. */
@@ -108,6 +112,7 @@
     sort,
     onSort,
     selected = [],
+    standingOut,
     marksChosen = true,
     loading = false,
     lines = 2,
@@ -131,6 +136,9 @@
   const movement = new ListMovement();
   let rows: HTMLElement | null = $state(null);
   let sample: HTMLElement | null = $state(null);
+  let place: HTMLElement | null = $state(null);
+  /** Whether the skeleton is drawn: under the window it stays until a movement ends (UXQ-5.3). */
+  let isWaiting = $state(untrack(() => loading));
   const template = $derived(columns.map((column) => WIDTHS[column.width ?? "normal"]).join(" "));
 
   $effect(() => {
@@ -157,10 +165,43 @@
   });
 
   $effect(() => {
+    const sought = standingOut?.sought;
+    if (sought !== undefined) {
+      untrack(() => {
+        rowWindow.reveal(items.findIndex((item) => keyOf(item) === sought));
+      });
+    }
+  });
+
+  $effect(() => {
     const view = rowWindow.inView;
     if (view !== undefined && onView !== undefined) {
       onView(items.slice(view.first, view.last + 1));
     }
+  });
+
+  /** Whether it came where nobody sees it: then it does not come in. */
+  let isUnseen = $state(false);
+
+  /** Whether the list is under the window, where nobody sees it yet. */
+  function isUnderWindow(): boolean {
+    return place !== null && place.getBoundingClientRect().top > innerHeight;
+  }
+
+  $effect.pre(() => {
+    if (loading) {
+      isWaiting = true;
+      return undefined;
+    }
+    const draw = (): void => {
+      isWaiting = false;
+    };
+    isUnseen = untrack(isUnderWindow);
+    if (untrack(() => isUnseen)) {
+      return afterMovement(draw);
+    }
+    draw();
+    return undefined;
   });
 
   /** What tells the row drawn at `index` from the others. */
@@ -170,7 +211,7 @@
   }
 </script>
 
-{#if !loading && items.length === 0 && empty !== undefined}
+{#if !isWaiting && items.length === 0 && empty !== undefined}
   {#if empty.icon === undefined && empty.action !== undefined && empty.onAction !== undefined}
     <EmptyState cause={empty.cause} action={empty.action} onAction={empty.onAction} />
   {:else}
@@ -195,7 +236,8 @@
     role="table"
     aria-label={textIn(catalog, label)}
     aria-rowcount={total ?? items.length}
-    aria-busy={loading ? "true" : undefined}
+    aria-busy={isWaiting ? "true" : undefined}
+    bind:this={place}
   >
     <div role="rowgroup" class="head" data-sticks class:alone={columns.length === 1}>
       <div role="row" class="row">
@@ -222,7 +264,7 @@
       </div>
     </div>
     <span class="sample" aria-hidden="true" bind:this={sample}></span>
-    {#if loading}
+    {#if isWaiting}
       <div role="rowgroup">
         {#each SKELETON_ROWS as index (index)}
           <div role="row" class="row waiting" aria-hidden="true">
@@ -240,7 +282,8 @@
     {:else}
       <div
         role="rowgroup"
-        class="rows ceyx-arrives"
+        class={isUnseen ? "rows" : "rows ceyx-arrives"}
+        data-drawing={rowWindow.isDrawn ? undefined : ""}
         style:padding-block-start={`${String(rowWindow.room.before)}px`}
         style:padding-block-end={`${String(rowWindow.room.after)}px`}
         bind:this={rows}
@@ -252,7 +295,8 @@
             {@const level = levelOf?.(item)}
             <div
               role="row"
-              class="row item"
+              class={standingOut?.holds(keyOf(item)) === true ? "row item ceyx-tints" : "row item"}
+              data-tinted={standingOut?.isTinted === true ? "" : undefined}
               data-key={keyOf(item)}
               aria-rowindex={drawn.index + 1}
               aria-current={chosen ? "true" : undefined}

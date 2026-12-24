@@ -20,7 +20,7 @@
     type SegmentedOptions,
   } from "./catalog/segmented";
   import Select from "./Select.svelte";
-  import { slideMark, type Place } from "./movement";
+  import { slideOnceDrawn, type Place } from "./movement";
   import { whenResized } from "./resized";
   import { catalogInUse, textIn, type Text } from "./texts";
 
@@ -111,8 +111,8 @@
   let old: Place | undefined;
 
   /** The mark of the option chosen. */
-  function markIn(segments: HTMLElement | undefined): Element | undefined {
-    return segments?.querySelector(".chosen") ?? undefined;
+  function markIn(segments: HTMLElement | undefined): HTMLElement | undefined {
+    return segments?.querySelector<HTMLElement>(".chosen") ?? undefined;
   }
 
   $effect.pre(() => {
@@ -124,7 +124,7 @@
     void chosen;
     const mark = untrack(() => markIn(group));
     if (mark !== undefined && old !== undefined) {
-      slideMark(mark, old);
+      slideOnceDrawn(mark, old);
     }
   });
 

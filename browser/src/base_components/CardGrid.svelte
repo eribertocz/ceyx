@@ -9,6 +9,7 @@
 
   import { afterMovement, afterPaint, isLaidOut } from "./after_paint.svelte";
   import { ListMovement } from "./movement";
+  import type { StandingOut } from "./standing_out";
 
   /** The skeletons of a grid whose items are being read. */
   const SKELETONS = [0, 1, 2, 3];
@@ -28,9 +29,11 @@
     narrow: boolean;
     /** Whether the items are being read. */
     loading?: boolean;
+    /** The items that stand out for a while, if any. */
+    standingOut?: StandingOut | undefined;
   }
 
-  const { items, keyOf, card, narrow, loading = false }: Properties = $props();
+  const { items, keyOf, card, narrow, loading = false, standingOut }: Properties = $props();
 
   const movement = new ListMovement();
   /** The items: a change around the grid that leaves them moves nothing. */
@@ -38,13 +41,20 @@
   let grid: HTMLElement | null = $state(null);
   let shown = $state(isLaidOut() ? CARDS_AT_ONCE : Infinity);
 
+  /** Whether the cards drawn filled the window once: until then what was awaited is not whole. */
+  let isFilled = $state(!isLaidOut());
+
   /** Whether the cards drawn go past the end of the window. */
   function fillsWindow(): boolean {
     return grid !== null && grid.getBoundingClientRect().bottom > innerHeight;
   }
 
   $effect(() => {
-    if (loading || shown >= items.length) {
+    if (loading) {
+      return undefined;
+    }
+    if (shown >= items.length) {
+      isFilled = true;
       return undefined;
     }
     const next = shown + CARDS_AT_ONCE;
@@ -53,6 +63,7 @@
     };
     let cancel = afterPaint(() => {
       if (fillsWindow()) {
+        isFilled = true;
         cancel = afterMovement(draw);
       } else {
         draw();
@@ -85,9 +96,20 @@
     {/each}
   </ul>
 {:else}
-  <ul class="cards ceyx-arrives" data-narrow={narrow ? "" : undefined} bind:this={grid}>
+  <ul
+    class="cards ceyx-arrives"
+    data-drawing={isFilled ? undefined : ""}
+    data-narrow={narrow ? "" : undefined}
+    bind:this={grid}
+  >
     {#each items.slice(0, shown) as item (keyOf(item))}
-      <li data-key={keyOf(item)}>{@render card?.(item)}</li>
+      <li
+        class={standingOut?.holds(keyOf(item)) === true ? "ceyx-tints ceyx-presses" : undefined}
+        data-tinted={standingOut?.isTinted === true ? "" : undefined}
+        data-key={keyOf(item)}
+      >
+        {@render card?.(item)}
+      </li>
     {/each}
   </ul>
 {/if}
