@@ -210,9 +210,9 @@ export const MOVEMENTS: readonly Movement[] = [
   },
   {
     name: "The mark of the segments slides",
-    address: "/admin/library",
+    address: FOLDER,
     moves: /class='chosen/,
-    start: (page) => page.getByText("Trash bin of everyone").tap(),
+    start: (page) => page.getByRole("radiogroup").getByText("Cards", { exact: true }).tap(),
   },
   {
     name: "An item leaves a list",

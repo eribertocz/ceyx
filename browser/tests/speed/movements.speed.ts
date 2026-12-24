@@ -71,8 +71,11 @@ async function scrolled(
   return { frames: framesOf(events), rows: await list.getByRole("row").count() };
 }
 
-/** How many times each movement is made, each on the screen opened anew: one has some 12 frames. */
-const TIMES = 5;
+/**
+ * How many times each movement is made, each on the screen opened anew: one has some 12 frames, so
+ * that in fewer times a few late ones, which differ from one run to the next, would fail a night.
+ */
+const TIMES = 20;
 
 /** How long a movement is watched after what starts it, in milliseconds. */
 const WATCHED = 1_000;

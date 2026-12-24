@@ -37,7 +37,7 @@ describe("the segmented control (DSG-10.3)", () => {
   });
 
   test("dsg_10_3_a_press_chooses_and_the_radio_has_the_focus", async () => {
-    const onChoose = vi.fn();
+    const onChoose = vi.fn<(value: string) => void>();
     draw(onChoose);
     await fireEvent.click(radio("List"));
     expect(onChoose).toHaveBeenCalledExactlyOnceWith("list");
@@ -45,7 +45,7 @@ describe("the segmented control (DSG-10.3)", () => {
   });
 
   test("dsg_10_3_home_and_end_choose_the_first_and_the_last_that_can_be_chosen", async () => {
-    const onChoose = vi.fn();
+    const onChoose = vi.fn<(value: string) => void>();
     draw(onChoose);
     await fireEvent.keyDown(radio("Cards"), { key: "Home" });
     expect(document.activeElement).toBe(radio("List"));
