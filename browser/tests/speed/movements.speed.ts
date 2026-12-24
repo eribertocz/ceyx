@@ -11,6 +11,7 @@ import { withFixedWork } from "./fixed_work";
 import { judge, tellWhatBroke } from "./judge";
 import { opened, settled, slowed, traced } from "./phone";
 import { LISTS, MOVEMENTS, type LongList, type Movement } from "./screens";
+import { SIGNED_OUT } from "./server";
 import { framesOf, lateFrames, movedOf, together, type Frames, type Moved } from "./trace";
 
 /** The items of a long list. */
@@ -82,9 +83,12 @@ const WATCHED = 1_000;
 
 /** What was drawn of `movement` in `page`, each time it was made. */
 async function moved(page: Page, movement: Movement): Promise<Moved> {
-  const { width, address, moves, before, start } = movement;
+  const { width, address, moves, isSignedOut = false, before, start } = movement;
   if (width !== undefined) {
     await page.setViewportSize({ width, height: 844 });
+  }
+  if (isSignedOut) {
+    await page.setExtraHTTPHeaders({ [SIGNED_OUT]: "1" });
   }
   await slowed(page);
   const all: Moved[] = [];

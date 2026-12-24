@@ -14,7 +14,10 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CAPABILITIES, INSTALLATION, SESSIONS } from "../../src/server_client/test_server/data";
-import { PERSON, type Sent } from "../administration/library";
+import { PERSON, errorAnswer, type Sent } from "../administration/library";
+import { applicationPolicy } from "../policy";
+import { issuersOf } from "../shell/screens/delivery";
+import { libraryChanged } from "../shell/screens/feed";
 import { LONG_FOLDER, MEASURED, largeLibrary } from "./data";
 
 /** Where the application is measured. */
@@ -67,10 +70,52 @@ const DOCUMENTS: Readonly<Record<string, Sent>> = {
   },
 };
 
+/** The policy of the document of the application (ADM-8.9). */
+const POLICY = applicationPolicy();
+
+/** The header of a page of somebody who is not signed in, of an installation with several issuers. */
+export const SIGNED_OUT = "ceyx-measured-signed-out";
+
+/** The identity providers of that installation: the most it may have (REL-5.8). */
+const ISSUERS = 8;
+
+/** The status of an answer to a person who is not signed in. */
+const NOT_SIGNED_IN = 401;
+
+/** What a page of somebody who is not signed in is answered on `path`; none for any other. */
+function signedOutAnswer(path: string): Response | undefined {
+  if (path === "/installation") {
+    return Response.json({ ...INSTALLATION, ...issuersOf(ISSUERS) });
+  }
+  return path === "/api/v1/me"
+    ? errorAnswer("CYX_SIGN_REQUIRED", "not_signed_in", NOT_SIGNED_IN)
+    : undefined;
+}
+
 /** The items of a page: the most of one (CON-64.2), so that a long list is read in 50 pages. */
 const PAGE = 200;
 
 const library = largeLibrary(MEASURED);
+
+/** The event streams open now. */
+const listening = new Set<ServerHttp2Stream>();
+
+/** The events sent: each has a number of its own. */
+const sent = { events: 0 };
+
+/** The act on an entry or a folder that `path` names. */
+const ACT = /^\/api\/v1\/(?:entries|folders)\/[^/]+\/acts$/u;
+
+/** Says that the folder that holds the item of `acted` changed (CON-14.13), as the server does. */
+function tellChanged(acted: Sent): void {
+  const folder = acted["folder"] ?? acted["parent"];
+  if (typeof folder === "string") {
+    sent.events += 1;
+    for (const stream of listening) {
+      stream.write(libraryChanged(folder, sent.events));
+    }
+  }
+}
 
 /** The body of the request of `stream`. */
 async function bodyOf(stream: ServerHttp2Stream): Promise<Uint8Array> {
@@ -103,28 +148,51 @@ async function answerOf(method: string, path: string, body: Uint8Array): Promise
 function answerFile(stream: ServerHttp2Stream, path: string): void {
   const name = normalize(path).startsWith("/assets/") ? path : "/index.html";
   const file = readFileSync(join(BUILT, name));
-  stream.respond({ ":status": 200, "content-type": MEDIA_TYPES[extname(name)] ?? "text/plain" });
+  stream.respond({
+    ":status": 200,
+    "content-type": MEDIA_TYPES[extname(name)] ?? "text/plain",
+    // The document is measured under the policy the server sends with it (UXQ-5.6).
+    ...(name === "/index.html" ? { "content-security-policy": POLICY } : {}),
+  });
   stream.end(file);
 }
 
 /** Answers the request of `stream`. */
-async function answer(stream: ServerHttp2Stream, method: string, path: string): Promise<void> {
+async function answer(
+  stream: ServerHttp2Stream,
+  method: string,
+  path: string,
+  isSignedOut: boolean,
+): Promise<void> {
   if (path === "/api/v1/events") {
-    // The event stream opens and says nothing (CON-33).
+    // The event stream opens, and says only what an act changed (CON-33).
     stream.respond({ ":status": 200, "content-type": "text/event-stream" });
     stream.write(": open\n\n");
+    listening.add(stream);
+    stream.on("close", () => listening.delete(stream));
+    return;
+  }
+  if (isSignedOut && path.startsWith("/signin")) {
+    // The identity provider has no page to show here: the browser stays where the choice waits.
+    stream.respond({ ":status": 204 }, { endStream: true });
     return;
   }
   if (path !== "/installation" && !path.startsWith("/api/")) {
     answerFile(stream, path);
     return;
   }
-  const response = await answerOf(method, path, await bodyOf(stream));
+  const body = await bodyOf(stream);
+  const response =
+    (isSignedOut ? signedOutAnswer(path) : undefined) ?? (await answerOf(method, path, body));
   stream.respond({
     ":status": response.status,
     "content-type": response.headers.get("Content-Type") ?? "application/json",
   });
-  stream.end(Buffer.from(await response.arrayBuffer()));
+  const document = Buffer.from(await response.arrayBuffer());
+  stream.end(document);
+  if (response.ok && ACT.test(path)) {
+    tellChanged(JSON.parse(document.toString()) as Sent);
+  }
 }
 
 /** Starts the server of the large library. */
@@ -136,7 +204,8 @@ function serve(): Promise<Http2SecureServer> {
   server.on("stream", (stream, headers) => {
     // A page that is left closes its requests: nothing is owed to it.
     stream.on("error", () => undefined);
-    answer(stream, headers[":method"] ?? "GET", headers[":path"] ?? "/").catch((error: unknown) => {
+    const [method, path] = [headers[":method"] ?? "GET", headers[":path"] ?? "/"];
+    answer(stream, method, path, SIGNED_OUT in headers).catch((error: unknown) => {
       stream.destroy(error instanceof Error ? error : new Error(String(error)));
     });
   });

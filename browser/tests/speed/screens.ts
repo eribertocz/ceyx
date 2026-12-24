@@ -4,7 +4,7 @@
  * A new screen, a new list and a new movement enter by a line of these tables; what is pressed
  * on a screen is found on it (`controls.ts`), so a new control needs none.
  */
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { LONG_FOLDER } from "./data";
 import { settled } from "./phone";
@@ -38,6 +38,27 @@ function act(name: string, row = ITEM): (page: Page) => Promise<void> {
     await page.getByRole("menuitem", { name, exact: true }).tap();
     await page.getByRole(name.startsWith("Forget") ? "alertdialog" : "dialog").waitFor();
   };
+}
+
+/** Another person names the first item of the open list otherwise: the application is not told. */
+async function anotherRenames(page: Page): Promise<void> {
+  const row = page.locator("[data-key^='entry ']").first();
+  const [, id = ""] = ((await row.getAttribute("data-key")) ?? "").split(" ");
+  // The server speaks HTTP/2 alone, which the requests of Playwright do not.
+  await page.evaluate(async (address) => {
+    const body = JSON.stringify({ request: "rename", name: "Another name" });
+    await fetch(address, { method: "POST", body: new TextEncoder().encode(body) });
+  }, `/api/v1/entries/${id}/acts`);
+}
+
+/** The row `index` of the choices of Sign-in. */
+function choice(page: Page, index: number): Locator {
+  return page.getByRole("main").getByRole("button").nth(index);
+}
+
+/** The pointer goes to the row `index` of the choices of Sign-in. */
+function pointAt(index: number): (page: Page) => Promise<void> {
+  return (page) => choice(page, index).hover();
 }
 
 /** The address of the folder of the long list. */
@@ -103,6 +124,8 @@ export interface Movement {
   readonly moves: RegExp;
   /** The width of the window, in CSS px, of what a phone does not have. */
   readonly width?: number;
+  /** Whether nobody is signed in, where there are several identity providers (REL-6.1). */
+  readonly isSignedOut?: boolean;
   /** What must be done before, unmeasured. */
   readonly before?: (page: Page) => Promise<void>;
   /** What starts it. */
@@ -226,6 +249,53 @@ export const MOVEMENTS: readonly Movement[] = [
     moves: /^MAIN /,
     width: WIDE,
     start: press("Collapse the bar"),
+  },
+  {
+    name: "An offer rises",
+    address: FOLDER,
+    moves: /class='offer/,
+    start: anotherRenames,
+  },
+  {
+    name: "The choices of Sign-in arrive",
+    address: "/",
+    moves: /class='item/,
+    width: COMPUTER,
+    isSignedOut: true,
+    start: async (page) => {
+      await page.reload();
+    },
+  },
+  {
+    name: "The surface of a choice slides",
+    address: "/",
+    moves: /class='mark/,
+    width: COMPUTER,
+    isSignedOut: true,
+    before: pointAt(0),
+    start: pointAt(2),
+  },
+  {
+    name: "The light of the choices follows",
+    address: "/",
+    moves: /ceyx-light/,
+    width: COMPUTER,
+    isSignedOut: true,
+    before: pointAt(0),
+    start: pointAt(5),
+  },
+  {
+    name: "The choices left fade",
+    address: "/",
+    moves: /class='(?:ceyx-initials|name)/,
+    width: COMPUTER,
+    isSignedOut: true,
+    before: pointAt(1),
+    start: async (page) => {
+      // A click of Playwright would wait for the page the choice leads to.
+      await page.mouse.down();
+      await page.mouse.up();
+    },
   },
   {
     name: "What was awaited arrives",

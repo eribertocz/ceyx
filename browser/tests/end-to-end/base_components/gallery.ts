@@ -27,6 +27,23 @@ export const test = base.extend<{ t: TextOf }>({
 
 export { expect };
 
+/**
+ * Adds the style `css` to the document of `page`, as a sheet its policy lets it adopt (UXQ-5.6), and
+ * gives what takes it away.
+ */
+export async function adoptStyle(page: Page, css: string): Promise<() => Promise<void>> {
+  const adopted = await page.evaluateHandle((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    return sheet;
+  }, css);
+  return () =>
+    adopted.evaluate((sheet) => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((each) => each !== sheet);
+    });
+}
+
 /** Open the fixture `fixture` in `density`, once it is drawn. */
 export async function openFixture(
   page: Page,

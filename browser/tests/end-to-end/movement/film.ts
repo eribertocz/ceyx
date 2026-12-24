@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { TOUCH_DURATION } from "../../../src/base_components/timing";
 import { expect } from "../base_components/gallery";
 import type { Movement } from "./movements";
+import { adoptStyle } from "../base_components/gallery";
 
 /** The moments of a film, in hundredths of its longest movement. */
 const MOMENTS = [0, 25, 50, 75, 100] as const;
@@ -210,7 +211,7 @@ export async function film(
 ): Promise<void> {
   if (!name.startsWith("tooltip")) {
     // The focus that comes back shows a tooltip after a while, which is another film.
-    await page.addStyleTag({ content: "[role='tooltip'] { visibility: hidden; }" });
+    await adoptStyle(page, "[role='tooltip'] { visibility: hidden; }");
   }
   await hold(page);
   await act();

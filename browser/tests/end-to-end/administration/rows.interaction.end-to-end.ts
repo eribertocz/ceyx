@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { LONG_FOLDERS } from "./scenes";
 import { expect, openScene, test } from "./screens";
+import { adoptStyle } from "../base_components/gallery";
 
 /** How long the scroll to the end may take where the runner has no graphics, in milliseconds. */
 const LONGEST_SCROLL = 240_000;
@@ -76,7 +77,7 @@ test("dsg_10_3_every_row_of_a_list_of_2000_is_seen_once_by_scrolling_to_its_end"
   await page.setViewportSize({ width: 1440, height: 3000 });
   // Where the runner has no graphics, WebKit takes half a second to draw the shadow of a panel this
   // high at each step; which rows are seen does not depend on it.
-  await page.addStyleTag({ content: ".ceyx-panel { box-shadow: none !important; }" });
+  await adoptStyle(page, ".ceyx-panel { box-shadow: none !important; }");
   const height = await rowHeight(page);
   const seen = new Set<number>();
   let top = 0;
