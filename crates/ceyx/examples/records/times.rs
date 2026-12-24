@@ -13,16 +13,13 @@ use ceyx_storage::store::ObjectStore;
 
 use crate::installation::configuration::ADMINISTRATORS;
 use crate::installation::json::{library_request, with_text};
-use crate::measured::{Measured, REQUESTS, measurer, median, percentile_95};
+use crate::measured::{Measured, REQUESTS, RUNS, measurer, percentile_95};
 use crate::people::{TEAMS, team};
 use crate::person::Person;
 use crate::programs::{Program, Turn, in_turns};
 use crate::run::print;
 use crate::site::Site;
-
-/// The starts of a run on an empty folder, whose time is their 95th percentile, as its bound is
-/// (PRF-8.4): they fall in two groups, and the median of a few falls in one or the other by chance.
-const STARTS: usize = 20;
+use crate::starts::{Starts, starts_of};
 
 /// The steps of the snapshots (STO-5.5): without them, a server builds its index again.
 const SNAPSHOTS: &str = "work/snapshots/";
@@ -53,10 +50,8 @@ fn of_each(programs: &[Program], name: &'static str, runs: &[Vec<Duration>]) -> 
         .collect()
 }
 
-/// The time a server of each of `programs` needs to be ready on an empty folder, `STARTS` times in
-/// each run, each on a folder of its own that `site` gives for a number. The median of the starts
-/// is told beside it and compared with nothing: a 95th percentile does not show how many starts
-/// are slow.
+/// The time a server of each of `programs` needs to be ready on an empty folder, each start on a
+/// folder of its own that `site` gives for a number.
 ///
 /// # Errors
 ///
@@ -65,21 +60,16 @@ pub(crate) async fn first_starts(
     programs: &[Program],
     site: impl Fn(usize) -> std::io::Result<Site>,
 ) -> Result<Vec<Measured>, String> {
-    let runs = in_turns(programs, async |turn| {
-        let mut starts = Vec::with_capacity(STARTS);
-        for start in 0..STARTS {
-            let site = site(turn.number * STARTS + start).map_err(|error| error.to_string())?;
-            starts.push(site.serve(turn.program).await?.ready_after);
-        }
-        print(&format!(
-            "run {} of {}start.empty: the median of its {STARTS} starts is {} ms",
-            turn.number + 1,
-            turn.program.prefix(),
-            median(&starts).as_millis()
-        ));
-        Ok(percentile_95(starts))
+    let starts = starts_of(programs, async |turn| {
+        let site = site(turn.number).map_err(|error| error.to_string())?;
+        Ok(site.serve(turn.program).await?.ready_after)
     });
-    Ok(of_each(programs, "start.empty", &runs.await?))
+    let starts = starts.await?;
+    for (program, starts) in programs.iter().zip(&starts) {
+        print(&starts.told(program));
+    }
+    let runs: Vec<Vec<Duration>> = starts.iter().map(Starts::runs).collect();
+    Ok(of_each(programs, "start.empty", &runs))
 }
 
 /// The code of `failure`.
@@ -140,14 +130,14 @@ pub(crate) async fn index_starts(
     site: &Site,
     store: &Arc<dyn ObjectStore>,
 ) -> Result<Vec<Measured>, String> {
-    let without = in_turns(programs, async |turn| {
+    let without = in_turns(programs, RUNS, async |turn| {
         without_snapshots(&**store).await?;
         Ok(site.serve(turn.program).await?.ready_after)
     });
     let without = without.await?;
     let new = programs.last().ok_or("no program")?;
     at_rest(new, site, store).await?;
-    let with = in_turns(programs, async |turn| {
+    let with = in_turns(programs, RUNS, async |turn| {
         Ok(site.serve(turn.program).await?.ready_after)
     });
     let mut measured = of_each(programs, "start.index_without_snapshot", &without);
@@ -300,7 +290,7 @@ pub(crate) async fn requests(
 ) -> Result<Vec<Measured>, String> {
     let mut measured = Vec::new();
     for requests in [Request::READS, Request::ACTS] {
-        let runs = in_turns(programs, async |turn| {
+        let runs = in_turns(programs, RUNS, async |turn| {
             run_of(&requests, site, asked, turn).await
         });
         let runs = runs.await?;

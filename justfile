@@ -210,6 +210,8 @@ records run="every":
     if [ "{{run}}" = build ]; then
         exit 0
     fi
+    # What the builds wrote reaches the disk before a time is taken, not while it is.
+    sync
     target/release/examples/records "{{run}}" | tee target/records.txt
     if [ "{{run}}" = counts ]; then
         python3 scripts/ci/check_records.py compare counts target/records.txt

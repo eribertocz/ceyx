@@ -17,7 +17,8 @@ use crate::heaviest::heaviest_word;
 use crate::library_data::LibraryData;
 use crate::measured::{Measured, REQUESTS, RUNS, measurer, median, percentile_95};
 use crate::opened::{Ports, open_server};
-use crate::programs::{Program, in_turns, programs};
+use crate::programs::{Program, in_turns, programs, side_by_side};
+use crate::starts::{STARTS, Starts, starts_of};
 use crate::store_copy::copy;
 
 /// Data of the form of the records, small: 3 personal folders and 40 shared ones of 5 items, 10
@@ -132,7 +133,7 @@ fn prf_8_3_the_time_of_a_close_is_read_as_it_is_printed() {
 async fn prf_8_3_the_reference_and_the_new_program_are_measured_in_turns() {
     let mut order = Vec::new();
     let programs = both();
-    let measures = in_turns(&programs, async |turn| {
+    let measures = in_turns(&programs, RUNS, async |turn| {
         order.push(turn.program.prefix());
         Ok(turn.number)
     });
@@ -150,7 +151,7 @@ async fn prf_8_3_the_reference_and_the_new_program_are_measured_in_turns() {
 #[tokio::test]
 async fn prf_8_3_a_reference_that_does_not_run_ends_the_measurement() {
     let pair = both();
-    let measured = in_turns(&pair, async |turn| match turn.program {
+    let measured = in_turns(&pair, RUNS, async |turn| match turn.program {
         Program::New(_) => Ok(()),
         Program::Reference(_) => Err("no server is ready".to_owned()),
     });
@@ -266,4 +267,67 @@ fn prf_8_4_a_run_whose_requests_come_at_once_passes_no_limit_of_a_person() {
             limiter.count(&person, now, servers).unwrap();
         }
     }
+}
+
+#[tokio::test]
+async fn prf_8_3_no_program_starts_in_a_block_of_its_own() {
+    let programs = both();
+    let mut order = Vec::new();
+    let starts = starts_of(&programs, async |turn| {
+        order.push(turn.program.prefix());
+        // A machine that is slow for a while: both programs must feel it.
+        let slow = (40..60).contains(&turn.number);
+        Ok(Duration::from_millis(if slow { 900 } else { 40 }))
+    });
+    let starts = starts.await.unwrap();
+    assert_eq!(order.len(), 2 * RUNS * STARTS);
+    for pair in order.chunks(2) {
+        assert_ne!(pair[0], pair[1], "a start of one, then one of the other");
+    }
+    let (slow, fast) = (Duration::from_millis(900), Duration::from_millis(40));
+    for of_one in &starts {
+        assert_eq!(of_one.runs(), [fast, slow, fast, fast, fast]);
+    }
+}
+
+#[test]
+fn prf_8_3_the_starts_told_say_the_folder_and_the_first_and_the_last_ones() {
+    let [reference, _] = both();
+    let mut times = vec![Duration::from_millis(40); 2 * STARTS];
+    times[4] = Duration::from_millis(700);
+    let starts = Starts::from(times);
+    assert_eq!(
+        starts.told(&reference),
+        "reference.start.empty in /invented: the medians of its runs 40 40 ms; its first 5 starts \
+         700 ms, its last 5 40 ms"
+    );
+}
+
+#[test]
+fn prf_8_3_the_programs_are_measured_from_one_folder() {
+    let folder = new_folder();
+    let (here, there) = (folder.join("built"), folder.join("elsewhere"));
+    std::fs::create_dir(&there).unwrap();
+    std::fs::write(&here, "the new one").unwrap();
+    std::fs::write(there.join("built"), "the reference").unwrap();
+    let programs = vec![
+        Program::Reference(there.join("built")),
+        Program::New(here.clone()),
+    ];
+    let copies = side_by_side(programs, &folder.join("programs")).unwrap();
+    let held = |program: &Program| std::fs::read_to_string(program.executable()).unwrap();
+    assert_eq!(held(&copies[0]), "the reference");
+    assert_eq!(held(&copies[1]), "the new one");
+    assert!(matches!(
+        copies[..],
+        [Program::Reference(_), Program::New(_)]
+    ));
+    let parents: Vec<_> = copies
+        .iter()
+        .map(|copy| copy.executable().parent())
+        .collect();
+    assert_eq!(parents[0], parents[1]);
+    let gone = vec![Program::New(folder.join("gone"))];
+    assert!(side_by_side(gone, &folder.join("programs")).is_err());
+    std::fs::remove_dir_all(folder).unwrap();
 }

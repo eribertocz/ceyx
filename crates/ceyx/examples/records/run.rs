@@ -17,9 +17,9 @@ use crate::day::{Before, DAY_CLOSE, close_day, printed_time};
 use crate::heaviest::heaviest_word;
 use crate::library::kept;
 use crate::library_data::LibraryData;
-use crate::measured::Measured;
+use crate::measured::{Measured, RUNS};
 use crate::opened::{Ports, open_server};
-use crate::programs::{Program, in_turns, programs};
+use crate::programs::{Program, in_turns, programs, side_by_side};
 use crate::site::Site;
 use crate::store_copy::copy;
 use crate::times::{Asked, at_rest, first_starts, index_starts, requests};
@@ -154,7 +154,7 @@ async fn day_closes(
     let file = folder.join("store.toml");
     std::fs::write(&file, storage).map_err(|error| error.to_string())?;
     let before = Before::of(store).await.map_err(told)?;
-    let runs = in_turns(programs, async |turn| {
+    let runs = in_turns(programs, RUNS, async |turn| {
         if turn.number > 0 {
             before.restore(store).await.map_err(told)?;
         }
@@ -179,6 +179,8 @@ async fn whole() -> Result<(), String> {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let run = new_identifier(&*clock, &SystemRandomness).map_err(told)?;
     let run = format!("records-{}", run.hyphenated());
+    let folder = std::env::temp_dir().join(&run).join("programs");
+    let programs = side_by_side(programs, &folder).map_err(|error| error.to_string())?;
     let empty = |number: usize| {
         let folder = std::env::temp_dir()
             .join(&run)

@@ -13,6 +13,7 @@
 //! - `library_data`: the data, from a fixed seed, by the code of the rows of STO-12.
 //! - `counts` and `counted_store`: the requests and the memory; `day`: the close of a day.
 //! - `programs`: the new program and the reference, and their turns.
+//! - `starts`: the starts on an empty folder, one of each program after the other.
 //! - `store_copy` and `site`: the store and the servers; `heaviest`: the heaviest search; `times`: the times.
 //! - `measured`: a value, and the line it is printed as.
 //!
@@ -58,6 +59,7 @@ mod run;
 mod seeded;
 #[cfg(not(test))]
 mod site;
+mod starts;
 mod store_copy;
 #[path = "../../../maintenance/examples/library_load/texts.rs"]
 mod texts;
