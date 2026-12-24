@@ -101,7 +101,7 @@ does not name stays: the addresses, the acts, the order of the keyboard and the 
      of them is in sight, the first comes into it. The focus goes to it, or to the `h1` when items
      only left.
   3. **Closed,** the offer comes back only with another change.
-  4. **When the reading is refused,** the offer has no count, and the Button shows what the opening
+  4. **When the reading is refused,** the offer says `folders.changed.unread`, and the Button shows what the opening
      of that folder answers now.
   5. **The finish is that of the application** (UXQ-5), and the approved sketch is its least: the offer rises 8 px and fades in as a dialog
      does, and goes the same way back; under reduced motion only its opacity changes. Under 640 px
@@ -125,7 +125,8 @@ In the subset of ICU MessageFormat of ENG-3.17.
 | `activity.own.what` | Only what you did | Solo lo que hizo usted | NAV-21.13 |
 | `signin.panel` | Your company's data, in one place. | Los datos de su empresa, en un solo lugar. | NAV-21.14 |
 | `signin.what` | Sign in to see your dashboards. | Inicie sesión para ver sus tableros. | NAV-21.14 |
-| `folders.changed` | {count, plural, =0 {This folder changed} one {# change in this folder} other {# changes in this folder}} | {count, plural, =0 {Esta carpeta cambió} one {# cambio en esta carpeta} many {# cambios en esta carpeta} other {# cambios en esta carpeta}} | NAV-21.17 |
+| `folders.changed` | {count, plural, one {# change in this folder} other {# changes in this folder}} | {count, plural, one {# cambio en esta carpeta} many {# cambios en esta carpeta} other {# cambios en esta carpeta}} | NAV-21.17 |
+| `folders.changed.unread` | This folder changed | Esta carpeta cambió | NAV-21.17 |
 | `folders.changed.show` | Show | Ver | NAV-21.17 |
 | `folders.changed.added` | New | Nuevo | NAV-21.17 |
 | `folders.changed.edited` | Changed | Cambió | NAV-21.17 |
