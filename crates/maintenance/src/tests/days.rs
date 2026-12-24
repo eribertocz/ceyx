@@ -3,7 +3,7 @@
 
 use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct, Recorder};
 use ceyx_crypto::SigningKey;
-use ceyx_index::snapshot::{FeedPosition, IndexContent, Positions};
+use ceyx_index::snapshot::{FeedPosition, IndexToSnapshot, Positions};
 use ceyx_storage::sequence::StepWriter;
 use ceyx_telemetry::Metrics;
 
@@ -23,18 +23,22 @@ pub(super) fn key() -> SigningKey {
 }
 
 /// An index with no sequence, at position 1 of the feed of the server.
-pub(super) fn empty_index(server: &Server) -> IndexContent {
-    IndexContent {
-        positions: Positions {
-            registry: 1,
-            feeds: vec![FeedPosition {
-                server: server.writer.server.clone(),
-                number: 1,
-            }],
-            unsettled: Vec::new(),
-        },
-        sequences: Vec::new(),
-    }
+pub(super) fn empty_index(server: &Server) -> IndexToSnapshot<'static> {
+    let feed = FeedPosition {
+        server: server.writer.server.clone(),
+        number: 1,
+    };
+    empty_index_at(vec![feed])
+}
+
+/// An index with no sequence, at the positions `feeds` of the feeds.
+fn empty_index_at(feeds: Vec<FeedPosition>) -> IndexToSnapshot<'static> {
+    let positions = Positions {
+        registry: 1,
+        feeds,
+        unsettled: Vec::new(),
+    };
+    IndexToSnapshot::new(Box::leak(Box::default()), Vec::new(), positions)
 }
 
 /// Records a sign-in of `subject` at the time of the clock of `server`.
@@ -82,13 +86,11 @@ async fn sto_5_5_con_53_4_a_snapshot_is_due_at_once_then_after_its_interval_or_i
         turns.snapshots_turn(&content, 0).await.unwrap(),
         Snapshotted::Written
     );
-    let mut too_many = empty_index(&server);
-    too_many.positions.unsettled = (1..=10_001)
-        .map(|number| ceyx_storage::sequence::StepPlace {
-            sequence: ceyx_storage::sequence::SequenceName::new("entries/d_a").unwrap(),
-            number: ceyx_storage::sequence::StepNumber::new(number).unwrap(),
-        })
-        .collect();
+    let feed = FeedPosition {
+        server: server.writer.server.clone(),
+        number: 1,
+    };
+    let too_many = empty_index_at(vec![feed; 1_001]);
     server.clock.advance(std::time::Duration::from_mins(11));
     assert_eq!(
         turns.snapshots_turn(&too_many, 0).await.unwrap(),

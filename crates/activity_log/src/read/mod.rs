@@ -8,6 +8,7 @@
 //! a [`KeptSteps`] holds. Who may read what is the door's to decide (CON-15.5).
 
 mod day;
+mod days;
 mod item_step;
 mod kept;
 mod outcome;

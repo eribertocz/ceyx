@@ -7,16 +7,12 @@ use ceyx_contracts::generated::EndReason;
 
 use super::held::HeldPerson;
 use super::record::read_person;
-use crate::act::{ActOutcome, ActWitness, run_act};
+use crate::act::{ActOutcome, ActWitness, Tries, run_act};
 use crate::removal::{CondemnedContent, end_body};
 use crate::sequence::{NewStep, SequenceName, StepHolding, StepWriter, WriteOutcome};
 use crate::tree::{
     FolderKind, FolderOwner, NameForm, TrashTime, TreeAct, read_tree, trash_changes,
 };
-
-/// The times the act on the folder tree is checked again on the tree another act left
-/// (CON-17.9).
-const MOST_TURNS: usize = 3;
 
 /// What sending the personal folder of a forgotten person to the trash bin needs.
 #[derive(Clone, Copy)]
@@ -63,13 +59,13 @@ pub async fn forget_person(
 /// Sends the personal folder of `owner`, when the tree holds one out of the trash bin, to the
 /// trash bin with everything it holds, as one act recorded through `witness` and written as one
 /// step of `folders` (ROL-10.6, CON-17.7, CON-66.1). A folder reassigned before is shared and is
-/// not touched (ROL-10.5). An act that loses the step is checked again on the new tree. It
-/// answers the `id` of the folder sent, or `None` when there was none.
+/// not touched (ROL-10.5). An act that loses the step is checked again on the new tree, as
+/// CON-17.9 says ([`Tries`]). It answers the `id` of the folder sent, or `None` when there was none.
 ///
 /// # Errors
 ///
-/// `CYX_STO_CONFLICT` when the step is lost three times; the failures of the tree, of
-/// `witness` and of [`run_act`].
+/// `CYX_STO_UNAVAILABLE` when the step is lost until the act is tried no more; the failures of
+/// the tree, of `witness` and of [`run_act`].
 pub async fn trash_personal_folder(
     writer: &StepWriter<'_>,
     owner: &FolderOwner,
@@ -77,7 +73,8 @@ pub async fn trash_personal_folder(
     witness: &dyn ActWitness,
 ) -> Result<Option<Identifier>, Failure> {
     let sequence = SequenceName::new("folders")?;
-    for _ in 0..MOST_TURNS {
+    let mut tries = Tries::new(writer.clock, writer.randomness);
+    loop {
         let tree = read_tree(writer.store, folder.forms).await?;
         let Some(personal) = tree.folders().find(|held| {
             !held.in_trash()
@@ -94,9 +91,8 @@ pub async fn trash_personal_folder(
         };
         match run_act(writer, &sequence, &act, witness).await? {
             ActOutcome::Written(_) => return Ok(Some(id)),
-            ActOutcome::Taken(_) => {}
+            ActOutcome::Taken(_) => tries.wait().await?,
             ActOutcome::Gone => return Err(Failure::internal()),
         }
     }
-    Err(Failure::new(ErrorCode::STO_CONFLICT))
 }

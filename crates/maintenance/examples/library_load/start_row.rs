@@ -8,7 +8,7 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_index::library::LibraryIndex;
 use ceyx_index::snapshot::{
-    Positions, Readiness, SnapshotTaken, Started, index_content, take_snapshot,
+    IndexToSnapshot, Positions, Readiness, SnapshotTaken, Started, take_snapshot,
 };
 use ceyx_library::entry::{entry_body, entry_sequence, read_entry};
 use ceyx_storage::feed::{FeedRecord, Outcome};
@@ -97,8 +97,8 @@ pub(crate) async fn snapshot_of(
     index: &LibraryIndex,
     store: &dyn ObjectStore,
 ) -> Result<ContentName, Failure> {
-    let content = index_content(index, &[], Positions::default())?;
-    match take_snapshot(store, &NoneCondemned, &content).await? {
+    let source = IndexToSnapshot::new(index, Vec::new(), Positions::default());
+    match take_snapshot(store, &NoneCondemned, &source).await? {
         SnapshotTaken::Written(name) => Ok(name),
         SnapshotTaken::NotTaken => Err(Failure::internal()),
     }

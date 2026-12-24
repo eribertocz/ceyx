@@ -2,6 +2,7 @@
 
 use ceyx_contracts::error::Failure;
 use ceyx_storage::sequence::SequenceName;
+use ceyx_storage::tree::KeptTree;
 
 use super::super::{FolderView, Freshness, LibraryIndex, StoredAccess, TextNameForm};
 use super::{MemoryStore, Ports, done, grants_body, hand, has_code, identifier};
@@ -39,7 +40,8 @@ async fn sto_5_17_the_grants_of_storage_decide_and_the_index_stays_as_the_feeds_
     .await;
     let sales = identifier("f_sales");
     let mut access = StoredAccess::default();
-    let view = access.read(&store, &forms).await.unwrap();
+    let kept = KeptTree::default();
+    let view = access.read(&store, &forms, &kept).await.unwrap();
     assert!(view.folder(&sales).is_some());
     assert!(!view.grants(&sales).is_empty());
 
@@ -59,7 +61,7 @@ async fn sto_5_17_the_grants_of_storage_decide_and_the_index_stays_as_the_feeds_
         Failure::internal(),
         "never the grants of the index"
     );
-    let read = NotTrusted(Some(access.read(&store, &forms).await.unwrap()));
+    let read = NotTrusted(Some(access.read(&store, &forms, &kept).await.unwrap()));
     let view = index.folder_view(&read).unwrap();
     assert!(view.grants(&sales).is_empty());
     let finance = identifier("f_finance");
@@ -79,15 +81,16 @@ async fn sto_5_17_damaged_grants_give_no_access_and_a_store_that_fails_gives_no_
         ports.state(&store, sequence, None, grants_body()).await;
     }
     let mut access = StoredAccess::default();
-    access.read(&store, &forms).await.unwrap();
+    let kept = KeptTree::default();
+    access.read(&store, &forms, &kept).await.unwrap();
     store.put(
         "grants/f_sales/000000000/000000000002",
         b"{\"damaged\":true}".to_vec(),
     );
-    let view = access.read(&store, &forms).await.unwrap();
+    let view = access.read(&store, &forms, &kept).await.unwrap();
     assert!(view.grants(&identifier("f_sales")).is_empty());
     assert!(!view.grants(&identifier("f_finance")).is_empty());
     store.fail(true);
-    let failure = access.read(&store, &forms).await.unwrap_err();
+    let failure = access.read(&store, &forms, &kept).await.unwrap_err();
     assert!(has_code(&failure, "CYX_STO_UNAVAILABLE"));
 }
