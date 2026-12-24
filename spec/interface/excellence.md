@@ -131,11 +131,14 @@ says how a screen looks, and this section how it behaves in the hand.
 | The choices of a screen that asks for one (REL-6.1) | The `h1`, the line under it and each choice fade and rise 8 px, 30 ms after the one before: `duration.move`, `easing.enter` |
 | A row that leads somewhere is pointed at | Its colors change and its chevron moves 4 px to the end: `duration.touch`. The surface behind it slides from the row before: `duration.open`, `easing.move` |
 | The light that follows a choice (REL-6.1) | It goes to the height of the row, and the drawing of the hero 6 px: `duration.move`, `easing.enter`. It comes and goes with a fade: `duration.open` |
+| An offer comes (NAV-21.17) | It rises 16 px and grows from 0.96, with its opacity: `duration.open`, `easing.enter`. The light behind it fades in, and its icon turns half a turn once: `duration.move`, `easing.enter`. Another count: its words fade and rise 6 px, and the icon turns once more |
+| An offer goes | The same way back: `duration.touch`, `easing.exit` |
+| An item another person changed is shown (NAV-21.17) | Its light comes with it, and fades: `duration.move`, `easing.exit` |
 | What was awaited arrives | It takes the place of its skeleton with a fade: `duration.touch` |
 
 - **UXQ-5.2.** **It is never in the way.** A movement reversed halfway goes back from where it is,
   without a jump, and none waits in a queue. Nothing moves by itself, repeats or calls attention,
-  except the marks of waiting. No movement delays the act it shows. A press answers at once,
+  except the marks of waiting and an offer, once for what it says. No movement delays the act it shows. A press answers at once,
   what it opens is drawn next, and the movement starts when that is drawn, at the latest 100 ms after
   the press. What a person did not ask for with that press, read behind, is drawn when the movement
   ends; what they wait for is drawn when it arrives. Reduced motion is DSG-7.3.
