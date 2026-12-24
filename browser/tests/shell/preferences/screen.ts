@@ -118,6 +118,7 @@ export function windowOf(width: number): void {
     "ResizeObserver",
     class {
       observe(): void {}
+      unobserve(): void {}
       disconnect(): void {}
     },
   );

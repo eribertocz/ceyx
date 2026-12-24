@@ -19,12 +19,14 @@ export interface SignInValues {
   readonly request?: string;
   /** Its seconds to wait. */
   readonly retry?: string;
+  /** How many identity providers the installation has (REL-6.1); one when absent. */
+  readonly issuers?: string;
 }
 
 /** Open the Sign-in screen with `values`, once it is drawn. */
 export async function openSignIn(page: Page, values: SignInValues = {}): Promise<void> {
   const parameters = new URLSearchParams({ fixture: "signin" });
-  for (const key of ["name", "logo", "code", "request", "retry"] as const) {
+  for (const key of ["name", "logo", "code", "request", "retry", "issuers"] as const) {
     const value = values[key];
     if (value !== undefined) {
       parameters.set(key, value);

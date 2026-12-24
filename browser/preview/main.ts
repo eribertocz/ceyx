@@ -3,7 +3,8 @@
  * own entry starts it, with an invented company in the memory of the page in the place of a Ceyx
  * server, so that the maintainer uses every screen and sees every movement, on a phone too. What a
  * person does is kept until the page is loaded again. "Sign out" shows the Sign-in screen, and
- * "Sign in" comes back.
+ * "Sign in" comes back. `/?signed-out&issuers` and `/?issuers` are an installation with several
+ * identity providers (REL-6.1, REL-6.2), and `/?read-only` a server that is read-only (REL-6.3).
  */
 import { browserEnvironment, startShell } from "../src/shell";
 import { SIGNED_OUT, previewPorts } from "./ports";
@@ -17,6 +18,6 @@ void startShell(document, document.body, {
   ...browserEnvironment(),
   // Whatever serves the preview, the application is served over HTTP/2 (ADM-8.11).
   timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],
-  ports: previewPorts(new URLSearchParams(location.search).has("signed-out")),
+  ports: previewPorts(new URLSearchParams(location.search)),
   leave,
 });

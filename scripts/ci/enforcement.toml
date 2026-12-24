@@ -77,6 +77,12 @@ workflow = ".github/workflows/ci.yml"
 job = "boundaries"
 test = "scripts/ci/tests/test_check_styles.py::StylesCheckTest::test_uxq_6_1_the_test_case_16_a_screen_that_sets_a_shadow_fails"
 
+# UXQ-1.1: every screen has its walk, a part of `ci-scripts`; the walks run in `interaction`.
+[walks]
+workflow = ".github/workflows/ci.yml"
+job = "ci-scripts"
+test = "scripts/ci/tests/test_check_walks.py::WalksCheckTest::test_uxq_1_1_test_case_9_a_screen_without_a_walk_fails_and_is_named"
+
 [contracts]
 workflow = ".github/workflows/ci.yml"
 job = "contracts"

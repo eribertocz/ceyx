@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import { english } from "../../administration/ports.svelte";
 import { invented, start, stopAll } from "./application";
 

@@ -18,6 +18,7 @@ import type { Catalog } from "../texts";
 import type { Announcer, Words } from "./announce";
 import type { ListsShown } from "./person_lists.svelte";
 import type { PreferencesSource } from "./preferences/source";
+import type { ReadOnlyMode } from "./read_only";
 import type { ReloadOffer } from "./reload";
 import type { Session } from "./session";
 import type { SignInValues } from "./signin";
@@ -83,6 +84,8 @@ export interface RootProperties {
   readonly session?: Session;
   /** The reload offer the root draws when it is shown (ADM-11.2). */
   readonly reload?: ReloadOffer;
+  /** Whether the server that answers is read-only, which the frame says (REL-6.3). */
+  readonly readOnly?: ReadOnlyMode;
   /**
    * When given, the person is not signed in: the Sign-in screen is drawn in place of the frame,
    * with these values (NAV-1.8, NAV-13).
@@ -108,6 +111,8 @@ export interface ScreenValues {
   readonly showPath: FolderPorts["showPath"];
   /** Their formats (`es-ES`, `en-US`, ...). */
   readonly formats: string;
+  /** Whether people sign in with several identity providers (REL-5.8). */
+  readonly severalIssuers: boolean;
 }
 
 /** The addresses of the places of NAV-16.3. */
@@ -144,6 +149,7 @@ export function screenPorts(signedIn: SignedIn, values: ScreenValues): Administr
     open: signedIn.open,
     may: values.held.may,
     formats: values.formats,
+    severalIssuers: values.severalIssuers,
     areas: values.held.areas,
     areaHref: (area) => hrefOf({ screen: "administration", area }),
     now: signedIn.now,

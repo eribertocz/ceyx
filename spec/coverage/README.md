@@ -26,5 +26,5 @@ One file per version with the rules that enter it, and `exempt.md`. The source i
 | [0.19.0](0.19.0.md) | 12 |
 | [0.20.0](0.20.0.md) | 19 |
 | [1.0.0](1.0.0.md) | 5 |
-| [Exempt](exempt.md) | 311 |
-| **Total** | **2607** |
+| [Exempt](exempt.md) | 312 |
+| **Total** | **2608** |

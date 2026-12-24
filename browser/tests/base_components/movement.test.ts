@@ -5,10 +5,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
+  choicesArrive,
   dialogMovement,
   ListMovement,
   play,
+  putAtHeight,
   screenArrives,
+  showMark,
   slideFrom,
   slideMark,
 } from "../../src/base_components/movement";
@@ -17,6 +20,7 @@ import {
   EASING_ENTER,
   EASING_EXIT,
   EASING_MOVE,
+  MOVE_DURATION,
   OPEN_DURATION,
   TOUCH_DURATION,
 } from "../../src/base_components/timing";
@@ -122,6 +126,54 @@ describe("a movement (UXQ-5.1, DSG-7.3)", () => {
     movement.keep(list);
     movement.move(list);
     expect(dialogMovement(main).destroy()).toBeUndefined();
+  });
+});
+
+describe("the choices of a screen (REL-6.1, UXQ-5.1)", () => {
+  test("uxq_5_1_each_fades_and_rises_8_px_30_ms_after_the_one_before", () => {
+    choicesArrive([drawn("<i></i>"), drawn("<i></i>"), drawn("<i></i>")]);
+    expect(played.map(({ options }) => options)).toEqual(
+      [0, 30, 60].map((delay) => ({
+        duration: MOVE_DURATION,
+        easing: EASING_ENTER,
+        delay,
+        fill: "backwards",
+      })),
+    );
+    expect(played[2]?.frames[0]).toEqual({ opacity: 0, transform: "translateY(8px)" });
+  });
+
+  test("rel_6_1_test_case_30a_under_reduced_motion_every_one_is_there_from_the_first_frame", () => {
+    document.documentElement.setAttribute("data-motion", "reduced");
+    choicesArrive([drawn("<i></i>"), drawn("<i></i>")]);
+    expect(played).toEqual([]);
+  });
+
+  test("rel_6_1_the_light_is_at_once_at_its_first_row_and_goes_by_itself_to_the_next", () => {
+    const light = drawn("<i></i>");
+    const still = vi.spyOn(light, "toggleAttribute");
+    light.style.opacity = "0";
+    putAtHeight(light, 34, true);
+    expect(still.mock.calls).toEqual([["data-still", true]]);
+    expect(light.style.getPropertyValue("--height")).toBe("34px");
+    expect(light.hasAttribute("data-still")).toBe(false);
+    light.style.opacity = "1";
+    putAtHeight(light, 102, true);
+    putAtHeight(light, 170, false);
+    expect(still.mock.calls.slice(1)).toEqual([
+      ["data-still", false],
+      ["data-still", false],
+    ]);
+    expect(light.style.getPropertyValue("--height")).toBe("170px");
+  });
+
+  test("uxq_5_2_a_surface_that_was_fading_out_comes_back_from_the_opacity_it_had", () => {
+    const mark = drawn("<i></i>");
+    showMark(mark, 0.4);
+    expect(played[0]?.frames).toEqual([{ opacity: 0.4 }, { opacity: 1 }]);
+    expect(played[0]?.options).toEqual({ duration: TOUCH_DURATION, easing: EASING_ENTER });
+    showMark(mark, 1);
+    expect(played).toHaveLength(1);
   });
 });
 

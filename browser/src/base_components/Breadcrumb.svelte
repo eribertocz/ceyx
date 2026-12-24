@@ -15,9 +15,11 @@
   interface Properties {
     /** The folders of the path, the root first and the open folder last. */
     path: readonly PathFolder<Shown>[];
+    /** Whether the place lies under others, whose links may come after its name. */
+    nested?: boolean;
   }
 
-  const { path }: Properties = $props();
+  const { path, nested = false }: Properties = $props();
 
   const catalog = catalogInUse();
   let viewportWidth = $state(globalThis.innerWidth);
@@ -31,7 +33,7 @@
   data-component="breadcrumb"
   aria-label={textIn(catalog, "component.breadcrumb")}
 >
-  <ol>
+  <ol class:nested>
     {#each items.links as folder, index (folder.href)}
       <li>
         {#if index > 0}<Icon name="chevron-right" size={16} />{/if}
@@ -39,12 +41,14 @@
       </li>
     {/each}
     {#if items.current !== undefined}
-      <li>
-        {#if items.links.length > 0}<Icon name="chevron-right" size={16} />{/if}
-        <span class="current ceyx-strong" aria-current="page">
-          {shownIn(catalog, items.current.name)}
-        </span>
-      </li>
+      {#key items.links.length}
+        <li>
+          {#if items.links.length > 0}<Icon name="chevron-right" size={16} />{/if}
+          <span class="current ceyx-strong" aria-current="page">
+            {shownIn(catalog, items.current.name)}
+          </span>
+        </li>
+      {/key}
     {/if}
   </ol>
 </nav>
@@ -63,6 +67,11 @@
     font-family: var(--font-size-text-font-family);
     font-size: var(--font-size-table-value-font-size);
     line-height: var(--font-size-table-value-line-height);
+  }
+
+  /* As high with the place alone as with the links that lead to it (UXQ-1.2). */
+  .nested {
+    min-block-size: var(--row-comfortable);
   }
 
   li {

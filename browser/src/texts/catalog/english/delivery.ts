@@ -1,0 +1,10 @@
+/**
+ * The English texts of several issuers and of a read-only server (REL-6.5), in the subset of ICU
+ * MessageFormat of ENG-3.17.
+ */
+/** The English texts of the delivery of 0.4.0. */
+export const ENGLISH_DELIVERY = {
+  "signin.choose": "Choose your company",
+  "signin.with": "Sign in with {name}",
+  "frame.read_only": "Ceyx is read-only now: nothing can be saved",
+} as const;

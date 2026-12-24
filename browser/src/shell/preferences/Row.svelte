@@ -38,7 +38,8 @@
 <style>
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* The label keeps a third of the row whatever the control asks for. */
+    grid-template-columns: minmax(0, 1fr) fit-content(66%);
     grid-template-areas:
       "label control"
       "hint control";
@@ -65,6 +66,7 @@
   .row :global([data-part="label"]) {
     grid-area: label;
     align-self: center;
+    overflow-wrap: anywhere;
   }
 
   .row:not([data-hinted]):not([data-stacked]) :global([data-part="label"]) {

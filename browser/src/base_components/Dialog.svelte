@@ -10,7 +10,7 @@
 -->
 <script lang="ts">
   import { Dialog } from "@ark-ui/svelte";
-  import { type Snippet, untrack } from "svelte";
+  import { onDestroy, tick, untrack, type Snippet } from "svelte";
 
   import { widthOf } from "../design_layer";
   import type { IconName } from "../icons";
@@ -68,6 +68,16 @@
         focusReturn.keep(document.activeElement);
       });
     }
+  });
+
+  // A dialog its screen takes away whole, as it closes, gives the focus back too, unless the screen
+  // gave it to something else, such as the row that is left.
+  onDestroy(() => {
+    void tick().then(() => {
+      if (document.activeElement === document.body) {
+        focusReturn.giveBack();
+      }
+    });
   });
 
   /** What takes the first focus, when the dialog marks it. */

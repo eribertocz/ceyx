@@ -53,7 +53,7 @@ export async function endSession(
   const url = `${base}${SESSIONS_PATH}/${session.handle}`;
   const outcome = await send(
     ports,
-    { url, method: "DELETE", body: undefined, signal: undefined },
+    { url, method: "DELETE", body: undefined, signal: undefined, writes: true },
     cause,
   );
   if (outcome.kind !== "answer") {

@@ -1,6 +1,7 @@
 <!--
   The people of the area People (NAV-15.4, NAV-15.9): a List with columns, name with the e-mail
   under it, role, groups, last sign-in and sessions alive; the headers name and last sign-in sort.
+  Under the name, where there are several identity providers, the host of the person's (REL-6.2).
   Each row starts with the initials of the person, has their role as a chip (NAV-21.11) and
   ends with its menu. With no one, `admin.people.empty`. Under 640 px a row is
   the name with the role under it, and the menu keeps only its acts.
@@ -21,6 +22,7 @@
   import type { AdministrationPorts } from "../areas/ports";
   import { countOf } from "../folders/dates";
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
+  import Issuer from "../folders/Issuer.svelte";
   import { orderOf, sortOf, type PeopleColumn } from "./listing.svelte";
   import { personKey, personMenu, whenPersonAct, type PersonAct } from "./menu";
   import { dayText, groupsText, personText, roleText, type AdminPerson } from "./person";
@@ -93,6 +95,7 @@
       sort={sortOf(properties.order)}
       onSort={(next) => properties.onOrder(orderOf(next.column))}
       loading={properties.list.state === "loading"}
+      lines={properties.ports.severalIssuers ? 3 : 2}
     >
       {#snippet lead(person: AdminPerson)}<Initials name={personText(person)} />{/snippet}
       {#snippet acts(person: AdminPerson)}
@@ -108,6 +111,7 @@
         {#if column === "name"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{personText(person)}</span>
+            <Issuer id={person.id} ports={properties.ports} />
             {#if properties.narrow}
               <span class="ceyx-second">{textIn(catalog, roleText(person))}</span>
             {:else if person.name !== undefined && person.email !== undefined}
