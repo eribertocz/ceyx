@@ -1,6 +1,7 @@
 //! A page of the activity log, newest first, with the filters of `GET /activity` (CON-15.5,
 //! CON-15.14, CON-15.15, STO-8.2).
 
+use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     ActivityRecordAct, ActivityRecordActedOnKind, ActivityRecordDocument, ActivityRecordOutcome,
@@ -8,13 +9,17 @@ use ceyx_contracts::generated::{
 };
 use ceyx_storage::store::ObjectStore;
 
-use super::day::{ListedChains, days_of, joined_of, records_of_chains, records_of_part};
+use super::day::{joined_of, records_of_chains, records_of_part};
+use super::days::{ListedChains, days_of};
 use super::kept::{KeptSteps, Records};
 use super::outcome::{Delivered, outcomes};
 use crate::chain::records::Day;
 
 /// The most records of a page (CON-15.14).
 pub const MOST_PER_PAGE: usize = 200;
+
+/// The instant a page read with nothing kept gives: it lists the whole log, whatever the clock.
+const START: WallTime = WallTime::from_unix_nanoseconds(0);
 
 /// Where a page starts: after this record, in the order of the log, newest first.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,14 +73,15 @@ pub async fn read_page(
     filters: &Filters,
     limit: usize,
 ) -> Result<Page, Failure> {
-    read_page_keeping(store, &KeptSteps::default(), filters, limit).await
+    read_page_keeping(store, &KeptSteps::default(), START, filters, limit).await
 }
 
 /// The page of at most `limit` records (1 to 200, CON-15.14) that `filters` select, newest
 /// first (CON-15.5): each joined day read from its joined day (STO-8.2), each other day from its
 /// chains, with the outcome each record delivers (CON-15.4). The page is chosen first, and only
 /// the outcomes of its records are derived, unless `filters` ask for an outcome. The steps read
-/// are held in `kept`, and those it holds are not read again.
+/// are held in `kept`, and those it holds are not read again; nor are the days it knows to be
+/// joined listed again, `now` being the instant of the clock port.
 ///
 /// # Errors
 ///
@@ -84,6 +90,7 @@ pub async fn read_page(
 pub async fn read_page_keeping(
     store: &dyn ObjectStore,
     kept: &KeptSteps,
+    now: WallTime,
     filters: &Filters,
     limit: usize,
 ) -> Result<Page, Failure> {
@@ -98,7 +105,7 @@ pub async fn read_page_keeping(
     };
     let mut records: Vec<ReadRecord> = Vec::new();
     let mut full = false;
-    for (day, chains) in days_of(store).await?.into_iter().rev() {
+    for (day, chains) in days_of(store, kept, now).await?.into_iter().rev() {
         if !day_may_hold(&day, filters) {
             continue;
         }
@@ -150,7 +157,9 @@ impl Reading<'_> {
         };
         let mut records = Vec::new();
         for part in joined.parts.iter().enumerate().rev() {
-            let group = records_of_part(self.store, self.kept, day, part).await?;
+            let Some(group) = records_of_part(self.store, self.kept, day, part).await? else {
+                return Ok(Vec::new());
+            };
             let missing = self.most - records.len();
             let some = self.newest(std::slice::from_ref(&group), missing).await?;
             records.extend(some);

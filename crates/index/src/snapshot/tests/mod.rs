@@ -2,13 +2,17 @@
 //! tests of the library: writing and reading, damaged parts, limits, and the start.
 
 mod damaged;
+mod large;
 mod start;
 mod writing;
 
+use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid;
 use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace};
 
-use super::{FeedPosition, IndexContent, Positions, index_content};
+use super::{
+    FeedPosition, IndexContent, IndexToSnapshot, Positions, SnapshotSequence, SnapshotSource,
+};
 use crate::library::LibraryIndex;
 use crate::library::tests::start::library_in;
 use crate::library::tests::{MemoryStore, Ports, hand, name};
@@ -58,9 +62,50 @@ async fn indexed() -> (MemoryStore, LibraryIndex) {
     (store, index)
 }
 
-/// The content of a snapshot of `index`, at `positions`, with the session of the tests.
+/// The content of a snapshot of `index`, at `positions`, with the session of the tests, read out
+/// two sequences at a time.
 fn content_of(index: &LibraryIndex, positions: Positions) -> IndexContent {
-    index_content(index, &sessions(), positions).unwrap()
+    let source = IndexToSnapshot::new(index, sessions(), positions);
+    let mut sequences: Vec<SnapshotSequence> = Vec::new();
+    loop {
+        let last = sequences.last().map(|last| &last.sequence);
+        let names = source.names_after(last, 2).unwrap();
+        if names.is_empty() {
+            return IndexContent {
+                positions: source.positions().clone(),
+                sequences,
+            };
+        }
+        assert!(names.len() <= 2);
+        sequences.extend(
+            names
+                .iter()
+                .map(|name| source.sequence(name).unwrap().unwrap()),
+        );
+    }
+}
+
+/// A content a test made is read out as an index is; a sequence it holds twice is named twice.
+impl SnapshotSource for IndexContent {
+    fn positions(&self) -> &Positions {
+        &self.positions
+    }
+
+    fn names_after(
+        &self,
+        after: Option<&SequenceName>,
+        most: usize,
+    ) -> Result<Vec<SequenceName>, Failure> {
+        let mut names = names_of(self);
+        names.retain(|name| after.is_none_or(|after| name > after));
+        names.truncate(most);
+        Ok(names)
+    }
+
+    fn sequence(&self, name: &SequenceName) -> Result<Option<SnapshotSequence>, Failure> {
+        let mut held = self.sequences.iter();
+        Ok(held.find(|held| held.sequence == *name).cloned())
+    }
 }
 
 /// The names of the sequences of `content`, in increasing byte order.

@@ -1,6 +1,7 @@
 //! The tests of the routes of Administration (CON-67), through their handler, over a store in
 //! memory, with the sessions of the server and what Health reads invented.
 
+mod download;
 mod health;
 mod people;
 mod sessions;

@@ -5,16 +5,13 @@
 //! and nothing else. A body may be an event stream, whose bytes the handler sends as they come
 //! (CON-33.6).
 
-use std::task::{Context, Poll};
-
 use ceyx_contracts::document::{DocumentIdentity, Finding, Rejection};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_telemetry::Outcome;
 
-use tokio::sync::mpsc;
-
 use crate::cookie::SetCookie;
 use crate::encoding::ContentCoding;
+use crate::event_stream::EventStream;
 use crate::security::ContentPolicy;
 use crate::version::ReleaseVersion;
 
@@ -165,70 +162,6 @@ impl FailureStatus {
         }
     }
 }
-
-/// The most messages of an event stream that wait to be written; a sender that sends one more
-/// waits until the connection takes one.
-const WAITING_MESSAGES: usize = 16;
-
-/// What became of a message sent to an event stream.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Delivery {
-    /// It is written to the connection after the messages sent before it.
-    Queued,
-    /// The answer has ended, because its connection closed: nothing more is written.
-    Closed,
-}
-
-/// The half of an event stream a handler holds: each message it sends is written as it comes,
-/// and the answer ends when it is dropped (CON-33.6).
-#[derive(Debug)]
-pub struct EventSender(mpsc::Sender<Vec<u8>>);
-
-impl EventSender {
-    /// Sends `message`, the bytes of one or more whole messages of the stream, waiting while
-    /// [`WAITING_MESSAGES`] messages wait to be written. An empty message writes nothing.
-    pub async fn send(&self, message: Vec<u8>) -> Delivery {
-        if self.0.is_closed() {
-            return Delivery::Closed;
-        }
-        if message.is_empty() {
-            return Delivery::Queued;
-        }
-        match self.0.send(message).await {
-            Ok(()) => Delivery::Queued,
-            Err(_) => Delivery::Closed,
-        }
-    }
-}
-
-/// The body of an event stream (`text/event-stream`, CON-33.6): the messages its
-/// [`EventSender`] sends, in order, until it is dropped.
-#[derive(Debug)]
-pub struct EventStream(mpsc::Receiver<Vec<u8>>);
-
-impl EventStream {
-    /// A new event stream, and the sender the handler keeps.
-    #[must_use]
-    pub fn channel() -> (EventSender, Self) {
-        let (sender, receiver) = mpsc::channel(WAITING_MESSAGES);
-        (EventSender(sender), Self(receiver))
-    }
-
-    /// The next message to write, or `None` once the sender is dropped and every message is
-    /// written.
-    pub(crate) fn poll_message(&mut self, context: &mut Context<'_>) -> Poll<Option<Vec<u8>>> {
-        self.0.poll_recv(context)
-    }
-}
-
-/// A stream is equal only to itself: no two streams share their messages.
-impl PartialEq for EventStream {
-    fn eq(&self, other: &Self) -> bool {
-        std::ptr::eq(self, other)
-    }
-}
-
-impl Eq for EventStream {}
 
 /// The body of an answer that succeeded.
 #[derive(Debug, PartialEq, Eq)]

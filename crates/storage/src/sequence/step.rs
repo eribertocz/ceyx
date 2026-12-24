@@ -84,13 +84,14 @@ pub async fn read_step(
     let object = sequence.step_object(number)?;
     match store.read(&object, MOST_STEP_BYTES).await? {
         ReadOutcome::Absent => Ok(StepRead::Absent),
-        ReadOutcome::Found(bytes) => {
-            let document = check_step_bytes(&bytes, sequence, number).ok_or_else(corrupt)?;
-            Ok(StepRead::Found(Step::checked(
-                sequence.clone(),
-                number,
-                document,
-            )))
-        }
+        ReadOutcome::Found(bytes) => step_in(&bytes, sequence, number)
+            .map(StepRead::Found)
+            .ok_or_else(corrupt),
     }
+}
+
+/// The step `number` of `sequence` that `bytes` hold, or `None` when they are damaged (CON-37.3).
+pub(crate) fn step_in(bytes: &[u8], sequence: &SequenceName, number: StepNumber) -> Option<Step> {
+    let document = check_step_bytes(bytes, sequence, number)?;
+    Some(Step::checked(sequence.clone(), number, document))
 }

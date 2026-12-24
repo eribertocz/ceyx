@@ -133,12 +133,10 @@ fn wrong_in_a_step_taken(kind: ItemKind) -> Vec<String> {
 }
 
 #[test]
-fn prf_9_3_only_an_act_on_folders_may_lose_its_step_to_another_item() {
-    assert_eq!(
-        wrong_in_a_step_taken(ItemKind::Folder),
-        Vec::<String>::new()
-    );
-    assert_eq!(wrong_in_a_step_taken(ItemKind::Entry).len(), 1);
+fn prf_9_3_con_17_9_no_act_asked_alone_may_lose_its_step_to_another_item() {
+    for kind in [ItemKind::Folder, ItemKind::Entry] {
+        assert_eq!(wrong_in_a_step_taken(kind).len(), 1, "{kind:?}");
+    }
 }
 
 #[test]
