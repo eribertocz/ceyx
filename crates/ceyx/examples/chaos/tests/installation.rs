@@ -12,6 +12,7 @@ use ceyx_sign_in::attempt::{ProviderCalls, ProviderRequest};
 
 use crate::installation::json::{list, member, read, text, texts};
 use crate::installation::provider::{InventedProvider, code_of};
+use crate::installation::role::ceyx_of;
 use crate::installation::shifted_clock::{Shift, ShiftedClock};
 use crate::installation::{ISSUER, configuration};
 
@@ -118,4 +119,17 @@ fn prf_9_3_a_document_that_is_no_object_holds_nothing() {
     assert_eq!((list(&object, "a").len(), text(&object, "e")), (0, None));
     let inner = member(&object, "a").unwrap();
     assert!(member(inner, "a").is_none(), "a text has no member");
+}
+
+#[test]
+fn prf_8_3_a_server_is_started_from_the_path_of_another_executable() {
+    let command = ceyx_of(std::path::Path::new("/invented/reference"));
+    assert_eq!(command.get_program(), "/invented/reference");
+    let given = |name: &str| command.get_envs().find(|(held, _)| *held == name);
+    let role = given("CEYX_MEASURED_ROLE").unwrap().1;
+    assert_eq!(role, Some(std::ffi::OsStr::new("ceyx")));
+    for (name, value) in configuration::SECRETS {
+        assert_eq!(given(name).unwrap().1, Some(std::ffi::OsStr::new(value)));
+    }
+    assert_eq!(given("CEYX_CONFIG").unwrap().1, None, "it is removed");
 }

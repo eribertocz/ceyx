@@ -5,12 +5,13 @@ than these: a count more than 1 % worse fails its pull request; a time, or the m
 browser, more than 15 % worse fails the night and stops a release. A better value enters by a pull request.
 
 Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
-requests, asked over HTTPS of a running server that holds the index, with its store beside it.
-A count is the same on every machine. A time is not, so each is kept with that of a fixed piece of
-work that is not Ceyx, and a night on a slower machine allows as much more as that work took more:
-at most 1.5 times, above which the night fails as not measured. The bounds are never raised by it.
-The memory of the browser holds the code it compiled, which
-is not the same in every run.
+requests, asked over HTTPS of a running server that holds the index, with its store beside it. A
+run of the start on an empty folder is the 95th percentile of 20 starts.
+A count is the same on every machine. A time is not, so no time of the server is compared with the
+one of another machine: a night also measures the reference, which is the program of the commit the
+times below name, on the same machine, store and data, in turns with the new program, and compares
+the two. The bounds are the same on every machine. The memory of the browser holds the code it
+compiled, which is not the same in every run.
 
 To repeat them all on this machine, which prints each value beside the one published here:
 
@@ -20,16 +21,16 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 
 | What | Record | Bound | Data | Machine | Commit | Day |
 |---|---|---|---|---|---|---|
-| Opening a folder of 1 000 items, first page | 274.4 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| The heaviest search, first page | 123.0 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Opening a page of the activity log | 228.3 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Closing the day of the activity log on which the data was made | 47.8 s | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Renaming one item, until it is stored | 276.6 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Moving one item, until it is stored | 301.7 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Sharing one folder, until it is stored | 515.4 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Loading the index at start, from a snapshot | 9.4 s | 30.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| Loading the index at start, without a snapshot | 47.2 s | 600.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
-| The program ready after its start, on an empty folder | 262.0 ms | 1.0 s | None | GitHub ubuntu-24.04, 4 cores, AMD EPYC 9V45 96-Core Processor | `061bb93` | 2026-12-23 |
+| Opening a folder of 1 000 items, first page | 48.8 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| The heaviest search, first page | 69.5 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Opening a page of the activity log | 45.1 ms | 100.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Closing the day of the activity log on which the data was made | 53.3 s | — | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Renaming one item, until it is stored | 76.8 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Moving one item, until it is stored | 88.6 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Sharing one folder, until it is stored | 98.8 ms | 300.0 ms | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Loading the index at start, from a snapshot | 11.0 s | 30.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| Loading the index at start, without a snapshot | 52.7 s | 600.0 s | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
+| The program ready after its start, on an empty folder | 219.4 ms | 1.0 s | None | GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C | `9ce8a79` | 2026-12-24 |
 | Memory of the index per item | 3172.4 bytes | 5368.7 bytes | 100 000 items in 10 000 folders | GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor | `50b0617` | 2026-12-23 |
 | Memory of the index per item, a tenth of the data | 3172.3 bytes | 5368.7 bytes | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `6943afe` | 2026-12-23 |
 | Requests to the store: importing a dashboard | 31 | — | 10 000 items in 1 000 folders | Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz | `decf08e` | 2026-12-23 |
@@ -64,9 +65,9 @@ This page is written from `records.json` by `python3 scripts/ci/check_records.py
 
 These measurements are over their bound. Each is an open defect, printed every night with its
 value until it is repaired; no bound is raised for it, and it fails the night when it is more
-than 15 % worse than the value here, the first one measured. No version is released while this
-list has a line. The names that start with `browser.` are what a person feels, measured in the
-browser by `npm --prefix browser run speed`.
+than 15 % worse than the value here, the first one measured, or, for a time of the server, than
+that of the reference. No version is released while this list has a line. The names that start with
+`browser.` are what a person feels, measured in the browser by `npm --prefix browser run speed`.
 
 - `browser.growth.A folder.detached`: 1, #822
 - `browser.growth.Administration, Activity.detached`: 1, #822

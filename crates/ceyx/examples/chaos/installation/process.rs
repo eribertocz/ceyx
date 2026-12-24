@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Stdio};
 
 use super::itself::ceyx;
+use super::role::ceyx_of;
 use super::shifted_clock::Shift;
 
 /// A running server.
@@ -18,16 +19,29 @@ pub(crate) struct ServerProcess {
 }
 
 impl ServerProcess {
-    /// Starts `ceyx serve` on the configuration at `configuration`, writing what it prints at
-    /// the end of `log`.
+    /// Starts `ceyx serve` of this executable on the configuration at `configuration`, writing
+    /// what it prints at the end of `log`.
     ///
     /// # Errors
     ///
     /// The error of the operating system.
     pub(crate) fn start(configuration: &Path, log: &Path) -> std::io::Result<Self> {
+        Self::start_of(&std::env::current_exe()?, configuration, log)
+    }
+
+    /// The same of `executable`, the program of another commit (PRF-8.3).
+    ///
+    /// # Errors
+    ///
+    /// The error of the operating system.
+    pub(crate) fn start_of(
+        executable: &Path,
+        configuration: &Path,
+        log: &Path,
+    ) -> std::io::Result<Self> {
         let output = File::options().create(true).append(true).open(log)?;
         let errors = output.try_clone()?;
-        let mut child = ceyx()?
+        let mut child = ceyx_of(executable)
             .arg("serve")
             .arg("--config")
             .arg(configuration)
