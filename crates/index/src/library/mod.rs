@@ -29,6 +29,7 @@ mod packed;
 mod postings;
 mod read_out;
 mod rebuild;
+mod same_access;
 mod search;
 mod sequences;
 mod stored_access;

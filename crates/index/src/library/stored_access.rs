@@ -2,7 +2,6 @@
 //! because a feed cannot be followed (STO-5.17). The index itself is left as the feeds made it.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::GrantsGrantsItem;
@@ -56,7 +55,7 @@ impl StoredAccess {
         forms: &dyn NameForm,
         kept: &KeptTree,
     ) -> Result<FolderView, Failure> {
-        self.view.tree = Some(kept.read(store, forms).await?);
+        self.view.set_tree(kept.read(store, forms).await?);
         self.read_grants(store).await?;
         Ok(self.view.clone())
     }
@@ -90,7 +89,7 @@ impl StoredAccess {
                 .grants
                 .values()
                 .filter_map(|grants| grants.held.clone());
-            self.view.grants = Arc::new(held.collect());
+            self.view.set_grants(held.collect());
         }
         Ok(())
     }

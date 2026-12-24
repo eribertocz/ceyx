@@ -1,7 +1,6 @@
 //! The folder tree and the grants of each folder, as the index holds them (STO-5.2).
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use ceyx_contracts::document::{ContractName, Identifier};
 use ceyx_contracts::error::Failure;
@@ -11,18 +10,71 @@ use ceyx_storage::tree::{Folder, HeldTree, NameForm};
 use ceyx_text::unique_name::UniqueName;
 
 use super::body::{StoredBody, corrupt, read_body};
+use super::same_access::{FolderGrants, SameAccess};
 
 /// The folder tree and the grants of each folder that has some (STO-5.2). A clone shares them:
 /// it stays as it was when the index changes.
 #[derive(Clone, Debug, Default)]
 pub struct FolderView {
     /// The tree, `None` before it is read.
-    pub(super) tree: Option<Arc<HeldTree>>,
+    tree: Option<Arc<HeldTree>>,
     /// The grants of each folder, by `id`.
-    pub(super) grants: Arc<BTreeMap<String, Vec<GrantsGrantsItem>>>,
+    grants: Arc<FolderGrants>,
+    /// Which folders have the same access in this tree with these grants, once it was asked.
+    same_access: Arc<OnceLock<SameAccess>>,
 }
 
 impl FolderView {
+    /// Holds `tree` in place of the tree held.
+    pub(super) fn set_tree(&mut self, tree: Arc<HeldTree>) {
+        self.tree = Some(tree);
+        self.same_access = Arc::default();
+    }
+
+    /// Holds `grants` in place of the grants held.
+    pub(super) fn set_grants(&mut self, grants: FolderGrants) {
+        self.grants = Arc::new(grants);
+        self.same_access = Arc::default();
+    }
+
+    /// Holds `grants` as those of `folder`, or none for `None`.
+    pub(super) fn set_grants_of(
+        &mut self,
+        folder: &Identifier,
+        grants: Option<Vec<GrantsGrantsItem>>,
+    ) {
+        let held = Arc::make_mut(&mut self.grants);
+        match grants {
+            Some(grants) => held.insert(folder.as_str().to_owned(), grants),
+            None => held.remove(folder.as_str()),
+        };
+        self.same_access = Arc::default();
+    }
+
+    /// Which folders have the same access, worked out the first time.
+    fn same_access(&self) -> &SameAccess {
+        self.same_access.get_or_init(|| {
+            let tree = self.tree.as_deref();
+            tree.map(|tree| SameAccess::of(tree, &self.grants))
+                .unwrap_or_default()
+        })
+    }
+
+    /// The folder whose access the entries of `folder` have: the nearest one, itself or above it,
+    /// that has grants of its own, or the one at the top (ROL-3.3); with its position among the
+    /// [`FolderView::access_givers`] that give access. A folder in the trash bin has its
+    /// own. `None` for a folder the tree does not hold.
+    #[must_use]
+    pub fn access_giver(&self, folder: &Identifier) -> Option<(usize, &Identifier)> {
+        self.same_access().giver(folder)
+    }
+
+    /// How many folders give access.
+    #[must_use]
+    pub fn access_givers(&self) -> usize {
+        self.same_access().count()
+    }
+
     /// The folder `id`, or `None` when the tree holds none.
     #[must_use]
     pub fn folder(&self, id: &Identifier) -> Option<&Folder> {
@@ -71,7 +123,8 @@ impl FolderView {
                         .sum::<usize>()
             })
             .sum();
-        folders + grants
+        let same_access = self.same_access.get().map_or(0, SameAccess::bytes);
+        folders + grants + same_access
     }
 }
 

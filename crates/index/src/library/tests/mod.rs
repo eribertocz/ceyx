@@ -5,6 +5,7 @@
 mod answers;
 mod building;
 mod compact;
+mod same_access;
 mod search;
 pub(crate) mod start;
 mod stored_access;

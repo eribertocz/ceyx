@@ -1,7 +1,7 @@
 //! The library in the index, built from the feeds (STO-5.2, STO-5.3, STO-5.8).
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
@@ -183,7 +183,7 @@ impl LibraryIndex {
                 held.others.remove(&sequence);
             }
         }
-        held.folders.tree = Some(tree);
+        held.folders.set_tree(tree);
         Ok(())
     }
 
@@ -309,8 +309,7 @@ impl Held {
                 let known = self.others.get(&sequence);
                 if known.is_none_or(|known| known.number < state.number) {
                     let grants = grants_of(&state.body)?;
-                    Arc::make_mut(&mut self.folders.grants)
-                        .insert(folder.as_str().to_owned(), grants);
+                    self.folders.set_grants_of(&folder, Some(grants));
                     self.others.insert(sequence, state);
                 }
             }
@@ -329,7 +328,7 @@ impl Held {
         match kind {
             IndexedKind::Entry(id) => self.entries.drop_entry(id)?,
             IndexedKind::Grants(folder) => {
-                Arc::make_mut(&mut self.folders.grants).remove(folder.as_str());
+                self.folders.set_grants_of(folder, None);
                 self.others.remove(&grants_sequence(folder)?);
             }
             IndexedKind::Folders => {}
