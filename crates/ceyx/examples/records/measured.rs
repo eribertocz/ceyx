@@ -7,6 +7,17 @@ use crate::programs::Program;
 /// The runs whose median is a value (PRF-8.3).
 pub(crate) const RUNS: usize = 5;
 
+/// The requests of a run.
+pub(crate) const REQUESTS: usize = 100;
+
+/// The person who makes the requests of the record `name`. Each record has one of its own: a
+/// server gives a person a part of the requests of a minute, the smaller the more servers it knows
+/// (ADM-5.3), and it takes those that were stopped a moment before for running ones. One person
+/// who asks everything passes it on a fast machine.
+pub(crate) fn measurer(name: &str) -> String {
+    format!("measurer-{}", name.replace('.', "-"))
+}
+
 /// A measurement.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Measured {

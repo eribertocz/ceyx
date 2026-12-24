@@ -13,15 +13,12 @@ use ceyx_storage::store::ObjectStore;
 
 use crate::installation::configuration::ADMINISTRATORS;
 use crate::installation::json::{library_request, with_text};
-use crate::measured::{Measured, median, percentile_95};
+use crate::measured::{Measured, REQUESTS, measurer, median, percentile_95};
 use crate::people::{TEAMS, team};
 use crate::person::Person;
 use crate::programs::{Program, Turn, in_turns};
 use crate::run::print;
 use crate::site::Site;
-
-/// The requests of a run.
-const REQUESTS: usize = 100;
 
 /// The starts of a run on an empty folder, whose time is their 95th percentile, as its bound is
 /// (PRF-8.4): they fall in two groups, and the median of a few falls in one or the other by chance.
@@ -176,15 +173,11 @@ enum Request {
 }
 
 impl Request {
-    /// Every request, what a person reads and then what they change.
-    const ALL: [Self; 6] = [
-        Self::Folder,
-        Self::Search,
-        Self::Activity,
-        Self::Rename,
-        Self::Move,
-        Self::Share,
-    ];
+    /// What a person reads.
+    const READS: [Self; 3] = [Self::Folder, Self::Search, Self::Activity];
+
+    /// What they change.
+    const ACTS: [Self; 3] = [Self::Rename, Self::Move, Self::Share];
 
     /// The name of its record.
     fn name(self) -> &'static str {
@@ -253,30 +246,33 @@ impl Asked {
     }
 }
 
-/// One run of every request at a server of `site` of the program of `turn`, on its own: the 95th
-/// percentile of each. The run is told as it ends, with the longest of all, which a percentile
+/// One run of each of `requests` at a server of `site` of the program of `turn`, on its own: the
+/// 95th percentile of each. The run is told as it ends, with the longest of all, which a percentile
 /// hides.
-async fn run_of_requests(
+async fn run_of(
+    requests: &[Request],
     site: &Site,
     asked: &Asked,
     turn: Turn<'_>,
-) -> Result<[Duration; Request::ALL.len()], String> {
+) -> Result<Vec<Duration>, String> {
     let served = site.serve(turn.program).await?;
-    let session = served.browser.sign_in("measurer", &[ADMINISTRATORS]).await;
-    let person = Person {
-        site,
-        browser: &served.browser,
-        session: session.ok_or("the administrator could not sign in")?,
-    };
-    let mut run = [Duration::ZERO; Request::ALL.len()];
-    for (request, value) in Request::ALL.into_iter().zip(&mut run) {
+    let mut run = Vec::with_capacity(requests.len());
+    for request in requests {
+        let browser = &served.browser;
+        let measurer = measurer(request.name());
+        let session = browser.sign_in(&measurer, &[ADMINISTRATORS]);
+        let person = Person {
+            site,
+            browser,
+            session: session.await.ok_or("the administrator could not sign in")?,
+        };
         let mut times = Vec::with_capacity(REQUESTS);
         for number in 0..REQUESTS {
             let number = turn.number * REQUESTS + number;
             times.push(request.ask(&person, asked, number).await?);
         }
         let longest = times.iter().max().copied().unwrap_or_default();
-        *value = percentile_95(times);
+        let value = percentile_95(times);
         print(&format!(
             "run {} of {}{}: {} ms, the longest {} ms",
             turn.number + 1,
@@ -285,11 +281,14 @@ async fn run_of_requests(
             value.as_millis(),
             longest.as_millis()
         ));
+        run.push(value);
     }
     Ok(run)
 }
 
-/// Measures what a person asks of a server of `site` of each of `programs`.
+/// Measures what a person asks of a server of `site` of each of `programs`: every run of what they
+/// read, and only then what they change. An act adds to the log of the day, which a read of it
+/// feels, so reads between acts would find another log in each run, and each program its own.
 ///
 /// # Errors
 ///
@@ -299,19 +298,20 @@ pub(crate) async fn requests(
     site: &Site,
     asked: &Asked,
 ) -> Result<Vec<Measured>, String> {
-    let runs = in_turns(programs, async |turn| {
-        run_of_requests(site, asked, turn).await
-    });
-    let runs = runs.await?;
     let mut measured = Vec::new();
-    for (place, request) in Request::ALL.into_iter().enumerate() {
-        let own = |runs: &Vec<[Duration; Request::ALL.len()]>| {
-            runs.iter()
-                .filter_map(|run| run.get(place).copied())
-                .collect()
-        };
-        let own: Vec<Vec<Duration>> = runs.iter().map(own).collect();
-        measured.extend(of_each(programs, request.name(), &own));
+    for requests in [Request::READS, Request::ACTS] {
+        let runs = in_turns(programs, async |turn| {
+            run_of(&requests, site, asked, turn).await
+        });
+        let runs = runs.await?;
+        for (place, request) in requests.into_iter().enumerate() {
+            let own = |runs: &Vec<Vec<Duration>>| {
+                let runs = runs.iter();
+                runs.filter_map(|run| run.get(place).copied()).collect()
+            };
+            let own: Vec<Vec<Duration>> = runs.iter().map(own).collect();
+            measured.extend(of_each(programs, request.name(), &own));
+        }
     }
     Ok(measured)
 }

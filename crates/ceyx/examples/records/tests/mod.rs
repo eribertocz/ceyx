@@ -15,7 +15,7 @@ use crate::data::DataSize;
 use crate::day::{Before, DAY_CLOSE, close_day, printed_time};
 use crate::heaviest::heaviest_word;
 use crate::library_data::LibraryData;
-use crate::measured::{Measured, RUNS, median, percentile_95};
+use crate::measured::{Measured, REQUESTS, RUNS, measurer, median, percentile_95};
 use crate::opened::{Ports, open_server};
 use crate::programs::{Program, in_turns, programs};
 use crate::store_copy::copy;
@@ -240,4 +240,30 @@ fn prf_8_4_the_median_told_beside_a_run_is_the_one_of_its_starts() {
     let starts = [90, 40, 95, 41, 42].map(Duration::from_millis);
     assert_eq!(median(&starts), Duration::from_millis(42));
     assert_eq!(median(&[]), Duration::ZERO);
+}
+
+#[test]
+fn prf_8_4_a_run_whose_requests_come_at_once_passes_no_limit_of_a_person() {
+    use ceyx_clock_and_randomness::Clock;
+    use ceyx_limits::{PersonKey, RequestLimiter, RequestLimits, Requester};
+    // The limit of the configuration of the installation, and every server a whole run leaves on
+    // one store, each taken for a running one: those of the two starts, of what is read and of what
+    // is changed, the two that rest, and the last that closed the day.
+    let limits = RequestLimits {
+        person: 10_000,
+        program: 1,
+    };
+    let servers = u32::try_from(4 * 2 * RUNS + 3).unwrap();
+    let limiter = RequestLimiter::new(limits);
+    let now = SystemClock.monotonic();
+    for record in ["folder.first_page", "act.rename", "act.move", "act.share"] {
+        let subject = measurer(record);
+        assert!(!subject.contains('.'), "{subject}: no provider signs it in");
+        let person = Requester::Person(PersonKey::new("invented", &subject));
+        // An act reads the item first.
+        for _ in 0..2 * REQUESTS {
+            let servers = servers.try_into().unwrap();
+            limiter.count(&person, now, servers).unwrap();
+        }
+    }
 }
