@@ -374,60 +374,66 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("rel_6_1_test_case_30b_a_row_pointed_at_on_the_way_turns_the_lights_from_where_they_are", async ({
-  page,
-}) => {
-  await page.emulateMedia({
-    colorScheme: "light",
-    contrast: "no-preference",
-    forcedColors: "none",
-  });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openSignIn(page, { name: "Sales", issuers: "8" });
-  await page.getByRole("main").getByRole("button").first().hover();
-  await settled(page);
-  // With no frame in between: the clock of the page stands, and only the test moves it.
-  const [first, onTheWay, turned] = await page.evaluate(async () => {
-    const rows = [...document.querySelectorAll(".ceyx-choices .item")];
-    const tops = (): number[] =>
-      // The light behind the card, the one of the hero, and the surface.
-      [
-        document.querySelector(".ceyx-light[data-place='card']"),
-        document.querySelector(".ceyx-light[data-place='hero']"),
-        document.querySelector(".ceyx-choices .mark"),
-      ].map((part) => part?.getBoundingClientRect().top ?? 0);
-    const pointAt = async (index: number): Promise<void> => {
-      rows[index]?.dispatchEvent(new PointerEvent("pointerenter", { clientX: 1, clientY: index }));
-      while (rows[index]?.hasAttribute("data-lit") === false) {
-        await Promise.resolve();
+/**
+ * The appearance that draws the lights, given when the browser opens: Firefox keeps the forced
+ * colors it opened with.
+ */
+const WITH_LIGHTS = {
+  colorScheme: "light",
+  contrast: "no-preference",
+  forcedColors: "none",
+} as const;
+
+test.describe("the lights on their way (REL-6.1)", () => {
+  test.use(WITH_LIGHTS);
+
+  test("rel_6_1_test_case_30b_a_row_pointed_at_on_the_way_turns_the_lights_from_where_they_are", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openSignIn(page, { name: "Sales", issuers: "8" });
+    await page.getByRole("main").getByRole("button").first().hover();
+    await settled(page);
+    // With no frame in between: the clock of the page stands, and only the test moves it.
+    const [first, onTheWay, turned] = await page.evaluate(async () => {
+      const rows = [...document.querySelectorAll(".ceyx-choices .item")];
+      const tops = (): number[] =>
+        // The light behind the card, the one of the hero, and the surface.
+        [
+          document.querySelector(".ceyx-light[data-place='card']"),
+          document.querySelector(".ceyx-light[data-place='hero']"),
+          document.querySelector(".ceyx-choices .mark"),
+        ].map((part) => part?.getBoundingClientRect().top ?? 0);
+      const pointAt = async (index: number): Promise<void> => {
+        rows[index]?.dispatchEvent(
+          new PointerEvent("pointerenter", { clientX: 1, clientY: index }),
+        );
+        while (rows[index]?.hasAttribute("data-lit") === false) {
+          await Promise.resolve();
+        }
+      };
+      const start = tops();
+      await pointAt(7);
+      for (const movement of document.getAnimations()) {
+        movement.pause();
+        movement.currentTime = 100;
       }
-    };
-    const start = tops();
-    await pointAt(7);
-    for (const movement of document.getAnimations()) {
-      movement.pause();
-      movement.currentTime = 100;
+      const middle = tops();
+      await pointAt(3);
+      return [start, middle, tops()];
+    });
+    for (const [index, top] of (turned ?? []).entries()) {
+      expect(onTheWay?.[index]).toBeGreaterThan((first?.[index] ?? 0) + 20);
+      expect(Math.abs(top - (onTheWay?.[index] ?? 0))).toBeLessThanOrEqual(1);
     }
-    const middle = tops();
-    await pointAt(3);
-    return [start, middle, tops()];
   });
-  for (const [index, top] of (turned ?? []).entries()) {
-    expect(onTheWay?.[index]).toBeGreaterThan((first?.[index] ?? 0) + 20);
-    expect(Math.abs(top - (onTheWay?.[index] ?? 0))).toBeLessThanOrEqual(1);
-  }
 });
 
 test.describe("reduced motion (REL-6.1, DSG-7.3)", () => {
-  test.use({ contextOptions: { reducedMotion: "reduce" } });
+  test.use({ ...WITH_LIGHTS, contextOptions: { reducedMotion: "reduce" } });
 
   test("rel_6_1_test_case_30b_the_lights_are_at_their_place_and_only_fade", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.emulateMedia({
-      colorScheme: "light",
-      contrast: "no-preference",
-      forcedColors: "none",
-    });
     await prepareFilm(page);
     await openSignIn(page, { name: "Sales", issuers: "8" });
     const rows = page.getByRole("main").getByRole("button");
