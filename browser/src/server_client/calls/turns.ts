@@ -15,11 +15,29 @@ interface MaybeScheduler {
   readonly scheduler?: Partial<Scheduler>;
 }
 
+/** Whether something of the page moves now, or is about to. */
+function isMoving(): boolean {
+  const { document }: { readonly document?: Partial<Document> } = globalThis;
+  return (document?.getAnimations?.() ?? []).length > 0;
+}
+
+/** Resolves after the next paint. */
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve));
+  });
+}
+
 /**
- * Lets the page do what waits, a press before anything else, and then goes on. A browser without a
- * scheduler goes on after what already waits, in the order it came.
+ * Lets the page do what waits, a press before anything else, and then goes on. While something moves
+ * it goes on after the next paint: turns that follow one another without one would hold the movement,
+ * whose first frame comes with a paint (UXQ-5.3). A browser without a scheduler goes on after what
+ * already waits, in the order it came.
  */
 export function giveWay(): Promise<void> {
+  if (isMoving()) {
+    return nextPaint();
+  }
   const { scheduler }: MaybeScheduler = globalThis;
   return (
     scheduler?.yield?.() ??

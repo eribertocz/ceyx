@@ -52,6 +52,18 @@ describe("the reading of a long answer (PRF-3.26)", () => {
     });
   });
 
+  test("uxq_5_3_while_something_moves_each_turn_waits_for_a_paint", async () => {
+    let paints = 0;
+    vi.stubGlobal("document", { getAnimations: () => [{}] });
+    vi.stubGlobal("requestAnimationFrame", (draw: () => void) => {
+      paints += 1;
+      draw();
+    });
+    const betweenItems = LONGEST_PAGE / ITEMS_AT_ONCE - 1;
+    expect(await readPage(LONGEST_PAGE)).toEqual({ items: LONGEST_PAGE, gaveWay: 0 });
+    expect(paints).toBe(2 + betweenItems);
+  });
+
   test("prf_3_26_a_short_answer_is_read_at_once", async () => {
     expect(await readPage(3)).toEqual({ items: 3, gaveWay: 0 });
   });
