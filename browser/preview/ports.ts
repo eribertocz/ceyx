@@ -7,10 +7,24 @@
 import { PINNED, favoritesOf, libraryOf } from "../tests/end-to-end/administration/scenes";
 import { entry, errorAnswer, type Library } from "../tests/administration/library";
 import { ADMINISTRATOR, applicationPorts } from "../tests/shell/screens/application";
+import { issuersOf, modeEvent } from "../tests/shell/screens/delivery";
 import type { Ports } from "../src/server_client";
 
 /** The address of the preview for a person who signed out. */
 export const SIGNED_OUT = "/?signed-out";
+
+/** The preview of an installation where people sign in with three identity providers (REL-6.1). */
+const SEVERAL_ISSUERS = "issuers";
+
+/** The preview of a server that is read-only: it says so, and refuses each act (REL-6.3). */
+const READ_ONLY = "read-only";
+
+/** How many identity providers the preview of several has. */
+const ISSUERS = 3;
+
+/** The status of an act refused by a server that is read-only, and the wait it asks for. */
+const UNAVAILABLE = 503;
+const READ_ONLY_WAIT = 60;
 
 /** The time an answer takes, in milliseconds. */
 const ANSWER_TIME = 120;
@@ -48,13 +62,24 @@ function signedOut(): Response {
   });
 }
 
-/** The ports of the preview, for a person who signed out when `isSignedOut`. */
-export function previewPorts(isSignedOut: boolean): Ports {
+/** Whether `request` asks a server that is read-only to write, which it refuses (ADM-6.6). */
+function isRefused(url: string, { method = "GET" }: RequestInit): boolean {
+  return method !== "GET" && !url.endsWith("/search");
+}
+
+/**
+ * The ports of the preview, as `asked`, the query of its address, says: `signed-out` for a person
+ * who signed out, `issuers` for several identity providers and `read-only` for a server that is.
+ */
+export function previewPorts(asked: URLSearchParams): Ports {
+  const isSignedOut = asked.has("signed-out");
+  const isReadOnly = asked.has(READ_ONLY);
   const isSpanish = navigator.language.startsWith("es");
   const server = applicationPorts(company(), {
     ...ADMINISTRATOR,
     installation: {
       name: "Andina Retail",
+      ...issuersOf(asked.has(SEVERAL_ISSUERS) ? ISSUERS : 1),
       language: isSpanish ? "es" : "en",
       locale: isSpanish ? "es-ES" : "en-US",
     },
@@ -65,6 +90,7 @@ export function previewPorts(isSignedOut: boolean): Ports {
       pinned: PINNED,
       preferences: isSpanish ? { language: "es", formats: "es-ES" } : {},
     },
+    events: modeEvent(isReadOnly),
   });
   return {
     ...server,
@@ -74,6 +100,9 @@ export function previewPorts(isSignedOut: boolean): Ports {
         return signedOut();
       }
       await wait(ANSWER_TIME);
+      if (isReadOnly && isRefused(url, init)) {
+        return errorAnswer("CYX_STO_READ_ONLY", "unavailable", UNAVAILABLE, READ_ONLY_WAIT);
+      }
       return isSignedOut && url === "/api/v1/me"
         ? errorAnswer("CYX_SIGN_REQUIRED", "not_signed_in", NOT_SIGNED_IN)
         : server.fetch(url, init);

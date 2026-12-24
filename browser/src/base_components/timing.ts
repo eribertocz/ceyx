@@ -46,6 +46,9 @@ export const TOUCH_DURATION: number = milliseconds("duration", "touch");
 /** What opens, closes or slides: `duration.open` (DSG-7.1). */
 export const OPEN_DURATION: number = milliseconds("duration", "open");
 
+/** What goes far enough to be followed with the eyes: `duration.move` (DSG-7.1). */
+export const MOVE_DURATION: number = milliseconds("duration", "move");
+
 /** The easing of what enters: `easing.enter`. */
 export const EASING_ENTER: string = easing("enter");
 

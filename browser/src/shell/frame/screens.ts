@@ -51,9 +51,12 @@ export function searchOf(address: Address): string | undefined {
  * it names, or the first they may see at `/admin`; none when they may see none of that name, which
  * is "Not found" (NAV-15.1).
  */
-export function areaOf(address: Address, areas: readonly string[]): Area | undefined {
+export function areaOf(address: Address, areas: readonly string[] | undefined): Area | undefined {
   if (address.screen !== "administration") {
     return undefined;
+  }
+  if (areas === undefined) {
+    return address.area;
   }
   return address.area === undefined ? firstArea(areas) : shownArea(address.area, areas);
 }
@@ -66,7 +69,7 @@ export function addressReads(calls: ServerCalls, capabilities: Capabilities): Ad
     entry: (id, signal) => library.entry(id, "act", signal),
     may: async () => {
       const called = await capabilities.ask("auto");
-      return called.kind === "document" ? called.value.may : [];
+      return called.kind === "document" ? { kind: "document", value: called.value.may } : called;
     },
   };
 }

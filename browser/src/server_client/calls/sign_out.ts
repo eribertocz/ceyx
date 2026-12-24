@@ -51,7 +51,9 @@ export async function signOut(ports: Ports): Promise<SignOutOutcome> {
   } catch {
     return { kind: "unreachable" };
   }
-  const called = await calledOf(await outcomeOf(response), SIGN_OUT, OK);
+  const outcome = await outcomeOf(response);
+  ports.acted?.(outcome);
+  const called = await calledOf(outcome, SIGN_OUT, OK);
   return called.kind === "document" ? { kind: "document", value: sent(called.value) } : called;
 }
 

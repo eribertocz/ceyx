@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import "../../base_components/resize_observer";
 import type { Ports } from "../../../src/server_client";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
 import { testServerPorts } from "../../../src/server_client/test_server/index";
@@ -136,14 +137,16 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
     expect(sent).toContain("GET /api/v1/capabilities");
   });
 
-  test("nav_16_1_the_trash_bin_is_not_found_while_the_capabilities_cannot_be_read", async () => {
+  test("uxq_1_6_the_trash_bin_says_that_the_capabilities_could_not_be_read_and_retries", async () => {
     const ports = testServerPorts();
+    let isLost = true;
     stops.push(
       await startShell(document, document.body, {
         ports: {
           ...ports,
+          wait: () => new Promise((done) => setTimeout(done, 0)),
           fetch: (url, init) =>
-            url.endsWith("/capabilities")
+            isLost && url.endsWith("/capabilities")
               ? Promise.reject(new TypeError("offline"))
               : ports.fetch(url, init),
         },
@@ -153,6 +156,10 @@ describe("the Shell follows the addresses (NAV-1.7, NAV-16.1)", () => {
         leave: () => undefined,
       }),
     );
+    const retry = await within(document.body).findByRole("button", { name: "Retry" });
+    expect(within(document.body).queryByText("This page does not exist.")).toBeNull();
+    isLost = false;
+    await fireEvent.click(retry);
     await notFoundDrawn();
     expect(document.body.textContent).toContain("This page does not exist.");
   });

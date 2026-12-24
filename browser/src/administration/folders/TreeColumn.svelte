@@ -1,8 +1,8 @@
 <!--
   The start column of Folders (NAV-18.1, NAV-18.2, NAV-18.5): the Tree `folders.tree`, the open
   folder selected and its ancestors expanded; while it is read, skeleton rows; when the read
-  fails, the Error state with "Retry" in its place. At its end, the Link `screen.trash` to the
-  Trash bin, for a person whose capabilities hold `delete`.
+  fails, the Error state with "Retry" in its place. At its end, once the tree is
+  there, so that it does not move when it comes (UXQ-1.2), the Link `screen.trash` to the Trash bin, for a person whose capabilities hold `delete`.
 -->
 <script lang="ts">
   import { ErrorState, Link, Tree, catalogInUse, textIn } from "../../base_components";
@@ -37,7 +37,7 @@
   const catalog = catalogInUse();
 </script>
 
-<div class="column">
+<div class="column" data-sticks="whole">
   {#if properties.tree.kind === "read"}
     {@const tree = properties.tree.tree}
     <Tree
@@ -62,7 +62,7 @@
       onRetry={properties.onRetry}
     />
   {/if}
-  {#if properties.trash !== undefined}
+  {#if properties.trash !== undefined && properties.tree.kind !== "loading"}
     <Link text="screen.trash" href={properties.trash} icon="trash" place="list" />
   {/if}
 </div>
@@ -70,14 +70,12 @@
 <style>
   .column {
     position: sticky;
-    inset-block-start: calc(var(--row-comfortable) + var(--space-24));
     display: flex;
     flex: none;
     flex-direction: column;
     gap: var(--space-8);
     box-sizing: border-box;
     inline-size: calc(var(--frame-bar-expanded) - var(--space-24));
-    max-block-size: calc(100dvh - var(--row-comfortable) - var(--space-48));
     overflow-y: auto;
     scrollbar-width: thin;
   }

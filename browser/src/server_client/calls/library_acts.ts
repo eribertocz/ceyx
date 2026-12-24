@@ -164,7 +164,7 @@ export class LibraryActs {
     cause: Cause,
   ): Promise<Called<AccessPreviewDocument>> {
     const body = libraryRequestBytes(act.request, folderFields(item, act, true));
-    const outcome = await this.#requests.write("POST", this.#folderActs(item), body, cause);
+    const outcome = await this.#requests.attempt(this.#folderActs(item), body, cause);
     return calledOf(outcome, ACCESS_PREVIEW, OK);
   }
 
@@ -182,7 +182,7 @@ export class LibraryActs {
     cause: Cause,
   ): Promise<Called<AccessPreviewDocument>> {
     const body = libraryRequestBytes(act.request, entryFields(item, act, true));
-    const outcome = await this.#requests.write("POST", this.#entryActs(item), body, cause);
+    const outcome = await this.#requests.attempt(this.#entryActs(item), body, cause);
     return calledOf(outcome, ACCESS_PREVIEW, OK);
   }
 

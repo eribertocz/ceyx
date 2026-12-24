@@ -69,7 +69,6 @@
     value={[value]}
     positioning={{
       placement: "bottom-start",
-      sameWidth: true,
       gutter: 4,
       getAnchorElement: () => place,
     }}
@@ -89,7 +88,7 @@
         <Icon name="chevron-down" />
       </Select.Trigger>
     </Select.Control>
-    <Select.Positioner>
+    <Select.Positioner style="min-width: var(--reference-width)">
       <Select.Content class="ceyx-layer ceyx-grows list">
         {#each collection.items as item (item.value)}
           <Select.Item class="ceyx-option" {item}>
@@ -123,9 +122,24 @@
   .select :global(.trigger) {
     justify-content: space-between;
     inline-size: 100%;
+    /* A long value takes the lines it needs, and never leaves its trigger (UXQ-1.5). */
+    block-size: auto;
+    min-block-size: var(--row);
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+    text-align: start;
   }
 
-  /* The list is as wide as its trigger, and wider when an option and its mark need more. */
+  @media (pointer: coarse) {
+    .select :global(.trigger) {
+      min-block-size: var(--row-comfortable);
+    }
+  }
+
+  /*
+   * The list is as wide as its trigger, and wider when an option and its mark need more, but never
+   * than the window, which it does not leave (UXQ-1.5).
+   */
   .select :global(.list) {
     flex-direction: column;
     gap: var(--space-2);
@@ -134,6 +148,7 @@
     box-sizing: border-box;
     inline-size: max-content;
     min-inline-size: 100%;
+    max-inline-size: calc(100dvw - var(--space-32));
     padding: var(--space-8);
   }
 

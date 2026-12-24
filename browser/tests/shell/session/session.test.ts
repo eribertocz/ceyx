@@ -4,6 +4,7 @@
 // "Continue" before an idle end sends `GET /api/v1/capabilities` as an act and closes, before the
 // longest life it goes to Sign-in with the place of the page. A page left open with its event
 // stream sends nothing as an act (SGN-4.8, sign-in test case 25).
+import "../../base_components/resize_observer";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";

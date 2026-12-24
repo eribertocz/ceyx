@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/sv
 import { createRawSnippet } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import { ServerCalls } from "../../../src/server_client/calls/index";
 import type { BrandMark } from "../../../src/shell/frame/brand";
 import Logo from "../../../src/shell/frame/Logo.svelte";
@@ -104,5 +105,70 @@ describe("the left bar expands or contracts (UXQ-5.1, DSG-12.3)", () => {
     expect(frame?.dataset["moving"]).toBe("");
     second?.dispatchEvent(new Event("finish"));
     await waitFor(() => expect(frame?.dataset["moving"]).toBeUndefined());
+  });
+});
+
+describe("the line of a read-only server comes and goes (REL-6.3)", () => {
+  /** Draws the frame `width` px wide, with `more`. */
+  function drawFrame(width: number, more: { development?: boolean; readOnly?: boolean } = {}) {
+    globalThis.innerWidth = width;
+    return render(Frame030, {
+      props: {
+        calls: new ServerCalls(new Library([]).ports()),
+        pinned: [],
+        areas: [],
+        path: "/",
+        onOpen: () => undefined,
+        children: createRawSnippet(() => ({ render: () => "<p>Screen</p>" })),
+        ...more,
+      },
+    });
+  }
+
+  /** The frame drawn. */
+  function frame(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(".frame");
+  }
+
+  test("rel_6_3_the_content_slides_and_the_last_movement_ends_the_push", async () => {
+    const movements: EventTarget[] = [];
+    Element.prototype.animate = () => {
+      const movement = Object.assign(new EventTarget(), { cancel: () => undefined });
+      movements.push(movement);
+      return movement as unknown as Animation;
+    };
+    let top = 68;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, top, 100, 100),
+    );
+    const view = drawFrame(1440);
+    const change = async (readOnly: boolean, place: number): Promise<void> => {
+      const before = movements.length;
+      const changed = view.rerender({ readOnly });
+      queueMicrotask(() => (top = place));
+      await changed;
+      await waitFor(() => expect(movements.length).toBeGreaterThan(before));
+    };
+    await change(true, 120);
+    const first = movements.at(-1);
+    expect(frame()?.dataset["pushed"]).toBe("");
+    await change(false, 68);
+    first?.dispatchEvent(new Event("cancel"));
+    expect(frame()?.dataset["pushed"]).toBe("");
+    movements.at(-1)?.dispatchEvent(new Event("finish"));
+    await waitFor(() => expect(frame()?.dataset["pushed"]).toBeUndefined());
+  });
+
+  test("uxq_1_5_what_sticks_stands_at_the_height_of_the_top_bar", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(120);
+    drawFrame(1440);
+    await waitFor(() => expect(frame()?.style.getPropertyValue("--over")).toBe("120px"));
+  });
+
+  test("uxq_1_5_on_a_phone_the_notice_of_development_has_its_own_line", () => {
+    drawFrame(390, { development: true });
+    const notice = screen.getByText("Development mode: not for real use");
+    expect(notice.closest(".told")).not.toBeNull();
+    expect(screen.getByRole("banner").contains(notice)).toBe(true);
   });
 });

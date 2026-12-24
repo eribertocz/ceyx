@@ -126,7 +126,7 @@ const ACT_ICONS: Readonly<Partial<Record<ActivityAct, IconName>>> = {
   delete_folder: "trash",
   recover_folder: "undo-2",
   set_grants: "users",
-  reassign_personal_folder: "users",
+  reassign_personal_folder: "folder-output",
   import: "file-up",
   rename: "pencil",
   set_tags: "tag",

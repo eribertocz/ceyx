@@ -20,6 +20,7 @@
   import type { FolderPorts } from "../folders/ports";
   import { countOf } from "../folders/dates";
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
+  import Issuer from "../folders/Issuer.svelte";
   import { folderKey } from "./menu";
   import { dayText, personText, type PersonalFolder } from "./person";
 
@@ -40,7 +41,11 @@
 
   const properties: Properties = $props();
 
+  /** The width under which the day and the mark take a line each, in CSS px. */
+  const NARROWEST = 360;
+
   const catalog = catalogInUse();
+  let viewportWidth = $state(globalThis.innerWidth);
   const formats = $derived(properties.ports.formats);
   const columns = $derived([
     { key: "owner" as const, header: "admin.people.owner" as const },
@@ -54,7 +59,18 @@
           },
         ]),
   ]);
+
+  /** The lines of a row on a phone: the name, whose person it is, the day and the mark. */
+  const lines = $derived.by(() => {
+    if (!properties.narrow) {
+      return 2;
+    }
+    const isNarrowest = viewportWidth < NARROWEST;
+    return (properties.ports.severalIssuers ? 3 : 2) + (isNarrowest ? 1 : 0);
+  });
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} />
 
 {#snippet lastUsed(folder: PersonalFolder)}
   <span class="ceyx-beside">
@@ -82,6 +98,7 @@
       items={properties.list.items}
       keyOf={folderKey}
       loading={properties.list.state === "loading"}
+      {lines}
     >
       {#snippet lead()}<Tile icon="folder-lock" tone="folder" />{/snippet}
       {#snippet acts(folder: PersonalFolder)}
@@ -89,7 +106,7 @@
           text={{ key: "admin.people.menu", arguments: { name: personText(folder.owner) } }}
           icon="ellipsis"
           look="quiet"
-          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "users" }]}
+          acts={[{ value: "reassign", text: "admin.people.reassign", icon: "folder-output" }]}
           onAct={() => properties.onReassign(folder)}
         />
       {/snippet}
@@ -97,6 +114,7 @@
         {#if column === "owner"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{personText(folder.owner)}</span>
+            <Issuer id={folder.owner.id} ports={properties.ports} />
             {#if properties.narrow}{@render lastUsed(folder)}{/if}
           </span>
         {:else}
