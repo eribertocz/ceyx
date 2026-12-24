@@ -18,12 +18,19 @@ how it is broken on purpose every night. The budgets are those of
   (requests to the store, bytes, instructions, bytes of memory held) is compared on every pull
   request by `speed-budgets` (PRF-7.2): more than 1 % worse fails. Times are compared every night
   on the runner of `storage-load`, the median of 5 runs: more than 15 % worse than the record is a
-  red `main` (CIN-3.7) and stops a release (CIN-4.2). The runners are not equally fast, so each run
-  also times a fixed piece of work that is not Ceyx, before and after what it measures, and each
-  time is kept with the time of that work. A night allows 15 % over the record, multiplied by how
-  much slower that work ran than with the record: never less than 1, and never more than 1.5, above
-  which the night fails as not measured. The bounds of PRF-8.4 and PRF-8.5 are never multiplied. A
-  better value, compared the same way, enters the file only by a pull request.
+  red `main` (CIN-3.7) and stops a release (CIN-4.2). The runners are not equally fast, so
+  no time is compared with one of another machine alone:
+  - **The server.** The same run also measures the reference, which is the program of the commit the
+    records name, on the same runner, store and data, in turns with the new one. A time fails when it
+    is more than 15 % worse than that of the reference in this run.
+  - **The browser.** Each run times a fixed piece of work that is not Ceyx, before and after what it
+    measures, and each time is kept with the time of that work. A night allows 15 % over the record,
+    multiplied by how much slower that work ran than with the record: never less than 1, and never
+    more than 1.5, above which the night fails as not measured.
+
+  The bounds of PRF-8.4 and PRF-8.5 are never multiplied. A better value, compared the same way,
+  enters the file only by a pull request, and moves the reference to its commit with every time of
+  the server measured again.
 - **PRF-8.4.** **The records of 0.4.0**, with 100 000 items and 10 000 folders of the data of
   STO-12, of a server that holds the index:
 
@@ -68,7 +75,8 @@ how it is broken on purpose every night. The budgets are those of
 | # | Case | Expected | Rule |
 |---|---|---|---|
 | 1 | A count 2 % above its record; one 0.5 % above | `speed-budgets` fails and names the record; passes | PRF-8.3 |
-| 2 | A night with a time 20 % above its record | Red `main` | PRF-8.3 |
-| 2a | The same, the fixed work 20 % slower too; the fixed work alone 60 % slower | Passes; fails as not measured | PRF-8.3 |
+| 2 | A night with a time of the server 20 % above that of the reference; the two 40 % above the record | Red `main`; passes, if within the bound | PRF-8.3 |
+| 2a | A night of the browser with a time 20 % above its record; the fixed work 20 % slower too; the fixed work alone 60 % slower | Red `main`; passes; fails as not measured | PRF-8.3 |
+| 2b | The program of one commit measured as the new one and as the reference, on three runners | Every time within 15 % | PRF-8.3 |
 | 3 | `records.json` changed without `README.md` | The check fails | PRF-8.1 |
 | 4 | A server that answers "done" before its step is stored, planted in the test | The night fails with its seed, and the same seed fails again | PRF-9.2, PRF-9.3 |
