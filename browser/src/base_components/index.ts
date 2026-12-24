@@ -12,6 +12,7 @@ import "./look/places.css";
 import "./look/deep.css";
 import "./look/layout.css";
 import "./look/list.css";
+import "./look/choices.css";
 
 export { default as Breadcrumb } from "./Breadcrumb.svelte";
 export { default as Button } from "./Button.svelte";
@@ -19,6 +20,7 @@ export { default as Card } from "./Card.svelte";
 export { default as CardGrid } from "./CardGrid.svelte";
 export { default as Checkbox } from "./Checkbox.svelte";
 export { default as Chip } from "./Chip.svelte";
+export { default as Choices } from "./Choices.svelte";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as EmptyState } from "./EmptyState.svelte";
 export { default as ErrorState } from "./ErrorState.svelte";
@@ -27,6 +29,7 @@ export { default as FileChooser } from "./FileChooser.svelte";
 export { default as IconButton } from "./IconButton.svelte";
 export { default as Identifier } from "./Identifier.svelte";
 export { default as Initials } from "./Initials.svelte";
+export { default as Light } from "./Light.svelte";
 export { default as Link } from "./Link.svelte";
 export { default as ListWithColumns } from "./ListWithColumns.svelte";
 export { default as LoadMore } from "./LoadMore.svelte";
@@ -105,6 +108,6 @@ export {
   type Text,
   type TextWithArguments,
 } from "./texts";
-export { ListMovement, screenArrives, slideFrom } from "./movement";
+export { ListMovement, choicesArrive, screenArrives, slideFrom, type LitRow } from "./movement";
 export { FEEDBACK_DELAY, NOTICE_DELAY, REST_DELAY } from "./timing";
 export { provideVoice, voiceInUse, type Voice } from "./voice";

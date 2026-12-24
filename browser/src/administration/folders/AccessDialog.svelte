@@ -116,6 +116,12 @@
     }
   }
 
+  /** Adds the group typed, at the level chosen. */
+  function add(): void {
+    change(withGrant(grants, group, level));
+    group = "";
+  }
+
   /** Asks what the list would change. */
   function ask(): void {
     tried.choose(() => tryGrants(properties.ports.calls, properties.item, grants));
@@ -199,6 +205,7 @@
       onInput={(value) => {
         group = value;
       }}
+      onEnter={add}
     />
     <Select
       label="access.level"
@@ -207,14 +214,7 @@
       disabled={full}
       onChoose={(value) => (level = chosenLevel(value, level))}
     />
-    <Button
-      text="access.add"
-      status={full ? "disabled" : "enabled"}
-      onActivate={() => {
-        change(withGrant(grants, group, level));
-        group = "";
-      }}
-    />
+    <Button text="access.add" status={full ? "disabled" : "enabled"} onActivate={add} />
   </div>
   {#if full}
     <p class="ceyx-muted">{textIn(catalog, "access.full")}</p>
@@ -225,7 +225,7 @@
   {#snippet buttons()}
     <DialogButtons
       act="dialog.access.confirm"
-      enabled={shown !== undefined}
+      enabled={shown !== undefined && group.trim() === ""}
       sending={run.sending}
       refusal={run.atTop ?? (underGroup === undefined ? tried.refusal?.text : undefined)}
       onAct={() => void act()}

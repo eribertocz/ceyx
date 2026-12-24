@@ -4,6 +4,7 @@
  * The browser gives the real ones ([`browserPorts`]); a test gives its own, so that the same
  * answers, the same randomness and the same waits give the same requests.
  */
+import type { Outcome } from "./request";
 
 /** Sends a request: the `fetch` of the browser. */
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -18,6 +19,11 @@ export interface Ports {
   readonly wait: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
   /** The instant now, in milliseconds since the epoch (the ranges of Activity, NAV-15.6). */
   readonly now: () => number;
+  /**
+   * Told the outcome of each act that writes, whoever sent it: whether the server that answers
+   * saves (REL-6.4). None listens when absent.
+   */
+  readonly acted?: (outcome: Outcome) => void;
 }
 
 /** The ports of the browser: its `fetch`, its randomness, its timers and its clock. */

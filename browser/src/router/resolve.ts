@@ -23,8 +23,8 @@ export interface AddressReads {
   readonly folder: (id: Identifier, signal?: AbortSignal) => Promise<Called<FolderDocument>>;
   /** Reads the entry `id`. */
   readonly entry: (id: Identifier, signal?: AbortSignal) => Promise<Called<EntryDocument>>;
-  /** The actions of the person's capabilities (CON-12.2). */
-  readonly may: () => Promise<readonly string[]>;
+  /** Reads the actions of the person's capabilities (CON-12.2). */
+  readonly may: () => Promise<Called<readonly string[]>>;
 }
 
 /** A read that failed otherwise than `CYX_LIB_NOT_FOUND`: its screen shows the Error state. */
@@ -83,6 +83,14 @@ async function folderShown(
   return { kind: "screen", address, folder: folderRead.value, entry: entryRead.value };
 }
 
+/** What the Trash bin shows to a person of the actions `may`; a read that failed says so. */
+function trashShown(address: Address, may: Called<readonly string[]>): Shown {
+  if (may.kind !== "document") {
+    return { kind: "failed", address, failure: may };
+  }
+  return may.value.includes(TRASH_ACTION) ? { kind: "screen", address } : NOT_FOUND;
+}
+
 /** What `address` shows, read through `reads` (NAV-1.3, NAV-16.1, NAV-16.3). */
 export async function shownAt(
   address: Address,
@@ -93,7 +101,7 @@ export async function shownAt(
     case "not-found":
       return NOT_FOUND;
     case "trash":
-      return (await reads.may()).includes(TRASH_ACTION) ? { kind: "screen", address } : NOT_FOUND;
+      return trashShown(address, await reads.may());
     case "folders":
       return address.folder === undefined
         ? { kind: "screen", address }

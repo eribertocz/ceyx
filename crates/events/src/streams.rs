@@ -14,6 +14,7 @@ use crate::changes::{Change, changes_after};
 use crate::cursor::EventCursor;
 use crate::lifetimes::{SessionLifetimes, SessionTimes, has_come};
 use crate::log::{HeldSession, SessionAt, SessionLog};
+use crate::read_only::mode_at_opening;
 use crate::replay::first_events;
 use crate::stream::{Stream, StreamNote, StreamSink};
 
@@ -46,6 +47,8 @@ pub(crate) struct Held {
     pub(crate) acts_to_read: Vec<StepPlace>,
     /// When each session last received an event of the library about each folder (CON-14.13).
     pub(crate) library_sent: BTreeMap<(SequenceName, String), MonotonicInstant>,
+    /// Whether the server is read-only (ADM-6.6), as its streams were last told (REL-6.4).
+    pub(crate) is_read_only: bool,
     /// The number of the next stream.
     next_stream: u64,
     /// Whether the server is stopping: every stream ends (CON-33.4).
@@ -91,7 +94,8 @@ impl EventStreams {
 
     /// Opens a stream for the valid session of `sequence`, whose messages go to `sink`, for a
     /// receiver that gave `last_event_id` (CON-33.2; `None` without the header, an empty value
-    /// when it cannot be read). The stream first sends what [`first_events`] gives, then
+    /// when it cannot be read). The stream first sends `read_only_changed` with the mode of
+    /// the server (REL-6.4), then what [`first_events`] gives, then
     /// `session_ending` when its warning is due (CON-14.8). It runs until the session ends or
     /// the answer closes.
     ///
@@ -112,9 +116,10 @@ impl EventStreams {
             return Err(Failure::new(ErrorCode::SIGN_SESSION_ENDED));
         };
         current.times = self.lock()?.with_kept_use(&sequence, current.times);
-        let first = first_events(log, &sequence, &current, last_event_id).await?;
+        let mut first = first_events(log, &sequence, &current, last_event_id).await?;
         let (sender, inbox) = unbounded_channel();
-        let number = self.register(&sequence, current.clone(), sender)?;
+        let (number, is_read_only) = self.register(&sequence, current.clone(), sender)?;
+        first.insert(0, mode_at_opening(is_read_only, &current, last_event_id));
         let stream = Stream {
             sink,
             inbox,
@@ -234,13 +239,14 @@ impl EventStreams {
     }
 
     /// Holds the stream that `sender` tells for the session of `sequence`, `current` as read,
-    /// and gives its number.
+    /// and gives its number and whether the server is read-only: a change of mode after that
+    /// reaches `sender`.
     fn register(
         &self,
         sequence: &SequenceName,
         current: HeldSession,
         sender: UnboundedSender<StreamNote>,
-    ) -> Result<u64, Failure> {
+    ) -> Result<(u64, bool), Failure> {
         self.refuse_when_full(sequence)?;
         let mut held = self.lock()?;
         let number = held.next_stream;
@@ -259,7 +265,7 @@ impl EventStreams {
             session.session = current;
         }
         session.streams.insert(number, sender);
-        Ok(number)
+        Ok((number, held.is_read_only))
     }
 
     /// What the streams of the session of `sequence` hold, or `None` when it has none.

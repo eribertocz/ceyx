@@ -37,6 +37,8 @@ export type Outcome =
 
 /** One request, as it is sent. */
 interface Request {
+  /** Whether it asks to write something; a read, an act only tried or a verification does not. */
+  readonly writes?: boolean;
   readonly url: string;
   readonly method: string;
   readonly body: Uint8Array<ArrayBuffer> | undefined;
@@ -45,8 +47,17 @@ interface Request {
   readonly mediaType?: string;
 }
 
-/** Sends `request`, caused by `cause`, and reads its answer. */
+/** Sends `request`, caused by `cause`, reads its answer, and tells it when it is of a write. */
 export async function send(ports: Ports, request: Request, cause: Cause): Promise<Outcome> {
+  const outcome = await answered(ports, request, cause);
+  if (request.writes === true) {
+    ports.acted?.(outcome);
+  }
+  return outcome;
+}
+
+/** The outcome of `request`, caused by `cause`. */
+async function answered(ports: Ports, request: Request, cause: Cause): Promise<Outcome> {
   const more: Record<string, string> =
     request.body === undefined ? {} : { "Content-Type": request.mediaType ?? JSON_MEDIA_TYPE };
   let response: Response;
@@ -169,7 +180,8 @@ export class RequestClient {
     cause: Cause,
     signal?: AbortSignal,
   ): Promise<Outcome> {
-    return send(this.#ports, { url: this.#base + path, method, body, signal }, cause);
+    const url = this.#base + path;
+    return send(this.#ports, { url, method, body, signal, writes: true }, cause);
   }
 
   /**
@@ -185,13 +197,28 @@ export class RequestClient {
   ): Promise<Outcome> {
     return send(
       this.#ports,
-      { url: this.#base + path, method: "POST", body, signal, mediaType },
+      { url: this.#base + path, method: "POST", body, signal, mediaType, writes: true },
       cause,
     );
   }
 
+  /**
+   * Asks `path`, with a `POST` of the JSON `body` if any, for something that writes nothing, such as
+   * what an act would change (CON-63) or a verification (CON-67.6); never retried by itself, as the
+   * act it stands for is not (PRF-5.2).
+   */
+  attempt(
+    path: string,
+    body: Uint8Array<ArrayBuffer> | undefined,
+    cause: Cause,
+    signal?: AbortSignal,
+  ): Promise<Outcome> {
+    return send(this.#ports, { url: this.#base + path, method: "POST", body, signal }, cause);
+  }
+
   /** Sends `method` to `path` with no body; never retried by itself (PRF-5.2). */
   act(method: WriteMethod, path: string, cause: Cause, signal?: AbortSignal): Promise<Outcome> {
-    return send(this.#ports, { url: this.#base + path, method, body: undefined, signal }, cause);
+    const url = this.#base + path;
+    return send(this.#ports, { url, method, body: undefined, signal, writes: true }, cause);
   }
 }

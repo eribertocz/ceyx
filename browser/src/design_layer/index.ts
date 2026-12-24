@@ -34,4 +34,4 @@ export {
   type Theme,
   type TokensDocument,
 } from "./tokens";
-export { INTERFACE_TYPEFACE } from "./typeface/typeface";
+export { INTERFACE_TYPEFACE, typefaceReady } from "./typeface/typeface";

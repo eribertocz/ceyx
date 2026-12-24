@@ -2,20 +2,23 @@
   The frame (NAV-2.1, NAV-2.3, NAV-2.7, NAV-21.1, NAV-21.2, DSG-12.3): the skip link, first stop of
   the keyboard (NAV-6.1); the top bar, a `banner` that stays in sight while the content moves under
   it, with the place of the screen shown, the Search field and the person's menu (NAV-1.5), and
-  under 640 px the logo in the place of the first two; it says so in development mode (ADM-8.8);
+  under 640 px the logo in the place of the first two; it says so in development mode (ADM-8.8), on
+  a line of its own where the bar is the phone's;
   the bar, on the left from 640 px and at the bottom under it; and `main`, which holds the screen,
   or the notice of a connection too old for Ceyx in its place (ADM-8.11). The width the person
   chose for the left bar holds while the window is open, and is not kept; when it changes, the
-  content slides to its new place (UXQ-5.1).
+  content slides to its new place (UXQ-5.1). While the server is read-only one line says so under
+  the top bar and stays in sight with it; it pushes the content, which slides, down (REL-6.3).
 -->
 <script lang="ts">
-  import { tick, type Snippet } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
 
   import {
     Breadcrumb,
     Chip,
     Link,
     catalogInUse,
+    COVERS_ATTRIBUTE,
     keepFocusClear,
     slideFrom,
     textIn,
@@ -30,6 +33,7 @@
   import Logo from "./Logo.svelte";
   import type { PersonMenuItem } from "./menu";
   import PersonMenu from "./PersonMenu.svelte";
+  import { ReadOnlyLine } from "../read_only";
 
   /** The properties of the frame. */
   interface Properties {
@@ -49,6 +53,8 @@
     development: boolean;
     /** The connection between the browser and Ceyx. */
     connection: Connection;
+    /** Whether the server that answers is read-only (REL-6.3). */
+    readOnly?: boolean;
     /** What "Sign out" does. */
     onSignOut: () => void;
     /** The screen. */
@@ -71,12 +77,62 @@
   let isMoving = $state(false);
   let sliding: Animation | undefined;
   let top: HTMLElement | undefined = $state();
+  /** The height of the top bar with its lines, which wrap on a phone; 0 until it is drawn. */
+  let topHeight = $state(0);
   let content: HTMLElement | undefined = $state();
+  let isReadOnly = $state(untrack(() => properties.readOnly ?? false));
+  let isPushed = $state(false);
+  let pushing = 0;
   const screenWidth = $derived(widthOf(viewportWidth));
   const barPlace = $derived(barPlaceOf(screenWidth));
   const barWidth = $derived(barWidthOf(screenWidth, chosen));
 
-  $effect(() => (barPlace === "bottom" ? keepFocusClear(document.documentElement) : undefined));
+  $effect(() => {
+    void barPlace;
+    return keepFocusClear(document.documentElement);
+  });
+
+  /** Measures the top bar `bar` as it is drawn: what sticks under it never waits for it. */
+  function measureTop(bar: HTMLElement): void {
+    void [viewportWidth, isReadOnly, properties.development];
+    topHeight = bar.offsetHeight;
+  }
+
+  $effect(() => {
+    const next = properties.readOnly ?? false;
+    untrack(() => void push(next));
+  });
+
+  /**
+   * The line of the read-only mode comes or goes, and what is under it slides from where it is to
+   * its new place. The window stays where it is scrolled to, so that the content is pushed and the
+   * line covers none of it. The live region stays in its corner.
+   */
+  async function push(next: boolean): Promise<void> {
+    if (next === isReadOnly) {
+      return;
+    }
+    const parts = document.querySelectorAll<HTMLElement>(`#${CONTENT} > :not([aria-live])`);
+    const slides = Array.from(parts, (element) => ({
+      element,
+      old: element.getBoundingClientRect().top,
+    }));
+    pushing += 1;
+    const push = pushing;
+    isPushed = true;
+    isReadOnly = next;
+    await tick();
+    const end = (): void => {
+      isPushed = push === pushing ? false : isPushed;
+    };
+    const slide = slideFrom(slides, "top");
+    if (slide === undefined) {
+      requestAnimationFrame(end);
+      return;
+    }
+    slide.addEventListener("finish", end);
+    slide.addEventListener("cancel", end);
+  }
 
   /**
    * The left bar takes `width` at once, and the content slides from where it is to its new place;
@@ -104,6 +160,12 @@
   }
 </script>
 
+{#snippet development()}
+  {#if properties.development}
+    <Chip text="frame.development" icon="triangle-exclamation-point" tone="warning" />
+  {/if}
+{/snippet}
+
 <svelte:window bind:innerWidth={viewportWidth} bind:scrollY={scrolled} />
 
 <div
@@ -111,32 +173,47 @@
   data-place={barPlace}
   data-width={barPlace === "left" ? barWidth : undefined}
   data-moving={isMoving ? "" : undefined}
+  data-read-only={isReadOnly ? "" : undefined}
+  data-pushed={isPushed ? "" : undefined}
+  style:--over={topHeight > 0 ? `${String(topHeight)}px` : undefined}
 >
   <div class="bypass ceyx-layer">
     <Link text="frame.skip_link" href={`#${CONTENT}`} />
   </div>
-  <header class="top ceyx-top" data-scrolled={scrolled > 0 ? "" : undefined} bind:this={top}>
-    {#if barPlace === "bottom"}
-      <Logo brand={properties.brand} />
-    {:else}
-      <span class="place"><Breadcrumb path={properties.place} /></span>
+  <header
+    class="top ceyx-top"
+    data-scrolled={scrolled > 0 ? "" : undefined}
+    {...{ [COVERS_ATTRIBUTE]: "top" }}
+    bind:this={top}
+    {@attach measureTop}
+  >
+    <div class="row">
+      {#if barPlace === "bottom"}
+        <Logo brand={properties.brand} />
+      {:else}
+        <span class="place"><Breadcrumb path={properties.place} nested /></span>
+      {/if}
+      {#if barPlace === "left"}{@render development()}{/if}
+      {#if properties.search !== undefined && barPlace === "left"}
+        <span class="search">{@render properties.search()}</span>
+      {/if}
+      <span class="menu">
+        <PersonMenu
+          person={properties.person}
+          help={properties.help}
+          onSignOut={properties.onSignOut}
+          items={properties.menuItems}
+        />
+      </span>
+    </div>
+    {#if properties.development && barPlace === "bottom"}
+      <div class="told">{@render development()}</div>
     {/if}
-    {#if properties.development}
-      <Chip text="frame.development" icon="triangle-exclamation-point" tone="warning" />
+    {#if isReadOnly}
+      <div class="told"><ReadOnlyLine /></div>
     {/if}
-    {#if properties.search !== undefined && barPlace === "left"}
-      <span class="search">{@render properties.search()}</span>
-    {/if}
-    <span class="menu">
-      <PersonMenu
-        person={properties.person}
-        help={properties.help}
-        onSignOut={properties.onSignOut}
-        items={properties.menuItems}
-      />
-    </span>
   </header>
-  <div class="bar">
+  <div class="bar" {...barPlace === "bottom" ? { [COVERS_ATTRIBUTE]: "bottom" } : {}}>
     <Bar
       place={barPlace}
       width={barWidth}
@@ -157,6 +234,8 @@
 
 <style>
   .frame {
+    /* What sticks under the top bar sticks at its height, its lines counted (UXQ-1.5). */
+    --over: calc(var(--row-comfortable) + var(--space-24));
     --bar: var(--frame-bar-collapsed);
     --content: calc(var(--breakpoint-wide) - var(--space-24) * 5);
     position: relative;
@@ -197,19 +276,54 @@
     position: sticky;
     inset-block-start: 0;
     z-index: var(--layer-1);
+  }
+
+  /* The line under the bar is part of its height. */
+  .row {
     display: flex;
     align-items: center;
     gap: var(--space-16);
     box-sizing: border-box;
-    min-block-size: calc(var(--row-comfortable) + var(--space-24));
+    min-block-size: calc(var(--row-comfortable) + var(--space-24) - var(--stroke-1));
     padding-block: var(--space-8);
     /* What it holds starts and ends where the content does (DSG-11.3). */
     padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
   }
 
-  .frame[data-place="bottom"] .top {
-    min-block-size: calc(var(--row-comfortable) + var(--space-16));
+  .frame[data-place="bottom"] .row {
+    min-block-size: calc(var(--row-comfortable) + var(--space-16) - var(--stroke-1));
     padding-inline: var(--space-16);
+  }
+
+  /*
+   * What a screen marks with `data-sticks` stays in sight right under the top bar: the header of a
+   * list; `apart`, with room between them; `whole`, no taller than the window under the bar.
+   */
+  .frame :global([data-sticks]) {
+    inset-block-start: var(--over);
+  }
+
+  .frame :global([data-sticks="apart"]) {
+    inset-block-start: calc(var(--over) + var(--space-24) + var(--space-4));
+  }
+
+  .frame :global([data-sticks="whole"]) {
+    max-block-size: calc(100dvh - var(--over) - var(--space-24));
+  }
+
+  /* The line ends where the content does. */
+  .told {
+    padding-block-end: var(--space-8);
+    padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
+  }
+
+  .frame[data-place="bottom"] .told {
+    padding-inline: var(--space-16);
+  }
+
+  /* The content is pushed, and not the window scrolled with it, while the line comes or goes. */
+  .frame[data-pushed] {
+    overflow-anchor: none;
   }
 
   .place {

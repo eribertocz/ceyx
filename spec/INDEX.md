@@ -267,7 +267,7 @@ Where every chapter and every rule lives.
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
 | FLU-4 | An implementation issue | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6, FLU-4.7, FLU-4.8, FLU-4.9 |
 | FLU-5 | Separation between sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4 |
-| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6 |
+| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6, FLU-6.7 |
 | FLU-7 | Doubts of the implementer | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-7.1, FLU-7.2 |
 | FLU-8 | Other modules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-8.1, FLU-8.2, FLU-8.3 |
 | FLU-9 | Repository configuration | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-9.1, FLU-9.2 |

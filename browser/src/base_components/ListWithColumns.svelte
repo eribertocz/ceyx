@@ -84,6 +84,8 @@
     marksChosen?: boolean;
     /** Whether the items are being read. */
     loading?: boolean;
+    /** How many lines the tallest row has: a name and what stands under it (DSG-11.2). */
+    lines?: number;
     /** The state Empty, drawn when there is no item; none when the screen draws its own. */
     empty?: Empty | undefined;
     /** Whether it is a panel of its own, or stands inside a card. */
@@ -108,6 +110,7 @@
     selected = [],
     marksChosen = true,
     loading = false,
+    lines = 2,
     empty,
     look = "panel",
     onView,
@@ -188,12 +191,13 @@
     data-lead={lead === undefined ? undefined : ""}
     data-acts={acts === undefined ? undefined : actsRoom}
     style:--template={template}
+    style:--lines={lines}
     role="table"
     aria-label={textIn(catalog, label)}
     aria-rowcount={total ?? items.length}
     aria-busy={loading ? "true" : undefined}
   >
-    <div role="rowgroup" class="head" class:alone={columns.length === 1}>
+    <div role="rowgroup" class="head" data-sticks class:alone={columns.length === 1}>
       <div role="row" class="row">
         {#each columns as column (column.key)}
           <div

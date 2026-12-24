@@ -3,7 +3,8 @@
   with its count and only when it has rows: who gains access, who loses it and who changes level; a
   row is the group, the name of the folder or entry and its levels. With changes not listed, the
   line `preview.omitted`; with no change, `preview.none`. While the answer is waited for, its place
-  is kept by a skeleton.
+  is kept by a skeleton of the same height, whatever comes, so that the dialog does not move when it
+  arrives (UXQ-1.2); a longer answer scrolls inside, by the keyboard too.
 -->
 <script lang="ts">
   import { catalogInUse, textIn } from "../../base_components";
@@ -18,6 +19,13 @@
   const { preview }: Properties = $props();
 
   const catalog = catalogInUse();
+  let lists: HTMLElement | undefined = $state();
+  let isLong = $state(false);
+
+  $effect(() => {
+    void preview;
+    isLong = lists instanceof HTMLElement && lists.scrollHeight > lists.clientHeight;
+  });
 </script>
 
 {#if preview === undefined}
@@ -26,10 +34,11 @@
     <span class="ceyx-skeleton short"></span>
   </div>
 {:else}
-  <div class="preview ceyx-inset ceyx-arrives">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex: what scrolls is reached by the keyboard (WCAG 2.1.1) -->
+  <div class="preview ceyx-inset ceyx-arrives" tabindex={isLong ? 0 : undefined} bind:this={lists}>
     {#each preview.lists as list (list.kind)}
       <section class="list">
-        <h3 class="ceyx-text ceyx-strong">{textIn(catalog, list.heading)}</h3>
+        <h3 class="ceyx-heading">{textIn(catalog, list.heading)}</h3>
         <ul class="rows">
           {#each list.rows as row, index (index)}
             <li class="row">
@@ -56,7 +65,9 @@
     flex: none;
     flex-direction: column;
     gap: var(--space-12);
+    block-size: calc(var(--space-48) * 4);
     padding: var(--space-16);
+    overflow-y: auto;
   }
 
   .list {

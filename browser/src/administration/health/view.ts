@@ -43,9 +43,18 @@ export interface HealthLine {
   readonly isFigure?: boolean;
 }
 
-/** The state of the identity provider. */
-export function providerState(health: HealthDocument): HealthState {
-  return health.identity_provider.state === "reachable"
+/** An identity provider, where there are several (REL-5.8). */
+export type Provider = NonNullable<HealthDocument["identity_providers"]>[number];
+
+/** The identity providers of `health`, in their order, when there are several (REL-6.2). */
+export function providersOf(health: HealthDocument): readonly Provider[] {
+  const providers = health.identity_providers ?? [];
+  return providers.length > 1 ? providers : [];
+}
+
+/** The state of `provider`: whether its discovery document could be read. */
+export function providerState(provider: Pick<Provider, "state">): HealthState {
+  return provider.state === "reachable"
     ? { tone: "positive", text: "admin.health.reachable" }
     : { tone: "negative", text: "admin.health.unreachable" };
 }
@@ -106,11 +115,33 @@ export const HEALTH_CARDS: readonly HealthCard[] = [
   "limits",
 ];
 
-/** The state of the card `card` of `health`; none for a card that has none. */
+/** The shape of a card while it is read: whether it has a main figure, and how many lines. */
+export interface CardShape {
+  /** Whether it starts with a main figure (NAV-21.12). */
+  readonly hasFigure: boolean;
+  /** How many lines it has, one for each field or row of an installation of one server. */
+  readonly lines: number;
+}
+
+/** The shape of each card. */
+export const SHAPES: Readonly<Record<HealthCard, CardShape>> = {
+  identity_provider: { hasFigure: false, lines: 1 },
+  storage: { hasFigure: false, lines: 2 },
+  servers: { hasFigure: true, lines: 2 },
+  feeds: { hasFigure: false, lines: 1 },
+  index: { hasFigure: true, lines: 1 },
+  damage: { hasFigure: false, lines: 0 },
+  limits: { hasFigure: true, lines: 1 },
+};
+
+/**
+ * The state of the card `card` of `health`; none for a card that has none, nor for several identity
+ * providers, whose rows have their own.
+ */
 export function stateOf(health: HealthDocument, card: HealthCard): HealthState | undefined {
   switch (card) {
     case "identity_provider":
-      return providerState(health);
+      return providersOf(health).length > 0 ? undefined : providerState(health.identity_provider);
     case "storage":
       return storageState(health);
     case "damage":
@@ -131,13 +162,14 @@ export interface HealthSummary {
   readonly count: number;
 }
 
-/** The sum of `health`: the states of its cards, and each server whose configuration differs. */
+/** The sum of `health`: the states of its cards, of each of several identity providers, and each server whose configuration differs. */
 export function summaryOf(health: HealthDocument): HealthSummary {
   const cards = HEALTH_CARDS.flatMap((card) => stateOf(health, card)?.tone ?? []);
   const servers = health.servers
     .filter((server) => differs(health, server))
     .map((): StateTone => "warning");
-  const bad = [...cards, ...servers].filter((tone) => tone !== "positive");
+  const providers = providersOf(health).map((provider) => providerState(provider).tone);
+  const bad = [...cards, ...providers, ...servers].filter((tone) => tone !== "positive");
   const worst = bad.reduce<StateTone>(
     (one, other) => (SEVERITY[other] > SEVERITY[one] ? other : one),
     "positive",

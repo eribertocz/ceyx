@@ -18,6 +18,7 @@ mod maintenance;
 mod observability;
 mod pki;
 mod read_only;
+mod read_only_streams;
 mod readiness;
 mod renewal;
 mod rounds;

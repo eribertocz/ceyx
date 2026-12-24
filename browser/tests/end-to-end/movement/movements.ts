@@ -5,13 +5,15 @@ import type { Locator, Page } from "@playwright/test";
 import type { Scene } from "../administration/scenes";
 import { contentsDrawn, expect, openScene } from "../administration/screens";
 import { quiet, settled, type TextOf } from "../base_components/gallery";
+import { openSignIn } from "../shell/signin/signin";
+import { holdFromTheStart } from "./film";
 
 /** A movement of the grammar. */
 export interface Movement {
   /** Its name, that of its images. */
   readonly name: string;
-  /** The scene it is on. */
-  readonly scene: Scene;
+  /** The scene it is on, or the Sign-in screen with several identity providers. */
+  readonly scene: Scene | "sign-in";
   /** What moves, or what holds it: a film starts once a movement of it did. */
   readonly moves: string;
   /** The width of the window, in CSS px; that of a small computer when absent. */
@@ -46,6 +48,16 @@ async function rename(page: Page, t: TextOf): Promise<void> {
   await openMenu(page, t);
   await page.getByRole("menuitem", { name: t("item.rename"), exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
+}
+
+/** Opens the Sign-in screen with 8 identity providers on `page` (REL-6.1). */
+async function openChoices(page: Page): Promise<void> {
+  await openSignIn(page, { name: "Sales", issuers: "8" });
+}
+
+/** The row `index` of the choices of the Sign-in screen on `page`. */
+function choice(page: Page, index: number): Locator {
+  return page.getByRole("main").getByRole("button").nth(index);
 }
 
 /** Every movement of UXQ-5.1. */
@@ -166,6 +178,40 @@ export const MOVEMENTS: readonly Movement[] = [
     start: async (page, t) => page.getByRole("button", { name: t("frame.bar.collapse") }).click(),
   },
   {
+    name: "choices-arrive",
+    scene: "sign-in",
+    moves: ".ceyx-choices",
+    isStillWhenReduced: true,
+    start: async (page) => {
+      await holdFromTheStart(page);
+      await openChoices(page);
+    },
+  },
+  {
+    name: "choices-point",
+    scene: "sign-in",
+    moves: ".ceyx-choices .mark",
+    isStillWhenReduced: true,
+    ready: async (page) => choice(page, 0).hover(),
+    start: async (page) => choice(page, 2).hover(),
+  },
+  {
+    name: "choices-light",
+    scene: "sign-in",
+    moves: ".ceyx-light",
+    isStillWhenReduced: true,
+    ready: async (page) => choice(page, 0).hover(),
+    start: async (page) => choice(page, 5).hover(),
+  },
+  {
+    name: "choices-wait",
+    scene: "sign-in",
+    moves: ".ceyx-choices",
+    isStillWhenReduced: true,
+    ready: async (page) => choice(page, 1).hover(),
+    start: async (page) => choice(page, 1).click(),
+  },
+  {
     name: "arrives",
     scene: "admin-health",
     moves: "main section",
@@ -186,11 +232,17 @@ export const MOVEMENTS: readonly Movement[] = [
 
 /** Opens the scene of `movement` on `page`, still, with everything before it done. */
 export async function openMovement(page: Page, t: TextOf, movement: Movement): Promise<void> {
-  await openScene(page, movement.scene, movement.width ?? WIDTH);
+  if (movement.scene === "sign-in") {
+    await openChoices(page);
+  } else {
+    await openScene(page, movement.scene, movement.width ?? WIDTH);
+  }
   await page.setViewportSize({ width: movement.width ?? WIDTH, height: 640 });
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
-  await page.waitForLoadState("networkidle");
-  await contentsDrawn(page);
+  if (movement.scene !== "sign-in") {
+    await page.waitForLoadState("networkidle");
+    await contentsDrawn(page);
+  }
   await quiet(page, STILL);
   await settled(page);
   await movement.ready?.(page, t);

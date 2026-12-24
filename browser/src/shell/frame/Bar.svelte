@@ -6,14 +6,7 @@
   More in columns of equal width; More holds the other screens and the pinned items.
 -->
 <script lang="ts">
-  import {
-    COVERS_ATTRIBUTE,
-    IconButton,
-    Link,
-    MenuButton,
-    catalogInUse,
-    textIn,
-  } from "../../base_components";
+  import { IconButton, Link, MenuButton, catalogInUse, textIn } from "../../base_components";
   import BarLink from "./BarLink.svelte";
   import { otherBarWidth, type BarContents, type BarPlace, type BarWidth } from "./bars";
   import type { BarBrand } from "./brand";
@@ -38,7 +31,6 @@
 
   const catalog = catalogInUse();
   const isCollapsed = $derived(width === "collapsed");
-  const covers = $derived(place === "bottom" ? { [COVERS_ATTRIBUTE]: "bottom" } : {});
   const more = $derived([
     ...contents.more.map(({ href, text, icon }) => ({ href, text, icon })),
     ...(contents.pinned?.kind === "read"
@@ -57,7 +49,6 @@
   aria-label={textIn(catalog, "frame.bar.label")}
   data-place={place}
   data-width={place === "left" ? width : undefined}
-  {...covers}
 >
   {#if place === "left"}
     <div class="brand"><Logo {...brand} {isCollapsed} /></div>

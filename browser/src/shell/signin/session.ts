@@ -1,6 +1,7 @@
 /**
  * Whether the start of the Shell draws the Sign-in screen (NAV-1.8, NAV-13): when the address
- * carries the fragment of a failed sign-in (CON-43.4), read once and removed from the address,
+ * carries the fragment of a failed sign-in (CON-43.4), or the one of a sign-in that named no
+ * identity provider where there are several (REL-5.4), read once and removed from the address,
  * and when `GET /me` answers that the person is not signed in (class `not_signed_in`). Any other
  * answer leaves the frame to be drawn. Without a session the language is the first of the
  * browser's languages that the interface has, else the installation's default (NAV-6.5).
@@ -8,7 +9,7 @@
 import type { InstallationDocument, ServerCalls } from "../../server_client/calls/index";
 import { signInAddress } from "./address";
 import { signInLanguage } from "./language";
-import { noticeOfFragment } from "./notice";
+import { asksToSignIn, noticeOfFragment } from "./notice";
 import type { SignInValues } from "./values";
 
 /** What the Sign-in screen takes from the browser. */
@@ -36,15 +37,17 @@ export async function signInValuesOf(
   environment: SignInEnvironment,
   installation: InstallationDocument,
 ): Promise<SignInValues | undefined> {
-  const notice = noticeOfFragment(environment.takeFragment());
-  if (notice === undefined && !(await notSignedIn(calls))) {
+  const fragment = environment.takeFragment();
+  const notice = noticeOfFragment(fragment);
+  const isAsked = notice !== undefined || asksToSignIn(fragment);
+  if (!isAsked && !(await notSignedIn(calls))) {
     return undefined;
   }
   return {
     language: signInLanguage(environment.languages, installation.language),
     notice,
-    onSignIn: () => {
-      environment.leave(signInAddress(environment.path));
+    onSignIn: (issuer) => {
+      environment.leave(signInAddress(environment.path, issuer));
     },
   };
 }

@@ -52,6 +52,7 @@ fn con_14_5_the_fields_of_an_event_and_the_detail_of_session_ending() {
         cursor: cursor(5),
         detail: Some(detail.clone()),
         folder: None,
+        read_only: None,
     };
     let (document, id, name) = event_of(&event.message(at(30)).unwrap());
     assert_eq!(id, "s0000000000000005");
@@ -72,12 +73,13 @@ fn con_14_10_the_longest_event_is_within_2_kib() {
         cursor: cursor(999_999_999_999),
         detail: Some(detail),
         folder: None,
+        read_only: None,
     };
     assert!(event.message(at(0)).unwrap().len() <= MOST_EVENT_BYTES);
 }
 
 #[test]
-fn con_14_11_the_events_are_the_four_of_0_2_0_the_one_of_0_3_0_and_the_one_of_0_4_0() {
+fn con_14_11_the_events_are_the_four_of_0_2_0_and_one_of_each_version_after() {
     let names: Vec<&str> = EventEvent::ALL.iter().map(|event| event.as_str()).collect();
     assert_eq!(
         names,

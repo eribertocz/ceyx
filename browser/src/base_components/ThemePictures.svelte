@@ -202,6 +202,7 @@
     align-items: center;
     gap: var(--space-8);
     color: var(--color-text-muted);
+    overflow-wrap: anywhere;
   }
 
   .look[data-chosen] .text {

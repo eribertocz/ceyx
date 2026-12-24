@@ -3,7 +3,8 @@
   It shows once its trigger has held the pointer or the focus for `delay.rest`; Escape
   hides it without moving the pointer, and closes nothing else (NAV-10.2); it can itself be
   pointed at without closing, and stays until dismissed or until its trigger has neither the
-  pointer nor the focus (`tooltip.ts`). It is joined to its trigger by `aria-describedby`, or is
+  pointer nor the focus (`tooltip.ts`). It does not show while what its trigger opened is open, so that Escape
+  closes that at once. It is joined to its trigger by `aria-describedby`, or is
   the name of an icon button, which then names itself with the same text.
 -->
 <script lang="ts">
@@ -65,14 +66,24 @@
     }
     stand();
     addEventListener("scroll", stand, { passive: true, capture: true });
+    addEventListener("resize", stand);
     addEventListener("keydown", onKeyDown, { capture: true });
     return () => {
       removeEventListener("keydown", onKeyDown, { capture: true });
+      removeEventListener("resize", stand);
       removeEventListener("scroll", stand, { capture: true });
     };
   });
 
+  /** Whether the trigger opened something, such as its menu, which says more than its name. */
+  function isOpened(): boolean {
+    return holder?.querySelector('[aria-expanded="true"]') instanceof Element;
+  }
+
   function on(event: TooltipEvent): void {
+    if (event === "rest" && isOpened()) {
+      return;
+    }
     if (startsRest(presence, event)) {
       clearTimeout(rest);
       rest = setTimeout(() => on("rest"), REST_DELAY);

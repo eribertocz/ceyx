@@ -47,6 +47,13 @@
   let viewportWidth = $state(globalThis.innerWidth);
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
 
+  // The personal folders stand under the people, however many they are: drawn once those are there,
+  // they never move (UXQ-1.2).
+  let isPeopleRead = $state(false);
+  $effect(() => {
+    isPeopleRead ||= people.state !== "loading";
+  });
+
   onMount(() => {
     void people.load();
     void folders.load();
@@ -95,12 +102,14 @@
     <AreaHead area="people" />
     <PeopleList list={people} {order} {narrow} {ports} onOrder={sort} onAct={choose} />
   </div>
-  <PersonalFolders
-    list={folders}
-    {narrow}
-    {ports}
-    onReassign={(folder) => (dialog = { kind: "reassign", folder })}
-  />
+  {#if isPeopleRead}
+    <PersonalFolders
+      list={folders}
+      {narrow}
+      {ports}
+      onReassign={(folder) => (dialog = { kind: "reassign", folder })}
+    />
+  {/if}
 </div>
 
 {#if dialog?.kind === "sessions"}
