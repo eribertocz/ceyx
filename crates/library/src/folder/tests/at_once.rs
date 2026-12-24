@@ -18,7 +18,8 @@ use super::personal::Unrecorded;
 use super::{Someone, World, code, kept};
 use crate::entry::store_personal_folder;
 use crate::folder::{
-    FolderActs, TreeRequest, day_of, new_personal_folder, personal_folder_id, run_tree_act,
+    FolderActs, FolderPlace, TreeRequest, day_of, new_personal_folder, personal_folder_id,
+    read_place, run_tree_act,
 };
 use crate::trash::trash_time;
 
@@ -277,5 +278,33 @@ fn con_17_9_the_folders_an_import_stores_and_a_forgotten_person_leaves_are_tried
         assert_eq!(run_all(world, one).await, [Ok(Some(id.clone()))]);
         assert_eq!(store.count.load(Ordering::SeqCst), 5);
         assert!(world.tree().await.folder(&id).unwrap().in_trash());
+    });
+}
+
+/// How long the slow store takes to say where a folder `depth` levels deep is, on the clock of a
+/// world of its own, with a grant on every level.
+async fn time_to_place(depth: usize) -> Duration {
+    let world = kept(World::new().await);
+    let admin = Someone::administrator();
+    let mut folder = world.create(&admin, None, "Top").await;
+    for level in 1..depth {
+        folder = world
+            .create(&admin, Some(&folder), &format!("Level {level}"))
+            .await;
+    }
+    let tree = world.tree().await;
+    let store: &'static Slow = kept(Slow(world));
+    let start = world.clock.monotonic();
+    let mut reading = JoinSet::new();
+    reading.spawn(async move { read_place(store, &tree, &folder).await.unwrap() });
+    let place = run_all(world, reading).await.remove(0);
+    assert!(matches!(place, FolderPlace::Shared(grants) if grants.len() == depth));
+    world.clock.monotonic().duration_since(start).unwrap()
+}
+
+#[test]
+fn prf_8_4_a_folder_eight_levels_deep_is_placed_as_soon_as_one_at_the_top() {
+    on_one_thread(async {
+        assert_eq!(time_to_place(8).await, time_to_place(1).await);
     });
 }
