@@ -6,7 +6,7 @@
  * screen does, one after another.
  */
 import { motionIsReduced } from "../../design_layer";
-import { afterDrawn } from "../after_paint.svelte";
+import { afterDrawn, afterMovement } from "../after_paint.svelte";
 import {
   EASING_ENTER,
   EASING_MOVE,
@@ -156,7 +156,22 @@ export function slideFrom(
   return sliding;
 }
 
-/** The content of another screen comes in. */
-export function screenArrives(content: Element): void {
-  play(content, ARRIVAL);
+/**
+ * The content of another screen comes in. It stays a layer of its own until nothing moves: made part
+ * of the page again when it ends, it would be painted whole in the middle of what still moves, such as
+ * the mark of the tabs (UXQ-5.3).
+ */
+export function screenArrives(content: HTMLElement): void {
+  const arriving = play(content, ARRIVAL);
+  if (arriving === undefined) {
+    return;
+  }
+  content.style.willChange = "opacity, transform";
+  const release = (): void => {
+    afterMovement(() => {
+      content.style.removeProperty("will-change");
+    });
+  };
+  arriving.addEventListener("finish", release);
+  arriving.addEventListener("cancel", release);
 }

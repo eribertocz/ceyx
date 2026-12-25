@@ -22,7 +22,7 @@ export {
   reducedMotionStylesheet,
   type Motion,
 } from "./motion/reduced-motion";
-export { movementsOf } from "./motion/running";
+export { movementsOf, onceStill } from "./motion/running";
 export { designStylesheet } from "./stylesheet";
 export {
   DENSITIES,

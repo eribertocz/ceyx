@@ -4,7 +4,7 @@
  * same answer is read the same way every time (ENG-4.1).
  */
 
-import { movementsOf } from "../../design_layer";
+import { movementsOf, onceStill } from "../../design_layer";
 
 /** The most bytes of an answer read in one turn; a longer one gives way before it is checked. */
 export const BYTES_AT_ONCE = 16_384;
@@ -17,9 +17,20 @@ interface MaybeScheduler {
   readonly scheduler?: Partial<Scheduler>;
 }
 
+/**
+ * The longest an answer waits for a movement to end, in milliseconds (UXQ-5.2): to draw it in the
+ * middle would stop the movement for a moment.
+ */
+const LONGEST_WAIT = 250;
+
 /** The page, where there is one. */
 interface MaybePage {
   readonly document?: Document;
+}
+
+/** Whether something moves on `page` that the person sees: a hidden page paints nothing. */
+function isMoving(page: Document | undefined): page is Document {
+  return page?.visibilityState === "visible" && movementsOf(page).length > 0;
 }
 
 /** Resolves after the next paint of `page`, or once nobody sees it, as then it paints nothing. */
@@ -34,17 +45,8 @@ function nextPaint(page: Document): Promise<void> {
   });
 }
 
-/**
- * Lets the page do what waits, a press before anything else, and then goes on. While something moves
- * it goes on after the next paint: turns that follow one another without one would hold the movement,
- * whose first frame comes with a paint (UXQ-5.3). A page nobody sees paints nothing, and waits for
- * none. A browser without a scheduler goes on after what already waits, in the order it came.
- */
-export function giveWay(): Promise<void> {
-  const { document: page }: MaybePage = globalThis;
-  if (page?.visibilityState === "visible" && movementsOf(page).length > 0) {
-    return nextPaint(page);
-  }
+/** Resolves in a task after the work that waits already, a press before anything else. */
+function nextTask(): Promise<void> {
   const { scheduler }: MaybeScheduler = globalThis;
   return (
     scheduler?.yield?.() ??
@@ -52,4 +54,37 @@ export function giveWay(): Promise<void> {
       setTimeout(resolve);
     })
   );
+}
+
+/** The turns in which one answer is read, from when it arrived. */
+export class Turns {
+  /** Whether the answer waited for a movement: it does once. */
+  #hasWaited = false;
+
+  /**
+   * Waits until nothing moves, or the person presses something, or `LONGEST_WAIT` passes, once for
+   * the answer; not at all when nothing moves (UXQ-5.2).
+   */
+  async still(): Promise<void> {
+    const { document: page }: MaybePage = globalThis;
+    if (this.#hasWaited || !isMoving(page)) {
+      return;
+    }
+    this.#hasWaited = true;
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, LONGEST_WAIT);
+      onceStill(page, () => void nextPaint(page).then(resolve));
+    });
+  }
+
+  /**
+   * Lets the page do what waits, and then goes on. While something moves it goes on once that ended
+   * or, for an answer that waited long enough, after the next paint: turns that follow one another
+   * without one would hold the movement (UXQ-5.3).
+   */
+  async giveWay(): Promise<void> {
+    await this.still();
+    const { document: page }: MaybePage = globalThis;
+    await (isMoving(page) ? nextPaint(page) : nextTask());
+  }
 }

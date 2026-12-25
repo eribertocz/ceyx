@@ -270,7 +270,8 @@ describe("the cards (NAV-18.3, NAV-18.6)", () => {
     const library = sales();
     library.entries[1] = entry("d_plan", "Plan", "f_sales", ["view"]);
     const test = await drawFolders(library, "f_sales", 1440, visit);
-    const cards = await screen.findAllByRole("article");
+    await screen.findByRole("article", { name: "Plan" });
+    const cards = screen.getAllByRole("article");
     expect(
       within(cards[2] ?? document.body).queryByRole("button", { name: /favorites/ }),
     ).toBeNull();
@@ -287,7 +288,8 @@ describe("the cards (NAV-18.3, NAV-18.6)", () => {
     const visit = new VisitView();
     visit.view = "cards";
     await drawFolders(sales(), "f_sales", 390, visit);
-    const cards = await screen.findAllByRole("article");
+    await screen.findByRole("article", { name: "Plan" });
+    const cards = screen.getAllByRole("article");
     expect(cards.map((card) => card.querySelector("h2")?.textContent?.trim())).toEqual([
       "North",
       "Budget review",

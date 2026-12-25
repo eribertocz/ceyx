@@ -13,7 +13,7 @@ import {
 import type { Outcome } from "../request";
 import { type Called, type Expected, calledOf } from "./answer";
 import { OK } from "./statuses";
-import { ITEMS_AT_ONCE, giveWay } from "./turns";
+import { ITEMS_AT_ONCE, Turns } from "./turns";
 
 /** The greatest size of a page, in bytes: 16 MiB (CON-64.6). */
 export const PAGE_BYTES = 16_777_216;
@@ -57,15 +57,16 @@ function itemOf<T>(item: PageDocument["items"][number], items: PageItems<T>): T 
   return reading?.ok === true ? items.pick(reading.value) : undefined;
 }
 
-/** Each item of `page` read as `items`, a few in each turn, or `undefined` when one is not. */
+/** Each item of `page` read as `items`, a few in each of `turns`, or `undefined` when one is not. */
 async function itemsOf<T>(
   page: PageDocument,
   items: PageItems<T>,
+  turns: Turns,
 ): Promise<readonly T[] | undefined> {
   const read: T[] = [];
   for (const [index, item] of page.items.entries()) {
     if (index > 0 && index % ITEMS_AT_ONCE === 0) {
-      await giveWay();
+      await turns.giveWay();
     }
     const value = itemOf(item, items);
     if (value === undefined) {
@@ -81,11 +82,13 @@ async function itemsOf<T>(
  * answer or one of its items is not what the route lists.
  */
 export async function pageOf<T>(outcome: Outcome, items: PageItems<T>): Promise<Called<Page<T>>> {
-  const called = await calledOf(outcome, PAGE, OK);
+  const turns = new Turns();
+  const called = await calledOf(outcome, PAGE, OK, turns);
   if (called.kind !== "document") {
     return called;
   }
-  const read = await itemsOf(called.value, items);
+  const read = await itemsOf(called.value, items, turns);
+  await turns.still();
   if (read === undefined) {
     return { kind: "unreadable", status: OK };
   }

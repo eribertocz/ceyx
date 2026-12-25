@@ -5,7 +5,7 @@
  */
 import { untrack } from "svelte";
 
-import { movementsOf } from "../design_layer";
+import { movementsOf, onceStill } from "../design_layer";
 
 /** Run `act` once the page has painted what changed until now; the returned function cancels it. */
 export function afterPaint(act: () => void): () => void {
@@ -54,9 +54,6 @@ export function isAnythingMoving(): boolean {
   return movementsOf(document).length > 0;
 }
 
-/** What a person does that ends a wait for a movement. */
-const PRESSES = ["pointerdown", "keydown", "wheel"] as const;
-
 /**
  * Run `act` once no movement of the page runs, or as soon as the person presses something or scrolls:
  * work nobody waits for, which would take a frame of the movement (UXQ-5.3). Without a movement it
@@ -64,26 +61,14 @@ const PRESSES = ["pointerdown", "keydown", "wheel"] as const;
  * returned function cancels it.
  */
 export function afterMovement(act: () => void): () => void {
-  const moving = movementsOf(document);
-  if (moving.length === 0) {
+  if (!isAnythingMoving()) {
     act();
     return () => undefined;
   }
-  const waiting = new AbortController();
-  let cancel = (): void => undefined;
-  const go = (): void => {
-    if (!waiting.signal.aborted) {
-      waiting.abort();
-      cancel = afterPaint(act);
-    }
-  };
-  for (const press of PRESSES) {
-    addEventListener(press, go, { capture: true, passive: true, signal: waiting.signal });
-  }
-  // A movement that is cancelled ends the wait as one that finished does.
-  void Promise.allSettled(moving.map((animation) => animation.finished)).then(go);
+  let cancel = onceStill(document, () => {
+    cancel = afterPaint(act);
+  });
   return () => {
-    waiting.abort();
     cancel();
   };
 }
